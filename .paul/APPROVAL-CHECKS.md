@@ -4,6 +4,7 @@ Human-verify checkpoints no longer block APPLY (user decision 2026-10-11). Each 
 
 | # | Plan | Check | Status |
 |---|------|-------|--------|
+| 23 | 14-02 | Top clicked items card + All clicked items panel + Pin / Hide in a new rule; host results recorded 2026-11-13 | Pending |
 | 22 | 14-01 | Per-item daily popularity (ItemDaily, schema v8), version gate both directions, seeded item history | Pending |
 | 21 | 13-05 | Audit trail for rule/synonym/blocklist changes (Kentico event log) + local-time validity labels | Approved 2026-10-13 (user ran single-edit and synonym checks; bulk and labels checked by me in the signed-in pane) |
 | 20 | 13-04 | Query tester per handoff: summary strip with rule chips, score bars, rows per page, Compare Moved column, Try again | Approved 2026-10-13 |
@@ -776,3 +777,19 @@ Summary: `.paul/phases/06-widgets-package/06-03-SUMMARY.md`.
 4. **Your decisions to confirm:**
    - **Bundled commit:** Tasks 1-2 landed in one commit (6e67cc5 "reporting") instead of per task; history is pushed-safe and not rewritten.
    - **Deferred minor:** changing the range in **All clicked items** fires two requests (old page, then page 1); latest-wins discards the first.
+5. **Host check results (2026-11-13, Claude in the browser pane; host started 2026-11-13 after the last source commit 53505b4):**
+   - **Card vs SQL:** pass. 90 days (Aug 15 – Nov 12): 10 rows equal to the `ItemDaily` aggregation for Clicked searches (460 … 70), Conversions (41, 21, 18, 10, 10, 7, 7, 6, 6, 6 with GUID tie-break) and Avg. position (ascending, GUID tie-break). Summary 37 items / 2,214 / 195 equals the SQL totals.
+   - **Keyboard sort:** pass. Enter on each header re-sorts, focus stays on the header, `aria-sort` follows (descending / ascending). "—" sorting last not observable: no item in the data has zero clicked searches.
+   - **Empty range:** pass. Oct 11–12 (searches but no `ItemDaily` rows, pre-v8 history) shows "No clicked items in this period." and no Show all. Last 30 days has no searches at all, so the page-level empty state replaces every card.
+   - **Panel:** pass. 25 per page (1–25 of 37), page 2 = 26–37, 50 = 37 rows, 10 = 10 rows; close returns focus to **Show all**. Kentico's previous/next page buttons are named only "button".
+   - **Range change double request:** confirmed harmless in code: both go through `latestRequest` (TopItems.tsx), and the second only fires when the panel is past page 1.
+   - **Pin / Hide:** pass. Pin opens create for index 4 with the item at position 1, no conditions and the warning; Hide puts the item in Hidden items; a reload opens an empty form; `LuceneSuite_Rule` stayed at 1 row (max ID 4).
+   - **Widths:** 1269 px pass (no overflow, rows 50 px, actions fit). 670 px: no page overflow and actions fit, but the table scrolls by 20 px inside the card (642 > 622) and every text column truncates. The query table scrolls more at that width (826 > 622). Paper / radius / shadow / h2 match the other cards at both widths.
+   - **Failure and Retry:** pass. Host stopped (user approved), sort changed to Conversions: alert "The clicked items could not be loaded. The last loaded items are shown." with Retry enabled, card graphics at 0.6, last rows kept. Host restarted from the same Debug build (outside Rider); Retry cleared the alert and fade and loaded the Conversions order. While stale, the Conversions header shows `aria-sort="descending"` over rows still in Clicked searches order.
+   - **First-load failure:** code only. Nothing renders until a result exists (`result === undefined` → null in TopItems.tsx); the host can't serve the page without also serving the command.
+   - **Not run:** "Not in this index" (every item is still indexed), without Manage rules (no such user).
+6. **Fixes after the host check (2026-11-13, user approved; TopItems.tsx, uncommitted):**
+   - **Stale sort header:** the headers now follow the sort of the rows shown (`loadedSort` from the last successful load), and the table remounts when it changes, because the npm 31.9.1 Table ignores a changed `sortModel`; a focused header keeps focus across that remount. Host: success → Conversions arrow, `aria-sort` and focus; host stopped + Avg. position → arrow and `aria-sort` stay on Conversions with the old rows, focus on Avg. position; restart + Retry → Avg. position ascending with its rows.
+   - **670 px:** Content type minimum width 8 → 5. Host: table 622 = container 622 (was 642), rows 50 px, actions fit, no page overflow; 1269 px unchanged (1221 = 1221).
+   - tsc clean; client 108/108.
+   - **Pre-existing, not changed:** after a successful Retry the alert unmounts with its button, so focus drops to the page body.
