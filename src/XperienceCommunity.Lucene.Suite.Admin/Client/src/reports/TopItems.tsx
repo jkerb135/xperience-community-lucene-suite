@@ -74,7 +74,8 @@ const column = (name: string, caption: string, maxWidth: number, minWidth: numbe
 
 const COLUMNS = [
   column("title", "Item", 32, 12),
-  column("contentType", "Content type", 16, 8),
+  // The lowest minimum: the table fits a 670 px card without scrolling sideways, and this column matters least.
+  column("contentType", "Content type", 16, 5),
   column("clicked", "Clicked searches", 20, 12),
   column("position", "Avg. position", 12, 8),
   column("conversions", "Conversions", 12, 8),
@@ -130,11 +131,15 @@ const ItemActions = ({ row, canManageRules, ruleCreatePath }: ItemActionsProps &
   );
 };
 
-/** One latest-request-wins page of clicked items; a failed or rejected request keeps the last result. */
+/**
+ * One latest-request-wins page of clicked items; a failed or rejected request keeps the last result.
+ * `loadedSort` is the sort of the rows in `result`, which lags `sort` while a request is pending or after it failed.
+ */
 const useTopItems = (range: DayRange, sort: string, page: number, pageSize: number) => {
   const { executeCommand } = usePageCommandProvider();
   const [request] = useState(latestRequest);
   const [result, setResult] = useState<TopItemsResult>();
+  const [loadedSort, setLoadedSort] = useState(sort);
   const [error, setError] = useState<string>();
   const [failed, setFailed] = useState(false);
   const [failures, setFailures] = useState(0);
@@ -153,6 +158,7 @@ const useTopItems = (range: DayRange, sort: string, page: number, pageSize: numb
     setError(value?.error ?? undefined);
     if (value !== undefined && !value.error) {
       setResult(value);
+      setLoadedSort(sort);
     } else {
       setFailures((n) => n + 1);
     }
@@ -162,21 +168,34 @@ const useTopItems = (range: DayRange, sort: string, page: number, pageSize: numb
     void load();
   }, [load]);
 
-  return { result, error, failed, failures, inProgress, load };
+  return { result, loadedSort, error, failed, failures, inProgress, load };
 };
 
 type ItemsState = ReturnType<typeof useTopItems>;
 
 /**
  * The npm 31.9.1 sortable header: role="columnheader", Enter only, no aria-sort, and its own sort state that flips the
- * direction on every click. The table is remounted after each click so the header shows the sort's fixed direction,
- * focus goes back to the clicked header, and aria-sort is set on the header elements.
+ * direction on every click and ignores later sortModel changes. The table is remounted after each click and whenever
+ * `sort` changes, so the header shows `sort` in its fixed direction; a header that had focus keeps it across the remount,
+ * and aria-sort is set on the header elements.
  */
 const ItemTable = ({ rows, sort, onSort }: { rows: TableRow[] | undefined; sort: string; onSort: (sort: string) => void }) => {
   const table = useRef<HTMLDivElement>(null);
   const [mount, setMount] = useState(0);
   const refocus = useRef<number | null>(null);
+  const shownKey = useRef("");
   const current = ITEM_SORTS.find((s) => s.id === sort) ?? ITEM_SORTS[0];
+  const key = `${mount}:${sort}`;
+
+  // Read while the old table is still in the DOM: the remount below drops focus to the body.
+  if (key !== shownKey.current) {
+    const headers = [...(table.current?.querySelectorAll('[role="columnheader"]') ?? [])];
+    const focused = headers.indexOf(document.activeElement as Element);
+    if (focused >= 0) {
+      refocus.current = focused;
+    }
+    shownKey.current = key;
+  }
 
   useEffect(() => {
     const headers = table.current?.querySelectorAll<HTMLElement>('[role="columnheader"]') ?? [];
@@ -196,13 +215,12 @@ const ItemTable = ({ rows, sort, onSort }: { rows: TableRow[] | undefined; sort:
 
   return (
     <Table
-      key={mount}
+      key={key}
       ref={table}
       columns={COLUMNS}
       rows={rows}
       sortModel={{ sortBy: current.column, sortType: current.direction === "ascending" ? SortType.Asc : SortType.Desc }}
       onSortChange={(model) => {
-        refocus.current = COLUMNS.findIndex((c) => c.name === model.sortBy);
         setMount((n) => n + 1);
         const next = itemSortOf(model.sortBy);
         if (next !== null) {
@@ -214,8 +232,8 @@ const ItemTable = ({ rows, sort, onSort }: { rows: TableRow[] | undefined; sort:
 };
 
 /** Alerts, Spinner, the empty text and the table of one items request. */
-const ItemsView = ({ state, sort, onSort, actions }: { state: ItemsState; sort: string; onSort: (sort: string) => void; actions: ItemActionsProps }) => {
-  const { result, error, failed, inProgress, load } = state;
+const ItemsView = ({ state, onSort, actions }: { state: ItemsState; onSort: (sort: string) => void; actions: ItemActionsProps }) => {
+  const { result, loadedSort, error, failed, inProgress, load } = state;
   const { canManageRules, ruleCreatePath } = actions;
 
   // Built from the result and stable props only: rebuilt cells remount the pressed button and drop its focus.
@@ -258,7 +276,8 @@ const ItemsView = ({ state, sort, onSort, actions }: { state: ItemsState; sort: 
         <p style={{ margin: 0, color: LOW }}>No clicked items in this period.</p>
       ) : (
         <Stale.Provider value={failed || error !== undefined}>
-          <ItemTable rows={rows} sort={sort} onSort={onSort} />
+          {/* The headers announce the order of the rows shown, not the order still being requested. */}
+          <ItemTable rows={rows} sort={loadedSort} onSort={onSort} />
         </Stale.Provider>
       )}
     </>
@@ -281,7 +300,6 @@ const AllItems = ({ range, initialSort, actions }: { range: DayRange; initialSor
     <Stack spacing={Spacing.M}>
       <ItemsView
         state={state}
-        sort={sort}
         onSort={(next) => {
           setSort(next);
           setPage(1);
@@ -348,7 +366,7 @@ export const TopItems = ({ range, canManageRules, ruleCreatePath }: TopItemsProp
                 />
               )}
             </div>
-            <ItemsView state={card} sort={sort} onSort={setSort} actions={actions} />
+            <ItemsView state={card} onSort={setSort} actions={actions} />
           </Stack>
         </div>
       </Paper>
