@@ -5,27 +5,27 @@
 See: .paul/PROJECT.md (updated 2026-10-12) · Milestones: .paul/MILESTONES.md
 
 **Core value:** Marketers tune, test and measure site search without a developer.
-**Current focus:** v0.3 Relevance — Phase 14 Item Popularity Data (start click history early for Phase 19)
+**Current focus:** v0.3 Relevance — Phase 15 Stopwords
 
 ## Current Position
 
-Milestone: v0.3 Relevance (v0.3.0) — not started
-Phase: 14 of 19 (Item Popularity Data) — plans complete (2/2), awaiting phase security audit and UAT
-Plan: 14-02 complete
-Status: Loop closed
-Last activity: 2026-10-13 — 14-02 unified
+Milestone: v0.3 Relevance (v0.3.0) — in progress
+Phase: 15 of 19 (Stopwords) — not planned
+Plan: none yet
+Status: Ready to plan
+Last activity: 2026-11-14 — Phase 14 complete (UAT approved, APPROVAL-CHECKS #22 and #23 approved, DB suite 871 passed / 6 skipped)
 
 Progress:
 - v0.1 Tune & Capture: [██████████] 100% ✓
 - v0.2 Measure: [██████████] 100% ✓
-- v0.3 Relevance: [░░░░░░░░░░] 0 of 6 phases
+- v0.3 Relevance: [██░░░░░░░░] 1 of 6 phases
 
 ## Loop Position
 
 Current loop state:
 ```
 PLAN ──▶ APPLY ──▶ UNIFY
-  ✓        ✓        ✓     [Loop complete - Phase 14 plans done]
+  ○        ○        ○     [Phase 15 not planned]
 ```
 
 ## Accumulated Context
@@ -35,6 +35,7 @@ See PROJECT.md Key Decisions.
 
 | Decision | Phase | Impact |
 |----------|-------|--------|
+| 2026-11-14: Phase 14 closed by Josh: host checks #23 approved (three edge cases untestable on this host, double request accepted), #22 approved, DB suite run (871 passed / 6 skipped, AC-1 PASS); display name changed to Lucene Insights (identifiers, package ID, tables and config keys unchanged) | Phase 14 | Next: /paul:plan Phase 15; P14-08 Pkcs still open before v0.3.0 |
 | 2026-10-13: Phase 14 AEGIS audit triaged: 0 confirmed, 4 rejected, 5 accepted risk. P14-01 (visitor events can skew item popularity) owned by Phase 19 — bound per-search/per-item contributions before the boost uses ItemDaily; P14-08 (Pkcs High, transitive via Kentico 31.9.1, pre-existing) needs Josh before v0.3.0 | Phase 14 | No SEC-FIX plan; PHASE-UAT next |
 | 2026-10-13: 14-02 unified, Phase 14 plans complete: Top clicked items card + All clicked items panel + Pin/Hide in a new rule shipped; AC-1 DEFERRED (DB tests), AC-2/AC-3 code pass (host checks in APPROVAL-CHECKS #23), AC-4 pass (widths deferred) | Phase 14 | Next: phase security audit, then Josh's phase UAT review (transition not run) |
 | 2026-10-13: 14-02 DB tests not executed in review (LUCENESUITE_TEST_CONNECTIONSTRING unset); risk accepted by Josh — re-run before release | Phase 14 | Re-run DB suite + RulesOverhead p95 on a quiet machine (APPROVAL-CHECKS #23) |
@@ -270,10 +271,10 @@ Feature branches merged: none
 
 ## Session Continuity
 
-Last session: 2026-10-13
-Stopped at: 14-02 unified (Phase 14 plans complete; transition-phase not run)
-Next action: Josh reviews .paul/phases/14-item-popularity-data/14-PHASE-UAT.md, then transition-phase
-Resume file: .paul/phases/14-item-popularity-data/14-02-SUMMARY.md
+Last session: 2026-11-14
+Stopped at: Phase 14 complete
+Next action: /paul:plan for Phase 15 (Stopwords)
+Resume file: .paul/ROADMAP.md
 Environment: 2026-10-10: test host is CommunityProjects (http://localhost:27340, DB comm_projects at 31.9.1, Suite schema v7 since 10-01; Widgets wired since 06-03, Site search page /site-search). Disposable DB comm_projects_test (restored from the pre-31.9.1 backup, updated to 31.9.1, Suite v7 via the DB tests) for LUCENESUITE_TEST_CONNECTIONSTRING. Admin client in Debug needs `npm start` in src/XperienceCommunity.Lucene.Suite.Admin/Client (Proxy 3011)
 
 ---

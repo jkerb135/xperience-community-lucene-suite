@@ -5,8 +5,8 @@ Marketer-facing search tuning, measurement and testing for Kentico.Xperience.Luc
 
 ## Current Milestone
 **v0.3 Relevance** (v0.3.0)
-Status: In progress — Phase 14 planning
-Phases: 0 of 6 complete
+Status: In progress — Phase 15 next (Phase 14 complete 2026-11-14)
+Phases: 1 of 6 complete
 
 **Focus:** Marketers control how queries are read and ranked, beyond rules and synonyms: words that don't matter, which fields count most, forgiving typos, guiding visitors to better queries, and lifting what visitors actually click.
 **Depends on:** v0.2 (insights, suggestions, analytics pipeline, public API baseline)
@@ -26,7 +26,7 @@ Phases: 0 of 6 complete
 
 | Phase | Name | Scope | Depends on |
 |-------|------|-------|------------|
-| 14 | Item Popularity Data | Per-item click rollup (installer v8: daily clicks per index + ItemGuid from the existing interaction events, same job, lock and retention), so history accrues early; report shows top clicked items | v0.2 rollup job |
+| 14 ✓ | Item Popularity Data | Per-item click rollup (installer v8: daily clicks per index + ItemGuid from the existing interaction events, same job, lock and retention), so history accrues early; report shows top clicked items | v0.2 rollup job |
 | 15 | Stopwords | Per-index stopword list (module class, language presets, admin listing/editor under Search tuning, Manage synonyms); removed at query time before synonyms; query tester shows removed words; queries made only of stopwords fall back to the original text | 14 (none functionally) |
 | 16 | Field Weights Editor | Admin editor of per-index field weights over the indexed fields (DB, cached, web-farm invalidated), appsettings as defaults; query tester compares before/after weights; validation against the index's fields | — |
 | 17 | Typo Tolerance | Fuzzy variants per query word (min length, max edits, max expansions, weight below exact) through the query factory, fail-open; per-index settings in the admin; query tester shows matched corrections; analytics unchanged | 15, 16 (rewrite order) |
