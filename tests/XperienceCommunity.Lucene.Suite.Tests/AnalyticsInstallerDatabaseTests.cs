@@ -178,7 +178,7 @@ public sealed class AnalyticsInstallerDatabaseTests
 
         AssertInstalledOnce();
         Assert.Equal(definitions, kept.Select(ClassDefinition).ToArray());
-        Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_Class WHERE ClassName = '{RuleInfo.CLASS_NAME}' AND ClassDisplayName = 'Lucene Suite search rule'"));
+        Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_Class WHERE ClassName = '{RuleInfo.CLASS_NAME}' AND ClassDisplayName = 'Lucene Insights search rule'"));
     }
 
     [DatabaseFact]
@@ -196,7 +196,7 @@ public sealed class AnalyticsInstallerDatabaseTests
 
         AssertInstalledOnce();
         Assert.Equal(definitions, kept.Select(ClassDefinition).ToArray());
-        Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_Class WHERE ClassName = '{SynonymInfo.CLASS_NAME}' AND ClassDisplayName = 'Lucene Suite synonym'"));
+        Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_Class WHERE ClassName = '{SynonymInfo.CLASS_NAME}' AND ClassDisplayName = 'Lucene Insights synonym'"));
         Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM sys.indexes WHERE name = '{AnalyticsModuleInstaller.SynonymIndexName}'"));
     }
 
@@ -215,7 +215,7 @@ public sealed class AnalyticsInstallerDatabaseTests
 
         AssertInstalledOnce();
         Assert.Equal(definitions, kept.Select(ClassDefinition).ToArray());
-        Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_Class WHERE ClassName = '{BlockedSuggestionInfo.CLASS_NAME}' AND ClassDisplayName = 'Lucene Suite blocked suggestion'"));
+        Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_Class WHERE ClassName = '{BlockedSuggestionInfo.CLASS_NAME}' AND ClassDisplayName = 'Lucene Insights blocked suggestion'"));
         Assert.Equal(6, Scalar($"SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID('LuceneSuite_BlockedSuggestion') AND name IN ('BlockedSuggestionID', 'BlockedSuggestionGuid', 'IndexName', 'Text', 'MatchKey', 'MatchMode')"));
         Assert.False(BlockedSuggestionInfo.TYPEINFO.ContinuousIntegrationSettings.Enabled);
     }
@@ -273,7 +273,7 @@ public sealed class AnalyticsInstallerDatabaseTests
 
         AssertInstalledOnce();
         Assert.Equal(definitions, kept.Select(ClassDefinition).ToArray());
-        Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_Class WHERE ClassName = '{ItemDailyInfo.CLASS_NAME}' AND ClassDisplayName = 'Lucene Suite item daily popularity'"));
+        Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_Class WHERE ClassName = '{ItemDailyInfo.CLASS_NAME}' AND ClassDisplayName = 'Lucene Insights item daily popularity'"));
         Assert.Equal(
             "ClickedSearches:int,ClickPositionSum:bigint,Conversions:int,Day:date,IndexName:nvarchar,ItemDailyID:int,ItemGuid:uniqueidentifier",
             string.Join(',', Strings(

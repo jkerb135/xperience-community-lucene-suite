@@ -46,7 +46,7 @@ internal sealed class AnalyticsModule : Module
         catch (Exception exception)
         {
             // Search must keep working without analytics; the writer logs failed batches separately.
-            services.GetService<ILogger<AnalyticsModule>>()?.LogError(exception, "Lucene Suite analytics installation failed; search events will not be stored.");
+            services.GetService<ILogger<AnalyticsModule>>()?.LogError(exception, "Lucene Insights analytics installation failed; search events will not be stored.");
         }
     }
 }

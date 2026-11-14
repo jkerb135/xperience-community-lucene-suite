@@ -1,4 +1,4 @@
-// Click beacons for the server-rendered Lucene Suite results: reads the data attributes the results view renders.
+// Click beacons for the server-rendered Lucene Insights results: reads the data attributes the results view renders.
 import { sendClick } from "./lucene-suite.js";
 
 const guid = /^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i;

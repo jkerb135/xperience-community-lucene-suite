@@ -51,7 +51,7 @@ internal class RuleProvider(
 
         if (skipped.Count > 0 && invalidRuleThrottles.GetOrAdd(indexName, _ => new LogThrottle(timeProvider, TimeSpan.FromMinutes(1))).ShouldLog())
         {
-            logger.LogWarning("Lucene Suite skipped invalid rules on index {Index}: {Rules}.", indexName, string.Join(", ", skipped));
+            logger.LogWarning("Lucene Insights skipped invalid rules on index {Index}: {Rules}.", indexName, string.Join(", ", skipped));
         }
 
         return definitions;

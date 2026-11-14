@@ -40,7 +40,7 @@ internal sealed class SuiteEventsRateLimiter : IDisposable
         if (!lease.IsAcquired && warnings.ShouldLog())
         {
             logger.LogWarning(
-                "Lucene Suite events were rejected by the per-IP limit (LuceneSuite Widgets EventsPerMinute). Behind a proxy or CDN, configure forwarded headers so each visitor has their own IP, or set EventsPerMinute to 0 if the proxy limits requests.");
+                "Lucene Insights events were rejected by the per-IP limit (LuceneSuite Widgets EventsPerMinute). Behind a proxy or CDN, configure forwarded headers so each visitor has their own IP, or set EventsPerMinute to 0 if the proxy limits requests.");
         }
 
         return lease.IsAcquired;

@@ -115,7 +115,7 @@ internal static class SearchSeeder
     {
         if (!int.TryParse(Scalar(connection, transaction, "SELECT KeyValue FROM CMS_SettingsKey WHERE KeyName = @key", ("@key", AnalyticsModuleInstaller.VersionKeyName)) as string, out int version) || version < 8)
         {
-            throw new InvalidOperationException("Lucene Suite analytics (installer version 8 or later) is not installed in the target database.");
+            throw new InvalidOperationException("Lucene Insights analytics (installer version 8 or later) is not installed in the target database.");
         }
 
         var limits = new List<DateOnly> { today };

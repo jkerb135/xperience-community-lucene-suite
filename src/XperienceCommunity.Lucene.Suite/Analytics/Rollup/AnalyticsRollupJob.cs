@@ -44,7 +44,7 @@ internal sealed class AnalyticsRollupJob(
             if (installed > AnalyticsModuleInstaller.Version && newerSchemaThrottle.ShouldLog())
             {
                 logger.LogWarning(
-                    "Lucene Suite analytics schema version {Installed} is newer than this build's version {Version}; this node does not roll up (further warnings suppressed for an hour).",
+                    "Lucene Insights analytics schema version {Installed} is newer than this build's version {Version}; this node does not roll up (further warnings suppressed for an hour).",
                     installed,
                     AnalyticsModuleInstaller.Version);
             }
@@ -61,7 +61,7 @@ internal sealed class AnalyticsRollupJob(
             store.WriteWatermark(skipThrough);
             watermark = skipThrough;
             logger.LogError(
-                "Lucene Suite skipped the rollup of UTC days up to {Day}: their raw rows may already be past Retention:RawRetention, so rolling them could replace correct KPIs with partial ones. Their existing daily KPIs were kept.",
+                "Lucene Insights skipped the rollup of UTC days up to {Day}: their raw rows may already be past Retention:RawRetention, so rolling them could replace correct KPIs with partial ones. Their existing daily KPIs were kept.",
                 skipThrough.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
         }
 
@@ -111,7 +111,7 @@ internal sealed class AnalyticsRollupJob(
         {
             if (failureThrottle.ShouldLog())
             {
-                logger.LogError(exception, "Lucene Suite analytics rollup failed; it is retried on the next run (further failures suppressed for an hour).");
+                logger.LogError(exception, "Lucene Insights analytics rollup failed; it is retried on the next run (further failures suppressed for an hour).");
             }
         }
     }

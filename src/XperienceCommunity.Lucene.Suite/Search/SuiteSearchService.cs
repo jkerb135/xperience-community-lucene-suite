@@ -60,7 +60,7 @@ internal sealed class SuiteSearchService(
             }
             catch (Exception exception)
             {
-                WarnSynonyms(exception, "Lucene Suite could not load or expand synonyms for index {Index}; searching the original text only (further failures suppressed for a minute).", request.IndexName);
+                WarnSynonyms(exception, "Lucene Insights could not load or expand synonyms for index {Index}; searching the original text only (further failures suppressed for a minute).", request.IndexName);
                 synonymsFailed = true;
             }
         }
@@ -81,7 +81,7 @@ internal sealed class SuiteSearchService(
             }
             catch (Exception exception)
             {
-                Warn(exception, "Lucene Suite could not load or evaluate rules for index {Index}; searching without rules (further failures suppressed for a minute).", request.IndexName);
+                Warn(exception, "Lucene Insights could not load or evaluate rules for index {Index}; searching without rules (further failures suppressed for a minute).", request.IndexName);
                 rulesFailed = true;
             }
         }
@@ -94,7 +94,7 @@ internal sealed class SuiteSearchService(
         }
         catch (Exception exception) when ((outcome is not null || expansion.Variants.Count > 0) && exception is not ArgumentException)
         {
-            Warn(exception, "Lucene Suite could not apply rules or synonyms on index {Index}; searching without them (further failures suppressed for a minute).", request.IndexName);
+            Warn(exception, "Lucene Insights could not apply rules or synonyms on index {Index}; searching without them (further failures suppressed for a minute).", request.IndexName);
             rulesFailed |= outcome is { FiredRuleIds.Count: > 0 };
             synonymsFailed |= expansion.Variants.Count > 0;
             outcome = null;
@@ -105,7 +105,7 @@ internal sealed class SuiteSearchService(
 
         if (executor.BoostsTruncated)
         {
-            Warn(null, "Lucene Suite applied only the strongest " + SearchExecutor.MaxBoosts + " boosts on index {Index}; weaker fired boosts were left out.", request.IndexName);
+            Warn(null, "Lucene Insights applied only the strongest " + SearchExecutor.MaxBoosts + " boosts on index {Index}; weaker fired boosts were left out.", request.IndexName);
         }
 
         return response with

@@ -79,7 +79,7 @@ internal sealed class SearchInteractionLogger(
         {
             if (logThrottle.ShouldLog())
             {
-                logger.LogWarning(exception, "Lucene Suite interaction capture failed; the event was discarded (further failures suppressed for a minute).");
+                logger.LogWarning(exception, "Lucene Insights interaction capture failed; the event was discarded (further failures suppressed for a minute).");
             }
         }
 

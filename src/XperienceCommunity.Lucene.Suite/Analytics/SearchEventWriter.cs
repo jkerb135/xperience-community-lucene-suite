@@ -108,7 +108,7 @@ internal sealed class SearchEventWriter(
         {
             if (throttle.ShouldLog())
             {
-                logger.LogError(exception, "Lucene Suite could not write {Count} {Kind}; the batch was discarded (further failures suppressed for a minute).", infos.Count, kind);
+                logger.LogError(exception, "Lucene Insights could not write {Count} {Kind}; the batch was discarded (further failures suppressed for a minute).", infos.Count, kind);
             }
         }
     }
@@ -124,7 +124,7 @@ internal sealed class SearchEventWriter(
             reportedDropped = dropped;
             reportedDroppedInteractions = droppedInteractions;
             logger.LogWarning(
-                "Lucene Suite dropped {Count} analytics events ({Searches} search events, {Interactions} interactions) because the capture queue was full.",
+                "Lucene Insights dropped {Count} analytics events ({Searches} search events, {Interactions} interactions) because the capture queue was full.",
                 newlyDropped,
                 newlyDropped - newlyDroppedInteractions,
                 newlyDroppedInteractions);

@@ -165,7 +165,7 @@ Mitigations:
 
 ## Search box autocomplete
 
-The Lucene Suite search box shows suggestions as the visitor types when all of these hold:
+The Lucene Insights search box shows suggestions as the visitor types when all of these hold:
 
 - an index is chosen: the `indexName` parameter (`<vc:lucene-suite-search-box index-name="DancingGoatSample" />`) or the widget's **Suggestions index** property; when empty, the only `SuggestionIndexes` entry is used if exactly one is configured;
 - that index is in `SuggestionIndexes`;

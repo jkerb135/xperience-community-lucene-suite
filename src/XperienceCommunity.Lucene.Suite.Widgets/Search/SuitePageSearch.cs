@@ -27,7 +27,7 @@ public enum SuitePageSearchStatus
     Unavailable,
 }
 
-/// <summary>The search shared by all Lucene Suite components on a page for one index.</summary>
+/// <summary>The search shared by all Lucene Insights components on a page for one index.</summary>
 /// <param name="Url">The search state read from the URL.</param>
 /// <param name="Status">Outcome.</param>
 /// <param name="Response">The search response when <paramref name="Status"/> is <see cref="SuitePageSearchStatus.Ok"/>.</param>
@@ -45,7 +45,7 @@ public sealed record SuitePageSearchResult(SuiteSearchUrl Url, SuitePageSearchSt
     public int NextSequence => Sequence + 1;
 }
 
-/// <summary>The search behind the Lucene Suite components: at most one per index per request, driven by the URL (<see cref="SuiteSearchUrl"/>).</summary>
+/// <summary>The search behind the Lucene Insights components: at most one per index per request, driven by the URL (<see cref="SuiteSearchUrl"/>).</summary>
 public sealed class SuitePageSearch
 {
     private readonly ISuiteSearchService search;
@@ -122,7 +122,7 @@ public sealed class SuitePageSearch
             preview = new SuitePreview(true, false);
             if (previewFailures.ShouldLog())
             {
-                logger.LogWarning(exception, "Lucene Suite could not read the Kentico preview state; treating the request as preview (not tracked).");
+                logger.LogWarning(exception, "Lucene Insights could not read the Kentico preview state; treating the request as preview (not tracked).");
             }
         }
 
@@ -134,7 +134,7 @@ public sealed class SuitePageSearch
     {
         if (!IndexExists(indexName))
         {
-            throw new InvalidOperationException($"Lucene Suite search components refer to Lucene index '{indexName}', which does not exist.");
+            throw new InvalidOperationException($"Lucene Insights search components refer to Lucene index '{indexName}', which does not exist.");
         }
 
         var settings = options.Value;
@@ -179,14 +179,14 @@ public sealed class SuitePageSearch
         }
         catch (ArgumentException exception)
         {
-            logger.LogDebug(exception, "Lucene Suite ignored an invalid search URL for index {Index}.", indexName);
+            logger.LogDebug(exception, "Lucene Insights ignored an invalid search URL for index {Index}.", indexName);
             return new(url, SuitePageSearchStatus.Invalid, null, settings.PageSize, sequence);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             if (failures.ShouldLog())
             {
-                logger.LogError(exception, "Lucene Suite search on index {Index} failed; the page shows the search as unavailable.", indexName);
+                logger.LogError(exception, "Lucene Insights search on index {Index} failed; the page shows the search as unavailable.", indexName);
             }
 
             return new(url, SuitePageSearchStatus.Unavailable, null, settings.PageSize, sequence);

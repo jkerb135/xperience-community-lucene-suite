@@ -149,7 +149,7 @@ internal sealed partial class SearchActivityLogger(
         {
             if (logThrottle.ShouldLog())
             {
-                logger.LogWarning(exception, "Lucene Suite activity logging failed; the activity was discarded (further failures suppressed for a minute).");
+                logger.LogWarning(exception, "Lucene Insights activity logging failed; the activity was discarded (further failures suppressed for a minute).");
             }
         }
     }

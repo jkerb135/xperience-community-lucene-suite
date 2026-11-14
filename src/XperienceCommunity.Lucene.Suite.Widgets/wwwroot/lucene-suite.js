@@ -1,4 +1,4 @@
-// Lucene Suite analytics client. Implements docs/analytics-client-contract.md; keeps state in memory only.
+// Lucene Insights analytics client. Implements docs/analytics-client-contract.md; keeps state in memory only.
 
 /**
  * @typedef {object} SuiteClientSettings
@@ -113,7 +113,7 @@ export const sendConversion = (/** @type {string} */ eventsUrl, /** @type {Suite
  */
 export async function loadSettings(settingsUrl) {
   const response = await fetch(settingsUrl);
-  if (!response.ok) throw new Error(`Lucene Suite settings: HTTP ${response.status}`);
+  if (!response.ok) throw new Error(`Lucene Insights settings: HTTP ${response.status}`);
   return response.json();
 }
 

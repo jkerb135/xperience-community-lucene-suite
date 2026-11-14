@@ -41,7 +41,7 @@ public sealed class SuiteWidgetsOptions
     public bool SuggestionStyles { get; set; } = true;
 }
 
-/// <summary>Registers the Lucene Suite Widgets services.</summary>
+/// <summary>Registers the Lucene Insights Widgets services.</summary>
 public static class LuceneSuiteWidgetsServiceCollectionExtensions
 {
     /// <summary>Adds the services behind <see cref="SuiteEventsEndpoints.MapLuceneSuiteEvents"/> and <see cref="SuiteSuggestEndpoints.MapLuceneSuiteSuggestions"/>. Call after AddLuceneSuite. Leaves the host's own rate limiter configuration untouched.</summary>
@@ -50,7 +50,7 @@ public static class LuceneSuiteWidgetsServiceCollectionExtensions
     {
         if (!services.Any(d => d.ServiceType == typeof(ISearchInteractionLogger)))
         {
-            throw new InvalidOperationException("Lucene Suite Widgets needs the Lucene Suite services: call services.AddLuceneSuite() before services.AddLuceneSuiteWidgets().");
+            throw new InvalidOperationException("Lucene Insights Widgets needs the Lucene Insights services: call services.AddLuceneSuite() before services.AddLuceneSuiteWidgets().");
         }
 
         var options = services.AddOptions<SuiteWidgetsOptions>()

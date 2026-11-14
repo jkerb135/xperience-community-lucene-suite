@@ -54,7 +54,7 @@ internal class SynonymProvider(
 
         if (skipped.Count > 0 && invalidThrottles.GetOrAdd(indexName, _ => new LogThrottle(timeProvider, TimeSpan.FromMinutes(1))).ShouldLog())
         {
-            logger.LogWarning("Lucene Suite skipped invalid synonyms on index {Index}: {Synonyms}.", indexName, string.Join(", ", skipped));
+            logger.LogWarning("Lucene Insights skipped invalid synonyms on index {Index}: {Synonyms}.", indexName, string.Join(", ", skipped));
         }
 
         return definitions.Count == 0 ? SynonymSet.Empty : new SynonymSet(definitions);

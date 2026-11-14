@@ -44,9 +44,9 @@ The package registers three widgets. Its assembly is `AssemblyDiscoverable`, so 
 
 | Widget | Identifier | Properties |
 |---|---|---|
-| Lucene Suite search box | `XperienceCommunity.LuceneSuite.SearchBox` | **Results page** (page selector, one page; empty = this page), **Label** (default `Search`; also the button text), **Placeholder**, **Suggestions index** (drop-down of Lucene indexes; empty = the only `SuggestionIndexes` entry, if there is exactly one) |
-| Lucene Suite search results | `XperienceCommunity.LuceneSuite.SearchResults` | **Index** (required), **Title field** (default `Title`), **URL field** (default `Url`), **Summary field** (optional stored field shown under each title) |
-| Lucene Suite search filters | `XperienceCommunity.LuceneSuite.SearchFilters` | **Index** (required), **Dimension labels** (one `Dimension = Label` per line, for example `ContentType = Content type`) |
+| Lucene Insights search box | `XperienceCommunity.LuceneSuite.SearchBox` | **Results page** (page selector, one page; empty = this page), **Label** (default `Search`; also the button text), **Placeholder**, **Suggestions index** (drop-down of Lucene indexes; empty = the only `SuggestionIndexes` entry, if there is exactly one) |
+| Lucene Insights search results | `XperienceCommunity.LuceneSuite.SearchResults` | **Index** (required), **Title field** (default `Title`), **URL field** (default `Url`), **Summary field** (optional stored field shown under each title) |
+| Lucene Insights search filters | `XperienceCommunity.LuceneSuite.SearchFilters` | **Index** (required), **Dimension labels** (one `Dimension = Label` per line, for example `ContentType = Content type`) |
 
 A typical results page has the search box, filters and results widgets on the same page. Other pages carry a search box whose **Results page** points at it. The results page URL is resolved in the current page's language.
 
@@ -55,7 +55,7 @@ If a page template restricts widgets per editable area or section, allow the `Xp
 In the Page Builder:
 
 - **Edit mode:** results and filters show a placeholder.
-- **Missing index:** a widget whose index is empty or no longer exists shows editors "Lucene Suite: choose an existing index in this widget's properties." and renders nothing for visitors.
+- **Missing index:** a widget whose index is empty or no longer exists shows editors "Lucene Insights: choose an existing index in this widget's properties." and renders nothing for visitors.
 - **Preview:** the search box is disabled, because Kentico signs preview URLs and a submitted query would fail.
 - **Never tracked:** searches in preview and edit mode record no analytics, send no contact-group contexts and render no click beacons.
 
