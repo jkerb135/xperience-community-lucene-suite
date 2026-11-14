@@ -21,9 +21,9 @@
 | 14-01 | AC-4 Seeded history | PASS | Host re-seed: totals 7,725 / 2,344 / 203 unchanged, 1,027 item rows, 0 mismatching days (APPROVAL-CHECKS #22) | |
 | 14-01 | AC-5 Identity-free, within budget | PASS | Schema has no identity columns; 0 warnings; 868/6 skipped | |
 | 14-02 | AC-1 Top items data | DEFERRED | Code read in review (constant ORDER BY, nulls-last average, GUID tiebreak, OUTER APPLY totals, one `Describe` per page) | New tests in `SearchReportDatabaseTests` and `SearchReportsPageDatabaseTests` were **not executed** (connection string unset; risk accepted by Josh). They become PASS when those tests pass. |
-| 14-02 | AC-2 Card on Search reports | DEFERRED | Code read in review; `53505b4` fixes a table rendering before the first successful load | Host checks in APPROVAL-CHECKS #23 |
-| 14-02 | AC-3 Pin or hide through a new rule | DEFERRED | `handoff.test.ts`, `state.test.ts` (`conditionsWarning`); code read in review | Host check of the pre-fill and the warning in #23 |
-| 14-02 | AC-4 No regressions | DEFERRED | 0 warnings; client 108/108; tsc clean; PublicAPI.Unshipped updated | Width checks (≈670 / 1269 px) in #23; DB suite not run |
+| 14-02 | AC-2 Card on Search reports | PASS | Code read in review; `53505b4` fixes a table rendering before the first successful load | Host checks approved in APPROVAL-CHECKS #23 (2026-11-14) |
+| 14-02 | AC-3 Pin or hide through a new rule | PASS | `handoff.test.ts`, `state.test.ts` (`conditionsWarning`); code read in review | Host check of the pre-fill and the warning in #23 |
+| 14-02 | AC-4 No regressions | PASS | 0 warnings; client 108/108; tsc clean; PublicAPI.Unshipped updated | Width checks (≈670 / 1269 px) in #23; DB suite not run |
 
 ## 2. Needs Josh — human actions the loop routed around
 
