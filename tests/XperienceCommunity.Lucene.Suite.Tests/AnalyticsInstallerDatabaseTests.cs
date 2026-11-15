@@ -18,6 +18,7 @@ using XperienceCommunity.Lucene.Suite.Activities;
 using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.Rules;
 using XperienceCommunity.Lucene.Suite.Suggestions;
+using XperienceCommunity.Lucene.Suite.Stopwords;
 using XperienceCommunity.Lucene.Suite.Synonyms;
 
 using static XperienceCommunity.Lucene.Suite.Tests.DatabaseTestHost;
@@ -294,6 +295,38 @@ public sealed class AnalyticsInstallerDatabaseTests
     }
 
     [DatabaseFact]
+    public void Version8Database_UpgradesToVersion9_CreatingStopwordSet_LeavingVersion8ObjectsUntouched()
+    {
+        var services = KenticoServices.Value;
+        CreateInstaller(services).Install();
+        string[] kept = [SearchEventInfo.CLASS_NAME, SearchInteractionInfo.CLASS_NAME, SearchDailyInfo.CLASS_NAME, RuleInfo.CLASS_NAME, SynonymInfo.CLASS_NAME, BlockedSuggestionInfo.CLASS_NAME, ItemDailyInfo.CLASS_NAME];
+        RemoveSuiteObjects(keep: kept);
+        SetInstalledVersion(8);
+        string[] definitions = kept.Select(ClassDefinition).ToArray();
+        string[] indexes = [.. Strings("SELECT name FROM sys.indexes WHERE name LIKE 'IX[_]LuceneSuite[_]%'")];
+
+        CreateInstaller(services).Install();
+        CreateInstaller(services).Install();
+
+        AssertInstalledOnce();
+        Assert.Equal(definitions, kept.Select(ClassDefinition).ToArray());
+        Assert.Equal(
+            indexes.Append(AnalyticsModuleInstaller.StopwordSetIndexName).Order(StringComparer.Ordinal),
+            Strings("SELECT name FROM sys.indexes WHERE name LIKE 'IX[_]LuceneSuite[_]%'").Order(StringComparer.Ordinal));
+        Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_Class WHERE ClassName = '{StopwordSetInfo.CLASS_NAME}' AND ClassDisplayName = 'Lucene Insights stopword set'"));
+        Assert.Equal(
+            "Enabled:bit,IndexName:nvarchar,LastModified:datetime2,Name:nvarchar,StopwordSetGuid:uniqueidentifier,StopwordSetID:int,Words:nvarchar",
+            string.Join(',', Strings(
+                """
+                SELECT c.name + ':' + t.name FROM sys.columns c JOIN sys.types t ON t.user_type_id = c.user_type_id
+                WHERE c.object_id = OBJECT_ID('LuceneSuite_StopwordSet') AND c.is_nullable = 0 ORDER BY c.name
+                """)));
+        Assert.False(StopwordSetInfo.TYPEINFO.ContinuousIntegrationSettings.Enabled);
+        Assert.True(StopwordSetInfo.TYPEINFO.LogEvents);
+        Assert.True(StopwordSetInfo.TYPEINFO.TouchCacheDependencies);
+    }
+
+    [DatabaseFact]
     public void ItemDaily_RejectsADuplicateDayIndexAndItem()
     {
         CreateInstaller(KenticoServices.Value).Install();
@@ -413,7 +446,7 @@ public sealed class AnalyticsInstallerDatabaseTests
         CreateInstaller(services, logger).Install();
 
         Assert.Contains(logger.Entries, entry => entry.Level == LogLevel.Warning);
-        Assert.Equal(0, Scalar($"SELECT COUNT(*) FROM CMS_Class WHERE ClassName IN ('{SearchInteractionInfo.CLASS_NAME}', '{SearchDailyInfo.CLASS_NAME}', '{RuleInfo.CLASS_NAME}', '{ItemDailyInfo.CLASS_NAME}')"));
+        Assert.Equal(0, Scalar($"SELECT COUNT(*) FROM CMS_Class WHERE ClassName IN ('{SearchInteractionInfo.CLASS_NAME}', '{SearchDailyInfo.CLASS_NAME}', '{RuleInfo.CLASS_NAME}', '{ItemDailyInfo.CLASS_NAME}', '{StopwordSetInfo.CLASS_NAME}')"));
         Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_SettingsKey WHERE KeyName = '{AnalyticsModuleInstaller.VersionKeyName}' AND KeyValue = '{AnalyticsModuleInstaller.Version + 1}'"));
 
         // Leave the database fully installed for the other tests.
@@ -442,7 +475,7 @@ public sealed class AnalyticsInstallerDatabaseTests
     // Raw SQL because Kentico refuses to delete a class whose Info type is compiled in; the caches are cleared afterwards.
     private static void RemoveSuiteObjects(string[] keep)
     {
-        string[] all = [ItemDailyInfo.CLASS_NAME, BlockedSuggestionInfo.CLASS_NAME, SynonymInfo.CLASS_NAME, RuleInfo.CLASS_NAME, SearchDailyInfo.CLASS_NAME, SearchInteractionInfo.CLASS_NAME, SearchEventInfo.CLASS_NAME];
+        string[] all = [StopwordSetInfo.CLASS_NAME, ItemDailyInfo.CLASS_NAME,BlockedSuggestionInfo.CLASS_NAME, SynonymInfo.CLASS_NAME, RuleInfo.CLASS_NAME, SearchDailyInfo.CLASS_NAME, SearchInteractionInfo.CLASS_NAME, SearchEventInfo.CLASS_NAME];
         foreach (string className in all.Except(keep))
         {
             Execute($"DROP TABLE IF EXISTS [{className.Replace('.', '_')}]; DELETE FROM CMS_Class WHERE ClassName = '{className}';");
@@ -514,6 +547,7 @@ public sealed class AnalyticsInstallerDatabaseTests
             (SynonymInfo.CLASS_NAME, AnalyticsModuleInstaller.SynonymIndexName, 1, 0),
             (BlockedSuggestionInfo.CLASS_NAME, AnalyticsModuleInstaller.BlockedSuggestionIndexName, 1, 0),
             (ItemDailyInfo.CLASS_NAME, AnalyticsModuleInstaller.ItemDailyKeyIndexName, 3, 1),
+            (StopwordSetInfo.CLASS_NAME, AnalyticsModuleInstaller.StopwordSetIndexName, 1, 0),
         })
         {
             Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_Class WHERE ClassName = '{className}'"));

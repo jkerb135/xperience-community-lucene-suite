@@ -118,7 +118,10 @@ internal static class SynonymEngine
         return variants.Count == 0 ? SynonymExpansion.None : new SynonymExpansion(variants, applied);
     }
 
-    private static string TrimWord(string word)
+    /// <summary>Removes leading and trailing characters that are not letters or digits.</summary>
+    /// <param name="word">One whitespace-free word.</param>
+    /// <returns>The trimmed word as typed (case kept); empty when it has no letter or digit.</returns>
+    internal static string TrimWord(string word)
     {
         int start = 0;
         int end = word.Length;

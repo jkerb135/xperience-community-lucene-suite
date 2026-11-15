@@ -21,6 +21,9 @@ public sealed class SuiteSearchOptions
     /// <summary>Synonym settings (<c>LuceneSuite:Synonyms</c>).</summary>
     public SuiteSynonymsOptions Synonyms { get; } = new();
 
+    /// <summary>Stopword settings (<c>LuceneSuite:Stopwords</c>).</summary>
+    public SuiteStopwordsOptions Stopwords { get; } = new();
+
     /// <summary>Query suggestion settings (<c>LuceneSuite:Suggestions</c>).</summary>
     public SuiteSuggestionOptions Suggestions { get; } = new();
 }
@@ -60,6 +63,13 @@ public sealed class SuiteSynonymsOptions
     public int MaxExpansions { get; set; } = 20;
 
     /// <summary>How long loaded synonyms are cached per index; any synonym change clears the cache. 0 disables caching. Default 60, range 0–1440.</summary>
+    public int CacheMinutes { get; set; } = 60;
+}
+
+/// <summary>Stopword settings (<c>LuceneSuite:Stopwords</c>).</summary>
+public sealed class SuiteStopwordsOptions
+{
+    /// <summary>How long loaded stopwords are cached per index; any stopword set change clears the cache. 0 disables caching. Default 60, range 0–1440.</summary>
     public int CacheMinutes { get; set; } = 60;
 }
 

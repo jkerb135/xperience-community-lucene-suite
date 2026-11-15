@@ -527,3 +527,29 @@ XperienceCommunity.Lucene.Suite.Suggestions.ISuiteSuggestions.SuggestAsync(strin
 XperienceCommunity.Lucene.Suite.Synonyms.SynonymInfo
 XperienceCommunity.Lucene.Suite.Synonyms.SynonymInfo.SynonymInfo() -> void
 XperienceCommunity.Lucene.Suite.Synonyms.SynonymInfo.SynonymInfo(System.Data.DataRow! dr) -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchOptions.Stopwords.get -> XperienceCommunity.Lucene.Suite.Search.SuiteStopwordsOptions!
+XperienceCommunity.Lucene.Suite.Search.SuiteStopwordsOptions
+XperienceCommunity.Lucene.Suite.Search.SuiteStopwordsOptions.CacheMinutes.get -> int
+XperienceCommunity.Lucene.Suite.Search.SuiteStopwordsOptions.CacheMinutes.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteStopwordsOptions.SuiteStopwordsOptions() -> void
+XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo
+XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.StopwordSetInfo() -> void
+XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.StopwordSetInfo(System.Data.DataRow! dr) -> void
+const XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.CLASS_NAME = "LuceneSuite.StopwordSet" -> string!
+const XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.NameMaxLength = 200 -> int
+const XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.OBJECT_TYPE = "lucenesuite.stopwordset" -> string!
+static readonly XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.TYPEINFO -> CMS.DataEngine.ObjectTypeInfo!
+virtual XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.Enabled.get -> bool
+virtual XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.Enabled.set -> void
+virtual XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.IndexName.get -> string!
+virtual XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.IndexName.set -> void
+virtual XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.LastModified.get -> System.DateTime
+virtual XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.LastModified.set -> void
+virtual XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.Name.get -> string!
+virtual XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.Name.set -> void
+virtual XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.StopwordSetGuid.get -> System.Guid
+virtual XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.StopwordSetGuid.set -> void
+virtual XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.StopwordSetID.get -> int
+virtual XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.StopwordSetID.set -> void
+virtual XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.Words.get -> string!
+virtual XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.Words.set -> void

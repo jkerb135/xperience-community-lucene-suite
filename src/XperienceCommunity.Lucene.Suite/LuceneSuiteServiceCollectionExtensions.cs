@@ -14,6 +14,7 @@ using XperienceCommunity.Lucene.Suite.Analytics.Reports.Insights;
 using XperienceCommunity.Lucene.Suite.Analytics.Rollup;
 using XperienceCommunity.Lucene.Suite.Rules;
 using XperienceCommunity.Lucene.Suite.Search;
+using XperienceCommunity.Lucene.Suite.Stopwords;
 using XperienceCommunity.Lucene.Suite.Suggestions;
 using XperienceCommunity.Lucene.Suite.Synonyms;
 
@@ -29,6 +30,7 @@ public static class LuceneSuiteServiceCollectionExtensions
         services.TryAddSingleton<SuiteSearchService>();
         services.TryAddSingleton<RuleProvider>();
         services.TryAddSingleton<SynonymProvider>();
+        services.TryAddSingleton<StopwordProvider>();
         services.TryAddSingleton<ISuiteSuggestions, SuggestionSource>();
         services.TryAddSingleton<SuiteItemLookup>();
         services.TryAddSingleton(TimeProvider.System);

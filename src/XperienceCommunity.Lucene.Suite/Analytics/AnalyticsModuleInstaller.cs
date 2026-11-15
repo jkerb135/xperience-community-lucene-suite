@@ -11,6 +11,7 @@ using Microsoft.Extensions.Logging;
 
 using XperienceCommunity.Lucene.Suite.Activities;
 using XperienceCommunity.Lucene.Suite.Rules;
+using XperienceCommunity.Lucene.Suite.Stopwords;
 using XperienceCommunity.Lucene.Suite.Suggestions;
 using XperienceCommunity.Lucene.Suite.Synonyms;
 
@@ -33,7 +34,7 @@ internal sealed class AnalyticsModuleInstaller(
     internal const string WatermarkKeyName = "LuceneSuiteRollupWatermark";
 
     /// <summary>Schema version this build installs; bump it and add a migration step when the schema changes.</summary>
-    internal const int Version = 8;
+    internal const int Version = 9;
 
     internal const string ReceivedIndexName = "IX_LuceneSuite_SearchEvent_ReceivedUtc_SearchId";
 
@@ -46,6 +47,7 @@ internal sealed class AnalyticsModuleInstaller(
     internal const string RuleIndexName = "IX_LuceneSuite_Rule_IndexName";
     internal const string SynonymIndexName = "IX_LuceneSuite_Synonym_IndexName";
     internal const string BlockedSuggestionIndexName = "IX_LuceneSuite_BlockedSuggestion_IndexName";
+    internal const string StopwordSetIndexName = "IX_LuceneSuite_StopwordSet_IndexName";
 
     private const string LockResource = "LuceneSuite.Install";
     private const int LockTimeoutMs = 120_000;
@@ -125,6 +127,10 @@ internal sealed class AnalyticsModuleInstaller(
             nameof(ItemDailyInfo.Day),
             nameof(ItemDailyInfo.IndexName),
             nameof(ItemDailyInfo.ItemGuid));
+
+        // Version 9: stopword sets.
+        EnsureClass(resource, StopwordSetInfo.TYPEINFO, "Lucene Insights stopword set", StopwordSetForm());
+        CreateAscendingIndex(StopwordSetIndexName, StopwordSetInfo.CLASS_NAME, false, nameof(StopwordSetInfo.IndexName));
 
         if (installed < Version)
         {
@@ -213,6 +219,20 @@ internal sealed class AnalyticsModuleInstaller(
         Add(form, nameof(SynonymInfo.Terms), FieldDataType.LongText);
         Add(form, nameof(SynonymInfo.Enabled), FieldDataType.Boolean);
         Add(form, nameof(SynonymInfo.LastModified), FieldDataType.DateTime);
+        return form;
+    }
+
+    /// <summary>Declared columns of the stopword set class.</summary>
+    /// <returns>A form definition with every column; only missing columns are added to an existing class.</returns>
+    internal static FormInfo StopwordSetForm()
+    {
+        var form = FormHelper.GetBasicFormDefinition(nameof(StopwordSetInfo.StopwordSetID));
+        Add(form, nameof(StopwordSetInfo.StopwordSetGuid), FieldDataType.Guid);
+        Add(form, nameof(StopwordSetInfo.IndexName), FieldDataType.Text, RuleLimits.IndexNameLength);
+        Add(form, nameof(StopwordSetInfo.Name), FieldDataType.Text, StopwordSetInfo.NameMaxLength);
+        Add(form, nameof(StopwordSetInfo.Words), FieldDataType.LongText);
+        Add(form, nameof(StopwordSetInfo.Enabled), FieldDataType.Boolean);
+        Add(form, nameof(StopwordSetInfo.LastModified), FieldDataType.DateTime);
         return form;
     }
 

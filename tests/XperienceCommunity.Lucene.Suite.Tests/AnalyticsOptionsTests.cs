@@ -145,6 +145,24 @@ public sealed class AnalyticsOptionsTests
     }
 
     [Fact]
+    public void StopwordDefaults_AreValid_AndBindFromTheStopwordsSection()
+    {
+        Assert.Equal(60, Resolve([]).Stopwords.CacheMinutes);
+        Assert.Equal(0, Resolve(new() { ["LuceneSuite:Stopwords:CacheMinutes"] = "0" }).Stopwords.CacheMinutes);
+        Assert.Equal(1440, Resolve(new() { ["LuceneSuite:Stopwords:CacheMinutes"] = "1440" }).Stopwords.CacheMinutes);
+    }
+
+    [Theory]
+    [InlineData("-1")]
+    [InlineData("1441")]
+    public void InvalidStopwordCacheMinutes_FailsNamingTheSetting(string value)
+    {
+        var error = Assert.Throws<OptionsValidationException>(() => Resolve(new() { ["LuceneSuite:Stopwords:CacheMinutes"] = value }));
+
+        Assert.Contains(error.Failures, failure => failure.StartsWith("LuceneSuite:Stopwords:CacheMinutes ", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void InsightDefaults_AreValid_AndASiteCanOverrideThem()
     {
         var i = Resolve([]).Analytics.Insights;

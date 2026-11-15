@@ -132,6 +132,12 @@ internal sealed class SuiteSearchOptionsValidator : IValidateOptions<SuiteSearch
             failures.Add($"{synonyms}{nameof(options.Synonyms.CacheMinutes)} must be between 0 and 1440 (was {options.Synonyms.CacheMinutes}).");
         }
 
+        const string stopwords = SuiteSearchOptions.SectionName + ":Stopwords:";
+        if (options.Stopwords.CacheMinutes is < 0 or > 1440)
+        {
+            failures.Add($"{stopwords}{nameof(options.Stopwords.CacheMinutes)} must be between 0 and 1440 (was {options.Stopwords.CacheMinutes}).");
+        }
+
         const string suggestions = SuiteSearchOptions.SectionName + ":Suggestions:";
         var s = options.Suggestions;
         int retentionDays = (int)a.Retention.DailyRetention.TotalDays;

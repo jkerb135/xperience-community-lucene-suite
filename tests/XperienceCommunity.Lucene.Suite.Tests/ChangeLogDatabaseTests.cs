@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.Rules;
+using XperienceCommunity.Lucene.Suite.Stopwords;
 using XperienceCommunity.Lucene.Suite.Suggestions;
 using XperienceCommunity.Lucene.Suite.Synonyms;
 
@@ -32,6 +33,7 @@ public sealed class ChangeLogDatabaseTests
         var rules = services.GetRequiredService<IInfoProvider<RuleInfo>>();
         var synonyms = services.GetRequiredService<IInfoProvider<SynonymInfo>>();
         var blocks = services.GetRequiredService<IInfoProvider<BlockedSuggestionInfo>>();
+        var stopwords = services.GetRequiredService<IInfoProvider<StopwordSetInfo>>();
         int start = Scalar("SELECT ISNULL(MAX(EventID), 0) FROM CMS_EventLog");
         Cleanup(start);
         try
@@ -65,8 +67,21 @@ public sealed class ChangeLogDatabaseTests
             var longSynonym = new SynonymInfo { IndexName = Index, Kind = SynonymSerializer.TwoWay, Terms = longTerms, Enabled = true };
             synonyms.Set(longSynonym);
 
+            var set = new StopwordSetInfo { IndexName = Index, Name = "Shopping", Words = """["buy","cheap"]""", Enabled = true };
+            stopwords.Set(set);
+            set.Words = """["buy","cheap","shoes"]""";
+            stopwords.Set(set);
+            stopwords.Delete(set);
+
+            var broken = new StopwordSetInfo { IndexName = Index, Name = "Broken", Words = "[\"buy\",", Enabled = true };
+            stopwords.Set(broken);
+
+            string manyWords = $"[{string.Join(",", Enumerable.Range(0, 200).Select(i => $"\"word{i}\""))}]";
+            var longSet = new StopwordSetInfo { IndexName = Index, Name = "Long", Words = manyWords, Enabled = true };
+            stopwords.Set(longSet);
+
             // The event log may write through a background queue; the last change arriving means every earlier one has.
-            var entries = WaitFor(start, $"Synonym {longSynonym.SynonymID} ");
+            var entries = WaitFor(start, $"Stopword set {longSet.StopwordSetID} ");
 
             Assert.Equal(["RULE_CREATE", "RULE_UPDATE", "RULE_DELETE"], Codes(entries, $"Rule {rule.RuleID} "));
             Assert.Equal(["SYNONYM_CREATE", "SYNONYM_UPDATE", "SYNONYM_DELETE"], Codes(entries, $"Synonym {synonym.SynonymID} "));
@@ -79,6 +94,15 @@ public sealed class ChangeLogDatabaseTests
             Assert.Equal(SuiteChangeLog.DescriptionMaxLength, description.Length);
             Assert.EndsWith("…", description);
             Assert.DoesNotContain('\n', description);
+
+            Assert.Equal(["STOPWORD_SET_CREATE", "STOPWORD_SET_UPDATE", "STOPWORD_SET_DELETE"], Codes(entries, $"Stopword set {set.StopwordSetID} "));
+            Assert.Contains(entries, entry => entry.Code == "STOPWORD_SET_UPDATE" && entry.Description == $"Stopword set {set.StopwordSetID} 'Shopping' on index '{Index}' (3 words): buy, cheap, shoes");
+            Assert.Contains(entries, entry => entry.Description == $"Stopword set {broken.StopwordSetID} 'Broken' on index '{Index}' (invalid words): [\"buy\",");
+
+            string setDescription = Assert.Single(entries, entry => entry.Description.StartsWith($"Stopword set {longSet.StopwordSetID} ", StringComparison.Ordinal)).Description;
+            Assert.Equal(SuiteChangeLog.DescriptionMaxLength, setDescription.Length);
+            Assert.StartsWith($"Stopword set {longSet.StopwordSetID} 'Long' on index '{Index}' (200 words): word0, word1,", setDescription);
+            Assert.EndsWith("…", setDescription);
         }
         finally
         {
@@ -124,6 +148,7 @@ public sealed class ChangeLogDatabaseTests
         Execute($"DELETE FROM LuceneSuite_Rule WHERE IndexName = '{Index}'");
         Execute($"DELETE FROM LuceneSuite_Synonym WHERE IndexName = '{Index}'");
         Execute($"DELETE FROM LuceneSuite_BlockedSuggestion WHERE IndexName = '{Index}'");
+        Execute($"DELETE FROM LuceneSuite_StopwordSet WHERE IndexName = '{Index}'");
         Execute($"DELETE FROM CMS_EventLog WHERE Source = '{SuiteChangeLog.Source}' AND EventID > {afterEventId} AND EventDescription LIKE '%''{Index}''%'");
     }
 }
