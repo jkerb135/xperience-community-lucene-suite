@@ -17,12 +17,12 @@ Core plus Admin are enough for a custom search UI; the Widgets package is option
 | `ISuiteSearchService` | `….Search` | Run a search |
 | `SuiteSearchRequest`, `SuiteSearchResponse`, `SuiteSearchHit`, `SuiteFacet`, `SuiteFacetValue`, `SuiteAppliedSynonym`, `SuiteRuleUserData` | `….Search` | Search request and response |
 | `ISearchQueryFactory`, `DefaultSearchQueryFactory` | `….Search` | Custom query parsing |
-| `SuiteSearchOptions`, `SuiteRulesOptions`, `SuiteSynonymsOptions`, `SuiteSuggestionOptions`, `SuiteAnalyticsOptions`, `SuiteRetentionOptions`, `SuiteJobOptions`, `SuiteAttributionOptions`, `SuiteMergeOptions`, `SuiteSurfacingOptions`, `SuiteInsightsOptions` | `….Search` | Settings, bound from the `LuceneSuite` section |
+| `SuiteSearchOptions`, `SuiteRulesOptions`, `SuiteSynonymsOptions`, `SuiteStopwordsOptions`, `SuiteSuggestionOptions`, `SuiteAnalyticsOptions`, `SuiteRetentionOptions`, `SuiteJobOptions`, `SuiteAttributionOptions`, `SuiteMergeOptions`, `SuiteSurfacingOptions`, `SuiteInsightsOptions` | `….Search` | Settings, bound from the `LuceneSuite` section |
 | `ISuiteSuggestions` | `….Suggestions` | Query suggestions |
 | `ISearchInteractionLogger`, `SearchClick` | `….Analytics` | Log clicks and conversions from a custom UI |
 | `SuiteActivityTypes` | `….Activities` | Activity type code names |
 
-Public only for Kentico: the Info classes (`SearchEventInfo`, `SearchInteractionInfo`, `SearchDailyInfo`, `RuleInfo`, `SynonymInfo`, `BlockedSuggestionInfo`), their enums `SearchEventOrigin` and `SearchInteractionType`, and `RuleError`. Kentico registers the object types and the admin client receives `RuleError`; their tables and shapes may change in any release.
+Public only for Kentico: the Info classes (`SearchEventInfo`, `SearchInteractionInfo`, `SearchDailyInfo`, `RuleInfo`, `SynonymInfo`, `BlockedSuggestionInfo`, `StopwordSetInfo`), their enums `SearchEventOrigin` and `SearchInteractionType`, and `RuleError`. Kentico registers the object types and the admin client receives `RuleError`; their tables and shapes may change in any release.
 
 ## Admin: `XperienceCommunity.Lucene.Suite.Admin`
 
@@ -53,7 +53,7 @@ These stay `internal`, on purpose:
 
 - search reports;
 - search insights;
-- rule, synonym and blocklist management, including the rule and synonym models and serializers;
+- rule, synonym, stopword and blocklist management, including the rule, synonym and stopword models and serializers;
 - event capture and the daily rollup.
 
 They serve the admin screens only and change with them. Use the admin UI for them. A custom UI needs only the Supported types above and the analytics contract.

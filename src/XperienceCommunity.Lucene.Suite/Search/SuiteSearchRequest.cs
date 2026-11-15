@@ -38,4 +38,7 @@ public sealed record SuiteSearchRequest
 
     /// <summary>Whether the index's synonyms expand the query text. Default true.</summary>
     public bool ApplySynonyms { get; init; } = true;
+
+    /// <summary>Whether the index's stopword sets are removed from the query text before it is searched. Default true.</summary>
+    public bool ApplyStopwords { get; init; } = true;
 }

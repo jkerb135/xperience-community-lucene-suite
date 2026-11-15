@@ -16,6 +16,7 @@ Every setting of the Suite, with its default, allowed range and effect.
     "FacetValuesPerDimension": 10,
     "Rules": { "MaxBoostFactor": 10, "CacheMinutes": 60 },
     "Synonyms": { "Weight": 0.8, "MaxExpansions": 20, "CacheMinutes": 60 },
+    "Stopwords": { "CacheMinutes": 60 },
     "Suggestions": { "WindowDays": 90, "MinSearches": 5 },
     "Analytics": {
       "Enabled": true,
@@ -72,6 +73,14 @@ How rules behave is described in [Rules and synonyms](rules-and-synonyms).
 | `LuceneSuite:Synonyms:Weight` | 0.8 | > 0 and ≤ 1 | Score weight of a synonym variant relative to the original text. A preference, not a guarantee. |
 | `LuceneSuite:Synonyms:MaxExpansions` | 20 | 1 – 50 | Most query variants built from synonyms per search |
 | `LuceneSuite:Synonyms:CacheMinutes` | 60 | 0 – 1 440 | How long the synonyms of an index are cached. Any synonym change clears the cache at once; 0 disables caching. |
+
+## Stopwords
+
+How stopwords are applied is described in [Rules and synonyms](rules-and-synonyms#stopwords).
+
+| Key | Default | Range | Meaning |
+|---|---|---|---|
+| `LuceneSuite:Stopwords:CacheMinutes` | 60 | 0 – 1 440 | How long the stopwords of an index are cached. Any stopword set change clears the cache at once; 0 disables caching. |
 
 ## Suggestions
 

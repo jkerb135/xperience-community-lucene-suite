@@ -553,3 +553,9 @@ virtual XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.StopwordSetID.
 virtual XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.StopwordSetID.set -> void
 virtual XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.Words.get -> string!
 virtual XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.Words.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.ApplyStopwords.get -> bool
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.ApplyStopwords.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.RemovedStopwords.get -> System.Collections.Generic.IReadOnlyList<string!>!
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.RemovedStopwords.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.StopwordsFailed.get -> bool
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.StopwordsFailed.init -> void

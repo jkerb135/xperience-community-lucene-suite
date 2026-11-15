@@ -31,6 +31,12 @@ public sealed record SuiteSearchResponse(
     /// <summary>True when synonyms could not be loaded or applied, so the original query text was searched alone.</summary>
     public bool SynonymsFailed { get; init; }
 
+    /// <summary>Stopwords removed from the visitor's query text, as typed, in query order, without duplicates; words removed only from synonym variants are not listed.</summary>
+    public IReadOnlyList<string> RemovedStopwords { get; init; } = [];
+
+    /// <summary>True when stopwords could not be loaded or applied, so the full query text was searched.</summary>
+    public bool StopwordsFailed { get; init; }
+
     // Null when unknown (a replaced inner service); 0 means the index is empty or rebuilding.
     internal int? IndexDocumentCount { get; init; }
 }

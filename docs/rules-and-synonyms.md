@@ -247,10 +247,33 @@ The Suite looks for runs of 1–5 consecutive query words that equal a synonym t
 
 `SuiteSearchResponse.AppliedSynonyms` lists one `SuiteAppliedSynonym` per variant: `SynonymId`, `Term` (the query words as typed) and `Replacement`.
 
+## Stopwords
+
+A stopword set is a named list of words that are removed from the query text of one index before it is searched: filler such as `buy`, `cheap` or `online`, or a brand name every product carries. Sets are stored in the `LuceneSuite.StopwordSet` module class; each holds up to 1 000 single words of at most 50 characters. Disabled sets and sets that fail validation are not loaded; an invalid set is logged at most once a minute per index.
+
+Kentico's default `StandardAnalyzer` already drops common English words such as `the` and `a` when it builds the query. Stopword sets matter for domain words, and for indexes whose analyzer has no stop filter.
+
+### Rewrite order
+
+1. **Synonyms** expand the text as the visitor typed it, so a synonym containing a stopword (`the matrix`) still matches.
+2. **Stopwords** are removed from that text and from every synonym variant.
+3. **The query** is built from the stopword-free texts.
+
+With the stopwords `buy` and `the` and the synonym `the matrix → matrix film`, the search `buy the matrix` searches `matrix` and the variant `matrix film`.
+
+- **Comparison:** words are compared lower-cased, with punctuation trimmed from the start and end of each word, like synonyms. `Buy,` is the stopword `buy`; `buying` is not.
+- **Nothing left:** when a text holds only stopwords, punctuation or symbols (`the buy`, `the - buy`), it is searched unchanged. Searching nothing would find nothing.
+- **Variants:** a variant that becomes equal to the searched text or to an earlier variant is dropped together with its `AppliedSynonyms` entry.
+- **What is not changed:** rule conditions, analytics, activities and suggestions all see the text as typed.
+- **Browse:** stopwords never apply to the empty (browse) query.
+
+`SuiteSearchResponse.RemovedStopwords` lists the words removed from the visitor's text, as typed, in query order and without duplicates. Words removed only from synonym variants are not listed. Set `SuiteSearchRequest.ApplyStopwords = false` to search the full text.
+
 ## Caching and failures
 
-- Rules and synonyms of an index are cached for `Rules:CacheMinutes` / `Synonyms:CacheMinutes` (default 60). Any create, edit or delete clears the cache at once on every web-farm node (cache dependencies `lucenesuite.rule|all` and `lucenesuite.synonym|all`).
-- If rules or synonyms cannot be loaded or applied, the search still runs without them. `RulesFailed` / `SynonymsFailed` is set, and a warning is logged at most once a minute.
+- Rules, synonyms and stopwords of an index are cached for `Rules:CacheMinutes` / `Synonyms:CacheMinutes` / `Stopwords:CacheMinutes` (default 60). Any create, edit or delete clears the cache at once on every web-farm node (cache dependencies `lucenesuite.rule|all`, `lucenesuite.synonym|all` and `lucenesuite.stopwordset|all`).
+- If rules, synonyms or stopwords cannot be loaded or applied, the search still runs without them. `RulesFailed` / `SynonymsFailed` / `StopwordsFailed` is set, and a warning is logged at most once a minute.
+- Every create, edit and delete of a stopword set writes an event-log entry (source `LuceneSuite`) with the set's name, index and words.
 - Invalid requests (`ArgumentException`) still reach the caller; they are not rule failures.
 
 ## Testing in the admin

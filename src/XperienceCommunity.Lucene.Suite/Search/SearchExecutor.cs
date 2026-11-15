@@ -16,7 +16,12 @@ using XperienceCommunity.Lucene.Suite.Synonyms;
 namespace XperienceCommunity.Lucene.Suite.Search;
 
 /// <summary>Runs one search; <paramref name="outcome"/> (fired rules) adds hides and boosts to the query, <paramref name="synonyms"/> adds weighted query variants.</summary>
-internal sealed class SearchExecutor(ISearchQueryFactory queryFactory, SuiteSearchOptions options, RuleOutcome? outcome = null, SynonymExpansion? synonyms = null)
+/// <param name="queryFactory">Builds the Lucene query of each text.</param>
+/// <param name="options">Suite options.</param>
+/// <param name="outcome">Fired rules, or null to search without rules.</param>
+/// <param name="synonyms">Synonym variants searched besides the text, or null for none.</param>
+/// <param name="searchText">Text the query is built from instead of the request's (stopwords removed), or null for the request's text; pins, hides and the response still follow the request.</param>
+internal sealed class SearchExecutor(ISearchQueryFactory queryFactory, SuiteSearchOptions options, RuleOutcome? outcome = null, SynonymExpansion? synonyms = null, string? searchText = null)
 {
     internal const int MaxPageSize = 100;
     internal const int MaxResultWindow = 1000;
@@ -176,7 +181,7 @@ internal sealed class SearchExecutor(ISearchQueryFactory queryFactory, SuiteSear
     {
         var query = string.IsNullOrWhiteSpace(request.Query)
             ? new MatchAllDocsQuery()
-            : TextQuery(request.IndexName, request.Query, analyzer);
+            : TextQuery(request.IndexName, searchText ?? request.Query, analyzer);
         if (outcome is null)
         {
             return query;
