@@ -17,12 +17,15 @@ export interface SearchResult {
   readonly firedRules: FiredRule[];
   readonly synonymsFailed: boolean;
   readonly appliedSynonyms: AppliedSynonym[];
+  readonly stopwordsFailed: boolean;
+  readonly removedStopwords: string[];
 }
 
 /** One column's search settings. */
 export interface SideSettings {
   readonly applyRules: boolean;
   readonly applySynonyms: boolean;
+  readonly applyStopwords: boolean;
   readonly contexts: readonly string[];
 }
 
@@ -41,8 +44,8 @@ export interface ContactGroup {
 }
 
 export const defaultSides = (): { baseline: SideSettings; tuned: SideSettings } => ({
-  baseline: { applyRules: false, applySynonyms: false, contexts: [] },
-  tuned: { applyRules: true, applySynonyms: true, contexts: [] },
+  baseline: { applyRules: false, applySynonyms: false, applyStopwords: false, contexts: [] },
+  tuned: { applyRules: true, applySynonyms: true, applyStopwords: true, contexts: [] },
 });
 
 /**

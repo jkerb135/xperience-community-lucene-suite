@@ -4,6 +4,7 @@ Human-verify checkpoints no longer block APPLY (user decision 2026-10-11). Each 
 
 | # | Plan | Check | Status |
 |---|------|-------|--------|
+| 24 | 15-01 | Per-index stopword sets (schema v9): query tester "Apply stopwords" switch and "Stopwords removed" block, single and Compare, at ~790 and 1440 px | Pending |
 | 23 | 14-02 | Top clicked items card + All clicked items panel + Pin / Hide in a new rule; host results recorded 2026-11-13 | Approved 2026-11-14 (untestable on this host and accepted: "Not in this index", without Manage rules, "—" sorting last; double request on a range change accepted as harmless) |
 | 22 | 14-01 | Per-item daily popularity (ItemDaily, schema v8), version gate both directions, seeded item history | Approved 2026-11-14 (DB suite 871 passed / 6 skipped; host re-seed totals unchanged, 0 mismatching days) |
 | 21 | 13-05 | Audit trail for rule/synonym/blocklist changes (Kentico event log) + local-time validity labels | Approved 2026-10-13 (user ran single-edit and synonym checks; bulk and labels checked by me in the signed-in pane) |
@@ -793,3 +794,24 @@ Summary: `.paul/phases/06-widgets-package/06-03-SUMMARY.md`.
    - **670 px:** Content type minimum width 8 → 5. Host: table 622 = container 622 (was 642), rows 50 px, actions fit, no page overflow; 1269 px unchanged (1221 = 1221).
    - tsc clean; client 108/108.
    - **Pre-existing, not changed:** after a successful Retry the alert unmounts with its button, so focus drops to the page body.
+
+
+## 24. 15-01: Per-index stopword sets (v0.3)
+
+1. **What changed:**
+   - **New table:** `LuceneSuite.StopwordSet` (schema v9): IndexName, Name, Words (JSON array), Enabled. Create/update/delete writes a `LuceneSuite` event-log entry with the set name, index, word count and words.
+   - **Search:** after synonym expansion, the index's enabled sets are removed from the typed text and from each synonym variant. A text left with only stopwords or symbols is searched unchanged. Rules, analytics and activities still see the typed text. Failure → full text, `StopwordsFailed`, throttled warning.
+   - **Query tester:** **Apply stopwords** switch after **Apply synonyms** (single mode, default on); **Stopwords removed (n)** block with neutral tags beside **Synonyms applied**; Compare columns each get the switch (Baseline off, Tuned on) and list their removed words; failure bar "Stopwords could not be applied — the full text was searched."
+   - No listing/editor yet (15-02): add a set by SQL or API for these checks.
+2. **Host checks to do (CommunityProjects):**
+   - Host start upgrades the installed version to 9 and creates `LuceneSuite_StopwordSet` with index `IX_LuceneSuite_StopwordSet_IndexName`; v8 objects unchanged.
+   - Insert a set for an index (for example words `["buy","the"]`) through the API so the cache clears (or touch `lucenesuite.stopwordset|all`); search `buy the <term>` in the query tester: **Stopwords removed (2)** shows `buy` and `the`, and results match a search for `<term>`.
+   - Turn **Apply stopwords** off: the search re-runs, the block disappears, results match the full text.
+   - Compare: Baseline (off) shows no block, Tuned (on) shows the removed words; flipping each column's switch re-runs only that column.
+   - Failure message: on the local DB only, rename `LuceneSuite_StopwordSet` temporarily and touch the cache key; the query tester shows the warning bar and searches the full text. (A set with invalid JSON is not a failure: it is skipped and logged.)
+   - Layout at about 790 and 1440 px, single and Compare: switches wrap without overflow, tags wrap, design tokens only.
+   - Keyboard: every switch is reachable and toggles with Space; the switch labels are announced.
+   - Event log shows `STOPWORD_SET_CREATE/UPDATE/DELETE` entries naming the words.
+3. **Your decisions to confirm:**
+   - Tags are plain (no link) until the stopword listing exists in 15-02.
+   - The Compare block appears only when the column removed words (same as Compare's synonyms block); the single view always shows the block with an empty text when nothing was removed.

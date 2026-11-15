@@ -285,16 +285,17 @@ A summary card above the results shows:
 - **Total hits** and **Elapsed** (milliseconds);
 - **Fired rules (n)**: one chip per rule with an icon for what it mainly does (pin, boost, hide or custom data, the first that applies), its name and a summary of its actions such as `2 pins, 1 boost`. The chip opens the rule. Custom data is shown below the chips as JSON. A rule deleted since is shown as *(deleted)*, without a link.
 - **Synonyms applied (n)**: one tag per variant, `term → replacement`, that opens the synonym.
+- **Stopwords removed (n)**: one tag per word removed from the query, as typed.
 
 The results table has the columns **#** (position), **Title**, the index's other `SearchFields` that have a value on the page, **Score** and **Item GUID**. A pinned hit has a **Pinned #n** tag before its title; its tooltip names the rule. The bar next to each score is relative to the top score on the page. Click a row to see every stored field. Show 10, 25 or 50 rows per page.
 
 If a search fails, **Search failed** offers **Try again**, which repeats the same search; the previous results stay on screen.
 
-Use the **Apply rules** and **Apply synonyms** switches to see the untuned results.
+Use the **Apply rules**, **Apply synonyms** and **Apply stopwords** switches to see the untuned results.
 
 **Compare** shows a **Baseline** and a **Tuned** column side by side. Both run the same query and filters and show the first 20 results. Each column keeps its own settings:
 
-- **Apply rules** and **Apply synonyms**: off in Baseline and on in Tuned when you open Compare.
+- **Apply rules**, **Apply synonyms** and **Apply stopwords**: off in Baseline and on in Tuned when you open Compare. A column that removed stopwords lists them under **Stopwords removed (n)**.
 - Visitor contexts: type one in **Add a context** and press Enter, or, for users who can view Kentico's Contact groups application, pick groups with **Contact groups…**. Contexts are sent as the site would send them; contact-group membership is not checked.
 
 Tuned has a **Moved** column: an arrow and the number of places a document moved up or down compared with Baseline, **—** when unchanged, or **New** when Baseline did not return it. **Not in this column (n)** lists the Baseline documents Tuned did not return. If a column's search fails, change one of its settings to try again.

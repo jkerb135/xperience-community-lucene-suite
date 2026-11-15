@@ -6,8 +6,8 @@ const hits = (...guids: Array<string | null>) => guids.map((itemGuid) => ({ item
 
 test("defaults compare an untuned baseline with a tuned column, no contexts", () => {
   assert.deepEqual(defaultSides(), {
-    baseline: { applyRules: false, applySynonyms: false, contexts: [] },
-    tuned: { applyRules: true, applySynonyms: true, contexts: [] },
+    baseline: { applyRules: false, applySynonyms: false, applyStopwords: false, contexts: [] },
+    tuned: { applyRules: true, applySynonyms: true, applyStopwords: true, contexts: [] },
   });
 });
 

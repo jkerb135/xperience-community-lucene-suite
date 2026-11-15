@@ -44,7 +44,7 @@ import {
 } from "./state";
 import type { Hit, SearchResult } from "./compare";
 import { CompareView } from "./CompareView";
-import { RuleChips, SynonymTags, TitleCell, cell, column, componentCell } from "./ResultParts";
+import { RuleChips, StopwordTags, SynonymTags, TitleCell, cell, column, componentCell } from "./ResultParts";
 import { clear, peek } from "../reports/handoff";
 import { DataBar, RangeFooter, Stale } from "../reports/patterns";
 import { openerOrFallback, returnFocus } from "./focus";
@@ -128,6 +128,8 @@ export const QueryTesterTemplate = ({
   const applyRulesRef = useRef(true);
   const [applySynonyms, setApplySynonyms] = useState(true);
   const applySynonymsRef = useRef(true);
+  const [applyStopwords, setApplyStopwords] = useState(true);
+  const applyStopwordsRef = useRef(true);
   const tableArea = useRef<HTMLDivElement>(null);
   const filterButton = useRef<HTMLButtonElement>(null);
   // The Filter button or the chip that opened the panel.
@@ -138,9 +140,9 @@ export const QueryTesterTemplate = ({
       lastSearch.current = { query: searchQuery, page: searchPage, facets, size };
       setInProgress(true);
       const { latest, value } = await request((abort) =>
-        executeCommand<SearchResult, { query: string; page: number; pageSize: number; facets: FacetSelection; applyRules: boolean; applySynonyms: boolean }>(
+        executeCommand<SearchResult, { query: string; page: number; pageSize: number; facets: FacetSelection; applyRules: boolean; applySynonyms: boolean; applyStopwords: boolean }>(
           "Search",
-          { query: searchQuery, page: searchPage, pageSize: size, facets, applyRules: applyRulesRef.current, applySynonyms: applySynonymsRef.current },
+          { query: searchQuery, page: searchPage, pageSize: size, facets, applyRules: applyRulesRef.current, applySynonyms: applySynonymsRef.current, applyStopwords: applyStopwordsRef.current },
           undefined,
           abort,
         ),
@@ -188,6 +190,13 @@ export const QueryTesterTemplate = ({
   const toggleSynonyms = (value: boolean) => {
     applySynonymsRef.current = value;
     setApplySynonyms(value);
+    void search(submittedQuery, page, selection, pageSize);
+  };
+
+  /** Turns stopword removal on or off and re-runs the current search with it. */
+  const toggleStopwords = (value: boolean) => {
+    applyStopwordsRef.current = value;
+    setApplyStopwords(value);
     void search(submittedQuery, page, selection, pageSize);
   };
 
@@ -288,6 +297,9 @@ export const QueryTesterTemplate = ({
         {!compare && result?.synonymsFailed && (
           <NotificationBarWarning>Synonyms could not be applied — the original text was searched.</NotificationBarWarning>
         )}
+        {!compare && result?.stopwordsFailed && (
+          <NotificationBarWarning>Stopwords could not be applied — the full text was searched.</NotificationBarWarning>
+        )}
         <div style={{ display: "flex", alignItems: "flex-start", gap: Spacing.M }}>
           <form onSubmit={submit} role="search" style={{ flex: 1, minWidth: 0 }}>
             <Input
@@ -337,6 +349,7 @@ export const QueryTesterTemplate = ({
           <Switch label="Compare" size={SwitchSize.M} value={compare} onChange={setCompare} />
           {!compare && <Switch label="Apply rules" size={SwitchSize.M} value={applyRules} onChange={toggleRules} />}
           {!compare && <Switch label="Apply synonyms" size={SwitchSize.M} value={applySynonyms} onChange={toggleSynonyms} />}
+          {!compare && <Switch label="Apply stopwords" size={SwitchSize.M} value={applyStopwords} onChange={toggleStopwords} />}
           {!compare && inProgress && hits.length > 0 && <Spinner />}
         </Inline>
         {compare ? (
@@ -405,6 +418,20 @@ export const QueryTesterTemplate = ({
                               <span style={{ color: "var(--color-text-low-emphasis)" }}>No synonyms applied to this search.</span>
                             ) : (
                               <SynonymTags synonyms={result.appliedSynonyms} />
+                            )}
+                          </Stack>
+                        </section>
+                      )}
+                      {applyStopwords && !result.stopwordsFailed && submittedQuery.trim() !== "" && (
+                        <section aria-labelledby="removed-stopwords-heading">
+                          <Stack spacing={Spacing.S}>
+                            <div role="heading" aria-level={2} id="removed-stopwords-heading">
+                              <Headline size={HeadlineSize.S}>{`Stopwords removed (${result.removedStopwords.length})`}</Headline>
+                            </div>
+                            {result.removedStopwords.length === 0 ? (
+                              <span style={{ color: "var(--color-text-low-emphasis)" }}>No stopwords removed from this search.</span>
+                            ) : (
+                              <StopwordTags words={result.removedStopwords} />
                             )}
                           </Stack>
                         </section>

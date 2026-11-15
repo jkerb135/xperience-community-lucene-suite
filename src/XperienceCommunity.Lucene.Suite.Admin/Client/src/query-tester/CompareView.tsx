@@ -24,7 +24,7 @@ import {
 import { ContextPicker, type ContactGroupsState } from "./ContextPicker";
 import { defaultSides, markerLabel, missingFrom, rankChanges, type Hit, type RankChange, type SearchResult, type SideSettings } from "./compare";
 import { latestRequest, pinningRuleName, scoreRatio, type FacetSelection, type FiredRule } from "./state";
-import { RuleChips, SynonymTags, TitleCell, cell, column as tableColumn, componentCell } from "./ResultParts";
+import { RuleChips, StopwordTags, SynonymTags, TitleCell, cell, column as tableColumn, componentCell } from "./ResultParts";
 import { DataBar } from "../reports/patterns";
 import { visuallyHidden } from "../reports/dashboard";
 
@@ -100,6 +100,7 @@ const useColumnSearch = (query: string, selection: FacetSelection, settings: Sid
             facets: selection,
             applyRules: settings.applyRules,
             applySynonyms: settings.applySynonyms,
+            applyStopwords: settings.applyStopwords,
             contexts: settings.contexts,
           },
           undefined,
@@ -216,6 +217,12 @@ export const CompareView = ({ query, selection, titleField, maxContexts, maxCont
                 value={settings.applySynonyms}
                 onChange={(value) => update({ applySynonyms: value })}
               />
+              <Switch
+                label="Apply stopwords"
+                size={SwitchSize.M}
+                value={settings.applyStopwords}
+                onChange={(value) => update({ applyStopwords: value })}
+              />
             </Inline>
             <ContextPicker
               id={`compare-${key}`}
@@ -235,6 +242,9 @@ export const CompareView = ({ query, selection, titleField, maxContexts, maxCont
             {result?.synonymsFailed && (
               <NotificationBarWarning>Synonyms could not be applied — the original text was searched.</NotificationBarWarning>
             )}
+            {result?.stopwordsFailed && (
+              <NotificationBarWarning>Stopwords could not be applied — the full text was searched.</NotificationBarWarning>
+            )}
             {search.loading && result === undefined ? (
               <Spinner />
             ) : (
@@ -252,6 +262,12 @@ export const CompareView = ({ query, selection, titleField, maxContexts, maxCont
                     <Stack spacing={Spacing.XS}>
                       <span style={{ color: "var(--color-text-default-on-light)" }}>Synonyms applied:</span>
                       <SynonymTags synonyms={result.appliedSynonyms} />
+                    </Stack>
+                  )}
+                  {settings.applyStopwords && result.removedStopwords.length > 0 && (
+                    <Stack spacing={Spacing.XS}>
+                      <span style={{ color: "var(--color-text-default-on-light)" }}>{`Stopwords removed (${result.removedStopwords.length}):`}</span>
+                      <StopwordTags words={result.removedStopwords} />
                     </Stack>
                   )}
                   {hits.length === 0 ? (

@@ -78,6 +78,15 @@ export const SynonymTags = ({ synonyms }: { synonyms: readonly AppliedSynonym[] 
   </div>
 );
 
+/** Removed stopwords as plain, neutral Tags (no link). */
+export const StopwordTags = ({ words }: { words: readonly string[] }) => (
+  <div style={wrapStyle}>
+    {words.map((word) => (
+      <Tag key={word} label={word} />
+    ))}
+  </div>
+);
+
 /** Result title on one line, after a "Pinned #n" Tag when a rule pinned the hit. */
 export const TitleCell = ({ title, pinnedAt, pinnedBy }: { title: string; pinnedAt: number | null; pinnedBy: string | null }) => (
   <span style={{ display: "flex", alignItems: "center", gap: Spacing.S, minWidth: 0 }}>

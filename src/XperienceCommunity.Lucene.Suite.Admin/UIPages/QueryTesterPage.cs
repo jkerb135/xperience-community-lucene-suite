@@ -91,6 +91,8 @@ public sealed class QueryTesterPage(
                 FiredRules = FiredRules(response, RuleNames(response.FiredRuleIds, indexName), EditUrl),
                 SynonymsFailed = response.SynonymsFailed,
                 AppliedSynonyms = AppliedSynonyms(response, ExistingSynonyms(response.AppliedSynonyms, indexName), SynonymEditUrl),
+                StopwordsFailed = response.StopwordsFailed,
+                RemovedStopwords = response.RemovedStopwords,
             }));
         }
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
@@ -123,6 +125,7 @@ public sealed class QueryTesterPage(
             TrackAnalytics = false,
             ApplyRules = arguments.ApplyRules,
             ApplySynonyms = arguments.ApplySynonyms,
+            ApplyStopwords = arguments.ApplyStopwords,
             Contexts = arguments.Contexts ?? [],
         };
     }
@@ -245,6 +248,9 @@ public sealed class QueryTesterArguments
     /// <summary>Whether synonyms expand the query.</summary>
     public bool ApplySynonyms { get; set; } = true;
 
+    /// <summary>Whether the index's stopwords are removed from the query.</summary>
+    public bool ApplyStopwords { get; set; } = true;
+
     /// <summary>Simulated contexts (contact group code names or free text), sent as the site would.</summary>
     public List<string>? Contexts { get; set; }
 
@@ -292,6 +298,12 @@ public sealed class QueryTesterResult
 
     /// <summary>Synonym substitutions used by the search, in order.</summary>
     public IReadOnlyList<QueryTesterAppliedSynonym> AppliedSynonyms { get; init; } = [];
+
+    /// <summary>True when stopwords could not be applied, so the full text was searched.</summary>
+    public bool StopwordsFailed { get; init; }
+
+    /// <summary>Stopwords removed from the query text, as typed, in query order.</summary>
+    public IReadOnlyList<string> RemovedStopwords { get; init; } = [];
 }
 
 /// <summary>A synonym substitution used by a query tester search.</summary>
