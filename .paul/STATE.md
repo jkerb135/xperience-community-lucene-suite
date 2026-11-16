@@ -5,15 +5,15 @@
 See: .paul/PROJECT.md (updated 2026-10-12) · Milestones: .paul/MILESTONES.md
 
 **Core value:** Marketers tune, test and measure site search without a developer.
-**Current focus:** v0.3 Relevance — Phase 15 Stopwords
+**Current focus:** v0.3 Relevance — Phase 15 Stopwords (15-01 complete, 15-02 next)
 
 ## Current Position
 
 Milestone: v0.3 Relevance (v0.3.0) — in progress
-Phase: 15 of 19 (Stopwords) — not planned
-Plan: none yet
-Status: Ready to plan
-Last activity: 2026-11-14 — Phase 14 complete (UAT approved, APPROVAL-CHECKS #22 and #23 approved, DB suite 871 passed / 6 skipped)
+Phase: 15 of 19 (Stopwords) — In progress (1 of 2 plans)
+Plan: 15-01 complete
+Status: Loop closed, ready for next PLAN (15-02)
+Last activity: 2026-11-16 — 15-01 unified: SUMMARY written, 3 limitations recorded; APPROVAL-CHECKS #24 pending
 
 Progress:
 - v0.1 Tune & Capture: [██████████] 100% ✓
@@ -25,7 +25,7 @@ Progress:
 Current loop state:
 ```
 PLAN ──▶ APPLY ──▶ UNIFY
-  ○        ○        ○     [Phase 15 not planned]
+  ✓        ✓        ✓     [Loop complete - ready for next PLAN]
 ```
 
 ## Accumulated Context
@@ -35,6 +35,11 @@ See PROJECT.md Key Decisions.
 
 | Decision | Phase | Impact |
 |----------|-------|--------|
+| 2026-11-16: 15-01 unified: all 5 ACs pass (AC-5 visual pending as #24); deferred to KNOWN-LIMITATIONS: no per-index word cap, insights don't attribute stopwords, RulesOverhead arm has no stopwords; QueryTesterPage.Search field copy untested; /update-docs runs at phase close | Phase 15 | Next: /paul:plan 15-02 |
+| 2026-11-15: 15-01 applied by an Opus worker in a worktree, rebased onto main (display-name and APPROVAL-CHECKS conflicts resolved), fast-forwarded: 3 task commits; suite 920 passed / 6 skipped, client 108/108. Deviations: StopwordsOptions PublicAPI lines in Task 1; SynonymEngine.TrimWord private → internal; StopwordTags in ResultParts.tsx; 3 AnalyticsOptionsTests for CacheMinutes. Gaps: QueryTesterPage.Search response mapping untested; RulesOverhead arm uses an empty stopword set; visual check is #24 | Phase 15 | UNIFY next |
+| 2026-11-15: Phase 16 widened from Field Weights Editor to Index Settings (user): per-index DB settings incl. field weights and marketer tuning knobs, appsettings as defaults, no options-monitor layer; 17 and 19 add columns | Phase 16 | ROADMAP + PROJECT updated; 15-01 unchanged |
+| 2026-11-15: Enterprise audit on 15-01-PLAN.md. Applied 1 must-have, 3 strongly-recommended. Deferred 3. Verdict: conditionally acceptable → acceptable | Phase 15 | Punctuation-only remainder falls back to the full text; RemovedStopwords = visitor's text only; change log records the words; StopwordSetInfo in PublicAPI.Unshipped |
+| 2026-11-14: Phase 15 scoped (user): two plans (15-01 engine/storage/query tester, 15-02 editor + presets); word sets like synonyms; rewrite order changed to synonyms → stopwords | Phase 15 | 15-01 created |
 | 2026-11-14: Phase 14 closed by Josh: host checks #23 approved (three edge cases untestable on this host, double request accepted), #22 approved, DB suite run (871 passed / 6 skipped, AC-1 PASS); display name changed to Lucene Insights (identifiers, package ID, tables and config keys unchanged) | Phase 14 | Next: /paul:plan Phase 15; P14-08 Pkcs still open before v0.3.0 |
 | 2026-10-13: Phase 14 AEGIS audit triaged: 0 confirmed, 4 rejected, 5 accepted risk. P14-01 (visitor events can skew item popularity) owned by Phase 19 — bound per-search/per-item contributions before the boost uses ItemDaily; P14-08 (Pkcs High, transitive via Kentico 31.9.1, pre-existing) needs Josh before v0.3.0 | Phase 14 | No SEC-FIX plan; PHASE-UAT next |
 | 2026-10-13: 14-02 unified, Phase 14 plans complete: Top clicked items card + All clicked items panel + Pin/Hide in a new rule shipped; AC-1 DEFERRED (DB tests), AC-2/AC-3 code pass (host checks in APPROVAL-CHECKS #23), AC-4 pass (widths deferred) | Phase 14 | Next: phase security audit, then Josh's phase UAT review (transition not run) |
@@ -272,9 +277,9 @@ Feature branches merged: none
 ## Session Continuity
 
 Last session: 2026-11-14
-Stopped at: Phase 14 complete
-Next action: /paul:plan for Phase 15 (Stopwords)
-Resume file: .paul/ROADMAP.md
+Stopped at: Plan 15-01 unified
+Next action: /paul:plan Phase 15 plan 15-02 (stopword listing/editor + language presets)
+Resume file: .paul/phases/15-stopwords/15-01-SUMMARY.md
 Environment: 2026-10-10: test host is CommunityProjects (http://localhost:27340, DB comm_projects at 31.9.1, Suite schema v7 since 10-01; Widgets wired since 06-03, Site search page /site-search). Disposable DB comm_projects_test (restored from the pre-31.9.1 backup, updated to 31.9.1, Suite v7 via the DB tests) for LUCENESUITE_TEST_CONNECTIONSTRING. Admin client in Debug needs `npm start` in src/XperienceCommunity.Lucene.Suite.Admin/Client (Proxy 3011)
 
 ---

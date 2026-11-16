@@ -5,7 +5,7 @@ Marketer-facing search tuning, measurement and testing for Kentico.Xperience.Luc
 
 ## Current Milestone
 **v0.3 Relevance** (v0.3.0)
-Status: In progress — Phase 15 next (Phase 14 complete 2026-11-14)
+Status: In progress — Phase 15 (15-01 complete)
 Phases: 1 of 6 complete
 
 **Focus:** Marketers control how queries are read and ranked, beyond rules and synonyms: words that don't matter, which fields count most, forgiving typos, guiding visitors to better queries, and lifting what visitors actually click.
@@ -13,11 +13,12 @@ Phases: 1 of 6 complete
 **Decisions (2026-10-12, user):**
 - Stopwords are removed at query time from a per-index, admin-managed list (language presets). No reindex; the Kentico analyzer is untouched (it is created by reflection).
 - Field weights become an admin editor per index, stored in the DB. appsettings `LuceneSuite:SearchFields` remain the defaults.
+- (2026-11-15) Phase 16 widened to per-index Index settings: one DB row per index holding field weights and the marketer tuning settings; effective value = DB value ?? appsettings default; no IOptionsMonitor/IOptionsSnapshot layer. Later phases add their settings as columns.
 - Typo tolerance: fuzzy variants (1 edit, 2 for long words, minimum word length) weighted below exact matches, like synonyms. Configurable per index.
 - Suggestions gain both "Did you mean" (spelling corrections for zero- or low-result searches) and curated suggestions (marketers add, pin, reorder).
 - Popularity boost is split: per-item click data starts collecting in the first phase so history exists when the boost ships last.
 **Cross-cutting constraints:**
-- One query-rewrite order, documented and tested: stopwords → synonyms → typo variants → field weights → rules/pins.
+- One query-rewrite order, documented and tested: synonyms → stopwords → typo variants → field weights → rules/pins (changed 2026-11-14: synonyms match the visitor's text, so a synonym containing a stopword still fires).
 - Rules and analytics keep seeing the visitor's original text.
 - Search overhead stays within p95 < 10 ms, with fuzzy expansions capped.
 - Item popularity is identity-free: counts per item, no visitor data.
@@ -28,14 +29,18 @@ Phases: 1 of 6 complete
 |-------|------|-------|------------|
 | 14 ✓ | Item Popularity Data | Per-item click rollup (installer v8: daily clicks per index + ItemGuid from the existing interaction events, same job, lock and retention), so history accrues early; report shows top clicked items | v0.2 rollup job |
 | 15 | Stopwords | Per-index stopword list (module class, language presets, admin listing/editor under Search tuning, Manage synonyms); removed at query time before synonyms; query tester shows removed words; queries made only of stopwords fall back to the original text | 14 (none functionally) |
-| 16 | Field Weights Editor | Admin editor of per-index field weights over the indexed fields (DB, cached, web-farm invalidated), appsettings as defaults; query tester compares before/after weights; validation against the index's fields | — |
-| 17 | Typo Tolerance | Fuzzy variants per query word (min length, max edits, max expansions, weight below exact) through the query factory, fail-open; per-index settings in the admin; query tester shows matched corrections; analytics unchanged | 15, 16 (rewrite order) |
+| 16 | Index Settings | Per-index settings module class (one row per index, nullable typed columns: field weights, synonym weight and max expansions, rule max boost factor, facet values per dimension, suggestion max results and min input length), cached and web-farm invalidated like synonyms; effective value = DB ?? appsettings default; one admin editor per index validated on save with the same ranges as SuiteSearchOptionsValidator; field weights validated against the index's fields; query tester compares before/after weights. Analytics, retention, surfacing, merge, attribution, job, insights and cache settings stay in appsettings | — |
+| 17 | Typo Tolerance | Fuzzy variants per query word (min length, max edits, max expansions, weight below exact) through the query factory, fail-open; per-index settings as Index settings columns (Phase 16); query tester shows matched corrections; analytics unchanged | 15, 16 (rewrite order) |
 | 18 | Suggestions: Did You Mean + Curated | "Did you mean" corrections for zero/low-result searches (surfaced queries + index vocabulary), shown by the results widget and in ISuiteSuggestions/endpoint; curated per-index suggestions (add, pin, reorder) merged with analytics-derived ones; blocklist still wins | 17 (shares edit-distance logic) |
-| 19 | Popularity Boost | Per-index opt-in boost from the Phase 14 click data (window, weight, decay, minimum clicks), applied like a rule boost below pins; query tester shows the effect; insights flag items boosted without recent clicks | 14 (≥ several weeks of data) |
+| 19 | Popularity Boost | Per-index opt-in boost from the Phase 14 click data (window, weight, decay, minimum clicks; Index settings columns), applied like a rule boost below pins; query tester shows the effect; insights flag items boosted without recent clicks | 14 (≥ several weeks of data) |
 
 **Phase 14 plans:**
 - [x] 14-01 (complete 2026-10-13): ItemDaily (installer v8) from the rollup's attribution pass — clicked searches, click-position sum, conversions per day/index/item; same transaction and retention; seeded demo history
 - [x] 14-02 (complete 2026-10-13): Search reports "Top clicked items" card
+
+**Phase 15 plans:**
+- [x] 15-01: stopword sets per index (installer v9), removed after synonyms with all-stopwords fallback, fail-open; query tester switch + removed words
+- [ ] 15-02: stopword listing/editor under Search tuning (word sets, Manage synonyms) + language presets — planned after 15-01
 
 **Plans:** created by `/paul:plan` when each phase starts.
 
