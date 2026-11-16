@@ -7,4 +7,5 @@ export { RulePinsFormComponent } from "./rules/RulePinsFormComponent";
 export * from "./rules/RuleHidesFormComponent";
 export { RuleStatusFormComponent } from "./rules/RuleStatusFormComponent";
 export * from "./synonyms/SynonymTermsFormComponent";
+export * from "./stopwords/StopwordWordsFormComponent";
 export { RuleHiddenFormComponent, ServerValidatedValidationRule } from "./rules/shared";
