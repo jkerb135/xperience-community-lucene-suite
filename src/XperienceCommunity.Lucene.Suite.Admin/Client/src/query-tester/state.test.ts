@@ -14,6 +14,21 @@ import {
   toggleSelection,
   visibleValues,
 } from "./state.ts";
+import { removedStopwordRows } from "./state.ts";
+
+test("removed stopwords link to their set inside the admin root, named for screen readers; a deleted set gives a plain word", () => {
+  const rows = removedStopwordRows(
+    [
+      { word: "buy", setName: "Shop words", editUrl: "/site-search/indexes/4/stopwords/7" },
+      { word: "buy", setName: null, editUrl: null },
+    ],
+    "/admin/site-search/indexes/4/query-tester",
+  );
+  assert.deepEqual(rows, [
+    { key: "buy-0", label: "buy", href: "/admin/site-search/indexes/4/stopwords/7", accessibleName: "Stopword buy, open set Shop words" },
+    { key: "buy-1", label: "buy", href: null, accessibleName: "Stopword buy" },
+  ]);
+});
 
 test("selected values missing from the response stay listed with count 0", () => {
   const merged = mergeSelectedIntoFacets(

@@ -4,6 +4,7 @@ Human-verify checkpoints no longer block APPLY (user decision 2026-10-11). Each 
 
 | # | Plan | Check | Status |
 |---|------|-------|--------|
+| 25 | 15-02 | Stopword sets admin (listing, create, create from preset, edit), shared chip editor with paste, query tester stopword links; synonym editor regression after the shared-editor extraction | Pending |
 | 24 | 15-01 | Per-index stopword sets (schema v9): query tester "Apply stopwords" switch and "Stopwords removed" block, single and Compare, at ~790 and 1440 px | Pending |
 | 23 | 14-02 | Top clicked items card + All clicked items panel + Pin / Hide in a new rule; host results recorded 2026-11-13 | Approved 2026-11-14 (untestable on this host and accepted: "Not in this index", without Manage rules, "—" sorting last; double request on a range change accepted as harmless) |
 | 22 | 14-01 | Per-item daily popularity (ItemDaily, schema v8), version gate both directions, seeded item history | Approved 2026-11-14 (DB suite 871 passed / 6 skipped; host re-seed totals unchanged, 0 mismatching days) |
@@ -815,3 +816,27 @@ Summary: `.paul/phases/06-widgets-package/06-03-SUMMARY.md`.
 3. **Your decisions to confirm:**
    - Tags are plain (no link) until the stopword listing exists in 15-02.
    - The Compare block appears only when the column removed words (same as Compare's synonyms block); the single view always shows the block with an empty text when nothing was removed.
+
+## 25. 15-02: Stopword sets admin, presets and query tester links (v0.3)
+
+1. **What changed:**
+   - **Search tuning → Stopwords** (native listing, after Synonyms): Name, Words ("3 words: buy, cheap, shoes"), Enabled, Last modified (UTC, newest first); action bar search by name or word. With **Manage synonyms**: **Create stopword set**, **Create from preset** and delete (native confirmation).
+   - **Create / Edit stopword set** (native edit pages): Name, Words (chip editor), Enabled. Edit is read-only without Manage synonyms. Save navigates to the Edit page with "Stopword set created." / "Stopword set saved."; a stale save is refused with "This stopword set was changed by someone else. Reload to see the changes."
+   - **Create from preset:** Language drop-down (24 Lucene.Net language lists; Galician, Hindi, Hungarian, Irish, Latvian and Sorani are not offered because their lists fail validation), Name, Enabled. Save copies the words and opens the new set's Edit page.
+   - **Chip editor:** the synonym terms editor was extracted into a shared component. Stopwords split a paste on commas, spaces and new lines; synonyms split on commas and new lines only. Duplicates are skipped with one message; the limit stops adding with an error.
+   - **Unreadable stored words** (not a JSON array of strings): the listing reads "Invalid words: fix or delete this set"; the edit form opens with no chips, an error under Words quoting the stored text (clipped to 1,000 characters) and the same text in the field's explanation; the text stays until a save with at least one valid word.
+   - **Query tester:** each **Stopwords removed** tag links to the Edit page of the enabled set that removed the word (first by name, then ID), named "Stopword {word}, open set {name}"; a word whose set is gone is a plain tag. Single and Compare.
+2. **Host checks to do (CommunityProjects):**
+   - Listing, Create, Create from preset and Edit at about 790 and 1440 px, side by side with the native Synonyms screens: same containers, gutters, header actions and form Paper; tokens only; no truncated headers.
+   - As a View-only role (if the host has one): Stopwords listing has no create links or delete; Edit is read-only with no Save button.
+   - Create from preset: pick German, save; the Edit page shows the German words as chips. Paste a preset-sized list (a few hundred words) into **Add a word**: chips appear in order, duplicates reported once, the page stays responsive.
+   - Query tester: search a query containing a stopword of an enabled set; the tag opens that set's Edit page (single and Compare). Delete the set and re-run: the tag is plain.
+   - Event log: `STOPWORD_SET_CREATE`, `STOPWORD_SET_UPDATE` and `STOPWORD_SET_DELETE` entries for the admin actions, with the signed-in user.
+   - Keyboard: after removing a chip, focus moves to the next chip, else the previous, else **Add a word**; after a paste, focus stays in **Add a word**.
+   - **Synonym editor regression** (shared-editor extraction): add and remove terms; paste "new york, nyc" into **Add a term** and get two terms (no split on the space); errors appear only after leaving the field or Save; **Add synonym for "…"** from the Search reports query table still prefills the first term of Create synonym.
+   - **Unreadable words:** on the local DB only, insert a set by SQL with Words `{"buy":true}` for an index; the listing shows "Invalid words: fix or delete this set"; its Edit page shows the error under Words with the stored text; saving with no words is refused; adding a word and saving replaces the text.
+3. **Your decisions to confirm:**
+   - Six Lucene.Net language lists are not offered because they contain comment lines, an empty entry or duplicates after normalization (Galician, Irish, Latvian, Sorani, Hungarian, Hindi). Cleaning them instead (dropping comment lines and empty entries) would bring back four of them.
+   - Thai is not offered: its analyzer is not in Lucene.Net.Analysis.Common 4.8.0-beta00017.
+   - A paste's skipped-duplicates message shows under **Add a word** like other add errors.
+   - The unreadable stored text in the explanation is hidden on a read-only Edit page (Kentico hides explanations in read-only mode); the error under Words still quotes it.

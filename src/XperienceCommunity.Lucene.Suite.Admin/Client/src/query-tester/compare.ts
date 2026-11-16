@@ -1,4 +1,4 @@
-import type { AppliedSynonym, Facet, FiredRule } from "./state";
+import type { AppliedSynonym, Facet, FiredRule, RemovedStopword } from "./state";
 
 export interface Hit {
   readonly itemGuid: string | null;
@@ -18,7 +18,7 @@ export interface SearchResult {
   readonly synonymsFailed: boolean;
   readonly appliedSynonyms: AppliedSynonym[];
   readonly stopwordsFailed: boolean;
-  readonly removedStopwords: string[];
+  readonly removedStopwords: RemovedStopword[];
 }
 
 /** One column's search settings. */

@@ -82,7 +82,8 @@ public sealed class QueryTesterDatabaseTests
         StopwordCleanup();
         try
         {
-            sets.Set(new StopwordSetInfo { IndexName = index, Name = "Shopping", Words = """["buy","cheap"]""", Enabled = true });
+            var shopping = new StopwordSetInfo { IndexName = index, Name = "Shopping", Words = """["buy","cheap"]""", Enabled = true };
+            sets.Set(shopping);
             SuiteSearchResponse Run(bool applyStopwords)
             {
                 var request = QueryTesterPage.Request(new QueryTesterArguments { Query = "Buy cheap matrix", ApplyStopwords = applyStopwords }, index);
@@ -98,10 +99,71 @@ public sealed class QueryTesterDatabaseTests
             Assert.False(on.StopwordsFailed);
             Assert.Empty(off.RemovedStopwords);
             Assert.Equal(2, off.TotalHits);
+
+            // The tester's result shape: each removed word with the set that removed it.
+            Assert.Equal(
+                [new QueryTesterRemovedStopword("Buy", "Shopping", $"/set/{shopping.StopwordSetID}"), new QueryTesterRemovedStopword("cheap", "Shopping", $"/set/{shopping.StopwordSetID}")],
+                QueryTesterPage.RemovedStopwords(on.RemovedStopwords, QueryTesterPage.EnabledStopwordSets(sets, index), id => $"/set/{id}"));
         }
         finally
         {
             StopwordCleanup();
+        }
+    }
+
+    [DatabaseFact]
+    public void RemovedStopwords_LinkTheFirstEnabledSetByName_AndADeletedSetGivesAPlainWord()
+    {
+        const string index = "querytester-stopword-links";
+        var services = KenticoServices.Value;
+        new AnalyticsModuleInstaller(
+            services.GetRequiredService<IInfoProvider<ResourceInfo>>(),
+            services.GetRequiredService<IInfoProvider<SettingsKeyInfo>>(),
+            services.GetRequiredService<IInfoProvider<CMS.Activities.ActivityTypeInfo>>(),
+            NullLogger<AnalyticsModuleInstaller>.Instance).Install();
+        var sets = services.GetRequiredService<IInfoProvider<StopwordSetInfo>>();
+        void Cleanup() => Execute($"DELETE FROM LuceneSuite_StopwordSet WHERE IndexName IN ('{index}', '{index}-other')");
+
+        Cleanup();
+        try
+        {
+            // "A disabled" sorts first but is disabled; "Shop words" and "Zebra" both hold "buy" and are enabled.
+            sets.Set(new StopwordSetInfo { IndexName = index, Name = "A disabled", Words = """["buy","shoes"]""", Enabled = false });
+            var zebra = new StopwordSetInfo { IndexName = index, Name = "Zebra", Words = """["buy","online"]""", Enabled = true };
+            sets.Set(zebra);
+            var shop = new StopwordSetInfo { IndexName = index, Name = "Shop words", Words = """["BUY","cheap"]""", Enabled = true };
+            sets.Set(shop);
+            sets.Set(new StopwordSetInfo { IndexName = index, Name = "Broken", Words = """["sale","sale"]""", Enabled = true });
+            sets.Set(new StopwordSetInfo { IndexName = index + "-other", Name = "Another index", Words = """["shoes"]""", Enabled = true });
+
+            var rows = QueryTesterPage.EnabledStopwordSets(sets, index);
+            Assert.Equal(["Broken", "Shop words", "Zebra"], rows.Select(row => row.Name).Order(StringComparer.Ordinal));
+
+            var resolved = QueryTesterPage.RemovedStopwords(["Buy!", "online", "sale", "shoes"], rows, id => $"/set/{id}");
+            Assert.Equal(
+                [
+                    new QueryTesterRemovedStopword("Buy!", "Shop words", $"/set/{shop.StopwordSetID}"),
+                    new QueryTesterRemovedStopword("online", "Zebra", $"/set/{zebra.StopwordSetID}"),
+                    // Invalid and disabled sets never removed a word, and another index's sets are not read.
+                    new QueryTesterRemovedStopword("sale", null, null),
+                    new QueryTesterRemovedStopword("shoes", null, null),
+                ],
+                resolved);
+
+            // Same name: the lower ID wins.
+            var twin = new StopwordSetInfo { IndexName = index, Name = "Shop words", Words = """["buy"]""", Enabled = true };
+            sets.Set(twin);
+            Assert.Equal($"/set/{shop.StopwordSetID}", QueryTesterPage.RemovedStopwords(["buy"], QueryTesterPage.EnabledStopwordSets(sets, index), id => $"/set/{id}")[0].EditUrl);
+
+            // The sets are deleted between the search and the lookup: the word stays, without a link.
+            sets.Delete(shop);
+            sets.Delete(twin);
+            sets.Delete(zebra);
+            Assert.Equal([new QueryTesterRemovedStopword("buy", null, null)], QueryTesterPage.RemovedStopwords(["buy"], QueryTesterPage.EnabledStopwordSets(sets, index), id => $"/set/{id}"));
+        }
+        finally
+        {
+            Cleanup();
         }
     }
 

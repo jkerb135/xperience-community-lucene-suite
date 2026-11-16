@@ -32,13 +32,14 @@ bool synonymsFailed = response.SynonymsFailed; // synonyms could not be loaded o
 
 ## Authoring in the admin
 
-Open **Site search → Indexes → (index) → Rules** or **→ Synonyms**. Kentico's own Lucene index listing also has a **Search tuning** row action that opens the same section.
+Open **Site search → Indexes → (index) → Rules**, **→ Synonyms** or **→ Stopwords**. Kentico's own Lucene index listing also has a **Search tuning** row action that opens the same section.
 
 | Action | Permission |
 |---|---|
 | See the lists and open a rule or synonym read-only | Site search → View |
 | Create, edit and delete rules | Site search → **Manage rules** |
 | Create, edit and delete synonyms | Site search → **Manage synonyms** |
+| Create, edit and delete stopword sets | Site search → **Manage synonyms** |
 
 Shortcuts from **Search reports**:
 
@@ -267,6 +268,30 @@ With the stopwords `buy` and `the` and the synonym `the matrix → matrix film`,
 - **What is not changed:** rule conditions, analytics, activities and suggestions all see the text as typed.
 - **Browse:** stopwords never apply to the empty (browse) query.
 
+### Managing stopword sets
+
+Open **Site search → Indexes → (index) → Stopwords**. The list shows each set's **Name**, its **Words** (the count and the first three words, for example `3 words: buy, cheap, shoes`), **Enabled** and **Last modified (UTC)**, newest first. Search the list by a name or by a word. Anyone with Site search → View can open a set read-only; creating, editing and deleting sets needs **Manage synonyms**, the same permission as synonyms.
+
+| Field | Meaning |
+|---|---|
+| Name | Up to 200 characters, shown in the list and in the query tester |
+| Words | One chip per word: type a word and press Enter, click **Add** or leave the field. Each word: one word only, at most 50 characters, with a letter or digit, no duplicates (ignoring case and edge punctuation). Up to 1 000 words. |
+| Enabled | Disabled sets are not loaded |
+
+**Pasting a list:** paste words separated by commas, spaces or new lines into **Add a word** and each becomes a chip, in order. Words already in the set are skipped, with one message saying how many; adding stops at the 1 000-word limit. In the synonym editor a paste splits on commas and new lines only, because synonym terms may be phrases (`new york, nyc` adds two terms).
+
+**Create from preset** creates a set from one of the language lists built into Lucene.Net (the default stop sets of Lucene.Net.Analysis.Common's language analyzers): Arabic, Armenian, Basque, Brazilian Portuguese, Bulgarian, Catalan, Czech, Danish, Dutch, English, Finnish, French, German, Greek, Indonesian, Italian, Norwegian, Persian, Portuguese, Romanian, Russian, Spanish, Swedish and Turkish. Choose a language, enter a name and save; the set opens with the language's words as chips you can edit.
+
+- The words are **copied**, not linked: the set never changes when Lucene.Net's lists change, and editing it changes nothing else.
+- Lists that would not pass the rules above are not offered (in the current Lucene.Net version: Galician, Hindi, Hungarian, Irish, Latvian and Sorani).
+- The English list mostly repeats what Kentico's default `StandardAnalyzer` already removes. A preset helps most on an index whose analyzer has no stop filter, or as a starting point you trim.
+
+A set whose stored words are not a list of words (for example written by SQL) shows **Invalid words: fix or delete this set** in the list. Its form opens with no chips and an error under **Words** that quotes the stored text; the text is kept until you save at least one valid word, which replaces it.
+
+If someone else saved the set after you opened it, your save is refused with **This stopword set was changed by someone else. Reload to see the changes.** Every create, edit and delete is written to the event log (event codes `STOPWORD_SET_CREATE`, `STOPWORD_SET_UPDATE` and `STOPWORD_SET_DELETE`).
+
+### Removed words
+
 `SuiteSearchResponse.RemovedStopwords` lists the words removed from the visitor's text, as typed, in query order and without duplicates. Words removed only from synonym variants are not listed. Set `SuiteSearchRequest.ApplyStopwords = false` to search the full text.
 
 ## Caching and failures
@@ -285,7 +310,7 @@ A summary card above the results shows:
 - **Total hits** and **Elapsed** (milliseconds);
 - **Fired rules (n)**: one chip per rule with an icon for what it mainly does (pin, boost, hide or custom data, the first that applies), its name and a summary of its actions such as `2 pins, 1 boost`. The chip opens the rule. Custom data is shown below the chips as JSON. A rule deleted since is shown as *(deleted)*, without a link.
 - **Synonyms applied (n)**: one tag per variant, `term → replacement`, that opens the synonym.
-- **Stopwords removed (n)**: one tag per word removed from the query, as typed.
+- **Stopwords removed (n)**: one tag per word removed from the query, as typed. The tag opens the enabled set that removed the word (the first by name when several contain it); a word whose set was deleted or disabled since is shown without a link.
 
 The results table has the columns **#** (position), **Title**, the index's other `SearchFields` that have a value on the page, **Score** and **Item GUID**. A pinned hit has a **Pinned #n** tag before its title; its tooltip names the rule. The bar next to each score is relative to the top score on the page. Click a row to see every stored field. Show 10, 25 or 50 rows per page.
 
@@ -295,7 +320,7 @@ Use the **Apply rules**, **Apply synonyms** and **Apply stopwords** switches to 
 
 **Compare** shows a **Baseline** and a **Tuned** column side by side. Both run the same query and filters and show the first 20 results. Each column keeps its own settings:
 
-- **Apply rules**, **Apply synonyms** and **Apply stopwords**: off in Baseline and on in Tuned when you open Compare. A column that removed stopwords lists them under **Stopwords removed (n)**.
+- **Apply rules**, **Apply synonyms** and **Apply stopwords**: off in Baseline and on in Tuned when you open Compare. A column that removed stopwords lists them under **Stopwords removed (n)**, linked to their sets.
 - Visitor contexts: type one in **Add a context** and press Enter, or, for users who can view Kentico's Contact groups application, pick groups with **Contact groups…**. Contexts are sent as the site would send them; contact-group membership is not checked.
 
 Tuned has a **Moved** column: an arrow and the number of places a document moved up or down compared with Baseline, **—** when unchanged, or **New** when Baseline did not return it. **Not in this column (n)** lists the Baseline documents Tuned did not return. If a column's search fails, change one of its settings to try again.

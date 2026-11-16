@@ -401,7 +401,6 @@ XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterPage
 XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterPage.ContactGroups() -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterContactGroups!>!>!
 XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterPage.IndexIdentifier.get -> int
 XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterPage.IndexIdentifier.set -> void
-XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterPage.QueryTesterPage(Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, System.IServiceProvider! serviceProvider, XperienceCommunity.Lucene.Suite.Search.ISuiteSearchService! searchService, Microsoft.Extensions.Options.IOptions<XperienceCommunity.Lucene.Suite.Search.SuiteSearchOptions!>! options, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Rules.RuleInfo!>! rules, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Synonyms.SynonymInfo!>! synonyms, CMS.DataEngine.IInfoProvider<CMS.ContactManagement.ContactGroupInfo!>! contactGroups, Kentico.Xperience.Admin.Base.Authentication.IAuthenticatedUserAccessor! userAccessor, CMS.Membership.Internal.IApplicationPermissionEvaluator! applicationPermissionEvaluator, Kentico.Xperience.Admin.Base.IPageLinkGenerator! pageLinkGenerator) -> void
 XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterPage.Search(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments! arguments) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult!>!>!
 XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult
 XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.AppliedSynonyms.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAppliedSynonym!>!
@@ -900,8 +899,6 @@ XperienceCommunity.Lucene.Suite.Admin.Rules.RuleStatusResult.Status.init -> void
 override XperienceCommunity.Lucene.Suite.Admin.Rules.RuleStatusFormComponent.ClientComponentName.get -> string!
 XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.ApplyStopwords.get -> bool
 XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.ApplyStopwords.set -> void
-XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.RemovedStopwords.get -> System.Collections.Generic.IReadOnlyList<string!>!
-XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.RemovedStopwords.init -> void
 XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.StopwordsFailed.get -> bool
 XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.StopwordsFailed.init -> void
 XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordPresetModel
@@ -989,3 +986,22 @@ override XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetListingPage.Va
 override XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetPresetPage.Change(Kentico.Xperience.Admin.Base.FormChangeCommandArguments! args) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<Kentico.Xperience.Admin.Base.FormChangeResult!>!>!
 override XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetPresetPage.Submit(Kentico.Xperience.Admin.Base.FormSubmissionCommandArguments! args) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse!>!
 override XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetPresetPage.ValidatePage() -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.PageValidationResult!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterPage.QueryTesterPage(Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, System.IServiceProvider! serviceProvider, XperienceCommunity.Lucene.Suite.Search.ISuiteSearchService! searchService, Microsoft.Extensions.Options.IOptions<XperienceCommunity.Lucene.Suite.Search.SuiteSearchOptions!>! options, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Rules.RuleInfo!>! rules, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Synonyms.SynonymInfo!>! synonyms, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo!>! stopwordSets, CMS.DataEngine.IInfoProvider<CMS.ContactManagement.ContactGroupInfo!>! contactGroups, Kentico.Xperience.Admin.Base.Authentication.IAuthenticatedUserAccessor! userAccessor, CMS.Membership.Internal.IApplicationPermissionEvaluator! applicationPermissionEvaluator, Kentico.Xperience.Admin.Base.IPageLinkGenerator! pageLinkGenerator) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword.<Clone>$() -> XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword.Deconstruct(out string! Word, out string? SetName, out string? EditUrl) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword.EditUrl.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword.EditUrl.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword.Equals(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword? other) -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword.QueryTesterRemovedStopword(string! Word, string? SetName, string? EditUrl) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword.SetName.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword.SetName.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword.Word.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword.Word.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.RemovedStopwords.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword.ToString() -> string!
+static XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword.operator !=(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword? left, XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword? right) -> bool
+static XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword.operator ==(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword? left, XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword? right) -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.RemovedStopwords.init -> void

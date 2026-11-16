@@ -11,7 +11,7 @@ import {
   type StringCell,
   type TableColumn,
 } from "@kentico/xperience-admin-components";
-import { appliedSynonymRows, firedRuleRows, type AppliedSynonym, type FiredRule } from "./state";
+import { appliedSynonymRows, firedRuleRows, removedStopwordRows, type AppliedSynonym, type FiredRule, type RemovedStopword } from "./state";
 
 export const column = (name: string, caption: string, maxWidth = 40, minWidth = 12): TableColumn => ({
   name,
@@ -78,12 +78,22 @@ export const SynonymTags = ({ synonyms }: { synonyms: readonly AppliedSynonym[] 
   </div>
 );
 
-/** Removed stopwords as plain, neutral Tags (no link). */
-export const StopwordTags = ({ words }: { words: readonly string[] }) => (
+/**
+ * Removed stopwords as chips that open the set that removed each word, named "Stopword {word}, open set {set}";
+ * a word whose set no longer exists is a plain, neutral Tag.
+ * @param words Removed words in query order.
+ */
+export const StopwordTags = ({ words }: { words: readonly RemovedStopword[] }) => (
   <div style={wrapStyle}>
-    {words.map((word) => (
-      <Tag key={word} label={word} />
-    ))}
+    {removedStopwordRows(words, window.location.pathname).map(({ key, label, href, accessibleName }) =>
+      href ? (
+        <a key={key} href={href} aria-label={accessibleName} title={accessibleName} style={chipStyle}>
+          {label}
+        </a>
+      ) : (
+        <Tag key={key} label={label} />
+      ),
+    )}
   </div>
 );
 

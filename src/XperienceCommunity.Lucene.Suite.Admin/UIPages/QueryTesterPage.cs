@@ -16,6 +16,7 @@ using XperienceCommunity.Lucene.Suite.Admin.Rules;
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
 using XperienceCommunity.Lucene.Suite.Rules;
 using XperienceCommunity.Lucene.Suite.Search;
+using XperienceCommunity.Lucene.Suite.Stopwords;
 using XperienceCommunity.Lucene.Suite.Synonyms;
 
 [assembly: UIPage(
@@ -38,6 +39,7 @@ public sealed class QueryTesterPage(
     IOptions<SuiteSearchOptions> options,
     IInfoProvider<RuleInfo> rules,
     IInfoProvider<SynonymInfo> synonyms,
+    IInfoProvider<StopwordSetInfo> stopwordSets,
     IInfoProvider<ContactGroupInfo> contactGroups,
     IAuthenticatedUserAccessor userAccessor,
     IApplicationPermissionEvaluator applicationPermissionEvaluator,
@@ -92,7 +94,7 @@ public sealed class QueryTesterPage(
                 SynonymsFailed = response.SynonymsFailed,
                 AppliedSynonyms = AppliedSynonyms(response, ExistingSynonyms(response.AppliedSynonyms, indexName), SynonymEditUrl),
                 StopwordsFailed = response.StopwordsFailed,
-                RemovedStopwords = response.RemovedStopwords,
+                RemovedStopwords = RemovedStopwords(response.RemovedStopwords, EnabledStopwordSets(response.RemovedStopwords, indexName), StopwordSetEditUrl),
             }));
         }
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
@@ -167,6 +169,57 @@ public sealed class QueryTesterPage(
             applied.Term,
             applied.Replacement,
             existing.Contains(applied.SynonymId) ? editUrl(applied.SynonymId) : null))];
+
+    /// <summary>
+    /// Each removed word with the set that removed it: the first enabled, valid set (by name, then ID) whose words contain it by match key.
+    /// A word whose set was deleted or disabled since the search gets no set and no link.
+    /// </summary>
+    /// <param name="removed">Removed words as typed, in query order.</param>
+    /// <param name="enabledSets">The index's enabled sets, in any order.</param>
+    /// <param name="editUrl">Builds a set's edit page path from its ID.</param>
+    /// <returns>One entry per removed word, in query order.</returns>
+    internal static IReadOnlyList<QueryTesterRemovedStopword> RemovedStopwords(IReadOnlyList<string> removed, IEnumerable<StopwordSetInfo> enabledSets, Func<int, string> editUrl)
+    {
+        // Invalid sets are skipped by the search, so they never explain a removed word.
+        var sets = enabledSets
+            .OrderBy(set => set.Name, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(set => set.StopwordSetID)
+            .Select(set => (set.StopwordSetID, set.Name, Words: set.ToWords().Words?.ToHashSet(StringComparer.Ordinal)))
+            .Where(set => set.Words is not null)
+            .ToList();
+
+        return [.. removed.Select(word =>
+        {
+            string key = SynonymEngine.MatchKey(word);
+            var owner = sets.FirstOrDefault(set => set.Words!.Contains(key));
+            return owner.Words is null
+                ? new QueryTesterRemovedStopword(word, null, null)
+                : new QueryTesterRemovedStopword(word, owner.Name, editUrl(owner.StopwordSetID));
+        })];
+    }
+
+    /// <summary>Reads the index's enabled stopword sets, only when a search removed words.</summary>
+    /// <param name="removed">Words the search removed.</param>
+    /// <param name="indexName">Searched index.</param>
+    /// <returns>The sets; empty without a database read when nothing was removed.</returns>
+    private List<StopwordSetInfo> EnabledStopwordSets(IReadOnlyList<string> removed, string indexName) =>
+        removed.Count == 0 ? [] : EnabledStopwordSets(stopwordSets, indexName);
+
+    /// <summary>Reads the enabled stopword sets of an index (one query).</summary>
+    /// <param name="sets">Kentico provider of stopword set rows.</param>
+    /// <param name="indexName">Index whose sets are read.</param>
+    /// <returns>The sets' ID, index, name and words.</returns>
+    internal static List<StopwordSetInfo> EnabledStopwordSets(IInfoProvider<StopwordSetInfo> sets, string indexName) =>
+        sets.Get()
+            .WhereEquals(nameof(StopwordSetInfo.IndexName), indexName)
+            .WhereTrue(nameof(StopwordSetInfo.Enabled))
+            .Columns(nameof(StopwordSetInfo.StopwordSetID), nameof(StopwordSetInfo.IndexName), nameof(StopwordSetInfo.Name), nameof(StopwordSetInfo.Words))
+            .ToList();
+
+    /// <summary>Admin path of a stopword set's edit page in the searched index; the page needs only View, like the tester.</summary>
+    /// <param name="setId">Identifier of the set.</param>
+    /// <returns>The path.</returns>
+    private string StopwordSetEditUrl(int setId) => StopwordSetEditPageBase.StopwordSetEditUrl(pageLinkGenerator, IndexIdentifier, setId);
 
     private HashSet<int> ExistingSynonyms(IReadOnlyList<SuiteAppliedSynonym> applied, string indexName) =>
         applied.Count == 0
@@ -302,9 +355,15 @@ public sealed class QueryTesterResult
     /// <summary>True when stopwords could not be applied, so the full text was searched.</summary>
     public bool StopwordsFailed { get; init; }
 
-    /// <summary>Stopwords removed from the query text, as typed, in query order.</summary>
-    public IReadOnlyList<string> RemovedStopwords { get; init; } = [];
+    /// <summary>Stopwords removed from the query text, as typed, in query order, each with the set that removed it.</summary>
+    public IReadOnlyList<QueryTesterRemovedStopword> RemovedStopwords { get; init; } = [];
 }
+
+/// <summary>A stopword removed from a query tester search.</summary>
+/// <param name="Word">The word as typed.</param>
+/// <param name="SetName">Name of the enabled set that removed it; null when no such set exists any more.</param>
+/// <param name="EditUrl">Path of that set's edit page; null when no such set exists any more.</param>
+public sealed record QueryTesterRemovedStopword(string Word, string? SetName, string? EditUrl);
 
 /// <summary>A synonym substitution used by a query tester search.</summary>
 /// <param name="SynonymId">Synonym identifier.</param>

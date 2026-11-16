@@ -127,6 +127,27 @@ export const appliedSynonymRows = (synonyms: readonly AppliedSynonym[], currentP
     href: synonym.editUrl ? adminHref(synonym.editUrl, currentPath) : null,
   }));
 
+/** A stopword removed from the search, with the enabled set that removed it (null when that set no longer exists). */
+export interface RemovedStopword {
+  readonly word: string;
+  readonly setName: string | null;
+  readonly editUrl: string | null;
+}
+
+/**
+ * Removed stopwords as the query tester lists them: a link to the removing set's edit page, or a plain word when the set is gone.
+ * @param words Removed words in query order.
+ * @param currentPath The current admin path, which supplies the admin root of the links.
+ * @returns One row per word, with its link (or null) and the link's accessible name.
+ */
+export const removedStopwordRows = (words: readonly RemovedStopword[], currentPath: string) =>
+  words.map((removed, index) => ({
+    key: `${removed.word}-${index}`,
+    label: removed.word,
+    href: removed.editUrl && removed.setName !== null ? adminHref(removed.editUrl, currentPath) : null,
+    accessibleName: removed.setName !== null ? `Stopword ${removed.word}, open set ${removed.setName}` : `Stopword ${removed.word}`,
+  }));
+
 /** Name of the rule that pinned the hit, or null for an organic hit. */
 export const pinningRuleName = (hit: PinnableHit, rules: readonly FiredRule[]) =>
   hit.pinnedByRuleId === null || hit.pinnedByRuleId === undefined
