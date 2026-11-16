@@ -9,6 +9,7 @@ using Kentico.Xperience.Lucene.Admin;
 
 using XperienceCommunity.Lucene.Suite.Admin;
 using XperienceCommunity.Lucene.Suite.Admin.Rules;
+using XperienceCommunity.Lucene.Suite.Admin.Stopwords;
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
 
 namespace XperienceCommunity.Lucene.Suite.Tests;
@@ -65,7 +66,11 @@ public class AdminRegistrationTests
         Assert.Equal(typeof(SearchTuningSectionPage), parents[typeof(SearchReportsPage)]);
         Assert.Equal(typeof(SearchTuningSectionPage), parents[typeof(BlockedSuggestionListingPage)]);
         Assert.Equal(typeof(BlockedSuggestionListingPage), parents[typeof(BlockedSuggestionCreatePage)]);
-        Assert.Equal(12, parents.Count);
+        Assert.Equal(typeof(SearchTuningSectionPage), parents[typeof(StopwordSetListingPage)]);
+        Assert.Equal(typeof(StopwordSetListingPage), parents[typeof(StopwordSetCreatePage)]);
+        Assert.Equal(typeof(StopwordSetListingPage), parents[typeof(StopwordSetPresetPage)]);
+        Assert.Equal(typeof(StopwordSetListingPage), parents[typeof(StopwordSetEditPage)]);
+        Assert.Equal(16, parents.Count);
     }
 
     [Fact]
@@ -79,7 +84,7 @@ public class AdminRegistrationTests
     [Fact]
     public void Pages_EvaluateViewAndTheSearchCommandRequiresView()
     {
-        Type[] createPages = [typeof(RuleCreatePage), typeof(SynonymCreatePage), typeof(BlockedSuggestionCreatePage)];
+        Type[] createPages = [typeof(RuleCreatePage), typeof(SynonymCreatePage), typeof(BlockedSuggestionCreatePage), typeof(StopwordSetCreatePage), typeof(StopwordSetPresetPage)];
         Assert.All(Pages.Where(p => !createPages.Contains(p.Type)), p => Assert.Equal(SystemPermissions.VIEW, p.Type.GetCustomAttribute<UIEvaluatePermissionAttribute>()?.Permission));
         Assert.Equal(SystemPermissions.VIEW, typeof(QueryTesterPage).GetMethod(nameof(QueryTesterPage.Search))!.GetCustomAttribute<PageCommandAttribute>()!.Permission);
         Assert.Equal(SystemPermissions.VIEW, typeof(SearchReportsPage).GetMethod(nameof(SearchReportsPage.Report))!.GetCustomAttribute<PageCommandAttribute>()!.Permission);
@@ -200,6 +205,49 @@ public class AdminRegistrationTests
         Assert.Equal(manageSynonyms, Command(typeof(BlockedSuggestionCreatePage), nameof(BlockedSuggestionCreatePage.Submit)));
         Assert.Equal(manageSynonyms, Command(typeof(BlockedSuggestionCreatePage), nameof(BlockedSuggestionCreatePage.Change)));
         Assert.Equal(manageSynonyms, Command(typeof(SearchReportsPage), nameof(SearchReportsPage.BlockSuggestion)));
+
+        static string? Command(Type page, string method) =>
+            page.GetMethods().Single(m => m.Name == method && m.GetCustomAttribute<PageCommandAttribute>() is not null).GetCustomAttribute<PageCommandAttribute>()!.Permission;
+    }
+
+    [Fact]
+    public void StopwordPages_AreRegisteredWithNativeTemplates_BetweenSynonymsAndBlockedSuggestions()
+    {
+        var listing = Assert.Single(Pages, p => p.Type == typeof(StopwordSetListingPage));
+        Assert.Equal(("stopwords", "Stopwords", TemplateNames.LISTING, Icons.RestrictionList, 350), (listing.Slug, listing.Name, listing.TemplateName, listing.Icon, listing.Order));
+        Assert.True(listing.Order > Assert.Single(Pages, p => p.Type == typeof(SynonymListingPage)).Order);
+        Assert.True(listing.Order < Assert.Single(Pages, p => p.Type == typeof(BlockedSuggestionListingPage)).Order);
+
+        Assert.Equal(("create", TemplateNames.EDIT), Shape(typeof(StopwordSetCreatePage)));
+        Assert.Equal(("preset", TemplateNames.EDIT), Shape(typeof(StopwordSetPresetPage)));
+        Assert.Equal((PageParameterConstants.PARAMETERIZED_SLUG, TemplateNames.EDIT), Shape(typeof(StopwordSetEditPage)));
+
+        // The name must match the export registered in Client/src/entry.tsx.
+        Assert.Equal("@xperience-community/lucene-suite/StopwordWords", ((StopwordWordsFormComponent)RuntimeHelpers.GetUninitializedObject(typeof(StopwordWordsFormComponent))).ClientComponentName);
+
+        static (string, string) Shape(Type page) => Assert.Single(Pages, p => p.Type == page) is var registered ? (registered.Slug, registered.TemplateName) : default;
+    }
+
+    [Fact]
+    public void StopwordChanges_RequireManageSynonyms_AndViewingNeedsOnlyView()
+    {
+        // Literal, not the constant: role grants are stored under this name.
+        const string manageSynonyms = "LuceneSuite.ManageSynonyms";
+
+        Assert.Equal(SystemPermissions.VIEW, typeof(StopwordSetListingPage).GetCustomAttribute<UIEvaluatePermissionAttribute>()?.Permission);
+        Assert.Equal(SystemPermissions.VIEW, typeof(StopwordSetEditPage).GetCustomAttribute<UIEvaluatePermissionAttribute>()?.Permission);
+        Assert.Equal(manageSynonyms, typeof(StopwordSetCreatePage).GetCustomAttribute<UIEvaluatePermissionAttribute>()?.Permission);
+        Assert.Equal(manageSynonyms, typeof(StopwordSetPresetPage).GetCustomAttribute<UIEvaluatePermissionAttribute>()?.Permission);
+        Assert.Equal(manageSynonyms, Command(typeof(StopwordSetListingPage), nameof(StopwordSetListingPage.Delete)));
+        foreach (var page in new[] { typeof(StopwordSetCreatePage), typeof(StopwordSetEditPage) })
+        {
+            Assert.Equal(manageSynonyms, Command(page, nameof(StopwordSetEditPageBase.Submit)));
+            Assert.Equal(manageSynonyms, Command(page, nameof(StopwordSetEditPageBase.Change)));
+            Assert.Equal(manageSynonyms, Command(page, nameof(StopwordSetEditPageBase.ValidateWords)));
+        }
+
+        Assert.Equal(manageSynonyms, Command(typeof(StopwordSetPresetPage), nameof(StopwordSetPresetPage.Submit)));
+        Assert.Equal(manageSynonyms, Command(typeof(StopwordSetPresetPage), nameof(StopwordSetPresetPage.Change)));
 
         static string? Command(Type page, string method) =>
             page.GetMethods().Single(m => m.Name == method && m.GetCustomAttribute<PageCommandAttribute>() is not null).GetCustomAttribute<PageCommandAttribute>()!.Permission;

@@ -1,3 +1,4 @@
+using System.Text.Encodings.Web;
 using System.Text.Json;
 
 using XperienceCommunity.Lucene.Suite.Rules;
@@ -70,6 +71,14 @@ internal static class StopwordSerializer
 
         return errors.Count > 0 ? new StopwordParseResult(null, errors) : new StopwordParseResult(normalized, []);
     }
+
+    // Stored text, never written into HTML: keeping non-ASCII literal lets the admin listing's text search find "für".
+    private static readonly JsonSerializerOptions StoredText = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
+    /// <summary>Serializes words to the stored JSON shape (an array of strings); non-ASCII text stays literal.</summary>
+    /// <param name="words">Words to store, in order.</param>
+    /// <returns>The JSON array.</returns>
+    public static string SerializeWords(IEnumerable<string> words) => JsonSerializer.Serialize(words, StoredText);
 
     /// <summary>Reads the stored words JSON as written, without validating the words.</summary>
     /// <param name="json">Stored words JSON; null or blank is an empty array.</param>
