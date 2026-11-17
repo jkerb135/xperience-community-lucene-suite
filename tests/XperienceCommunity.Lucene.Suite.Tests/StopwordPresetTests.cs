@@ -2,6 +2,7 @@ using Lucene.Net.Analysis.De;
 
 using XperienceCommunity.Lucene.Suite.Admin.Stopwords;
 using XperienceCommunity.Lucene.Suite.Stopwords;
+using XperienceCommunity.Lucene.Suite.Synonyms;
 
 namespace XperienceCommunity.Lucene.Suite.Tests;
 
@@ -13,24 +14,37 @@ public sealed class StopwordPresetTests
         // A Lucene.Net upgrade that adds, drops or breaks a list must fail here, not silently change the drop-down.
         string[] shipped =
         [
-            "ar", "hy", "eu", "pt-br", "bg", "ca", "cs", "da", "nl", "en", "fi", "fr", "de", "el",
-            "id", "it", "no", "fa", "pt", "ro", "ru", "es", "sv", "tr",
+            "ar", "hy", "eu", "pt-br", "bg", "ca", "cs", "da", "nl", "en", "fi", "fr", "gl", "de", "el",
+            "hu", "id", "ga", "it", "lv", "no", "fa", "pt", "ro", "ru", "ckb", "es", "sv", "tr",
         ];
 
         Assert.Equal(shipped, StopwordPresets.All.Select(preset => preset.Code));
     }
 
     [Fact]
-    public void DroppedCandidates_AreExactlyTheOnesTheSerializerRefuses()
+    public void EveryCandidate_IsListed_AndCjkAndHindiAreNotCandidates()
     {
-        var listed = StopwordPresets.All.Select(preset => preset.Code).ToHashSet();
-        string[] dropped = [.. StopwordPresets.Candidates().Select(candidate => candidate.Code).Where(code => !listed.Contains(code))];
-
-        // Galician, Irish, Latvian and Sorani lists carry their file's comment lines or an empty entry; Hungarian holds "ill" and "ill.";
-        // Hindi words end in combining vowel signs, which the match key trims, so many words collide as duplicates.
-        Assert.Equal(["gl", "hi", "hu", "ga", "lv", "ckb"], dropped);
-        Assert.DoesNotContain(StopwordPresets.Candidates(), candidate => candidate.Code == "zh" || candidate.DisplayName.Contains("CJK", StringComparison.Ordinal));
+        Assert.Equal(StopwordPresets.Candidates().Select(candidate => candidate.Code), StopwordPresets.All.Select(preset => preset.Code));
+        Assert.DoesNotContain(StopwordPresets.Candidates(), candidate => candidate.Code is "zh" or "hi" || candidate.DisplayName.Contains("CJK", StringComparison.Ordinal));
     }
+
+    [Theory]
+    [InlineData("gl")]
+    [InlineData("ga")]
+    [InlineData("lv")]
+    [InlineData("ckb")]
+    [InlineData("hu")]
+    public void CleanedPresets_DropCommentLinesBlanksAndPunctuationTwins(string code)
+    {
+        var preset = StopwordPresets.Find(code)!;
+
+        Assert.DoesNotContain(preset.Words, word => word.TrimStart().StartsWith('#') || string.IsNullOrWhiteSpace(word));
+        Assert.Equal(preset.Words.Count, preset.Words.Select(word => SynonymEngine.MatchKey(word)).Distinct(StringComparer.Ordinal).Count());
+    }
+
+    [Fact]
+    public void Hungarian_KeepsOneOfIllAndIllDot() =>
+        Assert.Single(StopwordPresets.Find("hu")!.Words, word => word is "ill" or "ill.");
 
     [Fact]
     public void EveryListedPreset_PassesTheSerializer_UnchangedBySorting()

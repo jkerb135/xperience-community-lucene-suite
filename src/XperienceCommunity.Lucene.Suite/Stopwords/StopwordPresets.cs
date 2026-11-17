@@ -15,7 +15,6 @@ using Lucene.Net.Analysis.Fi;
 using Lucene.Net.Analysis.Fr;
 using Lucene.Net.Analysis.Ga;
 using Lucene.Net.Analysis.Gl;
-using Lucene.Net.Analysis.Hi;
 using Lucene.Net.Analysis.Hu;
 using Lucene.Net.Analysis.Hy;
 using Lucene.Net.Analysis.Id;
@@ -29,6 +28,8 @@ using Lucene.Net.Analysis.Ru;
 using Lucene.Net.Analysis.Sv;
 using Lucene.Net.Analysis.Tr;
 using Lucene.Net.Analysis.Util;
+
+using XperienceCommunity.Lucene.Suite.Synonyms;
 
 namespace XperienceCommunity.Lucene.Suite.Stopwords;
 
@@ -51,7 +52,7 @@ internal static class StopwordPresets
     /// <returns>The preset, or null when no listed preset has that code.</returns>
     public static StopwordPreset? Find(string? code) => All.FirstOrDefault(preset => preset.Code == code);
 
-    /// <summary>Every candidate language, before validation; CJK is excluded because its default list is English.</summary>
+    /// <summary>Every candidate language, before validation. CJK is excluded because its default list is English; Hindi because the match key trims its vowel signs, so its words would match unrelated query words.</summary>
     /// <returns>Code, display name and Lucene stop set of each language.</returns>
     internal static IEnumerable<(string Code, string DisplayName, CharArraySet Set)> Candidates() =>
     [
@@ -70,7 +71,6 @@ internal static class StopwordPresets
         ("gl", "Galician", GalicianAnalyzer.DefaultStopSet),
         ("de", "German", GermanAnalyzer.DefaultStopSet),
         ("el", "Greek", GreekAnalyzer.DefaultStopSet),
-        ("hi", "Hindi", HindiAnalyzer.DefaultStopSet),
         ("hu", "Hungarian", HungarianAnalyzer.DefaultStopSet),
         ("id", "Indonesian", IndonesianAnalyzer.DefaultStopSet),
         ("ga", "Irish", IrishAnalyzer.DefaultStopSet),
@@ -87,10 +87,18 @@ internal static class StopwordPresets
         ("tr", "Turkish", TurkishAnalyzer.DefaultStopSet),
     ];
 
-    /// <summary>The words of a Lucene stop set as strings, sorted ordinally.</summary>
+    /// <summary>The words of a Lucene stop set as strings, sorted ordinally, without the source file's comment lines, entries with no letter or digit, or words that match the same as an earlier one.</summary>
     /// <param name="set">Lucene stop set.</param>
     /// <returns>The words.</returns>
-    internal static string[] WordsOf(CharArraySet set) => [.. set.Select(word => word.ToString()!).Order(StringComparer.Ordinal)];
+    internal static string[] WordsOf(CharArraySet set) =>
+    [
+        .. set.Select(word => word.ToString()!)
+            // Some Lucene.Net lists keep their file's "#" comment lines and blank entries as words.
+            .Where(word => !word.TrimStart().StartsWith('#') && SynonymEngine.MatchKey(word).Length > 0)
+            .Order(StringComparer.Ordinal)
+            // Words that differ only in edge punctuation (Hungarian "ill" and "ill.") match the same; keep the first.
+            .DistinctBy(word => SynonymEngine.MatchKey(word), StringComparer.Ordinal),
+    ];
 
     /// <summary>Builds the preset list from the candidates, dropping any whose words fail <see cref="StopwordSerializer.Parse"/>.</summary>
     /// <returns>The valid presets.</returns>

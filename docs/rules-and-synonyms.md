@@ -280,10 +280,11 @@ Open **Site search → Indexes → (index) → Stopwords**. The list shows each 
 
 **Pasting a list:** paste words separated by commas, spaces or new lines into **Add a word** and each becomes a chip, in order. Words already in the set are skipped, with one message saying how many; adding stops at the 1 000-word limit. In the synonym editor a paste splits on commas and new lines only, because synonym terms may be phrases (`new york, nyc` adds two terms).
 
-**Create from preset** creates a set from one of the language lists built into Lucene.Net (the default stop sets of Lucene.Net.Analysis.Common's language analyzers): Arabic, Armenian, Basque, Brazilian Portuguese, Bulgarian, Catalan, Czech, Danish, Dutch, English, Finnish, French, German, Greek, Indonesian, Italian, Norwegian, Persian, Portuguese, Romanian, Russian, Spanish, Swedish and Turkish. Choose a language, enter a name and save; the set opens with the language's words as chips you can edit.
+**Create from preset** creates a set from one of the language lists built into Lucene.Net (the default stop sets of Lucene.Net.Analysis.Common's language analyzers): Arabic, Armenian, Basque, Brazilian Portuguese, Bulgarian, Catalan, Czech, Danish, Dutch, English, Finnish, French, Galician, German, Greek, Hungarian, Indonesian, Irish, Italian, Latvian, Norwegian, Persian, Portuguese, Romanian, Russian, Sorani, Spanish, Swedish and Turkish. Choose a language, enter a name and save; the set opens with the language's words as chips you can edit.
 
 - The words are **copied**, not linked: the set never changes when Lucene.Net's lists change, and editing it changes nothing else.
-- Lists that would not pass the rules above are not offered (in the current Lucene.Net version: Galician, Hindi, Hungarian, Irish, Latvian and Sorani).
+- Comment lines and blank entries in a Lucene.Net list are skipped, and words that differ only in edge punctuation are kept once (Hungarian has both "ill" and "ill.").
+- Hindi is not offered: words are compared without their trailing vowel signs, so a Hindi list would also remove unrelated words. A list that still fails the rules above after a Lucene.Net upgrade is not offered.
 - The English list mostly repeats what Kentico's default `StandardAnalyzer` already removes. A preset helps most on an index whose analyzer has no stop filter, or as a starting point you trim.
 
 A set whose stored words are not a list of words (for example written by SQL) shows **Invalid words: fix or delete this set** in the list. Its form opens with no chips and an error under **Words** that quotes the stored text; the text is kept until you save at least one valid word, which replaces it.
