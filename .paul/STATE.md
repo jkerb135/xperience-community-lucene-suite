@@ -5,27 +5,27 @@
 See: .paul/PROJECT.md (updated 2026-10-12) · Milestones: .paul/MILESTONES.md
 
 **Core value:** Marketers tune, test and measure site search without a developer.
-**Current focus:** v0.3 Relevance — Phase 15 Stopwords (15-02 planned)
+**Current focus:** v0.3 Relevance — Phase 15 Stopwords complete; Phase 16 Index Settings next
 
 ## Current Position
 
 Milestone: v0.3 Relevance (v0.3.0) — in progress
-Phase: 15 of 19 (Stopwords) — In progress (1 of 2 plans)
-Plan: 15-02 created + audited, awaiting approval
-Status: PLAN created, ready for APPLY (enterprise audit enabled)
-Last activity: 2026-11-16 — Enterprise audit on 15-02 (1 must-have, 3 strongly-recommended applied)
+Phase: 15 of 19 (Stopwords) — Complete (2 of 2 plans)
+Plan: 15-02 unified
+Status: Loop closed; Phase 15 awaiting Josh's phase UAT review (transition not run)
+Last activity: 2026-11-16 — 15-02 unified (all ACs pass; visual parts pending as APPROVAL-CHECKS #25)
 
 Progress:
 - v0.1 Tune & Capture: [██████████] 100% ✓
 - v0.2 Measure: [██████████] 100% ✓
-- v0.3 Relevance: [██░░░░░░░░] 1 of 6 phases
+- v0.3 Relevance: [███░░░░░░░] 2 of 6 phases
 
 ## Loop Position
 
 Current loop state:
 ```
 PLAN ──▶ APPLY ──▶ UNIFY
-  ✓        ○        ○     [Plan 15-02 created, awaiting approval]
+  ✓        ✓        ✓     [Loop closed for 15-02; Phase 15 complete]
 ```
 
 ## Accumulated Context
@@ -35,6 +35,8 @@ See PROJECT.md Key Decisions.
 
 | Decision | Phase | Impact |
 |----------|-------|--------|
+| 2026-11-16: 15-02 unified, Phase 15 plans complete: AC-1..AC-5 + AC-2b pass (browser parts pending as APPROVAL-CHECKS #25); suite 968 passed / 1 failed (RulesOverhead p95, pre-existing, passes solo) / 6 skipped, client 116/116. Deferred to KNOWN-LIMITATIONS: Load validates once per process, UnreadableWords in a hidden field, tester reads all enabled sets per search, ChipEditor paste via DOM listener, Hindi excluded. Audit-deferred: duplicate set names, preset provenance in event log, bulk enable/disable. /update-docs pending at phase close | Phase 15 | Next: Josh's Phase 15 UAT review, then /paul:plan Phase 16 |
+| 2026-11-16: 15-02 applied by an Opus worker (worktree cut from stale c6d0884, reset to 98ef1ce, main fast-forwarded): 3 task commits; worker shipped 24 presets (gl, ga, lv, ckb dropped for # lines/blanks; hu and hi for duplicates). At the user's request e720ac3 cleans Lucene lists on load (skip # lines/blanks, DistinctBy match key) → 29 presets; Hindi excluded because SynonymEngine.TrimWord trims non-letter vowel signs, so Hindi words would match unrelated query words; Thai not in Lucene.Net.Analysis.Common 4.8.0-beta00017 (no package added) | Phase 15 | UNIFY next |
 | 2026-11-16: Enterprise audit on 15-02-PLAN.md. Applied 1 must-have, 3 strongly-recommended. Deferred 3. Verdict: conditionally acceptable → acceptable | Phase 15 | Unreadable stored words never silently dropped (AC-2b); preset code list pinned; synonym editor regression in #25; text-only rendering |
 | 2026-11-16: 15-02 planned (user): presets copied into an editable set from Lucene.Net.Analysis.Common default stop sets (already transitive, no new package); chip editor shared with synonyms + paste splitting (stopwords split on spaces, synonyms on comma/newline only); tester tags link to the set's Edit page (first enabled set by name), not a prefilled listing search (admin router quirk). Native listing order 350 + create/preset/edit ModelEditPages behind Manage synonyms | Phase 15 | 15-02 created |
 | 2026-11-16: 15-01 unified: all 5 ACs pass (AC-5 visual pending as #24); deferred to KNOWN-LIMITATIONS: no per-index word cap, insights don't attribute stopwords, RulesOverhead arm has no stopwords; QueryTesterPage.Search field copy untested; /update-docs runs at phase close | Phase 15 | Next: /paul:plan 15-02 |
@@ -278,10 +280,11 @@ Feature branches merged: none
 
 ## Session Continuity
 
-Last session: 2026-11-14
-Stopped at: Plan 15-02 created
-Next action: /paul:apply .paul/phases/15-stopwords/15-02-PLAN.md
-Resume file: .paul/phases/15-stopwords/15-02-PLAN.md
+Last session: 2026-11-16
+Stopped at: Plan 15-02 unified; Phase 15 complete
+Next action: /paul:plan for Phase 16 (Index Settings), after Josh's Phase 15 UAT review
+Pending: APPROVAL-CHECKS #24 and #25; /update-docs publish for Phase 15
+Resume file: .paul/phases/15-stopwords/15-02-SUMMARY.md
 Environment: 2026-10-10: test host is CommunityProjects (http://localhost:27340, DB comm_projects at 31.9.1, Suite schema v7 since 10-01; Widgets wired since 06-03, Site search page /site-search). Disposable DB comm_projects_test (restored from the pre-31.9.1 backup, updated to 31.9.1, Suite v7 via the DB tests) for LUCENESUITE_TEST_CONNECTIONSTRING. Admin client in Debug needs `npm start` in src/XperienceCommunity.Lucene.Suite.Admin/Client (Proxy 3011)
 
 ---

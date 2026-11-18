@@ -84,11 +84,12 @@ Marketers tune, test and measure site search without a developer.
 - ✓ Search reports per handoff: tile sparklines, data bars, rows per page, empty-period callout, Retry with a graphics-only stale fade — Phase 13 (13-03)
 - ✓ Query tester per handoff: summary strip with fired-rule chips (action summary), score bars, positions + rows per page, Compare tables with rank movement, Try again — Phase 13 (13-04)
 - ✓ Audit trail: every create/update/delete of a rule, synonym or blocked suggestion writes one Kentico event-log entry with the user (source LuceneSuite; bulk rule actions as one summary; retention follows CMSLogSize); rule validity fields labelled as local time — Phase 13 (13-05)
+- ✓ Stopwords: per-index word sets (installer v9) removed from the query and synonym variants after synonym expansion (all-stopword text searched unchanged, fail-open, query tester switch + removed words); native admin listing/create/edit under Search tuning with a shared chip editor and 29 editable language presets; tester tags link to their set — Phase 15 (15-01, 15-02)
 
 ### Active (In Progress)
 
 ### Planned (Next)
-- v0.3 Relevance (current milestone, not started): per-item popularity data (14), query-time stopwords (15), field-weights editor (16), typo tolerance (17), "Did you mean" + curated suggestions (18), popularity boost (19)
+- v0.3 Relevance (current milestone, Phases 14–15 complete): index settings incl. field weights (16), typo tolerance (17), "Did you mean" + curated suggestions (18), popularity boost (19)
 - v0.4 Test: A/B testing of rule sets + comparison reports
 - v0.5 Instant Search: public, opt-in search endpoint (index + field allow-list, rate limit, searchId analytics) and an Algolia-InstantSearch-style JS widget library
 
