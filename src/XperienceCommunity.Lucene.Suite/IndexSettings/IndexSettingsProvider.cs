@@ -1,0 +1,140 @@
+using System.Collections.Concurrent;
+
+using CMS.DataEngine;
+using CMS.Helpers;
+
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+
+using XperienceCommunity.Lucene.Suite.Analytics;
+using XperienceCommunity.Lucene.Suite.Rules;
+using XperienceCommunity.Lucene.Suite.Search;
+
+namespace XperienceCommunity.Lucene.Suite.IndexSettings;
+
+/// <summary>Resolves the effective settings of an index (saved value, else appsettings) through Kentico's cache, which any settings change clears (web farms included).</summary>
+/// <param name="rows">Kentico provider of index settings rows.</param>
+/// <param name="cache">Kentico progressive cache.</param>
+/// <param name="options">Suite options; supply the defaults and the cache duration.</param>
+/// <param name="timeProvider">Clock of the warning throttles.</param>
+/// <param name="logger">Receives the invalid-value and read-failure warnings.</param>
+internal class IndexSettingsProvider(
+    IInfoProvider<IndexSettingsInfo> rows,
+    IProgressiveCache cache,
+    IOptions<SuiteSearchOptions> options,
+    TimeProvider timeProvider,
+    ILogger<IndexSettingsProvider> logger)
+{
+    private readonly ConcurrentDictionary<string, LogThrottle> invalidThrottles = new(StringComparer.OrdinalIgnoreCase);
+    private readonly LogThrottle failureThrottle = new(timeProvider, TimeSpan.FromMinutes(1));
+
+    /// <summary>Returns the effective settings of <paramref name="indexName"/>; reads the database on a cache miss.</summary>
+    /// <param name="indexName">Index whose settings are resolved (case-insensitive).</param>
+    /// <returns>The merged settings; exactly the appsettings values when the index has no row. Invalid saved values are logged at most once a minute per index.</returns>
+    /// <exception cref="Exception">Database or cache failures propagate; use <see cref="GetOrDefaults"/> on request paths.</exception>
+    public virtual EffectiveIndexSettings Get(string indexName) =>
+        cache.Load(
+            settings =>
+            {
+                settings.CacheDependency = CacheHelper.GetCacheDependency($"{IndexSettingsInfo.OBJECT_TYPE}|all");
+                return Load(indexName);
+            },
+            new CacheSettings(options.Value.IndexSettings.CacheMinutes, "lucenesuite", "indexsettings", indexName.ToLowerInvariant()));
+
+    /// <summary>Returns the effective settings of <paramref name="indexName"/>, or the appsettings defaults when they cannot be read, so a settings failure never fails a search or suggestion.</summary>
+    /// <param name="indexName">Index whose settings are resolved.</param>
+    /// <returns>The effective settings, or <see cref="EffectiveIndexSettings.Defaults"/> after a failure (logged as a warning at most once a minute).</returns>
+    public EffectiveIndexSettings GetOrDefaults(string indexName)
+    {
+        try
+        {
+            return Get(indexName);
+        }
+        catch (Exception exception)
+        {
+            if (failureThrottle.ShouldLog())
+            {
+                logger.LogWarning(exception, "Lucene Insights could not read index settings for {Index}; using appsettings defaults (further failures suppressed for a minute).", indexName);
+            }
+
+            return EffectiveIndexSettings.Defaults(options.Value, indexName);
+        }
+    }
+
+    /// <summary>Merges a saved row over the appsettings defaults, one setting at a time.</summary>
+    /// <param name="row">The index's saved row, or null when it has none.</param>
+    /// <param name="options">Suite options supplying the defaults.</param>
+    /// <param name="indexName">Index the settings belong to.</param>
+    /// <returns>The effective settings and the error paths of the saved values that were invalid and replaced by their default.</returns>
+    internal static (EffectiveIndexSettings Settings, IReadOnlyList<string> Invalid) Merge(IndexSettingsInfo? row, SuiteSearchOptions options, string indexName)
+    {
+        var defaults = EffectiveIndexSettings.Defaults(options, indexName);
+        if (row is null)
+        {
+            return (defaults, []);
+        }
+
+        var invalid = new List<string>();
+
+        // Each setting stands alone: an invalid value falls back to its own default and leaves the other saved values in force.
+        T Pick<T>(T? saved, T fallback, Func<T, RuleError?> check, string path)
+            where T : struct
+        {
+            if (saved is not { } value)
+            {
+                return fallback;
+            }
+
+            if (check(value) is null)
+            {
+                return value;
+            }
+
+            invalid.Add(path);
+            return fallback;
+        }
+
+        // A saved field list replaces the appsettings list for that index; fields only in appsettings are not searched.
+        var fieldWeights = defaults.FieldWeights;
+        if (!string.IsNullOrWhiteSpace(row.FieldWeights))
+        {
+            var parsed = IndexSettingsSerializer.ParseFieldWeights(row.FieldWeights);
+            if (parsed.Weights is { } weights)
+            {
+                fieldWeights = weights;
+            }
+            else
+            {
+                invalid.Add(IndexSettingsSerializer.FieldWeightsPath);
+            }
+        }
+
+        var settings = new EffectiveIndexSettings(
+            fieldWeights,
+            Pick(row.SynonymWeight, defaults.SynonymWeight, IndexSettingsSerializer.CheckSynonymWeight, IndexSettingsSerializer.SynonymWeightPath),
+            Pick(row.SynonymMaxExpansions, defaults.SynonymMaxExpansions, IndexSettingsSerializer.CheckSynonymMaxExpansions, IndexSettingsSerializer.SynonymMaxExpansionsPath),
+            Pick(row.RuleMaxBoostFactor, defaults.RuleMaxBoostFactor, IndexSettingsSerializer.CheckRuleMaxBoostFactor, IndexSettingsSerializer.RuleMaxBoostFactorPath),
+            Pick(row.FacetValuesPerDimension, defaults.FacetValuesPerDimension, IndexSettingsSerializer.CheckFacetValuesPerDimension, IndexSettingsSerializer.FacetValuesPerDimensionPath),
+            Pick(row.SuggestionMaxResults, defaults.SuggestionMaxResults, IndexSettingsSerializer.CheckSuggestionMaxResults, IndexSettingsSerializer.SuggestionMaxResultsPath),
+            Pick(row.SuggestionMinInputLength, defaults.SuggestionMinInputLength, IndexSettingsSerializer.CheckSuggestionMinInputLength, IndexSettingsSerializer.SuggestionMinInputLengthPath));
+        return (settings, invalid);
+    }
+
+    /// <summary>Reads the index's row from the database and merges it over the defaults.</summary>
+    /// <param name="indexName">Index whose row is read.</param>
+    /// <returns>The effective settings; invalid saved values are logged by setting name, never by value.</returns>
+    private EffectiveIndexSettings Load(string indexName)
+    {
+        var row = rows.Get()
+            .WhereEquals(nameof(IndexSettingsInfo.IndexName), indexName)
+            .TopN(1)
+            .FirstOrDefault();
+        var (settings, invalid) = Merge(row, options.Value, indexName);
+        if (invalid.Count > 0 && invalidThrottles.GetOrAdd(indexName, _ => new LogThrottle(timeProvider, TimeSpan.FromMinutes(1))).ShouldLog())
+        {
+            logger.LogWarning("Lucene Insights ignored invalid index settings on index {Index} and used the appsettings defaults for: {Settings}.", indexName, string.Join(", ", invalid));
+        }
+
+        return settings;
+    }
+}

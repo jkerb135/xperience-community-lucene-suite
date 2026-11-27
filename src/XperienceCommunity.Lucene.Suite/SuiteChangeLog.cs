@@ -1,9 +1,12 @@
+using System.Globalization;
+
 using CMS.Base;
 using CMS.Core;
 using CMS.DataEngine;
 
 using Microsoft.Extensions.DependencyInjection;
 
+using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Rules;
 using XperienceCommunity.Lucene.Suite.Stopwords;
 using XperienceCommunity.Lucene.Suite.Suggestions;
@@ -11,7 +14,7 @@ using XperienceCommunity.Lucene.Suite.Synonyms;
 
 namespace XperienceCommunity.Lucene.Suite;
 
-/// <summary>Writes one event-log entry per create, update and delete of a rule, synonym, blocked suggestion or stopword set; Kentico 31.9.1 writes none for these types.</summary>
+/// <summary>Writes one event-log entry per create, update and delete of a rule, synonym, blocked suggestion, stopword set or index settings row; Kentico 31.9.1 writes none for these types.</summary>
 internal static class SuiteChangeLog
 {
     public const string Source = "LuceneSuite";
@@ -25,6 +28,7 @@ internal static class SuiteChangeLog
             : $"Synonym {synonym.SynonymID} ({synonym.Kind}) on index '{synonym.IndexName}': {synonym.Input} -> {synonym.Terms}");
         Hook<BlockedSuggestionInfo>(services, BlockedSuggestionInfo.TYPEINFO, "BLOCKED_SUGGESTION", block => $"Blocked suggestion {block.BlockedSuggestionID} '{block.Text}' ({block.MatchMode}) on index '{block.IndexName}'.");
         Hook<StopwordSetInfo>(services, StopwordSetInfo.TYPEINFO, "STOPWORD_SET", DescribeStopwordSet);
+        Hook<IndexSettingsInfo>(services, IndexSettingsInfo.TYPEINFO, "INDEX_SETTINGS", DescribeIndexSettings);
     }
 
     /// <summary>Describes a stopword set with its words, so a change that hid a term from search can be traced.</summary>
@@ -36,6 +40,30 @@ internal static class SuiteChangeLog
         return words is null
             ? $"Stopword set {set.StopwordSetID} '{set.Name}' on index '{set.IndexName}' (invalid words): {set.Words}"
             : $"Stopword set {set.StopwordSetID} '{set.Name}' on index '{set.IndexName}' ({words.Count} words): {string.Join(", ", words)}";
+    }
+
+    /// <summary>Describes an index settings row with every saved value, so a ranking or limit change can be traced.</summary>
+    /// <param name="settings">The created, updated or deleted row.</param>
+    /// <returns>The entry text; settings left at the appsettings default (null) are omitted, and "all defaults" is written when none is saved. Field weights are the stored text as is.</returns>
+    internal static string DescribeIndexSettings(IndexSettingsInfo settings)
+    {
+        var saved = new List<string>();
+        void Add(string name, object? value)
+        {
+            if (value is not null)
+            {
+                saved.Add(string.Create(CultureInfo.InvariantCulture, $"{name} {value}"));
+            }
+        }
+
+        Add("field weights", string.IsNullOrEmpty(settings.FieldWeights) ? null : settings.FieldWeights);
+        Add("synonym weight", settings.SynonymWeight);
+        Add("synonym max expansions", settings.SynonymMaxExpansions);
+        Add("rule max boost factor", settings.RuleMaxBoostFactor);
+        Add("facet values per dimension", settings.FacetValuesPerDimension);
+        Add("suggestion max results", settings.SuggestionMaxResults);
+        Add("suggestion min input length", settings.SuggestionMinInputLength);
+        return $"Index settings {settings.IndexSettingsID} on index '{settings.IndexName}': {(saved.Count == 0 ? "all defaults" : string.Join("; ", saved))}";
     }
 
     /// <summary>One line, at most <see cref="DescriptionMaxLength"/> characters.</summary>

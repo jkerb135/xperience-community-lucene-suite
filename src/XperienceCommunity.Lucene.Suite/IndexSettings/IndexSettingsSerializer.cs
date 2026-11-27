@@ -1,0 +1,212 @@
+using System.Globalization;
+using System.Text.Encodings.Web;
+using System.Text.Json;
+
+using XperienceCommunity.Lucene.Suite.Rules;
+
+namespace XperienceCommunity.Lucene.Suite.IndexSettings;
+
+/// <summary>Either the field weights of an index in stored order (no errors) or every error found (no weights).</summary>
+/// <param name="Weights">Field name → weight, in stored order; null when invalid.</param>
+/// <param name="Errors">All errors; empty when valid. Paths: <c>fieldWeights</c>, <c>fieldWeights[2]</c> (unusable name), <c>fieldWeights.title</c>.</param>
+internal sealed record FieldWeightsParseResult(IReadOnlyList<KeyValuePair<string, float>>? Weights, IReadOnlyList<RuleError> Errors);
+
+/// <summary>Validates saved index settings and reads and writes the stored field weights JSON.</summary>
+internal static class IndexSettingsSerializer
+{
+    /// <summary>Error path of the index name.</summary>
+    public const string IndexNamePath = "indexName";
+
+    /// <summary>Error path of the field weights (entries add <c>.name</c> or <c>[i]</c>).</summary>
+    public const string FieldWeightsPath = "fieldWeights";
+
+    /// <summary>Error path of the synonym weight.</summary>
+    public const string SynonymWeightPath = "synonymWeight";
+
+    /// <summary>Error path of the synonym max expansions.</summary>
+    public const string SynonymMaxExpansionsPath = "synonymMaxExpansions";
+
+    /// <summary>Error path of the rule max boost factor.</summary>
+    public const string RuleMaxBoostFactorPath = "ruleMaxBoostFactor";
+
+    /// <summary>Error path of the facet values per dimension.</summary>
+    public const string FacetValuesPerDimensionPath = "facetValuesPerDimension";
+
+    /// <summary>Error path of the suggestion max results.</summary>
+    public const string SuggestionMaxResultsPath = "suggestionMaxResults";
+
+    /// <summary>Error path of the suggestion min input length.</summary>
+    public const string SuggestionMinInputLengthPath = "suggestionMinInputLength";
+
+    // Stored text, never written into HTML: keeping non-ASCII field names literal keeps the JSON readable in the event log.
+    private static readonly JavaScriptEncoder StoredText = JavaScriptEncoder.UnsafeRelaxedJsonEscaping;
+
+    /// <summary>Validates every saved setting of a row; null settings (appsettings default) are not checked.</summary>
+    /// <param name="settings">The row to check.</param>
+    /// <returns>Every error found, each with the path of its setting; empty when the row is valid. Never throws on bad input.</returns>
+    public static IReadOnlyList<RuleError> Validate(IndexSettingsInfo settings)
+    {
+        var errors = new List<RuleError>();
+        if (string.IsNullOrWhiteSpace(settings.IndexName) || settings.IndexName.Length > RuleLimits.IndexNameLength)
+        {
+            errors.Add(new RuleError(IndexNamePath, $"Required, at most {RuleLimits.IndexNameLength} characters."));
+        }
+
+        if (!string.IsNullOrWhiteSpace(settings.FieldWeights))
+        {
+            errors.AddRange(ParseFieldWeights(settings.FieldWeights).Errors);
+        }
+
+        void Add(RuleError? error)
+        {
+            if (error is not null)
+            {
+                errors.Add(error);
+            }
+        }
+
+        Add(settings.SynonymWeight is { } synonymWeight ? CheckSynonymWeight(synonymWeight) : null);
+        Add(settings.SynonymMaxExpansions is { } maxExpansions ? CheckSynonymMaxExpansions(maxExpansions) : null);
+        Add(settings.RuleMaxBoostFactor is { } maxBoostFactor ? CheckRuleMaxBoostFactor(maxBoostFactor) : null);
+        Add(settings.FacetValuesPerDimension is { } facetValues ? CheckFacetValuesPerDimension(facetValues) : null);
+        Add(settings.SuggestionMaxResults is { } maxResults ? CheckSuggestionMaxResults(maxResults) : null);
+        Add(settings.SuggestionMinInputLength is { } minInputLength ? CheckSuggestionMinInputLength(minInputLength) : null);
+        return errors;
+    }
+
+    /// <summary>Checks a synonym weight: greater than 0 and at most 1 (NaN fails).</summary>
+    /// <param name="value">Saved value.</param>
+    /// <returns>The error at <see cref="SynonymWeightPath"/>, or null when valid.</returns>
+    public static RuleError? CheckSynonymWeight(double value) =>
+        value > 0 && value <= IndexSettingsLimits.MaxSynonymWeight
+            ? null
+            : new RuleError(SynonymWeightPath, $"Must be greater than 0 and at most {IndexSettingsLimits.MaxSynonymWeight}.");
+
+    /// <summary>Checks a synonym max expansions value: 1–50.</summary>
+    /// <param name="value">Saved value.</param>
+    /// <returns>The error at <see cref="SynonymMaxExpansionsPath"/>, or null when valid.</returns>
+    public static RuleError? CheckSynonymMaxExpansions(int value) =>
+        Between(value, IndexSettingsLimits.MinSynonymMaxExpansions, IndexSettingsLimits.MaxSynonymMaxExpansions, SynonymMaxExpansionsPath);
+
+    /// <summary>Checks a rule max boost factor: greater than 1 and at most 1000 (NaN fails).</summary>
+    /// <param name="value">Saved value.</param>
+    /// <returns>The error at <see cref="RuleMaxBoostFactorPath"/>, or null when valid.</returns>
+    public static RuleError? CheckRuleMaxBoostFactor(double value) =>
+        value > IndexSettingsLimits.MinRuleMaxBoostFactor && value <= IndexSettingsLimits.MaxRuleMaxBoostFactor
+            ? null
+            : new RuleError(RuleMaxBoostFactorPath, $"Must be greater than {IndexSettingsLimits.MinRuleMaxBoostFactor} and at most {IndexSettingsLimits.MaxRuleMaxBoostFactor}.");
+
+    /// <summary>Checks a facet values per dimension value: 1–100.</summary>
+    /// <param name="value">Saved value.</param>
+    /// <returns>The error at <see cref="FacetValuesPerDimensionPath"/>, or null when valid.</returns>
+    public static RuleError? CheckFacetValuesPerDimension(int value) =>
+        Between(value, IndexSettingsLimits.MinFacetValuesPerDimension, IndexSettingsLimits.MaxFacetValuesPerDimension, FacetValuesPerDimensionPath);
+
+    /// <summary>Checks a suggestion max results value: 1–20.</summary>
+    /// <param name="value">Saved value.</param>
+    /// <returns>The error at <see cref="SuggestionMaxResultsPath"/>, or null when valid.</returns>
+    public static RuleError? CheckSuggestionMaxResults(int value) =>
+        Between(value, IndexSettingsLimits.MinSuggestionMaxResults, IndexSettingsLimits.MaxSuggestionMaxResults, SuggestionMaxResultsPath);
+
+    /// <summary>Checks a suggestion min input length value: 1–20.</summary>
+    /// <param name="value">Saved value.</param>
+    /// <returns>The error at <see cref="SuggestionMinInputLengthPath"/>, or null when valid.</returns>
+    public static RuleError? CheckSuggestionMinInputLength(int value) =>
+        Between(value, IndexSettingsLimits.MinSuggestionMinInputLength, IndexSettingsLimits.MaxSuggestionMinInputLength, SuggestionMinInputLengthPath);
+
+    /// <summary>
+    /// Parses and validates stored field weights: a JSON object of 1–50 entries, each a non-blank field name of at most 200 characters,
+    /// unique ignoring case, with a number weight greater than 0 and at most 100.
+    /// </summary>
+    /// <param name="json">Stored field weights JSON.</param>
+    /// <returns>The entries in stored order, or every error found; never throws on bad input.</returns>
+    public static FieldWeightsParseResult ParseFieldWeights(string? json)
+    {
+        var errors = new List<RuleError>();
+        JsonDocument document;
+        try
+        {
+            document = JsonDocument.Parse(json ?? string.Empty);
+        }
+        catch (JsonException exception)
+        {
+            return new FieldWeightsParseResult(null, [new RuleError(FieldWeightsPath, exception.Message)]);
+        }
+
+        using (document)
+        {
+            if (document.RootElement.ValueKind != JsonValueKind.Object)
+            {
+                return new FieldWeightsParseResult(null, [new RuleError(FieldWeightsPath, "Must be an object of field names and weights.")]);
+            }
+
+            var entries = document.RootElement.EnumerateObject().ToList();
+            if (entries.Count is 0 or > IndexSettingsLimits.FieldWeights)
+            {
+                errors.Add(new RuleError(FieldWeightsPath, $"Between 1 and {IndexSettingsLimits.FieldWeights} fields."));
+            }
+
+            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var weights = new List<KeyValuePair<string, float>>();
+            for (int i = 0; i < entries.Count; i++)
+            {
+                string name = entries[i].Name;
+                if (string.IsNullOrWhiteSpace(name) || name.Length > IndexSettingsLimits.FieldNameLength)
+                {
+                    errors.Add(new RuleError($"{FieldWeightsPath}[{i}]", $"Field name required, at most {IndexSettingsLimits.FieldNameLength} characters."));
+                    continue;
+                }
+
+                string path = $"{FieldWeightsPath}.{name}";
+                if (!names.Add(name))
+                {
+                    errors.Add(new RuleError(path, "Duplicate field (names ignore case)."));
+                    continue;
+                }
+
+                // Checked again as a float, the type Lucene boosts use, so a tiny positive weight cannot round to 0.
+                var value = entries[i].Value;
+                double weight = value.ValueKind == JsonValueKind.Number && value.TryGetDouble(out double parsed) ? parsed : double.NaN;
+                float boost = (float)weight;
+                if (!(weight > 0 && boost > 0 && weight <= IndexSettingsLimits.MaxFieldWeight))
+                {
+                    errors.Add(new RuleError(path, $"Weight must be a number greater than 0 and at most {IndexSettingsLimits.MaxFieldWeight}."));
+                    continue;
+                }
+
+                weights.Add(new KeyValuePair<string, float>(name, boost));
+            }
+
+            return errors.Count > 0 ? new FieldWeightsParseResult(null, errors) : new FieldWeightsParseResult(weights, []);
+        }
+    }
+
+    /// <summary>Serializes field weights to the stored JSON shape (an object of field → weight), keeping their order; non-ASCII names stay literal.</summary>
+    /// <param name="weights">Fields and weights, highest priority first.</param>
+    /// <returns>The JSON object text. Does not validate the entries.</returns>
+    public static string SerializeFieldWeights(IReadOnlyList<(string Field, float Weight)> weights)
+    {
+        using var stream = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Encoder = StoredText }))
+        {
+            writer.WriteStartObject();
+            foreach (var (field, weight) in weights)
+            {
+                writer.WriteNumber(field, weight);
+            }
+
+            writer.WriteEndObject();
+        }
+
+        return System.Text.Encoding.UTF8.GetString(stream.ToArray());
+    }
+
+    /// <summary>Checks that an integer setting lies in an inclusive range.</summary>
+    /// <param name="value">Saved value.</param>
+    /// <param name="min">Smallest allowed value.</param>
+    /// <param name="max">Largest allowed value.</param>
+    /// <param name="path">Error path of the setting.</param>
+    /// <returns>The error, or null when valid.</returns>
+    private static RuleError? Between(int value, int min, int max, string path) =>
+        value >= min && value <= max ? null : new RuleError(path, string.Create(CultureInfo.InvariantCulture, $"Must be between {min} and {max}."));
+}

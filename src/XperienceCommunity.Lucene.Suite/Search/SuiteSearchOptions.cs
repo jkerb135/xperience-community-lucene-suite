@@ -26,6 +26,16 @@ public sealed class SuiteSearchOptions
 
     /// <summary>Query suggestion settings (<c>LuceneSuite:Suggestions</c>).</summary>
     public SuiteSuggestionOptions Suggestions { get; } = new();
+
+    /// <summary>Per-index settings storage (<c>LuceneSuite:IndexSettings</c>).</summary>
+    public SuiteIndexSettingsOptions IndexSettings { get; } = new();
+}
+
+/// <summary>Per-index settings storage (<c>LuceneSuite:IndexSettings</c>).</summary>
+public sealed class SuiteIndexSettingsOptions
+{
+    /// <summary>How long the effective settings of an index are cached; any index settings change clears the cache. 0 disables caching. Default 60, range 0–1440.</summary>
+    public int CacheMinutes { get; set; } = 60;
 }
 
 /// <summary>Query suggestion settings (<c>LuceneSuite:Suggestions</c>): surfaced queries of a recent window that mostly found results.</summary>

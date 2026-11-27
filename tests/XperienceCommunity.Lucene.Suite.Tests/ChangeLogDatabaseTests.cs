@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using XperienceCommunity.Lucene.Suite.Analytics;
+using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Rules;
 using XperienceCommunity.Lucene.Suite.Stopwords;
 using XperienceCommunity.Lucene.Suite.Suggestions;
@@ -34,6 +35,7 @@ public sealed class ChangeLogDatabaseTests
         var synonyms = services.GetRequiredService<IInfoProvider<SynonymInfo>>();
         var blocks = services.GetRequiredService<IInfoProvider<BlockedSuggestionInfo>>();
         var stopwords = services.GetRequiredService<IInfoProvider<StopwordSetInfo>>();
+        var indexSettings = services.GetRequiredService<IInfoProvider<IndexSettingsInfo>>();
         int start = Scalar("SELECT ISNULL(MAX(EventID), 0) FROM CMS_EventLog");
         Cleanup(start);
         try
@@ -80,8 +82,22 @@ public sealed class ChangeLogDatabaseTests
             var longSet = new StopwordSetInfo { IndexName = Index, Name = "Long", Words = manyWords, Enabled = true };
             stopwords.Set(longSet);
 
+            var settings = new IndexSettingsInfo { IndexName = Index, SynonymWeight = 0.5 };
+            indexSettings.Set(settings);
+            settings.FieldWeights = """{"Title":3,"Summary":1.5}""";
+            settings.SynonymMaxExpansions = 4;
+            settings.RuleMaxBoostFactor = 25.5;
+            settings.FacetValuesPerDimension = 15;
+            settings.SuggestionMaxResults = 5;
+            settings.SuggestionMinInputLength = 3;
+            indexSettings.Set(settings);
+            indexSettings.Delete(settings);
+
+            var defaults = new IndexSettingsInfo { IndexName = Index };
+            indexSettings.Set(defaults);
+
             // The event log may write through a background queue; the last change arriving means every earlier one has.
-            var entries = WaitFor(start, $"Stopword set {longSet.StopwordSetID} ");
+            var entries = WaitFor(start, $"Index settings {defaults.IndexSettingsID} ");
 
             Assert.Equal(["RULE_CREATE", "RULE_UPDATE", "RULE_DELETE"], Codes(entries, $"Rule {rule.RuleID} "));
             Assert.Equal(["SYNONYM_CREATE", "SYNONYM_UPDATE", "SYNONYM_DELETE"], Codes(entries, $"Synonym {synonym.SynonymID} "));
@@ -103,6 +119,13 @@ public sealed class ChangeLogDatabaseTests
             Assert.Equal(SuiteChangeLog.DescriptionMaxLength, setDescription.Length);
             Assert.StartsWith($"Stopword set {longSet.StopwordSetID} 'Long' on index '{Index}' (200 words): word0, word1,", setDescription);
             Assert.EndsWith("…", setDescription);
+
+            Assert.Equal(["INDEX_SETTINGS_CREATE", "INDEX_SETTINGS_UPDATE", "INDEX_SETTINGS_DELETE"], Codes(entries, $"Index settings {settings.IndexSettingsID} "));
+            Assert.Contains(entries, entry => entry.Code == "INDEX_SETTINGS_CREATE" && entry.Description == $"Index settings {settings.IndexSettingsID} on index '{Index}': synonym weight 0.5");
+            string full = $$"""Index settings {{settings.IndexSettingsID}} on index '{{Index}}': field weights {"Title":3,"Summary":1.5}; synonym weight 0.5; synonym max expansions 4; rule max boost factor 25.5; facet values per dimension 15; suggestion max results 5; suggestion min input length 3""";
+            Assert.Contains(entries, entry => entry.Code == "INDEX_SETTINGS_UPDATE" && entry.Description == full);
+            Assert.Contains(entries, entry => entry.Code == "INDEX_SETTINGS_DELETE" && entry.Description == full);
+            Assert.Contains(entries, entry => entry.Code == "INDEX_SETTINGS_CREATE" && entry.Description == $"Index settings {defaults.IndexSettingsID} on index '{Index}': all defaults");
         }
         finally
         {
@@ -149,6 +172,7 @@ public sealed class ChangeLogDatabaseTests
         Execute($"DELETE FROM LuceneSuite_Synonym WHERE IndexName = '{Index}'");
         Execute($"DELETE FROM LuceneSuite_BlockedSuggestion WHERE IndexName = '{Index}'");
         Execute($"DELETE FROM LuceneSuite_StopwordSet WHERE IndexName = '{Index}'");
+        Execute($"DELETE FROM LuceneSuite_IndexSettings WHERE IndexName = '{Index}'");
         Execute($"DELETE FROM CMS_EventLog WHERE Source = '{SuiteChangeLog.Source}' AND EventID > {afterEventId} AND EventDescription LIKE '%''{Index}''%'");
     }
 }

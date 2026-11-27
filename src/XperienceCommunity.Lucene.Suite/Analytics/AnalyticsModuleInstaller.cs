@@ -10,6 +10,7 @@ using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Logging;
 
 using XperienceCommunity.Lucene.Suite.Activities;
+using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Rules;
 using XperienceCommunity.Lucene.Suite.Stopwords;
 using XperienceCommunity.Lucene.Suite.Suggestions;
@@ -34,7 +35,7 @@ internal sealed class AnalyticsModuleInstaller(
     internal const string WatermarkKeyName = "LuceneSuiteRollupWatermark";
 
     /// <summary>Schema version this build installs; bump it and add a migration step when the schema changes.</summary>
-    internal const int Version = 9;
+    internal const int Version = 10;
 
     internal const string ReceivedIndexName = "IX_LuceneSuite_SearchEvent_ReceivedUtc_SearchId";
 
@@ -48,6 +49,7 @@ internal sealed class AnalyticsModuleInstaller(
     internal const string SynonymIndexName = "IX_LuceneSuite_Synonym_IndexName";
     internal const string BlockedSuggestionIndexName = "IX_LuceneSuite_BlockedSuggestion_IndexName";
     internal const string StopwordSetIndexName = "IX_LuceneSuite_StopwordSet_IndexName";
+    internal const string IndexSettingsIndexName = "IX_LuceneSuite_IndexSettings_IndexName";
 
     private const string LockResource = "LuceneSuite.Install";
     private const int LockTimeoutMs = 120_000;
@@ -131,6 +133,10 @@ internal sealed class AnalyticsModuleInstaller(
         // Version 9: stopword sets.
         EnsureClass(resource, StopwordSetInfo.TYPEINFO, "Lucene Insights stopword set", StopwordSetForm());
         CreateAscendingIndex(StopwordSetIndexName, StopwordSetInfo.CLASS_NAME, false, nameof(StopwordSetInfo.IndexName));
+
+        // Version 10: per-index settings, at most one row per index.
+        EnsureClass(resource, IndexSettingsInfo.TYPEINFO, "Lucene Insights index settings", IndexSettingsForm());
+        CreateAscendingIndex(IndexSettingsIndexName, IndexSettingsInfo.CLASS_NAME, true, nameof(IndexSettingsInfo.IndexName));
 
         if (installed < Version)
         {
@@ -233,6 +239,24 @@ internal sealed class AnalyticsModuleInstaller(
         Add(form, nameof(StopwordSetInfo.Words), FieldDataType.LongText);
         Add(form, nameof(StopwordSetInfo.Enabled), FieldDataType.Boolean);
         Add(form, nameof(StopwordSetInfo.LastModified), FieldDataType.DateTime);
+        return form;
+    }
+
+    /// <summary>Declared columns of the index settings class; every setting allows NULL, meaning "use the appsettings default".</summary>
+    /// <returns>A form definition with every column; only missing columns are added to an existing class.</returns>
+    internal static FormInfo IndexSettingsForm()
+    {
+        var form = FormHelper.GetBasicFormDefinition(nameof(IndexSettingsInfo.IndexSettingsID));
+        Add(form, nameof(IndexSettingsInfo.IndexSettingsGuid), FieldDataType.Guid);
+        Add(form, nameof(IndexSettingsInfo.IndexName), FieldDataType.Text, RuleLimits.IndexNameLength);
+        Add(form, nameof(IndexSettingsInfo.FieldWeights), FieldDataType.LongText, allowEmpty: true);
+        Add(form, nameof(IndexSettingsInfo.SynonymWeight), FieldDataType.Double, allowEmpty: true);
+        Add(form, nameof(IndexSettingsInfo.SynonymMaxExpansions), FieldDataType.Integer, allowEmpty: true);
+        Add(form, nameof(IndexSettingsInfo.RuleMaxBoostFactor), FieldDataType.Double, allowEmpty: true);
+        Add(form, nameof(IndexSettingsInfo.FacetValuesPerDimension), FieldDataType.Integer, allowEmpty: true);
+        Add(form, nameof(IndexSettingsInfo.SuggestionMaxResults), FieldDataType.Integer, allowEmpty: true);
+        Add(form, nameof(IndexSettingsInfo.SuggestionMinInputLength), FieldDataType.Integer, allowEmpty: true);
+        Add(form, nameof(IndexSettingsInfo.LastModified), FieldDataType.DateTime);
         return form;
     }
 

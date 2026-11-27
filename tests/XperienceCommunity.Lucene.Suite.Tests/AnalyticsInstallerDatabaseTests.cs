@@ -16,6 +16,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using XperienceCommunity.Lucene.Suite.Activities;
 using XperienceCommunity.Lucene.Suite.Analytics;
+using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Rules;
 using XperienceCommunity.Lucene.Suite.Suggestions;
 using XperienceCommunity.Lucene.Suite.Stopwords;
@@ -311,7 +312,7 @@ public sealed class AnalyticsInstallerDatabaseTests
         AssertInstalledOnce();
         Assert.Equal(definitions, kept.Select(ClassDefinition).ToArray());
         Assert.Equal(
-            indexes.Append(AnalyticsModuleInstaller.StopwordSetIndexName).Order(StringComparer.Ordinal),
+            indexes.Append(AnalyticsModuleInstaller.StopwordSetIndexName).Append(AnalyticsModuleInstaller.IndexSettingsIndexName).Order(StringComparer.Ordinal),
             Strings("SELECT name FROM sys.indexes WHERE name LIKE 'IX[_]LuceneSuite[_]%'").Order(StringComparer.Ordinal));
         Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_Class WHERE ClassName = '{StopwordSetInfo.CLASS_NAME}' AND ClassDisplayName = 'Lucene Insights stopword set'"));
         Assert.Equal(
@@ -324,6 +325,68 @@ public sealed class AnalyticsInstallerDatabaseTests
         Assert.False(StopwordSetInfo.TYPEINFO.ContinuousIntegrationSettings.Enabled);
         Assert.True(StopwordSetInfo.TYPEINFO.LogEvents);
         Assert.True(StopwordSetInfo.TYPEINFO.TouchCacheDependencies);
+    }
+
+    [DatabaseFact]
+    public void Version9Database_UpgradesToVersion10_CreatingIndexSettings_LeavingVersion9ObjectsUntouched()
+    {
+        var services = KenticoServices.Value;
+        CreateInstaller(services).Install();
+        string[] kept = [SearchEventInfo.CLASS_NAME, SearchInteractionInfo.CLASS_NAME, SearchDailyInfo.CLASS_NAME, RuleInfo.CLASS_NAME, SynonymInfo.CLASS_NAME, BlockedSuggestionInfo.CLASS_NAME, ItemDailyInfo.CLASS_NAME, StopwordSetInfo.CLASS_NAME];
+        RemoveSuiteObjects(keep: kept);
+        SetInstalledVersion(9);
+        string[] definitions = kept.Select(ClassDefinition).ToArray();
+        string[] indexes = [.. Strings("SELECT name FROM sys.indexes WHERE name LIKE 'IX[_]LuceneSuite[_]%'")];
+
+        CreateInstaller(services).Install();
+        CreateInstaller(services).Install();
+
+        AssertInstalledOnce();
+        Assert.Equal(definitions, kept.Select(ClassDefinition).ToArray());
+        Assert.Equal(
+            indexes.Append(AnalyticsModuleInstaller.IndexSettingsIndexName).Order(StringComparer.Ordinal),
+            Strings("SELECT name FROM sys.indexes WHERE name LIKE 'IX[_]LuceneSuite[_]%'").Order(StringComparer.Ordinal));
+        Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_Class WHERE ClassName = '{IndexSettingsInfo.CLASS_NAME}' AND ClassDisplayName = 'Lucene Insights index settings'"));
+        Assert.Equal(
+            "IndexName:nvarchar,IndexSettingsGuid:uniqueidentifier,IndexSettingsID:int,LastModified:datetime2",
+            string.Join(',', Strings(
+                """
+                SELECT c.name + ':' + t.name FROM sys.columns c JOIN sys.types t ON t.user_type_id = c.user_type_id
+                WHERE c.object_id = OBJECT_ID('LuceneSuite_IndexSettings') AND c.is_nullable = 0 ORDER BY c.name
+                """)));
+        Assert.Equal(
+            "FacetValuesPerDimension:int,FieldWeights:nvarchar,RuleMaxBoostFactor:float,SuggestionMaxResults:int,SuggestionMinInputLength:int,SynonymMaxExpansions:int,SynonymWeight:float",
+            string.Join(',', Strings(
+                """
+                SELECT c.name + ':' + t.name FROM sys.columns c JOIN sys.types t ON t.user_type_id = c.user_type_id
+                WHERE c.object_id = OBJECT_ID('LuceneSuite_IndexSettings') AND c.is_nullable = 1 ORDER BY c.name
+                """)));
+        Assert.Equal(
+            "IndexName",
+            string.Join(',', Strings(
+                $"""
+                SELECT c.name FROM sys.indexes i JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
+                JOIN sys.columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id
+                WHERE i.name = '{AnalyticsModuleInstaller.IndexSettingsIndexName}' AND i.is_unique = 1 ORDER BY ic.key_ordinal
+                """)));
+        Assert.False(IndexSettingsInfo.TYPEINFO.ContinuousIntegrationSettings.Enabled);
+        Assert.True(IndexSettingsInfo.TYPEINFO.LogEvents);
+        Assert.True(IndexSettingsInfo.TYPEINFO.TouchCacheDependencies);
+    }
+
+    [DatabaseFact]
+    public void IndexSettings_RejectsASecondRowForTheSameIndex()
+    {
+        CreateInstaller(KenticoServices.Value).Install();
+        const string insert =
+            """
+            INSERT INTO LuceneSuite_IndexSettings (IndexSettingsGuid, IndexName, LastModified)
+            VALUES (NEWID(), 'unique-test', SYSUTCDATETIME())
+            """;
+        Execute(insert);
+
+        Assert.Throws<SqlException>(() => Execute(insert));
+        Execute("DELETE FROM LuceneSuite_IndexSettings WHERE IndexName = 'unique-test'");
     }
 
     [DatabaseFact]
@@ -446,7 +509,7 @@ public sealed class AnalyticsInstallerDatabaseTests
         CreateInstaller(services, logger).Install();
 
         Assert.Contains(logger.Entries, entry => entry.Level == LogLevel.Warning);
-        Assert.Equal(0, Scalar($"SELECT COUNT(*) FROM CMS_Class WHERE ClassName IN ('{SearchInteractionInfo.CLASS_NAME}', '{SearchDailyInfo.CLASS_NAME}', '{RuleInfo.CLASS_NAME}', '{ItemDailyInfo.CLASS_NAME}', '{StopwordSetInfo.CLASS_NAME}')"));
+        Assert.Equal(0, Scalar($"SELECT COUNT(*) FROM CMS_Class WHERE ClassName IN ('{SearchInteractionInfo.CLASS_NAME}', '{SearchDailyInfo.CLASS_NAME}', '{RuleInfo.CLASS_NAME}', '{ItemDailyInfo.CLASS_NAME}', '{StopwordSetInfo.CLASS_NAME}', '{IndexSettingsInfo.CLASS_NAME}')"));
         Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_SettingsKey WHERE KeyName = '{AnalyticsModuleInstaller.VersionKeyName}' AND KeyValue = '{AnalyticsModuleInstaller.Version + 1}'"));
 
         // Leave the database fully installed for the other tests.
@@ -475,7 +538,7 @@ public sealed class AnalyticsInstallerDatabaseTests
     // Raw SQL because Kentico refuses to delete a class whose Info type is compiled in; the caches are cleared afterwards.
     private static void RemoveSuiteObjects(string[] keep)
     {
-        string[] all = [StopwordSetInfo.CLASS_NAME, ItemDailyInfo.CLASS_NAME,BlockedSuggestionInfo.CLASS_NAME, SynonymInfo.CLASS_NAME, RuleInfo.CLASS_NAME, SearchDailyInfo.CLASS_NAME, SearchInteractionInfo.CLASS_NAME, SearchEventInfo.CLASS_NAME];
+        string[] all = [IndexSettingsInfo.CLASS_NAME, StopwordSetInfo.CLASS_NAME, ItemDailyInfo.CLASS_NAME,BlockedSuggestionInfo.CLASS_NAME, SynonymInfo.CLASS_NAME, RuleInfo.CLASS_NAME, SearchDailyInfo.CLASS_NAME, SearchInteractionInfo.CLASS_NAME, SearchEventInfo.CLASS_NAME];
         foreach (string className in all.Except(keep))
         {
             Execute($"DROP TABLE IF EXISTS [{className.Replace('.', '_')}]; DELETE FROM CMS_Class WHERE ClassName = '{className}';");
@@ -548,6 +611,7 @@ public sealed class AnalyticsInstallerDatabaseTests
             (BlockedSuggestionInfo.CLASS_NAME, AnalyticsModuleInstaller.BlockedSuggestionIndexName, 1, 0),
             (ItemDailyInfo.CLASS_NAME, AnalyticsModuleInstaller.ItemDailyKeyIndexName, 3, 1),
             (StopwordSetInfo.CLASS_NAME, AnalyticsModuleInstaller.StopwordSetIndexName, 1, 0),
+            (IndexSettingsInfo.CLASS_NAME, AnalyticsModuleInstaller.IndexSettingsIndexName, 1, 1),
         })
         {
             Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_Class WHERE ClassName = '{className}'"));

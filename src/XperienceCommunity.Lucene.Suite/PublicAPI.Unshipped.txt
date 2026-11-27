@@ -559,3 +559,36 @@ XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.RemovedStopwords.get 
 XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.RemovedStopwords.init -> void
 XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.StopwordsFailed.get -> bool
 XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.StopwordsFailed.init -> void
+XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo
+XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.IndexSettingsInfo() -> void
+XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.IndexSettingsInfo(System.Data.DataRow! dr) -> void
+const XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.CLASS_NAME = "LuceneSuite.IndexSettings" -> string!
+const XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.OBJECT_TYPE = "lucenesuite.indexsettings" -> string!
+static readonly XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.TYPEINFO -> CMS.DataEngine.ObjectTypeInfo!
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.FacetValuesPerDimension.get -> int?
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.FacetValuesPerDimension.set -> void
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.FieldWeights.get -> string?
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.FieldWeights.set -> void
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.IndexName.get -> string!
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.IndexName.set -> void
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.IndexSettingsGuid.get -> System.Guid
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.IndexSettingsGuid.set -> void
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.IndexSettingsID.get -> int
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.IndexSettingsID.set -> void
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.LastModified.get -> System.DateTime
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.LastModified.set -> void
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.RuleMaxBoostFactor.get -> double?
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.RuleMaxBoostFactor.set -> void
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.SuggestionMaxResults.get -> int?
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.SuggestionMaxResults.set -> void
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.SuggestionMinInputLength.get -> int?
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.SuggestionMinInputLength.set -> void
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.SynonymMaxExpansions.get -> int?
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.SynonymMaxExpansions.set -> void
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.SynonymWeight.get -> double?
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.SynonymWeight.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchOptions.IndexSettings.get -> XperienceCommunity.Lucene.Suite.Search.SuiteIndexSettingsOptions!
+XperienceCommunity.Lucene.Suite.Search.SuiteIndexSettingsOptions
+XperienceCommunity.Lucene.Suite.Search.SuiteIndexSettingsOptions.CacheMinutes.get -> int
+XperienceCommunity.Lucene.Suite.Search.SuiteIndexSettingsOptions.CacheMinutes.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteIndexSettingsOptions.SuiteIndexSettingsOptions() -> void

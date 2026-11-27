@@ -163,6 +163,24 @@ public sealed class AnalyticsOptionsTests
     }
 
     [Fact]
+    public void IndexSettingsDefaults_AreValid_AndBindFromTheIndexSettingsSection()
+    {
+        Assert.Equal(60, Resolve([]).IndexSettings.CacheMinutes);
+        Assert.Equal(0, Resolve(new() { ["LuceneSuite:IndexSettings:CacheMinutes"] = "0" }).IndexSettings.CacheMinutes);
+        Assert.Equal(1440, Resolve(new() { ["LuceneSuite:IndexSettings:CacheMinutes"] = "1440" }).IndexSettings.CacheMinutes);
+    }
+
+    [Theory]
+    [InlineData("-1")]
+    [InlineData("1441")]
+    public void InvalidIndexSettingsCacheMinutes_FailsNamingTheSetting(string value)
+    {
+        var error = Assert.Throws<OptionsValidationException>(() => Resolve(new() { ["LuceneSuite:IndexSettings:CacheMinutes"] = value }));
+
+        Assert.Contains(error.Failures, failure => failure.StartsWith("LuceneSuite:IndexSettings:CacheMinutes ", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void InsightDefaults_AreValid_AndASiteCanOverrideThem()
     {
         var i = Resolve([]).Analytics.Insights;
