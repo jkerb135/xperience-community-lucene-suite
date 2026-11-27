@@ -10,10 +10,10 @@ using Kentico.Xperience.Admin.Base.Authentication;
 using Kentico.Xperience.Lucene.Core.Indexing;
 
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Lucene.Suite.Admin.Rules;
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
+using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Rules;
 using XperienceCommunity.Lucene.Suite.Search;
 using XperienceCommunity.Lucene.Suite.Stopwords;
@@ -36,7 +36,6 @@ public sealed class QueryTesterPage(
     ILuceneIndexManager indexManager,
     IServiceProvider serviceProvider,
     ISuiteSearchService searchService,
-    IOptions<SuiteSearchOptions> options,
     IInfoProvider<RuleInfo> rules,
     IInfoProvider<SynonymInfo> synonyms,
     IInfoProvider<StopwordSetInfo> stopwordSets,
@@ -68,7 +67,8 @@ public sealed class QueryTesterPage(
         properties.IsFaceted = strategy.FacetsConfigFactory() is not null;
         properties.PageSize = PageSize;
         properties.MaxResultWindow = MaxResultWindow;
-        properties.KeyFields = options.Value.SearchFields.TryGetValue(index.IndexName, out var fields) ? [.. fields.Keys] : [];
+        // The provider is internal to the Suite, so it is resolved here rather than injected through the public constructor.
+        properties.KeyFields = [.. serviceProvider.GetRequiredService<IndexSettingsProvider>().GetOrDefaults(index.IndexName).FieldWeights.Select(field => field.Key)];
         properties.MaxContexts = SearchExecutor.MaxContexts;
         properties.MaxContextLength = SearchExecutor.MaxContextLength;
         return Task.FromResult(properties);
@@ -273,7 +273,7 @@ public sealed class QueryTesterClientProperties : TemplateClientProperties
     /// <summary>Highest reachable hit position (page × page size).</summary>
     public int MaxResultWindow { get; set; }
 
-    /// <summary>Configured searchable fields, shown as result columns.</summary>
+    /// <summary>The index's effective searched fields (Index settings, else appsettings), in priority order, shown as result columns.</summary>
     public IReadOnlyList<string> KeyFields { get; set; } = [];
 
     /// <summary>Most contexts per search (server limit).</summary>

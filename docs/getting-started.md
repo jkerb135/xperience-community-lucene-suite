@@ -72,10 +72,10 @@ The Admin package needs no registration: its module and pages are discovered whe
 
 ### Search fields are required
 
-`SearchFields` tells the default query builder which index fields the query text is matched against, and their boosts. A search with query text on an index that has no entry throws:
+`SearchFields` tells the default query builder which index fields the query text is matched against, and their boosts. Field weights saved for an index in its Index settings replace this entry for that index (see [Per-index settings](configuration#per-index-settings)). A search with query text on an index that has neither throws:
 
 ```
-System.InvalidOperationException: No search fields are configured for index 'SiteSearch'. Set SuiteSearchOptions.SearchFields["SiteSearch"].
+System.InvalidOperationException: No search fields are configured for index 'SiteSearch'. Save field weights in Index settings in the admin, or set LuceneSuite:SearchFields["SiteSearch"].
 ```
 
 Searches without query text (browse) work without it. Index names are case-insensitive. You can set the fields in `appsettings.json` instead of code; see [Configuration](configuration).

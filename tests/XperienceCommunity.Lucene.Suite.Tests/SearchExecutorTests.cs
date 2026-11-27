@@ -12,6 +12,7 @@ using Lucene.Net.Util;
 
 using Microsoft.Extensions.Options;
 
+using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Search;
 
 namespace XperienceCommunity.Lucene.Suite.Tests;
@@ -205,7 +206,7 @@ public sealed class SearchExecutorTests
     {
         var options = new SuiteSearchOptions();
         options.SearchFields[IndexName] = new() { ["Title"] = 3f, ["Content"] = 1f };
-        return new SearchExecutor(new DefaultSearchQueryFactory(Options.Create(options)), options);
+        return new SearchExecutor(new DefaultSearchQueryFactory(Options.Create(options)), EffectiveIndexSettings.Defaults(options, IndexName));
     }
 
     private static SuiteSearchResponse Search(FacetedIndex index, SuiteSearchRequest request) =>

@@ -9,32 +9,48 @@ using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.Analytics.Rollup;
+using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Search;
 using XperienceCommunity.Lucene.Suite.Synonyms;
 
 namespace XperienceCommunity.Lucene.Suite.Suggestions;
 
 /// <summary>Loads suggestion candidates from <see cref="SearchDailyInfo"/> and the blocklist through Kentico's cache, then matches with <see cref="SuggestionEngine"/>.</summary>
+/// <param name="daily">Kentico provider of daily KPI rows (the candidates).</param>
+/// <param name="blocklist">Kentico provider of blocked suggestions.</param>
+/// <param name="indexManager">Resolves index names; unknown indexes get no suggestions.</param>
+/// <param name="cache">Kentico progressive cache of candidates and blocks.</param>
+/// <param name="options">Suite options; supply the window, candidate and cache settings.</param>
+/// <param name="indexSettings">Supplies each index's effective max results and min input length.</param>
+/// <param name="clock">Clock of the suggestion window.</param>
 internal sealed class SuggestionSource(
     IInfoProvider<SearchDailyInfo> daily,
     IInfoProvider<BlockedSuggestionInfo> blocklist,
     ILuceneIndexManager indexManager,
     IProgressiveCache cache,
     IOptions<SuiteSearchOptions> options,
+    IndexSettingsProvider indexSettings,
     TimeProvider clock) : ISuiteSuggestions
 {
+    /// <inheritdoc />
     public async Task<IReadOnlyList<string>> SuggestAsync(string indexName, string? input, int? maxResults = null, CancellationToken cancellationToken = default)
     {
         var settings = options.Value.Suggestions;
-        int max = maxResults ?? settings.MaxResults;
-        ArgumentOutOfRangeException.ThrowIfLessThan(max, 1, nameof(maxResults));
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(max, ISuiteSuggestions.MaxResultsLimit, nameof(maxResults));
+        if (maxResults is { } requested)
+        {
+            ArgumentOutOfRangeException.ThrowIfLessThan(requested, 1, nameof(maxResults));
+            ArgumentOutOfRangeException.ThrowIfGreaterThan(requested, ISuiteSuggestions.MaxResultsLimit, nameof(maxResults));
+        }
 
         // Checked before anything is cached, so arbitrary names from public callers never create cache entries.
         if (input is null || input.Length > ISuiteSuggestions.MaxInputLength || string.IsNullOrWhiteSpace(indexName) || indexManager.GetIndex(indexName) is null)
         {
             return [];
         }
+
+        // Max results and min input length are per index; an explicit maxResults wins over the index's value.
+        var effective = indexSettings.GetOrDefaults(indexName);
+        int max = maxResults ?? effective.SuggestionMaxResults;
 
         string cacheKey = indexName.ToLowerInvariant();
         var candidates = await cache.LoadAsync(
@@ -49,7 +65,7 @@ internal sealed class SuggestionSource(
             },
             new CacheSettings(settings.CacheMinutes, "lucenesuite", "blockedsuggestions", cacheKey),
             cancellationToken);
-        return SuggestionEngine.Match(candidates, blocks, input, settings.MinInputLength, max);
+        return SuggestionEngine.Match(candidates, blocks, input, effective.SuggestionMinInputLength, max);
     }
 
     /// <summary>The last <see cref="SuiteSuggestionOptions.WindowDays"/> complete UTC days, ending yesterday.</summary>

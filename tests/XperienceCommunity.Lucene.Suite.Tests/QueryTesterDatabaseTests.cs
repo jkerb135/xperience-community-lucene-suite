@@ -70,7 +70,7 @@ public sealed class QueryTesterDatabaseTests
         options.SearchFields[index] = new() { ["Title"] = 1f };
         var stopwords = new StopwordProvider(sets, services.GetRequiredService<IProgressiveCache>(), Options.Create(options), TimeProvider.System, NullLogger<StopwordProvider>.Instance);
         var service = new SuiteSearchService(
-            null!, null!, null!, new DefaultSearchQueryFactory(Options.Create(options)), Options.Create(options), new FixedRules([]), FixedSynonyms.None, stopwords, TimeProvider.System, NullLogger<SuiteSearchService>.Instance);
+            null!, null!, null!, new DefaultSearchQueryFactory(Options.Create(options)), new FixedIndexSettings(options), new FixedRules([]), FixedSynonyms.None, stopwords, TimeProvider.System, NullLogger<SuiteSearchService>.Instance);
         var analyzer = new StandardAnalyzer(LuceneVersion.LUCENE_48);
         var searcher = Searcher(analyzer, "matrix film", "buy tickets");
         void StopwordCleanup()

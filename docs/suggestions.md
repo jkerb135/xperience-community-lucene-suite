@@ -39,6 +39,8 @@ Core settings, bound from `appsettings.json` and validated on start (an invalid 
 | `LuceneSuite:Suggestions:MaxResults` | 8 | 1 – 20 | Suggestions returned when the caller does not ask for a number |
 | `LuceneSuite:Suggestions:CacheMinutes` | 60 | 0 – 1 440 | How long the candidates of an index are cached; 0 disables caching |
 
+`MinInputLength` and `MaxResults` are per-index defaults: an index's saved Index settings override them (see [Per-index settings](configuration#per-index-settings)). The other settings apply to every index.
+
 Widgets settings, set in the `AddLuceneSuiteWidgets` delegate:
 
 | Option | Default | Range | Meaning |
@@ -174,7 +176,7 @@ The Lucene Insights search box shows suggestions as the visitor types when all o
 
 Otherwise the box renders exactly as before. Without JavaScript the form still submits normally.
 
-When enabled, the form carries `data-lucene-suite-suggest` (endpoint URL), `data-lucene-suite-index` and `data-lucene-suite-min-length` (`LuceneSuite:Suggestions:MinInputLength`). The first enhanced box of a page references `lucene-suite-suggest.js` (and `lucene-suite-suggest.css` unless `SuggestionStyles = false`). There is no inline script or style, so a strict Content-Security-Policy works.
+When enabled, the form carries `data-lucene-suite-suggest` (endpoint URL), `data-lucene-suite-index` and `data-lucene-suite-min-length` (the suggestion index's minimum input length: its Index settings value, else `LuceneSuite:Suggestions:MinInputLength`). The first enhanced box of a page references `lucene-suite-suggest.js` (and `lucene-suite-suggest.css` unless `SuggestionStyles = false`). There is no inline script or style, so a strict Content-Security-Policy works.
 
 ### JS API
 

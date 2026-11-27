@@ -11,6 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.Analytics.Reports;
 using XperienceCommunity.Lucene.Suite.Analytics.Rollup;
+using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Search;
 using XperienceCommunity.Lucene.Suite.Suggestions;
 using XperienceCommunity.Lucene.Suite.Synonyms;
@@ -131,7 +132,58 @@ public sealed class SuggestionSourceDatabaseTests
         Assert.Equal(0, Scalar("SELECT COUNT(*) FROM LuceneSuite_SearchInteraction"));
     }
 
-    private static SuggestionSource Source(int cacheMinutes, int maxCandidates = 2_000)
+    [DatabaseFact]
+    public async Task IndexSettings_SetTheDefaultMaxResultsAndTheMinInputLength_ButAnExplicitMaxResultsWins()
+    {
+        Seed(Index);
+        var services = KenticoServices.Value;
+        var infos = services.GetRequiredService<IInfoProvider<IndexSettingsInfo>>();
+        var provider = new IndexSettingsProvider(
+            infos,
+            services.GetRequiredService<IProgressiveCache>(),
+            Microsoft.Extensions.Options.Options.Create(new SuiteSearchOptions()),
+            TimeProvider.System,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<IndexSettingsProvider>.Instance);
+        var source = Source(cacheMinutes: 0, indexSettings: provider);
+        CleanupIndexSettings();
+        try
+        {
+            Assert.Equal(4, (await source.SuggestAsync(Index, "coffee")).Count);
+            Assert.NotEmpty(await source.SuggestAsync(Index, "cof"));
+
+            infos.Set(new IndexSettingsInfo { IndexName = Index, SuggestionMaxResults = 3, SuggestionMinInputLength = 4 });
+
+            Assert.Equal(["coffee mostly", "coffee acme", "coffee inside"], await source.SuggestAsync(Index, "coffee"));
+            Assert.Empty(await source.SuggestAsync(Index, "cof"));
+            Assert.Equal(3, (await source.SuggestAsync(Index, "coff")).Count);
+            Assert.Equal(4, (await source.SuggestAsync(Index, "coffee", 4)).Count);
+            Assert.Single(await source.SuggestAsync(Index, "coffee", 1));
+        }
+        finally
+        {
+            CleanupIndexSettings();
+        }
+    }
+
+    [DatabaseFact]
+    public async Task IndexSettingsFailure_SuggestsWithTheAppsettingsDefaults()
+    {
+        Seed(Index);
+        var logger = new RecordingLogger<IndexSettingsProvider>();
+        var source = Source(cacheMinutes: 0, indexSettings: new FailingIndexSettings(new SuiteSearchOptions(), logger));
+
+        Assert.Equal(["coffee mostly", "coffee acme", "coffee inside", "best coffee"], await source.SuggestAsync(Index, "coffee"));
+        Assert.Empty(await source.SuggestAsync(Index, "c"));
+        Assert.Single(logger.Entries, entry => entry.Level == Microsoft.Extensions.Logging.LogLevel.Warning);
+    }
+
+    private static void CleanupIndexSettings()
+    {
+        Execute($"DELETE FROM LuceneSuite_IndexSettings WHERE IndexName = '{Index}'");
+        CacheHelper.TouchKey($"{IndexSettingsInfo.OBJECT_TYPE}|all");
+    }
+
+    private static SuggestionSource Source(int cacheMinutes, int maxCandidates = 2_000, IndexSettingsProvider? indexSettings = null)
     {
         var services = KenticoServices.Value;
         var options = new SuiteSearchOptions();
@@ -143,6 +195,7 @@ public sealed class SuggestionSourceDatabaseTests
             new SuggestIndexes(),
             services.GetRequiredService<IProgressiveCache>(),
             Microsoft.Extensions.Options.Options.Create(options),
+            indexSettings ?? new FixedIndexSettings(options),
             new ManualClock(Now));
     }
 

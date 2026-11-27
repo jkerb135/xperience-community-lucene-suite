@@ -129,6 +129,7 @@ public sealed class BlockedSuggestionAdminDatabaseTests
             new AnyIndex(),
             services.GetRequiredService<IProgressiveCache>(),
             Microsoft.Extensions.Options.Options.Create(options),
+            new FixedIndexSettings(options),
             new ManualClock(DateTimeOffset.Parse("2030-04-01T12:00:00Z", CultureInfo.InvariantCulture)));
     }
 

@@ -58,7 +58,7 @@ public class SiteSearchAccessTests
         Func<Task<PageValidationResult>>[] validations =
         [
             new SearchTuningSectionPage(indexes) { IndexIdentifier = 404 }.ValidatePage,
-            new QueryTesterPage(indexes, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!) { IndexIdentifier = 404 }.ValidatePage,
+            new QueryTesterPage(indexes, null!, null!, null!, null!, null!, null!, null!, null!, null!) { IndexIdentifier = 404 }.ValidatePage,
         ];
 
         foreach (var validate in validations)

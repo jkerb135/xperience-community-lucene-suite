@@ -10,6 +10,7 @@ using Lucene.Net.Queries;
 using Lucene.Net.Search;
 using Lucene.Net.Util;
 
+using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Rules;
 using XperienceCommunity.Lucene.Suite.Synonyms;
 
@@ -17,11 +18,11 @@ namespace XperienceCommunity.Lucene.Suite.Search;
 
 /// <summary>Runs one search; <paramref name="outcome"/> (fired rules) adds hides and boosts to the query, <paramref name="synonyms"/> adds weighted query variants.</summary>
 /// <param name="queryFactory">Builds the Lucene query of each text.</param>
-/// <param name="options">Suite options.</param>
+/// <param name="settings">Effective settings of the searched index (facet values per dimension, rule max boost factor, synonym weight).</param>
 /// <param name="outcome">Fired rules, or null to search without rules.</param>
 /// <param name="synonyms">Synonym variants searched besides the text, or null for none.</param>
 /// <param name="searchText">Text the query is built from instead of the request's (stopwords removed), or null for the request's text; pins, hides and the response still follow the request.</param>
-internal sealed class SearchExecutor(ISearchQueryFactory queryFactory, SuiteSearchOptions options, RuleOutcome? outcome = null, SynonymExpansion? synonyms = null, string? searchText = null)
+internal sealed class SearchExecutor(ISearchQueryFactory queryFactory, EffectiveIndexSettings settings, RuleOutcome? outcome = null, SynonymExpansion? synonyms = null, string? searchText = null)
 {
     internal const int MaxPageSize = 100;
     internal const int MaxResultWindow = 1000;
@@ -144,7 +145,7 @@ internal sealed class SearchExecutor(ISearchQueryFactory queryFactory, SuiteSear
         Validate(request);
 
         var result = drillSideways.Search(DrillDown(facetsConfig, CreateQuery(request, analyzer), request), FetchCount(request));
-        var facets = result.Facets.GetAllDims(options.FacetValuesPerDimension)
+        var facets = result.Facets.GetAllDims(settings.FacetValuesPerDimension)
             .Where(facet => facet is not null)
             .Select(facet => new SuiteFacet(
                 facet.Dim,
@@ -201,7 +202,7 @@ internal sealed class SearchExecutor(ISearchQueryFactory queryFactory, SuiteSear
         var builder = new QueryBuilder(analyzer);
         foreach (var boost in outcome.Boosts.OrderByDescending(boost => Math.Abs(boost.Strength)).Take(MaxBoosts))
         {
-            float factor = (float)Math.Pow(options.Rules.MaxBoostFactor, boost.Strength / 100.0);
+            float factor = (float)Math.Pow(settings.RuleMaxBoostFactor, boost.Strength / 100.0);
             query = new BoostingQuery(query, BoostMatch(boost, builder), factor);
         }
 
@@ -231,7 +232,7 @@ internal sealed class SearchExecutor(ISearchQueryFactory queryFactory, SuiteSear
         foreach (string variant in synonyms.Variants)
         {
             var variantQuery = queryFactory.Create(indexName, variant, analyzer);
-            variantQuery.Boost *= (float)options.Synonyms.Weight;
+            variantQuery.Boost *= (float)settings.SynonymWeight;
             query.Add(variantQuery);
         }
 

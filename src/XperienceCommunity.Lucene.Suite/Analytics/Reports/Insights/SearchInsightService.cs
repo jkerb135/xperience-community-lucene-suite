@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Lucene.Suite.Analytics.Rollup;
+using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Rules;
 using XperienceCommunity.Lucene.Suite.Search;
 using XperienceCommunity.Lucene.Suite.Synonyms;
@@ -22,6 +23,7 @@ internal sealed class SearchInsightService(
     DailyRollupStore store,
     RuleProvider ruleProvider,
     SynonymProvider synonymProvider,
+    IndexSettingsProvider indexSettings,
     IOptions<SuiteSearchOptions> options,
     TimeProvider clock,
     ILogger<SearchInsightService> logger)
@@ -119,7 +121,8 @@ internal sealed class SearchInsightService(
         {
             var synonyms = synonymProvider.GetSynonyms(indexName);
             var rules = ruleProvider.GetRules(indexName);
-            int maxExpansions = options.Value.Synonyms.MaxExpansions;
+            // Annotations expand synonyms the way the index's searches do.
+            int maxExpansions = indexSettings.GetOrDefaults(indexName).SynonymMaxExpansions;
             var now = clock.GetUtcNow().UtcDateTime;
             var empty = new Dictionary<string, IReadOnlyList<string>>();
             var noContexts = new HashSet<string>();

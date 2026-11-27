@@ -206,7 +206,7 @@ public sealed class StopwordSearchTests
     }
 
     private static SuiteSearchService Service(StopwordProvider stopwords, SynonymProvider synonyms, RuleProvider rules, ISearchQueryFactory factory) =>
-        new(null!, null!, null!, factory, Options.Create(SearchOptions()), rules, synonyms, stopwords, TimeProvider.System, NullLogger<SuiteSearchService>.Instance);
+        new(null!, null!, null!, factory, new FixedIndexSettings(SearchOptions()), rules, synonyms, stopwords, TimeProvider.System, NullLogger<SuiteSearchService>.Instance);
 
     private static SuiteSearchRequest Request(string? query) => new() { IndexName = Index, Query = query, TrackAnalytics = false };
 

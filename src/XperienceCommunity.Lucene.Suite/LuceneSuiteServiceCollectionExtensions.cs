@@ -27,7 +27,9 @@ public static class LuceneSuiteServiceCollectionExtensions
     /// <summary>Adds suite search, search event capture, <see cref="ISearchInteractionLogger"/>, <see cref="ISuiteSuggestions"/> and the daily rollup and retention job; options bind from configuration section "LuceneSuite", then <paramref name="configure"/>, and are validated on start. Call after AddKenticoLucene.</summary>
     public static IServiceCollection AddLuceneSuite(this IServiceCollection services, Action<SuiteSearchOptions>? configure = null)
     {
-        services.TryAddSingleton<ISearchQueryFactory, DefaultSearchQueryFactory>();
+        // A host's own ISearchQueryFactory registered before this call wins; it then controls the searched fields itself.
+        services.TryAddSingleton<ISearchQueryFactory>(provider => new DefaultSearchQueryFactory(
+            provider.GetRequiredService<IOptions<SuiteSearchOptions>>(), provider.GetRequiredService<IndexSettingsProvider>()));
         services.TryAddSingleton<SuiteSearchService>();
         services.TryAddSingleton<RuleProvider>();
         services.TryAddSingleton<SynonymProvider>();

@@ -15,6 +15,7 @@ using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.Analytics.Reports;
 using XperienceCommunity.Lucene.Suite.Analytics.Reports.Insights;
 using XperienceCommunity.Lucene.Suite.Analytics.Rollup;
+using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Rules;
 using XperienceCommunity.Lucene.Suite.Search;
 using XperienceCommunity.Lucene.Suite.Synonyms;
@@ -173,6 +174,35 @@ public sealed class SearchInsightDatabaseTests(ITestOutputHelper output)
     }
 
     [DatabaseFact]
+    public void Insights_ExpandSynonymsWithTheIndexsSavedMaxExpansions()
+    {
+        Seed();
+        var services = KenticoServices.Value;
+        var synonyms = services.GetRequiredService<IInfoProvider<SynonymInfo>>();
+        var infos = services.GetRequiredService<IInfoProvider<IndexSettingsInfo>>();
+        CleanupFixes();
+        try
+        {
+            var alfa = new SynonymInfo { IndexName = Index, Kind = SynonymSerializer.TwoWay, Input = string.Empty, Terms = """["alpha","alfa"]""", Enabled = true };
+            var alpa = new SynonymInfo { IndexName = Index, Kind = SynonymSerializer.TwoWay, Input = string.Empty, Terms = """["alpha","alpa"]""", Enabled = true };
+            synonyms.Set(alfa);
+            synonyms.Set(alpa);
+            var provider = new IndexSettingsProvider(infos, services.GetRequiredService<IProgressiveCache>(), Options.Create(new SuiteSearchOptions()), TimeProvider.System, NullLogger<IndexSettingsProvider>.Instance);
+            int[] Applied() => [.. Service(indexSettings: provider).Insights(Index, From, To).Findings.First(f => f.QueryText.Equals("alpha", StringComparison.OrdinalIgnoreCase)).AppliedSynonymIds];
+
+            Assert.Equal(new[] { alfa.SynonymID, alpa.SynonymID }.Order(), Applied());
+
+            infos.Set(new IndexSettingsInfo { IndexName = Index, SynonymMaxExpansions = 1 });
+
+            Assert.Single(Applied());
+        }
+        finally
+        {
+            CleanupFixes();
+        }
+    }
+
+    [DatabaseFact]
     public void Insights_WhenRulesFailToLoad_KeepTheFindingsWithoutAnnotations()
     {
         Seed();
@@ -274,7 +304,8 @@ public sealed class SearchInsightDatabaseTests(ITestOutputHelper output)
 
     internal static void CleanupFixes()
     {
-        Execute($"DELETE FROM LuceneSuite_Rule WHERE IndexName = '{Index}'; DELETE FROM LuceneSuite_Synonym WHERE IndexName = '{Index}'");
+        Execute($"DELETE FROM LuceneSuite_Rule WHERE IndexName = '{Index}'; DELETE FROM LuceneSuite_Synonym WHERE IndexName = '{Index}'; DELETE FROM LuceneSuite_IndexSettings WHERE IndexName = '{Index}'");
+        CacheHelper.TouchKey($"{IndexSettingsInfo.OBJECT_TYPE}|all");
         CacheHelper.TouchKey($"{RuleInfo.OBJECT_TYPE}|all");
         CacheHelper.TouchKey($"{SynonymInfo.OBJECT_TYPE}|all");
     }
@@ -288,7 +319,7 @@ public sealed class SearchInsightDatabaseTests(ITestOutputHelper output)
     private static ManualClock Clock() => new(DateTimeOffset.Parse("2030-01-31T12:00:00Z", CultureInfo.InvariantCulture));
 
     internal static SearchInsightService Service(
-        Action<SuiteSearchOptions>? configure = null, RuleProvider? ruleProvider = null, ILogger<SearchInsightService>? logger = null)
+        Action<SuiteSearchOptions>? configure = null, RuleProvider? ruleProvider = null, ILogger<SearchInsightService>? logger = null, IndexSettingsProvider? indexSettings = null)
     {
         var settings = new SuiteSearchOptions();
         settings.Analytics.Insights.MinSearches = 5;
@@ -304,6 +335,7 @@ public sealed class SearchInsightDatabaseTests(ITestOutputHelper output)
             RollupDb.Store(),
             ruleProvider ?? new RuleProvider(services.GetRequiredService<IInfoProvider<RuleInfo>>(), cache, options, TimeProvider.System, NullLogger<RuleProvider>.Instance),
             new SynonymProvider(services.GetRequiredService<IInfoProvider<SynonymInfo>>(), cache, options, TimeProvider.System, NullLogger<SynonymProvider>.Instance),
+            indexSettings ?? new FixedIndexSettings(settings),
             options,
             Clock(),
             logger ?? NullLogger<SearchInsightService>.Instance);

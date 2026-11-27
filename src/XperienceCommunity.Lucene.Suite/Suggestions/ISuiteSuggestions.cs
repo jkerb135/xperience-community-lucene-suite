@@ -16,8 +16,8 @@ public interface ISuiteSuggestions
 
     /// <summary>Returns suggestions for <paramref name="input"/>: queries starting with it first, then queries with a later word starting with it, each by searches.</summary>
     /// <param name="indexName">Kentico Lucene index name. An unknown index yields an empty list.</param>
-    /// <param name="input">What the visitor typed. Null, longer than <see cref="MaxInputLength"/> or shorter than <c>LuceneSuite:Suggestions:MinInputLength</c> (after normalization) yields an empty list.</param>
-    /// <param name="maxResults">Most suggestions to return (1–<see cref="MaxResultsLimit"/>); null uses <c>LuceneSuite:Suggestions:MaxResults</c>.</param>
+    /// <param name="input">What the visitor typed. Null, longer than <see cref="MaxInputLength"/> or shorter than the index's minimum input length (its Index settings value, else <c>LuceneSuite:Suggestions:MinInputLength</c>; after normalization) yields an empty list.</param>
+    /// <param name="maxResults">Most suggestions to return (1–<see cref="MaxResultsLimit"/>); null uses the index's Index settings value, else <c>LuceneSuite:Suggestions:MaxResults</c>.</param>
     /// <param name="cancellationToken">Cancels loading the candidates.</param>
     /// <returns>Distinct query texts, best first.</returns>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="maxResults"/> is outside 1–<see cref="MaxResultsLimit"/>.</exception>

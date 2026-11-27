@@ -17,6 +17,7 @@ Every setting of the Suite, with its default, allowed range and effect.
     "Rules": { "MaxBoostFactor": 10, "CacheMinutes": 60 },
     "Synonyms": { "Weight": 0.8, "MaxExpansions": 20, "CacheMinutes": 60 },
     "Stopwords": { "CacheMinutes": 60 },
+    "IndexSettings": { "CacheMinutes": 60 },
     "Suggestions": { "WindowDays": 90, "MinSearches": 5 },
     "Analytics": {
       "Enabled": true,
@@ -38,14 +39,15 @@ Every setting of the Suite, with its default, allowed range and effect.
   ```
 
 - **Time spans** use the .NET format: `"00:00:30"` (30 s), `"2.00:00:00"` (2 days).
+- **Per-index defaults.** Seven tuning settings can also be saved per index in the database (module class `LuceneSuite.IndexSettings`, one row per index). For each setting, a valid saved value wins; otherwise the appsettings value below is used. See [Per-index settings](#per-index-settings).
 - **Widgets settings** (`SuiteWidgetsOptions`) are **not** read from configuration. Set them in the `AddLuceneSuiteWidgets(options => …)` delegate. They are validated on start too.
 
 ## Search
 
 | Key | Default | Range | Meaning |
 |---|---|---|---|
-| `LuceneSuite:SearchFields:{index}:{field}` | none | float boost | Fields the query text is matched against, per index, with their boosts. Index names are case-insensitive. Needed for any search with query text through the default `ISearchQueryFactory`; see [Getting started](getting-started#search-fields-are-required). |
-| `LuceneSuite:FacetValuesPerDimension` | 10 | not validated; use ≥ 1 | Most values returned per facet dimension |
+| `LuceneSuite:SearchFields:{index}:{field}` | none | float boost | Fields the query text is matched against, per index, with their boosts. Index names are case-insensitive. Needed for any search with query text through the default `ISearchQueryFactory`, unless the index has saved field weights; see [Getting started](getting-started#search-fields-are-required) and [Per-index settings](#per-index-settings). |
+| `LuceneSuite:FacetValuesPerDimension` | 10 | not validated; use ≥ 1 | Most values returned per facet dimension; per-index default |
 
 In code:
 
@@ -56,6 +58,30 @@ builder.Services.AddLuceneSuite(options =>
     options.FacetValuesPerDimension = 20;
 });
 ```
+
+## Per-index settings
+
+These appsettings keys are the defaults of every index. An index's saved Index settings row overrides each of them separately; a setting left empty (NULL) in the row uses the appsettings value.
+
+| Appsettings default | Saved column | Saved range |
+|---|---|---|
+| `LuceneSuite:SearchFields:{index}` | `FieldWeights` (JSON object, field → weight, in priority order) | 1 – 50 fields; names non-blank, at most 200 characters, unique ignoring case; weights > 0 and ≤ 100 |
+| `LuceneSuite:Synonyms:Weight` | `SynonymWeight` | > 0 and ≤ 1 |
+| `LuceneSuite:Synonyms:MaxExpansions` | `SynonymMaxExpansions` | 1 – 50 |
+| `LuceneSuite:Rules:MaxBoostFactor` | `RuleMaxBoostFactor` | > 1 and ≤ 1 000 |
+| `LuceneSuite:FacetValuesPerDimension` | `FacetValuesPerDimension` | 1 – 100 |
+| `LuceneSuite:Suggestions:MaxResults` | `SuggestionMaxResults` | 1 – 20 |
+| `LuceneSuite:Suggestions:MinInputLength` | `SuggestionMinInputLength` | 1 – 20 |
+
+- **Saved field weights replace the appsettings list** for that index; they are not merged. A field that is only in `LuceneSuite:SearchFields` is not searched while the index has saved field weights. An index with saved field weights needs no `SearchFields` entry. The first field is the item title in the rule editor and the first result column in the query tester.
+- **Invalid saved values fall back one at a time.** A value outside its range, or field weights that cannot be read, uses the appsettings value for that setting only; a warning naming the index and the setting (never the value) is logged at most once a minute per index.
+- **Fail-open.** When the settings cannot be read (for example, a database error), searches, suggestions and insights use the appsettings values, and a warning is logged at most once a minute.
+- **Custom query factory.** The field weights are applied by the default `ISearchQueryFactory`. A host that registers its own factory before `AddLuceneSuite` keeps it, and that factory decides which fields are searched; the other settings still apply.
+- Every create, update and delete of a settings row writes an event-log entry (source `LuceneSuite`, codes `INDEX_SETTINGS_CREATE` / `_UPDATE` / `_DELETE`) naming the index and each saved value.
+
+| Key | Default | Range | Meaning |
+|---|---|---|---|
+| `LuceneSuite:IndexSettings:CacheMinutes` | 60 | 0 – 1 440 | How long the effective settings of an index are cached. Any settings change clears the cache at once on every web-farm node; 0 disables caching. |
 
 ## Rules
 

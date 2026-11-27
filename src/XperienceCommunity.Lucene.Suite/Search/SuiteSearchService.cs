@@ -5,9 +5,9 @@ using Kentico.Xperience.Lucene.Core.Search;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Lucene.Suite.Analytics;
+using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Rules;
 using XperienceCommunity.Lucene.Suite.Stopwords;
 using XperienceCommunity.Lucene.Suite.Synonyms;
@@ -19,7 +19,7 @@ internal sealed class SuiteSearchService(
     ILuceneSearchService searchService,
     IServiceProvider serviceProvider,
     ISearchQueryFactory queryFactory,
-    IOptions<SuiteSearchOptions> options,
+    IndexSettingsProvider indexSettings,
     RuleProvider ruleProvider,
     SynonymProvider synonymProvider,
     StopwordProvider stopwordProvider,
@@ -53,13 +53,15 @@ internal sealed class SuiteSearchService(
     /// <remarks>Request errors (<see cref="ArgumentException"/>) are not rule or synonym failures and still reach the caller.</remarks>
     internal SuiteSearchResponse SearchWithRules(SuiteSearchRequest request, Func<SearchExecutor, SuiteSearchResponse> run)
     {
+        // Read once per request; a read failure falls back to the appsettings defaults.
+        var settings = indexSettings.GetOrDefaults(request.IndexName);
         bool synonymsFailed = false;
         var expansion = SynonymExpansion.None;
         if (request.ApplySynonyms && !string.IsNullOrWhiteSpace(request.Query))
         {
             try
             {
-                expansion = SynonymEngine.Expand(synonymProvider.GetSynonyms(request.IndexName), request.Query, options.Value.Synonyms.MaxExpansions);
+                expansion = SynonymEngine.Expand(synonymProvider.GetSynonyms(request.IndexName), request.Query, settings.SynonymMaxExpansions);
             }
             catch (Exception exception)
             {
@@ -117,7 +119,7 @@ internal sealed class SuiteSearchService(
         }
 
         // Rules above saw request.Query as typed; only the Lucene text query uses the stopword-free text.
-        var executor = new SearchExecutor(queryFactory, options.Value, outcome, expansion, stopwordsApplied ? searchText : null);
+        var executor = new SearchExecutor(queryFactory, settings, outcome, expansion, stopwordsApplied ? searchText : null);
         SuiteSearchResponse response;
         try
         {
@@ -132,7 +134,7 @@ internal sealed class SuiteSearchService(
             outcome = null;
             expansion = SynonymExpansion.None;
             removedStopwords = [];
-            executor = new SearchExecutor(queryFactory, options.Value);
+            executor = new SearchExecutor(queryFactory, settings);
             response = run(executor);
         }
 

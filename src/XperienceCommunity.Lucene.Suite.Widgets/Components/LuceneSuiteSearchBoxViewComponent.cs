@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
-using XperienceCommunity.Lucene.Suite.Search;
+using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Widgets.Search;
 using XperienceCommunity.Lucene.Suite.Widgets.Suggestions;
 
@@ -28,7 +28,7 @@ public sealed record LuceneSuiteSearchBoxModel(string Query, string ActionUrl, s
     /// <summary>Index the suggestions come from; null when suggestions are off.</summary>
     public string? SuggestIndex { get; init; }
 
-    /// <summary>Shortest input that requests suggestions (<c>LuceneSuite:Suggestions:MinInputLength</c>); null when suggestions are off.</summary>
+    /// <summary>Shortest input that requests suggestions (the suggestion index's Index settings value, else <c>LuceneSuite:Suggestions:MinInputLength</c>); null when suggestions are off.</summary>
     public int? SuggestMinLength { get; init; }
 
     /// <summary>Input id, unique per request; null when suggestions are off. The listbox and status ids derive from it.</summary>
@@ -81,7 +81,7 @@ public sealed class LuceneSuiteSearchBoxViewComponent(SuitePageSearch search) : 
         {
             SuggestUrl = context.Request.PathBase + path,
             SuggestIndex = index,
-            SuggestMinLength = services.GetRequiredService<IOptions<SuiteSearchOptions>>().Value.Suggestions.MinInputLength,
+            SuggestMinLength = services.GetRequiredService<IndexSettingsProvider>().GetOrDefaults(index).SuggestionMinInputLength,
             InputId = "lucene-suite-q-" + box,
             IncludeAssets = box == 1,
             IncludeStyles = box == 1 && widgets.SuggestionStyles,

@@ -7,18 +7,18 @@ using Lucene.Net.Index;
 using Lucene.Net.Queries;
 using Lucene.Net.Search;
 
-using Microsoft.Extensions.Options;
+using XperienceCommunity.Lucene.Suite.IndexSettings;
 
 namespace XperienceCommunity.Lucene.Suite.Search;
 
 /// <summary>An indexed item as the admin shows it.</summary>
 /// <param name="ItemGuid">The ItemGuid stored in the index (WebPageItemGUID or ContentItemGUID).</param>
-/// <param name="Title">Stored value of the index's first search field, or the ItemGuid.</param>
+/// <param name="Title">Stored value of the index's first searched field, or the ItemGuid.</param>
 /// <param name="ContentType">Stored content type name, when the index stores one.</param>
 internal sealed record SuiteItem(Guid ItemGuid, string Title, string? ContentType);
 
 /// <summary>Resolves ItemGuids to display titles for the rule editor's pins and hides.</summary>
-internal sealed class SuiteItemLookup(ILuceneIndexManager indexManager, ILuceneSearchService searchService, IOptions<SuiteSearchOptions> options)
+internal sealed class SuiteItemLookup(ILuceneIndexManager indexManager, ILuceneSearchService searchService, IndexSettingsProvider indexSettings)
 {
     /// <summary>Most items resolved at once (300 pins + 50 hides).</summary>
     internal const int MaxItems = 350;
@@ -43,9 +43,11 @@ internal sealed class SuiteItemLookup(ILuceneIndexManager indexManager, ILuceneS
         return searchService.UseSearcher(index, searcher => Describe(searcher, distinct, titleField));
     }
 
-    /// <summary>The field shown as an item's title: the index's first configured search field.</summary>
+    /// <summary>The field shown as an item's title: the first of the index's effective field weights (saved in the admin, else appsettings).</summary>
+    /// <param name="indexName">Index whose title field is wanted.</param>
+    /// <returns>The field name; null when the index has no searched fields.</returns>
     public string? TitleField(string indexName) =>
-        options.Value.SearchFields.TryGetValue(indexName, out var fields) ? fields.Keys.FirstOrDefault() : null;
+        indexSettings.GetOrDefaults(indexName).FieldWeights is [var first, ..] ? first.Key : null;
 
     /// <summary>One item per ItemGuid, in input order; in multilingual indexes the document with the lowest id wins.</summary>
     internal static IReadOnlyList<SuiteItem> Describe(IndexSearcher searcher, IReadOnlyList<Guid> distinct, string? titleField)

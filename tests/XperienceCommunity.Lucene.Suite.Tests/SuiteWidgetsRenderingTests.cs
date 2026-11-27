@@ -288,13 +288,24 @@ public sealed class SuiteWidgetsRenderingTests
     }
 
     [Fact]
+    public async Task SearchBox_SuggestMinLength_IsTheSuggestionIndexsEffectiveSetting()
+    {
+        var options = new SuiteSearchOptions();
+        var saved = XperienceCommunity.Lucene.Suite.IndexSettings.EffectiveIndexSettings.Defaults(options, "Shop") with { SuggestionMinInputLength = 4 };
+
+        string html = await Render("/test/box?index=shop", suggestionIndexes: ["Shop"], indexSettings: new FixedIndexSettings(options, saved));
+
+        Assert.Contains("data-lucene-suite-index=\"Shop\" data-lucene-suite-min-length=\"4\"", html);
+    }
+
+    [Fact]
     public async Task SearchBoxWidget_PassesItsSuggestionsIndex()
     {
         Assert.Contains("data-lucene-suite-index=\"Second\"", await Render("/test/widget/box?index=Second", suggestionIndexes: ["Shop", "Second"]));
         Assert.DoesNotContain("data-lucene-suite", await Render("/test/widget/box?index=Missing", suggestionIndexes: ["Shop", "Second"]));
     }
 
-    private static async Task<string> Render(string url, bool mapEvents = true, CannedSearch? service = null, string? preview = null, string[]? suggestionIndexes = null, bool mapSuggest = true, bool suggestionStyles = true)
+    private static async Task<string> Render(string url, bool mapEvents = true, CannedSearch? service = null, string? preview = null, string[]? suggestionIndexes = null, bool mapSuggest = true, bool suggestionStyles = true, XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsProvider? indexSettings = null)
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseTestServer();
@@ -305,6 +316,7 @@ public sealed class SuiteWidgetsRenderingTests
         builder.Services.AddSingleton<ISuitePreviewState>(new HeaderPreview());
         builder.Services.AddSingleton<CMS.Websites.IWebPageUrlRetriever>(new OnePageUrl());
         builder.Services.AddSingleton<XperienceCommunity.Lucene.Suite.Suggestions.ISuiteSuggestions>(new NoSuggestions());
+        builder.Services.AddSingleton<XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsProvider>(indexSettings ?? new FixedIndexSettings(new SuiteSearchOptions()));
         builder.Services.AddLuceneSuiteWidgets(o =>
         {
             o.SuggestionIndexes = suggestionIndexes ?? [];
