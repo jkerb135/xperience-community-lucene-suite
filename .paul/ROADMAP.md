@@ -5,7 +5,7 @@ Marketer-facing search tuning, measurement and testing for Kentico.Xperience.Luc
 
 ## Current Milestone
 **v0.3 Relevance** (v0.3.0)
-Status: In progress — Phase 16 next
+Status: In progress — Phase 16 (16-01 complete)
 Phases: 2 of 6 complete
 
 **Focus:** Marketers control how queries are read and ranked, beyond rules and synonyms: words that don't matter, which fields count most, forgiving typos, guiding visitors to better queries, and lifting what visitors actually click.
@@ -43,6 +43,10 @@ Phases: 2 of 6 complete
 - [x] 15-02 (complete 2026-11-16): stopword listing/editor under Search tuning (word sets, Manage synonyms) + 29 language presets, shared chip editor, query tester tags link to their set
 
 Phase 15 complete 2026-11-16.
+
+**Phase 16 plans:**
+- [x] 16-01 (complete 2026-11-27): index settings row (installer v10), effective settings (saved ?? appsettings, per setting; saved field list replaces SearchFields) read by search, suggestions, search box, insights and tester key fields; fail-open
+- [ ] 16-02: Index settings editor (native, new Manage index settings permission, field names checked against the index) + query tester draft-vs-saved weights comparison
 
 **Plans:** created by `/paul:plan` when each phase starts.
 

@@ -5,27 +5,28 @@
 See: .paul/PROJECT.md (updated 2026-10-12) · Milestones: .paul/MILESTONES.md
 
 **Core value:** Marketers tune, test and measure site search without a developer.
-**Current focus:** v0.3 Relevance — Phase 15 Stopwords complete; Phase 16 Index Settings next
+**Current focus:** v0.3 Relevance — Phase 15 Stopwords complete; Phase 16 Index Settings in progress (16-01 done)
 
 ## Current Position
 
 Milestone: v0.3 Relevance (v0.3.0) — in progress
-Phase: 15 of 19 (Stopwords) — Complete (2 of 2 plans)
-Plan: 15-02 unified
-Status: Loop closed; Phase 15 awaiting Josh's phase UAT review (transition not run)
-Last activity: 2026-11-16 — 15-02 unified (all ACs pass; visual parts pending as APPROVAL-CHECKS #25)
+Phase: 16 of 19 (Index Settings) — In progress
+Plan: 16-01 unified (1 of 2)
+Status: Loop complete for 16-01, ready for PLAN 16-02
+Last activity: 2026-11-27 — Unified 16-01 (.paul/phases/16-index-settings/16-01-SUMMARY.md)
 
 Progress:
 - v0.1 Tune & Capture: [██████████] 100% ✓
 - v0.2 Measure: [██████████] 100% ✓
 - v0.3 Relevance: [███░░░░░░░] 2 of 6 phases
+- Phase 16: [█████░░░░░] 50%
 
 ## Loop Position
 
 Current loop state:
 ```
 PLAN ──▶ APPLY ──▶ UNIFY
-  ✓        ✓        ✓     [Loop closed for 15-02; Phase 15 complete]
+  ✓        ✓        ✓     [Plan 16-01 loop complete]
 ```
 
 ## Accumulated Context
@@ -35,6 +36,9 @@ See PROJECT.md Key Decisions.
 
 | Decision | Phase | Impact |
 |----------|-------|--------|
+| 2026-11-27: 16-01 unified: all 5 ACs pass (web-farm invalidation and QueryTesterPage key fields host/inspection only); suite 1033/1 failed (RulesOverhead p95, flaky on unchanged base) /6 skipped; enterprise audit skipped by user. Deferred to KNOWN-LIMITATIONS: settings read once per created query, field names shape-checked until 16-02, no negative caching in a DB outage, one failure throttle for all indexes, appsettings defaults fixed at startup, RulesOverhead unreliable here | Phase 16 | Next: /paul:plan 16-02 |
+| 2026-11-27: 16-01 applied by an Opus worker (worktree cut from stale c6d0884, reset to 6bbbf39, main fast-forwarded to c20c3d1): 2 task commits (6428a7b storage/provider v10, c20c3d1 consumers + docs). Deviations: QueryTesterPage resolves the provider from IServiceProvider (unused IOptions param removed); SuiteSearchService takes IndexSettingsProvider instead of IOptions; blank FieldWeights treated as unset. Falsification: 4 mutations each failed tests | Phase 16 | UNIFY next |
+| 2026-11-27: Phase 16 planned (user): two plans — 16-01 settings row (installer v10) + cached effective settings (valid saved value ?? appsettings, per setting) wired into search, query factory, suggestions, search box, insights and tester key fields, fail-open; 16-02 native editor behind a new Manage index settings permission + query tester draft-vs-saved comparison. Saved field weights replace the appsettings SearchFields list for that index (no per-field merge) | Phase 16 | 16-01 created |
 | 2026-11-16: 15-02 unified, Phase 15 plans complete: AC-1..AC-5 + AC-2b pass (browser parts pending as APPROVAL-CHECKS #25); suite 968 passed / 1 failed (RulesOverhead p95, pre-existing, passes solo) / 6 skipped, client 116/116. Deferred to KNOWN-LIMITATIONS: Load validates once per process, UnreadableWords in a hidden field, tester reads all enabled sets per search, ChipEditor paste via DOM listener, Hindi excluded. Audit-deferred: duplicate set names, preset provenance in event log, bulk enable/disable. /update-docs pending at phase close | Phase 15 | Next: Josh's Phase 15 UAT review, then /paul:plan Phase 16 |
 | 2026-11-16: 15-02 applied by an Opus worker (worktree cut from stale c6d0884, reset to 98ef1ce, main fast-forwarded): 3 task commits; worker shipped 24 presets (gl, ga, lv, ckb dropped for # lines/blanks; hu and hi for duplicates). At the user's request e720ac3 cleans Lucene lists on load (skip # lines/blanks, DistinctBy match key) → 29 presets; Hindi excluded because SynonymEngine.TrimWord trims non-letter vowel signs, so Hindi words would match unrelated query words; Thai not in Lucene.Net.Analysis.Common 4.8.0-beta00017 (no package added) | Phase 15 | UNIFY next |
 | 2026-11-16: Enterprise audit on 15-02-PLAN.md. Applied 1 must-have, 3 strongly-recommended. Deferred 3. Verdict: conditionally acceptable → acceptable | Phase 15 | Unreadable stored words never silently dropped (AC-2b); preset code list pinned; synonym editor regression in #25; text-only rendering |
@@ -280,11 +284,11 @@ Feature branches merged: none
 
 ## Session Continuity
 
-Last session: 2026-11-16
-Stopped at: Plan 15-02 unified; Phase 15 complete
-Next action: /paul:plan for Phase 16 (Index Settings), after Josh's Phase 15 UAT review
-Pending: APPROVAL-CHECKS #24 and #25; /update-docs publish for Phase 15
-Resume file: .paul/phases/15-stopwords/15-02-SUMMARY.md
+Last session: 2026-11-27
+Stopped at: Plan 16-01 unified
+Next action: /paul:plan for 16-02
+Pending: APPROVAL-CHECKS #24 and #25; /update-docs publish for Phase 15; host checks: web-farm invalidation (lucenesuite.indexsettings|all) and query tester key fields
+Resume file: .paul/phases/16-index-settings/16-01-SUMMARY.md
 Environment: 2026-10-10: test host is CommunityProjects (http://localhost:27340, DB comm_projects at 31.9.1, Suite schema v7 since 10-01; Widgets wired since 06-03, Site search page /site-search). Disposable DB comm_projects_test (restored from the pre-31.9.1 backup, updated to 31.9.1, Suite v7 via the DB tests) for LUCENESUITE_TEST_CONNECTIONSTRING. Admin client in Debug needs `npm start` in src/XperienceCommunity.Lucene.Suite.Admin/Client (Proxy 3011)
 
 ---
