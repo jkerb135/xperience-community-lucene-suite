@@ -8,6 +8,7 @@ import {
   HeadlineSize,
   Icon,
   Inline,
+  Link,
   NotificationBarAlert,
   NotificationBarWarning,
   Row,
@@ -22,8 +23,8 @@ import {
   type TableRow,
 } from "@kentico/xperience-admin-components";
 import { ContextPicker, type ContactGroupsState } from "./ContextPicker";
-import { defaultSides, markerLabel, missingFrom, rankChanges, type Hit, type RankChange, type SearchResult, type SideSettings } from "./compare";
-import { latestRequest, pinningRuleName, scoreRatio, type FacetSelection, type FiredRule } from "./state";
+import { defaultSides, draftArgument, markerLabel, missingFrom, rankChanges, type Hit, type RankChange, type SearchResult, type SideSettings } from "./compare";
+import { adminHref, latestRequest, pinningRuleName, scoreRatio, type FacetSelection, type FiredRule } from "./state";
 import { RuleChips, StopwordTags, SynonymTags, TitleCell, cell, column as tableColumn, componentCell } from "./ResultParts";
 import { DataBar } from "../reports/patterns";
 import { visuallyHidden } from "../reports/dashboard";
@@ -40,7 +41,16 @@ interface CompareViewProps {
   readonly maxContexts: number;
   readonly maxContextLength: number;
   readonly onOpenHit: (hit: Hit, firedRules: readonly FiredRule[], returnTo: HTMLElement) => void;
+  /** Unsaved field weights JSON handed over from Index settings, or null; kept in page state only. */
+  readonly draft: string | null;
+  /** False when the host replaced the query factory, so drafts cannot be compared. */
+  readonly draftSupported: boolean;
+  /** Admin path of the index's Index settings page, linked from the draft warning. */
+  readonly indexSettingsPath: string | null;
 }
+
+/** Why the draft switch is disabled when the host registered its own query factory. */
+export const DRAFT_UNSUPPORTED = "Draft field weights need the built-in query factory";
 
 const titleOf = (hit: Hit, field: string | undefined) => (field && hit.fields[field]?.[0]) || hit.itemGuid || "(no title)";
 
@@ -79,11 +89,15 @@ const titleCell = (hit: Hit, index: number, rules: readonly FiredRule[], titleFi
   return componentCell("title", () => <TitleCell title={titleOf(hit, titleField)} pinnedAt={pinnedBy === null ? null : index + 1} pinnedBy={pinnedBy} />);
 };
 
-/** Runs one column's search whenever the shared query or its own settings change; stale answers are dropped. */
-const useColumnSearch = (query: string, selection: FacetSelection, settings: SideSettings) => {
+/**
+ * Runs one column's search whenever the shared query or its own settings change; stale answers are dropped.
+ * @returns The latest result, the last result without an error (shown while a rejection is reported), and the loading and failure flags.
+ */
+const useColumnSearch = (query: string, selection: FacetSelection, settings: SideSettings, draft: string | null) => {
   const { executeCommand } = usePageCommandProvider();
   const [request] = useState(latestRequest);
   const [result, setResult] = useState<SearchResult>();
+  const [lastGood, setLastGood] = useState<SearchResult>();
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -102,6 +116,7 @@ const useColumnSearch = (query: string, selection: FacetSelection, settings: Sid
             applySynonyms: settings.applySynonyms,
             applyStopwords: settings.applyStopwords,
             contexts: settings.contexts,
+            ...draftArgument(settings, draft),
           },
           undefined,
           abort,
@@ -111,19 +126,29 @@ const useColumnSearch = (query: string, selection: FacetSelection, settings: Sid
         setLoading(false);
         setFailed(value === undefined);
         setResult(value);
+        if (value && !value.error) {
+          setLastGood(value);
+        }
       }
     })();
-  }, [executeCommand, request, query, selection, settings]);
+  }, [executeCommand, request, query, selection, settings, draft]);
 
-  return { result, loading, failed };
+  return { result, lastGood, loading, failed };
 };
 
-export const CompareView = ({ query, selection, titleField, maxContexts, maxContextLength, onOpenHit }: CompareViewProps) => {
+/** The result a column shows: the latest, or the last good one while the latest is a rejection. */
+const shownResult = (search: ReturnType<typeof useColumnSearch>) => (search.result?.error ? search.lastGood : search.result);
+
+export const CompareView = ({ query, selection, titleField, maxContexts, maxContextLength, onOpenHit, draft, draftSupported, indexSettingsPath }: CompareViewProps) => {
   const { executeCommand } = usePageCommandProvider();
-  const [sides, setSides] = useState(defaultSides);
+  // A handed-over draft starts on for Tuned, unless the host's query factory would ignore it.
+  const [sides, setSides] = useState(() => defaultSides(draft !== null && draftSupported));
   const [groups, setGroups] = useState<ContactGroupsState | null>();
-  const baseline = useColumnSearch(query, selection, sides.baseline);
-  const tuned = useColumnSearch(query, selection, sides.tuned);
+  const baselineSearch = useColumnSearch(query, selection, sides.baseline, draft);
+  const tunedSearch = useColumnSearch(query, selection, sides.tuned, draft);
+  // What each column shows; a rejection is reported from the latest result while these stay visible.
+  const baseline = { result: shownResult(baselineSearch) };
+  const tuned = { result: shownResult(tunedSearch) };
   // Table rows cannot take focus, so the details panel returns focus to the column's table.
   const baselineTable = useRef<HTMLDivElement>(null);
   const tunedTable = useRef<HTMLDivElement>(null);
@@ -186,7 +211,8 @@ export const CompareView = ({ query, selection, titleField, maxContexts, maxCont
   ) => {
     const settings = sides[key];
     const update = (next: Partial<SideSettings>) => setSides((current) => ({ ...current, [key]: { ...current[key], ...next } }));
-    const result = search.result;
+    const result = shownResult(search);
+    const rejection = search.result?.error;
     const hits = hitsOf(result);
     const missing =
       key === "tuned" && baseline.result && !baseline.result.error && result && !result.error
@@ -204,6 +230,20 @@ export const CompareView = ({ query, selection, titleField, maxContexts, maxCont
       >
         <section aria-labelledby={headingId}>
           <Stack spacing={Spacing.M}>
+            {search.failed && <NotificationBarAlert>Search failed. Change a setting to try again.</NotificationBarAlert>}
+            {rejection && <NotificationBarAlert>{rejection}</NotificationBarAlert>}
+            {key === "tuned" && draft !== null && (
+              <Inline spacingX={Spacing.S} spacingY={Spacing.XS}>
+                <Switch
+                  label="Draft field weights"
+                  size={SwitchSize.M}
+                  value={settings.draftWeights}
+                  disabled={!draftSupported}
+                  onChange={(value) => update({ draftWeights: value })}
+                />
+                {!draftSupported && <span style={{ color: "var(--color-text-low-emphasis)" }}>{DRAFT_UNSUPPORTED}</span>}
+              </Inline>
+            )}
             <Inline spacingX={Spacing.L} spacingY={Spacing.S}>
               <Switch
                 label="Apply rules"
@@ -234,8 +274,6 @@ export const CompareView = ({ query, selection, titleField, maxContexts, maxCont
               maxContexts={maxContexts}
               maxContextLength={maxContextLength}
             />
-            {search.failed && <NotificationBarAlert>Search failed. Change a setting to try again.</NotificationBarAlert>}
-            {result?.error && <NotificationBarAlert>{result.error}</NotificationBarAlert>}
             {result?.rulesFailed && (
               <NotificationBarWarning>Rules could not be applied — these results are unruled.</NotificationBarWarning>
             )}
@@ -307,13 +345,20 @@ export const CompareView = ({ query, selection, titleField, maxContexts, maxCont
       <span style={{ color: "var(--color-text-low-emphasis)" }}>
         {`Each column runs the same query with its own settings. Arrows show how far Tuned moved each document compared with Baseline. Both columns show the first ${ComparePageSize} results. Contexts are sent as the site would send them; contact-group membership is not checked.`}
       </span>
+      {draft !== null && sides.tuned.draftWeights && (
+        <NotificationBarWarning
+          actions={indexSettingsPath ? <Link href={adminHref(indexSettingsPath, window.location.pathname)} text="Back to Index settings" /> : undefined}
+        >
+          Comparing unsaved field weights. Nothing is saved until you save Index settings.
+        </NotificationBarWarning>
+      )}
       <div>
         <Row spacingX={Spacing.L} spacingY={Spacing.L}>
           <Column cols={Cols.Col12} colsMd={Cols.Col6} colsLg={Cols.Col6}>
-            {column("baseline", "Baseline", baseline, baselineRows, baselineTable)}
+            {column("baseline", "Baseline", baselineSearch, baselineRows, baselineTable)}
           </Column>
           <Column cols={Cols.Col12} colsMd={Cols.Col6} colsLg={Cols.Col6}>
-            {column("tuned", "Tuned", tuned, tunedRows, tunedTable)}
+            {column("tuned", "Tuned", tunedSearch, tunedRows, tunedTable)}
           </Column>
         </Row>
       </div>

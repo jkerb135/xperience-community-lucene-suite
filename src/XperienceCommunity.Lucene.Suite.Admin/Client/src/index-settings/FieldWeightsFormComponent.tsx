@@ -1,0 +1,207 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { FormComponentProps } from "@kentico/xperience-admin-base";
+import {
+  Button,
+  ButtonColor,
+  ButtonSize,
+  Callout,
+  CalloutPlacementType,
+  CalloutType,
+  FormItemWrapper,
+  Input,
+  MenuItem,
+  Select,
+  Spacing,
+  Stack,
+} from "@kentico/xperience-admin-components";
+import { InlineError, ROW_ACTION_STYLE, RemoveButton, isEditable, useFocusTargets, useTouched } from "../rules/shared";
+import { openTarget } from "../reports/QueryTable";
+import { addRow, isSendable, moveRow, parseWeights, removeRow, replaceRow, rowErrors, serializeWeights, type WeightLimits, type WeightRow } from "./weights";
+
+/** Props the server sends to the field weights component (FieldWeightsClientProperties). */
+export interface FieldWeightsFormComponentProps extends FormComponentProps<string> {
+  readonly availableFields: string[];
+  readonly testerPath: string | null;
+  readonly maxFields: number;
+  readonly maxFieldNameLength: number;
+  readonly maxWeight: number;
+}
+
+const LOW_EMPHASIS = { color: "var(--color-text-low-emphasis)" } as const;
+
+/**
+ * The rows the editor shows, kept as typed. The form value is re-read only when it changes from outside (load, reload
+ * after save), so a weight being typed ("2.0") is never rewritten by its own serialized form ("2").
+ * @param value The form value (field weights JSON).
+ * @returns The rows, whether the stored value could be read, and a setter that also returns the serialized value.
+ */
+const useRows = (value: string | undefined) => {
+  const [rows, setRows] = useState<WeightRow[]>(() => parseWeights(value) ?? []);
+  const sent = useRef(value);
+  useEffect(() => {
+    if (value !== sent.current) {
+      sent.current = value;
+      setRows(parseWeights(value) ?? []);
+    }
+  }, [value]);
+  const unreadable = useMemo(() => parseWeights(value) === null, [value]);
+  const change = (next: WeightRow[]) => {
+    setRows(next);
+    sent.current = serializeWeights(next);
+    return sent.current;
+  };
+  return { rows, unreadable, change };
+};
+
+/**
+ * Ordered field weights editor: one row per searched field (field picker, weight, move and remove), Add field, and
+ * "Try in query tester", which hands the unsaved weights to the index's query tester. Row errors show after focus leaves
+ * the row or a save fails; read-only viewers see the rows and can still try them.
+ * @param props The form component's props.
+ */
+export const FieldWeightsFormComponent = (props: FieldWeightsFormComponentProps) => {
+  const { rows, unreadable, change } = useRows(props.value);
+  const editable = isEditable(props);
+  const limits: WeightLimits = { maxFields: props.maxFields, maxFieldNameLength: props.maxFieldNameLength, maxWeight: props.maxWeight };
+  const available = props.availableFields ?? [];
+  const errors = rowErrors(rows, limits, available);
+  const sendable = isSendable(rows, limits, available) && !!props.testerPath;
+  const { ref, focus } = useFocusTargets();
+  const { visible, leaveGroup } = useTouched(props);
+
+  const update = (next: WeightRow[]) => props.onChange?.(change(next));
+  const add = () => {
+    update(addRow(rows, props.maxFields));
+    focus(`field-${rows.length}`);
+  };
+  const remove = (index: number) => {
+    update(removeRow(rows, index));
+    focus(index > 0 ? `remove-${index - 1}` : "add");
+  };
+  const move = (index: number, delta: number) => {
+    update(moveRow(rows, index, delta));
+    focus(`move-${delta < 0 ? "up" : "down"}-${index + delta}`);
+  };
+
+  const fieldName = (row: WeightRow, index: number) => row.field || `row ${index + 1}`;
+  const tryReason = rows.length === 0 ? "Add a field to try these weights." : !props.testerPath ? "The query tester is not available." : "Fix the rows above to try these weights.";
+
+  return (
+    <FormItemWrapper
+      label={props.label}
+      explanationText={props.explanationText}
+      invalid={props.invalid}
+      validationMessage={props.validationMessage}
+      editMode={props.editMode}
+    >
+      <Stack spacing={Spacing.M}>
+        {available.length === 0 && (
+          <Callout type={CalloutType.FriendlyWarning} placement={CalloutPlacementType.OnPaper}>
+            The index has no searchable fields yet (empty or rebuilding). Rebuild it before choosing fields.
+          </Callout>
+        )}
+        {unreadable && <span style={LOW_EMPHASIS}>The saved field weights can't be read and will be replaced when you save.</span>}
+        {rows.length === 0 && <span style={LOW_EMPHASIS}>No field weights saved. Search uses the site defaults.</span>}
+        {rows.map((row, index) => {
+          const rowError = errors[index];
+          const shown = visible(`row-${index}`);
+          // A saved field the index no longer has stays listed, so the error about it makes sense.
+          const options = row.field && !available.includes(row.field) ? [...available, row.field] : available;
+          return (
+            <div
+              key={index}
+              onBlur={leaveGroup(`row-${index}`)}
+              style={{ display: "grid", gridTemplateColumns: "minmax(0,6fr) minmax(0,2fr) auto auto auto", gap: Spacing.L, alignItems: "start" }}
+            >
+              <Select
+                label={`Field ${index + 1}`}
+                value={row.field}
+                disabled={!editable}
+                invalid={shown && rowError.field !== undefined}
+                validationMessage={shown ? rowError.field : undefined}
+                inputRef={ref(`field-${index}`) as React.RefObject<HTMLInputElement>}
+                onChange={(value) => update(replaceRow(rows, index, { ...row, field: value ?? "" }))}
+              >
+                {options.map((field) => (
+                  <MenuItem key={field} value={field} primaryLabel={available.includes(field) ? field : `${field} (not in index)`} />
+                ))}
+              </Select>
+              <Input
+                label={`Weight for ${fieldName(row, index)}`}
+                type="number"
+                value={row.weight}
+                readOnly={!editable}
+                invalid={shown && rowError.weight !== undefined}
+                validationMessage={shown ? rowError.weight : undefined}
+                onChange={(event) => update(replaceRow(rows, index, { ...row, weight: event.target.value }))}
+              />
+              {editable ? (
+                <>
+                  <div style={ROW_ACTION_STYLE}>
+                    <Button
+                      icon="xp-arrow-up"
+                      size={ButtonSize.S}
+                      color={ButtonColor.Tertiary}
+                      borderless
+                      aria-label={`Move ${fieldName(row, index)} up`}
+                      title="Move up"
+                      disabled={index === 0}
+                      buttonRef={ref(`move-up-${index}`) as React.RefObject<HTMLButtonElement>}
+                      onClick={() => move(index, -1)}
+                    />
+                  </div>
+                  <div style={ROW_ACTION_STYLE}>
+                    <Button
+                      icon="xp-arrow-down"
+                      size={ButtonSize.S}
+                      color={ButtonColor.Tertiary}
+                      borderless
+                      aria-label={`Move ${fieldName(row, index)} down`}
+                      title="Move down"
+                      disabled={index === rows.length - 1}
+                      buttonRef={ref(`move-down-${index}`) as React.RefObject<HTMLButtonElement>}
+                      onClick={() => move(index, 1)}
+                    />
+                  </div>
+                  <div style={ROW_ACTION_STYLE}>
+                    <RemoveButton label={`Remove ${fieldName(row, index)}`} buttonRef={ref(`remove-${index}`) as React.RefObject<HTMLButtonElement>} onClick={() => remove(index)} />
+                  </div>
+                </>
+              ) : (
+                <>
+                  <span />
+                  <span />
+                  <span />
+                </>
+              )}
+            </div>
+          );
+        })}
+        {editable && (
+          <div style={{ display: "flex", alignItems: "center", gap: Spacing.M }}>
+            <Button
+              label="Add field"
+              icon="xp-plus"
+              color={ButtonColor.Secondary}
+              disabled={rows.length >= props.maxFields}
+              buttonRef={ref("add") as React.RefObject<HTMLButtonElement>}
+              onClick={add}
+            />
+            {rows.length >= props.maxFields && <span style={LOW_EMPHASIS}>{`At most ${props.maxFields} fields.`}</span>}
+          </div>
+        )}
+        <div style={{ display: "flex", alignItems: "center", gap: Spacing.M }}>
+          <Button
+            label="Try in query tester"
+            icon="xp-magnifier"
+            color={ButtonColor.Tertiary}
+            disabled={!sendable}
+            onClick={() => props.testerPath && openTarget("queryTesterDraft", props.testerPath, serializeWeights(rows))}
+          />
+          {!sendable && <span style={LOW_EMPHASIS}>{tryReason}</span>}
+        </div>
+        <InlineError id={`${props.name}-errors`}>{rows.length > props.maxFields ? `At most ${props.maxFields} fields.` : ""}</InlineError>
+      </Stack>
+    </FormItemWrapper>
+  );
+};

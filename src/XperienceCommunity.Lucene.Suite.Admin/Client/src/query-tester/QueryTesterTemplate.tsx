@@ -57,6 +57,10 @@ interface QueryTesterProps {
   readonly keyFields: string[];
   readonly maxContexts: number;
   readonly maxContextLength: number;
+  /** False when the host replaced the query factory, so draft field weights cannot be compared. */
+  readonly draftSupported: boolean;
+  /** Admin path of the index's Index settings page. */
+  readonly indexSettingsPath: string | null;
 }
 
 interface OpenDetail {
@@ -104,11 +108,15 @@ export const QueryTesterTemplate = ({
   keyFields,
   maxContexts,
   maxContextLength,
+  draftSupported,
+  indexSettingsPath,
 }: QueryTesterProps) => {
   const { executeCommand } = usePageCommandProvider();
   const [request] = useState(latestRequest);
   // A query handed over by a Search reports row action is searched on arrival (untracked like every tester search).
   const [handedQuery] = useState(() => peek("queryTester", window.location.pathname));
+  // Unsaved field weights handed over by Index settings open Compare mode; they live in this page's state only.
+  const [handedDraft] = useState(() => peek("queryTesterDraft", window.location.pathname));
   const [query, setQuery] = useState(handedQuery ?? "");
   const [submittedQuery, setSubmittedQuery] = useState(handedQuery ?? "");
   // Page and size describe the rows on screen: both are committed only with a successful result.
@@ -122,7 +130,7 @@ export const QueryTesterTemplate = ({
   const [inProgress, setInProgress] = useState(false);
   const [expandedFacets, setExpandedFacets] = useState<Record<string, boolean>>({});
   const [detail, setDetail] = useState<OpenDetail>();
-  const [compare, setCompare] = useState(false);
+  const [compare, setCompare] = useState(handedDraft !== null);
   const [draft, setDraft] = useState<FacetSelection>();
   const [applyRules, setApplyRules] = useState(true);
   const applyRulesRef = useRef(true);
@@ -164,6 +172,11 @@ export const QueryTesterTemplate = ({
     },
     [executeCommand, request],
   );
+
+  // The draft is read once in render (peek); clearing it here keeps that render side-effect free.
+  useEffect(() => {
+    clear("queryTesterDraft", window.location.pathname);
+  }, []);
 
   useEffect(() => {
     clear("queryTester", window.location.pathname);
@@ -360,6 +373,9 @@ export const QueryTesterTemplate = ({
             maxContexts={maxContexts}
             maxContextLength={maxContextLength}
             onOpenHit={(hit, rules, returnTo) => setDetail({ hit, firedRules: rules, returnTo })}
+            draft={handedDraft}
+            draftSupported={draftSupported}
+            indexSettingsPath={indexSettingsPath}
           />
         ) : (
           <Stale.Provider value={failed}>

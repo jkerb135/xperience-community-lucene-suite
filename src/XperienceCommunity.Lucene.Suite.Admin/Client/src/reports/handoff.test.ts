@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { HANDOFF_LIFETIME_MS, give, indexFromPath, loadReportState, saveReportState, take, type StorageLike } from "./handoff.ts";
+import { HANDOFF_LIFETIME_MS, give, indexFromPath, isDraftPayload, loadReportState, saveReportState, take, type StorageLike } from "./handoff.ts";
 
 const memory = (): StorageLike & { readonly map: Map<string, string> } => {
   const map = new Map<string, string>();
@@ -53,6 +53,29 @@ test("an item handoff without a GUID is refused on read", () => {
     give("ruleHide", CREATE, payload, NOW, storage);
     assert.equal(take("ruleHide", AT_CREATE, NOW, storage), null, payload);
   }
+});
+
+test("draft field weights reach the query tester once", () => {
+  const storage = memory();
+  const tester = "/site-search/indexes/4/query-tester";
+  const draft = '{"Summary":5,"Title":1}';
+  give("queryTesterDraft", tester, draft, NOW, storage);
+
+  assert.equal(take("queryTester", `/admin${tester}`, NOW, storage), null);
+  assert.equal(take("queryTesterDraft", "/admin/site-search/indexes/5/query-tester", NOW, storage), null);
+  assert.equal(take("queryTesterDraft", `/admin${tester}`, NOW, storage), draft);
+  assert.equal(take("queryTesterDraft", `/admin${tester}`, NOW, storage), null);
+});
+
+test("a draft that is not an object of positive numbers is refused on read", () => {
+  const storage = memory();
+  const tester = "/site-search/indexes/4/query-tester";
+  const tooMany = JSON.stringify(Object.fromEntries(Array.from({ length: 51 }, (_, i) => [`F${i}`, 1])));
+  for (const payload of ['["Title"]', '"Title"', "null", "{}", '{"Title":"2"}', '{"Title":0}', '{"Title":-1}', '{"Title":true}', '{"Title":null}', "{not json", "", tooMany]) {
+    give("queryTesterDraft", tester, payload, NOW, storage);
+    assert.equal(take("queryTesterDraft", `/admin${tester}`, NOW, storage), null, payload);
+  }
+  assert.equal(isDraftPayload('{"Title":2,"Body":0.5}'), true);
 });
 
 test("an expired handoff is discarded unused", () => {

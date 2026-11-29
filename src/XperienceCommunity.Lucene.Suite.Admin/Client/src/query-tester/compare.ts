@@ -27,6 +27,8 @@ export interface SideSettings {
   readonly applySynonyms: boolean;
   readonly applyStopwords: boolean;
   readonly contexts: readonly string[];
+  /** Search with the draft field weights handed over from Index settings instead of the saved ones (Tuned only). */
+  readonly draftWeights: boolean;
 }
 
 export interface ComparableHit {
@@ -43,10 +45,23 @@ export interface ContactGroup {
   readonly displayName: string;
 }
 
-export const defaultSides = (): { baseline: SideSettings; tuned: SideSettings } => ({
-  baseline: { applyRules: false, applySynonyms: false, applyStopwords: false, contexts: [] },
-  tuned: { applyRules: true, applySynonyms: true, applyStopwords: true, contexts: [] },
+/**
+ * The starting settings of both columns: an untuned Baseline against a tuned column.
+ * @param draft Whether Tuned starts with the handed-over draft field weights; Baseline always uses the saved settings.
+ */
+export const defaultSides = (draft = false): { baseline: SideSettings; tuned: SideSettings } => ({
+  baseline: { applyRules: false, applySynonyms: false, applyStopwords: false, contexts: [], draftWeights: false },
+  tuned: { applyRules: true, applySynonyms: true, applyStopwords: true, contexts: [], draftWeights: draft },
 });
+
+/**
+ * The draft part of a column's Search arguments.
+ * @param settings The column's settings.
+ * @param draft The handed-over draft field weights JSON, or null when there is none.
+ * @returns `{ draftFieldWeights }` when the column uses the draft, otherwise nothing.
+ */
+export const draftArgument = (settings: SideSettings, draft: string | null): { draftFieldWeights?: string } =>
+  settings.draftWeights && draft !== null ? { draftFieldWeights: draft } : {};
 
 /**
  * Rank of each ItemGuid: the position of its first hit, counting distinct ItemGuids only,

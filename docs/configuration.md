@@ -63,6 +63,10 @@ builder.Services.AddLuceneSuite(options =>
 
 These appsettings keys are the defaults of every index. An index's saved Index settings row overrides each of them separately; a setting left empty (NULL) in the row uses the appsettings value.
 
+Marketers edit the row in the admin: **Site search → Indexes → (index) → Index settings**. Saving needs the **Manage index settings** permission; users with View see the page read-only. Every field may be left empty, which means "use the appsettings default"; the explanation under each field names the current default. Clearing the field weights list stores NULL, so the index searches the `SearchFields` entry again. The editor offers only fields the index actually holds (read from the index files) and refuses a field the index does not have; while the index is empty, rebuilding or unreadable, a changed field list is refused until it is rebuilt, but the other settings, and an unchanged field list, still save. Two editors saving the same index refuse the later save with a message instead of overwriting.
+
+**Trying field weights before saving.** "Try in query tester" opens the index's query tester in Compare mode with the unsaved field weights: the Tuned column searches as if they were saved ("Draft field weights" switch), the Baseline column uses the saved settings. Nothing is written, the settings cache is not touched, and other searches are unaffected. The draft changes only the field weights; every other setting is the saved one. The server checks the draft with the same rules as a save, including the index's fields. Draft comparison needs the default `ISearchQueryFactory`: when the host registers its own, the switch is disabled.
+
 | Appsettings default | Saved column | Saved range |
 |---|---|---|
 | `LuceneSuite:SearchFields:{index}` | `FieldWeights` (JSON object, field → weight, in priority order) | 1 – 50 fields; names non-blank, at most 200 characters, unique ignoring case; weights > 0 and ≤ 100 |

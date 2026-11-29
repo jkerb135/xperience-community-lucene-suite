@@ -1,14 +1,27 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addContext, contextLabel, defaultSides, markerLabel, missingFrom, rankChanges, withGroups } from "./compare.ts";
+import { addContext, contextLabel, defaultSides, draftArgument, markerLabel, missingFrom, rankChanges, withGroups } from "./compare.ts";
 
 const hits = (...guids: Array<string | null>) => guids.map((itemGuid) => ({ itemGuid }));
 
 test("defaults compare an untuned baseline with a tuned column, no contexts", () => {
   assert.deepEqual(defaultSides(), {
-    baseline: { applyRules: false, applySynonyms: false, applyStopwords: false, contexts: [] },
-    tuned: { applyRules: true, applySynonyms: true, applyStopwords: true, contexts: [] },
+    baseline: { applyRules: false, applySynonyms: false, applyStopwords: false, contexts: [], draftWeights: false },
+    tuned: { applyRules: true, applySynonyms: true, applyStopwords: true, contexts: [], draftWeights: false },
   });
+});
+
+test("a handed-over draft turns on draft weights for Tuned only, and only Tuned sends it", () => {
+  const draft = '{"Summary":5,"Title":1}';
+  const sides = defaultSides(true);
+
+  assert.equal(sides.baseline.draftWeights, false);
+  assert.equal(sides.tuned.draftWeights, true);
+  assert.deepEqual(draftArgument(sides.tuned, draft), { draftFieldWeights: draft });
+  assert.deepEqual(draftArgument(sides.baseline, draft), {});
+  // Switched off, or no draft at all: the saved settings are searched.
+  assert.deepEqual(draftArgument({ ...sides.tuned, draftWeights: false }, draft), {});
+  assert.deepEqual(draftArgument(sides.tuned, null), {});
 });
 
 test("rank changes: up, down, new and unchanged", () => {
