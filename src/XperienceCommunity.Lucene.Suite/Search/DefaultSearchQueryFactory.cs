@@ -30,6 +30,9 @@ public sealed class DefaultSearchQueryFactory : ISearchQueryFactory
         this.indexSettings = indexSettings;
     }
 
+    /// <summary>True when the factory searches the effective index settings (so a draft field weights scope reaches it); false for the appsettings-only factory.</summary>
+    internal bool ReadsIndexSettings => indexSettings is not null;
+
     /// <inheritdoc />
     /// <exception cref="InvalidOperationException">The index has no searched fields in either the admin's Index settings or appsettings.</exception>
     public Query Create(string indexName, string queryText, Analyzer analyzer)

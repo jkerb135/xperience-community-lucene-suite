@@ -3,6 +3,7 @@ using CMS.Helpers;
 using CMS.Modules;
 
 using Kentico.Xperience.Lucene.Core;
+using Kentico.Xperience.Lucene.Core.Indexing;
 
 using Lucene.Net.Analysis;
 using Lucene.Net.Analysis.Standard;
@@ -19,6 +20,8 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
+using XperienceCommunity.Lucene.Suite.Admin.IndexSettings;
+using XperienceCommunity.Lucene.Suite.Admin.UIPages;
 using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Rules;
@@ -210,6 +213,165 @@ public sealed class IndexSettingsSearchTests
         Assert.Null(new SuiteItemLookup(null!, null!, new FixedIndexSettings(AppsettingsOptions())).TitleField("no-fields"));
     }
 
+    [Fact]
+    public void DraftFieldWeights_FlipTheRankingForThatIndexOnly_AndDisposingRestoresTheSavedWeights()
+    {
+        var options = AppsettingsOptions();
+        var provider = new IndexSettingsProvider(null!, new SavedSettingsCache(options), Options.Create(options), TimeProvider.System, NullLogger<IndexSettingsProvider>.Instance);
+        Assert.Equal([Machine], Hits(provider, options, "espresso"));
+
+        using (IndexSettingsProvider.UseDraftFieldWeights(Index.ToUpperInvariant(), [new("Summary", 5f), new("Title", 1f)]))
+        {
+            Assert.Equal([Grinder, Machine], Hits(provider, options, "espresso"));
+            Assert.Equal([new("Summary", 5f), new("Title", 1f)], provider.GetOrDefaults(Index).FieldWeights);
+
+            // Another index in the same flow reads its saved settings; the draft changes nothing but the field weights.
+            Assert.Equal(EffectiveIndexSettings.Defaults(options, "other-index"), provider.GetOrDefaults("other-index"));
+            Assert.Equal(EffectiveIndexSettings.Defaults(options, Index) with { FieldWeights = provider.Get(Index).FieldWeights }, provider.Get(Index));
+        }
+
+        Assert.Equal([Machine], Hits(provider, options, "espresso"));
+        Assert.Equal(EffectiveIndexSettings.Defaults(options, Index).FieldWeights, provider.Get(Index).FieldWeights);
+    }
+
+    [Fact]
+    public async Task DraftFieldWeights_AreNotSeenByAnotherFlow_RunningAtTheSameTime()
+    {
+        var options = AppsettingsOptions();
+        var provider = new IndexSettingsProvider(null!, new SavedSettingsCache(options), Options.Create(options), TimeProvider.System, NullLogger<IndexSettingsProvider>.Instance);
+        using var draftActive = new ManualResetEventSlim();
+
+        // Started before the scope, so it is a separate flow, as a concurrent request is.
+        var other = Task.Run(() =>
+        {
+            draftActive.Wait(TimeSpan.FromSeconds(10));
+            return provider.GetOrDefaults(Index).FieldWeights;
+        });
+
+        using (IndexSettingsProvider.UseDraftFieldWeights(Index, [new("Summary", 5f)]))
+        {
+            draftActive.Set();
+            var seenElsewhere = await other;
+
+            Assert.Equal(EffectiveIndexSettings.Defaults(options, Index).FieldWeights, seenElsewhere);
+            Assert.Equal([new("Summary", 5f)], provider.GetOrDefaults(Index).FieldWeights);
+        }
+    }
+
+    [Fact]
+    public void DraftFieldWeights_AreRestoredWhenTheScopeIsLeftByAnException_AndApplyToTheFallbackDefaults()
+    {
+        var options = AppsettingsOptions();
+        var provider = new IndexSettingsProvider(null!, new SavedSettingsCache(options), Options.Create(options), TimeProvider.System, NullLogger<IndexSettingsProvider>.Instance);
+        var failing = new FailingIndexSettings(options, NullLogger<IndexSettingsProvider>.Instance);
+
+        Assert.Throws<InvalidOperationException>((Action)(() =>
+        {
+            using (IndexSettingsProvider.UseDraftFieldWeights(Index, [new("Summary", 5f)]))
+            {
+                Assert.Equal([new("Summary", 5f)], provider.GetOrDefaults(Index).FieldWeights);
+                Assert.Equal([new("Summary", 5f)], failing.GetOrDefaults(Index).FieldWeights);
+                throw new InvalidOperationException("search failed");
+            }
+        }));
+
+        Assert.Equal(EffectiveIndexSettings.Defaults(options, Index).FieldWeights, provider.GetOrDefaults(Index).FieldWeights);
+        Assert.Equal(EffectiveIndexSettings.Defaults(options, Index).FieldWeights, failing.GetOrDefaults(Index).FieldWeights);
+    }
+
+    [DatabaseFact]
+    public void ADraftSearch_LeavesTheCachedSettingsAndTheRowUnchanged()
+    {
+        var (infos, provider) = Setup(AppsettingsOptions());
+        try
+        {
+            infos.Set(new IndexSettingsInfo { IndexName = Index, FieldWeights = """{"Title":1}""" });
+            var saved = provider.Get(Index);
+
+            // A fresh cache entry is loaded inside the scope, so applying the draft inside the cache would store it.
+            CacheHelper.TouchKey($"{IndexSettingsInfo.OBJECT_TYPE}|all");
+            using (IndexSettingsProvider.UseDraftFieldWeights(Index, [new("Summary", 5f), new("Title", 1f)]))
+            {
+                Assert.Equal([Grinder, Machine], Hits(provider, AppsettingsOptions(), "espresso"));
+            }
+
+            Assert.Equal(saved, provider.Get(Index));
+            Assert.Equal([Machine], Hits(provider, AppsettingsOptions(), "espresso"));
+            Assert.Equal("""{"Title":1}""", Assert.Single(infos.Get().WhereEquals(nameof(IndexSettingsInfo.IndexName), Index).ToList()).FieldWeights);
+        }
+        finally
+        {
+            Cleanup();
+        }
+    }
+
+    [Fact]
+    public async Task QueryTesterDraft_WithAnUnknownField_ReturnsTheMessage_AndRunsNoSearch()
+    {
+        var search = new RefusingSearch();
+        var tester = Tester(search, new DefaultSearchQueryFactory(Options.Create(AppsettingsOptions()), new FixedIndexSettings(AppsettingsOptions())), TestIndexes.Searcher(("Title", "x"), ("Summary", "x")));
+
+        var unknown = (await tester.Search(new QueryTesterArguments { Query = "espresso", DraftFieldWeights = """{"Title":2,"Body":1}""" })).Result;
+        var invalid = (await tester.Search(new QueryTesterArguments { Query = "espresso", DraftFieldWeights = """{"Title":0}""" })).Result;
+        var tooLong = (await tester.Search(new QueryTesterArguments { Query = "espresso", DraftFieldWeights = new string(' ', QueryTesterPage.MaxDraftLength + 1) })).Result;
+
+        Assert.Equal(("Row 2 (Body): Body is not a field of this index.", 0), (unknown.Error, unknown.Hits.Count));
+        Assert.StartsWith("Row 1 (Title): Weight must be", invalid.Error, StringComparison.Ordinal);
+        Assert.Equal(QueryTesterPage.DraftTooLongMessage, tooLong.Error);
+        Assert.Equal(0, search.Calls);
+    }
+
+    [Fact]
+    public async Task QueryTesterDraft_OnAnUnreadableIndex_GetsTheRebuildMessage_AndRunsNoSearch()
+    {
+        var search = new RefusingSearch();
+        var tester = Tester(search, new DefaultSearchQueryFactory(Options.Create(AppsettingsOptions()), new FixedIndexSettings(AppsettingsOptions())), searcher: null);
+
+        var result = (await tester.Search(new QueryTesterArguments { Query = "espresso", DraftFieldWeights = """{"Title":2}""" })).Result;
+
+        Assert.Equal(IndexSettingsEditMapping.RebuildMessage, result.Error);
+        Assert.Equal(0, search.Calls);
+    }
+
+    [Fact]
+    public async Task QueryTesterDraft_WithAHostQueryFactory_IsRefused_AndRunsNoSearch()
+    {
+        var search = new RefusingSearch();
+        foreach (var factory in new ISearchQueryFactory[] { new RecordingFactory(new DefaultSearchQueryFactory(Options.Create(AppsettingsOptions()))), new DefaultSearchQueryFactory(Options.Create(AppsettingsOptions())) })
+        {
+            var tester = Tester(search, factory, TestIndexes.Searcher(("Title", "x")));
+
+            var result = (await tester.Search(new QueryTesterArguments { Query = "espresso", DraftFieldWeights = """{"Title":2}""" })).Result;
+
+            Assert.Equal(QueryTesterPage.DraftFactoryMessage, result.Error);
+        }
+
+        Assert.Equal(0, search.Calls);
+    }
+
+    [Fact]
+    public async Task QueryTesterDraft_SearchesWithTheDraft_OnlyForThatSearch()
+    {
+        var options = AppsettingsOptions();
+        var provider = new IndexSettingsProvider(null!, new SavedSettingsCache(options), Options.Create(options), TimeProvider.System, NullLogger<IndexSettingsProvider>.Instance);
+        var search = new ProviderReadingSearch(provider);
+        var tester = Tester(search, new DefaultSearchQueryFactory(Options.Create(options), provider), TestIndexes.Searcher(("Title", "x"), ("Summary", "x")));
+
+        await tester.Search(new QueryTesterArguments { Query = "espresso", DraftFieldWeights = """{"Summary":5,"Title":1}""" });
+        await tester.Search(new QueryTesterArguments { Query = "espresso" });
+
+        Assert.Equal([[new("Summary", 5f), new("Title", 1f)], EffectiveIndexSettings.Defaults(options, Index).FieldWeights], search.Seen);
+    }
+
+    private static QueryTesterPage Tester(ISuiteSearchService search, ISearchQueryFactory factory, IndexSearcher? searcher)
+    {
+        var services = new ServiceCollection()
+            .AddSingleton(factory)
+            .AddSingleton(new IndexFieldCatalog(new FakeLuceneSearch(searcher), NullLogger<IndexFieldCatalog>.Instance))
+            .BuildServiceProvider();
+        return new QueryTesterPage(new SingleIndex(), services, search, null!, null!, null!, null!, null!, null!, null!) { IndexIdentifier = SingleIndex.Id };
+    }
+
     private static Guid[] Hits(IndexSettingsProvider provider, SuiteSearchOptions options, string query) =>
         [.. Run(Service(provider, options), Request(query)).Hits.Select(hit => hit.ItemGuid!.Value)];
 
@@ -330,6 +492,57 @@ internal sealed class FixedIndexSettings(SuiteSearchOptions options, EffectiveIn
     : IndexSettingsProvider(null!, null!, Options.Create(options), TimeProvider.System, NullLogger<IndexSettingsProvider>.Instance)
 {
     public override EffectiveIndexSettings Get(string indexName) => settings ?? EffectiveIndexSettings.Defaults(options, indexName);
+}
+
+/// <summary>A progressive cache already holding the appsettings-only settings of every index, so the provider reads no database.</summary>
+internal sealed class SavedSettingsCache(SuiteSearchOptions options) : IProgressiveCache
+{
+    public T Load<T>(Func<CacheSettings, T> loadDataFunc, CacheSettings settings) =>
+        (T)(object)EffectiveIndexSettings.Defaults(options, (string)settings.CacheItemNameParts.Cast<object>().Last());
+
+    public Task<T> LoadAsync<T>(Func<CacheSettings, Task<T>> loadDataFuncAsync, CacheSettings settings) => throw new NotSupportedException();
+
+    public Task<T> LoadAsync<T>(Func<CacheSettings, CancellationToken, Task<T>> loadDataFuncAsync, CacheSettings settings, CancellationToken cancellationToken) => throw new NotSupportedException();
+}
+
+/// <summary>Counts searches and fails each one: the code under test must not search.</summary>
+internal sealed class RefusingSearch : ISuiteSearchService
+{
+    public int Calls { get; private set; }
+
+    public SuiteSearchResponse Search(SuiteSearchRequest request)
+    {
+        Calls++;
+        throw new NotSupportedException("no search expected");
+    }
+}
+
+/// <summary>Records the field weights each search would use, read as the built-in query factory reads them.</summary>
+internal sealed class ProviderReadingSearch(IndexSettingsProvider provider) : ISuiteSearchService
+{
+    public List<IReadOnlyList<KeyValuePair<string, float>>> Seen { get; } = [];
+
+    public SuiteSearchResponse Search(SuiteSearchRequest request)
+    {
+        Seen.Add(provider.GetOrDefaults(request.IndexName).FieldWeights);
+        return new SuiteSearchResponse([], 0, [], TimeSpan.Zero);
+    }
+}
+
+/// <summary>Resolves only <see cref="Id"/>, as an index named like the search tests' index.</summary>
+internal sealed class SingleIndex(string name = "indexsettings-search") : ILuceneIndexManager
+{
+    public const int Id = 44;
+
+    public LuceneIndex? GetIndex(int identifier) => identifier == Id ? TestIndexes.Named(name) : null;
+
+    public LuceneIndex? GetIndex(string indexName) => throw new NotSupportedException();
+
+    public IEnumerable<LuceneIndex> GetAllIndices() => throw new NotSupportedException();
+
+    public LuceneIndex GetRequiredIndex(string indexName) => throw new NotSupportedException();
+
+    public void AddIndex(LuceneIndexModel indexConfiguration) => throw new NotSupportedException();
 }
 
 /// <summary>Index settings provider whose every read fails, as when the database is down.</summary>

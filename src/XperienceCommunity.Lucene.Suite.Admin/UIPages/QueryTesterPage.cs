@@ -11,6 +11,7 @@ using Kentico.Xperience.Lucene.Core.Indexing;
 
 using Microsoft.Extensions.DependencyInjection;
 
+using XperienceCommunity.Lucene.Suite.Admin.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Admin.Rules;
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
 using XperienceCommunity.Lucene.Suite.IndexSettings;
@@ -50,6 +51,15 @@ public sealed class QueryTesterPage(
 
     private const int MaxResultWindow = 1000;
 
+    /// <summary>Longest draft field weights JSON accepted; refused before parsing.</summary>
+    internal const int MaxDraftLength = 16_384;
+
+    /// <summary>Shown when a draft is longer than <see cref="MaxDraftLength"/>.</summary>
+    internal const string DraftTooLongMessage = "The draft field weights are too long.";
+
+    /// <summary>Shown when the host replaced the query factory, which then ignores index settings and drafts.</summary>
+    internal const string DraftFactoryMessage = "Draft field weights need the built-in query factory";
+
     /// <summary>Identifier of the searched Lucene index, bound from the parent section.</summary>
     [PageParameter(typeof(IntPageModelBinder), typeof(SearchTuningSectionPage))]
     public int IndexIdentifier { get; set; }
@@ -71,17 +81,40 @@ public sealed class QueryTesterPage(
         properties.KeyFields = [.. serviceProvider.GetRequiredService<IndexSettingsProvider>().GetOrDefaults(index.IndexName).FieldWeights.Select(field => field.Key)];
         properties.MaxContexts = SearchExecutor.MaxContexts;
         properties.MaxContextLength = SearchExecutor.MaxContextLength;
+        properties.DraftSupported = DraftSupported();
+        properties.IndexSettingsPath = pageLinkGenerator.GetPath<IndexSettingsEditPage>(new PageParameterValues { { typeof(SearchTuningSectionPage), IndexIdentifier } });
         return Task.FromResult(properties);
     }
 
-    /// <summary>Searches the index; invalid input comes back as <see cref="QueryTesterResult.Error"/> instead of a server error.</summary>
+    /// <summary>
+    /// Searches the index; invalid input comes back as <see cref="QueryTesterResult.Error"/> instead of a server error.
+    /// With <see cref="QueryTesterArguments.DraftFieldWeights"/>, the draft is checked first and the search runs as if it were saved, without saving it.
+    /// </summary>
     [PageCommand(Permission = SystemPermissions.VIEW)]
     public Task<ICommandResponse<QueryTesterResult>> Search(QueryTesterArguments arguments)
     {
         try
         {
-            string indexName = GetIndex().IndexName;
-            var response = searchService.Search(Request(arguments, indexName));
+            var index = GetIndex();
+            string indexName = index.IndexName;
+            SuiteSearchResponse response;
+            if (arguments.DraftFieldWeights is { } draftJson)
+            {
+                var (draft, error) = CheckDraft(draftJson, index);
+                if (draft is null)
+                {
+                    return Task.FromResult(ResponseFrom(new QueryTesterResult { Error = error }));
+                }
+
+                using (IndexSettingsProvider.UseDraftFieldWeights(indexName, draft))
+                {
+                    response = searchService.Search(Request(arguments, indexName));
+                }
+            }
+            else
+            {
+                response = searchService.Search(Request(arguments, indexName));
+            }
 
             return Task.FromResult(ResponseFrom(new QueryTesterResult
             {
@@ -102,6 +135,40 @@ public sealed class QueryTesterPage(
             return Task.FromResult(ResponseFrom(new QueryTesterResult { Error = ValidationMessage(exception) }));
         }
     }
+
+    /// <summary>
+    /// Checks draft field weights before any search: length, the query factory, the stored-value rules and the index's fields.
+    /// View-only users can send drafts, so nothing here trusts the client.
+    /// </summary>
+    /// <param name="json">Draft field weights JSON (an object of field name → weight).</param>
+    /// <param name="index">The searched index.</param>
+    /// <returns>The parsed draft and no error, or no draft and the message to show.</returns>
+    internal (IReadOnlyList<KeyValuePair<string, float>>? Draft, string? Error) CheckDraft(string json, LuceneIndex index)
+    {
+        if (json.Length > MaxDraftLength)
+        {
+            return (null, DraftTooLongMessage);
+        }
+
+        if (!DraftSupported())
+        {
+            return (null, DraftFactoryMessage);
+        }
+
+        var parsed = IndexSettingsSerializer.ParseFieldWeights(json);
+        if (parsed.Weights is not { } weights)
+        {
+            return (null, IndexSettingsEditMapping.FieldWeightsMessage(json, parsed.Errors));
+        }
+
+        var catalogErrors = IndexSettingsEditMapping.CatalogErrors(weights, serviceProvider.GetRequiredService<IndexFieldCatalog>().Read(index));
+        return catalogErrors.Count > 0 ? (null, IndexSettingsEditMapping.FieldWeightsMessage(json, catalogErrors)) : (weights, null);
+    }
+
+    /// <summary>True when the registered query factory is the built-in one that reads index settings, so draft field weights reach it.</summary>
+    /// <returns>Whether draft comparison works.</returns>
+    private bool DraftSupported() =>
+        serviceProvider.GetService<ISearchQueryFactory>() is DefaultSearchQueryFactory { ReadsIndexSettings: true };
 
     /// <summary>Contact groups the compare mode can simulate; empty unless the user may view Kentico's Contact groups application.</summary>
     [PageCommand(Permission = SystemPermissions.VIEW)]
@@ -281,6 +348,12 @@ public sealed class QueryTesterClientProperties : TemplateClientProperties
 
     /// <summary>Most characters per context (server limit).</summary>
     public int MaxContextLength { get; set; }
+
+    /// <summary>Whether draft field weights can be compared: false when the host registered its own query factory.</summary>
+    public bool DraftSupported { get; set; }
+
+    /// <summary>Admin path of the index's Index settings page, linked from the draft comparison warning.</summary>
+    public string? IndexSettingsPath { get; set; }
 }
 
 /// <summary>Arguments of the query tester's Search command.</summary>
@@ -309,6 +382,9 @@ public sealed class QueryTesterArguments
 
     /// <summary>Hits per page, 1–50.</summary>
     public int PageSize { get; set; } = 10;
+
+    /// <summary>Unsaved field weights JSON (an object of field name → weight) to search with instead of the saved ones; null searches the saved settings.</summary>
+    public string? DraftFieldWeights { get; set; }
 }
 
 /// <summary>Contact groups for the compare mode's context picker.</summary>

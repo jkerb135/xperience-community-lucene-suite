@@ -25,25 +25,46 @@ internal class IndexSettingsProvider(
     TimeProvider timeProvider,
     ILogger<IndexSettingsProvider> logger)
 {
+    // Static so the draft follows the async flow, not the provider instance; each flow (request, task) sees only the drafts it set itself.
+    private static readonly AsyncLocal<DraftFieldWeights?> Draft = new();
+
     private readonly ConcurrentDictionary<string, LogThrottle> invalidThrottles = new(StringComparer.OrdinalIgnoreCase);
     private readonly LogThrottle failureThrottle = new(timeProvider, TimeSpan.FromMinutes(1));
 
     /// <summary>Returns the effective settings of <paramref name="indexName"/>; reads the database on a cache miss.</summary>
     /// <param name="indexName">Index whose settings are resolved (case-insensitive).</param>
-    /// <returns>The merged settings; exactly the appsettings values when the index has no row. Invalid saved values are logged at most once a minute per index.</returns>
+    /// <returns>
+    /// The merged settings; exactly the appsettings values when the index has no row. Invalid saved values are logged at most once a minute per index.
+    /// Inside a <see cref="UseDraftFieldWeights"/> scope for this index, the field weights are the draft's.
+    /// </returns>
     /// <exception cref="Exception">Database or cache failures propagate; use <see cref="GetOrDefaults"/> on request paths.</exception>
     public virtual EffectiveIndexSettings Get(string indexName) =>
-        cache.Load(
+        // The draft is applied to the cached value on the way out, so the cache only ever holds saved settings.
+        WithDraft(indexName, cache.Load(
             settings =>
             {
                 settings.CacheDependency = CacheHelper.GetCacheDependency($"{IndexSettingsInfo.OBJECT_TYPE}|all");
                 return Load(indexName);
             },
-            new CacheSettings(options.Value.IndexSettings.CacheMinutes, "lucenesuite", "indexsettings", indexName.ToLowerInvariant()));
+            new CacheSettings(options.Value.IndexSettings.CacheMinutes, "lucenesuite", "indexsettings", indexName.ToLowerInvariant())));
+
+    /// <summary>
+    /// Makes the current async flow read <paramref name="weights"/> as the field weights of <paramref name="indexName"/> until the scope is disposed,
+    /// so one search can try unsaved weights. Other indexes, other flows and the cache are unaffected.
+    /// </summary>
+    /// <param name="indexName">Index the draft applies to (case-insensitive).</param>
+    /// <param name="weights">Draft fields and weights, highest priority first; not validated here.</param>
+    /// <returns>A scope whose disposal restores what the flow read before (an enclosing draft, or the saved settings).</returns>
+    internal static IDisposable UseDraftFieldWeights(string indexName, IReadOnlyList<KeyValuePair<string, float>> weights)
+    {
+        var previous = Draft.Value;
+        Draft.Value = new DraftFieldWeights(indexName, weights);
+        return new DraftScope(previous);
+    }
 
     /// <summary>Returns the effective settings of <paramref name="indexName"/>, or the appsettings defaults when they cannot be read, so a settings failure never fails a search or suggestion.</summary>
     /// <param name="indexName">Index whose settings are resolved.</param>
-    /// <returns>The effective settings, or <see cref="EffectiveIndexSettings.Defaults"/> after a failure (logged as a warning at most once a minute).</returns>
+    /// <returns>The effective settings, or <see cref="EffectiveIndexSettings.Defaults"/> after a failure (logged as a warning at most once a minute); either way with the flow's draft field weights for this index, if any.</returns>
     public EffectiveIndexSettings GetOrDefaults(string indexName)
     {
         try
@@ -57,9 +78,18 @@ internal class IndexSettingsProvider(
                 logger.LogWarning(exception, "Lucene Insights could not read index settings for {Index}; using appsettings defaults (further failures suppressed for a minute).", indexName);
             }
 
-            return EffectiveIndexSettings.Defaults(options.Value, indexName);
+            return WithDraft(indexName, EffectiveIndexSettings.Defaults(options.Value, indexName));
         }
     }
+
+    /// <summary>Replaces the field weights of <paramref name="settings"/> with the current flow's draft when it targets <paramref name="indexName"/>.</summary>
+    /// <param name="indexName">Index the settings belong to.</param>
+    /// <param name="settings">Saved (or default) effective settings.</param>
+    /// <returns>The settings with the draft's field weights, or <paramref name="settings"/> unchanged when no draft applies.</returns>
+    private static EffectiveIndexSettings WithDraft(string indexName, EffectiveIndexSettings settings) =>
+        Draft.Value is { } draft && string.Equals(draft.IndexName, indexName, StringComparison.OrdinalIgnoreCase)
+            ? settings with { FieldWeights = draft.Weights }
+            : settings;
 
     /// <summary>Merges a saved row over the appsettings defaults, one setting at a time.</summary>
     /// <param name="row">The index's saved row, or null when it has none.</param>
@@ -136,5 +166,27 @@ internal class IndexSettingsProvider(
         }
 
         return settings;
+    }
+
+    /// <summary>Unsaved field weights one async flow reads for one index.</summary>
+    /// <param name="IndexName">Index the draft applies to.</param>
+    /// <param name="Weights">Draft fields and weights, highest priority first.</param>
+    private sealed record DraftFieldWeights(string IndexName, IReadOnlyList<KeyValuePair<string, float>> Weights);
+
+    /// <summary>Restores the flow's previous draft when disposed; disposing twice has no further effect.</summary>
+    /// <param name="previous">The draft in force before the scope began, or null.</param>
+    private sealed class DraftScope(DraftFieldWeights? previous) : IDisposable
+    {
+        private bool disposed;
+
+        /// <summary>Restores the previous draft (or none) for the current flow.</summary>
+        public void Dispose()
+        {
+            if (!disposed)
+            {
+                Draft.Value = previous;
+                disposed = true;
+            }
+        }
     }
 }

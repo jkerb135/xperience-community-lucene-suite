@@ -1,0 +1,247 @@
+using System.Globalization;
+
+using CMS.DataEngine;
+using CMS.Membership;
+
+using Kentico.Xperience.Admin.Base;
+using Kentico.Xperience.Admin.Base.Forms;
+using Kentico.Xperience.Admin.Base.Forms.Internal;
+using Kentico.Xperience.Lucene.Core.Indexing;
+
+using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+
+using XperienceCommunity.Lucene.Suite.Admin;
+using XperienceCommunity.Lucene.Suite.Admin.IndexSettings;
+using XperienceCommunity.Lucene.Suite.Admin.UIPages;
+using XperienceCommunity.Lucene.Suite.IndexSettings;
+using XperienceCommunity.Lucene.Suite.Rules;
+using XperienceCommunity.Lucene.Suite.Search;
+
+[assembly: UIPage(
+    parentType: typeof(SearchTuningSectionPage),
+    slug: "settings",
+    uiPageType: typeof(IndexSettingsEditPage),
+    name: "Index settings",
+    templateName: TemplateNames.EDIT,
+    order: 450,
+    Icon = Icons.Cogwheel)]
+
+namespace XperienceCommunity.Lucene.Suite.Admin.UIPages;
+
+/// <summary>Edits the settings of the section's index (one row per index); read-only without Manage index settings.</summary>
+/// <param name="formItemCollectionProvider">Kentico form item builder.</param>
+/// <param name="formDataBinder">Kentico form data binder.</param>
+/// <param name="indexManager">Resolves the section's index.</param>
+/// <param name="rows">Kentico provider of index settings rows.</param>
+/// <param name="permissionEvaluator">Checks Manage index settings for the read-only gate.</param>
+/// <param name="pageLinkGenerator">Builds this page's path (navigated to after saving) and the query tester's.</param>
+/// <param name="options">Suite options; their values are the defaults the explanations name.</param>
+/// <param name="serviceProvider">Resolves the index field catalog, which is internal to the Suite.</param>
+[UIEvaluatePermission(SystemPermissions.VIEW)]
+public sealed class IndexSettingsEditPage(
+    IFormItemCollectionProvider formItemCollectionProvider,
+    IFormDataBinder formDataBinder,
+    ILuceneIndexManager indexManager,
+    IInfoProvider<IndexSettingsInfo> rows,
+    IUIPermissionEvaluator permissionEvaluator,
+    IPageLinkGenerator pageLinkGenerator,
+    IOptions<SuiteSearchOptions> options,
+    IServiceProvider serviceProvider)
+    : ModelEditPage<IndexSettingsEditModel>(formItemCollectionProvider, formDataBinder)
+{
+    /// <summary>Shown when the settings changed (or were first saved) after the form loaded them.</summary>
+    internal const string ConcurrencyMessage = "These settings were changed by someone else. Reload to see the changes.";
+
+    /// <summary>Page message of a save refused by validation; the details are under the fields.</summary>
+    internal const string InvalidMessage = "The settings were not saved. Fix the fields marked below.";
+
+    private IndexSettingsEditModel? model;
+    private IndexFieldCatalogResult? catalog;
+
+    /// <summary>Identifier of the index, bound from the section.</summary>
+    [PageParameter(typeof(IntPageModelBinder), typeof(SearchTuningSectionPage))]
+    public int IndexIdentifier { get; set; }
+
+    /// <inheritdoc />
+    protected override IndexSettingsEditModel Model => model ??= IndexSettingsEditMapping.FromStored(StoredIndexSettings.From(FindRow()));
+
+    /// <summary>Repeats the section's index check (Kentico validates only the requested page).</summary>
+    /// <returns>Invalid (index-missing page) when the index does not exist.</returns>
+    public override Task<PageValidationResult> ValidatePage() =>
+        Task.FromResult(SearchTuningSectionPage.Validate(indexManager, IndexIdentifier));
+
+    /// <summary>Makes the form read-only, without a Save button, for users who may not manage index settings.</summary>
+    /// <returns>A task completing when the page is configured.</returns>
+    public override async Task ConfigurePage()
+    {
+        if (!(await permissionEvaluator.Evaluate(SiteSearchPermissions.MANAGE_INDEX_SETTINGS)).Succeeded)
+        {
+            PageConfiguration.EditMode = FormEditMode.ReadOnly;
+            PageConfiguration.SubmitConfiguration.Visible = false;
+        }
+
+        await base.ConfigurePage();
+    }
+
+    /// <summary>Gives the fields their default explanations and the field weights editor its index's fields and tester path; Kentico also builds the items this way for submits and commands.</summary>
+    /// <returns>The form items.</returns>
+    protected override async Task<ICollection<IFormItem>> GetFormItems()
+    {
+        var items = await base.GetFormItems();
+        string indexName = IndexName();
+        var defaults = options.Value;
+        var explanations = new Dictionary<string, string>
+        {
+            [nameof(IndexSettingsEditModel.FieldWeights)] = IndexSettingsEditMapping.FieldWeightsExplanation(defaults, indexName),
+            [nameof(IndexSettingsEditModel.SynonymWeight)] = IndexSettingsEditMapping.DefaultText(defaults.Synonyms.Weight),
+            [nameof(IndexSettingsEditModel.SynonymMaxExpansions)] = IndexSettingsEditMapping.DefaultText(defaults.Synonyms.MaxExpansions),
+            [nameof(IndexSettingsEditModel.RuleMaxBoostFactor)] = IndexSettingsEditMapping.DefaultText(defaults.Rules.MaxBoostFactor),
+            [nameof(IndexSettingsEditModel.FacetValuesPerDimension)] = IndexSettingsEditMapping.DefaultText(defaults.FacetValuesPerDimension),
+            [nameof(IndexSettingsEditModel.SuggestionMaxResults)] = IndexSettingsEditMapping.DefaultText(defaults.Suggestions.MaxResults),
+            [nameof(IndexSettingsEditModel.SuggestionMinInputLength)] = IndexSettingsEditMapping.DefaultText(defaults.Suggestions.MinInputLength),
+        };
+        foreach (var component in items.OfType<IFormComponent>())
+        {
+            if (component.Name is { } name && explanations.TryGetValue(name, out string? explanation))
+            {
+                component.Properties.ExplanationText = explanation;
+            }
+        }
+
+        foreach (var component in items.OfType<FieldWeightsFormComponent>())
+        {
+            component.AvailableFields = Catalog().Fields;
+            component.TesterPath = pageLinkGenerator.GetPath<QueryTesterPage>(new PageParameterValues { { typeof(SearchTuningSectionPage), IndexIdentifier } });
+        }
+
+        return items;
+    }
+
+    /// <summary>Saving needs Manage index settings; the base command would require the system Update permission, which Site search does not declare.</summary>
+    /// <param name="args">Submitted form values.</param>
+    /// <returns>The submission result.</returns>
+    [PageCommand(Permission = SiteSearchPermissions.MANAGE_INDEX_SETTINGS)]
+    public override Task<ICommandResponse> Submit(FormSubmissionCommandArguments args) => base.Submit(args);
+
+    /// <summary>Form change round trips need Manage index settings, like saving.</summary>
+    /// <param name="args">Changed form values.</param>
+    /// <returns>The change result.</returns>
+    [PageCommand(Permission = SiteSearchPermissions.MANAGE_INDEX_SETTINGS)]
+    public override Task<ICommandResponse<FormChangeResult>> Change(FormChangeCommandArguments args) => base.Change(args);
+
+    /// <summary>Stores the settings after the concurrency and validation checks, then reloads the page.</summary>
+    /// <param name="model">Bound form values.</param>
+    /// <param name="formItems">Form items; refused fields get their error and are returned to the client.</param>
+    /// <returns>
+    /// A navigation to this page, or a validation failure that stores nothing. On success creates or updates the index's one row,
+    /// which writes its event log entry and clears the cached settings.
+    /// </returns>
+    protected override async Task<ICommandResponse> ProcessFormData(IndexSettingsEditModel model, ICollection<IFormItem> formItems)
+    {
+        // Re-read the row for the concurrency check.
+        var row = FindRow();
+        var stored = StoredIndexSettings.From(row);
+        if (IndexSettingsEditMapping.IsStale(model.LoadedVersion, stored))
+        {
+            return await Failure(formItems, ConcurrencyMessage);
+        }
+
+        var errors = IndexSettingsEditMapping.Validate(model, stored, Catalog());
+        if (errors.Count > 0)
+        {
+            return await Failure(formItems, ShowUnderFields(formItems, model, errors));
+        }
+
+        row ??= new IndexSettingsInfo { IndexName = IndexName(), IndexSettingsGuid = Guid.NewGuid() };
+        IndexSettingsEditMapping.ToStored(model).CopyTo(row);
+        try
+        {
+            rows.Set(row);
+        }
+        catch (Exception exception) when (IsDuplicateKey(exception))
+        {
+            // Another user created the index's row between the read above and this insert; the unique index on IndexName kept it single.
+            return await Failure(formItems, ConcurrencyMessage);
+        }
+
+        // Kentico's client ignores the items of a successful submit, so the page reloads (refetched at the same URL) to get the new version token.
+        string url = pageLinkGenerator.GetPath<IndexSettingsEditPage>(new PageParameterValues { { typeof(SearchTuningSectionPage), IndexIdentifier } });
+        return NavigateTo(url, refetchAllTemplates: true).AddSuccessMessage("Index settings saved.");
+    }
+
+    /// <summary>True when an exception (or one it wraps) is SQL Server's duplicate key error (2601 unique index, 2627 unique constraint).</summary>
+    /// <param name="exception">The exception thrown by the save.</param>
+    /// <returns>Whether the insert hit a unique key.</returns>
+    internal static bool IsDuplicateKey(Exception? exception)
+    {
+        for (; exception is not null; exception = exception.InnerException)
+        {
+            if (exception is SqlException { Number: 2601 or 2627 })
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Puts each error under the form field that shows its setting: field weight errors joined into one message naming the row, the others on their own field.</summary>
+    /// <param name="formItems">Form items to mark.</param>
+    /// <param name="model">Submitted form values (for the field weight row numbers).</param>
+    /// <param name="errors">Validation errors by serializer path.</param>
+    /// <returns>The page message: <see cref="InvalidMessage"/>, plus any error no field shows.</returns>
+    internal static string ShowUnderFields(ICollection<IFormItem> formItems, IndexSettingsEditModel model, IReadOnlyList<RuleError> errors)
+    {
+        var unplaced = new List<string>();
+        foreach (var group in errors.GroupBy(error => IndexSettingsEditMapping.FieldOf(error.Path)))
+        {
+            var component = group.Key is null ? null : formItems.OfType<IFormComponent>().FirstOrDefault(item => item.Name == group.Key);
+            string message = group.Key == nameof(IndexSettingsEditModel.FieldWeights)
+                ? IndexSettingsEditMapping.FieldWeightsMessage(model.FieldWeights, [.. group])
+                : string.Join(" ", group.Select(error => error.Message));
+            if (component is null)
+            {
+                unplaced.Add(message);
+                continue;
+            }
+
+            component.AddValidationRule(new ServerFailedValidationRule(message));
+        }
+
+        return string.Join(" ", [InvalidMessage, .. unplaced]);
+    }
+
+    /// <summary>The section's index name, or empty when it does not exist.</summary>
+    /// <returns>The name.</returns>
+    private string IndexName() => indexManager.GetIndex(IndexIdentifier)?.IndexName ?? string.Empty;
+
+    /// <summary>The index's fields, read once per request.</summary>
+    /// <returns>The catalog; empty and unreadable when the index does not exist or cannot be read.</returns>
+    private IndexFieldCatalogResult Catalog() =>
+        catalog ??= indexManager.GetIndex(IndexIdentifier) is { } index
+            ? serviceProvider.GetRequiredService<IndexFieldCatalog>().Read(index)
+            : new IndexFieldCatalogResult([], false);
+
+    /// <summary>Loads the index's settings row (the stored columns and the version).</summary>
+    /// <returns>The row, or null when the index has none (or does not exist).</returns>
+    private IndexSettingsInfo? FindRow()
+    {
+        string indexName = IndexName();
+        return indexName.Length == 0
+            ? null
+            : rows.Get()
+                .WhereEquals(nameof(IndexSettingsInfo.IndexName), indexName)
+                .TopN(1)
+                .FirstOrDefault();
+    }
+
+    /// <summary>A validation failure that returns the form's current items (with any field errors).</summary>
+    /// <param name="formItems">Form items to return.</param>
+    /// <param name="message">Error shown to the user.</param>
+    /// <returns>The failure response.</returns>
+    private async Task<ICommandResponse> Failure(ICollection<IFormItem> formItems, string message) =>
+        ResponseFrom(new FormSubmissionResult(FormSubmissionStatus.ValidationFailure) { Items = await formItems.OnlyVisible().GetClientProperties() })
+            .AddErrorMessage(message);
+}

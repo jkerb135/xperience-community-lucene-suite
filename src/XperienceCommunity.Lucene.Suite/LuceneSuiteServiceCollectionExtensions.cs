@@ -35,6 +35,7 @@ public static class LuceneSuiteServiceCollectionExtensions
         services.TryAddSingleton<SynonymProvider>();
         services.TryAddSingleton<StopwordProvider>();
         services.TryAddSingleton<IndexSettingsProvider>();
+        services.TryAddSingleton<IndexFieldCatalog>();
         services.TryAddSingleton<ISuiteSuggestions, SuggestionSource>();
         services.TryAddSingleton<SuiteItemLookup>();
         services.TryAddSingleton(TimeProvider.System);

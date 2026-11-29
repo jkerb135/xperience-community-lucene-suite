@@ -1,0 +1,387 @@
+using System.Reflection;
+
+using CMS.DataEngine;
+using CMS.Helpers;
+using CMS.Modules;
+
+using Kentico.Xperience.Admin.Base;
+using Kentico.Xperience.Admin.Base.Forms;
+
+using Lucene.Net.Search;
+
+using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+
+using XperienceCommunity.Lucene.Suite.Admin.IndexSettings;
+using XperienceCommunity.Lucene.Suite.Admin.Rules;
+using XperienceCommunity.Lucene.Suite.Admin.UIPages;
+using XperienceCommunity.Lucene.Suite.Analytics;
+using XperienceCommunity.Lucene.Suite.IndexSettings;
+using XperienceCommunity.Lucene.Suite.Search;
+
+using static XperienceCommunity.Lucene.Suite.Tests.DatabaseTestHost;
+
+namespace XperienceCommunity.Lucene.Suite.Tests;
+
+/// <summary>Drives the index settings page's load and save paths against the database, as an open form does.</summary>
+[Collection(DatabaseCollection.Name)]
+public sealed class IndexSettingsEditDatabaseTests
+{
+    private const string Index = "indexsettings-edit-test";
+
+    [DatabaseFact]
+    public async Task FirstSave_CreatesTheRow_ASecondSaveUpdatesIt_AndTheNextReadSeesIt()
+    {
+        var (rows, links) = Install();
+        var provider = new IndexSettingsProvider(rows, KenticoServices.Value.GetRequiredService<IProgressiveCache>(), Options.Create(AppsettingsOptions()), TimeProvider.System, NullLogger<IndexSettingsProvider>.Instance);
+        Cleanup();
+        try
+        {
+            Assert.Equal(EffectiveIndexSettings.Defaults(AppsettingsOptions(), Index), provider.Get(Index));
+
+            var page = Page(rows, links, Fields());
+            var opened = LoadedModel(page);
+            Assert.Equal((string.Empty, string.Empty, null), (opened.FieldWeights, opened.LoadedVersion, opened.SynonymWeight));
+
+            var created = Assert.IsType<NavigateResponse>(await Save(page, new IndexSettingsEditModel { FieldWeights = """{"Summary":5,"Title":1}""", SynonymWeight = 0.25m, LoadedVersion = opened.LoadedVersion }));
+            Assert.Equal((SettingsPath(links), true, "Index settings saved."), (created.NavigationUrl, created.RefetchAll, Messages(created)));
+
+            var row = Assert.Single(Rows(rows));
+            Assert.Equal(("""{"Summary":5,"Title":1}""", 0.25, (int?)null), (row.FieldWeights, row.SynonymWeight, row.FacetValuesPerDimension));
+            Assert.NotEqual(Guid.Empty, row.IndexSettingsGuid);
+            Assert.Equal([new("Summary", 5f), new("Title", 1f)], provider.Get(Index).FieldWeights);
+
+            var reopened = LoadedModel(Page(rows, links, Fields()));
+            Assert.Equal(("""{"Summary":5,"Title":1}""", 0.25m), (reopened.FieldWeights, reopened.SynonymWeight));
+            Assert.IsType<NavigateResponse>(await Save(Page(rows, links, Fields()), new IndexSettingsEditModel { FieldWeights = string.Empty, FacetValuesPerDimension = 7, LoadedVersion = reopened.LoadedVersion }));
+
+            var updated = Assert.Single(Rows(rows));
+            Assert.Equal((row.IndexSettingsID, null, null, (int?)7), (updated.IndexSettingsID, updated.FieldWeights, updated.SynonymWeight, updated.FacetValuesPerDimension));
+            Assert.Equal(EffectiveIndexSettings.Defaults(AppsettingsOptions(), Index) with { FacetValuesPerDimension = 7 }, provider.Get(Index));
+        }
+        finally
+        {
+            Cleanup();
+        }
+    }
+
+    [DatabaseFact]
+    public async Task OutOfRangeValuesAndUnknownFields_AreRefusedUnderTheirField_AndWriteNothing()
+    {
+        var (rows, links) = Install();
+        Cleanup();
+        try
+        {
+            string tooMany = "{" + string.Join(",", Enumerable.Range(1, 51).Select(i => $"\"Title{i}\":1")) + "}";
+            var cases = new (IndexSettingsEditModel Model, string Field, string Expected)[]
+            {
+                (new() { SynonymWeight = 1.5m }, nameof(IndexSettingsEditModel.SynonymWeight), "Must be greater than 0 and at most 1."),
+                (new() { FacetValuesPerDimension = 0 }, nameof(IndexSettingsEditModel.FacetValuesPerDimension), "Must be between 1 and 100."),
+                (new() { FieldWeights = tooMany }, nameof(IndexSettingsEditModel.FieldWeights), "Between 1 and 50 fields."),
+                (new() { FieldWeights = """{"Title":0}""" }, nameof(IndexSettingsEditModel.FieldWeights), "Row 1 (Title): Weight must be a number greater than 0 and at most 100."),
+                (new() { FieldWeights = """{"Title":101}""" }, nameof(IndexSettingsEditModel.FieldWeights), "Row 1 (Title): Weight must be a number greater than 0 and at most 100."),
+                (new() { FieldWeights = """{"Title":1,"Body":1}""" }, nameof(IndexSettingsEditModel.FieldWeights), "Row 2 (Body): Body is not a field of this index."),
+            };
+
+            foreach (var (model, field, expected) in cases)
+            {
+                var items = Items(model);
+                var refused = (ICommandResponse<FormSubmissionResult>)await Process(Page(rows, links, Fields()), model, items);
+
+                Assert.Equal((FormSubmissionStatus.ValidationFailure, IndexSettingsEditPage.InvalidMessage), (refused.Result.Status, Messages(refused)));
+                Assert.Contains(expected, string.Join(" ", ServerErrors(items, field)), StringComparison.Ordinal);
+                Assert.Empty(Rows(rows));
+            }
+        }
+        finally
+        {
+            Cleanup();
+        }
+    }
+
+    [DatabaseFact]
+    public async Task AnIndexWithoutFields_RefusesAChangedList_ButSavesAnUnchangedListWithNewNumbers()
+    {
+        var (rows, links) = Install();
+        Cleanup();
+        try
+        {
+            rows.Set(new IndexSettingsInfo { IndexName = Index, IndexSettingsGuid = Guid.NewGuid(), FieldWeights = """{"Title":2,"Gone":1}""" });
+
+            foreach (var searcher in new[] { TestIndexes.Searcher(), null })
+            {
+                var page = Page(rows, links, searcher);
+                var loaded = LoadedModel(page);
+                var items = Items(loaded);
+                var changed = (ICommandResponse<FormSubmissionResult>)await Process(page, new IndexSettingsEditModel { FieldWeights = """{"Title":3}""", LoadedVersion = loaded.LoadedVersion }, items);
+
+                Assert.Equal(FormSubmissionStatus.ValidationFailure, changed.Result.Status);
+                Assert.Equal([IndexSettingsEditMapping.RebuildMessage], ServerErrors(items, nameof(IndexSettingsEditModel.FieldWeights)));
+                Assert.Equal("""{"Title":2,"Gone":1}""", Assert.Single(Rows(rows)).FieldWeights);
+            }
+
+            // The field list as loaded (it names a field the index no longer has) plus number changes still saves while the index is unreadable.
+            var unreadable = Page(rows, links, null);
+            var form = LoadedModel(unreadable);
+            Assert.IsType<NavigateResponse>(await Save(unreadable, new IndexSettingsEditModel { FieldWeights = form.FieldWeights, SuggestionMaxResults = 4, LoadedVersion = form.LoadedVersion }));
+            Assert.Equal(("""{"Title":2,"Gone":1}""", (int?)4), (Assert.Single(Rows(rows)).FieldWeights, Rows(rows)[0].SuggestionMaxResults));
+        }
+        finally
+        {
+            Cleanup();
+        }
+    }
+
+    [DatabaseFact]
+    public async Task ASaveOverSomeoneElsesChange_IsRefused_AndWritesNothing()
+    {
+        var (rows, links) = Install();
+        Cleanup();
+        try
+        {
+            rows.Set(new IndexSettingsInfo { IndexName = Index, IndexSettingsGuid = Guid.NewGuid(), SynonymWeight = 0.5 });
+            var stale = LoadedModel(Page(rows, links, Fields())).LoadedVersion;
+            Execute($"UPDATE LuceneSuite_IndexSettings SET LastModified = DATEADD(second, 1, LastModified) WHERE IndexName = '{Index}'");
+
+            var refused = (ICommandResponse<FormSubmissionResult>)await Save(Page(rows, links, Fields()), new IndexSettingsEditModel { SynonymWeight = 0.9m, LoadedVersion = stale });
+
+            Assert.Equal((FormSubmissionStatus.ValidationFailure, IndexSettingsEditPage.ConcurrencyMessage), (refused.Result.Status, Messages(refused)));
+            Assert.Equal(0.5, Assert.Single(Rows(rows)).SynonymWeight);
+
+            // A form opened before the index had any row is stale once someone saved the first one.
+            Cleanup();
+            string? empty = LoadedModel(Page(rows, links, Fields())).LoadedVersion;
+            rows.Set(new IndexSettingsInfo { IndexName = Index, IndexSettingsGuid = Guid.NewGuid(), SynonymWeight = 0.5 });
+            var late = (ICommandResponse<FormSubmissionResult>)await Save(Page(rows, links, Fields()), new IndexSettingsEditModel { SynonymWeight = 0.9m, LoadedVersion = empty });
+            Assert.Equal(IndexSettingsEditPage.ConcurrencyMessage, Messages(late));
+            Assert.Equal(0.5, Assert.Single(Rows(rows)).SynonymWeight);
+        }
+        finally
+        {
+            Cleanup();
+        }
+    }
+
+    [DatabaseFact]
+    public async Task TwoFirstSavesAtTheSameMoment_LeaveOneRow_AndTheSecondGetsTheConcurrencyMessage()
+    {
+        var (rows, links) = Install();
+        Cleanup();
+        try
+        {
+            // The competing insert lands after the page's read and before its own insert, as when two users save at once.
+            var racing = RacingProvider.Wrap(rows, () => Execute(
+                $"""
+                INSERT INTO LuceneSuite_IndexSettings (IndexSettingsGuid, IndexName, SynonymWeight, LastModified)
+                VALUES (NEWID(), '{Index}', 0.5, SYSUTCDATETIME())
+                """));
+            var page = Page(racing, links, Fields());
+            string? version = LoadedModel(page).LoadedVersion;
+
+            var refused = (ICommandResponse<FormSubmissionResult>)await Save(page, new IndexSettingsEditModel { SynonymWeight = 0.9m, LoadedVersion = version });
+
+            Assert.Equal((FormSubmissionStatus.ValidationFailure, IndexSettingsEditPage.ConcurrencyMessage), (refused.Result.Status, Messages(refused)));
+            Assert.Equal(0.5, Assert.Single(Rows(rows)).SynonymWeight);
+        }
+        finally
+        {
+            Cleanup();
+        }
+    }
+
+    [DatabaseFact]
+    public async Task OneEventLogEntryPerSave_NoneForARefusedSave()
+    {
+        var (rows, links) = Install();
+        int start = Scalar("SELECT ISNULL(MAX(EventID), 0) FROM CMS_EventLog");
+        Cleanup();
+        try
+        {
+            var opened = LoadedModel(Page(rows, links, Fields()));
+            await Save(Page(rows, links, Fields()), new IndexSettingsEditModel { SynonymWeight = 2m, LoadedVersion = opened.LoadedVersion });
+            await Save(Page(rows, links, Fields()), new IndexSettingsEditModel { SynonymWeight = 0.5m, LoadedVersion = "stale" });
+            Assert.Equal(0, EntryCount(start, wait: false));
+
+            await Save(Page(rows, links, Fields()), new IndexSettingsEditModel { SynonymWeight = 0.5m, LoadedVersion = opened.LoadedVersion });
+            Assert.Equal(1, EntryCount(start, wait: true));
+
+            var reopened = LoadedModel(Page(rows, links, Fields()));
+            await Save(Page(rows, links, Fields()), new IndexSettingsEditModel { SynonymWeight = 0.75m, LoadedVersion = reopened.LoadedVersion });
+            for (int attempt = 0; attempt < 50 && EntryCount(start, wait: false) < 2; attempt++)
+            {
+                Thread.Sleep(100);
+            }
+
+            Assert.Equal(2, EntryCount(start, wait: false));
+        }
+        finally
+        {
+            Cleanup();
+            Execute($"DELETE FROM CMS_EventLog WHERE Source = '{SuiteChangeLog.Source}' AND EventID > {start} AND EventDescription LIKE '%''{Index}''%'");
+        }
+    }
+
+    [DatabaseFact]
+    public async Task AnUnreadableIndex_StillOpensTheForm_LogsOneWarning_AndSavesTheNumbers()
+    {
+        var (rows, links) = Install();
+        var logger = new RecordingLogger<IndexFieldCatalog>();
+        Cleanup();
+        try
+        {
+            var page = Page(rows, links, searcher: null, logger);
+            var loaded = LoadedModel(page);
+
+            Assert.IsType<NavigateResponse>(await Save(page, new IndexSettingsEditModel { SuggestionMinInputLength = 4, LoadedVersion = loaded.LoadedVersion }));
+            Assert.Equal((int?)4, Assert.Single(Rows(rows)).SuggestionMinInputLength);
+            Assert.Single(logger.Entries, entry => entry.Level == Microsoft.Extensions.Logging.LogLevel.Warning);
+        }
+        finally
+        {
+            Cleanup();
+        }
+    }
+
+    private static IndexSettingsEditPage Page(IInfoProvider<IndexSettingsInfo> rows, IPageLinkGenerator links, IndexSearcher? searcher, Microsoft.Extensions.Logging.ILogger<IndexFieldCatalog>? logger = null)
+    {
+        var services = new ServiceCollection()
+            .AddSingleton(new IndexFieldCatalog(new FakeLuceneSearch(searcher), logger ?? NullLogger<IndexFieldCatalog>.Instance))
+            .BuildServiceProvider();
+        return new IndexSettingsEditPage(
+            null!,
+            null!,
+            new SingleIndex(Index),
+            rows,
+            null!,
+            links,
+            Options.Create(AppsettingsOptions()),
+            services)
+        { IndexIdentifier = SingleIndex.Id };
+    }
+
+    private static IndexSearcher Fields() => TestIndexes.Searcher(("Title", "espresso"), ("Summary", "beans"), ("Content", "grinder"));
+
+    private static SuiteSearchOptions AppsettingsOptions()
+    {
+        var options = new SuiteSearchOptions();
+        options.SearchFields[Index] = new() { ["Title"] = 2f, ["Content"] = 1f };
+        return options;
+    }
+
+    private static Task<ICommandResponse> Save(IndexSettingsEditPage page, IndexSettingsEditModel model) => Process(page, model, Items(model));
+
+    // The components Kentico binds the posted values into; validation errors are attached to them.
+    private static ICollection<IFormItem> Items(IndexSettingsEditModel model) =>
+    [
+        Named(new FieldWeightsFormComponent(), nameof(IndexSettingsEditModel.FieldWeights), model.FieldWeights),
+        Named(new DecimalNumberInputComponent(null!), nameof(IndexSettingsEditModel.SynonymWeight), model.SynonymWeight),
+        Named(new NumberInputComponent(null!), nameof(IndexSettingsEditModel.SynonymMaxExpansions), model.SynonymMaxExpansions),
+        Named(new DecimalNumberInputComponent(null!), nameof(IndexSettingsEditModel.RuleMaxBoostFactor), model.RuleMaxBoostFactor),
+        Named(new NumberInputComponent(null!), nameof(IndexSettingsEditModel.FacetValuesPerDimension), model.FacetValuesPerDimension),
+        Named(new NumberInputComponent(null!), nameof(IndexSettingsEditModel.SuggestionMaxResults), model.SuggestionMaxResults),
+        Named(new NumberInputComponent(null!), nameof(IndexSettingsEditModel.SuggestionMinInputLength), model.SuggestionMinInputLength),
+        Named(new RuleHiddenFormComponent(), nameof(IndexSettingsEditModel.LoadedVersion), model.LoadedVersion),
+    ];
+
+    // ProcessFormData is what Kentico's Submit calls after binding the client's values into the model and the items.
+    private static Task<ICommandResponse> Process(IndexSettingsEditPage page, IndexSettingsEditModel model, ICollection<IFormItem> items) =>
+        (Task<ICommandResponse>)typeof(IndexSettingsEditPage).GetMethod("ProcessFormData", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(page, [model, items])!;
+
+    // What the (re)loaded page binds into the form.
+    private static IndexSettingsEditModel LoadedModel(IndexSettingsEditPage page) =>
+        (IndexSettingsEditModel)typeof(IndexSettingsEditPage).GetProperty("Model", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)!.GetValue(page)!;
+
+    // Kentico names components while building the form (IFormComponent.SetName is internal).
+    private static IFormComponent Named(IFormComponent component, string name, object? value)
+    {
+        typeof(IFormComponent).GetMethod("SetName", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(component, [name]);
+        component.SetObjectValue(value);
+        return component;
+    }
+
+    private static string[] ServerErrors(ICollection<IFormItem> items, string field) =>
+        [.. items.OfType<IFormComponent>().Single(item => item.Name == field).ValidationRules.OfType<ServerFailedValidationRule>().Select(rule => rule.Properties.ErrorMessage)];
+
+    private static string Messages(ICommandResponse response) => string.Join(" ", response.Messages.Select(message => message.Message));
+
+    private static string SettingsPath(IPageLinkGenerator links) =>
+        links.GetPath<IndexSettingsEditPage>(new PageParameterValues { { typeof(SearchTuningSectionPage), SingleIndex.Id } });
+
+    private static List<IndexSettingsInfo> Rows(IInfoProvider<IndexSettingsInfo> rows) =>
+        rows.Get().WhereEquals(nameof(IndexSettingsInfo.IndexName), Index).ToList();
+
+    private static int EntryCount(int afterEventId, bool wait)
+    {
+        // The event log may write through a background queue.
+        for (int attempt = 0; ; attempt++)
+        {
+            using var connection = Open();
+            using var command = new SqlCommand(
+                "SELECT COUNT(*) FROM CMS_EventLog WHERE Source = @source AND EventID > @start AND EventCode LIKE 'INDEX_SETTINGS_%' AND EventDescription LIKE @index",
+                connection);
+            command.Parameters.AddWithValue("@source", SuiteChangeLog.Source);
+            command.Parameters.AddWithValue("@start", afterEventId);
+            command.Parameters.AddWithValue("@index", $"%on index '{Index}'%");
+            int count = (int)command.ExecuteScalar()!;
+            if (!wait || count > 0 || attempt == 50)
+            {
+                return count;
+            }
+
+            Thread.Sleep(100);
+        }
+    }
+
+    private static (IInfoProvider<IndexSettingsInfo> Rows, IPageLinkGenerator Links) Install()
+    {
+        var services = KenticoServices.Value;
+        new AnalyticsModuleInstaller(
+            services.GetRequiredService<IInfoProvider<ResourceInfo>>(),
+            services.GetRequiredService<IInfoProvider<SettingsKeyInfo>>(),
+            services.GetRequiredService<IInfoProvider<CMS.Activities.ActivityTypeInfo>>(),
+            NullLogger<AnalyticsModuleInstaller>.Instance).Install();
+        return (services.GetRequiredService<IInfoProvider<IndexSettingsInfo>>(), services.GetRequiredService<IPageLinkGenerator>());
+    }
+
+    private static void Cleanup()
+    {
+        Execute($"DELETE FROM LuceneSuite_IndexSettings WHERE IndexName = '{Index}'");
+        CacheHelper.TouchKey($"{IndexSettingsInfo.OBJECT_TYPE}|all");
+    }
+
+    /// <summary>Forwards every call to the real provider, running a hook just before the first Set: a competing write that wins the race.</summary>
+    public class RacingProvider : DispatchProxy
+    {
+        private IInfoProvider<IndexSettingsInfo> inner = null!;
+        private System.Action? beforeSet;
+
+        public static IInfoProvider<IndexSettingsInfo> Wrap(IInfoProvider<IndexSettingsInfo> inner, System.Action beforeSet)
+        {
+            var proxy = Create<IInfoProvider<IndexSettingsInfo>, RacingProvider>();
+            var racing = (RacingProvider)(object)proxy;
+            racing.inner = inner;
+            racing.beforeSet = beforeSet;
+            return proxy;
+        }
+
+        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
+        {
+            if (targetMethod!.Name == nameof(IInfoProvider<IndexSettingsInfo>.Set) && Interlocked.Exchange(ref beforeSet, null) is { } hook)
+            {
+                hook();
+            }
+
+            try
+            {
+                return targetMethod.Invoke(inner, args);
+            }
+            catch (TargetInvocationException exception) when (exception.InnerException is not null)
+            {
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(exception.InnerException).Throw();
+                throw;
+            }
+        }
+    }
+}

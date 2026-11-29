@@ -20,4 +20,10 @@ public static class SiteSearchPermissions
 
     /// <summary>Display name of <see cref="MANAGE_EXPERIMENTS"/>.</summary>
     public const string MANAGE_EXPERIMENTS_DISPLAY_NAME = "Manage experiments";
+
+    /// <summary>Change an index's settings (field weights and tuning values).</summary>
+    public const string MANAGE_INDEX_SETTINGS = "LuceneSuite.ManageIndexSettings";
+
+    /// <summary>Display name of <see cref="MANAGE_INDEX_SETTINGS"/>.</summary>
+    public const string MANAGE_INDEX_SETTINGS_DISPLAY_NAME = "Manage index settings";
 }

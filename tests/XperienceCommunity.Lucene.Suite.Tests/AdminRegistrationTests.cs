@@ -8,6 +8,7 @@ using Kentico.Xperience.Admin.Base.UIPages;
 using Kentico.Xperience.Lucene.Admin;
 
 using XperienceCommunity.Lucene.Suite.Admin;
+using XperienceCommunity.Lucene.Suite.Admin.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Admin.Rules;
 using XperienceCommunity.Lucene.Suite.Admin.Stopwords;
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
@@ -36,17 +37,18 @@ public class AdminRegistrationTests
     }
 
     [Fact]
-    public void Application_DeclaresViewAndTheThreeCustomPermissions()
+    public void Application_DeclaresViewAndTheFourCustomPermissions()
     {
         var permissions = typeof(SiteSearchApplication).GetCustomAttributes<UIPermissionAttribute>()
             .ToDictionary(p => p.Name, p => p.DisplayName);
 
         Assert.Equal(
-            new HashSet<string> { SystemPermissions.VIEW, "LuceneSuite.ManageRules", "LuceneSuite.ManageSynonyms", "LuceneSuite.ManageExperiments" },
+            new HashSet<string> { SystemPermissions.VIEW, "LuceneSuite.ManageRules", "LuceneSuite.ManageSynonyms", "LuceneSuite.ManageExperiments", "LuceneSuite.ManageIndexSettings" },
             permissions.Keys.ToHashSet());
         Assert.Equal("Manage rules", permissions[SiteSearchPermissions.MANAGE_RULES]);
         Assert.Equal("Manage synonyms", permissions[SiteSearchPermissions.MANAGE_SYNONYMS]);
         Assert.Equal("Manage experiments", permissions[SiteSearchPermissions.MANAGE_EXPERIMENTS]);
+        Assert.Equal("Manage index settings", permissions[SiteSearchPermissions.MANAGE_INDEX_SETTINGS]);
     }
 
     [Fact]
@@ -70,7 +72,8 @@ public class AdminRegistrationTests
         Assert.Equal(typeof(StopwordSetListingPage), parents[typeof(StopwordSetCreatePage)]);
         Assert.Equal(typeof(StopwordSetListingPage), parents[typeof(StopwordSetPresetPage)]);
         Assert.Equal(typeof(StopwordSetListingPage), parents[typeof(StopwordSetEditPage)]);
-        Assert.Equal(16, parents.Count);
+        Assert.Equal(typeof(SearchTuningSectionPage), parents[typeof(IndexSettingsEditPage)]);
+        Assert.Equal(17, parents.Count);
     }
 
     [Fact]
@@ -248,6 +251,41 @@ public class AdminRegistrationTests
 
         Assert.Equal(manageSynonyms, Command(typeof(StopwordSetPresetPage), nameof(StopwordSetPresetPage.Submit)));
         Assert.Equal(manageSynonyms, Command(typeof(StopwordSetPresetPage), nameof(StopwordSetPresetPage.Change)));
+
+        static string? Command(Type page, string method) =>
+            page.GetMethods().Single(m => m.Name == method && m.GetCustomAttribute<PageCommandAttribute>() is not null).GetCustomAttribute<PageCommandAttribute>()!.Permission;
+    }
+
+    [Fact]
+    public void IndexSettingsPage_IsANativeEditPage_AfterTheOtherTuningPages()
+    {
+        var page = Assert.Single(Pages, p => p.Type == typeof(IndexSettingsEditPage));
+
+        Assert.Equal(("settings", "Index settings", TemplateNames.EDIT, Icons.Cogwheel), (page.Slug, page.Name, page.TemplateName, page.Icon));
+        Assert.All(Pages.Where(p => p.ParentType == typeof(SearchTuningSectionPage) && p.Type != typeof(IndexSettingsEditPage)), other => Assert.True(other.Order < page.Order, other.Name));
+
+        // The name must match the export registered in Client/src/entry.tsx.
+        Assert.Equal("@xperience-community/lucene-suite/FieldWeights", ((FieldWeightsFormComponent)RuntimeHelpers.GetUninitializedObject(typeof(FieldWeightsFormComponent))).ClientComponentName);
+    }
+
+    [Fact]
+    public void IndexSettingsChanges_RequireManageIndexSettings_AndNothingElseUsesIt()
+    {
+        // Literal, not the constant: role grants are stored under this name.
+        const string manageIndexSettings = "LuceneSuite.ManageIndexSettings";
+
+        Assert.Equal(SystemPermissions.VIEW, typeof(IndexSettingsEditPage).GetCustomAttribute<UIEvaluatePermissionAttribute>()?.Permission);
+        Assert.Equal(manageIndexSettings, Command(typeof(IndexSettingsEditPage), nameof(IndexSettingsEditPage.Submit)));
+        Assert.Equal(manageIndexSettings, Command(typeof(IndexSettingsEditPage), nameof(IndexSettingsEditPage.Change)));
+
+        // Rule and synonym managers gain nothing here, and the new permission gates nothing else.
+        var users = AdminAssembly.GetTypes()
+            .SelectMany(type => type.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly)
+                .Where(method => method.GetCustomAttribute<PageCommandAttribute>()?.Permission == manageIndexSettings)
+                .Select(method => $"{type.Name}.{method.Name}")
+                .Concat(type.GetCustomAttribute<UIEvaluatePermissionAttribute>()?.Permission == manageIndexSettings ? [type.Name] : []))
+            .Order(StringComparer.Ordinal);
+        Assert.Equal(["IndexSettingsEditPage.Change", "IndexSettingsEditPage.Submit"], users);
 
         static string? Command(Type page, string method) =>
             page.GetMethods().Single(m => m.Name == method && m.GetCustomAttribute<PageCommandAttribute>() is not null).GetCustomAttribute<PageCommandAttribute>()!.Permission;

@@ -1005,3 +1005,54 @@ override XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopwor
 static XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword.operator !=(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword? left, XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword? right) -> bool
 static XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword.operator ==(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword? left, XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword? right) -> bool
 XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.RemovedStopwords.init -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.FieldWeightsClientProperties
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.FieldWeightsClientProperties.AvailableFields.get -> System.Collections.Generic.IReadOnlyList<string!>!
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.FieldWeightsClientProperties.AvailableFields.set -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.FieldWeightsClientProperties.FieldWeightsClientProperties() -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.FieldWeightsClientProperties.MaxFieldNameLength.get -> int
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.FieldWeightsClientProperties.MaxFieldNameLength.set -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.FieldWeightsClientProperties.MaxFields.get -> int
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.FieldWeightsClientProperties.MaxFields.set -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.FieldWeightsClientProperties.MaxWeight.get -> double
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.FieldWeightsClientProperties.MaxWeight.set -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.FieldWeightsClientProperties.TesterPath.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.FieldWeightsClientProperties.TesterPath.set -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.FieldWeightsComponentAttribute
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.FieldWeightsComponentAttribute.FieldWeightsComponentAttribute() -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.FieldWeightsFormComponent
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.FieldWeightsFormComponent.FieldWeightsFormComponent() -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.FacetValuesPerDimension.get -> int?
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.FacetValuesPerDimension.set -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.FieldWeights.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.FieldWeights.set -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.IndexSettingsEditModel() -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.LoadedVersion.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.LoadedVersion.set -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.RuleMaxBoostFactor.get -> decimal?
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.RuleMaxBoostFactor.set -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.SuggestionMaxResults.get -> int?
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.SuggestionMaxResults.set -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.SuggestionMinInputLength.get -> int?
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.SuggestionMinInputLength.set -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.SynonymMaxExpansions.get -> int?
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.SynonymMaxExpansions.set -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.SynonymWeight.get -> decimal?
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.SynonymWeight.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.IndexSettingsEditPage
+XperienceCommunity.Lucene.Suite.Admin.UIPages.IndexSettingsEditPage.IndexIdentifier.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.IndexSettingsEditPage.IndexIdentifier.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.IndexSettingsEditPage.IndexSettingsEditPage(Kentico.Xperience.Admin.Base.Forms.Internal.IFormItemCollectionProvider! formItemCollectionProvider, Kentico.Xperience.Admin.Base.Forms.IFormDataBinder! formDataBinder, Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo!>! rows, Kentico.Xperience.Admin.Base.IUIPermissionEvaluator! permissionEvaluator, Kentico.Xperience.Admin.Base.IPageLinkGenerator! pageLinkGenerator, Microsoft.Extensions.Options.IOptions<XperienceCommunity.Lucene.Suite.Search.SuiteSearchOptions!>! options, System.IServiceProvider! serviceProvider) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.DraftFieldWeights.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.DraftFieldWeights.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.DraftSupported.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.DraftSupported.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.IndexSettingsPath.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.IndexSettingsPath.set -> void
+const XperienceCommunity.Lucene.Suite.Admin.SiteSearchPermissions.MANAGE_INDEX_SETTINGS = "LuceneSuite.ManageIndexSettings" -> string!
+const XperienceCommunity.Lucene.Suite.Admin.SiteSearchPermissions.MANAGE_INDEX_SETTINGS_DISPLAY_NAME = "Manage index settings" -> string!
+override XperienceCommunity.Lucene.Suite.Admin.IndexSettings.FieldWeightsFormComponent.ClientComponentName.get -> string!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.IndexSettingsEditPage.Change(Kentico.Xperience.Admin.Base.FormChangeCommandArguments! args) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<Kentico.Xperience.Admin.Base.FormChangeResult!>!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.IndexSettingsEditPage.ConfigurePage() -> System.Threading.Tasks.Task!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.IndexSettingsEditPage.Submit(Kentico.Xperience.Admin.Base.FormSubmissionCommandArguments! args) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.IndexSettingsEditPage.ValidatePage() -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.PageValidationResult!>!
