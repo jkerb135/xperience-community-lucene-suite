@@ -5,8 +5,8 @@ Marketer-facing search tuning, measurement and testing for Kentico.Xperience.Luc
 
 ## Current Milestone
 **v0.3 Relevance** (v0.3.0)
-Status: In progress — Phase 16 (16-01 complete)
-Phases: 2 of 6 complete
+Status: In progress — Phase 16 complete; next Phase 17 Typo Tolerance
+Phases: 3 of 6 complete
 
 **Focus:** Marketers control how queries are read and ranked, beyond rules and synonyms: words that don't matter, which fields count most, forgiving typos, guiding visitors to better queries, and lifting what visitors actually click.
 **Depends on:** v0.2 (insights, suggestions, analytics pipeline, public API baseline)
@@ -29,7 +29,7 @@ Phases: 2 of 6 complete
 |-------|------|-------|------------|
 | 14 ✓ | Item Popularity Data | Per-item click rollup (installer v8: daily clicks per index + ItemGuid from the existing interaction events, same job, lock and retention), so history accrues early; report shows top clicked items | v0.2 rollup job |
 | 15 ✓ | Stopwords | Per-index stopword list (module class, language presets, admin listing/editor under Search tuning, Manage synonyms); removed at query time before synonyms; query tester shows removed words; queries made only of stopwords fall back to the original text | 14 (none functionally) |
-| 16 | Index Settings | Per-index settings module class (one row per index, nullable typed columns: field weights, synonym weight and max expansions, rule max boost factor, facet values per dimension, suggestion max results and min input length), cached and web-farm invalidated like synonyms; effective value = DB ?? appsettings default; one admin editor per index validated on save with the same ranges as SuiteSearchOptionsValidator; field weights validated against the index's fields; query tester compares before/after weights. Analytics, retention, surfacing, merge, attribution, job, insights and cache settings stay in appsettings | — |
+| 16 ✓ | Index Settings | Per-index settings module class (one row per index, nullable typed columns: field weights, synonym weight and max expansions, rule max boost factor, facet values per dimension, suggestion max results and min input length), cached and web-farm invalidated like synonyms; effective value = DB ?? appsettings default; one admin editor per index validated on save with the same ranges as SuiteSearchOptionsValidator; field weights validated against the index's fields; query tester compares before/after weights. Analytics, retention, surfacing, merge, attribution, job, insights and cache settings stay in appsettings | — |
 | 17 | Typo Tolerance | Fuzzy variants per query word (min length, max edits, max expansions, weight below exact) through the query factory, fail-open; per-index settings as Index settings columns (Phase 16); query tester shows matched corrections; analytics unchanged | 15, 16 (rewrite order) |
 | 18 | Suggestions: Did You Mean + Curated | "Did you mean" corrections for zero/low-result searches (surfaced queries + index vocabulary), shown by the results widget and in ISuiteSuggestions/endpoint; curated per-index suggestions (add, pin, reorder) merged with analytics-derived ones; blocklist still wins | 17 (shares edit-distance logic) |
 | 19 | Popularity Boost | Per-index opt-in boost from the Phase 14 click data (window, weight, decay, minimum clicks; Index settings columns), applied like a rule boost below pins; query tester shows the effect; insights flag items boosted without recent clicks | 14 (≥ several weeks of data) |
@@ -46,7 +46,9 @@ Phase 15 complete 2026-11-16.
 
 **Phase 16 plans:**
 - [x] 16-01 (complete 2026-11-27): index settings row (installer v10), effective settings (saved ?? appsettings, per setting; saved field list replaces SearchFields) read by search, suggestions, search box, insights and tester key fields; fail-open
-- [ ] 16-02: Index settings editor (native, new Manage index settings permission, field names checked against the index) + query tester draft-vs-saved weights comparison
+- [x] 16-02 (complete 2026-11-29): Index settings editor (native, new Manage index settings permission, field names checked against the index) + query tester draft-vs-saved weights comparison
+
+Phase 16 complete 2026-11-29.
 
 **Plans:** created by `/paul:plan` when each phase starts.
 

@@ -5,28 +5,28 @@
 See: .paul/PROJECT.md (updated 2026-10-12) · Milestones: .paul/MILESTONES.md
 
 **Core value:** Marketers tune, test and measure site search without a developer.
-**Current focus:** v0.3 Relevance — Phase 15 Stopwords complete; Phase 16 Index Settings in progress (16-01 done)
+**Current focus:** v0.3 Relevance — Phases 14–16 complete; Phase 17 Typo Tolerance next
 
 ## Current Position
 
 Milestone: v0.3 Relevance (v0.3.0) — in progress
-Phase: 16 of 19 (Index Settings) — In progress
-Plan: 16-01 unified (1 of 2)
-Status: Loop complete for 16-01, ready for PLAN 16-02
-Last activity: 2026-11-27 — Unified 16-01 (.paul/phases/16-index-settings/16-01-SUMMARY.md)
+Phase: 16 of 19 (Index Settings) — Complete
+Plan: 16-02 unified (4a280f3, 9ace0d0, a00068f)
+Status: Phase 16 complete, awaiting Josh's phase UAT review
+Last activity: 2026-11-29 — UNIFY 16-02, Phase 16 complete
 
 Progress:
 - v0.1 Tune & Capture: [██████████] 100% ✓
 - v0.2 Measure: [██████████] 100% ✓
-- v0.3 Relevance: [███░░░░░░░] 2 of 6 phases
-- Phase 16: [█████░░░░░] 50%
+- v0.3 Relevance: [█████░░░░░] 3 of 6 phases
+- Phase 16: [██████████] 100% ✓
 
 ## Loop Position
 
 Current loop state:
 ```
 PLAN ──▶ APPLY ──▶ UNIFY
-  ✓        ✓        ✓     [Plan 16-01 loop complete]
+  ✓        ✓        ✓     [Plan 16-02 complete; Phase 16 complete]
 ```
 
 ## Accumulated Context
@@ -36,6 +36,8 @@ See PROJECT.md Key Decisions.
 
 | Decision | Phase | Impact |
 |----------|-------|--------|
+| 2026-11-29: 16-02 unified, Phase 16 plans complete: AC-1..AC-8 pass in tests (host-only parts in APPROVAL-CHECKS #26); reviewer run suite 1072 passed / 2 failed (RulesOverhead p95, RuleEngine 500-rules median: timing, pass solo, no rules code touched) / 6 skipped, client 127/127. 7 falsifications failed as expected. Deviations: page order 450, UseDraftFieldWeights internal, DefaultSearchQueryFactory.ReadsIndexSettings, public QueryTesterClientProperties.IndexSettingsPath. Test bugs fixed in a00068f (no product change). Deferred to KNOWN-LIMITATIONS: concurrency check-then-write window, JSON.parse reorders integer-like field names, field list offers internal fields, uncached field catalog, orphan settings row after index deletion, same-tab handoff drops unsaved edits, draft compares weights only. Open for Josh: same-tab Try in query tester | Phase 16 | Next: Josh's Phase 16 UAT review, then /paul:plan Phase 17 |
+| 2026-11-27: Enterprise audit performed on .paul/phases/16-index-settings/16-02-PLAN.md. Applied 3 must-have, 6 strongly-recommended upgrades. Deferred 4. Verdict: conditionally acceptable | Phase 16 | Plan strengthened for enterprise standards |
 | 2026-11-27: 16-01 unified: all 5 ACs pass (web-farm invalidation and QueryTesterPage key fields host/inspection only); suite 1033/1 failed (RulesOverhead p95, flaky on unchanged base) /6 skipped; enterprise audit skipped by user. Deferred to KNOWN-LIMITATIONS: settings read once per created query, field names shape-checked until 16-02, no negative caching in a DB outage, one failure throttle for all indexes, appsettings defaults fixed at startup, RulesOverhead unreliable here | Phase 16 | Next: /paul:plan 16-02 |
 | 2026-11-27: 16-01 applied by an Opus worker (worktree cut from stale c6d0884, reset to 6bbbf39, main fast-forwarded to c20c3d1): 2 task commits (6428a7b storage/provider v10, c20c3d1 consumers + docs). Deviations: QueryTesterPage resolves the provider from IServiceProvider (unused IOptions param removed); SuiteSearchService takes IndexSettingsProvider instead of IOptions; blank FieldWeights treated as unset. Falsification: 4 mutations each failed tests | Phase 16 | UNIFY next |
 | 2026-11-27: Phase 16 planned (user): two plans — 16-01 settings row (installer v10) + cached effective settings (valid saved value ?? appsettings, per setting) wired into search, query factory, suggestions, search box, insights and tester key fields, fail-open; 16-02 native editor behind a new Manage index settings permission + query tester draft-vs-saved comparison. Saved field weights replace the appsettings SearchFields list for that index (no per-field merge) | Phase 16 | 16-01 created |
@@ -284,11 +286,10 @@ Feature branches merged: none
 
 ## Session Continuity
 
-Last session: 2026-11-27
-Stopped at: Plan 16-01 unified
-Next action: /paul:plan for 16-02
-Pending: APPROVAL-CHECKS #24 and #25; /update-docs publish for Phase 15; host checks: web-farm invalidation (lucenesuite.indexsettings|all) and query tester key fields
-Resume file: .paul/phases/16-index-settings/16-01-SUMMARY.md
+Stopped at: Plan 16-02 unified, Phase 16 complete (UAT pending Josh)
+Next action: /paul:plan for Phase 17 (Typo Tolerance), after Josh's Phase 16 UAT review
+Pending: APPROVAL-CHECKS #24, #25, #26; push main to publish the Phase 15 and 16 docs (committed, checked at phase close); P14-08 Pkcs decision before v0.3.0
+Resume file: .paul/phases/16-index-settings/16-02-SUMMARY.md
 Environment: 2026-10-10: test host is CommunityProjects (http://localhost:27340, DB comm_projects at 31.9.1, Suite schema v7 since 10-01; Widgets wired since 06-03, Site search page /site-search). Disposable DB comm_projects_test (restored from the pre-31.9.1 backup, updated to 31.9.1, Suite v7 via the DB tests) for LUCENESUITE_TEST_CONNECTIONSTRING. Admin client in Debug needs `npm start` in src/XperienceCommunity.Lucene.Suite.Admin/Client (Proxy 3011)
 
 ---
