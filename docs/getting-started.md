@@ -12,7 +12,7 @@ Add search rules, synonyms, analytics, suggestions and ready-made search widgets
 | Requirement | Version the Suite is built against |
 |---|---|
 | .NET | 10 (`net10.0`) |
-| Xperience by Kentico (`Kentico.Xperience.WebApp`, `Kentico.Xperience.Admin`, `Kentico.Xperience.Core`) | 31.9.1 |
+| Xperience by Kentico (`Kentico.Xperience.WebApp`, `Kentico.Xperience.Admin`, `Kentico.Xperience.Core`) | 31.11.0 |
 | Kentico Lucene (`Kentico.Xperience.Lucene.Core`, `Kentico.Xperience.Lucene.Admin`) | 15.0.5 |
 
 You need at least one Kentico Lucene index with an indexing strategy. The Suite reads documents through `ItemGuid` (which Kentico Lucene stores on every document) and, for the widgets, the `Url` field.
