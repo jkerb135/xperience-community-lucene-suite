@@ -189,6 +189,7 @@ Marketers tune, test and measure site search without a developer.
 | Stopwords (15, user 2026-11-14): per-index word sets (name, words, enabled) like synonyms; removed after synonym expansion from the original and every variant; all-stopword text searched unchanged; rules/analytics see the typed text. Supersedes the stopwords-first order of the v0.3 decision | Synonym terms containing a stopword must still fire | 2026-11-14 | Active |
 | Per-index Index settings (Phase 16, user 2026-11-15): marketer tuning settings move to one DB row per index (cached, web-farm invalidated like synonyms, validated on save); effective value = DB ?? appsettings default; operational and compliance settings (analytics pipeline, retention, surfacing, merge, attribution, job, insights, cache) stay in appsettings; no IOptionsMonitor/IOptionsSnapshot layer (per-process reload, hot-path cost, late validation). Partly supersedes "settings stay in appsettings" and "admin settings page deferred" | Marketers tune without a deploy; one store instead of one per phase | 2026-11-15 | Active |
 | Admin cross-page prefill = one-time sessionStorage handoff bound to target, index, exact page path and expiry; consumers fill only empty forms; never URL query strings or server state | 08-01 (URL state raced the admin router) / 08-02 audit | 2026-10-12 | Active |
+| Kentico floor raised to 31.11.0 (P14-08, user 2026-11-29): the Suite is unreleased, so the floor moves instead of pinning a transitive package; 31.11.0 is the first release whose graph resolves System.Security.Cryptography.Pkcs ≥ 10.0.15 (no advisories). Supersedes the 31.9.1 floor chosen to coexist with XpSearch in xbk (xbk replaced by CommunityProjects 2026-10-10) | Clean dependency audit before v0.3.0 | 2026-11-29 | Active |
 
 ## Success Metrics
 
@@ -205,7 +206,7 @@ Marketers tune, test and measure site search without a developer.
 | Layer | Technology | Notes |
 |-------|------------|-------|
 | Runtime | .NET 10 (`net10.0`) only | Suite's own Directory.Build.props (isolated from solution root) |
-| Platform | Xperience by Kentico ≥ 31.9.1 | Declared floor; Suite's own central package management |
+| Platform | Xperience by Kentico ≥ 31.11.0 | Declared floor (raised from 31.9.1 on 2026-11-29 for a clean dependency audit); Suite's own central package management |
 | Search | Kentico.Xperience.Lucene.Core ≥ 15.0.5 | Floor matches XpSearch's exact pin so both load in xbk |
 | Engine | Lucene.NET 4.8.0-beta00017 | Suggest/Analysis.Common at exact same beta |
 | Admin UI | `@kentico/xperience-admin-components` + XbyK admin client module | Design kit repo: F:\Personal\xperience-by-kentico-admin-design-components |

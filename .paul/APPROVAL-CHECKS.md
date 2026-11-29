@@ -4,6 +4,8 @@ Human-verify checkpoints no longer block APPLY (user decision 2026-10-11). Each 
 
 | # | Plan | Check | Status |
 |---|------|-------|--------|
+| 27 | 16.1-01 | Host on Kentico 31.11.0: admin, Search tuning pages, query tester and live /site-search after the upgrade | Pending |
+| 26 | 16-02 | Index settings editor (layout, empty number inputs, field errors, roles), Try in query tester round trip, concurrency, focus, event log, web-farm invalidation | Pending |
 | 25 | 15-02 | Stopword sets admin (listing, create, create from preset, edit), shared chip editor with paste, query tester stopword links; synonym editor regression after the shared-editor extraction | Pending |
 | 24 | 15-01 | Per-index stopword sets (schema v9): query tester "Apply stopwords" switch and "Stopwords removed" block, single and Compare, at ~790 and 1440 px | Pending |
 | 23 | 14-02 | Top clicked items card + All clicked items panel + Pin / Hide in a new rule; host results recorded 2026-11-13 | Approved 2026-11-14 (untestable on this host and accepted: "Not in this index", without Manage rules, "—" sorting last; double request on a range change accepted as harmless) |
@@ -864,3 +866,19 @@ Summary: `.paul/phases/06-widgets-package/06-03-SUMMARY.md`.
    - Page order 450 (after Blocked suggestions at 400), not 400, so the two pages do not share an order value.
    - Try in query tester navigates in the same tab (as the reports row actions do), so unsaved editor changes are lost when leaving; opening a new tab would keep them.
    - The field list offers every indexed field, including internal ones (for example the item GUID or facet fields); no field-type filtering.
+
+## 27. 16.1-01: Host on Kentico 31.11.0 (v0.3)
+
+1. **What changed:**
+   - The Suite's Kentico floor is 31.11.0 (Core, WebApp, Admin and the three `@kentico` admin npm packages), which clears the System.Security.Cryptography.Pkcs advisories.
+   - The CommunityProjects host's `kentico.xperience.*` packages went from 31.10.0 to 31.11.0 (csproj backup in `project-sidecar/backups/kentico-31.11.0-2026-11-29/`).
+   - `comm_projects` (31.10.0) and `comm_projects_test` (31.9.1) were updated to 31.11.0 with `--kxp-update` after COPY_ONLY backups `<db>-pre-31.11.0-2026-11-29.bak` in the SQL Server default backup folder.
+   - The host was stopped for the update and not restarted.
+2. **Host checks to do (CommunityProjects):**
+   - Start the host; the event log shows no startup errors and `--kxp-db-status` reports Ready.
+   - Sign in to the admin; open Site search → an index → each Search tuning page (Search reports, Query tester, Rules, Synonyms, Stopwords, Blocked suggestions, Index settings).
+   - Run one query tester search (single and Compare) and one live-site search on /site-search with a click on a result.
+   - The other libraries the host references (content staging, HubSpot forms, autoresponder, SEO) still load. They were built against 31.11.0 here without changes, but still pull Pkcs 10.0.0 themselves (their own repos).
+   - Can be done in the same session as #24–#26.
+3. **Your decisions to confirm:**
+   - npm reports 3 audit findings in the admin client after the bump, all transitive dev tooling (not in the shipped bundle): body-parser (high, DoS) and qs (moderate) via the webpack dev server, fast-uri (moderate) via ajv in the webpack schema checks. Not fixed (`npm audit fix` is outside this plan).

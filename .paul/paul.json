@@ -15,8 +15,8 @@
     },
     "loop": {
         "position": "UNIFY",
-        "plan": "16-02",
-        "plan_path": "phases/16-index-settings/16-02-PLAN.md"
+        "plan": "16.1-01",
+        "plan_path": "phases/16.1-kentico-floor/16.1-01-PLAN.md"
     },
     "timestamps": {
         "created_at": "2026-10-08T00:00:00Z",
