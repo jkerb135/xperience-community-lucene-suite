@@ -226,8 +226,8 @@ public sealed class IndexSettingsSearchTests
             Assert.Equal([new("Summary", 5f), new("Title", 1f)], provider.GetOrDefaults(Index).FieldWeights);
 
             // Another index in the same flow reads its saved settings; the draft changes nothing but the field weights.
-            Assert.Equal(EffectiveIndexSettings.Defaults(options, "other-index"), provider.GetOrDefaults("other-index"));
-            Assert.Equal(EffectiveIndexSettings.Defaults(options, Index) with { FieldWeights = provider.Get(Index).FieldWeights }, provider.Get(Index));
+            SettingsAssert.Same(EffectiveIndexSettings.Defaults(options, "other-index"), provider.GetOrDefaults("other-index"));
+            SettingsAssert.Same(EffectiveIndexSettings.Defaults(options, Index) with { FieldWeights = [new("Summary", 5f), new("Title", 1f)] }, provider.Get(Index));
         }
 
         Assert.Equal([Machine], Hits(provider, options, "espresso"));
@@ -295,7 +295,7 @@ public sealed class IndexSettingsSearchTests
                 Assert.Equal([Grinder, Machine], Hits(provider, AppsettingsOptions(), "espresso"));
             }
 
-            Assert.Equal(saved, provider.Get(Index));
+            SettingsAssert.Same(saved, provider.Get(Index));
             Assert.Equal([Machine], Hits(provider, AppsettingsOptions(), "espresso"));
             Assert.Equal("""{"Title":1}""", Assert.Single(infos.Get().WhereEquals(nameof(IndexSettingsInfo.IndexName), Index).ToList()).FieldWeights);
         }
@@ -492,6 +492,16 @@ internal sealed class FixedIndexSettings(SuiteSearchOptions options, EffectiveIn
     : IndexSettingsProvider(null!, null!, Options.Create(options), TimeProvider.System, NullLogger<IndexSettingsProvider>.Instance)
 {
     public override EffectiveIndexSettings Get(string indexName) => settings ?? EffectiveIndexSettings.Defaults(options, indexName);
+}
+
+/// <summary>Compares effective settings by value: the record compares its field weights list by reference.</summary>
+internal static class SettingsAssert
+{
+    public static void Same(EffectiveIndexSettings expected, EffectiveIndexSettings actual)
+    {
+        Assert.Equal(expected.FieldWeights, actual.FieldWeights);
+        Assert.Equal(expected with { FieldWeights = [] }, actual with { FieldWeights = [] });
+    }
 }
 
 /// <summary>A progressive cache already holding the appsettings-only settings of every index, so the provider reads no database.</summary>

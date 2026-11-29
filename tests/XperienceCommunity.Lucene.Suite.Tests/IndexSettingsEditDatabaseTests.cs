@@ -39,7 +39,7 @@ public sealed class IndexSettingsEditDatabaseTests
         Cleanup();
         try
         {
-            Assert.Equal(EffectiveIndexSettings.Defaults(AppsettingsOptions(), Index), provider.Get(Index));
+            SettingsAssert.Same(EffectiveIndexSettings.Defaults(AppsettingsOptions(), Index), provider.Get(Index));
 
             var page = Page(rows, links, Fields());
             var opened = LoadedModel(page);
@@ -59,7 +59,7 @@ public sealed class IndexSettingsEditDatabaseTests
 
             var updated = Assert.Single(Rows(rows));
             Assert.Equal((row.IndexSettingsID, null, null, (int?)7), (updated.IndexSettingsID, updated.FieldWeights, updated.SynonymWeight, updated.FacetValuesPerDimension));
-            Assert.Equal(EffectiveIndexSettings.Defaults(AppsettingsOptions(), Index) with { FacetValuesPerDimension = 7 }, provider.Get(Index));
+            SettingsAssert.Same(EffectiveIndexSettings.Defaults(AppsettingsOptions(), Index) with { FacetValuesPerDimension = 7 }, provider.Get(Index));
         }
         finally
         {
@@ -194,32 +194,34 @@ public sealed class IndexSettingsEditDatabaseTests
     [DatabaseFact]
     public async Task OneEventLogEntryPerSave_NoneForARefusedSave()
     {
+        // Its own index: event-log writes queued by the other tests of this class may land after start.
+        const string index = "indexsettings-edit-eventlog";
         var (rows, links) = Install();
         int start = Scalar("SELECT ISNULL(MAX(EventID), 0) FROM CMS_EventLog");
-        Cleanup();
+        Cleanup(index);
         try
         {
-            var opened = LoadedModel(Page(rows, links, Fields()));
-            await Save(Page(rows, links, Fields()), new IndexSettingsEditModel { SynonymWeight = 2m, LoadedVersion = opened.LoadedVersion });
-            await Save(Page(rows, links, Fields()), new IndexSettingsEditModel { SynonymWeight = 0.5m, LoadedVersion = "stale" });
-            Assert.Equal(0, EntryCount(start, wait: false));
+            var opened = LoadedModel(Page(rows, links, Fields(), index: index));
+            await Save(Page(rows, links, Fields(), index: index), new IndexSettingsEditModel { SynonymWeight = 2m, LoadedVersion = opened.LoadedVersion });
+            await Save(Page(rows, links, Fields(), index: index), new IndexSettingsEditModel { SynonymWeight = 0.5m, LoadedVersion = "stale" });
+            Assert.Equal(0, EntryCount(start, wait: false, index));
 
-            await Save(Page(rows, links, Fields()), new IndexSettingsEditModel { SynonymWeight = 0.5m, LoadedVersion = opened.LoadedVersion });
-            Assert.Equal(1, EntryCount(start, wait: true));
+            await Save(Page(rows, links, Fields(), index: index), new IndexSettingsEditModel { SynonymWeight = 0.5m, LoadedVersion = opened.LoadedVersion });
+            Assert.Equal(1, EntryCount(start, wait: true, index));
 
-            var reopened = LoadedModel(Page(rows, links, Fields()));
-            await Save(Page(rows, links, Fields()), new IndexSettingsEditModel { SynonymWeight = 0.75m, LoadedVersion = reopened.LoadedVersion });
-            for (int attempt = 0; attempt < 50 && EntryCount(start, wait: false) < 2; attempt++)
+            var reopened = LoadedModel(Page(rows, links, Fields(), index: index));
+            await Save(Page(rows, links, Fields(), index: index), new IndexSettingsEditModel { SynonymWeight = 0.75m, LoadedVersion = reopened.LoadedVersion });
+            for (int attempt = 0; attempt < 50 && EntryCount(start, wait: false, index) < 2; attempt++)
             {
                 Thread.Sleep(100);
             }
 
-            Assert.Equal(2, EntryCount(start, wait: false));
+            Assert.Equal(2, EntryCount(start, wait: false, index));
         }
         finally
         {
-            Cleanup();
-            Execute($"DELETE FROM CMS_EventLog WHERE Source = '{SuiteChangeLog.Source}' AND EventID > {start} AND EventDescription LIKE '%''{Index}''%'");
+            Cleanup(index);
+            Execute($"DELETE FROM CMS_EventLog WHERE Source = '{SuiteChangeLog.Source}' AND EventID > {start} AND EventDescription LIKE '%''{index}''%'");
         }
     }
 
@@ -244,7 +246,7 @@ public sealed class IndexSettingsEditDatabaseTests
         }
     }
 
-    private static IndexSettingsEditPage Page(IInfoProvider<IndexSettingsInfo> rows, IPageLinkGenerator links, IndexSearcher? searcher, Microsoft.Extensions.Logging.ILogger<IndexFieldCatalog>? logger = null)
+    private static IndexSettingsEditPage Page(IInfoProvider<IndexSettingsInfo> rows, IPageLinkGenerator links, IndexSearcher? searcher, Microsoft.Extensions.Logging.ILogger<IndexFieldCatalog>? logger = null, string index = Index)
     {
         var services = new ServiceCollection()
             .AddSingleton(new IndexFieldCatalog(new FakeLuceneSearch(searcher), logger ?? NullLogger<IndexFieldCatalog>.Instance))
@@ -252,7 +254,7 @@ public sealed class IndexSettingsEditDatabaseTests
         return new IndexSettingsEditPage(
             null!,
             null!,
-            new SingleIndex(Index),
+            new SingleIndex(index),
             rows,
             null!,
             links,
@@ -276,14 +278,17 @@ public sealed class IndexSettingsEditDatabaseTests
     private static ICollection<IFormItem> Items(IndexSettingsEditModel model) =>
     [
         Named(new FieldWeightsFormComponent(), nameof(IndexSettingsEditModel.FieldWeights), model.FieldWeights),
-        Named(new DecimalNumberInputComponent(null!), nameof(IndexSettingsEditModel.SynonymWeight), model.SynonymWeight),
-        Named(new NumberInputComponent(null!), nameof(IndexSettingsEditModel.SynonymMaxExpansions), model.SynonymMaxExpansions),
-        Named(new DecimalNumberInputComponent(null!), nameof(IndexSettingsEditModel.RuleMaxBoostFactor), model.RuleMaxBoostFactor),
-        Named(new NumberInputComponent(null!), nameof(IndexSettingsEditModel.FacetValuesPerDimension), model.FacetValuesPerDimension),
-        Named(new NumberInputComponent(null!), nameof(IndexSettingsEditModel.SuggestionMaxResults), model.SuggestionMaxResults),
-        Named(new NumberInputComponent(null!), nameof(IndexSettingsEditModel.SuggestionMinInputLength), model.SuggestionMinInputLength),
+        Named(new DecimalNumberInputComponent(Localization()), nameof(IndexSettingsEditModel.SynonymWeight), model.SynonymWeight),
+        Named(new NumberInputComponent(Localization()), nameof(IndexSettingsEditModel.SynonymMaxExpansions), model.SynonymMaxExpansions),
+        Named(new DecimalNumberInputComponent(Localization()), nameof(IndexSettingsEditModel.RuleMaxBoostFactor), model.RuleMaxBoostFactor),
+        Named(new NumberInputComponent(Localization()), nameof(IndexSettingsEditModel.FacetValuesPerDimension), model.FacetValuesPerDimension),
+        Named(new NumberInputComponent(Localization()), nameof(IndexSettingsEditModel.SuggestionMaxResults), model.SuggestionMaxResults),
+        Named(new NumberInputComponent(Localization()), nameof(IndexSettingsEditModel.SuggestionMinInputLength), model.SuggestionMinInputLength),
         Named(new RuleHiddenFormComponent(), nameof(IndexSettingsEditModel.LoadedVersion), model.LoadedVersion),
     ];
+
+    // The native number inputs take Kentico's localization service, as the form builder gives them at runtime.
+    private static CMS.Core.ILocalizationService Localization() => KenticoServices.Value.GetRequiredService<CMS.Core.ILocalizationService>();
 
     // ProcessFormData is what Kentico's Submit calls after binding the client's values into the model and the items.
     private static Task<ICommandResponse> Process(IndexSettingsEditPage page, IndexSettingsEditModel model, ICollection<IFormItem> items) =>
@@ -309,10 +314,10 @@ public sealed class IndexSettingsEditDatabaseTests
     private static string SettingsPath(IPageLinkGenerator links) =>
         links.GetPath<IndexSettingsEditPage>(new PageParameterValues { { typeof(SearchTuningSectionPage), SingleIndex.Id } });
 
-    private static List<IndexSettingsInfo> Rows(IInfoProvider<IndexSettingsInfo> rows) =>
-        rows.Get().WhereEquals(nameof(IndexSettingsInfo.IndexName), Index).ToList();
+    private static List<IndexSettingsInfo> Rows(IInfoProvider<IndexSettingsInfo> rows, string index = Index) =>
+        rows.Get().WhereEquals(nameof(IndexSettingsInfo.IndexName), index).ToList();
 
-    private static int EntryCount(int afterEventId, bool wait)
+    private static int EntryCount(int afterEventId, bool wait, string index = Index)
     {
         // The event log may write through a background queue.
         for (int attempt = 0; ; attempt++)
@@ -323,7 +328,7 @@ public sealed class IndexSettingsEditDatabaseTests
                 connection);
             command.Parameters.AddWithValue("@source", SuiteChangeLog.Source);
             command.Parameters.AddWithValue("@start", afterEventId);
-            command.Parameters.AddWithValue("@index", $"%on index '{Index}'%");
+            command.Parameters.AddWithValue("@index", $"%on index '{index}'%");
             int count = (int)command.ExecuteScalar()!;
             if (!wait || count > 0 || attempt == 50)
             {
@@ -345,9 +350,9 @@ public sealed class IndexSettingsEditDatabaseTests
         return (services.GetRequiredService<IInfoProvider<IndexSettingsInfo>>(), services.GetRequiredService<IPageLinkGenerator>());
     }
 
-    private static void Cleanup()
+    private static void Cleanup(string index = Index)
     {
-        Execute($"DELETE FROM LuceneSuite_IndexSettings WHERE IndexName = '{Index}'");
+        Execute($"DELETE FROM LuceneSuite_IndexSettings WHERE IndexName = '{index}'");
         CacheHelper.TouchKey($"{IndexSettingsInfo.OBJECT_TYPE}|all");
     }
 
