@@ -29,6 +29,7 @@ internal sealed class SuiteSearchService(
     private readonly LogThrottle logThrottle = new(timeProvider, TimeSpan.FromMinutes(1));
     private readonly LogThrottle synonymLogThrottle = new(timeProvider, TimeSpan.FromMinutes(1));
     private readonly LogThrottle stopwordLogThrottle = new(timeProvider, TimeSpan.FromMinutes(1));
+    private readonly LogThrottle typoLogThrottle = new(timeProvider, TimeSpan.FromMinutes(1));
 
     public SuiteSearchResponse Search(SuiteSearchRequest request)
     {
@@ -49,7 +50,10 @@ internal sealed class SuiteSearchService(
         return response with { Elapsed = stopwatch.Elapsed };
     }
 
-    /// <summary>Expands synonyms, removes stopwords, evaluates rules and runs <paramref name="run"/> with all three; a failure of any falls back to a plain run.</summary>
+    /// <summary>
+    /// Expands synonyms, removes stopwords, evaluates rules and runs <paramref name="run"/> with all three (the executor adds the typo-corrected variant);
+    /// a failure of any falls back to a plain run.
+    /// </summary>
     /// <remarks>Request errors (<see cref="ArgumentException"/>) are not rule or synonym failures and still reach the caller.</remarks>
     internal SuiteSearchResponse SearchWithRules(SuiteSearchRequest request, Func<SearchExecutor, SuiteSearchResponse> run)
     {
@@ -120,22 +124,33 @@ internal sealed class SuiteSearchService(
 
         // Rules above saw request.Query as typed; only the Lucene text query uses the stopword-free text.
         var executor = new SearchExecutor(queryFactory, settings, outcome, expansion, stopwordsApplied ? searchText : null);
+        var rewriting = executor;
+        bool typoFailed = false;
         SuiteSearchResponse response;
         try
         {
             response = run(executor);
         }
-        catch (Exception exception) when ((outcome is not null || expansion.Variants.Count > 0 || stopwordsApplied) && exception is not ArgumentException)
+        catch (Exception exception) when ((outcome is not null || expansion.Variants.Count > 0 || stopwordsApplied || executor.TypoVariant is not null) && exception is not ArgumentException)
         {
-            Warn(exception, "Lucene Insights could not apply rules, synonyms or stopwords on index {Index}; searching without them (further failures suppressed for a minute).", request.IndexName);
+            Warn(exception, "Lucene Insights could not apply rules, synonyms, stopwords or typo tolerance on index {Index}; searching without them (further failures suppressed for a minute).", request.IndexName);
             rulesFailed |= outcome is { FiredRuleIds.Count: > 0 };
             synonymsFailed |= expansion.Variants.Count > 0;
             stopwordsFailed |= stopwordsApplied;
+            typoFailed = executor.TypoVariant is not null;
             outcome = null;
             expansion = SynonymExpansion.None;
             removedStopwords = [];
-            executor = new SearchExecutor(queryFactory, settings);
+
+            // The plain run searches the typed text alone, so it builds no typo variant either.
+            executor = new SearchExecutor(queryFactory, settings with { Typos = settings.Typos with { Enabled = false } });
             response = run(executor);
+        }
+
+        if (rewriting.TypoFailure is { } typoFailure)
+        {
+            WarnTypos(typoFailure, "Lucene Insights could not build typo corrections for index {Index}; searching without them (further failures suppressed for a minute).", request.IndexName);
+            typoFailed = true;
         }
 
         if (executor.BoostsTruncated)
@@ -152,6 +167,7 @@ internal sealed class SuiteSearchService(
             SynonymsFailed = synonymsFailed,
             RemovedStopwords = removedStopwords,
             StopwordsFailed = stopwordsFailed,
+            TypoToleranceFailed = typoFailed,
         };
     }
 
@@ -200,6 +216,18 @@ internal sealed class SuiteSearchService(
     private void WarnStopwords(Exception exception, string message, string index)
     {
         if (stopwordLogThrottle.ShouldLog())
+        {
+            logger.LogWarning(exception, message, index);
+        }
+    }
+
+    /// <summary>Logs a typo correction failure as a warning, at most once a minute.</summary>
+    /// <param name="exception">The failure.</param>
+    /// <param name="message">Log message template with an <c>{Index}</c> placeholder.</param>
+    /// <param name="index">Index searched.</param>
+    private void WarnTypos(Exception exception, string message, string index)
+    {
+        if (typoLogThrottle.ShouldLog())
         {
             logger.LogWarning(exception, message, index);
         }

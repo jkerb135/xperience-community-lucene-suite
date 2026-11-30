@@ -41,4 +41,7 @@ public sealed record SuiteSearchRequest
 
     /// <summary>Whether the index's stopword sets are removed from the query text before it is searched. Default true.</summary>
     public bool ApplyStopwords { get; init; } = true;
+
+    /// <summary>Whether misspelled words are also searched as the closest term the index holds, below exact matches, where the index has typo tolerance on. Default true.</summary>
+    public bool ApplyTypoTolerance { get; init; } = true;
 }

@@ -17,6 +17,7 @@ Every setting of the Suite, with its default, allowed range and effect.
     "Rules": { "MaxBoostFactor": 10, "CacheMinutes": 60 },
     "Synonyms": { "Weight": 0.8, "MaxExpansions": 20, "CacheMinutes": 60 },
     "Stopwords": { "CacheMinutes": 60 },
+    "Typos": { "Enabled": false, "MinWordLength": 4, "TwoEditMinLength": 8, "Weight": 0.5, "MaxCandidatesPerWord": 50 },
     "IndexSettings": { "CacheMinutes": 60 },
     "Suggestions": { "WindowDays": 90, "MinSearches": 5 },
     "Analytics": {
@@ -39,7 +40,7 @@ Every setting of the Suite, with its default, allowed range and effect.
   ```
 
 - **Time spans** use the .NET format: `"00:00:30"` (30 s), `"2.00:00:00"` (2 days).
-- **Per-index defaults.** Seven tuning settings can also be saved per index in the database (module class `LuceneSuite.IndexSettings`, one row per index). For each setting, a valid saved value wins; otherwise the appsettings value below is used. See [Per-index settings](#per-index-settings).
+- **Per-index defaults.** Eleven tuning settings can also be saved per index in the database (module class `LuceneSuite.IndexSettings`, one row per index). For each setting, a valid saved value wins; otherwise the appsettings value below is used. See [Per-index settings](#per-index-settings).
 - **Widgets settings** (`SuiteWidgetsOptions`) are **not** read from configuration. Set them in the `AddLuceneSuiteWidgets(options => …)` delegate. They are validated on start too.
 
 ## Search
@@ -76,9 +77,15 @@ Marketers edit the row in the admin: **Site search → Indexes → (index) → I
 | `LuceneSuite:FacetValuesPerDimension` | `FacetValuesPerDimension` | 1 – 100 |
 | `LuceneSuite:Suggestions:MaxResults` | `SuggestionMaxResults` | 1 – 20 |
 | `LuceneSuite:Suggestions:MinInputLength` | `SuggestionMinInputLength` | 1 – 20 |
+| `LuceneSuite:Typos:Enabled` | `TypoEnabled` | true / false |
+| `LuceneSuite:Typos:MinWordLength` | `TypoMinWordLength` | 3 – 20 |
+| `LuceneSuite:Typos:TwoEditMinLength` | `TypoTwoEditMinLength` | at least the effective minimum word length, at most 30 |
+| `LuceneSuite:Typos:Weight` | `TypoWeight` | > 0 and ≤ 1 |
 
 - **Saved field weights replace the appsettings list** for that index; they are not merged. A field that is only in `LuceneSuite:SearchFields` is not searched while the index has saved field weights. An index with saved field weights needs no `SearchFields` entry. The first field is the item title in the rule editor and the first result column in the query tester.
 - **Invalid saved values fall back one at a time.** A value outside its range, or field weights that cannot be read, uses the appsettings value for that setting only; a warning naming the index and the setting (never the value) is logged at most once a minute per index.
+- **The typo pair is checked together.** `TypoTwoEditMinLength` must be at least the minimum word length in force. When the saved pair conflicts, the saved two-edit length falls back first, then the saved minimum if it still conflicts with the default two-edit length.
+- **Typo columns are not in the editor yet.** The Index settings page does not show the four typo columns; a row saved there keeps whatever typo values it already holds.
 - **Fail-open.** When the settings cannot be read (for example, a database error), searches, suggestions and insights use the appsettings values, and a warning is logged at most once a minute.
 - **Custom query factory.** The field weights are applied by the default `ISearchQueryFactory`. A host that registers its own factory before `AddLuceneSuite` keeps it, and that factory decides which fields are searched; the other settings still apply.
 - Every create, update and delete of a settings row writes an event-log entry (source `LuceneSuite`, codes `INDEX_SETTINGS_CREATE` / `_UPDATE` / `_DELETE`) naming the index and each saved value.
@@ -111,6 +118,18 @@ How stopwords are applied is described in [Rules and synonyms](rules-and-synonym
 | Key | Default | Range | Meaning |
 |---|---|---|---|
 | `LuceneSuite:Stopwords:CacheMinutes` | 60 | 0 – 1 440 | How long the stopwords of an index are cached. Any stopword set change clears the cache at once; 0 disables caching. |
+
+## Typo tolerance
+
+Typo tolerance is **off until an index turns it on**: the appsettings default is `Enabled = false`, and an index opts in with `TypoEnabled = true` in its Index settings row (or a site turns it on for every index with `LuceneSuite:Typos:Enabled`). How corrections are made and ranked is described in [Rules and synonyms](rules-and-synonyms#typo-tolerance).
+
+| Key | Default | Range | Meaning |
+|---|---|---|---|
+| `LuceneSuite:Typos:Enabled` | false | true / false | Whether searches also search a typo-corrected variant of the text; per-index default |
+| `LuceneSuite:Typos:MinWordLength` | 4 | 3 – 20 | Shortest typed word (characters) that is corrected; per-index default |
+| `LuceneSuite:Typos:TwoEditMinLength` | 8 | MinWordLength – 30 | Shortest typed word corrected within two edits instead of one; per-index default |
+| `LuceneSuite:Typos:Weight` | 0.5 | > 0 and ≤ 1 | Score weight of the corrected variant relative to the original text; below 1 keeps exact matches first; per-index default |
+| `LuceneSuite:Typos:MaxCandidatesPerWord` | 50 | 1 – 500 | Most dictionary terms examined per word and searched field, a cost cap. Appsettings only, not saved per index. |
 
 ## Suggestions
 

@@ -15,9 +15,9 @@ Core plus Admin are enough for a custom search UI; the Widgets package is option
 |---|---|---|
 | `LuceneSuiteServiceCollectionExtensions` | `XperienceCommunity.Lucene.Suite` | `AddLuceneSuite` |
 | `ISuiteSearchService` | `….Search` | Run a search |
-| `SuiteSearchRequest`, `SuiteSearchResponse`, `SuiteSearchHit`, `SuiteFacet`, `SuiteFacetValue`, `SuiteAppliedSynonym`, `SuiteRuleUserData` | `….Search` | Search request and response |
+| `SuiteSearchRequest`, `SuiteSearchResponse`, `SuiteSearchHit`, `SuiteFacet`, `SuiteFacetValue`, `SuiteAppliedSynonym`, `SuiteAppliedCorrection`, `SuiteRuleUserData` | `….Search` | Search request and response. Typo tolerance: `SuiteSearchRequest.ApplyTypoTolerance` (default true), `SuiteSearchResponse.AppliedCorrections` (`Word`, `Correction`) and `TypoToleranceFailed`; see [Rules and synonyms › Typo tolerance](rules-and-synonyms#typo-tolerance). |
 | `ISearchQueryFactory`, `DefaultSearchQueryFactory` | `….Search` | Custom query parsing. The registered default searches each index's effective field weights (Index settings, else `SearchFields`); `new DefaultSearchQueryFactory(options)` built by a host reads `SearchFields` only. A host factory registered before `AddLuceneSuite` is kept and chooses its own fields. |
-| `SuiteSearchOptions`, `SuiteRulesOptions`, `SuiteSynonymsOptions`, `SuiteStopwordsOptions`, `SuiteIndexSettingsOptions`, `SuiteSuggestionOptions`, `SuiteAnalyticsOptions`, `SuiteRetentionOptions`, `SuiteJobOptions`, `SuiteAttributionOptions`, `SuiteMergeOptions`, `SuiteSurfacingOptions`, `SuiteInsightsOptions` | `….Search` | Settings, bound from the `LuceneSuite` section |
+| `SuiteSearchOptions`, `SuiteRulesOptions`, `SuiteSynonymsOptions`, `SuiteStopwordsOptions`, `SuiteTyposOptions`, `SuiteIndexSettingsOptions`, `SuiteSuggestionOptions`, `SuiteAnalyticsOptions`, `SuiteRetentionOptions`, `SuiteJobOptions`, `SuiteAttributionOptions`, `SuiteMergeOptions`, `SuiteSurfacingOptions`, `SuiteInsightsOptions` | `….Search` | Settings, bound from the `LuceneSuite` section |
 | `ISuiteSuggestions` | `….Suggestions` | Query suggestions |
 | `ISearchInteractionLogger`, `SearchClick` | `….Analytics` | Log clicks and conversions from a custom UI |
 | `SuiteActivityTypes` | `….Activities` | Activity type code names |

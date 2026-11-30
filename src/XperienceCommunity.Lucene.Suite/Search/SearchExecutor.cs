@@ -13,12 +13,16 @@ using Lucene.Net.Util;
 using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Rules;
 using XperienceCommunity.Lucene.Suite.Synonyms;
+using XperienceCommunity.Lucene.Suite.Typos;
 
 namespace XperienceCommunity.Lucene.Suite.Search;
 
-/// <summary>Runs one search; <paramref name="outcome"/> (fired rules) adds hides and boosts to the query, <paramref name="synonyms"/> adds weighted query variants.</summary>
+/// <summary>
+/// Runs one search; <paramref name="outcome"/> (fired rules) adds hides and boosts to the query, <paramref name="synonyms"/> adds weighted query variants,
+/// and typo tolerance (when the index has it on) adds one weighted variant with misspelled words corrected from the index's terms.
+/// </summary>
 /// <param name="queryFactory">Builds the Lucene query of each text.</param>
-/// <param name="settings">Effective settings of the searched index (facet values per dimension, rule max boost factor, synonym weight).</param>
+/// <param name="settings">Effective settings of the searched index (facet values per dimension, rule max boost factor, synonym weight, typo tolerance).</param>
 /// <param name="outcome">Fired rules, or null to search without rules.</param>
 /// <param name="synonyms">Synonym variants searched besides the text, or null for none.</param>
 /// <param name="searchText">Text the query is built from instead of the request's (stopwords removed), or null for the request's text; pins, hides and the response still follow the request.</param>
@@ -35,8 +39,16 @@ internal sealed class SearchExecutor(ISearchQueryFactory queryFactory, Effective
     /// <summary>Most boosts applied to one query; each adds a nesting level, so the strongest are kept.</summary>
     internal const int MaxBoosts = 200;
 
+    private TypoCorrection corrections = TypoCorrection.None;
+
     /// <summary>True when more than <see cref="MaxBoosts"/> boosts fired and the weakest were left out.</summary>
     public bool BoostsTruncated => outcome?.Boosts.Count > MaxBoosts;
+
+    /// <summary>The typo-corrected text searched besides the original, or null when typo tolerance did not apply or corrected nothing; set by a search.</summary>
+    public string? TypoVariant => corrections.VariantText;
+
+    /// <summary>Why building typo corrections failed during the last search, or null; that search ran without a corrected variant.</summary>
+    public Exception? TypoFailure { get; private set; }
 
     public static void Validate(SuiteSearchRequest request)
     {
@@ -136,14 +148,16 @@ internal sealed class SearchExecutor(ISearchQueryFactory queryFactory, Effective
             throw new ArgumentException($"Index '{request.IndexName}' has no facets, so facet filters cannot be applied.", nameof(request));
         }
 
+        Correct(request, analyzer, searcher.IndexReader);
         var topDocs = searcher.Search(CreateQuery(request, analyzer), FetchCount(request));
-        return ToResponse(request, searcher, topDocs, [], facetFilter: null);
+        return WithCorrections(ToResponse(request, searcher, topDocs, [], facetFilter: null));
     }
 
     public SuiteSearchResponse Search(SuiteSearchRequest request, Analyzer analyzer, IndexSearcher searcher, DrillSideways drillSideways, FacetsConfig facetsConfig)
     {
         Validate(request);
 
+        Correct(request, analyzer, searcher.IndexReader);
         var result = drillSideways.Search(DrillDown(facetsConfig, CreateQuery(request, analyzer), request), FetchCount(request));
         var facets = result.Facets.GetAllDims(settings.FacetValuesPerDimension)
             .Where(facet => facet is not null)
@@ -153,8 +167,42 @@ internal sealed class SearchExecutor(ISearchQueryFactory queryFactory, Effective
             .ToArray();
 
         Func<Query, Query>? facetFilter = request.Facets.Count > 0 ? pinned => DrillDown(facetsConfig, pinned, request) : null;
-        return ToResponse(request, searcher, result.Hits, facets, facetFilter);
+        return WithCorrections(ToResponse(request, searcher, result.Hits, facets, facetFilter));
     }
+
+    /// <summary>Builds the typo corrections of this search once, from the index's term dictionary, before its query is created.</summary>
+    /// <param name="request">The validated request; nothing is built when its text is blank or it opts out of typo tolerance.</param>
+    /// <param name="analyzer">The index analyzer.</param>
+    /// <param name="reader">Reader of the searched index.</param>
+    /// <remarks>A failure leaves no corrected variant and is kept in <see cref="TypoFailure"/>, so the search goes on with the original text.</remarks>
+    private void Correct(SuiteSearchRequest request, Analyzer analyzer, IndexReader reader)
+    {
+        corrections = TypoCorrection.None;
+        TypoFailure = null;
+        if (!settings.Typos.Enabled || !request.ApplyTypoTolerance || string.IsNullOrWhiteSpace(request.Query))
+        {
+            return;
+        }
+
+        try
+        {
+            // Corrected from the stopword-free text the query is built from; synonym variants get no corrected variants.
+            corrections = TypoEngine.Correct(searchText ?? request.Query, settings.Typos, [.. settings.FieldWeights.Select(field => field.Key)], reader, analyzer);
+        }
+        catch (Exception exception)
+        {
+            TypoFailure = exception;
+        }
+    }
+
+    /// <summary>Adds this search's typo corrections and failure flag to its response.</summary>
+    /// <param name="response">The response built from the hits.</param>
+    /// <returns>The response with <see cref="SuiteSearchResponse.AppliedCorrections"/> and <see cref="SuiteSearchResponse.TypoToleranceFailed"/> set.</returns>
+    private SuiteSearchResponse WithCorrections(SuiteSearchResponse response) => response with
+    {
+        AppliedCorrections = [.. corrections.Corrections.Select(correction => new SuiteAppliedCorrection(correction.Word, correction.Correction))],
+        TypoToleranceFailed = TypoFailure is not null,
+    };
 
     private static DrillDownQuery DrillDown(FacetsConfig facetsConfig, Query baseQuery, SuiteSearchRequest request)
     {
@@ -219,21 +267,30 @@ internal sealed class SearchExecutor(ISearchQueryFactory queryFactory, Effective
         };
     }
 
-    // Each document scores by its best variant, so one matching both the original and a synonym is not counted twice.
+    // Each document scores by its best variant, so one matching the original and a synonym or typo variant is not counted twice.
     private Query TextQuery(string indexName, string queryText, Analyzer analyzer)
     {
         var original = queryFactory.Create(indexName, queryText, analyzer);
-        if (synonyms is not { Variants.Count: > 0 })
+        var synonymVariants = synonyms?.Variants ?? [];
+        if (synonymVariants.Count == 0 && corrections.VariantText is null)
         {
             return original;
         }
 
         var query = new DisjunctionMaxQuery(0f) { original };
-        foreach (string variant in synonyms.Variants)
+        foreach (string variant in synonymVariants)
         {
             var variantQuery = queryFactory.Create(indexName, variant, analyzer);
             variantQuery.Boost *= (float)settings.SynonymWeight;
             query.Add(variantQuery);
+        }
+
+        // A weight below 1 ranks a document matching the text as typed above one matching only through a correction.
+        if (corrections.VariantText is { } corrected)
+        {
+            var correctedQuery = queryFactory.Create(indexName, corrected, analyzer);
+            correctedQuery.Boost *= (float)settings.Typos.Weight;
+            query.Add(correctedQuery);
         }
 
         return query;

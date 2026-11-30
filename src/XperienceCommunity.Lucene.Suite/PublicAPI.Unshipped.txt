@@ -613,3 +613,23 @@ XperienceCommunity.Lucene.Suite.Search.SuiteTyposOptions.TwoEditMinLength.get ->
 XperienceCommunity.Lucene.Suite.Search.SuiteTyposOptions.TwoEditMinLength.set -> void
 XperienceCommunity.Lucene.Suite.Search.SuiteTyposOptions.Weight.get -> double
 XperienceCommunity.Lucene.Suite.Search.SuiteTyposOptions.Weight.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.ApplyTypoTolerance.get -> bool
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.ApplyTypoTolerance.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.AppliedCorrections.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Search.SuiteAppliedCorrection!>!
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.AppliedCorrections.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.TypoToleranceFailed.get -> bool
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.TypoToleranceFailed.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteAppliedCorrection
+XperienceCommunity.Lucene.Suite.Search.SuiteAppliedCorrection.<Clone>$() -> XperienceCommunity.Lucene.Suite.Search.SuiteAppliedCorrection!
+XperienceCommunity.Lucene.Suite.Search.SuiteAppliedCorrection.Correction.get -> string!
+XperienceCommunity.Lucene.Suite.Search.SuiteAppliedCorrection.Correction.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteAppliedCorrection.Deconstruct(out string! Word, out string! Correction) -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteAppliedCorrection.Equals(XperienceCommunity.Lucene.Suite.Search.SuiteAppliedCorrection? other) -> bool
+XperienceCommunity.Lucene.Suite.Search.SuiteAppliedCorrection.SuiteAppliedCorrection(string! Word, string! Correction) -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteAppliedCorrection.Word.get -> string!
+XperienceCommunity.Lucene.Suite.Search.SuiteAppliedCorrection.Word.init -> void
+override XperienceCommunity.Lucene.Suite.Search.SuiteAppliedCorrection.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Search.SuiteAppliedCorrection.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Search.SuiteAppliedCorrection.ToString() -> string!
+static XperienceCommunity.Lucene.Suite.Search.SuiteAppliedCorrection.operator !=(XperienceCommunity.Lucene.Suite.Search.SuiteAppliedCorrection? left, XperienceCommunity.Lucene.Suite.Search.SuiteAppliedCorrection? right) -> bool
+static XperienceCommunity.Lucene.Suite.Search.SuiteAppliedCorrection.operator ==(XperienceCommunity.Lucene.Suite.Search.SuiteAppliedCorrection? left, XperienceCommunity.Lucene.Suite.Search.SuiteAppliedCorrection? right) -> bool

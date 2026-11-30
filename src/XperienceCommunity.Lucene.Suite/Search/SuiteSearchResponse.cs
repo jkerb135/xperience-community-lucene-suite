@@ -37,6 +37,12 @@ public sealed record SuiteSearchResponse(
     /// <summary>True when stopwords could not be loaded or applied, so the full query text was searched.</summary>
     public bool StopwordsFailed { get; init; }
 
+    /// <summary>Typo corrections in the extra query variant searched below exact matches, in query order; empty when typo tolerance is off or corrected nothing.</summary>
+    public IReadOnlyList<SuiteAppliedCorrection> AppliedCorrections { get; init; } = [];
+
+    /// <summary>True when typo corrections could not be built or applied, so the search ran without the corrected variant.</summary>
+    public bool TypoToleranceFailed { get; init; }
+
     // Null when unknown (a replaced inner service); 0 means the index is empty or rebuilding.
     internal int? IndexDocumentCount { get; init; }
 }
@@ -46,6 +52,11 @@ public sealed record SuiteSearchResponse(
 /// <param name="Term">The query words it matched, as typed.</param>
 /// <param name="Replacement">What they were replaced with in the variant.</param>
 public sealed record SuiteAppliedSynonym(int SynonymId, string Term, string Replacement);
+
+/// <summary>A typo correction used by a search.</summary>
+/// <param name="Word">The query word as typed, edge punctuation trimmed.</param>
+/// <param name="Correction">The index term it was replaced with in the corrected variant; for a stemmed field this may be the stem.</param>
+public sealed record SuiteAppliedCorrection(string Word, string Correction);
 
 /// <summary>Custom data returned by a fired rule.</summary>
 /// <param name="RuleId">Rule that returned it.</param>

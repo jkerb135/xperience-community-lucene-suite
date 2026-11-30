@@ -9,6 +9,7 @@ Tune what an index returns without reindexing or deploying:
 
 - **Rules** pin items to fixed positions, hide items, boost or bury items by field value, and return custom data to the site. Each rule fires for the searches its conditions describe.
 - **Synonyms** make a query also find other words: `laptop` finds `notebook`.
+- **Stopwords** remove filler words from the query, and **typo tolerance** also searches misspelled words as the closest term the index holds.
 
 Both are stored per index in the database, edited in the **Site search** admin application, and applied by `ISuiteSearchService` on every search. They take effect on the next search, with no restart.
 
@@ -258,7 +259,8 @@ Kentico's default `StandardAnalyzer` already drops common English words such as 
 
 1. **Synonyms** expand the text as the visitor typed it, so a synonym containing a stopword (`the matrix`) still matches.
 2. **Stopwords** are removed from that text and from every synonym variant.
-3. **The query** is built from the stopword-free texts.
+3. **Typo tolerance** (when the index has it on) builds one corrected variant from the stopword-free text; synonym variants get no corrected variant. See [Typo tolerance](#typo-tolerance).
+4. **The query** is built from the stopword-free texts, then field weights and rules apply.
 
 With the stopwords `buy` and `the` and the synonym `the matrix → matrix film`, the search `buy the matrix` searches `matrix` and the variant `matrix film`.
 
@@ -295,10 +297,27 @@ If someone else saved the set after you opened it, your save is refused with **T
 
 `SuiteSearchResponse.RemovedStopwords` lists the words removed from the visitor's text, as typed, in query order and without duplicates. Words removed only from synonym variants are not listed. Set `SuiteSearchRequest.ApplyStopwords = false` to search the full text.
 
+## Typo tolerance
+
+Typo tolerance makes a misspelled word find what the visitor meant: `runnig shoees` also searches `running shoes`. It is **off until an index turns it on** (`TypoEnabled` in the index's Index settings row, or `LuceneSuite:Typos:Enabled` for every index); see [Configuration](configuration#typo-tolerance) for the settings.
+
+When it is on, every search with text also searches **one corrected variant**: each misspelled word is replaced by the closest term the index holds in its searched fields (the field weights of the index), and the other words stay as typed. Corrections come from the index's own terms, so they follow the content without any list to maintain.
+
+- **Exact first:** the corrected variant goes through the same `ISearchQueryFactory` as the query, with its boost multiplied by `Typos:Weight` (default 0.5). A document scores by its best-matching variant (the text, a synonym variant or the corrected variant), never the sum, so a document matching what the visitor typed ranks above one found only through a correction.
+- **Which words are corrected:** a word that is found as typed in any searched field is never changed. A word is also left alone when it is shorter than `Typos:MinWordLength` (default 4 characters), longer than 40 characters, contains a digit (`x200`), or analyzes to no token or to several (`e-mail`).
+- **How far:** a word is corrected within 1 edit (a letter added, removed, changed, or two neighbouring letters swapped). A word of at least `Typos:TwoEditMinLength` characters (default 8) is corrected within 2 edits, but only when it has no 1-edit candidate.
+- **Which term:** among the terms within reach, the one in the most documents wins, then the one with fewer edits, then alphabetical (ordinal) order. Terms that contain a digit (SKUs, codes, ID fragments) are never chosen. Comparison uses the index's analyzer, so `SHOEES` is corrected like `shoees`.
+- **Stems:** the correction is the term as stored in the index. On a field whose analyzer stems words, it may be the stem (`shoe` for `shoes`); the search still matches.
+- **Cost caps:** at most `Typos:MaxCandidatesPerWord` terms (default 50) are examined per word and field, at most 10 words are looked up per query, and at most 2 000 terms per query; words left when a cap is reached stay as typed. The terms are examined in dictionary order, so on a very large index a better candidate beyond the cap can be missed.
+- **What is not changed:** rule conditions, analytics, activities and suggestions all see the text as typed. The browse (empty) query is never corrected.
+- **Effect on analytics:** typo matches count in the hit total and in facet counts. With typo tolerance on, fewer searches find nothing, so fewer are recorded as "no results" in the search reports and insights; keep this in mind when comparing periods before and after turning it on.
+
+`SuiteSearchResponse.AppliedCorrections` lists one `SuiteAppliedCorrection` per corrected word, in query order: `Word` (as typed) and `Correction` (the index term). It is empty when typo tolerance is off or nothing was corrected. Set `SuiteSearchRequest.ApplyTypoTolerance = false` to search without typo tolerance on an index that has it on.
+
 ## Caching and failures
 
 - Rules, synonyms and stopwords of an index are cached for `Rules:CacheMinutes` / `Synonyms:CacheMinutes` / `Stopwords:CacheMinutes` (default 60). Any create, edit or delete clears the cache at once on every web-farm node (cache dependencies `lucenesuite.rule|all`, `lucenesuite.synonym|all` and `lucenesuite.stopwordset|all`).
-- If rules, synonyms or stopwords cannot be loaded or applied, the search still runs without them. `RulesFailed` / `SynonymsFailed` / `StopwordsFailed` is set, and a warning is logged at most once a minute.
+- If rules, synonyms, stopwords or typo corrections cannot be loaded or applied, the search still runs without them. `RulesFailed` / `SynonymsFailed` / `StopwordsFailed` / `TypoToleranceFailed` is set, and a warning is logged at most once a minute.
 - Every create, edit and delete of a stopword set writes an event-log entry (source `LuceneSuite`) with the set's name, index and words.
 - Invalid requests (`ArgumentException`) still reach the caller; they are not rule failures.
 
