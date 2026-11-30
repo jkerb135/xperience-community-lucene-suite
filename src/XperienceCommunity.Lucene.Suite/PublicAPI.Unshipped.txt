@@ -592,3 +592,24 @@ XperienceCommunity.Lucene.Suite.Search.SuiteIndexSettingsOptions
 XperienceCommunity.Lucene.Suite.Search.SuiteIndexSettingsOptions.CacheMinutes.get -> int
 XperienceCommunity.Lucene.Suite.Search.SuiteIndexSettingsOptions.CacheMinutes.set -> void
 XperienceCommunity.Lucene.Suite.Search.SuiteIndexSettingsOptions.SuiteIndexSettingsOptions() -> void
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.TypoEnabled.get -> bool?
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.TypoEnabled.set -> void
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.TypoMinWordLength.get -> int?
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.TypoMinWordLength.set -> void
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.TypoTwoEditMinLength.get -> int?
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.TypoTwoEditMinLength.set -> void
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.TypoWeight.get -> double?
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.TypoWeight.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchOptions.Typos.get -> XperienceCommunity.Lucene.Suite.Search.SuiteTyposOptions!
+XperienceCommunity.Lucene.Suite.Search.SuiteTyposOptions
+XperienceCommunity.Lucene.Suite.Search.SuiteTyposOptions.Enabled.get -> bool
+XperienceCommunity.Lucene.Suite.Search.SuiteTyposOptions.Enabled.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteTyposOptions.MaxCandidatesPerWord.get -> int
+XperienceCommunity.Lucene.Suite.Search.SuiteTyposOptions.MaxCandidatesPerWord.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteTyposOptions.MinWordLength.get -> int
+XperienceCommunity.Lucene.Suite.Search.SuiteTyposOptions.MinWordLength.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteTyposOptions.SuiteTyposOptions() -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteTyposOptions.TwoEditMinLength.get -> int
+XperienceCommunity.Lucene.Suite.Search.SuiteTyposOptions.TwoEditMinLength.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteTyposOptions.Weight.get -> double
+XperienceCommunity.Lucene.Suite.Search.SuiteTyposOptions.Weight.set -> void

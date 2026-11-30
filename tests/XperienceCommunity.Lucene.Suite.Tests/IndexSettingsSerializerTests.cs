@@ -50,6 +50,40 @@ public sealed class IndexSettingsSerializerTests
     }
 
     [Fact]
+    public void TypoChecks_EnforceTheirRanges_AndTheTwoEditLengthIsCheckedAgainstTheMinimum()
+    {
+        Assert.Null(IndexSettingsSerializer.CheckTypoMinWordLength(3));
+        Assert.Null(IndexSettingsSerializer.CheckTypoMinWordLength(20));
+        Assert.Equal("typoMinWordLength", IndexSettingsSerializer.CheckTypoMinWordLength(2)?.Path);
+        Assert.Equal("typoMinWordLength", IndexSettingsSerializer.CheckTypoMinWordLength(21)?.Path);
+
+        Assert.Null(IndexSettingsSerializer.CheckTypoTwoEditMinLength(6, 6));
+        Assert.Null(IndexSettingsSerializer.CheckTypoTwoEditMinLength(30, 6));
+        Assert.Equal("typoTwoEditMinLength", IndexSettingsSerializer.CheckTypoTwoEditMinLength(5, 6)?.Path);
+        Assert.Equal("typoTwoEditMinLength", IndexSettingsSerializer.CheckTypoTwoEditMinLength(31, 6)?.Path);
+
+        Assert.Null(IndexSettingsSerializer.CheckTypoWeight(double.Epsilon));
+        Assert.Null(IndexSettingsSerializer.CheckTypoWeight(1));
+        Assert.Equal("typoWeight", IndexSettingsSerializer.CheckTypoWeight(0)?.Path);
+        Assert.Equal("typoWeight", IndexSettingsSerializer.CheckTypoWeight(1.0000001)?.Path);
+        Assert.Equal("typoWeight", IndexSettingsSerializer.CheckTypoWeight(double.NaN)?.Path);
+    }
+
+    [Fact]
+    public void Defaults_CarryTheAppsettingsTypoValues()
+    {
+        var options = Options();
+        options.Typos.Enabled = true;
+        options.Typos.MinWordLength = 5;
+        options.Typos.TwoEditMinLength = 9;
+        options.Typos.Weight = 0.3;
+        options.Typos.MaxCandidatesPerWord = 20;
+
+        Assert.Equal(new TypoSettings(true, 5, 9, 0.3, 20), IndexSettingsProvider.Merge(null, options, "Articles").Settings.Typos);
+        Assert.Equal(new TypoSettings(false, 4, 8, 0.5, 50), IndexSettingsProvider.Merge(null, new SuiteSearchOptions(), "Articles").Settings.Typos);
+    }
+
+    [Fact]
     public void FieldWeights_KeepTheirStoredOrder()
     {
         var result = IndexSettingsSerializer.ParseFieldWeights("""{"Summary":2,"Title":3.5,"Content":0.25}""");

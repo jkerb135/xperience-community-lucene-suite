@@ -35,7 +35,7 @@ internal sealed class AnalyticsModuleInstaller(
     internal const string WatermarkKeyName = "LuceneSuiteRollupWatermark";
 
     /// <summary>Schema version this build installs; bump it and add a migration step when the schema changes.</summary>
-    internal const int Version = 10;
+    internal const int Version = 11;
 
     internal const string ReceivedIndexName = "IX_LuceneSuite_SearchEvent_ReceivedUtc_SearchId";
 
@@ -137,6 +137,8 @@ internal sealed class AnalyticsModuleInstaller(
         // Version 10: per-index settings, at most one row per index.
         EnsureClass(resource, IndexSettingsInfo.TYPEINFO, "Lucene Insights index settings", IndexSettingsForm());
         CreateAscendingIndex(IndexSettingsIndexName, IndexSettingsInfo.CLASS_NAME, true, nameof(IndexSettingsInfo.IndexName));
+
+        // Version 11: typo tolerance settings. Their four nullable columns are in IndexSettingsForm, so the step above adds them to a version 10 class.
 
         if (installed < Version)
         {
@@ -256,6 +258,10 @@ internal sealed class AnalyticsModuleInstaller(
         Add(form, nameof(IndexSettingsInfo.FacetValuesPerDimension), FieldDataType.Integer, allowEmpty: true);
         Add(form, nameof(IndexSettingsInfo.SuggestionMaxResults), FieldDataType.Integer, allowEmpty: true);
         Add(form, nameof(IndexSettingsInfo.SuggestionMinInputLength), FieldDataType.Integer, allowEmpty: true);
+        Add(form, nameof(IndexSettingsInfo.TypoEnabled), FieldDataType.Boolean, allowEmpty: true);
+        Add(form, nameof(IndexSettingsInfo.TypoMinWordLength), FieldDataType.Integer, allowEmpty: true);
+        Add(form, nameof(IndexSettingsInfo.TypoTwoEditMinLength), FieldDataType.Integer, allowEmpty: true);
+        Add(form, nameof(IndexSettingsInfo.TypoWeight), FieldDataType.Double, allowEmpty: true);
         Add(form, nameof(IndexSettingsInfo.LastModified), FieldDataType.DateTime);
         return form;
     }

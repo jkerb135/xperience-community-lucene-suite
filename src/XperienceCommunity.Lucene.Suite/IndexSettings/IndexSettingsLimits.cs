@@ -44,4 +44,22 @@ internal static class IndexSettingsLimits
 
     /// <summary>Longest allowed suggestion input length setting.</summary>
     public const int MaxSuggestionMinInputLength = 20;
+
+    /// <summary>Smallest typo minimum word length.</summary>
+    public const int MinTypoMinWordLength = 3;
+
+    /// <summary>Largest typo minimum word length.</summary>
+    public const int MaxTypoMinWordLength = 20;
+
+    /// <summary>Largest typo two-edit minimum length; the smallest is the effective typo minimum word length.</summary>
+    public const int MaxTypoTwoEditMinLength = 30;
+
+    /// <summary>Largest typo variant weight (exclusive lower bound is 0).</summary>
+    public const double MaxTypoWeight = 1;
+
+    /// <summary>Fewest dictionary terms examined per word and field; applies to appsettings only.</summary>
+    public const int MinTypoMaxCandidatesPerWord = 1;
+
+    /// <summary>Most dictionary terms examined per word and field; applies to appsettings only.</summary>
+    public const int MaxTypoMaxCandidatesPerWord = 500;
 }

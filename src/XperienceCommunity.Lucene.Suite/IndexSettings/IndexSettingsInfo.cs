@@ -138,6 +138,38 @@ public class IndexSettingsInfo : AbstractInfo<IndexSettingsInfo, IInfoProvider<I
         set => SetValue(nameof(SuggestionMinInputLength), value);
     }
 
+    /// <summary>Whether searches of the index also search a typo-corrected variant of the text; null uses <c>LuceneSuite:Typos:Enabled</c>.</summary>
+    [DatabaseField]
+    public virtual bool? TypoEnabled
+    {
+        get => GetValue(nameof(TypoEnabled)) is { } value and not DBNull ? ValidationHelper.GetBoolean(value, false, CultureInfo.InvariantCulture) : null;
+        set => SetValue(nameof(TypoEnabled), value);
+    }
+
+    /// <summary>Shortest typed word (characters) that is corrected; null uses <c>LuceneSuite:Typos:MinWordLength</c>.</summary>
+    [DatabaseField]
+    public virtual int? TypoMinWordLength
+    {
+        get => GetInteger(nameof(TypoMinWordLength));
+        set => SetValue(nameof(TypoMinWordLength), value);
+    }
+
+    /// <summary>Shortest typed word (characters) corrected within two edits instead of one; null uses <c>LuceneSuite:Typos:TwoEditMinLength</c>.</summary>
+    [DatabaseField]
+    public virtual int? TypoTwoEditMinLength
+    {
+        get => GetInteger(nameof(TypoTwoEditMinLength));
+        set => SetValue(nameof(TypoTwoEditMinLength), value);
+    }
+
+    /// <summary>Score weight of the typo-corrected variant; null uses <c>LuceneSuite:Typos:Weight</c>.</summary>
+    [DatabaseField]
+    public virtual double? TypoWeight
+    {
+        get => GetDouble(nameof(TypoWeight));
+        set => SetValue(nameof(TypoWeight), value);
+    }
+
     /// <summary>Last change, maintained by Kentico.</summary>
     [DatabaseField]
     public virtual DateTime LastModified

@@ -146,8 +146,67 @@ internal class IndexSettingsProvider(
             Pick(row.RuleMaxBoostFactor, defaults.RuleMaxBoostFactor, IndexSettingsSerializer.CheckRuleMaxBoostFactor, IndexSettingsSerializer.RuleMaxBoostFactorPath),
             Pick(row.FacetValuesPerDimension, defaults.FacetValuesPerDimension, IndexSettingsSerializer.CheckFacetValuesPerDimension, IndexSettingsSerializer.FacetValuesPerDimensionPath),
             Pick(row.SuggestionMaxResults, defaults.SuggestionMaxResults, IndexSettingsSerializer.CheckSuggestionMaxResults, IndexSettingsSerializer.SuggestionMaxResultsPath),
-            Pick(row.SuggestionMinInputLength, defaults.SuggestionMinInputLength, IndexSettingsSerializer.CheckSuggestionMinInputLength, IndexSettingsSerializer.SuggestionMinInputLengthPath));
+            Pick(row.SuggestionMinInputLength, defaults.SuggestionMinInputLength, IndexSettingsSerializer.CheckSuggestionMinInputLength, IndexSettingsSerializer.SuggestionMinInputLengthPath),
+            MergeTypos(row, defaults.Typos, invalid));
         return (settings, invalid);
+    }
+
+    /// <summary>Merges the saved typo settings of a row over the appsettings defaults, one setting at a time.</summary>
+    /// <param name="row">The index's saved row.</param>
+    /// <param name="defaults">Appsettings typo settings (validated at startup, so their pair is consistent).</param>
+    /// <param name="invalid">Receives the error path of each saved value that was invalid and replaced by its default.</param>
+    /// <returns>The effective typo settings; the two-edit length is never below the minimum word length.</returns>
+    private static TypoSettings MergeTypos(IndexSettingsInfo row, TypoSettings defaults, List<string> invalid)
+    {
+        int minWordLength = defaults.MinWordLength;
+        bool minSaved = false;
+        if (row.TypoMinWordLength is { } savedMin)
+        {
+            if (IndexSettingsSerializer.CheckTypoMinWordLength(savedMin) is null)
+            {
+                (minWordLength, minSaved) = (savedMin, true);
+            }
+            else
+            {
+                invalid.Add(IndexSettingsSerializer.TypoMinWordLengthPath);
+            }
+        }
+
+        // The two-edit length is checked against the effective minimum; when the pair conflicts, the saved two-edit length falls back first.
+        int twoEditMinLength = defaults.TwoEditMinLength;
+        if (row.TypoTwoEditMinLength is { } savedTwoEdit)
+        {
+            if (IndexSettingsSerializer.CheckTypoTwoEditMinLength(savedTwoEdit, minWordLength) is null)
+            {
+                twoEditMinLength = savedTwoEdit;
+            }
+            else
+            {
+                invalid.Add(IndexSettingsSerializer.TypoTwoEditMinLengthPath);
+            }
+        }
+
+        // A saved minimum above the default two-edit length cannot stand with it, so the minimum falls back too.
+        if (minSaved && twoEditMinLength < minWordLength)
+        {
+            invalid.Add(IndexSettingsSerializer.TypoMinWordLengthPath);
+            minWordLength = defaults.MinWordLength;
+        }
+
+        double weight = defaults.Weight;
+        if (row.TypoWeight is { } savedWeight)
+        {
+            if (IndexSettingsSerializer.CheckTypoWeight(savedWeight) is null)
+            {
+                weight = savedWeight;
+            }
+            else
+            {
+                invalid.Add(IndexSettingsSerializer.TypoWeightPath);
+            }
+        }
+
+        return new TypoSettings(row.TypoEnabled ?? defaults.Enabled, minWordLength, twoEditMinLength, weight, defaults.MaxCandidatesPerWord);
     }
 
     /// <summary>Reads the index's row from the database and merges it over the defaults.</summary>

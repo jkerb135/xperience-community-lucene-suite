@@ -220,6 +220,99 @@ public sealed class IndexSettingsProviderDatabaseTests
         Assert.Equal([new("Title", 3f), new("Content", 1f)], settings.FieldWeights);
     }
 
+    [DatabaseFact]
+    public void TypoRow_EnablesOnlyItsIndex_AndUnsetTypoValuesComeFromAppsettings()
+    {
+        var (infos, provider, _) = Setup();
+        try
+        {
+            infos.Set(new IndexSettingsInfo { IndexName = Index, TypoEnabled = true, TypoWeight = 0.25 });
+
+            Assert.Equal(new TypoSettings(true, 4, 8, 0.25, 50), provider.Get(Index).Typos);
+            Assert.Equal(new TypoSettings(false, 4, 8, 0.5, 50), provider.Get(OtherIndex).Typos);
+            Assert.Equal(1, Scalar(
+                $"""
+                SELECT COUNT(*) FROM LuceneSuite_IndexSettings WHERE IndexName = '{Index}' AND TypoEnabled = 1 AND TypoWeight = 0.25
+                AND TypoMinWordLength IS NULL AND TypoTwoEditMinLength IS NULL
+                """));
+        }
+        finally
+        {
+            Cleanup();
+        }
+    }
+
+    [DatabaseFact]
+    public void TypoColumns_RoundTrip_AndNullStaysNull()
+    {
+        var (infos, _, _) = Setup();
+        try
+        {
+            var row = new IndexSettingsInfo { IndexName = Index, TypoEnabled = false, TypoMinWordLength = 5, TypoTwoEditMinLength = 9, TypoWeight = 0.75 };
+            infos.Set(row);
+            var stored = infos.Get().WhereEquals(nameof(IndexSettingsInfo.IndexSettingsID), row.IndexSettingsID).First();
+
+            Assert.Equal(((bool?)false, (int?)5, (int?)9, (double?)0.75), (stored.TypoEnabled, stored.TypoMinWordLength, stored.TypoTwoEditMinLength, stored.TypoWeight));
+
+            stored.TypoEnabled = null;
+            stored.TypoWeight = null;
+            infos.Set(stored);
+            var cleared = infos.Get().WhereEquals(nameof(IndexSettingsInfo.IndexSettingsID), row.IndexSettingsID).First();
+
+            Assert.Equal(((bool?)null, (double?)null, (int?)5), (cleared.TypoEnabled, cleared.TypoWeight, cleared.TypoMinWordLength));
+        }
+        finally
+        {
+            Cleanup();
+        }
+    }
+
+    [DatabaseFact]
+    public void InvalidTypoColumns_FallBackAlone_IncludingTheTwoEditPairRule()
+    {
+        _ = KenticoServices.Value;
+        var options = Options();
+
+        // Each out-of-range value falls back alone; the valid enabled flag stays in force.
+        var (settings, invalid) = IndexSettingsProvider.Merge(new IndexSettingsInfo { IndexName = Index, TypoEnabled = true, TypoMinWordLength = 2, TypoTwoEditMinLength = 31, TypoWeight = 0 }, options, Index);
+        Assert.Equal(new TypoSettings(true, 4, 8, 0.5, 50), settings.Typos);
+        Assert.Equal(["typoMinWordLength", "typoTwoEditMinLength", "typoWeight"], invalid);
+
+        // A saved two-edit length below the saved minimum falls back; the minimum stays.
+        (settings, invalid) = IndexSettingsProvider.Merge(new IndexSettingsInfo { IndexName = Index, TypoMinWordLength = 6, TypoTwoEditMinLength = 5 }, options, Index);
+        Assert.Equal((6, 8), (settings.Typos.MinWordLength, settings.Typos.TwoEditMinLength));
+        Assert.Equal(["typoTwoEditMinLength"], invalid);
+
+        // A saved minimum above the default two-edit length cannot stand with it.
+        (settings, invalid) = IndexSettingsProvider.Merge(new IndexSettingsInfo { IndexName = Index, TypoMinWordLength = 10 }, options, Index);
+        Assert.Equal((4, 8), (settings.Typos.MinWordLength, settings.Typos.TwoEditMinLength));
+        Assert.Equal(["typoMinWordLength"], invalid);
+
+        // Both saved and conflicting: the two-edit length falls back first, then the minimum when it still conflicts.
+        (settings, invalid) = IndexSettingsProvider.Merge(new IndexSettingsInfo { IndexName = Index, TypoMinWordLength = 10, TypoTwoEditMinLength = 9 }, options, Index);
+        Assert.Equal((4, 8), (settings.Typos.MinWordLength, settings.Typos.TwoEditMinLength));
+        Assert.Equal(["typoTwoEditMinLength", "typoMinWordLength"], invalid);
+
+        // A valid saved pair stands even above the defaults.
+        (settings, invalid) = IndexSettingsProvider.Merge(new IndexSettingsInfo { IndexName = Index, TypoMinWordLength = 10, TypoTwoEditMinLength = 12 }, options, Index);
+        Assert.Equal((10, 12), (settings.Typos.MinWordLength, settings.Typos.TwoEditMinLength));
+        Assert.Empty(invalid);
+    }
+
+    [DatabaseFact]
+    public void Validate_NamesInvalidTypoValues()
+    {
+        _ = KenticoServices.Value;
+
+        Assert.Empty(IndexSettingsSerializer.Validate(new IndexSettingsInfo { IndexName = "articles", TypoEnabled = true, TypoMinWordLength = 6, TypoTwoEditMinLength = 6, TypoWeight = 1 }));
+        Assert.Equal(
+            ["typoMinWordLength", "typoTwoEditMinLength", "typoWeight"],
+            IndexSettingsSerializer.Validate(new IndexSettingsInfo { IndexName = "articles", TypoMinWordLength = 21, TypoTwoEditMinLength = 2, TypoWeight = double.NaN }).Select(error => error.Path));
+        Assert.Equal(
+            ["typoTwoEditMinLength"],
+            IndexSettingsSerializer.Validate(new IndexSettingsInfo { IndexName = "articles", TypoMinWordLength = 7, TypoTwoEditMinLength = 6 }).Select(error => error.Path));
+    }
+
     private static (IInfoProvider<IndexSettingsInfo> Infos, IndexSettingsProvider Provider, RecordingLogger Logger) Setup()
     {
         var services = KenticoServices.Value;

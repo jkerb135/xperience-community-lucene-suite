@@ -3,6 +3,7 @@ using System.Globalization;
 using CMS.Activities;
 using CMS.Core;
 using CMS.DataEngine;
+using CMS.FormEngine;
 using CMS.Modules;
 
 using Kentico.Xperience.Lucene.Core;
@@ -355,7 +356,7 @@ public sealed class AnalyticsInstallerDatabaseTests
                 WHERE c.object_id = OBJECT_ID('LuceneSuite_IndexSettings') AND c.is_nullable = 0 ORDER BY c.name
                 """)));
         Assert.Equal(
-            "FacetValuesPerDimension:int,FieldWeights:nvarchar,RuleMaxBoostFactor:float,SuggestionMaxResults:int,SuggestionMinInputLength:int,SynonymMaxExpansions:int,SynonymWeight:float",
+            "FacetValuesPerDimension:int,FieldWeights:nvarchar,RuleMaxBoostFactor:float,SuggestionMaxResults:int,SuggestionMinInputLength:int,SynonymMaxExpansions:int,SynonymWeight:float,TypoEnabled:bit,TypoMinWordLength:int,TypoTwoEditMinLength:int,TypoWeight:float",
             string.Join(',', Strings(
                 """
                 SELECT c.name + ':' + t.name FROM sys.columns c JOIN sys.types t ON t.user_type_id = c.user_type_id
@@ -372,6 +373,61 @@ public sealed class AnalyticsInstallerDatabaseTests
         Assert.False(IndexSettingsInfo.TYPEINFO.ContinuousIntegrationSettings.Enabled);
         Assert.True(IndexSettingsInfo.TYPEINFO.LogEvents);
         Assert.True(IndexSettingsInfo.TYPEINFO.TouchCacheDependencies);
+    }
+
+    [DatabaseFact]
+    public void Version10Database_UpgradesToVersion11_AddingNullableTypoColumns_LeavingVersion10DataUntouched()
+    {
+        var services = KenticoServices.Value;
+        CreateInstaller(services).Install();
+        string[] typoColumns = [nameof(IndexSettingsInfo.TypoEnabled), nameof(IndexSettingsInfo.TypoMinWordLength), nameof(IndexSettingsInfo.TypoTwoEditMinLength), nameof(IndexSettingsInfo.TypoWeight)];
+
+        // Put the index settings class back in its version 10 shape: the typo columns gone from both the table and the class definition.
+        var form = new FormInfo(ClassDefinition(IndexSettingsInfo.CLASS_NAME));
+        foreach (string column in typoColumns)
+        {
+            form.RemoveFormField(column);
+        }
+
+        Execute($"DELETE FROM LuceneSuite_IndexSettings WHERE IndexName = 'upgrade-test'; ALTER TABLE LuceneSuite_IndexSettings DROP COLUMN {string.Join(", ", typoColumns)};");
+        using (var connection = Open())
+        using (var command = new SqlCommand("UPDATE CMS_Class SET ClassFormDefinition = @definition WHERE ClassName = @className", connection))
+        {
+            command.Parameters.AddWithValue("@definition", form.GetXmlDefinition());
+            command.Parameters.AddWithValue("@className", IndexSettingsInfo.CLASS_NAME);
+            command.ExecuteNonQuery();
+        }
+
+        ProviderHelper.ClearHashtables(DataClassInfo.OBJECT_TYPE, false);
+        ClassStructureInfo.Remove(IndexSettingsInfo.CLASS_NAME, false);
+        SetInstalledVersion(10);
+        Assert.Equal(0, Scalar("SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID('LuceneSuite_IndexSettings') AND name LIKE 'Typo%'"));
+        Execute(
+            """
+            INSERT INTO LuceneSuite_IndexSettings (IndexSettingsGuid, IndexName, FieldWeights, SynonymWeight, SuggestionMaxResults, LastModified)
+            VALUES (NEWID(), 'upgrade-test', '{"Title":2}', 0.5, 4, SYSUTCDATETIME())
+            """);
+        string[] others = [SearchEventInfo.CLASS_NAME, SearchInteractionInfo.CLASS_NAME, SearchDailyInfo.CLASS_NAME, RuleInfo.CLASS_NAME, SynonymInfo.CLASS_NAME, BlockedSuggestionInfo.CLASS_NAME, ItemDailyInfo.CLASS_NAME, StopwordSetInfo.CLASS_NAME];
+        string[] definitions = others.Select(ClassDefinition).ToArray();
+
+        CreateInstaller(services).Install();
+        CreateInstaller(services).Install();
+
+        AssertInstalledOnce();
+        Assert.Equal(definitions, others.Select(ClassDefinition).ToArray());
+        Assert.Equal(
+            "TypoEnabled:bit:1,TypoMinWordLength:int:1,TypoTwoEditMinLength:int:1,TypoWeight:float:1",
+            string.Join(',', Strings(
+                """
+                SELECT c.name + ':' + t.name + ':' + CAST(c.is_nullable AS nvarchar(1)) FROM sys.columns c JOIN sys.types t ON t.user_type_id = c.user_type_id
+                WHERE c.object_id = OBJECT_ID('LuceneSuite_IndexSettings') AND c.name LIKE 'Typo%' ORDER BY c.name
+                """)));
+        Assert.Equal(1, Scalar(
+            """
+            SELECT COUNT(*) FROM LuceneSuite_IndexSettings WHERE IndexName = 'upgrade-test' AND FieldWeights = '{"Title":2}' AND SynonymWeight = 0.5 AND SuggestionMaxResults = 4
+            AND TypoEnabled IS NULL AND TypoMinWordLength IS NULL AND TypoTwoEditMinLength IS NULL AND TypoWeight IS NULL
+            """));
+        Execute("DELETE FROM LuceneSuite_IndexSettings WHERE IndexName = 'upgrade-test'");
     }
 
     [DatabaseFact]

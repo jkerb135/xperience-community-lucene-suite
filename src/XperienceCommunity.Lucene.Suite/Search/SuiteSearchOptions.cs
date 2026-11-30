@@ -24,6 +24,9 @@ public sealed class SuiteSearchOptions
     /// <summary>Stopword settings (<c>LuceneSuite:Stopwords</c>).</summary>
     public SuiteStopwordsOptions Stopwords { get; } = new();
 
+    /// <summary>Typo tolerance defaults (<c>LuceneSuite:Typos</c>); an index's saved Index settings override each value except the candidate cap.</summary>
+    public SuiteTyposOptions Typos { get; } = new();
+
     /// <summary>Query suggestion settings (<c>LuceneSuite:Suggestions</c>).</summary>
     public SuiteSuggestionOptions Suggestions { get; } = new();
 
@@ -81,6 +84,25 @@ public sealed class SuiteStopwordsOptions
 {
     /// <summary>How long loaded stopwords are cached per index; any stopword set change clears the cache. 0 disables caching. Default 60, range 0–1440.</summary>
     public int CacheMinutes { get; set; } = 60;
+}
+
+/// <summary>Typo tolerance defaults (<c>LuceneSuite:Typos</c>): misspelled words are replaced by the closest term the index holds, in an extra query variant ranked below exact matches.</summary>
+public sealed class SuiteTyposOptions
+{
+    /// <summary>Whether searches also search a typo-corrected variant of the text. Default false: each index opts in through its Index settings.</summary>
+    public bool Enabled { get; set; }
+
+    /// <summary>Shortest typed word (characters) that is corrected. Default 4, range 3–20.</summary>
+    public int MinWordLength { get; set; } = 4;
+
+    /// <summary>Shortest typed word (characters) corrected within two edits instead of one. Default 8, range MinWordLength–30.</summary>
+    public int TwoEditMinLength { get; set; } = 8;
+
+    /// <summary>Score weight of the corrected variant relative to the original query. Default 0.5, range (0, 1].</summary>
+    public double Weight { get; set; } = 0.5;
+
+    /// <summary>Most dictionary terms examined per word and searched field, a cost cap; not stored per index. Default 50, range 1–500.</summary>
+    public int MaxCandidatesPerWord { get; set; } = 50;
 }
 
 /// <summary>Search rule settings (<c>LuceneSuite:Rules</c>).</summary>

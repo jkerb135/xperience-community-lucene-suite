@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Lucene.Suite.Analytics.Rollup;
+using XperienceCommunity.Lucene.Suite.IndexSettings;
 
 namespace XperienceCommunity.Lucene.Suite.Search;
 
@@ -136,6 +137,28 @@ internal sealed class SuiteSearchOptionsValidator : IValidateOptions<SuiteSearch
         if (options.Stopwords.CacheMinutes is < 0 or > 1440)
         {
             failures.Add($"{stopwords}{nameof(options.Stopwords.CacheMinutes)} must be between 0 and 1440 (was {options.Stopwords.CacheMinutes}).");
+        }
+
+        const string typos = SuiteSearchOptions.SectionName + ":Typos:";
+        var t = options.Typos;
+        if (t.MinWordLength is < IndexSettingsLimits.MinTypoMinWordLength or > IndexSettingsLimits.MaxTypoMinWordLength)
+        {
+            failures.Add($"{typos}{nameof(t.MinWordLength)} must be between {IndexSettingsLimits.MinTypoMinWordLength} and {IndexSettingsLimits.MaxTypoMinWordLength} (was {t.MinWordLength}).");
+        }
+
+        if (t.TwoEditMinLength < t.MinWordLength || t.TwoEditMinLength > IndexSettingsLimits.MaxTypoTwoEditMinLength)
+        {
+            failures.Add($"{typos}{nameof(t.TwoEditMinLength)} must be at least {typos}{nameof(t.MinWordLength)} and at most {IndexSettingsLimits.MaxTypoTwoEditMinLength} (was {t.TwoEditMinLength}).");
+        }
+
+        if (!(t.Weight > 0 && t.Weight <= IndexSettingsLimits.MaxTypoWeight))
+        {
+            failures.Add($"{typos}{nameof(t.Weight)} must be greater than 0 and at most {IndexSettingsLimits.MaxTypoWeight} (was {t.Weight}).");
+        }
+
+        if (t.MaxCandidatesPerWord is < IndexSettingsLimits.MinTypoMaxCandidatesPerWord or > IndexSettingsLimits.MaxTypoMaxCandidatesPerWord)
+        {
+            failures.Add($"{typos}{nameof(t.MaxCandidatesPerWord)} must be between {IndexSettingsLimits.MinTypoMaxCandidatesPerWord} and {IndexSettingsLimits.MaxTypoMaxCandidatesPerWord} (was {t.MaxCandidatesPerWord}).");
         }
 
         const string indexSettings = SuiteSearchOptions.SectionName + ":IndexSettings:";

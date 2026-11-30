@@ -181,6 +181,43 @@ public sealed class AnalyticsOptionsTests
     }
 
     [Fact]
+    public void TypoDefaults_AreOff_Valid_AndBindFromTheTyposSection()
+    {
+        var t = Resolve([]).Typos;
+        Assert.Equal((false, 4, 8, 0.5, 50), (t.Enabled, t.MinWordLength, t.TwoEditMinLength, t.Weight, t.MaxCandidatesPerWord));
+
+        t = Resolve(new()
+        {
+            ["LuceneSuite:Typos:Enabled"] = "true",
+            ["LuceneSuite:Typos:MinWordLength"] = "20",
+            ["LuceneSuite:Typos:TwoEditMinLength"] = "20",
+            ["LuceneSuite:Typos:Weight"] = "1",
+            ["LuceneSuite:Typos:MaxCandidatesPerWord"] = "500",
+        }).Typos;
+        Assert.Equal((true, 20, 20, 1.0, 500), (t.Enabled, t.MinWordLength, t.TwoEditMinLength, t.Weight, t.MaxCandidatesPerWord));
+
+        t = Resolve(new() { ["LuceneSuite:Typos:MinWordLength"] = "3", ["LuceneSuite:Typos:TwoEditMinLength"] = "30", ["LuceneSuite:Typos:MaxCandidatesPerWord"] = "1" }).Typos;
+        Assert.Equal((3, 30, 1), (t.MinWordLength, t.TwoEditMinLength, t.MaxCandidatesPerWord));
+    }
+
+    [Theory]
+    [InlineData("MinWordLength", "2")]
+    [InlineData("MinWordLength", "21")]
+    [InlineData("TwoEditMinLength", "3")]
+    [InlineData("TwoEditMinLength", "31")]
+    [InlineData("Weight", "0")]
+    [InlineData("Weight", "1.01")]
+    [InlineData("Weight", "NaN")]
+    [InlineData("MaxCandidatesPerWord", "0")]
+    [InlineData("MaxCandidatesPerWord", "501")]
+    public void InvalidTypoSetting_FailsNamingTheSetting(string key, string value)
+    {
+        var error = Assert.Throws<OptionsValidationException>(() => Resolve(new() { ["LuceneSuite:Typos:" + key] = value }));
+
+        Assert.Contains(error.Failures, failure => failure.StartsWith("LuceneSuite:Typos:" + key + " ", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void InsightDefaults_AreValid_AndASiteCanOverrideThem()
     {
         var i = Resolve([]).Analytics.Insights;

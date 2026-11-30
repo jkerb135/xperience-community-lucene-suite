@@ -63,6 +63,10 @@ internal static class SuiteChangeLog
         Add("facet values per dimension", settings.FacetValuesPerDimension);
         Add("suggestion max results", settings.SuggestionMaxResults);
         Add("suggestion min input length", settings.SuggestionMinInputLength);
+        Add("typo tolerance", settings.TypoEnabled is { } enabled ? (enabled ? "on" : "off") : null);
+        Add("typo min word length", settings.TypoMinWordLength);
+        Add("typo two-edit min length", settings.TypoTwoEditMinLength);
+        Add("typo weight", settings.TypoWeight);
         return $"Index settings {settings.IndexSettingsID} on index '{settings.IndexName}': {(saved.Count == 0 ? "all defaults" : string.Join("; ", saved))}";
     }
 

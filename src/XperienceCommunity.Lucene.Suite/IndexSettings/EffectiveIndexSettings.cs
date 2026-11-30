@@ -10,6 +10,7 @@ namespace XperienceCommunity.Lucene.Suite.IndexSettings;
 /// <param name="FacetValuesPerDimension">Most values returned per facet dimension.</param>
 /// <param name="SuggestionMaxResults">Most suggestions returned when the caller does not ask for a number.</param>
 /// <param name="SuggestionMinInputLength">Shortest input that gets suggestions.</param>
+/// <param name="Typos">Typo tolerance of the index.</param>
 internal sealed record EffectiveIndexSettings(
     IReadOnlyList<KeyValuePair<string, float>> FieldWeights,
     double SynonymWeight,
@@ -17,7 +18,8 @@ internal sealed record EffectiveIndexSettings(
     double RuleMaxBoostFactor,
     int FacetValuesPerDimension,
     int SuggestionMaxResults,
-    int SuggestionMinInputLength)
+    int SuggestionMinInputLength,
+    TypoSettings Typos)
 {
     /// <summary>Builds the settings of an index from appsettings alone.</summary>
     /// <param name="options">Suite options.</param>
@@ -30,5 +32,14 @@ internal sealed record EffectiveIndexSettings(
         options.Rules.MaxBoostFactor,
         options.FacetValuesPerDimension,
         options.Suggestions.MaxResults,
-        options.Suggestions.MinInputLength);
+        options.Suggestions.MinInputLength,
+        new TypoSettings(options.Typos.Enabled, options.Typos.MinWordLength, options.Typos.TwoEditMinLength, options.Typos.Weight, options.Typos.MaxCandidatesPerWord));
 }
+
+/// <summary>How one index corrects misspelled words: each value is the index's valid saved value, else the appsettings default.</summary>
+/// <param name="Enabled">Whether searches also search a typo-corrected variant of the text.</param>
+/// <param name="MinWordLength">Shortest typed word (characters) that is corrected.</param>
+/// <param name="TwoEditMinLength">Shortest typed word (characters) corrected within two edits instead of one; at least <paramref name="MinWordLength"/>.</param>
+/// <param name="Weight">Score weight of the corrected variant, in (0, 1].</param>
+/// <param name="MaxCandidatesPerWord">Most dictionary terms examined per word and field (appsettings only).</param>
+internal sealed record TypoSettings(bool Enabled, int MinWordLength, int TwoEditMinLength, double Weight, int MaxCandidatesPerWord);

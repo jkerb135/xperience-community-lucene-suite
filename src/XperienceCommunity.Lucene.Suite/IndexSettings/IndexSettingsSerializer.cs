@@ -38,6 +38,15 @@ internal static class IndexSettingsSerializer
     /// <summary>Error path of the suggestion min input length.</summary>
     public const string SuggestionMinInputLengthPath = "suggestionMinInputLength";
 
+    /// <summary>Error path of the typo minimum word length.</summary>
+    public const string TypoMinWordLengthPath = "typoMinWordLength";
+
+    /// <summary>Error path of the typo two-edit minimum length.</summary>
+    public const string TypoTwoEditMinLengthPath = "typoTwoEditMinLength";
+
+    /// <summary>Error path of the typo variant weight.</summary>
+    public const string TypoWeightPath = "typoWeight";
+
     // Stored text, never written into HTML: keeping non-ASCII field names literal keeps the JSON readable in the event log.
     private static readonly JavaScriptEncoder StoredText = JavaScriptEncoder.UnsafeRelaxedJsonEscaping;
 
@@ -71,8 +80,36 @@ internal static class IndexSettingsSerializer
         Add(settings.FacetValuesPerDimension is { } facetValues ? CheckFacetValuesPerDimension(facetValues) : null);
         Add(settings.SuggestionMaxResults is { } maxResults ? CheckSuggestionMaxResults(maxResults) : null);
         Add(settings.SuggestionMinInputLength is { } minInputLength ? CheckSuggestionMinInputLength(minInputLength) : null);
+        Add(settings.TypoMinWordLength is { } minWordLength ? CheckTypoMinWordLength(minWordLength) : null);
+
+        // The row alone cannot know the appsettings minimum, so a lone two-edit length is checked against the smallest allowed minimum.
+        Add(settings.TypoTwoEditMinLength is { } twoEditMinLength
+            ? CheckTypoTwoEditMinLength(twoEditMinLength, settings.TypoMinWordLength is { } savedMin && CheckTypoMinWordLength(savedMin) is null ? savedMin : IndexSettingsLimits.MinTypoMinWordLength)
+            : null);
+        Add(settings.TypoWeight is { } typoWeight ? CheckTypoWeight(typoWeight) : null);
         return errors;
     }
+
+    /// <summary>Checks a typo minimum word length: 3–20.</summary>
+    /// <param name="value">Saved value.</param>
+    /// <returns>The error at <see cref="TypoMinWordLengthPath"/>, or null when valid.</returns>
+    public static RuleError? CheckTypoMinWordLength(int value) =>
+        Between(value, IndexSettingsLimits.MinTypoMinWordLength, IndexSettingsLimits.MaxTypoMinWordLength, TypoMinWordLengthPath);
+
+    /// <summary>Checks a typo two-edit minimum length: at least the effective minimum word length and at most 30.</summary>
+    /// <param name="value">Saved value.</param>
+    /// <param name="minWordLength">The minimum word length in force alongside it (saved, else the appsettings default).</param>
+    /// <returns>The error at <see cref="TypoTwoEditMinLengthPath"/>, or null when valid.</returns>
+    public static RuleError? CheckTypoTwoEditMinLength(int value, int minWordLength) =>
+        Between(value, minWordLength, IndexSettingsLimits.MaxTypoTwoEditMinLength, TypoTwoEditMinLengthPath);
+
+    /// <summary>Checks a typo variant weight: greater than 0 and at most 1 (NaN fails).</summary>
+    /// <param name="value">Saved value.</param>
+    /// <returns>The error at <see cref="TypoWeightPath"/>, or null when valid.</returns>
+    public static RuleError? CheckTypoWeight(double value) =>
+        value > 0 && value <= IndexSettingsLimits.MaxTypoWeight
+            ? null
+            : new RuleError(TypoWeightPath, $"Must be greater than 0 and at most {IndexSettingsLimits.MaxTypoWeight}.");
 
     /// <summary>Checks a synonym weight: greater than 0 and at most 1 (NaN fails).</summary>
     /// <param name="value">Saved value.</param>
