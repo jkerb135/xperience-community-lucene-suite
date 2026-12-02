@@ -5,7 +5,7 @@ Marketer-facing search tuning, measurement and testing for Kentico.Xperience.Luc
 
 ## Current Milestone
 **v0.3 Relevance** (v0.3.0)
-Status: In progress — Phases 16 and 16.1 complete; next Phase 17 Typo Tolerance
+Status: In progress — Phase 17 Typo Tolerance (17-01 complete, 17-02 next)
 Phases: 3 of 6 complete
 
 **Focus:** Marketers control how queries are read and ranked, beyond rules and synonyms: words that don't matter, which fields count most, forgiving typos, guiding visitors to better queries, and lifting what visitors actually click.
@@ -55,6 +55,10 @@ Phase 16 complete 2026-11-29.
 - [x] 16.1-01 (complete 2026-11-29): Kentico floor 31.9.1 → 31.11.0 (NuGet + npm, locks, docs), then host and test DB backed up and upgraded
 
 Phase 16.1 complete 2026-11-29.
+
+**Phase 17 plans:**
+- [x] 17-01 (complete 2026-11-29): typo engine (FuzzyTermsEnum corrections from index terms), Index settings columns (installer v11) + LuceneSuite:Typos defaults (off), search integration below exact, ApplyTypoTolerance + AppliedCorrections, fail-open
+- [ ] 17-02: Index settings typo fields + query tester corrections display and switch
 
 **Plans:** created by `/paul:plan` when each phase starts.
 

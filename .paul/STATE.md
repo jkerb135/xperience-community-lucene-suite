@@ -5,15 +5,15 @@
 See: .paul/PROJECT.md (updated 2026-10-12) · Milestones: .paul/MILESTONES.md
 
 **Core value:** Marketers tune, test and measure site search without a developer.
-**Current focus:** v0.3 Relevance — Phases 14–16 complete; Phase 17 Typo Tolerance next
+**Current focus:** v0.3 Relevance — Phase 17 Typo Tolerance: 17-01 complete, 17-02 next
 
 ## Current Position
 
 Milestone: v0.3 Relevance (v0.3.0) — in progress
-Phase: 16.1 (Kentico Floor 31.11.0) — Complete (Phase 16 UAT pending Josh)
-Plan: 16.1-01 unified (657f9a8 + host and DB upgrade)
-Status: Phase 16.1 complete; next Phase 17 after Josh reviews Phase 16
-Last activity: 2026-11-29 — UNIFY 16.1-01, Phase 16.1 complete
+Phase: 17 of 19 (Typo Tolerance) — In progress
+Plan: 17-01 complete; 17-02 not yet planned
+Status: Loop closed, ready for next PLAN
+Last activity: 2026-11-29 — Unified 17-01 (SUMMARY written)
 
 Progress:
 - v0.1 Tune & Capture: [██████████] 100% ✓
@@ -26,7 +26,7 @@ Progress:
 Current loop state:
 ```
 PLAN ──▶ APPLY ──▶ UNIFY
-  ✓        ✓        ✓     [Plan 16.1-01 loop complete]
+  ✓        ✓        ✓     [Loop complete - ready for next PLAN]
 ```
 
 ## Accumulated Context
@@ -36,6 +36,9 @@ See PROJECT.md Key Decisions.
 
 | Decision | Phase | Impact |
 |----------|-------|--------|
+| 2026-11-29: 17-01 unified: AC-1..AC-7 pass; suite 1124/1/6 (RulesOverhead p95, machine-bound); 8 falsifications failed as expected (TypoWeight fixture fixed first). Deviations: AC-2 fixture (plan example contradicted AC-1), fail-open reruns a failed variant search, editor typo fields left to 17-02. Deferred to KNOWN-LIMITATIONS: untokenized candidate fields, stems as corrections, cap not best-first, fixed per-query budget, unreachable distance tie-break. Gap: tester Baseline applies typos until 17-02 | Phase 17 | Next: /paul:plan 17-02 |
+| 2026-11-29: Enterprise audit performed on .paul/phases/17-typo-tolerance/17-01-PLAN.md. Applied 3 must-have, 5 strongly-recommended upgrades. Deferred 3. Verdict: conditionally acceptable | Phase 17 | Plan strengthened for enterprise standards |
+| 2026-11-29: Phase 17 decisions (user): typo variants searched on every query (one pass) below exact; corrected-word variants from the index terms via Lucene core FuzzyTermsEnum (no new package; host query factories keep working; tester can show corrections); off by default, opt-in per index. Two plans: 17-01 engine + storage + search, 17-02 editor fields + query tester display | Phase 17 | 17-01 planned |
 | 2026-11-29: 16.1-01 unified: Kentico floor 31.11.0 (657f9a8), host + comm_projects + comm_projects_test on 31.11.0 after verified COPY_ONLY backups; vulnerability scan clean (P14-08 closed); suite 1080/1/6 (RulesOverhead p95, fails solo on base too); run included uncommitted widget convention work not from this plan | Phase 16.1 | Next: /paul:plan Phase 17 |
 | 2026-11-29: P14-08 decided by Josh: raise the Kentico floor (Core/WebApp/Admin) from 31.9.1 to 31.11.0 instead of pinning Pkcs (package unreleased, no installed base). Verified: 31.11.0 resolves System.Security.Cryptography.Pkcs 10.0.15 with no vulnerable packages; 31.10.4 still resolves 10.0.0. Needs the CommunityProjects host and comm_projects_test upgraded to 31.11.0 | Phase 16/17 gap | Small dependency plan before Phase 17 |
 | 2026-11-29: 16-02 unified, Phase 16 plans complete: AC-1..AC-8 pass in tests (host-only parts in APPROVAL-CHECKS #26); reviewer run suite 1072 passed / 2 failed (RulesOverhead p95, RuleEngine 500-rules median: timing, pass solo, no rules code touched) / 6 skipped, client 127/127. 7 falsifications failed as expected. Deviations: page order 450, UseDraftFieldWeights internal, DefaultSearchQueryFactory.ReadsIndexSettings, public QueryTesterClientProperties.IndexSettingsPath. Test bugs fixed in a00068f (no product change). Deferred to KNOWN-LIMITATIONS: concurrency check-then-write window, JSON.parse reorders integer-like field names, field list offers internal fields, uncached field catalog, orphan settings row after index deletion, same-tab handoff drops unsaved edits, draft compares weights only. Open for Josh: same-tab Try in query tester | Phase 16 | Next: Josh's Phase 16 UAT review, then /paul:plan Phase 17 |
@@ -288,10 +291,10 @@ Feature branches merged: none
 
 ## Session Continuity
 
-Stopped at: Plan 16.1-01 unified, Phase 16.1 complete (host stopped, not restarted)
-Next action: /paul:plan for Phase 17 (Typo Tolerance), after the Phase 16 UAT review and host checks #24–#27
+Stopped at: Plan 17-01 unified
+Next action: /paul:plan 17-02 (Index settings typo fields + query tester corrections and switch; design-screen at PLAN)
 Pending: APPROVAL-CHECKS #24, #25, #26, #27; push main to publish the Phase 15 and 16 docs (committed, checked at phase close); npm audit findings in admin dev tooling (#27); restart the host
-Resume file: .paul/phases/16.1-kentico-floor/16.1-01-SUMMARY.md
+Resume file: .paul/phases/17-typo-tolerance/17-01-SUMMARY.md
 Environment: 2026-10-10: test host is CommunityProjects (http://localhost:27340, DB comm_projects at 31.11.0 since 2026-11-29 (backup comm_projects-pre-31.11.0-2026-11-29.bak in the SQL Server default backup folder), Suite schema v7 since 10-01; Widgets wired since 06-03, Site search page /site-search). Disposable DB comm_projects_test (restored from the pre-31.9.1 backup, at 31.11.0 since 2026-11-29 (backup comm_projects_test-pre-31.11.0-2026-11-29.bak), Suite schema via the DB tests) for LUCENESUITE_TEST_CONNECTIONSTRING. Admin client in Debug needs `npm start` in src/XperienceCommunity.Lucene.Suite.Admin/Client (Proxy 3011)
 
 ---
