@@ -904,3 +904,25 @@ Summary: `.paul/phases/06-widgets-package/06-03-SUMMARY.md`.
 3. **Your decisions to confirm:**
    - The preview hint is shown in single mode only; Compare columns show the switch, the warning and the corrections line, as in the plan's screen map.
    - The change-log entry lists saved values only, so a reset to Site default writes an `INDEX_SETTINGS_UPDATE` entry whose text no longer names typo tolerance (as for every other setting reset to its default).
+
+## 29. 17.1-01: Customer data platform guard (v0.3)
+
+1. **What changed:**
+   - When the host enables Kentico's customer data platform (`UseCustomerDataPlatform()` + `AddCustomerDataPlatform()`), the installer does not create the three Suite activity types. It logs one Information entry: "Lucene Suite activity types … were not installed because the customer data platform is enabled". The activity logger also logs nothing for searches, no-result searches or clicks. Identity-free analytics are unchanged.
+   - `docs/activities.md` has a new "Configuration scenarios" table, a "Customer data platform (preview)" section and four screenshots. `docs/getting-started.md` links to it, and its schema version is corrected from 7 to 11.
+2. **Done on the host (2026-12-08), for your records:**
+   - Backup `comm_projects-pre-17.1-2026-12-08.bak` (COPY_ONLY) in the SQL Server Backup folder.
+   - CDP off on `comm_projects`:
+     - Enabled the three types in the admin, searched "coffee" and "zzqxv" and clicked a result as an anonymous contact, and took the screenshots.
+     - Set all three types back to **Disabled** (original state; verified in SQL).
+     - The test contact "Anonymous - 2026-12-08 18:24:03.452" and its activities remain.
+   - CDP on, disposable copy only:
+     - `comm_projects_cdp` was restored from that backup, with its Suite types removed and the version set to 6.
+     - The host ran against it with a temporary CDP switch. The installer reached version 11, created 0 types, and logged the Information entry.
+     - Took the dashboard screenshot.
+     - Dropped `comm_projects_cdp` by name, then restored the host's `Program.cs` from `project-sidecar/backups/host-cdp-2026-12-08/` and rebuilt.
+   - `comm_projects` itself was never started with CDP on.
+   - The first CDP attempt called only `UseCustomerDataPlatform()`, and the guard read "off". Kentico's documented setup needs both calls, and that is now in the docs and KNOWN-LIMITATIONS.
+3. **Your checks:**
+   - Read `docs/activities.md` (scenario table, CDP section) and confirm the four screenshots in `docs/assets/images/activities/` read well and show no personal data.
+   - Optional: delete the anonymous test contact from `comm_projects`.

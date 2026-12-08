@@ -5,21 +5,22 @@
 See: .paul/PROJECT.md (updated 2026-10-12) · Milestones: .paul/MILESTONES.md
 
 **Core value:** Marketers tune, test and measure site search without a developer.
-**Current focus:** v0.3 Relevance — Phase 17 complete; next: Customer data platform guard, then Phase 18
+**Current focus:** v0.3 Relevance — Phase 17.1 complete; next: Phase 18 (Did you mean)
 
 ## Current Position
 
 Milestone: v0.3 Relevance (v0.3.0) — in progress
-Phase: 17 of 19 (Typo Tolerance) — Complete
-Plan: Not started
-Status: Ready to plan
-Last activity: 2026-12-08 — 17-02 unified, Phase 17 complete
+Phase: 17.1 of 19 (Customer Data Platform Guard) — Complete
+Plan: 17.1-01 unified
+Status: Ready to plan Phase 18
+Last activity: 2026-12-08 — 17.1-01 unified, Phase 17.1 complete
 
 Progress:
 - v0.1 Tune & Capture: [██████████] 100% ✓
 - v0.2 Measure: [██████████] 100% ✓
 - v0.3 Relevance: [███████░░░] 4 of 6 phases (plus 16.1)
 - Phase 17: [██████████] 100% ✓
+- Phase 17.1: [██████████] 100% ✓
 
 ## Loop Position
 
@@ -36,6 +37,8 @@ See PROJECT.md Key Decisions.
 
 | Decision | Phase | Impact |
 |----------|-------|--------|
+| 2026-12-08: 17.1-01 unified, Phase 17.1 complete: AC-1..AC-5 pass; suite 1168/1/6 (RulesOverhead p95, fails on main too), client 130/130, tsc clean, widget JS 45/45. Host proof: CDP copy v6→v11 with 0 Suite types + Information entry; comm_projects never started with CDP; types reverted to disabled; copy dropped. Docs: scenario table, CDP section, 4 screenshots (docs/assets/images/activities). Discovered: CDP needs Use + AddCustomerDataPlatform (KNOWN-LIMITATIONS). Follow-ups: shared installer test helper (15 call sites), CLAUDE.md widget JS check needs the glob form | Phase 17.1 | Next: /paul:plan Phase 18 |
+| 2026-12-08: Enterprise audit performed on .paul/phases/17.1-cdp-guard/17.1-01-PLAN.md. Applied 3 must-have, 4 strongly-recommended upgrades. Deferred 3. Verdict: conditionally acceptable (acceptable with upgrades) | Phase 17.1 | Plan strengthened for enterprise standards |
 | 2026-12-08: 17-02 unified, Phase 17 complete: AC-1..AC-6 pass (visual in APPROVAL-CHECKS #28); suite 1161 passed / 6 skipped, client 130/130, tsc clean; /update-docs: docs already current from the phase commits. AI spec decisions recorded in PROJECT.md (Kentico-integrated; classic contacts + consent, CDP profiles unsupported while CDP is preview; provider-agnostic Microsoft.Extensions.AI; inheritable defaults). Agreed next: CDP guard (skip custom search activities when CustomerDataPlatformOptions.Enabled) + usage-guide note | Phase 17 | Next: plan the CDP guard, then Phase 18 |
 | 2026-12-08: 17-02 applied by an Opus worker (worktree reset to 82ae2e4, main fast-forwarded to d3f3db9): e11ab17 override scope (UseDraft replaces UseDraftFieldWeights) + editor typo fields (TypoEnabledOptionsProvider, public), d3f3db9 tester switch/corrections/preview + Compare per column. Reviewer run 1152/2/6 (two machine-bound timing tests), client 130/130, tsc clean; falsifications (a)-(h) all failed as expected. Deviations: DB test binds TypoEnabled via TextInput (DropDown ctor needs IHttpContextAccessor), columnArguments helper, reset to default logged as "all defaults" (change log omits NULLs, decision in APPROVAL-CHECKS #28). One intermittent installer DB test failure in a worker run (passed on rerun) | Phase 17 | UNIFY next |
 | 2026-12-08: Enterprise audit performed on .paul/phases/17-typo-tolerance/17-02-PLAN.md. Applied 2 must-have, 3 strongly-recommended upgrades. Deferred 3. Verdict: conditionally acceptable | Phase 17 | Plan strengthened for enterprise standards |
@@ -295,11 +298,11 @@ Feature branches merged: none
 
 ## Session Continuity
 
-Stopped at: Phase 17 complete (17-02 unified)
-Next action: /paul:plan the Customer data platform guard (inserted phase 17.1), then Phase 18
-Pending: APPROVAL-CHECKS #24, #25, #26, #27, #28; push main to publish the Phase 15 and 16 docs (committed, checked at phase close); npm audit findings in admin dev tooling (#27); restart the host
+Stopped at: Phase 17.1 complete (17.1-01 unified)
+Next action: /paul:plan Phase 18 (Did you mean)
+Pending: APPROVAL-CHECKS #24–#29; push main to publish the Phase 15 and 16 docs (committed, checked at phase close); npm audit findings in admin dev tooling (#27); restart the host
 Resume file: .paul/ROADMAP.md
-Environment: 2026-10-10: test host is CommunityProjects (http://localhost:27340, DB comm_projects at 31.11.0 since 2026-11-29 (backup comm_projects-pre-31.11.0-2026-11-29.bak in the SQL Server default backup folder), Suite schema v7 since 10-01; Widgets wired since 06-03, Site search page /site-search). Disposable DB comm_projects_test (restored from the pre-31.9.1 backup, at 31.11.0 since 2026-11-29 (backup comm_projects_test-pre-31.11.0-2026-11-29.bak), Suite schema via the DB tests) for LUCENESUITE_TEST_CONNECTIONSTRING. Admin client in Debug needs `npm start` in src/XperienceCommunity.Lucene.Suite.Admin/Client (Proxy 3011)
+Environment: 2026-10-10: test host is CommunityProjects (http://localhost:27340, DB comm_projects at 31.11.0 since 2026-11-29 (backup comm_projects-pre-31.11.0-2026-11-29.bak in the SQL Server default backup folder), Suite schema v11 (backup comm_projects-pre-17.1-2026-12-08.bak); Widgets wired since 06-03, Site search page /site-search). Disposable DB comm_projects_test (restored from the pre-31.9.1 backup, at 31.11.0 since 2026-11-29 (backup comm_projects_test-pre-31.11.0-2026-11-29.bak), Suite schema via the DB tests) for LUCENESUITE_TEST_CONNECTIONSTRING. Admin client in Debug needs `npm start` in src/XperienceCommunity.Lucene.Suite.Admin/Client (Proxy 3011)
 
 ---
 *STATE.md — Updated after every significant action*

@@ -8,10 +8,10 @@
         "phases": 6
     },
     "phase": {
-        "number": 17,
-        "name": "Typo Tolerance",
+        "number": "17.1",
+        "name": "Customer Data Platform Guard",
         "status": "complete",
-        "plans_completed": 2
+        "plans_completed": 1
     },
     "loop": {
         "position": "IDLE"
