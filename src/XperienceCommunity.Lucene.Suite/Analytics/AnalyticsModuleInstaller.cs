@@ -23,6 +23,7 @@ internal sealed class AnalyticsModuleInstaller(
     IInfoProvider<ResourceInfo> resources,
     IInfoProvider<SettingsKeyInfo> settingsKeys,
     IInfoProvider<ActivityTypeInfo> activityTypes,
+    CustomerDataPlatformGuard customerDataPlatform,
     ILogger<AnalyticsModuleInstaller> logger)
 {
     /// <summary>Code name of the Suite module (resource).</summary>
@@ -107,18 +108,31 @@ internal sealed class AnalyticsModuleInstaller(
         CreateAscendingIndex(BlockedSuggestionIndexName, BlockedSuggestionInfo.CLASS_NAME, false, nameof(BlockedSuggestionInfo.IndexName));
 
         // Version 7: custom activity types, created disabled; an existing type is never changed (a marketer owns its flag).
-        EnsureActivityType(
-            SuiteActivityTypes.Search,
-            "Search performed",
-            "A visitor submitted a site search. Value: the search text with emails and long numbers removed; comment: the index. Logged only for contacts tracked with consent.");
-        EnsureActivityType(
-            SuiteActivityTypes.SearchNoResults,
-            "Search without results",
-            "A submitted site search returned no results. Value: the search text with emails and long numbers removed; comment: the index. Logged only for contacts tracked with consent.");
-        EnsureActivityType(
-            SuiteActivityTypes.ResultClick,
-            "Search result clicked",
-            "A visitor clicked a site search result. Title: the result and its position; value: the search text with emails and long numbers removed. Logged only for contacts tracked with consent.");
+        // Kentico does not support custom activities under the customer data platform, so none are created there;
+        // types created before it was enabled are left as they are.
+        if (customerDataPlatform.Enabled)
+        {
+            logger.LogInformation(
+                "Lucene Suite activity types {Search}, {SearchNoResults} and {ResultClick} were not installed because the customer data platform is enabled.",
+                SuiteActivityTypes.Search,
+                SuiteActivityTypes.SearchNoResults,
+                SuiteActivityTypes.ResultClick);
+        }
+        else
+        {
+            EnsureActivityType(
+                SuiteActivityTypes.Search,
+                "Search performed",
+                "A visitor submitted a site search. Value: the search text with emails and long numbers removed; comment: the index. Logged only for contacts tracked with consent.");
+            EnsureActivityType(
+                SuiteActivityTypes.SearchNoResults,
+                "Search without results",
+                "A submitted site search returned no results. Value: the search text with emails and long numbers removed; comment: the index. Logged only for contacts tracked with consent.");
+            EnsureActivityType(
+                SuiteActivityTypes.ResultClick,
+                "Search result clicked",
+                "A visitor clicked a site search result. Title: the result and its position; value: the search text with emails and long numbers removed. Logged only for contacts tracked with consent.");
+        }
 
         // Version 8: per-item daily popularity.
         EnsureClass(resource, ItemDailyInfo.TYPEINFO, "Lucene Insights item daily popularity", ItemDailyForm());

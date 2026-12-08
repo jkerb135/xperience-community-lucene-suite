@@ -11,6 +11,7 @@ using Kentico.Xperience.Lucene.Core.Indexing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 
+using XperienceCommunity.Lucene.Suite.Activities;
 using XperienceCommunity.Lucene.Suite.Admin.Rules;
 using XperienceCommunity.Lucene.Suite.Admin.Synonyms;
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
@@ -175,6 +176,7 @@ public sealed class EditPageSaveDatabaseTests
             services.GetRequiredService<IInfoProvider<ResourceInfo>>(),
             services.GetRequiredService<IInfoProvider<SettingsKeyInfo>>(),
             services.GetRequiredService<IInfoProvider<CMS.Activities.ActivityTypeInfo>>(),
+            new CustomerDataPlatformGuard(false),
             NullLogger<AnalyticsModuleInstaller>.Instance).Install();
         return services;
     }

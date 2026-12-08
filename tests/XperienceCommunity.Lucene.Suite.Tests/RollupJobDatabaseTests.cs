@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
+using XperienceCommunity.Lucene.Suite.Activities;
 using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.Analytics.Rollup;
 using XperienceCommunity.Lucene.Suite.Search;
@@ -292,6 +293,7 @@ internal static class RollupDb
             services.GetRequiredService<IInfoProvider<ResourceInfo>>(),
             services.GetRequiredService<IInfoProvider<SettingsKeyInfo>>(),
             services.GetRequiredService<IInfoProvider<CMS.Activities.ActivityTypeInfo>>(),
+            new CustomerDataPlatformGuard(false),
             NullLogger<AnalyticsModuleInstaller>.Instance).Install();
         Execute(
             $"""

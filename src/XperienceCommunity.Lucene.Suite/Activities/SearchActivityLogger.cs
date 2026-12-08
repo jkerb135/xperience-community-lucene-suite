@@ -31,14 +31,18 @@ internal sealed partial class SearchActivityLogger(
 
     private readonly LogThrottle logThrottle = new(timeProvider, TimeSpan.FromMinutes(1));
 
-    /// <summary>The logger on Kentico's providers.</summary>
+    /// <summary>The logger on Kentico's providers; logs nothing when the customer data platform is enabled.</summary>
     public static SearchActivityLogger Create(IServiceProvider services)
     {
         var activityTypes = services.GetRequiredService<IInfoProvider<ActivityTypeInfo>>();
         var webPageItems = services.GetRequiredService<IInfoProvider<WebPageItemInfo>>();
+        // Kentico does not support custom activities under the customer data platform, so every type reads as disabled.
+        Func<string, bool> isEnabled = services.GetRequiredService<CustomerDataPlatformGuard>().Enabled
+            ? _ => false
+            : codeName => IsEnabled(activityTypes, codeName);
         return new SearchActivityLogger(
             services.GetRequiredService<ICustomActivityLogger>(),
-            codeName => IsEnabled(activityTypes, codeName),
+            isEnabled,
             guid => IsWebPage(webPageItems, guid),
             services.GetRequiredService<IHttpContextAccessor>(),
             services.GetRequiredService<TimeProvider>(),

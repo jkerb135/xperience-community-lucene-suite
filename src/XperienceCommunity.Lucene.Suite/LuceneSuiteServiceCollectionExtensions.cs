@@ -43,6 +43,7 @@ public static class LuceneSuiteServiceCollectionExtensions
         services.TryAddSingleton<SearchSessionCookie>();
         services.TryAddSingleton<SearchEventQueue>();
         services.TryAddSingleton<AnalyticsRequestFilter>();
+        services.TryAddSingleton(CustomerDataPlatformGuard.Create);
         services.TryAddSingleton(SearchActivityLogger.Create);
         services.TryAddSingleton<ISearchInteractionLogger, SearchInteractionLogger>();
         services.TryAddSingleton<AnalyticsModuleInstaller>();

@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
+using XperienceCommunity.Lucene.Suite.Activities;
 using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.Rules;
 using XperienceCommunity.Lucene.Suite.Search;
@@ -29,6 +30,7 @@ public sealed class RuleProviderDatabaseTests
             services.GetRequiredService<IInfoProvider<ResourceInfo>>(),
             services.GetRequiredService<IInfoProvider<SettingsKeyInfo>>(),
             services.GetRequiredService<IInfoProvider<CMS.Activities.ActivityTypeInfo>>(),
+            new CustomerDataPlatformGuard(false),
             NullLogger<AnalyticsModuleInstaller>.Instance).Install();
         var infos = services.GetRequiredService<IInfoProvider<RuleInfo>>();
         var logger = new RecordingLogger();
@@ -81,6 +83,7 @@ public sealed class RuleProviderDatabaseTests
             services.GetRequiredService<IInfoProvider<ResourceInfo>>(),
             services.GetRequiredService<IInfoProvider<SettingsKeyInfo>>(),
             services.GetRequiredService<IInfoProvider<CMS.Activities.ActivityTypeInfo>>(),
+            new CustomerDataPlatformGuard(false),
             NullLogger<AnalyticsModuleInstaller>.Instance).Install();
         var infos = services.GetRequiredService<IInfoProvider<RuleInfo>>();
         Cleanup();

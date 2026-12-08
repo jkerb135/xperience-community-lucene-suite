@@ -19,6 +19,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
+using XperienceCommunity.Lucene.Suite.Activities;
 using XperienceCommunity.Lucene.Suite.Admin.Rules;
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
 using XperienceCommunity.Lucene.Suite.Analytics;
@@ -67,6 +68,7 @@ public sealed class QueryTesterDatabaseTests
             services.GetRequiredService<IInfoProvider<ResourceInfo>>(),
             services.GetRequiredService<IInfoProvider<SettingsKeyInfo>>(),
             services.GetRequiredService<IInfoProvider<CMS.Activities.ActivityTypeInfo>>(),
+            new CustomerDataPlatformGuard(false),
             NullLogger<AnalyticsModuleInstaller>.Instance).Install();
         var sets = services.GetRequiredService<IInfoProvider<StopwordSetInfo>>();
         var options = new SuiteSearchOptions();
@@ -123,6 +125,7 @@ public sealed class QueryTesterDatabaseTests
             services.GetRequiredService<IInfoProvider<ResourceInfo>>(),
             services.GetRequiredService<IInfoProvider<SettingsKeyInfo>>(),
             services.GetRequiredService<IInfoProvider<CMS.Activities.ActivityTypeInfo>>(),
+            new CustomerDataPlatformGuard(false),
             NullLogger<AnalyticsModuleInstaller>.Instance).Install();
         var sets = services.GetRequiredService<IInfoProvider<StopwordSetInfo>>();
         void Cleanup() => Execute($"DELETE FROM LuceneSuite_StopwordSet WHERE IndexName IN ('{index}', '{index}-other')");
@@ -179,6 +182,7 @@ public sealed class QueryTesterDatabaseTests
             services.GetRequiredService<IInfoProvider<ResourceInfo>>(),
             services.GetRequiredService<IInfoProvider<SettingsKeyInfo>>(),
             services.GetRequiredService<IInfoProvider<CMS.Activities.ActivityTypeInfo>>(),
+            new CustomerDataPlatformGuard(false),
             NullLogger<AnalyticsModuleInstaller>.Instance).Install();
         var rows = services.GetRequiredService<IInfoProvider<IndexSettingsInfo>>();
         var options = new SuiteSearchOptions();

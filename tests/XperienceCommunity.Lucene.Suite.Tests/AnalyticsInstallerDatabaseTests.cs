@@ -573,11 +573,13 @@ public sealed class AnalyticsInstallerDatabaseTests
         CreateInstaller(services).Install();
     }
 
-    private static AnalyticsModuleInstaller CreateInstaller(IServiceProvider services, ILogger<AnalyticsModuleInstaller>? logger = null) =>
+    /// <summary>An installer on Kentico's providers; <paramref name="cdpEnabled"/> sets whether the customer data platform reads as enabled.</summary>
+    private static AnalyticsModuleInstaller CreateInstaller(IServiceProvider services, ILogger<AnalyticsModuleInstaller>? logger = null, bool cdpEnabled = false) =>
         new(
             services.GetRequiredService<IInfoProvider<ResourceInfo>>(),
             services.GetRequiredService<IInfoProvider<SettingsKeyInfo>>(),
             services.GetRequiredService<IInfoProvider<CMS.Activities.ActivityTypeInfo>>(),
+            new CustomerDataPlatformGuard(cdpEnabled),
             logger ?? NullLogger<AnalyticsModuleInstaller>.Instance);
 
     private static List<ActivityTypeInfo> SuiteTypes() =>
