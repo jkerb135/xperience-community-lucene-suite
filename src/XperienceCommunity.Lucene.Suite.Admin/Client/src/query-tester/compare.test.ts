@@ -1,19 +1,51 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addContext, contextLabel, defaultSides, draftArgument, markerLabel, missingFrom, rankChanges, withGroups } from "./compare.ts";
+import { addContext, columnArguments, contextLabel, defaultSides, draftArgument, markerLabel, missingFrom, rankChanges, withGroups } from "./compare.ts";
 
 const hits = (...guids: Array<string | null>) => guids.map((itemGuid) => ({ itemGuid }));
 
 test("defaults compare an untuned baseline with a tuned column, no contexts", () => {
-  assert.deepEqual(defaultSides(), {
-    baseline: { applyRules: false, applySynonyms: false, applyStopwords: false, contexts: [], draftWeights: false },
-    tuned: { applyRules: true, applySynonyms: true, applyStopwords: true, contexts: [], draftWeights: false },
+  assert.deepEqual(defaultSides(false, false), {
+    baseline: { applyRules: false, applySynonyms: false, applyStopwords: false, applyTypoTolerance: false, contexts: [], draftWeights: false },
+    tuned: { applyRules: true, applySynonyms: true, applyStopwords: true, applyTypoTolerance: false, contexts: [], draftWeights: false },
   });
+});
+
+test("typo tolerance starts off for Baseline and at the index's saved state for Tuned", () => {
+  const on = defaultSides(false, true);
+  assert.equal(on.baseline.applyTypoTolerance, false);
+  assert.equal(on.tuned.applyTypoTolerance, true);
+  assert.equal(defaultSides(false, false).tuned.applyTypoTolerance, false);
+});
+
+test("each column sends its typo tolerance switch explicitly, on or off, with the draft only when used", () => {
+  const draft = '{"Summary":5,"Title":1}';
+  const sides = defaultSides(true, true);
+
+  const baseline = columnArguments("runnig", {}, 20, sides.baseline, draft);
+  const tuned = columnArguments("runnig", {}, 20, sides.tuned, draft);
+
+  assert.equal(baseline.applyTypoTolerance, false);
+  assert.ok("applyTypoTolerance" in baseline);
+  assert.equal(tuned.applyTypoTolerance, true);
+  assert.deepEqual(tuned, {
+    query: "runnig",
+    page: 1,
+    pageSize: 20,
+    facets: {},
+    applyRules: true,
+    applySynonyms: true,
+    applyStopwords: true,
+    applyTypoTolerance: true,
+    contexts: [],
+    draftFieldWeights: draft,
+  });
+  assert.equal("draftFieldWeights" in baseline, false);
 });
 
 test("a handed-over draft turns on draft weights for Tuned only, and only Tuned sends it", () => {
   const draft = '{"Summary":5,"Title":1}';
-  const sides = defaultSides(true);
+  const sides = defaultSides(true, false);
 
   assert.equal(sides.baseline.draftWeights, false);
   assert.equal(sides.tuned.draftWeights, true);

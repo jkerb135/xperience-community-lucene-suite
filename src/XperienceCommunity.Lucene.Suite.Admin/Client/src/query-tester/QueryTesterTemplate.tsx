@@ -14,6 +14,7 @@ import {
   Icon,
   Inline,
   Input,
+  Link,
   NotificationBarWarning,
   Paper,
   PaperElevation,
@@ -30,6 +31,7 @@ import {
   type TableRow,
 } from "@kentico/xperience-admin-components";
 import {
+  adminHref,
   firedRuleRows,
   humanizeFieldName,
   latestRequest,
@@ -44,7 +46,7 @@ import {
 } from "./state";
 import type { Hit, SearchResult } from "./compare";
 import { CompareView } from "./CompareView";
-import { RuleChips, StopwordTags, SynonymTags, TitleCell, cell, column, componentCell } from "./ResultParts";
+import { CorrectionTags, RuleChips, StopwordTags, SynonymTags, TitleCell, cell, column, componentCell } from "./ResultParts";
 import { clear, peek } from "../reports/handoff";
 import { DataBar, RangeFooter, Stale } from "../reports/patterns";
 import { openerOrFallback, returnFocus } from "./focus";
@@ -61,6 +63,8 @@ interface QueryTesterProps {
   readonly draftSupported: boolean;
   /** Admin path of the index's Index settings page. */
   readonly indexSettingsPath: string | null;
+  /** Whether typo tolerance is on for the index as saved when the page loaded; the switch starts there. */
+  readonly typoToleranceEnabled: boolean;
 }
 
 interface OpenDetail {
@@ -110,6 +114,7 @@ export const QueryTesterTemplate = ({
   maxContextLength,
   draftSupported,
   indexSettingsPath,
+  typoToleranceEnabled,
 }: QueryTesterProps) => {
   const { executeCommand } = usePageCommandProvider();
   const [request] = useState(latestRequest);
@@ -138,6 +143,8 @@ export const QueryTesterTemplate = ({
   const applySynonymsRef = useRef(true);
   const [applyStopwords, setApplyStopwords] = useState(true);
   const applyStopwordsRef = useRef(true);
+  const [applyTypoTolerance, setApplyTypoTolerance] = useState(typoToleranceEnabled);
+  const applyTypoToleranceRef = useRef(typoToleranceEnabled);
   const tableArea = useRef<HTMLDivElement>(null);
   const filterButton = useRef<HTMLButtonElement>(null);
   // The Filter button or the chip that opened the panel.
@@ -148,9 +155,21 @@ export const QueryTesterTemplate = ({
       lastSearch.current = { query: searchQuery, page: searchPage, facets, size };
       setInProgress(true);
       const { latest, value } = await request((abort) =>
-        executeCommand<SearchResult, { query: string; page: number; pageSize: number; facets: FacetSelection; applyRules: boolean; applySynonyms: boolean; applyStopwords: boolean }>(
+        executeCommand<
+          SearchResult,
+          { query: string; page: number; pageSize: number; facets: FacetSelection; applyRules: boolean; applySynonyms: boolean; applyStopwords: boolean; applyTypoTolerance: boolean }
+        >(
           "Search",
-          { query: searchQuery, page: searchPage, pageSize: size, facets, applyRules: applyRulesRef.current, applySynonyms: applySynonymsRef.current, applyStopwords: applyStopwordsRef.current },
+          {
+            query: searchQuery,
+            page: searchPage,
+            pageSize: size,
+            facets,
+            applyRules: applyRulesRef.current,
+            applySynonyms: applySynonymsRef.current,
+            applyStopwords: applyStopwordsRef.current,
+            applyTypoTolerance: applyTypoToleranceRef.current,
+          },
           undefined,
           abort,
         ),
@@ -210,6 +229,13 @@ export const QueryTesterTemplate = ({
   const toggleStopwords = (value: boolean) => {
     applyStopwordsRef.current = value;
     setApplyStopwords(value);
+    void search(submittedQuery, page, selection, pageSize);
+  };
+
+  /** Forces typo tolerance on or off for the tester's searches and re-runs the current search with it; nothing is saved. */
+  const toggleTypoTolerance = (value: boolean) => {
+    applyTypoToleranceRef.current = value;
+    setApplyTypoTolerance(value);
     void search(submittedQuery, page, selection, pageSize);
   };
 
@@ -313,6 +339,9 @@ export const QueryTesterTemplate = ({
         {!compare && result?.stopwordsFailed && (
           <NotificationBarWarning>Stopwords could not be applied — the full text was searched.</NotificationBarWarning>
         )}
+        {!compare && result?.typoToleranceFailed && (
+          <NotificationBarWarning>Typo tolerance could not be applied. The search ran without corrections.</NotificationBarWarning>
+        )}
         <div style={{ display: "flex", alignItems: "flex-start", gap: Spacing.M }}>
           <form onSubmit={submit} role="search" style={{ flex: 1, minWidth: 0 }}>
             <Input
@@ -363,6 +392,7 @@ export const QueryTesterTemplate = ({
           {!compare && <Switch label="Apply rules" size={SwitchSize.M} value={applyRules} onChange={toggleRules} />}
           {!compare && <Switch label="Apply synonyms" size={SwitchSize.M} value={applySynonyms} onChange={toggleSynonyms} />}
           {!compare && <Switch label="Apply stopwords" size={SwitchSize.M} value={applyStopwords} onChange={toggleStopwords} />}
+          {!compare && <Switch label="Typo tolerance" size={SwitchSize.M} value={applyTypoTolerance} onChange={toggleTypoTolerance} />}
           {!compare && inProgress && hits.length > 0 && <Spinner />}
         </Inline>
         {compare ? (
@@ -376,6 +406,7 @@ export const QueryTesterTemplate = ({
             draft={handedDraft}
             draftSupported={draftSupported}
             indexSettingsPath={indexSettingsPath}
+            typoToleranceEnabled={typoToleranceEnabled}
           />
         ) : (
           <Stale.Provider value={failed}>
@@ -448,6 +479,26 @@ export const QueryTesterTemplate = ({
                               <span style={{ color: "var(--color-text-low-emphasis)" }}>No stopwords removed from this search.</span>
                             ) : (
                               <StopwordTags words={result.removedStopwords} />
+                            )}
+                          </Stack>
+                        </section>
+                      )}
+                      {result.typoTolerancePreview && (
+                        <span style={{ color: "var(--color-text-low-emphasis)" }}>
+                          Previewing typo tolerance. It is off for this index; turn it on in{" "}
+                          {indexSettingsPath ? <Link href={adminHref(indexSettingsPath, window.location.pathname)} text="Index settings" /> : "Index settings"}.
+                        </span>
+                      )}
+                      {applyTypoTolerance && !result.typoToleranceFailed && submittedQuery.trim() !== "" && (
+                        <section aria-labelledby="corrections-heading">
+                          <Stack spacing={Spacing.S}>
+                            <div role="heading" aria-level={2} id="corrections-heading">
+                              <Headline size={HeadlineSize.S}>{`Corrections (${result.appliedCorrections.length})`}</Headline>
+                            </div>
+                            {result.appliedCorrections.length === 0 ? (
+                              <span style={{ color: "var(--color-text-low-emphasis)" }}>No words corrected in this search.</span>
+                            ) : (
+                              <CorrectionTags corrections={result.appliedCorrections} />
                             )}
                           </Stack>
                         </section>

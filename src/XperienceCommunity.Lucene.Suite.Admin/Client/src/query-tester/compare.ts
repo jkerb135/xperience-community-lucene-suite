@@ -1,4 +1,4 @@
-import type { AppliedSynonym, Facet, FiredRule, RemovedStopword } from "./state";
+import type { AppliedSynonym, Correction, Facet, FacetSelection, FiredRule, RemovedStopword } from "./state";
 
 export interface Hit {
   readonly itemGuid: string | null;
@@ -19,6 +19,10 @@ export interface SearchResult {
   readonly appliedSynonyms: AppliedSynonym[];
   readonly stopwordsFailed: boolean;
   readonly removedStopwords: RemovedStopword[];
+  readonly typoToleranceFailed: boolean;
+  readonly appliedCorrections: Correction[];
+  /** True when the search forced typo tolerance on while the index's saved setting has it off. */
+  readonly typoTolerancePreview: boolean;
 }
 
 /** One column's search settings. */
@@ -26,6 +30,8 @@ export interface SideSettings {
   readonly applyRules: boolean;
   readonly applySynonyms: boolean;
   readonly applyStopwords: boolean;
+  /** Search with typo tolerance forced on (true) or off (false) for this column only. */
+  readonly applyTypoTolerance: boolean;
   readonly contexts: readonly string[];
   /** Search with the draft field weights handed over from Index settings instead of the saved ones (Tuned only). */
   readonly draftWeights: boolean;
@@ -48,10 +54,33 @@ export interface ContactGroup {
 /**
  * The starting settings of both columns: an untuned Baseline against a tuned column.
  * @param draft Whether Tuned starts with the handed-over draft field weights; Baseline always uses the saved settings.
+ * @param typoTolerance Whether typo tolerance is on for the index as saved; Tuned starts there, Baseline always starts off.
  */
-export const defaultSides = (draft = false): { baseline: SideSettings; tuned: SideSettings } => ({
-  baseline: { applyRules: false, applySynonyms: false, applyStopwords: false, contexts: [], draftWeights: false },
-  tuned: { applyRules: true, applySynonyms: true, applyStopwords: true, contexts: [], draftWeights: draft },
+export const defaultSides = (draft: boolean, typoTolerance: boolean): { baseline: SideSettings; tuned: SideSettings } => ({
+  baseline: { applyRules: false, applySynonyms: false, applyStopwords: false, applyTypoTolerance: false, contexts: [], draftWeights: false },
+  tuned: { applyRules: true, applySynonyms: true, applyStopwords: true, applyTypoTolerance: typoTolerance, contexts: [], draftWeights: draft },
+});
+
+/**
+ * A column's Search command arguments. Every switch is sent explicitly, so typo tolerance is forced on or off rather than left to the saved state.
+ * @param query The shared query text.
+ * @param selection The shared facet selection.
+ * @param pageSize Hits per column.
+ * @param settings The column's settings.
+ * @param draft The handed-over draft field weights JSON, or null when there is none.
+ * @returns The arguments object sent to the server.
+ */
+export const columnArguments = (query: string, selection: FacetSelection, pageSize: number, settings: SideSettings, draft: string | null) => ({
+  query,
+  page: 1,
+  pageSize,
+  facets: selection,
+  applyRules: settings.applyRules,
+  applySynonyms: settings.applySynonyms,
+  applyStopwords: settings.applyStopwords,
+  applyTypoTolerance: settings.applyTypoTolerance,
+  contexts: settings.contexts,
+  ...draftArgument(settings, draft),
 });
 
 /**

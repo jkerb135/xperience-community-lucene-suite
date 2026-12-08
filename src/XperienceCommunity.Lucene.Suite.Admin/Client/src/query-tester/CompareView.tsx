@@ -23,9 +23,9 @@ import {
   type TableRow,
 } from "@kentico/xperience-admin-components";
 import { ContextPicker, type ContactGroupsState } from "./ContextPicker";
-import { defaultSides, draftArgument, markerLabel, missingFrom, rankChanges, type Hit, type RankChange, type SearchResult, type SideSettings } from "./compare";
+import { columnArguments, defaultSides, markerLabel, missingFrom, rankChanges, type Hit, type RankChange, type SearchResult, type SideSettings } from "./compare";
 import { adminHref, latestRequest, pinningRuleName, scoreRatio, type FacetSelection, type FiredRule } from "./state";
-import { RuleChips, StopwordTags, SynonymTags, TitleCell, cell, column as tableColumn, componentCell } from "./ResultParts";
+import { CorrectionTags, RuleChips, StopwordTags, SynonymTags, TitleCell, cell, column as tableColumn, componentCell } from "./ResultParts";
 import { DataBar } from "../reports/patterns";
 import { visuallyHidden } from "../reports/dashboard";
 
@@ -47,6 +47,8 @@ interface CompareViewProps {
   readonly draftSupported: boolean;
   /** Admin path of the index's Index settings page, linked from the draft warning. */
   readonly indexSettingsPath: string | null;
+  /** Whether typo tolerance is on for the index as saved when the page loaded; Tuned's switch starts there. */
+  readonly typoToleranceEnabled: boolean;
 }
 
 /** Why the draft switch is disabled when the host registered its own query factory. */
@@ -105,22 +107,7 @@ const useColumnSearch = (query: string, selection: FacetSelection, settings: Sid
     void (async () => {
       setLoading(true);
       const { latest, value } = await request((abort) =>
-        executeCommand<SearchResult, object>(
-          "Search",
-          {
-            query,
-            page: 1,
-            pageSize: ComparePageSize,
-            facets: selection,
-            applyRules: settings.applyRules,
-            applySynonyms: settings.applySynonyms,
-            applyStopwords: settings.applyStopwords,
-            contexts: settings.contexts,
-            ...draftArgument(settings, draft),
-          },
-          undefined,
-          abort,
-        ),
+        executeCommand<SearchResult, object>("Search", columnArguments(query, selection, ComparePageSize, settings, draft), undefined, abort),
       );
       if (latest) {
         setLoading(false);
@@ -139,10 +126,21 @@ const useColumnSearch = (query: string, selection: FacetSelection, settings: Sid
 /** The result a column shows: the latest, or the last good one while the latest is a rejection. */
 const shownResult = (search: ReturnType<typeof useColumnSearch>) => (search.result?.error ? search.lastGood : search.result);
 
-export const CompareView = ({ query, selection, titleField, maxContexts, maxContextLength, onOpenHit, draft, draftSupported, indexSettingsPath }: CompareViewProps) => {
+export const CompareView = ({
+  query,
+  selection,
+  titleField,
+  maxContexts,
+  maxContextLength,
+  onOpenHit,
+  draft,
+  draftSupported,
+  indexSettingsPath,
+  typoToleranceEnabled,
+}: CompareViewProps) => {
   const { executeCommand } = usePageCommandProvider();
   // A handed-over draft starts on for Tuned, unless the host's query factory would ignore it.
-  const [sides, setSides] = useState(() => defaultSides(draft !== null && draftSupported));
+  const [sides, setSides] = useState(() => defaultSides(draft !== null && draftSupported, typoToleranceEnabled));
   const [groups, setGroups] = useState<ContactGroupsState | null>();
   const baselineSearch = useColumnSearch(query, selection, sides.baseline, draft);
   const tunedSearch = useColumnSearch(query, selection, sides.tuned, draft);
@@ -263,6 +261,12 @@ export const CompareView = ({ query, selection, titleField, maxContexts, maxCont
                 value={settings.applyStopwords}
                 onChange={(value) => update({ applyStopwords: value })}
               />
+              <Switch
+                label="Typo tolerance"
+                size={SwitchSize.M}
+                value={settings.applyTypoTolerance}
+                onChange={(value) => update({ applyTypoTolerance: value })}
+              />
             </Inline>
             <ContextPicker
               id={`compare-${key}`}
@@ -282,6 +286,9 @@ export const CompareView = ({ query, selection, titleField, maxContexts, maxCont
             )}
             {result?.stopwordsFailed && (
               <NotificationBarWarning>Stopwords could not be applied — the full text was searched.</NotificationBarWarning>
+            )}
+            {result?.typoToleranceFailed && (
+              <NotificationBarWarning>Typo tolerance could not be applied. The search ran without corrections.</NotificationBarWarning>
             )}
             {search.loading && result === undefined ? (
               <Spinner />
@@ -306,6 +313,12 @@ export const CompareView = ({ query, selection, titleField, maxContexts, maxCont
                     <Stack spacing={Spacing.XS}>
                       <span style={{ color: "var(--color-text-default-on-light)" }}>{`Stopwords removed (${result.removedStopwords.length}):`}</span>
                       <StopwordTags words={result.removedStopwords} />
+                    </Stack>
+                  )}
+                  {settings.applyTypoTolerance && !result.typoToleranceFailed && result.appliedCorrections.length > 0 && (
+                    <Stack spacing={Spacing.XS}>
+                      <span style={{ color: "var(--color-text-default-on-light)" }}>{`Corrections (${result.appliedCorrections.length}):`}</span>
+                      <CorrectionTags corrections={result.appliedCorrections} />
                     </Stack>
                   )}
                   {hits.length === 0 ? (

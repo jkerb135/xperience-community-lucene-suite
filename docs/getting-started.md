@@ -111,7 +111,7 @@ A **Site search** application in the *Digital marketing* category:
 
 - **Indexes**: the Kentico Lucene indexes. Each opens a **Search tuning** section with:
   - **Search reports**: KPIs, trends and query tables; see [Search reports](search-reports).
-  - **Query tester**: runs searches through `ISuiteSearchService` without recording analytics. You can switch rules and synonyms on or off, and compare two settings side by side, each with its own visitor contexts. Unsaved field weights sent from Index settings can be compared with the saved ones.
+  - **Query tester**: runs searches through `ISuiteSearchService` without recording analytics. You can switch rules, synonyms, stopwords and typo tolerance on or off (the corrections made are listed), and compare two settings side by side, each with its own visitor contexts. Unsaved field weights sent from Index settings can be compared with the saved ones.
   - **Rules** and **Synonyms**: see [Rules and synonyms](rules-and-synonyms).
   - **Blocked suggestions**: see [Query suggestions](suggestions).
   - **Index settings**: the index's field weights and tuning values; empty fields use the appsettings defaults. See [Per-index settings](configuration#per-index-settings).

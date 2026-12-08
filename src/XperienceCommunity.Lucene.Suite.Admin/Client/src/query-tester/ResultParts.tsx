@@ -11,7 +11,16 @@ import {
   type StringCell,
   type TableColumn,
 } from "@kentico/xperience-admin-components";
-import { appliedSynonymRows, firedRuleRows, removedStopwordRows, type AppliedSynonym, type FiredRule, type RemovedStopword } from "./state";
+import {
+  appliedSynonymRows,
+  correctionRows,
+  firedRuleRows,
+  removedStopwordRows,
+  type AppliedSynonym,
+  type Correction,
+  type FiredRule,
+  type RemovedStopword,
+} from "./state";
 
 export const column = (name: string, caption: string, maxWidth = 40, minWidth = 12): TableColumn => ({
   name,
@@ -94,6 +103,18 @@ export const StopwordTags = ({ words }: { words: readonly RemovedStopword[] }) =
         <Tag key={key} label={label} />
       ),
     )}
+  </div>
+);
+
+/**
+ * Typo corrections as plain Tags, "typed → corrected"; there is nothing to open, so they are not links.
+ * @param corrections Corrections in query order.
+ */
+export const CorrectionTags = ({ corrections }: { corrections: readonly Correction[] }) => (
+  <div style={wrapStyle}>
+    {correctionRows(corrections).map(({ key, label }) => (
+      <Tag key={key} label={label} />
+    ))}
   </div>
 );
 

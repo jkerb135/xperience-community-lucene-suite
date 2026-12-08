@@ -14,7 +14,23 @@ import {
   toggleSelection,
   visibleValues,
 } from "./state.ts";
-import { removedStopwordRows } from "./state.ts";
+import { correctionRows, removedStopwordRows } from "./state.ts";
+
+test("corrections read typed → corrected, in query order, with unique keys for repeated words", () => {
+  assert.deepEqual(
+    correctionRows([
+      { word: "runnig", correction: "running" },
+      { word: "shoees", correction: "shoes" },
+      { word: "runnig", correction: "running" },
+    ]),
+    [
+      { key: "runnig-0", label: "runnig → running" },
+      { key: "shoees-1", label: "shoees → shoes" },
+      { key: "runnig-2", label: "runnig → running" },
+    ],
+  );
+  assert.deepEqual(correctionRows([]), []);
+});
 
 test("removed stopwords link to their set inside the admin root, named for screen readers; a deleted set gives a plain word", () => {
   const rows = removedStopwordRows(

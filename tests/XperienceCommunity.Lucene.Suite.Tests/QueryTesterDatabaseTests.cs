@@ -3,7 +3,9 @@ using CMS.DataEngine;
 using CMS.Helpers;
 using CMS.Modules;
 
+using Kentico.Xperience.Admin.Base;
 using Kentico.Xperience.Lucene.Core;
+using Kentico.Xperience.Lucene.Core.Indexing;
 
 using Lucene.Net.Analysis;
 using Lucene.Net.Analysis.Standard;
@@ -20,6 +22,7 @@ using Microsoft.Extensions.Options;
 using XperienceCommunity.Lucene.Suite.Admin.Rules;
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
 using XperienceCommunity.Lucene.Suite.Analytics;
+using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Search;
 using XperienceCommunity.Lucene.Suite.Stopwords;
 
@@ -165,6 +168,125 @@ public sealed class QueryTesterDatabaseTests
         {
             Cleanup();
         }
+    }
+
+    [DatabaseFact]
+    public async Task ApplyTypoTolerance_ForcesOnOrOff_NullFollowsTheSavedState_AndThePreviewIsDecidedPerSearch()
+    {
+        const string index = "querytester-typos";
+        var services = KenticoServices.Value;
+        new AnalyticsModuleInstaller(
+            services.GetRequiredService<IInfoProvider<ResourceInfo>>(),
+            services.GetRequiredService<IInfoProvider<SettingsKeyInfo>>(),
+            services.GetRequiredService<IInfoProvider<CMS.Activities.ActivityTypeInfo>>(),
+            NullLogger<AnalyticsModuleInstaller>.Instance).Install();
+        var rows = services.GetRequiredService<IInfoProvider<IndexSettingsInfo>>();
+        var options = new SuiteSearchOptions();
+        options.SearchFields[index] = new() { ["Title"] = 1f };
+        var provider = new IndexSettingsProvider(rows, services.GetRequiredService<IProgressiveCache>(), Options.Create(options), TimeProvider.System, NullLogger<IndexSettingsProvider>.Instance);
+        var analyzer = new StandardAnalyzer(LuceneVersion.LUCENE_48);
+        var service = new SuiteSearchService(
+            null!, null!, null!, new DefaultSearchQueryFactory(Options.Create(options), provider), provider, new FixedRules([]), FixedSynonyms.None, FixedStopwords.None, TimeProvider.System, NullLogger<SuiteSearchService>.Instance);
+        var pageServices = new ServiceCollection()
+            .AddSingleton(provider)
+            .AddSingleton<DefaultLuceneIndexingStrategy>()
+            .BuildServiceProvider();
+        var tester = new QueryTesterPage(
+            new SingleIndex(index, typeof(DefaultLuceneIndexingStrategy)),
+            pageServices,
+            new InMemorySearch(service, Searcher(analyzer, "running shoes", "trail socks"), analyzer),
+            null!,
+            null!,
+            null!,
+            null!,
+            null!,
+            null!,
+            services.GetRequiredService<IPageLinkGenerator>())
+        { IndexIdentifier = SingleIndex.Id };
+        void SettingsCleanup()
+        {
+            Execute($"DELETE FROM LuceneSuite_IndexSettings WHERE IndexName = '{index}'");
+            CacheHelper.TouchKey($"{IndexSettingsInfo.OBJECT_TYPE}|all");
+        }
+
+        async Task<QueryTesterResult> Run(bool? apply) => (await tester.Search(new QueryTesterArguments { Query = "runnig", ApplyTypoTolerance = apply })).Result;
+
+        SettingsCleanup();
+        try
+        {
+            var row = new IndexSettingsInfo { IndexName = index, IndexSettingsGuid = Guid.NewGuid(), TypoEnabled = false };
+            rows.Set(row);
+            Assert.False((await tester.ConfigureTemplateProperties(new QueryTesterClientProperties())).TypoToleranceEnabled);
+
+            // Saved off: forcing on is a preview that finds the misspelled document; off and absent search without corrections.
+            var forced = await Run(true);
+            Assert.Equal((1, true, false), (forced.TotalHits, forced.TypoTolerancePreview, forced.TypoToleranceFailed));
+            Assert.Equal([new QueryTesterCorrection("runnig", "running")], forced.AppliedCorrections);
+            foreach (var plain in new[] { await Run(false), await Run(null) })
+            {
+                Assert.Equal((0, false), (plain.TotalHits, plain.TypoTolerancePreview));
+                Assert.Empty(plain.AppliedCorrections);
+            }
+
+            // Saved on (another editor's save after the page loaded): forcing on is no longer a preview, and absent follows the saved state.
+            row.TypoEnabled = true;
+            rows.Set(row);
+            var version = Assert.Single(rows.Get().WhereEquals(nameof(IndexSettingsInfo.IndexName), index).ToList()).LastModified;
+            Assert.True((await tester.ConfigureTemplateProperties(new QueryTesterClientProperties())).TypoToleranceEnabled);
+            foreach (var on in new[] { await Run(true), await Run(null) })
+            {
+                Assert.Equal((1, false), (on.TotalHits, on.TypoTolerancePreview));
+                Assert.Equal([new QueryTesterCorrection("runnig", "running")], on.AppliedCorrections);
+            }
+
+            var off = await Run(false);
+            Assert.Equal((0, false), (off.TotalHits, off.TypoTolerancePreview));
+            Assert.Empty(off.AppliedCorrections);
+
+            // The tester wrote nothing.
+            var after = Assert.Single(rows.Get().WhereEquals(nameof(IndexSettingsInfo.IndexName), index).ToList());
+            Assert.Equal(((bool?)true, version), (after.TypoEnabled, after.LastModified));
+        }
+        finally
+        {
+            SettingsCleanup();
+        }
+    }
+
+    [Fact]
+    public async Task TypoFailureAndCorrections_AreCopiedFromTheResponse_AndAnOldClientKeepsTheSavedState()
+    {
+        var response = new SuiteSearchResponse([], 0, [], TimeSpan.Zero) with
+        {
+            TypoToleranceFailed = true,
+            AppliedCorrections = [new SuiteAppliedCorrection("shoees", "shoes"), new SuiteAppliedCorrection("runnig", "running")],
+        };
+        var tester = new QueryTesterPage(new SingleIndex(), new ServiceCollection().BuildServiceProvider(), new FixedResponse(response), null!, null!, null!, null!, null!, null!, null!) { IndexIdentifier = SingleIndex.Id };
+
+        var result = (await tester.Search(new QueryTesterArguments { Query = "shoees runnig" })).Result;
+
+        Assert.True(result.TypoToleranceFailed);
+        Assert.False(result.TypoTolerancePreview);
+        Assert.Equal([new QueryTesterCorrection("shoees", "shoes"), new QueryTesterCorrection("runnig", "running")], result.AppliedCorrections);
+
+        // An old client sends no ApplyTypoTolerance: the request keeps the index's saved state, and no override is set.
+        Assert.Null(new QueryTesterArguments().ApplyTypoTolerance);
+        Assert.True(QueryTesterPage.Request(new QueryTesterArguments(), "shop").ApplyTypoTolerance);
+        Assert.True(QueryTesterPage.Request(new QueryTesterArguments { ApplyTypoTolerance = true }, "shop").ApplyTypoTolerance);
+        Assert.False(QueryTesterPage.Request(new QueryTesterArguments { ApplyTypoTolerance = false }, "shop").ApplyTypoTolerance);
+    }
+
+    /// <summary>Runs every search against one in-memory index through a real search service.</summary>
+    private sealed class InMemorySearch(SuiteSearchService service, IndexSearcher searcher, Analyzer analyzer) : ISuiteSearchService
+    {
+        public SuiteSearchResponse Search(SuiteSearchRequest request) =>
+            service.SearchWithRules(request, executor => executor.Search(request, analyzer, searcher));
+    }
+
+    /// <summary>Returns the same response to every search.</summary>
+    private sealed class FixedResponse(SuiteSearchResponse response) : ISuiteSearchService
+    {
+        public SuiteSearchResponse Search(SuiteSearchRequest request) => response;
     }
 
     private static IndexSearcher Searcher(Analyzer analyzer, params string[] titles)

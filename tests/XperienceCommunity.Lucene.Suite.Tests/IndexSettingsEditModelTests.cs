@@ -322,11 +322,16 @@ public sealed class IndexSettingsEditModelTests
 /// <summary>Builds the Lucene indexes and index objects the index settings tests search.</summary>
 internal static class TestIndexes
 {
-    /// <summary>A LuceneIndex carrying only its name (LuceneIndex has only an internal constructor; the code under test reads nothing else).</summary>
-    public static LuceneIndex Named(string name)
+    /// <summary>A LuceneIndex carrying only its name and, when given, its indexing strategy type (LuceneIndex has only an internal constructor).</summary>
+    public static LuceneIndex Named(string name, Type? strategy = null)
     {
         var index = (LuceneIndex)RuntimeHelpers.GetUninitializedObject(typeof(LuceneIndex));
         typeof(LuceneIndex).GetField("<IndexName>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(index, name);
+        if (strategy is not null)
+        {
+            typeof(LuceneIndex).GetField("<LuceneIndexingStrategyType>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(index, strategy);
+        }
+
         return index;
     }
 

@@ -4,6 +4,7 @@ Human-verify checkpoints no longer block APPLY (user decision 2026-10-11). Each 
 
 | # | Plan | Check | Status |
 |---|------|-------|--------|
+| 28 | 17-02 | Typo tolerance: host schema v10 → v11 after a comm_projects backup; Index settings "Typo tolerance" section (drop-down default label, field errors); query tester switch, preview hint, corrections, Compare per column; tester writes nothing | Pending |
 | 27 | 16.1-01 | Host on Kentico 31.11.0: admin, Search tuning pages, query tester and live /site-search after the upgrade | Pending |
 | 26 | 16-02 | Index settings editor (layout, empty number inputs, field errors, roles), Try in query tester round trip, concurrency, focus, event log, web-farm invalidation | Pending |
 | 25 | 15-02 | Stopword sets admin (listing, create, create from preset, edit), shared chip editor with paste, query tester stopword links; synonym editor regression after the shared-editor extraction | Pending |
@@ -882,3 +883,24 @@ Summary: `.paul/phases/06-widgets-package/06-03-SUMMARY.md`.
    - Can be done in the same session as #24–#26.
 3. **Your decisions to confirm:**
    - npm reports 3 audit findings in the admin client after the bump, all transitive dev tooling (not in the shipped bundle): body-parser (high, DoS) and qs (moderate) via the webpack dev server, fast-uri (moderate) via ajv in the webpack schema checks. Not fixed (`npm audit fix` is outside this plan).
+
+## 28. 17-02: Typo tolerance in Index settings and the query tester (v0.3)
+
+1. **What changed:**
+   - **Index settings → Typo tolerance** (new category after Suggestions): **Typo tolerance** drop-down with "Site default (Off)" (the label names the appsettings value; "Site default (On)" when `LuceneSuite:Typos:Enabled` is true), "On" and "Off"; **Minimum word length**, **Two-edit minimum length** and **Correction weight** number inputs whose explanations name the site defaults (4, 8, 0.5). Site default stores NULL; the drop-down values are "default" / "on" / "off".
+   - **Validation on save:** minimum word length 3–20; two-edit minimum length at least the effective minimum word length (submitted, else the appsettings default) and at most 30; weight > 0 and ≤ 1; a minimum word length above the default two-edit length with the two-edit field empty is refused under Minimum word length; an unknown drop-down value is refused under the drop-down.
+   - **Query tester (single mode):** a "Typo tolerance" switch after "Apply stopwords", starting at the index's saved state. On forces typo tolerance for the tester's search (saved or default lengths and weight); off searches without it. A "Corrections (n)" section lists "typed → corrected" Tags (not links), or "No words corrected in this search."; a warning "Typo tolerance could not be applied. The search ran without corrections." on failure; when the search forced typo tolerance on while the index has it off (decided by the server per search), a low-emphasis hint "Previewing typo tolerance. It is off for this index; turn it on in Index settings." with a link.
+   - **Compare:** a "Typo tolerance" switch per column (Baseline starts off, Tuned at the saved state), the same warning, and a "Corrections (n):" line with the Tags.
+   - Nothing is saved by the tester; "Try in query tester" still hands over field weights only.
+2. **Host checks to do (CommunityProjects):**
+   - **Back up `comm_projects` first** (COPY_ONLY), then start the host: the installer upgrades the Suite schema v10 → v11 (four typo columns); the event log shows no errors and the installer version (and `--kxp-db-status`) reads 11.
+   - Index settings at about 790 and 1440 px content width, side by side with a native edit form: the Typo tolerance category matches the others; the drop-down shows "Site default (Off)" for a fresh index (the runtime label from the options provider); choose On, enter 5 and 9, save, reopen: On, 5, 9, empty weight; back to Site default and clear the numbers: all empty again.
+   - Field errors after Save: minimum 2; minimum 10 with the two-edit field empty; two-edit 3; weight 0 — each message sits under its field and nothing is saved.
+   - Query tester: with the index's typo tolerance off, the switch starts off; turn it on and search "runnig" (or another misspelling): results include the corrected match, the Corrections section shows the Tag, the preview hint shows and its link opens Index settings. Turn the index on in Index settings (another tab), search again in the tester without reloading: the hint disappears.
+   - Keyboard and screen reader: the switch is reachable and named "Typo tolerance"; the Corrections heading is a level-2 heading; Tags are not focusable links.
+   - Compare: Baseline switch off, Tuned at the saved state; each column searches with its own switch; Draft field weights and Typo tolerance together in Tuned.
+   - Nothing written by the tester: Index settings row and event log unchanged after tester searches.
+   - Can be done in the same session as #24–#27.
+3. **Your decisions to confirm:**
+   - The preview hint is shown in single mode only; Compare columns show the switch, the warning and the corrections line, as in the plan's screen map.
+   - The change-log entry lists saved values only, so a reset to Site default writes an `INDEX_SETTINGS_UPDATE` entry whose text no longer names typo tolerance (as for every other setting reset to its default).

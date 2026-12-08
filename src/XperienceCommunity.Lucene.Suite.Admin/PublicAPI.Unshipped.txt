@@ -1005,6 +1005,12 @@ override XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopwor
 static XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword.operator !=(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword? left, XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword? right) -> bool
 static XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword.operator ==(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword? left, XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword? right) -> bool
 XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.RemovedStopwords.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.AppliedCorrections.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterCorrection!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.AppliedCorrections.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.TypoToleranceFailed.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.TypoToleranceFailed.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.TypoTolerancePreview.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.TypoTolerancePreview.init -> void
 XperienceCommunity.Lucene.Suite.Admin.IndexSettings.FieldWeightsClientProperties
 XperienceCommunity.Lucene.Suite.Admin.IndexSettings.FieldWeightsClientProperties.AvailableFields.get -> System.Collections.Generic.IReadOnlyList<string!>!
 XperienceCommunity.Lucene.Suite.Admin.IndexSettings.FieldWeightsClientProperties.AvailableFields.set -> void
@@ -1053,10 +1059,14 @@ XperienceCommunity.Lucene.Suite.Admin.UIPages.IndexSettingsEditPage.IndexIdentif
 XperienceCommunity.Lucene.Suite.Admin.UIPages.IndexSettingsEditPage.IndexSettingsEditPage(Kentico.Xperience.Admin.Base.Forms.Internal.IFormItemCollectionProvider! formItemCollectionProvider, Kentico.Xperience.Admin.Base.Forms.IFormDataBinder! formDataBinder, Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo!>! rows, Kentico.Xperience.Admin.Base.IUIPermissionEvaluator! permissionEvaluator, Kentico.Xperience.Admin.Base.IPageLinkGenerator! pageLinkGenerator, Microsoft.Extensions.Options.IOptions<XperienceCommunity.Lucene.Suite.Search.SuiteSearchOptions!>! options, System.IServiceProvider! serviceProvider) -> void
 XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.DraftFieldWeights.get -> string?
 XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.DraftFieldWeights.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.ApplyTypoTolerance.get -> bool?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.ApplyTypoTolerance.set -> void
 XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.DraftSupported.get -> bool
 XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.DraftSupported.set -> void
 XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.IndexSettingsPath.get -> string?
 XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.IndexSettingsPath.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.TypoToleranceEnabled.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.TypoToleranceEnabled.set -> void
 const XperienceCommunity.Lucene.Suite.Admin.SiteSearchPermissions.MANAGE_INDEX_SETTINGS = "LuceneSuite.ManageIndexSettings" -> string!
 const XperienceCommunity.Lucene.Suite.Admin.SiteSearchPermissions.MANAGE_INDEX_SETTINGS_DISPLAY_NAME = "Manage index settings" -> string!
 override XperienceCommunity.Lucene.Suite.Admin.IndexSettings.FieldWeightsFormComponent.ClientComponentName.get -> string!
@@ -1067,3 +1077,17 @@ override XperienceCommunity.Lucene.Suite.Admin.UIPages.IndexSettingsEditPage.Cha
 override XperienceCommunity.Lucene.Suite.Admin.UIPages.IndexSettingsEditPage.ConfigurePage() -> System.Threading.Tasks.Task!
 override XperienceCommunity.Lucene.Suite.Admin.UIPages.IndexSettingsEditPage.Submit(Kentico.Xperience.Admin.Base.FormSubmissionCommandArguments! args) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse!>!
 override XperienceCommunity.Lucene.Suite.Admin.UIPages.IndexSettingsEditPage.ValidatePage() -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.PageValidationResult!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterCorrection
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterCorrection.<Clone>$() -> XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterCorrection!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterCorrection.Correction.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterCorrection.Correction.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterCorrection.Deconstruct(out string! Word, out string! Correction) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterCorrection.Equals(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterCorrection? other) -> bool
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterCorrection.Equals(object? obj) -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterCorrection.QueryTesterCorrection(string! Word, string! Correction) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterCorrection.Word.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterCorrection.Word.init -> void
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterCorrection.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterCorrection.ToString() -> string!
+static XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterCorrection.operator !=(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterCorrection? left, XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterCorrection? right) -> bool
+static XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterCorrection.operator ==(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterCorrection? left, XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterCorrection? right) -> bool

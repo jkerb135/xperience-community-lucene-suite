@@ -148,6 +148,23 @@ export const removedStopwordRows = (words: readonly RemovedStopword[], currentPa
     accessibleName: removed.setName !== null ? `Stopword ${removed.word}, open set ${removed.setName}` : `Stopword ${removed.word}`,
   }));
 
+/** A typo correction the search made: the word as typed and the index term it was replaced with. */
+export interface Correction {
+  readonly word: string;
+  readonly correction: string;
+}
+
+/**
+ * Typo corrections as the query tester lists them, "typed → corrected".
+ * @param corrections Corrections in query order.
+ * @returns One row per correction, with a key unique within the list and its label.
+ */
+export const correctionRows = (corrections: readonly Correction[]) =>
+  corrections.map((correction, index) => ({
+    key: `${correction.word}-${index}`,
+    label: `${correction.word} → ${correction.correction}`,
+  }));
+
 /** Name of the rule that pinned the hit, or null for an organic hit. */
 export const pinningRuleName = (hit: PinnableHit, rules: readonly FiredRule[]) =>
   hit.pinnedByRuleId === null || hit.pinnedByRuleId === undefined

@@ -78,7 +78,9 @@ public sealed class QueryTesterPage(
         properties.PageSize = PageSize;
         properties.MaxResultWindow = MaxResultWindow;
         // The provider is internal to the Suite, so it is resolved here rather than injected through the public constructor.
-        properties.KeyFields = [.. serviceProvider.GetRequiredService<IndexSettingsProvider>().GetOrDefaults(index.IndexName).FieldWeights.Select(field => field.Key)];
+        var settings = serviceProvider.GetRequiredService<IndexSettingsProvider>().GetOrDefaults(index.IndexName);
+        properties.KeyFields = [.. settings.FieldWeights.Select(field => field.Key)];
+        properties.TypoToleranceEnabled = settings.Typos.Enabled;
         properties.MaxContexts = SearchExecutor.MaxContexts;
         properties.MaxContextLength = SearchExecutor.MaxContextLength;
         properties.DraftSupported = DraftSupported();
@@ -89,6 +91,7 @@ public sealed class QueryTesterPage(
     /// <summary>
     /// Searches the index; invalid input comes back as <see cref="QueryTesterResult.Error"/> instead of a server error.
     /// With <see cref="QueryTesterArguments.DraftFieldWeights"/>, the draft is checked first and the search runs as if it were saved, without saving it.
+    /// With <see cref="QueryTesterArguments.ApplyTypoTolerance"/> true, this search runs with typo tolerance on even when the index has it off; nothing is saved.
     /// </summary>
     [PageCommand(Permission = SystemPermissions.VIEW)]
     public Task<ICommandResponse<QueryTesterResult>> Search(QueryTesterArguments arguments)
@@ -97,21 +100,23 @@ public sealed class QueryTesterPage(
         {
             var index = GetIndex();
             string indexName = index.IndexName;
-            SuiteSearchResponse response;
+            IReadOnlyList<KeyValuePair<string, float>>? draft = null;
             if (arguments.DraftFieldWeights is { } draftJson)
             {
-                var (draft, error) = CheckDraft(draftJson, index);
+                (draft, string? error) = CheckDraft(draftJson, index);
                 if (draft is null)
                 {
                     return Task.FromResult(ResponseFrom(new QueryTesterResult { Error = error }));
                 }
-
-                using (IndexSettingsProvider.UseDraft(indexName, draft))
-                {
-                    response = searchService.Search(Request(arguments, indexName));
-                }
             }
-            else
+
+            // Only forcing on needs the override: off is the request flag, and null (older clients) keeps the saved state.
+            bool? forceTypos = arguments.ApplyTypoTolerance == true ? true : null;
+
+            // Read before the override applies, so the hint reflects the saved state at search time, not when the page loaded.
+            bool typoPreview = forceTypos == true && !serviceProvider.GetRequiredService<IndexSettingsProvider>().GetOrDefaults(indexName).Typos.Enabled;
+            SuiteSearchResponse response;
+            using (draft is null && forceTypos is null ? null : IndexSettingsProvider.UseDraft(indexName, draft, forceTypos))
             {
                 response = searchService.Search(Request(arguments, indexName));
             }
@@ -128,6 +133,9 @@ public sealed class QueryTesterPage(
                 AppliedSynonyms = AppliedSynonyms(response, ExistingSynonyms(response.AppliedSynonyms, indexName), SynonymEditUrl),
                 StopwordsFailed = response.StopwordsFailed,
                 RemovedStopwords = RemovedStopwords(response.RemovedStopwords, EnabledStopwordSets(response.RemovedStopwords, indexName), StopwordSetEditUrl),
+                TypoToleranceFailed = response.TypoToleranceFailed,
+                AppliedCorrections = [.. response.AppliedCorrections.Select(correction => new QueryTesterCorrection(correction.Word, correction.Correction))],
+                TypoTolerancePreview = typoPreview,
             }));
         }
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
@@ -195,6 +203,7 @@ public sealed class QueryTesterPage(
             ApplyRules = arguments.ApplyRules,
             ApplySynonyms = arguments.ApplySynonyms,
             ApplyStopwords = arguments.ApplyStopwords,
+            ApplyTypoTolerance = arguments.ApplyTypoTolerance != false,
             Contexts = arguments.Contexts ?? [],
         };
     }
@@ -352,8 +361,11 @@ public sealed class QueryTesterClientProperties : TemplateClientProperties
     /// <summary>Whether draft field weights can be compared: false when the host registered its own query factory.</summary>
     public bool DraftSupported { get; set; }
 
-    /// <summary>Admin path of the index's Index settings page, linked from the draft comparison warning.</summary>
+    /// <summary>Admin path of the index's Index settings page, linked from the draft comparison warning and the typo tolerance preview hint.</summary>
     public string? IndexSettingsPath { get; set; }
+
+    /// <summary>Whether typo tolerance is on for the index (Index settings, else appsettings) when the page loaded; the starting state of the tester's switch.</summary>
+    public bool TypoToleranceEnabled { get; set; }
 }
 
 /// <summary>Arguments of the query tester's Search command.</summary>
@@ -385,6 +397,12 @@ public sealed class QueryTesterArguments
 
     /// <summary>Unsaved field weights JSON (an object of field name → weight) to search with instead of the saved ones; null searches the saved settings.</summary>
     public string? DraftFieldWeights { get; set; }
+
+    /// <summary>
+    /// True searches with typo tolerance on, using the saved (or default) lengths and weight, even when the index has it off; false searches without it;
+    /// null (absent) follows the index's saved state.
+    /// </summary>
+    public bool? ApplyTypoTolerance { get; set; }
 }
 
 /// <summary>Contact groups for the compare mode's context picker.</summary>
@@ -433,7 +451,21 @@ public sealed class QueryTesterResult
 
     /// <summary>Stopwords removed from the query text, as typed, in query order, each with the set that removed it.</summary>
     public IReadOnlyList<QueryTesterRemovedStopword> RemovedStopwords { get; init; } = [];
+
+    /// <summary>True when typo tolerance could not be applied, so the search ran without corrections.</summary>
+    public bool TypoToleranceFailed { get; init; }
+
+    /// <summary>Typo corrections the search made, in query order; empty when typo tolerance was off or corrected nothing.</summary>
+    public IReadOnlyList<QueryTesterCorrection> AppliedCorrections { get; init; } = [];
+
+    /// <summary>True when this search forced typo tolerance on while the index's saved setting (read at search time) has it off.</summary>
+    public bool TypoTolerancePreview { get; init; }
 }
+
+/// <summary>A typo correction made by a query tester search.</summary>
+/// <param name="Word">The word as typed.</param>
+/// <param name="Correction">The index term it was replaced with in the corrected variant.</param>
+public sealed record QueryTesterCorrection(string Word, string Correction);
 
 /// <summary>A stopword removed from a query tester search.</summary>
 /// <param name="Word">The word as typed.</param>
