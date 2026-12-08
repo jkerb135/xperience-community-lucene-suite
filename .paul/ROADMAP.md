@@ -63,6 +63,10 @@ Phase 16.1 complete 2026-11-29.
 
 Phase 17 complete 2026-12-08.
 
+**Planned after v0.3 (decided 2026-12-08, see PROJECT.md Key Decisions):**
+- Rule builder phase: rules on Kentico's condition-type pattern (presets + developer-registered conditions/actions, Any/All groups, fail-open), proof of concept for rendering developer properties classes first
+- AI search and recommendations milestone: provider-agnostic semantic/hybrid search, recommendations, separate MCP package, CI evaluation set gating the semantic phase
+
 **Plans:** created by `/paul:plan` when each phase starts.
 
 ## Completed Milestones
