@@ -262,6 +262,55 @@ public sealed class AnalyticsInstallerDatabaseTests
     }
 
     [DatabaseFact]
+    public void FreshDatabase_WithCustomerDataPlatformOn_InstallsEverythingButTheActivityTypes()
+    {
+        var services = KenticoServices.Value;
+        RemoveSuiteObjects(keep: []);
+        var logger = new RecordingLogger();
+
+        CreateInstaller(services, logger, cdpEnabled: true).Install();
+
+        AssertInstalledOnce(activityTypes: false);
+        Assert.Equal(0, Scalar("SELECT COUNT(*) FROM OM_ActivityType WHERE ActivityTypeName LIKE 'lucenesuite[_]%'"));
+        var (level, message) = Assert.Single(logger.Entries);
+        Assert.Equal(LogLevel.Information, level);
+        Assert.Equal(
+            $"Lucene Suite activity types {SuiteActivityTypes.Search}, {SuiteActivityTypes.SearchNoResults} and {SuiteActivityTypes.ResultClick} were not installed because the customer data platform is enabled.",
+            message);
+
+        // Leave the database fully installed for the other tests.
+        CreateInstaller(services).Install();
+        AssertInstalledOnce();
+    }
+
+    [DatabaseFact]
+    public void ExistingActivityTypes_WithCustomerDataPlatformOn_AreNeitherChangedNorDeleted()
+    {
+        var services = KenticoServices.Value;
+        CreateInstaller(services).Install();
+        var types = services.GetRequiredService<IInfoProvider<ActivityTypeInfo>>();
+        var search = types.Get(SuiteActivityTypes.Search);
+        search.ActivityTypeEnabled = true;
+        types.Set(search);
+        const string snapshot =
+            """
+            SELECT CONCAT(ActivityTypeID, '|', ActivityTypeName, '|', ActivityTypeDisplayName, '|', ActivityTypeEnabled, '|', ActivityTypeIsCustom, '|', ActivityTypeDescription)
+            FROM OM_ActivityType WHERE ActivityTypeName LIKE 'lucenesuite[_]%' ORDER BY ActivityTypeName
+            """;
+        var before = Strings(snapshot);
+        SetInstalledVersion(6);
+
+        CreateInstaller(services, cdpEnabled: true).Install();
+
+        Assert.Equal(3, before.Count);
+        Assert.Equal(before, Strings(snapshot));
+        AssertInstalledOnce();
+
+        RemoveActivityTypes();
+        CreateInstaller(services).Install();
+    }
+
+    [DatabaseFact]
     public void Version7Database_UpgradesToVersion8_CreatingItemDaily_LeavingVersion7ObjectsUntouched()
     {
         var services = KenticoServices.Value;
@@ -480,6 +529,50 @@ public sealed class AnalyticsInstallerDatabaseTests
     }
 
     [DatabaseFact]
+    public void ActivityLogger_OnEnabledTypes_LogsWithCustomerDataPlatformOff_AndNothingWithItOn()
+    {
+        var services = KenticoServices.Value;
+        CreateInstaller(services).Install();
+        var types = services.GetRequiredService<IInfoProvider<ActivityTypeInfo>>();
+        var pages = services.GetRequiredService<IInfoProvider<CMS.Websites.Internal.WebPageItemInfo>>();
+        string[] codeNames = [SuiteActivityTypes.Search, SuiteActivityTypes.SearchNoResults, SuiteActivityTypes.ResultClick];
+        var original = codeNames.ToDictionary(c => c, c => types.Get(c).ActivityTypeEnabled);
+        try
+        {
+            foreach (string codeName in codeNames)
+            {
+                var type = types.Get(codeName);
+                type.ActivityTypeEnabled = true;
+                types.Set(type);
+            }
+
+            var logged = new Dictionary<bool, List<string>>();
+            foreach (bool cdpEnabled in new[] { false, true })
+            {
+                var activities = new SearchActivityLoggerTests.RecordingActivities();
+                using var provider = SearchActivityLoggerTests.CreateServices(activities, types, pages, cdpEnabled);
+                var logger = SearchActivityLogger.Create(provider);
+                logger.LogSearch("products", "coffee", 3);
+                logger.LogSearch("products", "coffee", 0);
+                logger.LogClick(Guid.NewGuid(), 1, "coffee", "Grinder");
+                logged[cdpEnabled] = [.. activities.Logged.Select(a => a.Code)];
+            }
+
+            Assert.Equal([SuiteActivityTypes.Search, SuiteActivityTypes.Search, SuiteActivityTypes.SearchNoResults, SuiteActivityTypes.ResultClick], logged[false]);
+            Assert.Empty(logged[true]);
+        }
+        finally
+        {
+            foreach (var (codeName, enabled) in original)
+            {
+                var type = types.Get(codeName);
+                type.ActivityTypeEnabled = enabled;
+                types.Set(type);
+            }
+        }
+    }
+
+    [DatabaseFact]
     public void RuleInfo_RoundTripsThroughToDefinition()
     {
         var services = KenticoServices.Value;
@@ -650,12 +743,13 @@ public sealed class AnalyticsInstallerDatabaseTests
         return (string)command.ExecuteScalar();
     }
 
-    private static void AssertInstalledOnce()
+    /// <summary>Asserts every Suite object exists exactly once at the current version; <paramref name="activityTypes"/> includes the activity types.</summary>
+    private static void AssertInstalledOnce(bool activityTypes = true)
     {
         Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_Resource WHERE ResourceName = '{AnalyticsModuleInstaller.ResourceName}'"));
         Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_SettingsKey WHERE KeyName = '{AnalyticsModuleInstaller.VersionKeyName}' AND KeyValue = '{AnalyticsModuleInstaller.Version}'"));
         Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_SettingsKey WHERE KeyName = '{AnalyticsModuleInstaller.WatermarkKeyName}'"));
-        foreach (string codeName in new[] { SuiteActivityTypes.Search, SuiteActivityTypes.SearchNoResults, SuiteActivityTypes.ResultClick })
+        foreach (string codeName in activityTypes ? new[] { SuiteActivityTypes.Search, SuiteActivityTypes.SearchNoResults, SuiteActivityTypes.ResultClick } : [])
         {
             Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM OM_ActivityType WHERE ActivityTypeName = '{codeName}' AND ActivityTypeIsCustom = 1"));
         }

@@ -1,6 +1,8 @@
 using CMS.Activities;
+using CMS.DataEngine;
 using CMS.Helpers;
 using CMS.Websites;
+using CMS.Websites.Internal;
 
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
@@ -232,7 +234,46 @@ public sealed class SearchActivityLoggerTests
         Assert.Empty(harness.Activities.Logged);
     }
 
+    [Fact]
+    public void Create_WithTheCustomerDataPlatformOn_LogsNothing_AndNeverReadsTheActivityTypes()
+    {
+        var activities = new RecordingActivities();
+        var types = new UnreachableInfos<ActivityTypeInfo>();
+        var pages = new UnreachableInfos<WebPageItemInfo>();
+        using var provider = CreateServices(activities, types, pages, cdpEnabled: true);
+        var logger = SearchActivityLogger.Create(provider);
+
+        logger.LogSearch("products", "coffee", 3);
+        logger.LogSearch("products", "coffee", 0);
+        logger.LogClick(Page, 1, "coffee", "Grinder");
+
+        Assert.Empty(activities.Logged);
+        Assert.Equal(0, types.Calls);
+        Assert.Equal(0, pages.Calls);
+    }
+
     private static SuiteSearchRequest Request() => new() { IndexName = "products", Query = "  Coffee  Beans " };
+
+    /// <summary>The services <see cref="SearchActivityLogger.Create"/> resolves, with an HTTP request in progress and the guard set to <paramref name="cdpEnabled"/>.</summary>
+    internal static ServiceProvider CreateServices(
+        ICustomActivityLogger activities,
+        IInfoProvider<ActivityTypeInfo> types,
+        IInfoProvider<WebPageItemInfo> pages,
+        bool cdpEnabled)
+    {
+        var context = new DefaultHttpContext();
+        context.Request.Scheme = "http";
+        context.Request.Host = new HostString("shop.local");
+        return new ServiceCollection()
+            .AddLogging()
+            .AddSingleton(activities)
+            .AddSingleton(types)
+            .AddSingleton(pages)
+            .AddSingleton<IHttpContextAccessor>(new HttpContextAccessor { HttpContext = context })
+            .AddSingleton(TimeProvider.System)
+            .AddSingleton(new CustomerDataPlatformGuard(cdpEnabled))
+            .BuildServiceProvider();
+    }
 
     /// <summary>Activity fakes for tests that construct the capture services by hand.</summary>
     internal static SearchActivityLogger CreateLogger(IHttpContextAccessor accessor, ICustomActivityLogger? activities = null) =>
@@ -322,6 +363,36 @@ public sealed class SearchActivityLoggerTests
         {
             Lookups++;
             return pages.Contains(guid);
+        }
+    }
+
+    /// <summary>Provider that must never be read: counts every call, by query or by code name, and throws.</summary>
+    private sealed class UnreachableInfos<TInfo> : IInfoProvider<TInfo>, IInfoByNameProvider<TInfo>
+        where TInfo : AbstractInfoBase<TInfo>, new()
+    {
+        /// <summary>Number of calls made.</summary>
+        public int Calls { get; private set; }
+
+        /// <summary>Counts the call and throws.</summary>
+        public TInfo Get(string name) => throw Reached();
+
+        /// <summary>Counts the call and throws.</summary>
+        public Task<TInfo> GetAsync(string name, CancellationToken? cancellationToken = null) => throw Reached();
+
+        /// <summary>Counts the call and throws.</summary>
+        public ObjectQuery<TInfo> Get() => throw Reached();
+
+        /// <summary>Counts the call and throws.</summary>
+        public void Set(TInfo info) => throw Reached();
+
+        /// <summary>Counts the call and throws.</summary>
+        public void Delete(TInfo info) => throw Reached();
+
+        /// <summary>Counts the call and returns the exception to throw.</summary>
+        private NotSupportedException Reached()
+        {
+            Calls++;
+            return new NotSupportedException("The provider was read.");
         }
     }
 
