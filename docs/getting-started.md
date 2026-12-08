@@ -15,6 +15,8 @@ Add search rules, synonyms, analytics, suggestions and ready-made search widgets
 | Xperience by Kentico (`Kentico.Xperience.WebApp`, `Kentico.Xperience.Admin`, `Kentico.Xperience.Core`) | 31.11.0 |
 | Kentico Lucene (`Kentico.Xperience.Lucene.Core`, `Kentico.Xperience.Lucene.Admin`) | 15.0.5 |
 
+Kentico's customer data platform (preview) is supported with search activities turned off; see [Search activities](activities#customer-data-platform-preview) for what works under it.
+
 You need at least one Kentico Lucene index with an indexing strategy. The Suite reads documents through `ItemGuid` (which Kentico Lucene stores on every document) and, for the widgets, the `Url` field.
 
 ## Packages
@@ -82,7 +84,7 @@ Searches without query text (browse) work without it. Index names are case-insen
 
 ## What happens on first start
 
-- **Database objects are installed automatically.** On application start the Suite creates or upgrades its module, its classes (rules, synonyms, blocked suggestions, raw search events, raw interactions, daily rollup) and three disabled custom activity types. This runs under a farm-wide SQL lock, so several instances may start at once. The installed schema version is 7.
+- **Database objects are installed automatically.** On application start the Suite creates or upgrades its module, its classes (rules, synonyms, blocked suggestions, raw search events, raw interactions, daily rollup) and three disabled custom activity types ([not created](activities#customer-data-platform-preview) when Kentico's customer data platform is enabled). This runs under a farm-wide SQL lock, so several instances may start at once. The installed schema version is 11.
 - **Two background services start:** the event writer, which bulk-inserts captured searches, and the rollup job, which builds the daily table every 15 minutes and applies retention.
 - **A session cookie is registered.** `lucenesuite.session` is a random id, set only when the Kentico cookie level is *Visitor* or higher. See [Analytics client contract](analytics-client-contract) §4.
 
