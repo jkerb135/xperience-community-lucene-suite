@@ -5,21 +5,21 @@
 See: .paul/PROJECT.md (updated 2026-10-12) · Milestones: .paul/MILESTONES.md
 
 **Core value:** Marketers tune, test and measure site search without a developer.
-**Current focus:** v0.3 Relevance — Phase 17 Typo Tolerance: 17-01 complete, 17-02 next
+**Current focus:** v0.3 Relevance — Phase 17 complete; next: Customer data platform guard, then Phase 18
 
 ## Current Position
 
 Milestone: v0.3 Relevance (v0.3.0) — in progress
-Phase: 17 of 19 (Typo Tolerance) — In progress
-Plan: 17-01 complete; 17-02 not yet planned
-Status: Loop closed, ready for next PLAN
-Last activity: 2026-11-29 — Unified 17-01 (SUMMARY written)
+Phase: 17 of 19 (Typo Tolerance) — Complete
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-12-08 — 17-02 unified, Phase 17 complete
 
 Progress:
 - v0.1 Tune & Capture: [██████████] 100% ✓
 - v0.2 Measure: [██████████] 100% ✓
-- v0.3 Relevance: [█████░░░░░] 3 of 6 phases
-- Phase 16: [██████████] 100% ✓
+- v0.3 Relevance: [███████░░░] 4 of 6 phases (plus 16.1)
+- Phase 17: [██████████] 100% ✓
 
 ## Loop Position
 
@@ -36,6 +36,10 @@ See PROJECT.md Key Decisions.
 
 | Decision | Phase | Impact |
 |----------|-------|--------|
+| 2026-12-08: 17-02 unified, Phase 17 complete: AC-1..AC-6 pass (visual in APPROVAL-CHECKS #28); suite 1161 passed / 6 skipped, client 130/130, tsc clean; /update-docs: docs already current from the phase commits. AI spec decisions recorded in PROJECT.md (Kentico-integrated; classic contacts + consent, CDP profiles unsupported while CDP is preview; provider-agnostic Microsoft.Extensions.AI; inheritable defaults). Agreed next: CDP guard (skip custom search activities when CustomerDataPlatformOptions.Enabled) + usage-guide note | Phase 17 | Next: plan the CDP guard, then Phase 18 |
+| 2026-12-08: 17-02 applied by an Opus worker (worktree reset to 82ae2e4, main fast-forwarded to d3f3db9): e11ab17 override scope (UseDraft replaces UseDraftFieldWeights) + editor typo fields (TypoEnabledOptionsProvider, public), d3f3db9 tester switch/corrections/preview + Compare per column. Reviewer run 1152/2/6 (two machine-bound timing tests), client 130/130, tsc clean; falsifications (a)-(h) all failed as expected. Deviations: DB test binds TypoEnabled via TextInput (DropDown ctor needs IHttpContextAccessor), columnArguments helper, reset to default logged as "all defaults" (change log omits NULLs, decision in APPROVAL-CHECKS #28). One intermittent installer DB test failure in a worker run (passed on rerun) | Phase 17 | UNIFY next |
+| 2026-12-08: Enterprise audit performed on .paul/phases/17-typo-tolerance/17-02-PLAN.md. Applied 2 must-have, 3 strongly-recommended upgrades. Deferred 3. Verdict: conditionally acceptable | Phase 17 | Plan strengthened for enterprise standards |
+| 2026-12-08: 17-02 planned (user): query tester typo switch forces typo tolerance on/off for the tester search only (starts at the saved state; request-scoped override extending the draft field-weights scope; nothing saved); TypoEnabled edited as a native 3-option drop-down (Site default (On/Off) / On / Off); no draft typo values from the editor. Two tasks: override + editor fields, tester single + Compare | Phase 17 | 17-02 created |
 | 2026-11-29: 17-01 unified: AC-1..AC-7 pass; suite 1124/1/6 (RulesOverhead p95, machine-bound); 8 falsifications failed as expected (TypoWeight fixture fixed first). Deviations: AC-2 fixture (plan example contradicted AC-1), fail-open reruns a failed variant search, editor typo fields left to 17-02. Deferred to KNOWN-LIMITATIONS: untokenized candidate fields, stems as corrections, cap not best-first, fixed per-query budget, unreachable distance tie-break. Gap: tester Baseline applies typos until 17-02 | Phase 17 | Next: /paul:plan 17-02 |
 | 2026-11-29: Enterprise audit performed on .paul/phases/17-typo-tolerance/17-01-PLAN.md. Applied 3 must-have, 5 strongly-recommended upgrades. Deferred 3. Verdict: conditionally acceptable | Phase 17 | Plan strengthened for enterprise standards |
 | 2026-11-29: Phase 17 decisions (user): typo variants searched on every query (one pass) below exact; corrected-word variants from the index terms via Lucene core FuzzyTermsEnum (no new package; host query factories keep working; tester can show corrections); off by default, opt-in per index. Two plans: 17-01 engine + storage + search, 17-02 editor fields + query tester display | Phase 17 | 17-01 planned |
@@ -291,10 +295,10 @@ Feature branches merged: none
 
 ## Session Continuity
 
-Stopped at: Plan 17-01 unified
-Next action: /paul:plan 17-02 (Index settings typo fields + query tester corrections and switch; design-screen at PLAN)
-Pending: APPROVAL-CHECKS #24, #25, #26, #27; push main to publish the Phase 15 and 16 docs (committed, checked at phase close); npm audit findings in admin dev tooling (#27); restart the host
-Resume file: .paul/phases/17-typo-tolerance/17-01-SUMMARY.md
+Stopped at: Phase 17 complete (17-02 unified)
+Next action: /paul:plan the Customer data platform guard (inserted phase 17.1), then Phase 18
+Pending: APPROVAL-CHECKS #24, #25, #26, #27, #28; push main to publish the Phase 15 and 16 docs (committed, checked at phase close); npm audit findings in admin dev tooling (#27); restart the host
+Resume file: .paul/ROADMAP.md
 Environment: 2026-10-10: test host is CommunityProjects (http://localhost:27340, DB comm_projects at 31.11.0 since 2026-11-29 (backup comm_projects-pre-31.11.0-2026-11-29.bak in the SQL Server default backup folder), Suite schema v7 since 10-01; Widgets wired since 06-03, Site search page /site-search). Disposable DB comm_projects_test (restored from the pre-31.9.1 backup, at 31.11.0 since 2026-11-29 (backup comm_projects_test-pre-31.11.0-2026-11-29.bak), Suite schema via the DB tests) for LUCENESUITE_TEST_CONNECTIONSTRING. Admin client in Debug needs `npm start` in src/XperienceCommunity.Lucene.Suite.Admin/Client (Proxy 3011)
 
 ---

@@ -5,8 +5,8 @@ Marketer-facing search tuning, measurement and testing for Kentico.Xperience.Luc
 
 ## Current Milestone
 **v0.3 Relevance** (v0.3.0)
-Status: In progress — Phase 17 Typo Tolerance (17-01 complete, 17-02 next)
-Phases: 3 of 6 complete
+Status: In progress — Phase 17 complete; Phase 18 next
+Phases: 4 of 6 complete (plus inserted 16.1)
 
 **Focus:** Marketers control how queries are read and ranked, beyond rules and synonyms: words that don't matter, which fields count most, forgiving typos, guiding visitors to better queries, and lifting what visitors actually click.
 **Depends on:** v0.2 (insights, suggestions, analytics pipeline, public API baseline)
@@ -31,7 +31,8 @@ Phases: 3 of 6 complete
 | 15 ✓ | Stopwords | Per-index stopword list (module class, language presets, admin listing/editor under Search tuning, Manage synonyms); removed at query time before synonyms; query tester shows removed words; queries made only of stopwords fall back to the original text | 14 (none functionally) |
 | 16 ✓ | Index Settings | Per-index settings module class (one row per index, nullable typed columns: field weights, synonym weight and max expansions, rule max boost factor, facet values per dimension, suggestion max results and min input length), cached and web-farm invalidated like synonyms; effective value = DB ?? appsettings default; one admin editor per index validated on save with the same ranges as SuiteSearchOptionsValidator; field weights validated against the index's fields; query tester compares before/after weights. Analytics, retention, surfacing, merge, attribution, job, insights and cache settings stay in appsettings | — |
 | 16.1 ✓ | Kentico Floor 31.11.0 | Raise Core/WebApp/Admin (and admin npm packages) from 31.9.1 to 31.11.0 so the dependency audit is clean (P14-08 Pkcs advisory); upgrade the CommunityProjects host and comm_projects_test to 31.11.0 after backups | 16 |
-| 17 | Typo Tolerance | Fuzzy variants per query word (min length, max edits, max expansions, weight below exact) through the query factory, fail-open; per-index settings as Index settings columns (Phase 16); query tester shows matched corrections; analytics unchanged | 15, 16 (rewrite order) |
+| 17 ✓ | Typo Tolerance | Fuzzy variants per query word (min length, max edits, max expansions, weight below exact) through the query factory, fail-open; per-index settings as Index settings columns (Phase 16); query tester shows matched corrections; analytics unchanged | 15, 16 (rewrite order) |
+| 17.1 | Customer Data Platform Guard | When Kentico's customer data platform (preview) is enabled (IOptions<CustomerDataPlatformOptions>.Enabled), skip installing and logging the Suite's custom search activities, which CDP does not support; usage guide lists what is off under CDP | 10 (custom activities) |
 | 18 | Suggestions: Did You Mean + Curated | "Did you mean" corrections for zero/low-result searches (surfaced queries + index vocabulary), shown by the results widget and in ISuiteSuggestions/endpoint; curated per-index suggestions (add, pin, reorder) merged with analytics-derived ones; blocklist still wins | 17 (shares edit-distance logic) |
 | 19 | Popularity Boost | Per-index opt-in boost from the Phase 14 click data (window, weight, decay, minimum clicks; Index settings columns), applied like a rule boost below pins; query tester shows the effect; insights flag items boosted without recent clicks | 14 (≥ several weeks of data) |
 
@@ -58,7 +59,9 @@ Phase 16.1 complete 2026-11-29.
 
 **Phase 17 plans:**
 - [x] 17-01 (complete 2026-11-29): typo engine (FuzzyTermsEnum corrections from index terms), Index settings columns (installer v11) + LuceneSuite:Typos defaults (off), search integration below exact, ApplyTypoTolerance + AppliedCorrections, fail-open
-- [ ] 17-02: Index settings typo fields + query tester corrections display and switch
+- [x] 17-02 (complete 2026-12-08): Index settings typo fields (Site default / On / Off drop-down, pair-validated lengths, weight) + query tester typo switch that previews on/off (request-scoped override), corrections list, Compare per column
+
+Phase 17 complete 2026-12-08.
 
 **Plans:** created by `/paul:plan` when each phase starts.
 

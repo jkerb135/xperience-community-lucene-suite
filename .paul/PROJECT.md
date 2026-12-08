@@ -14,8 +14,8 @@ Marketers tune, test and measure site search without a developer.
 |-----------|-------|
 | Type | Application (XbyK add-on library: admin + live site) |
 | Version | 0.2.0 |
-| Status | v0.2 Measure complete (2026-10-13); v0.3 Relevance next (Phase 14) |
-| Last Updated | 2026-10-13 |
+| Status | v0.3 Relevance in progress: Phases 14–17 complete (2026-12-08); Phase 18 next |
+| Last Updated | 2026-12-08 |
 
 ## Requirements
 
@@ -87,11 +87,13 @@ Marketers tune, test and measure site search without a developer.
 - ✓ Stopwords: per-index word sets (installer v9) removed from the query and synonym variants after synonym expansion (all-stopword text searched unchanged, fail-open, query tester switch + removed words); native admin listing/create/edit under Search tuning with a shared chip editor and 29 editable language presets; tester tags link to their set — Phase 15 (15-01, 15-02)
 
 - ✓ Index settings: one DB row per index (installer v10) with field weights and tuning settings, cached effective values (saved ?? appsettings, per setting, fail-open) read by search, suggestions, search box and insights; native editor behind a Manage index settings permission with field names checked against the index; query tester compares unsaved draft weights with the saved ones — Phase 16 (16-01, 16-02)
+- ✓ Typo tolerance: corrections from the index's own terms (FuzzyTermsEnum; 1 edit, 2 for long words, minimum word length), weighted below exact matches, fail-open, off by default; per-index Index settings columns (installer v11) with a Site default / On / Off editor and pair-validated lengths; query tester previews it on or off per search with the corrections listed, single and Compare — Phase 17 (17-01, 17-02)
 
 ### Active (In Progress)
+- [ ] Customer data platform guard: when Kentico's CDP (preview) is enabled, the Suite skips installing and logging its custom search activities (unsupported under CDP); the usage guide lists what is off under CDP
 
 ### Planned (Next)
-- v0.3 Relevance (current milestone, Phases 14–16 complete): typo tolerance (17), "Did you mean" + curated suggestions (18), popularity boost (19)
+- v0.3 Relevance (current milestone, Phases 14–17 complete): "Did you mean" + curated suggestions (18), popularity boost (19)
 - v0.4 Test: A/B testing of rule sets + comparison reports
 - v0.5 Instant Search: public, opt-in search endpoint (index + field allow-list, rate limit, searchId analytics) and an Algolia-InstantSearch-style JS widget library
 
@@ -190,6 +192,11 @@ Marketers tune, test and measure site search without a developer.
 | Per-index Index settings (Phase 16, user 2026-11-15): marketer tuning settings move to one DB row per index (cached, web-farm invalidated like synonyms, validated on save); effective value = DB ?? appsettings default; operational and compliance settings (analytics pipeline, retention, surfacing, merge, attribution, job, insights, cache) stay in appsettings; no IOptionsMonitor/IOptionsSnapshot layer (per-process reload, hot-path cost, late validation). Partly supersedes "settings stay in appsettings" and "admin settings page deferred" | Marketers tune without a deploy; one store instead of one per phase | 2026-11-15 | Active |
 | Admin cross-page prefill = one-time sessionStorage handoff bound to target, index, exact page path and expiry; consumers fill only empty forms; never URL query strings or server state | 08-01 (URL state raced the admin router) / 08-02 audit | 2026-10-12 | Active |
 | Kentico floor raised to 31.11.0 (P14-08, user 2026-11-29): the Suite is unreleased, so the floor moves instead of pinning a transitive package; 31.11.0 is the first release whose graph resolves System.Security.Cryptography.Pkcs ≥ 10.0.15 (no advisories). Supersedes the 31.9.1 floor chosen to coexist with XpSearch in xbk (xbk replaced by CommunityProjects 2026-10-10) | Clean dependency audit before v0.3.0 | 2026-11-29 | Active |
+| Typo tolerance (17): corrections only from the index's own terms (no Lucene.Net.Suggest); off by default, opt-in per index; Enabled is a Site default / On / Off drop-down (default stores NULL); the editor refuses any length pair the provider would discard; the query tester forces typo tolerance on or off per search through the request-scoped draft and never writes settings | No silent discards; marketers preview before saving | 2026-12-08 | Active |
+| AI search and recommendations are Kentico-integrated (user 2026-12-08): they live inside Xperience by Kentico and reuse its features instead of a parallel identity or tracking stack | Fits the host platform; less to build and secure | 2026-12-08 | Active |
+| Personalization identity = classic Kentico contacts with Kentico consent (user 2026-12-08): the current contact via ContactManagementContext.GetCurrentContact(false), only when tracking consent and cookie level allow; search analytics stay identity-free. Customer data platform profiles are NOT supported while CDP is a preview feature (opt-in, irreversible, no custom activities, no headless or cross-site tracking): features that need contacts or custom activities switch off when IOptions<CustomerDataPlatformOptions>.Enabled is true (Experimental KXE0006, read in one class), and the usage guide lists them. Revisit when Kentico releases CDP | CDP rejects the Suite's custom activities and may still change | 2026-12-08 | Active |
+| AI provider is the host's choice (user 2026-12-08): the Suite depends only on Microsoft.Extensions.AI abstractions (IEmbeddingGenerator, IChatClient); local models and hosted APIs both work; no provider registered = AI features off; AI features are off by default and enabled per index; vectors record their model and size and are never mixed across models | No vendor lock-in; works on-premises | 2026-12-08 | Active |
+| Extensibility (user 2026-12-08): every replaceable behavior (identity resolution, personal data erasure and collection, query building, recommendation sources) is an interface registered with TryAdd*, whose default implementation is public, unsealed and offers protected virtual hooks at documented steps, so developers can inherit and override instead of rewriting | Developers are never backed into a corner | 2026-12-08 | Active |
 
 ## Success Metrics
 
@@ -222,4 +229,4 @@ Marketers tune, test and measure site search without a developer.
 | Research | project-sidecar/docs/research/ (git-ignored) |
 
 ---
-*Created: 2026-10-08 · Last updated: 2026-10-13 after v0.2 Measure*
+*Created: 2026-10-08 · Last updated: 2026-12-08 after Phase 17*
