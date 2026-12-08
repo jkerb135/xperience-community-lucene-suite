@@ -32,11 +32,11 @@ public sealed class LuceneSuiteSearchBoxWidgetProperties : IWidgetProperties
     public IEnumerable<WebPageRelatedItem> ResultsPage { get; set; } = [];
 
     /// <summary>Input label and button text.</summary>
-    [TextInputComponent(Label = "Label", Order = 2)]
+    [TextInputComponent(Label = "Label", Order = 2, ExplanationText = "Text of the input label and the search button.")]
     public string Label { get; set; } = "Search";
 
     /// <summary>Input placeholder.</summary>
-    [TextInputComponent(Label = "Placeholder", Order = 3)]
+    [TextInputComponent(Label = "Placeholder", Order = 3, ExplanationText = "Hint shown in the empty input. Leave empty for none.")]
     public string? Placeholder { get; set; }
 
     /// <summary>Index whose suggestions are shown as the visitor types; empty uses the only configured suggestion index, if exactly one.</summary>
@@ -49,16 +49,16 @@ public sealed class LuceneSuiteSearchBoxWidgetProperties : IWidgetProperties
 public sealed class LuceneSuiteResultsWidgetProperties : IWidgetProperties
 {
     /// <summary>Kentico Lucene index to search.</summary>
-    [DropDownComponent(Label = "Index", DataProviderType = typeof(LuceneIndexOptionsProvider), Order = 1)]
+    [DropDownComponent(Label = "Index", DataProviderType = typeof(LuceneIndexOptionsProvider), Order = 1, ExplanationText = "Lucene index the results come from.")]
     [RequiredValidationRule]
     public string IndexName { get; set; } = string.Empty;
 
     /// <summary>Stored field holding the hit title.</summary>
-    [TextInputComponent(Label = "Title field", Order = 2)]
+    [TextInputComponent(Label = "Title field", Order = 2, ExplanationText = "Stored index field shown as each result's linked title.")]
     public string TitleField { get; set; } = "Title";
 
     /// <summary>Stored field holding the hit URL.</summary>
-    [TextInputComponent(Label = "URL field", Order = 3)]
+    [TextInputComponent(Label = "URL field", Order = 3, ExplanationText = "Stored index field holding each result's URL.")]
     public string UrlField { get; set; } = BaseDocumentProperties.URL;
 
     /// <summary>Stored field holding a summary; empty shows none.</summary>
@@ -70,7 +70,7 @@ public sealed class LuceneSuiteResultsWidgetProperties : IWidgetProperties
 public sealed class LuceneSuiteFiltersWidgetProperties : IWidgetProperties
 {
     /// <summary>Kentico Lucene index to search.</summary>
-    [DropDownComponent(Label = "Index", DataProviderType = typeof(LuceneIndexOptionsProvider), Order = 1)]
+    [DropDownComponent(Label = "Index", DataProviderType = typeof(LuceneIndexOptionsProvider), Order = 1, ExplanationText = "Lucene index the filters come from. Use the same index as the results widget.")]
     [RequiredValidationRule]
     public string IndexName { get; set; } = string.Empty;
 
