@@ -220,7 +220,7 @@ public sealed class IndexSettingsSearchTests
         var provider = new IndexSettingsProvider(null!, new SavedSettingsCache(options), Options.Create(options), TimeProvider.System, NullLogger<IndexSettingsProvider>.Instance);
         Assert.Equal([Machine], Hits(provider, options, "espresso"));
 
-        using (IndexSettingsProvider.UseDraftFieldWeights(Index.ToUpperInvariant(), [new("Summary", 5f), new("Title", 1f)]))
+        using (IndexSettingsProvider.UseDraft(Index.ToUpperInvariant(), [new("Summary", 5f), new("Title", 1f)]))
         {
             Assert.Equal([Grinder, Machine], Hits(provider, options, "espresso"));
             Assert.Equal([new("Summary", 5f), new("Title", 1f)], provider.GetOrDefaults(Index).FieldWeights);
@@ -248,7 +248,7 @@ public sealed class IndexSettingsSearchTests
             return provider.GetOrDefaults(Index).FieldWeights;
         });
 
-        using (IndexSettingsProvider.UseDraftFieldWeights(Index, [new("Summary", 5f)]))
+        using (IndexSettingsProvider.UseDraft(Index, [new("Summary", 5f)]))
         {
             draftActive.Set();
             var seenElsewhere = await other;
@@ -267,7 +267,7 @@ public sealed class IndexSettingsSearchTests
 
         Assert.Throws<InvalidOperationException>((Action)(() =>
         {
-            using (IndexSettingsProvider.UseDraftFieldWeights(Index, [new("Summary", 5f)]))
+            using (IndexSettingsProvider.UseDraft(Index, [new("Summary", 5f)]))
             {
                 Assert.Equal([new("Summary", 5f)], provider.GetOrDefaults(Index).FieldWeights);
                 Assert.Equal([new("Summary", 5f)], failing.GetOrDefaults(Index).FieldWeights);
@@ -290,9 +290,10 @@ public sealed class IndexSettingsSearchTests
 
             // A fresh cache entry is loaded inside the scope, so applying the draft inside the cache would store it.
             CacheHelper.TouchKey($"{IndexSettingsInfo.OBJECT_TYPE}|all");
-            using (IndexSettingsProvider.UseDraftFieldWeights(Index, [new("Summary", 5f), new("Title", 1f)]))
+            using (IndexSettingsProvider.UseDraft(Index, [new("Summary", 5f), new("Title", 1f)], typoEnabled: true))
             {
                 Assert.Equal([Grinder, Machine], Hits(provider, AppsettingsOptions(), "espresso"));
+                Assert.True(provider.Get(Index).Typos.Enabled);
             }
 
             SettingsAssert.Same(saved, provider.Get(Index));

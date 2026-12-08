@@ -27,8 +27,11 @@ public sealed class IndexSettingsEditModelTests
     private static readonly IndexFieldCatalogResult NoFields = new([], true);
     private static readonly IndexFieldCatalogResult Unreadable = new([], false);
 
+    // Appsettings typo defaults: off, minimum word length 4, two-edit minimum length 8, weight 0.5.
+    private static readonly SuiteTyposOptions Typos = new();
+
     private static StoredIndexSettings Saved(string? fieldWeights = """{"Title":2,"Summary":1.5}""") =>
-        new(fieldWeights, 0.5, 4, 25.5, 15, 5, 3, new DateTime(2026, 11, 27, 9, 0, 0, 250, DateTimeKind.Utc));
+        new(fieldWeights, 0.5, 4, 25.5, 15, 5, 3, true, 5, 9, 0.25, new DateTime(2026, 11, 27, 9, 0, 0, 250, DateTimeKind.Utc));
 
     [Fact]
     public void StoredSettings_RoundTripThroughTheForm()
@@ -37,9 +40,10 @@ public sealed class IndexSettingsEditModelTests
 
         var model = IndexSettingsEditMapping.FromStored(stored);
 
-        Assert.Empty(IndexSettingsEditMapping.Validate(model, stored, Fields));
+        Assert.Empty(IndexSettingsEditMapping.Validate(model, stored, Fields, Typos));
         Assert.Equal(stored with { LastModified = null }, IndexSettingsEditMapping.ToStored(model));
         Assert.Equal((0.5m, 4, 25.5m, 15, 5, 3), (model.SynonymWeight, model.SynonymMaxExpansions, model.RuleMaxBoostFactor, model.FacetValuesPerDimension, model.SuggestionMaxResults, model.SuggestionMinInputLength));
+        Assert.Equal(("on", 5, 9, 0.25m), (model.TypoEnabled, model.TypoMinWordLength, model.TypoTwoEditMinLength, model.TypoWeight));
         Assert.False(IndexSettingsEditMapping.IsStale(model.LoadedVersion, stored));
         Assert.True(IndexSettingsEditMapping.IsStale(model.LoadedVersion, stored with { LastModified = stored.LastModified!.Value.AddMilliseconds(1) }));
     }
@@ -51,7 +55,8 @@ public sealed class IndexSettingsEditModelTests
 
         Assert.Equal((string.Empty, string.Empty), (model.FieldWeights, model.LoadedVersion));
         Assert.Equal(new decimal?[] { null, null }, [model.SynonymWeight, model.RuleMaxBoostFactor]);
-        Assert.Equal(new int?[] { null, null, null, null }, [model.SynonymMaxExpansions, model.FacetValuesPerDimension, model.SuggestionMaxResults, model.SuggestionMinInputLength]);
+        Assert.Equal(new int?[] { null, null, null, null, null, null }, [model.SynonymMaxExpansions, model.FacetValuesPerDimension, model.SuggestionMaxResults, model.SuggestionMinInputLength, model.TypoMinWordLength, model.TypoTwoEditMinLength]);
+        Assert.Equal(("default", (decimal?)null), (model.TypoEnabled, model.TypoWeight));
         Assert.False(IndexSettingsEditMapping.IsStale(null, StoredIndexSettings.None));
         Assert.False(IndexSettingsEditMapping.IsStale(string.Empty, StoredIndexSettings.None));
         Assert.True(IndexSettingsEditMapping.IsStale(string.Empty, Saved()));
@@ -66,7 +71,7 @@ public sealed class IndexSettingsEditModelTests
     {
         var model = new IndexSettingsEditModel { FieldWeights = fieldWeights };
 
-        Assert.Empty(IndexSettingsEditMapping.Validate(model, Saved(), NoFields));
+        Assert.Empty(IndexSettingsEditMapping.Validate(model, Saved(), NoFields, Typos));
         Assert.Equal(StoredIndexSettings.None, IndexSettingsEditMapping.ToStored(model));
         Assert.Equal(string.Empty, IndexSettingsEditMapping.FromStored(Saved(fieldWeights)).FieldWeights);
     }
@@ -97,10 +102,118 @@ public sealed class IndexSettingsEditModelTests
         };
         typeof(IndexSettingsEditModel).GetProperty(property)!.SetValue(model, outOfRange);
 
-        var error = Assert.Single(IndexSettingsEditMapping.Validate(model, StoredIndexSettings.None, Fields));
+        var error = Assert.Single(IndexSettingsEditMapping.Validate(model, StoredIndexSettings.None, Fields, Typos));
 
         Assert.Equal(path, error.Path);
         Assert.Equal(property, IndexSettingsEditMapping.FieldOf(error.Path));
+    }
+
+    [Theory]
+    [InlineData(null, "default")]
+    [InlineData(true, "on")]
+    [InlineData(false, "off")]
+    public void TypoToleranceSwitch_RoundTripsThroughTheDropDown_DefaultStoringNull(bool? stored, string shown)
+    {
+        var settings = StoredIndexSettings.None with { TypoEnabled = stored, TypoMinWordLength = 5, TypoTwoEditMinLength = 9, TypoWeight = 0.75 };
+
+        var model = IndexSettingsEditMapping.FromStored(settings);
+
+        Assert.Equal(shown, model.TypoEnabled);
+        Assert.Empty(IndexSettingsEditMapping.Validate(model, settings, Fields, Typos));
+        Assert.Equal(settings, IndexSettingsEditMapping.ToStored(model));
+    }
+
+    [Fact]
+    public void StoredInvalidTypoValues_AreShownAsStored_SoTheSaveReportsThem()
+    {
+        var stored = StoredIndexSettings.None with { TypoMinWordLength = 2, TypoTwoEditMinLength = 31, TypoWeight = 1.5 };
+
+        var model = IndexSettingsEditMapping.FromStored(stored);
+
+        Assert.Equal((2, 31, 1.5m), (model.TypoMinWordLength, model.TypoTwoEditMinLength, model.TypoWeight));
+        Assert.Equal(["typoMinWordLength", "typoTwoEditMinLength", "typoWeight"], IndexSettingsEditMapping.Validate(model, stored, Fields, Typos).Select(error => error.Path));
+    }
+
+    [Theory]
+    [InlineData("maybe")]
+    [InlineData("")]
+    [InlineData("On")]
+    [InlineData(null)]
+    public void AnUnknownTypoToleranceValue_IsRefused_OnTheDropDown(string? value)
+    {
+        var error = Assert.Single(IndexSettingsEditMapping.Validate(new IndexSettingsEditModel { TypoEnabled = value! }, StoredIndexSettings.None, Fields, Typos));
+
+        Assert.Equal((IndexSettingsEditMapping.TypoEnabledPath, IndexSettingsEditMapping.TypoEnabledMessage), (error.Path, error.Message));
+        Assert.Equal(nameof(IndexSettingsEditModel.TypoEnabled), IndexSettingsEditMapping.FieldOf(error.Path));
+    }
+
+    [Theory]
+    [InlineData(2, null, null, "typoMinWordLength")]
+    [InlineData(21, 30, null, "typoMinWordLength")]
+    [InlineData(null, 31, null, "typoTwoEditMinLength")]
+    [InlineData(null, null, 0.0, "typoWeight")]
+    [InlineData(null, null, 1.01, "typoWeight")]
+    public void OutOfRangeTypoValues_AreRefused_OnTheirOwnField(int? min, int? twoEdit, double? weight, string path)
+    {
+        var model = new IndexSettingsEditModel { TypoMinWordLength = min, TypoTwoEditMinLength = twoEdit, TypoWeight = (decimal?)weight };
+
+        var error = Assert.Single(IndexSettingsEditMapping.Validate(model, StoredIndexSettings.None, Fields, Typos));
+
+        Assert.Equal(path, error.Path);
+        Assert.NotNull(IndexSettingsEditMapping.FieldOf(error.Path));
+    }
+
+    [Fact]
+    public void TwoEditLength_BelowTheSubmittedMinimum_IsRefusedOnTwoEditOnly()
+    {
+        var errors = IndexSettingsEditMapping.Validate(new IndexSettingsEditModel { TypoMinWordLength = 10, TypoTwoEditMinLength = 9 }, StoredIndexSettings.None, Fields, Typos);
+
+        var error = Assert.Single(errors);
+        Assert.Equal((nameof(IndexSettingsEditModel.TypoTwoEditMinLength), "Must be between 10 and 30."), (IndexSettingsEditMapping.FieldOf(error.Path), error.Message));
+        Assert.Empty(IndexSettingsEditMapping.Validate(new IndexSettingsEditModel { TypoMinWordLength = 10, TypoTwoEditMinLength = 10 }, StoredIndexSettings.None, Fields, Typos));
+    }
+
+    [Fact]
+    public void TwoEditLength_AloneIsCheckedAgainstTheDefaultMinimum()
+    {
+        // The appsettings minimum is 4, so 3 conflicts even though 3 is a valid minimum on its own.
+        var error = Assert.Single(IndexSettingsEditMapping.Validate(new IndexSettingsEditModel { TypoTwoEditMinLength = 3 }, StoredIndexSettings.None, Fields, Typos));
+        Assert.Equal("typoTwoEditMinLength", error.Path);
+
+        var higherDefault = new SuiteTyposOptions { MinWordLength = 6, TwoEditMinLength = 10 };
+        Assert.Single(IndexSettingsEditMapping.Validate(new IndexSettingsEditModel { TypoTwoEditMinLength = 5 }, StoredIndexSettings.None, Fields, higherDefault));
+        Assert.Empty(IndexSettingsEditMapping.Validate(new IndexSettingsEditModel { TypoTwoEditMinLength = 6 }, StoredIndexSettings.None, Fields, higherDefault));
+    }
+
+    [Fact]
+    public void Minimum_AboveTheDefaultTwoEditLength_IsRefusedOnTheMinimum_WhenTwoEditIsEmpty()
+    {
+        // The default two-edit length is 8; a stored minimum of 10 would be discarded when the settings are read.
+        var error = Assert.Single(IndexSettingsEditMapping.Validate(new IndexSettingsEditModel { TypoMinWordLength = 10 }, StoredIndexSettings.None, Fields, Typos));
+
+        Assert.Equal(nameof(IndexSettingsEditModel.TypoMinWordLength), IndexSettingsEditMapping.FieldOf(error.Path));
+        Assert.Contains("two-edit minimum length (site default 8)", error.Message, StringComparison.Ordinal);
+        Assert.Empty(IndexSettingsEditMapping.Validate(new IndexSettingsEditModel { TypoMinWordLength = 8 }, StoredIndexSettings.None, Fields, Typos));
+    }
+
+    [Fact]
+    public async Task TheDropDownOptions_NameTheSiteDefault()
+    {
+        var off = (await new TypoEnabledOptionsProvider(Microsoft.Extensions.Options.Options.Create(new SuiteSearchOptions())).GetOptionItems()).ToList();
+        var onOptions = new SuiteSearchOptions();
+        onOptions.Typos.Enabled = true;
+        var on = (await new TypoEnabledOptionsProvider(Microsoft.Extensions.Options.Options.Create(onOptions)).GetOptionItems()).ToList();
+
+        Assert.Equal([("default", "Site default (Off)"), ("on", "On"), ("off", "Off")], off.Select(item => (item.Value, item.Text)));
+        Assert.Equal("Site default (On)", on[0].Text);
+    }
+
+    [Fact]
+    public void TypoExplanations_NameTheAppsettingsDefaults()
+    {
+        Assert.Equal("Leave empty to use the site default (4).", IndexSettingsEditMapping.DefaultText(Typos.MinWordLength));
+        Assert.Equal("Leave empty to use the site default (0.5).", IndexSettingsEditMapping.DefaultText(Typos.Weight));
+        Assert.Equal("Also searches a corrected version of misspelled words, ranked below exact matches.", IndexSettingsEditMapping.TypoEnabledExplanation);
     }
 
     [Theory]
@@ -110,7 +223,7 @@ public sealed class IndexSettingsEditModelTests
     [InlineData("""["Title"]""", "fieldWeights")]
     public void InvalidFieldWeights_AreRefused_ByTheStoredValueRules(string fieldWeights, string path)
     {
-        var errors = IndexSettingsEditMapping.Validate(new IndexSettingsEditModel { FieldWeights = fieldWeights }, StoredIndexSettings.None, Fields);
+        var errors = IndexSettingsEditMapping.Validate(new IndexSettingsEditModel { FieldWeights = fieldWeights }, StoredIndexSettings.None, Fields, Typos);
 
         Assert.Equal(path, Assert.Single(errors).Path);
         Assert.Equal(nameof(IndexSettingsEditModel.FieldWeights), IndexSettingsEditMapping.FieldOf(path));
@@ -121,7 +234,7 @@ public sealed class IndexSettingsEditModelTests
     {
         string json = "{" + string.Join(",", Enumerable.Range(1, 51).Select(i => $"\"F{i}\":1")) + "}";
 
-        var errors = IndexSettingsEditMapping.Validate(new IndexSettingsEditModel { FieldWeights = json }, StoredIndexSettings.None, Fields);
+        var errors = IndexSettingsEditMapping.Validate(new IndexSettingsEditModel { FieldWeights = json }, StoredIndexSettings.None, Fields, Typos);
 
         Assert.Contains(errors, error => error.Path == "fieldWeights" && error.Message.Contains("50", StringComparison.Ordinal));
     }
@@ -131,7 +244,7 @@ public sealed class IndexSettingsEditModelTests
     {
         var model = new IndexSettingsEditModel { FieldWeights = """{"Title":2,"Body":1,"summary":1}""" };
 
-        var errors = IndexSettingsEditMapping.Validate(model, StoredIndexSettings.None, Fields);
+        var errors = IndexSettingsEditMapping.Validate(model, StoredIndexSettings.None, Fields, Typos);
 
         Assert.Equal(
             [new RuleError("fieldWeights.Body", "Body is not a field of this index."), new RuleError("fieldWeights.summary", "summary is not a field of this index.")],
@@ -148,14 +261,14 @@ public sealed class IndexSettingsEditModelTests
         foreach (var catalog in new[] { NoFields, Unreadable })
         {
             var changed = new IndexSettingsEditModel { FieldWeights = """{"Title":3}""" };
-            Assert.Equal([new RuleError("fieldWeights", IndexSettingsEditMapping.RebuildMessage)], IndexSettingsEditMapping.Validate(changed, stored, catalog));
+            Assert.Equal([new RuleError("fieldWeights", IndexSettingsEditMapping.RebuildMessage)], IndexSettingsEditMapping.Validate(changed, stored, catalog, Typos));
 
             // Re-serialized differently, but the same names, order and weights: not a change, so the field check is skipped.
             var unchanged = new IndexSettingsEditModel { FieldWeights = """{ "Title": 2.0, "Body": 1 }""", SynonymWeight = 0.25m, FacetValuesPerDimension = 7 };
-            Assert.Empty(IndexSettingsEditMapping.Validate(unchanged, stored, catalog));
+            Assert.Empty(IndexSettingsEditMapping.Validate(unchanged, stored, catalog, Typos));
 
             var reordered = new IndexSettingsEditModel { FieldWeights = """{"Body":1,"Title":2}""" };
-            Assert.NotEmpty(IndexSettingsEditMapping.Validate(reordered, stored, catalog));
+            Assert.NotEmpty(IndexSettingsEditMapping.Validate(reordered, stored, catalog, Typos));
         }
     }
 

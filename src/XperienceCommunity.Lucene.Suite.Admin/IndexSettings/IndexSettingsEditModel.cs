@@ -3,6 +3,8 @@ using System.Text.Json;
 
 using Kentico.Xperience.Admin.Base.FormAnnotations;
 
+using Microsoft.Extensions.Options;
+
 using XperienceCommunity.Lucene.Suite.Admin.Rules;
 using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Rules;
@@ -14,6 +16,7 @@ namespace XperienceCommunity.Lucene.Suite.Admin.IndexSettings;
 [FormCategory(Label = "Ranking", Order = 1)]
 [FormCategory(Label = "Results", Order = 10)]
 [FormCategory(Label = "Suggestions", Order = 20)]
+[FormCategory(Label = "Typo tolerance", Order = 25)]
 public sealed class IndexSettingsEditModel
 {
     /// <summary>Field weights JSON (an object of field name → weight, in priority order); empty uses the appsettings fields.</summary>
@@ -44,9 +47,39 @@ public sealed class IndexSettingsEditModel
     [NumberInputComponent(Label = "Suggestion min input length", Order = 22)]
     public int? SuggestionMinInputLength { get; set; }
 
+    /// <summary>Whether searches correct misspelled words: "default" uses the appsettings default, "on" or "off" overrides it.</summary>
+    [DropDownComponent(Label = "Typo tolerance", DataProviderType = typeof(TypoEnabledOptionsProvider), Order = 26)]
+    public string TypoEnabled { get; set; } = IndexSettingsEditMapping.TypoDefault;
+
+    /// <summary>Shortest typed word (characters) that is corrected; empty uses the appsettings default.</summary>
+    [NumberInputComponent(Label = "Minimum word length", Order = 27)]
+    public int? TypoMinWordLength { get; set; }
+
+    /// <summary>Shortest typed word (characters) corrected within two edits instead of one; empty uses the appsettings default.</summary>
+    [NumberInputComponent(Label = "Two-edit minimum length", Order = 28)]
+    public int? TypoTwoEditMinLength { get; set; }
+
+    /// <summary>Score weight of the corrected variant; empty uses the appsettings default.</summary>
+    [DecimalNumberInputComponent(Label = "Correction weight", Order = 29)]
+    public decimal? TypoWeight { get; set; }
+
     /// <summary>The stored row's LastModified when the form was loaded (empty when the index had no row); a mismatch at save means someone else saved first.</summary>
-    [RuleHiddenComponent(Order = 30)]
+    [RuleHiddenComponent(Order = 40)]
     public string? LoadedVersion { get; set; }
+}
+
+/// <summary>The options of the typo tolerance drop-down: the site default (labeled with the appsettings value), On and Off.</summary>
+/// <param name="options">Suite options; supply the appsettings typo tolerance default the first option names.</param>
+public sealed class TypoEnabledOptionsProvider(IOptions<SuiteSearchOptions> options) : IDropDownOptionsProvider
+{
+    /// <inheritdoc />
+    public Task<IEnumerable<DropDownOptionItem>> GetOptionItems() =>
+        Task.FromResult<IEnumerable<DropDownOptionItem>>(
+        [
+            new() { Value = IndexSettingsEditMapping.TypoDefault, Text = IndexSettingsEditMapping.TypoDefaultLabel(options.Value.Typos.Enabled) },
+            new() { Value = IndexSettingsEditMapping.TypoOn, Text = "On" },
+            new() { Value = IndexSettingsEditMapping.TypoOff, Text = "Off" },
+        ]);
 }
 
 /// <summary>The stored settings of an index, decoupled from <see cref="IndexSettingsInfo"/> (which needs a running Kentico instance).</summary>
@@ -57,6 +90,10 @@ public sealed class IndexSettingsEditModel
 /// <param name="FacetValuesPerDimension">Stored facet values per dimension; null uses appsettings.</param>
 /// <param name="SuggestionMaxResults">Stored suggestion max results; null uses appsettings.</param>
 /// <param name="SuggestionMinInputLength">Stored suggestion min input length; null uses appsettings.</param>
+/// <param name="TypoEnabled">Stored typo tolerance switch; null uses appsettings.</param>
+/// <param name="TypoMinWordLength">Stored typo minimum word length; null uses appsettings.</param>
+/// <param name="TypoTwoEditMinLength">Stored typo two-edit minimum length; null uses appsettings.</param>
+/// <param name="TypoWeight">Stored typo correction weight; null uses appsettings.</param>
 /// <param name="LastModified">Last change, the concurrency token; null for an index without a row.</param>
 internal sealed record StoredIndexSettings(
     string? FieldWeights,
@@ -66,17 +103,33 @@ internal sealed record StoredIndexSettings(
     int? FacetValuesPerDimension,
     int? SuggestionMaxResults,
     int? SuggestionMinInputLength,
+    bool? TypoEnabled,
+    int? TypoMinWordLength,
+    int? TypoTwoEditMinLength,
+    double? TypoWeight,
     DateTime? LastModified)
 {
     /// <summary>An index without a row: every setting unset.</summary>
-    public static StoredIndexSettings None { get; } = new(null, null, null, null, null, null, null, null);
+    public static StoredIndexSettings None { get; } = new(null, null, null, null, null, null, null, null, null, null, null, null);
 
     /// <summary>Reads the stored values of a row.</summary>
     /// <param name="row">The index's row, or null when it has none.</param>
     /// <returns>Its stored values, or <see cref="None"/>.</returns>
     public static StoredIndexSettings From(IndexSettingsInfo? row) => row is null
         ? None
-        : new(row.FieldWeights, row.SynonymWeight, row.SynonymMaxExpansions, row.RuleMaxBoostFactor, row.FacetValuesPerDimension, row.SuggestionMaxResults, row.SuggestionMinInputLength, row.LastModified);
+        : new(
+            row.FieldWeights,
+            row.SynonymWeight,
+            row.SynonymMaxExpansions,
+            row.RuleMaxBoostFactor,
+            row.FacetValuesPerDimension,
+            row.SuggestionMaxResults,
+            row.SuggestionMinInputLength,
+            row.TypoEnabled,
+            row.TypoMinWordLength,
+            row.TypoTwoEditMinLength,
+            row.TypoWeight,
+            row.LastModified);
 
     /// <summary>Writes these values to a row (in memory; the caller saves it). Null values store NULL.</summary>
     /// <param name="row">The row to update.</param>
@@ -89,6 +142,10 @@ internal sealed record StoredIndexSettings(
         row.FacetValuesPerDimension = FacetValuesPerDimension;
         row.SuggestionMaxResults = SuggestionMaxResults;
         row.SuggestionMinInputLength = SuggestionMinInputLength;
+        row.TypoEnabled = TypoEnabled;
+        row.TypoMinWordLength = TypoMinWordLength;
+        row.TypoTwoEditMinLength = TypoTwoEditMinLength;
+        row.TypoWeight = TypoWeight;
     }
 }
 
@@ -97,6 +154,24 @@ internal static class IndexSettingsEditMapping
 {
     /// <summary>Shown when field weights are changed while the index exposes no fields to check them against.</summary>
     public const string RebuildMessage = "The index has no searchable fields yet (empty or rebuilding). Rebuild it before choosing fields.";
+
+    /// <summary>Typo tolerance drop-down value that stores NULL (the appsettings default).</summary>
+    public const string TypoDefault = "default";
+
+    /// <summary>Typo tolerance drop-down value that stores on.</summary>
+    public const string TypoOn = "on";
+
+    /// <summary>Typo tolerance drop-down value that stores off.</summary>
+    public const string TypoOff = "off";
+
+    /// <summary>Error path of the typo tolerance drop-down (the stored switch itself has no check).</summary>
+    public const string TypoEnabledPath = "typoEnabled";
+
+    /// <summary>The explanation of the typo tolerance drop-down.</summary>
+    public const string TypoEnabledExplanation = "Also searches a corrected version of misspelled words, ranked below exact matches.";
+
+    /// <summary>Shown when the posted typo tolerance value is none of the drop-down's values.</summary>
+    public const string TypoEnabledMessage = "Choose Site default, On or Off.";
 
     /// <summary>Version token compared at save: the round-trip format of LastModified, empty for an index without a row.</summary>
     /// <param name="stored">Stored settings.</param>
@@ -122,6 +197,10 @@ internal static class IndexSettingsEditMapping
         FacetValuesPerDimension = stored.FacetValuesPerDimension,
         SuggestionMaxResults = stored.SuggestionMaxResults,
         SuggestionMinInputLength = stored.SuggestionMinInputLength,
+        TypoEnabled = stored.TypoEnabled switch { true => TypoOn, false => TypoOff, null => TypoDefault },
+        TypoMinWordLength = stored.TypoMinWordLength,
+        TypoTwoEditMinLength = stored.TypoTwoEditMinLength,
+        TypoWeight = ToDecimal(stored.TypoWeight),
         LoadedVersion = VersionOf(stored),
     };
 
@@ -133,8 +212,9 @@ internal static class IndexSettingsEditMapping
     /// <param name="model">Submitted form values.</param>
     /// <param name="stored">The settings as they are now.</param>
     /// <param name="catalog">The index's fields.</param>
+    /// <param name="typoDefaults">Appsettings typo defaults, which stand in for an empty typo length when the pair is checked.</param>
     /// <returns>Every error, each with the serializer path of its setting; empty when the edit can be saved.</returns>
-    public static IReadOnlyList<RuleError> Validate(IndexSettingsEditModel model, StoredIndexSettings stored, IndexFieldCatalogResult catalog)
+    public static IReadOnlyList<RuleError> Validate(IndexSettingsEditModel model, StoredIndexSettings stored, IndexFieldCatalogResult catalog, SuiteTyposOptions typoDefaults)
     {
         var errors = new List<RuleError>();
         if (!IsCleared(model.FieldWeights))
@@ -164,8 +244,53 @@ internal static class IndexSettingsEditMapping
         Add(model.FacetValuesPerDimension is { } facetValues ? IndexSettingsSerializer.CheckFacetValuesPerDimension(facetValues) : null);
         Add(model.SuggestionMaxResults is { } maxResults ? IndexSettingsSerializer.CheckSuggestionMaxResults(maxResults) : null);
         Add(model.SuggestionMinInputLength is { } minInputLength ? IndexSettingsSerializer.CheckSuggestionMinInputLength(minInputLength) : null);
+
+        // The drop-down's value is posted by the client, so anything but its three values is refused.
+        Add(model.TypoEnabled is TypoDefault or TypoOn or TypoOff ? null : new RuleError(TypoEnabledPath, TypoEnabledMessage));
+        errors.AddRange(TypoLengthErrors(model.TypoMinWordLength, model.TypoTwoEditMinLength, typoDefaults));
+        Add(model.TypoWeight is { } typoWeight ? IndexSettingsSerializer.CheckTypoWeight((double)typoWeight) : null);
         return errors;
     }
+
+    /// <summary>
+    /// Checks the typo lengths the way the settings provider reads them back, so no saved pair is one it would discard:
+    /// each length in range, and the minimum word length at most the two-edit length, an empty one standing for its appsettings default.
+    /// </summary>
+    /// <param name="minWordLength">Submitted minimum word length, or null.</param>
+    /// <param name="twoEditMinLength">Submitted two-edit minimum length, or null.</param>
+    /// <param name="typoDefaults">Appsettings typo defaults.</param>
+    /// <returns>
+    /// The errors; a conflicting pair is reported once, on the two-edit length when it was submitted, else on the minimum word length.
+    /// </returns>
+    private static IEnumerable<RuleError> TypoLengthErrors(int? minWordLength, int? twoEditMinLength, SuiteTyposOptions typoDefaults)
+    {
+        var minError = minWordLength is { } min ? IndexSettingsSerializer.CheckTypoMinWordLength(min) : null;
+        if (minError is not null)
+        {
+            yield return minError;
+        }
+
+        // An out-of-range minimum would be dropped at read time, so the two-edit length is checked against the default then.
+        int effectiveMin = minWordLength is { } validMin && minError is null ? validMin : typoDefaults.MinWordLength;
+        if (twoEditMinLength is { } twoEdit)
+        {
+            if (IndexSettingsSerializer.CheckTypoTwoEditMinLength(twoEdit, effectiveMin) is { } twoEditError)
+            {
+                yield return twoEditError;
+            }
+        }
+        else if (minWordLength is { } savedMin && minError is null && savedMin > typoDefaults.TwoEditMinLength)
+        {
+            yield return new RuleError(
+                IndexSettingsSerializer.TypoMinWordLengthPath,
+                string.Create(CultureInfo.InvariantCulture, $"Must be at most the two-edit minimum length (site default {typoDefaults.TwoEditMinLength}). Set a two-edit minimum length too."));
+        }
+    }
+
+    /// <summary>The label of the typo tolerance drop-down's site default option.</summary>
+    /// <param name="enabled">The appsettings typo tolerance default.</param>
+    /// <returns>"Site default (On)" or "Site default (Off)".</returns>
+    public static string TypoDefaultLabel(bool enabled) => $"Site default ({(enabled ? "On" : "Off")})";
 
     /// <summary>Checks field names against the index's fields (ordinal match).</summary>
     /// <param name="weights">Valid field weights.</param>
@@ -209,6 +334,10 @@ internal static class IndexSettingsEditMapping
             model.FacetValuesPerDimension,
             model.SuggestionMaxResults,
             model.SuggestionMinInputLength,
+            model.TypoEnabled switch { TypoOn => true, TypoOff => false, _ => null },
+            model.TypoMinWordLength,
+            model.TypoTwoEditMinLength,
+            (double?)model.TypoWeight,
             null);
     }
 
@@ -226,6 +355,10 @@ internal static class IndexSettingsEditMapping
         IndexSettingsSerializer.FacetValuesPerDimensionPath => nameof(IndexSettingsEditModel.FacetValuesPerDimension),
         IndexSettingsSerializer.SuggestionMaxResultsPath => nameof(IndexSettingsEditModel.SuggestionMaxResults),
         IndexSettingsSerializer.SuggestionMinInputLengthPath => nameof(IndexSettingsEditModel.SuggestionMinInputLength),
+        TypoEnabledPath => nameof(IndexSettingsEditModel.TypoEnabled),
+        IndexSettingsSerializer.TypoMinWordLengthPath => nameof(IndexSettingsEditModel.TypoMinWordLength),
+        IndexSettingsSerializer.TypoTwoEditMinLengthPath => nameof(IndexSettingsEditModel.TypoTwoEditMinLength),
+        IndexSettingsSerializer.TypoWeightPath => nameof(IndexSettingsEditModel.TypoWeight),
         _ => null,
     };
 

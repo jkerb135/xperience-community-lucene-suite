@@ -195,6 +195,115 @@ public sealed class TypoSearchTests
         Assert.Equal(["Socks"], off.Facets.Single().Values.Select(value => value.Label));
     }
 
+    [Fact]
+    public void ForcedOn_FindsTheMisspelledDocument_OnAnIndexWithTyposOff_OnlyInsideTheScopeAndOnlyForThatIndex()
+    {
+        var (provider, service) = SavedSettings();
+        Assert.Equal([Runnig], Run(service, Request("runnig shoees")).Hits.Select(hit => hit.ItemGuid!.Value));
+
+        using (IndexSettingsProvider.UseDraft(Index.ToUpperInvariant(), typoEnabled: true))
+        {
+            var forced = Run(service, Request("runnig shoees"));
+
+            Assert.Equal([new SuiteAppliedCorrection("shoees", "shoes")], forced.AppliedCorrections);
+            Assert.Contains(Running, forced.Hits.Select(hit => hit.ItemGuid!.Value));
+
+            // Only the switch is forced: the lengths, weight and field weights stay as saved (here the appsettings defaults).
+            SettingsAssert.Same(EffectiveIndexSettings.Defaults(SearchOptions(), Index) with { Typos = new TypoSettings(true, 4, 8, 0.5, 50) }, provider.GetOrDefaults(Index));
+            SettingsAssert.Same(EffectiveIndexSettings.Defaults(SearchOptions(), "other-index"), provider.GetOrDefaults("other-index"));
+        }
+
+        var after = Run(service, Request("runnig shoees"));
+        Assert.Empty(after.AppliedCorrections);
+        Assert.False(provider.GetOrDefaults(Index).Typos.Enabled);
+    }
+
+    [Fact]
+    public void ForcedOff_SearchesWithoutCorrections_AndNestedScopesRestoreTheEnclosingDraft()
+    {
+        var options = SearchOptions();
+        options.Typos.Enabled = true;
+        var (provider, service) = SavedSettings(options);
+
+        using (IndexSettingsProvider.UseDraft(Index, [new("Title", 2f)], typoEnabled: false))
+        {
+            Assert.Empty(Run(service, Request("runnig shoees")).AppliedCorrections);
+
+            using (IndexSettingsProvider.UseDraft(Index, typoEnabled: true))
+            {
+                Assert.NotEmpty(Run(service, Request("runnig shoees")).AppliedCorrections);
+                Assert.Equal(EffectiveIndexSettings.Defaults(options, Index).FieldWeights, provider.GetOrDefaults(Index).FieldWeights);
+            }
+
+            // Back to the enclosing draft: its weights and its forced-off switch, together.
+            Assert.False(provider.GetOrDefaults(Index).Typos.Enabled);
+            Assert.Equal([new("Title", 2f)], provider.GetOrDefaults(Index).FieldWeights);
+        }
+
+        Assert.True(provider.GetOrDefaults(Index).Typos.Enabled);
+        Assert.NotEmpty(Run(service, Request("runnig shoees")).AppliedCorrections);
+    }
+
+    [Fact]
+    public void ForcedTypos_CombineWithDraftWeights_AndApplyToTheFallbackDefaults()
+    {
+        var (provider, service) = SavedSettings();
+        var failing = new FailingIndexSettings(SearchOptions(), Microsoft.Extensions.Logging.Abstractions.NullLogger<IndexSettingsProvider>.Instance);
+
+        using (IndexSettingsProvider.UseDraft(Index, [new("Title", 3f)], typoEnabled: true))
+        {
+            var forced = Run(service, Request("runnig shoees"));
+
+            Assert.Single(forced.AppliedCorrections);
+            foreach (var settings in new[] { provider.GetOrDefaults(Index), failing.GetOrDefaults(Index) })
+            {
+                Assert.Equal([new("Title", 3f)], settings.FieldWeights);
+                Assert.True(settings.Typos.Enabled);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task ForcedTypos_AreNotSeenByAnotherFlow_RunningAtTheSameTime()
+    {
+        var (provider, _) = SavedSettings();
+        using var draftActive = new ManualResetEventSlim();
+
+        // Started before the scope, so it is a separate flow, as a concurrent request is.
+        var other = Task.Run(() =>
+        {
+            draftActive.Wait(TimeSpan.FromSeconds(10));
+            return provider.GetOrDefaults(Index).Typos.Enabled;
+        });
+
+        using (IndexSettingsProvider.UseDraft(Index, typoEnabled: true))
+        {
+            draftActive.Set();
+
+            Assert.False(await other);
+            Assert.True(provider.GetOrDefaults(Index).Typos.Enabled);
+        }
+    }
+
+    /// <summary>A real settings provider over the appsettings-only cache (so drafts apply), and a search service reading it.</summary>
+    private static (IndexSettingsProvider Provider, SuiteSearchService Service) SavedSettings(SuiteSearchOptions? options = null)
+    {
+        options ??= SearchOptions();
+        var provider = new IndexSettingsProvider(null!, new SavedSettingsCache(options), Options.Create(options), TimeProvider.System, Microsoft.Extensions.Logging.Abstractions.NullLogger<IndexSettingsProvider>.Instance);
+        var service = new SuiteSearchService(
+            null!,
+            null!,
+            null!,
+            new DefaultSearchQueryFactory(Options.Create(options), provider),
+            provider,
+            new FixedRules([]),
+            FixedSynonyms.None,
+            FixedStopwords.None,
+            TimeProvider.System,
+            new RecordingLogger<SuiteSearchService>());
+        return (provider, service);
+    }
+
     private static TypoSettings Settings(bool enabled = true) => new(enabled, 4, 8, 0.5, 50);
 
     private static SuiteSearchRequest Request(string? query) => new() { IndexName = Index, Query = query, TrackAnalytics = false };

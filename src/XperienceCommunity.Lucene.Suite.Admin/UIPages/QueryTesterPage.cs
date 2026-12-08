@@ -106,7 +106,7 @@ public sealed class QueryTesterPage(
                     return Task.FromResult(ResponseFrom(new QueryTesterResult { Error = error }));
                 }
 
-                using (IndexSettingsProvider.UseDraftFieldWeights(indexName, draft))
+                using (IndexSettingsProvider.UseDraft(indexName, draft))
                 {
                     response = searchService.Search(Request(arguments, indexName));
                 }

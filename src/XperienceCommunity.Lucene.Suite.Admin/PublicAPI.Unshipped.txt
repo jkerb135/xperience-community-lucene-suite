@@ -1039,6 +1039,14 @@ XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.Synon
 XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.SynonymMaxExpansions.set -> void
 XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.SynonymWeight.get -> decimal?
 XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.SynonymWeight.set -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.TypoEnabled.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.TypoEnabled.set -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.TypoMinWordLength.get -> int?
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.TypoMinWordLength.set -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.TypoTwoEditMinLength.get -> int?
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.TypoTwoEditMinLength.set -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.TypoWeight.get -> decimal?
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.TypoWeight.set -> void
 XperienceCommunity.Lucene.Suite.Admin.UIPages.IndexSettingsEditPage
 XperienceCommunity.Lucene.Suite.Admin.UIPages.IndexSettingsEditPage.IndexIdentifier.get -> int
 XperienceCommunity.Lucene.Suite.Admin.UIPages.IndexSettingsEditPage.IndexIdentifier.set -> void
@@ -1052,6 +1060,9 @@ XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.IndexS
 const XperienceCommunity.Lucene.Suite.Admin.SiteSearchPermissions.MANAGE_INDEX_SETTINGS = "LuceneSuite.ManageIndexSettings" -> string!
 const XperienceCommunity.Lucene.Suite.Admin.SiteSearchPermissions.MANAGE_INDEX_SETTINGS_DISPLAY_NAME = "Manage index settings" -> string!
 override XperienceCommunity.Lucene.Suite.Admin.IndexSettings.FieldWeightsFormComponent.ClientComponentName.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.TypoEnabledOptionsProvider
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.TypoEnabledOptionsProvider.GetOptionItems() -> System.Threading.Tasks.Task<System.Collections.Generic.IEnumerable<Kentico.Xperience.Admin.Base.FormAnnotations.DropDownOptionItem!>!>!
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.TypoEnabledOptionsProvider.TypoEnabledOptionsProvider(Microsoft.Extensions.Options.IOptions<XperienceCommunity.Lucene.Suite.Search.SuiteSearchOptions!>! options) -> void
 override XperienceCommunity.Lucene.Suite.Admin.UIPages.IndexSettingsEditPage.Change(Kentico.Xperience.Admin.Base.FormChangeCommandArguments! args) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<Kentico.Xperience.Admin.Base.FormChangeResult!>!>!
 override XperienceCommunity.Lucene.Suite.Admin.UIPages.IndexSettingsEditPage.ConfigurePage() -> System.Threading.Tasks.Task!
 override XperienceCommunity.Lucene.Suite.Admin.UIPages.IndexSettingsEditPage.Submit(Kentico.Xperience.Admin.Base.FormSubmissionCommandArguments! args) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse!>!

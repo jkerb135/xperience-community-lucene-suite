@@ -85,7 +85,7 @@ Marketers edit the row in the admin: **Site search → Indexes → (index) → I
 - **Saved field weights replace the appsettings list** for that index; they are not merged. A field that is only in `LuceneSuite:SearchFields` is not searched while the index has saved field weights. An index with saved field weights needs no `SearchFields` entry. The first field is the item title in the rule editor and the first result column in the query tester.
 - **Invalid saved values fall back one at a time.** A value outside its range, or field weights that cannot be read, uses the appsettings value for that setting only; a warning naming the index and the setting (never the value) is logged at most once a minute per index.
 - **The typo pair is checked together.** `TypoTwoEditMinLength` must be at least the minimum word length in force. When the saved pair conflicts, the saved two-edit length falls back first, then the saved minimum if it still conflicts with the default two-edit length.
-- **Typo columns are not in the editor yet.** The Index settings page does not show the four typo columns; a row saved there keeps whatever typo values it already holds.
+- **Typo tolerance in the editor.** The "Typo tolerance" section has four fields: **Typo tolerance** (Site default, On or Off; the site default option names the appsettings value, for example "Site default (Off)", and stores NULL), **Minimum word length**, **Two-edit minimum length** and **Correction weight** (empty uses the appsettings value named under the field). The editor refuses a pair the settings would discard when read: the two-edit minimum length must be at least the minimum word length, and an empty field counts as its appsettings value. For example, a minimum word length of 10 with an empty two-edit field (default 8) is refused under Minimum word length; set a two-edit minimum length of 10 or more with it.
 - **Fail-open.** When the settings cannot be read (for example, a database error), searches, suggestions and insights use the appsettings values, and a warning is logged at most once a minute.
 - **Custom query factory.** The field weights are applied by the default `ISearchQueryFactory`. A host that registers its own factory before `AddLuceneSuite` keeps it, and that factory decides which fields are searched; the other settings still apply.
 - Every create, update and delete of a settings row writes an event-log entry (source `LuceneSuite`, codes `INDEX_SETTINGS_CREATE` / `_UPDATE` / `_DELETE`) naming the index and each saved value.
@@ -121,7 +121,7 @@ How stopwords are applied is described in [Rules and synonyms](rules-and-synonym
 
 ## Typo tolerance
 
-Typo tolerance is **off until an index turns it on**: the appsettings default is `Enabled = false`, and an index opts in with `TypoEnabled = true` in its Index settings row (or a site turns it on for every index with `LuceneSuite:Typos:Enabled`). How corrections are made and ranked is described in [Rules and synonyms](rules-and-synonyms#typo-tolerance).
+Typo tolerance is **off until an index turns it on**: the appsettings default is `Enabled = false`, and an index opts in by setting Typo tolerance to On in its Index settings (or a site turns it on for every index with `LuceneSuite:Typos:Enabled`). How corrections are made and ranked is described in [Rules and synonyms](rules-and-synonyms#typo-tolerance).
 
 | Key | Default | Range | Meaning |
 |---|---|---|---|

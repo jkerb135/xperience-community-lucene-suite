@@ -101,6 +101,10 @@ public sealed class IndexSettingsEditPage(
             [nameof(IndexSettingsEditModel.FacetValuesPerDimension)] = IndexSettingsEditMapping.DefaultText(defaults.FacetValuesPerDimension),
             [nameof(IndexSettingsEditModel.SuggestionMaxResults)] = IndexSettingsEditMapping.DefaultText(defaults.Suggestions.MaxResults),
             [nameof(IndexSettingsEditModel.SuggestionMinInputLength)] = IndexSettingsEditMapping.DefaultText(defaults.Suggestions.MinInputLength),
+            [nameof(IndexSettingsEditModel.TypoEnabled)] = IndexSettingsEditMapping.TypoEnabledExplanation,
+            [nameof(IndexSettingsEditModel.TypoMinWordLength)] = IndexSettingsEditMapping.DefaultText(defaults.Typos.MinWordLength),
+            [nameof(IndexSettingsEditModel.TypoTwoEditMinLength)] = IndexSettingsEditMapping.DefaultText(defaults.Typos.TwoEditMinLength),
+            [nameof(IndexSettingsEditModel.TypoWeight)] = IndexSettingsEditMapping.DefaultText(defaults.Typos.Weight),
         };
         foreach (var component in items.OfType<IFormComponent>())
         {
@@ -148,7 +152,7 @@ public sealed class IndexSettingsEditPage(
             return await Failure(formItems, ConcurrencyMessage);
         }
 
-        var errors = IndexSettingsEditMapping.Validate(model, stored, Catalog());
+        var errors = IndexSettingsEditMapping.Validate(model, stored, Catalog(), options.Value.Typos);
         if (errors.Count > 0)
         {
             return await Failure(formItems, ShowUnderFields(formItems, model, errors));

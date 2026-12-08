@@ -226,6 +226,169 @@ public sealed class IndexSettingsEditDatabaseTests
     }
 
     [DatabaseFact]
+    public async Task TypoSettings_SaveForThisIndexOnly_Reopen_AndClearBackToTheSiteDefaults()
+    {
+        var (rows, links) = Install();
+        var provider = new IndexSettingsProvider(rows, KenticoServices.Value.GetRequiredService<IProgressiveCache>(), Options.Create(AppsettingsOptions()), TimeProvider.System, NullLogger<IndexSettingsProvider>.Instance);
+        Cleanup();
+        try
+        {
+            var opened = LoadedModel(Page(rows, links, Fields()));
+            Assert.Equal(("default", (int?)null, (int?)null, (decimal?)null), (opened.TypoEnabled, opened.TypoMinWordLength, opened.TypoTwoEditMinLength, opened.TypoWeight));
+
+            Assert.IsType<NavigateResponse>(await Save(Page(rows, links, Fields()), new IndexSettingsEditModel { TypoEnabled = "on", TypoMinWordLength = 5, TypoTwoEditMinLength = 9, LoadedVersion = opened.LoadedVersion }));
+
+            var row = Assert.Single(Rows(rows));
+            Assert.Equal(((bool?)true, (int?)5, (int?)9, (double?)null), (row.TypoEnabled, row.TypoMinWordLength, row.TypoTwoEditMinLength, row.TypoWeight));
+            Assert.Equal(new TypoSettings(true, 5, 9, 0.5, 50), provider.Get(Index).Typos);
+            Assert.Equal(new TypoSettings(false, 4, 8, 0.5, 50), provider.Get("indexsettings-edit-other").Typos);
+
+            var reopened = LoadedModel(Page(rows, links, Fields()));
+            Assert.Equal(("on", (int?)5, (int?)9, (decimal?)null), (reopened.TypoEnabled, reopened.TypoMinWordLength, reopened.TypoTwoEditMinLength, reopened.TypoWeight));
+
+            Assert.IsType<NavigateResponse>(await Save(Page(rows, links, Fields()), new IndexSettingsEditModel { TypoEnabled = "default", LoadedVersion = reopened.LoadedVersion }));
+
+            var cleared = Assert.Single(Rows(rows));
+            Assert.Equal(((bool?)null, (int?)null, (int?)null, (double?)null), (cleared.TypoEnabled, cleared.TypoMinWordLength, cleared.TypoTwoEditMinLength, cleared.TypoWeight));
+            SettingsAssert.Same(EffectiveIndexSettings.Defaults(AppsettingsOptions(), Index), provider.Get(Index));
+        }
+        finally
+        {
+            Cleanup();
+        }
+    }
+
+    [DatabaseFact]
+    public async Task InvalidTypoValues_AreRefusedUnderTheirField_AndWriteNothing()
+    {
+        var (rows, links) = Install();
+        Cleanup();
+        try
+        {
+            rows.Set(new IndexSettingsInfo { IndexName = Index, IndexSettingsGuid = Guid.NewGuid(), SynonymWeight = 0.5, TypoEnabled = false });
+            var cases = new (IndexSettingsEditModel Model, string Field, string Expected)[]
+            {
+                (new() { TypoMinWordLength = 2 }, nameof(IndexSettingsEditModel.TypoMinWordLength), "Must be between 3 and 20."),
+                (new() { TypoMinWordLength = 10 }, nameof(IndexSettingsEditModel.TypoMinWordLength), "Must be at most the two-edit minimum length (site default 8)."),
+                (new() { TypoTwoEditMinLength = 3 }, nameof(IndexSettingsEditModel.TypoTwoEditMinLength), "Must be between 4 and 30."),
+                (new() { TypoMinWordLength = 6, TypoTwoEditMinLength = 5 }, nameof(IndexSettingsEditModel.TypoTwoEditMinLength), "Must be between 6 and 30."),
+                (new() { TypoWeight = 0m }, nameof(IndexSettingsEditModel.TypoWeight), "Must be greater than 0 and at most 1."),
+                (new() { TypoEnabled = "maybe" }, nameof(IndexSettingsEditModel.TypoEnabled), IndexSettingsEditMapping.TypoEnabledMessage),
+            };
+
+            foreach (var (model, field, expected) in cases)
+            {
+                var before = Assert.Single(Rows(rows));
+                model.SynonymWeight = 0.9m;
+                model.LoadedVersion = LoadedModel(Page(rows, links, Fields())).LoadedVersion;
+                var items = Items(model);
+                var refused = (ICommandResponse<FormSubmissionResult>)await Process(Page(rows, links, Fields()), model, items);
+
+                Assert.Equal((FormSubmissionStatus.ValidationFailure, IndexSettingsEditPage.InvalidMessage), (refused.Result.Status, Messages(refused)));
+                Assert.Contains(expected, string.Join(" ", ServerErrors(items, field)), StringComparison.Ordinal);
+                var after = Assert.Single(Rows(rows));
+                Assert.Equal((before.LastModified, 0.5, (bool?)false, (int?)null), (after.LastModified, after.SynonymWeight, after.TypoEnabled, after.TypoMinWordLength));
+            }
+        }
+        finally
+        {
+            Cleanup();
+        }
+    }
+
+    [DatabaseFact]
+    public async Task SavingOtherSettings_KeepsTheTypoValuesAsLoaded()
+    {
+        var (rows, links) = Install();
+        Cleanup();
+        try
+        {
+            rows.Set(new IndexSettingsInfo { IndexName = Index, IndexSettingsGuid = Guid.NewGuid(), TypoEnabled = true, TypoMinWordLength = 5, TypoTwoEditMinLength = 9, TypoWeight = 0.25 });
+            var form = LoadedModel(Page(rows, links, Fields()));
+            form.FacetValuesPerDimension = 7;
+
+            Assert.IsType<NavigateResponse>(await Save(Page(rows, links, Fields()), form));
+
+            var row = Assert.Single(Rows(rows));
+            Assert.Equal(((int?)7, (bool?)true, (int?)5, (int?)9, (double?)0.25), (row.FacetValuesPerDimension, row.TypoEnabled, row.TypoMinWordLength, row.TypoTwoEditMinLength, row.TypoWeight));
+        }
+        finally
+        {
+            Cleanup();
+        }
+    }
+
+    [DatabaseFact]
+    public async Task TypoToleranceOn_ThenBackToSiteDefault_WritesAnEventLogEntryEachTime()
+    {
+        // Its own index: event-log writes queued by the other tests of this class may land after start.
+        const string index = "indexsettings-edit-typolog";
+        var (rows, links) = Install();
+        int start = Scalar("SELECT ISNULL(MAX(EventID), 0) FROM CMS_EventLog");
+        Cleanup(index);
+        try
+        {
+            var opened = LoadedModel(Page(rows, links, Fields(), index: index));
+            await Save(Page(rows, links, Fields(), index: index), new IndexSettingsEditModel { TypoEnabled = "on", LoadedVersion = opened.LoadedVersion });
+            Assert.Equal(1, EntryCount(start, wait: true, index));
+
+            var reopened = LoadedModel(Page(rows, links, Fields(), index: index));
+            await Save(Page(rows, links, Fields(), index: index), new IndexSettingsEditModel { TypoEnabled = "default", LoadedVersion = reopened.LoadedVersion });
+            for (int attempt = 0; attempt < 50 && EntryCount(start, wait: false, index) < 2; attempt++)
+            {
+                Thread.Sleep(100);
+            }
+
+            // The entry lists the saved values: the switch while it is on, and no longer once it is back to the site default.
+            var descriptions = Descriptions(start, index);
+            Assert.Equal(2, descriptions.Count);
+            Assert.EndsWith("typo tolerance on", descriptions[0], StringComparison.Ordinal);
+            Assert.EndsWith("all defaults", descriptions[1], StringComparison.Ordinal);
+        }
+        finally
+        {
+            Cleanup(index);
+            Execute($"DELETE FROM CMS_EventLog WHERE Source = '{SuiteChangeLog.Source}' AND EventID > {start} AND EventDescription LIKE '%''{index}''%'");
+        }
+    }
+
+    [DatabaseFact]
+    public void EveryTypoLengthPairTheEditorAccepts_IsReadBackUnchanged()
+    {
+        _ = KenticoServices.Value;
+        int?[] lengths = [null, 2, 3, 4, 5, 7, 8, 9, 10, 12, 20, 21, 30, 31];
+        var accepted = 0;
+        foreach (var defaults in new[] { new SuiteTyposOptions(), new SuiteTyposOptions { MinWordLength = 6, TwoEditMinLength = 12 } })
+        {
+            var options = AppsettingsOptions();
+            options.Typos.MinWordLength = defaults.MinWordLength;
+            options.Typos.TwoEditMinLength = defaults.TwoEditMinLength;
+            foreach (int? min in lengths)
+            {
+                foreach (int? twoEdit in lengths)
+                {
+                    var model = new IndexSettingsEditModel { TypoMinWordLength = min, TypoTwoEditMinLength = twoEdit };
+                    if (IndexSettingsEditMapping.Validate(model, StoredIndexSettings.None, new IndexFieldCatalogResult([], false), defaults).Count > 0)
+                    {
+                        continue;
+                    }
+
+                    accepted++;
+                    var row = new IndexSettingsInfo { IndexName = Index };
+                    IndexSettingsEditMapping.ToStored(model).CopyTo(row);
+                    var (settings, invalid) = IndexSettingsProvider.Merge(row, options, Index);
+
+                    Assert.True(invalid.Count == 0, $"min {min}, two-edit {twoEdit} (defaults {defaults.MinWordLength}/{defaults.TwoEditMinLength}): read back as invalid {string.Join(", ", invalid)}");
+                    Assert.Equal((min ?? defaults.MinWordLength, twoEdit ?? defaults.TwoEditMinLength), (settings.Typos.MinWordLength, settings.Typos.TwoEditMinLength));
+                }
+            }
+        }
+
+        // Not vacuous: the grid holds accepted pairs with either field empty and with both set.
+        Assert.True(accepted > 40, $"only {accepted} pairs were accepted");
+    }
+
+    [DatabaseFact]
     public async Task AnUnreadableIndex_StillOpensTheForm_LogsOneWarning_AndSavesTheNumbers()
     {
         var (rows, links) = Install();
@@ -284,6 +447,11 @@ public sealed class IndexSettingsEditDatabaseTests
         Named(new NumberInputComponent(Localization()), nameof(IndexSettingsEditModel.FacetValuesPerDimension), model.FacetValuesPerDimension),
         Named(new NumberInputComponent(Localization()), nameof(IndexSettingsEditModel.SuggestionMaxResults), model.SuggestionMaxResults),
         Named(new NumberInputComponent(Localization()), nameof(IndexSettingsEditModel.SuggestionMinInputLength), model.SuggestionMinInputLength),
+        // The drop-down's constructor needs an HTTP context to activate its options provider; any string component carries the posted value and its errors.
+        Named(new TextInputComponent(Localization()), nameof(IndexSettingsEditModel.TypoEnabled), model.TypoEnabled),
+        Named(new NumberInputComponent(Localization()), nameof(IndexSettingsEditModel.TypoMinWordLength), model.TypoMinWordLength),
+        Named(new NumberInputComponent(Localization()), nameof(IndexSettingsEditModel.TypoTwoEditMinLength), model.TypoTwoEditMinLength),
+        Named(new DecimalNumberInputComponent(Localization()), nameof(IndexSettingsEditModel.TypoWeight), model.TypoWeight),
         Named(new RuleHiddenFormComponent(), nameof(IndexSettingsEditModel.LoadedVersion), model.LoadedVersion),
     ];
 
@@ -337,6 +505,25 @@ public sealed class IndexSettingsEditDatabaseTests
 
             Thread.Sleep(100);
         }
+    }
+
+    private static List<string> Descriptions(int afterEventId, string index)
+    {
+        using var connection = Open();
+        using var command = new SqlCommand(
+            "SELECT EventDescription FROM CMS_EventLog WHERE Source = @source AND EventID > @start AND EventCode LIKE 'INDEX_SETTINGS_%' AND EventDescription LIKE @index ORDER BY EventID",
+            connection);
+        command.Parameters.AddWithValue("@source", SuiteChangeLog.Source);
+        command.Parameters.AddWithValue("@start", afterEventId);
+        command.Parameters.AddWithValue("@index", $"%on index '{index}'%");
+        using var reader = command.ExecuteReader();
+        var descriptions = new List<string>();
+        while (reader.Read())
+        {
+            descriptions.Add(reader.GetString(0));
+        }
+
+        return descriptions;
     }
 
     private static (IInfoProvider<IndexSettingsInfo> Rows, IPageLinkGenerator Links) Install()
