@@ -66,9 +66,10 @@ Phase 17 complete 2026-12-08.
 
 **Phase 18 plans:**
 - [x] 18-01 (complete 2026-12-08): Did you mean (popular past searches, then index terms; below-N-hits per index, installer v12; link in the results widget, query tester line, response + ISuiteSuggestions + endpoint)
-- [ ] 18-02: Did you mean refinements (depends on 18-01): (a) result check, a count-only query proves the suggestion finds more results than the typed text, or it is not shown; (b) acceptance measurement, the link marks its search as a Did-you-mean search (events contract field, SearchEvent and SearchDaily columns, installer bump) and Search reports show how often suggestions are shown and clicked; (c) word splits and joins ("run ning" ↔ "running", "runningshoes" ↔ "running shoes") against candidates and index terms
-- [ ] 18-03: curated suggestions data + merge into ISuiteSuggestions/endpoint (blocklist still wins)
-- [ ] 18-04: curated suggestions admin (listing/editor, pin, reorder)
+- [x] 18-02 (complete 2026-12-08): Did you mean refinements: result check (a count-only query; shown only when the suggestion finds more results than the typed text) + word splits and joins (one per suggestion, two parts max) against past searches and index words
+- [ ] 18-03: Did you mean acceptance measurement: a link marker (public request flag), SearchEvent and SearchDaily columns (installer bump), rollup, and Search reports showing how often suggestions are shown and clicked
+- [ ] 18-04: curated suggestions data + merge into ISuiteSuggestions/endpoint (blocklist still wins)
+- [ ] 18-05: curated suggestions admin (listing/editor, pin, reorder)
 
 **Planned after v0.3 (decided 2026-12-08, see PROJECT.md Key Decisions):**
 - Extensibility shell phase (first): public search event recorder (searches run by any engine feed reports, insights, activities and suggestions), typed filters + raw Lucene filter/sort on SuiteSearchRequest (pins always respect permission filters), public unsealed default search service with protected virtual hooks at chosen steps, read-only metrics API mirroring the reports page

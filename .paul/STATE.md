@@ -5,15 +5,15 @@
 See: .paul/PROJECT.md (updated 2026-10-12) · Milestones: .paul/MILESTONES.md
 
 **Core value:** Marketers tune, test and measure site search without a developer.
-**Current focus:** v0.3 Relevance — Phase 18 in progress (18-01 done; next 18-02 Did you mean refinements)
+**Current focus:** v0.3 Relevance — Phase 18 in progress (18-01, 18-02 done; next 18-03 acceptance measurement)
 
 ## Current Position
 
 Milestone: v0.3 Relevance (v0.3.0) — in progress
 Phase: 18 of 19 (Suggestions: Did You Mean + Curated) — In progress
-Plan: 18-01 unified
-Status: Ready to plan 18-02
-Last activity: 2026-12-08 — 18-01 unified (18-01-SUMMARY.md)
+Plan: 18-02 unified
+Status: Ready to plan 18-03
+Last activity: 2026-12-08 — 18-02 unified (18-02-SUMMARY.md)
 
 Progress:
 - v0.1 Tune & Capture: [██████████] 100% ✓
@@ -21,7 +21,7 @@ Progress:
 - v0.3 Relevance: [███████░░░] 4 of 6 phases (plus 16.1)
 - Phase 17: [██████████] 100% ✓
 - Phase 17.1: [██████████] 100% ✓
-- Phase 18: [██▌░░░░░░░] 25% (1 of 4 plans)
+- Phase 18: [████░░░░░░] 40% (2 of 5 plans)
 
 ## Loop Position
 
@@ -38,6 +38,10 @@ See PROJECT.md Key Decisions.
 
 | Decision | Phase | Impact |
 |----------|-------|--------|
+| 2026-12-08: 18-02 unified. Result check = plain counts both sides (FindsMore); one split/join per suggestion; DidYouMeanAsync borrows the searcher once and loads stopwords up front. Open: odd short-word spelling corrections pass the check (KNOWN-LIMITATIONS; quality floor candidate) | Phase 18 | 18-03 can calibrate with click data |
+| 2026-12-08: 18-02 APPLY: /dotnet:csharp-refactoring not loaded; the Apply generalization changes behavior (that skill excludes features), so the worker follows normal TDD instead | Phase 18 | Skill audit note |
+| 2026-12-08: Enterprise audit performed on .paul/phases/18-did-you-mean-curated/18-02-PLAN.md. Applied 3 must-have, 5 strongly-recommended upgrades. Deferred 3. Verdict: conditionally acceptable | Phase 18 | Plan strengthened for enterprise standards |
+| 2026-12-08: 18-02 decisions (user): 18-02 = result check + splits/joins, 18-03 = acceptance measurement (link marker, public request flag), curated moves to 18-04/18-05; result check = suggestion's plain count > typed hits (no facets); splits and joins both, two parts max, parts ≥ typo MinWordLength | Phase 18 | 18-02 planned |
 | 2026-12-08: 18-01 unified. Index-word suggestions only from analyzer-literal fields; corrections run on the stopword-stripped text and are applied to the typed text; DidYouMeanAsync propagates DB failures like SuggestAsync; admin custom text sets its own color; golden markup tests normalize line endings | Phase 18 | 18-02 builds on DidYouMeanEngine |
 | 2026-12-08: Phase 17.2 inserted (user, from a platform-alignment review): hosted services onto Kentico's ApplicationLifecycleBackgroundService (keep RollupLock), IReadOnlyModeProvider guards on the analytics installer and search capture (no runtime license API exists in XbyK, so no license checks), CDP guard extended to contact-group contexts. Also found, not scheduled: duplicate SuiteEventsRateLimiter/SuiteSuggestRateLimiter, unused MANAGE_EXPERIMENTS permission, "Lucene Insights" naming drift, CLAUDE.md points at kentico-build:implement (not loaded) and a missing KNOWN-LIMITATIONS path | Phase 17.2 | Run order vs 18-01 to be decided |
 | 2026-12-08: Enterprise audit performed on .paul/phases/18-did-you-mean-curated/18-01-PLAN.md. Applied 2 must-have, 5 strongly-recommended upgrades. Deferred 4. Verdict: conditionally acceptable | Phase 18 | Plan strengthened for enterprise standards |
@@ -303,10 +307,10 @@ Feature branches merged: none
 
 ## Session Continuity
 
-Stopped at: 18-01 unified
-Next action: /paul:plan 18-02 (Did you mean refinements)
-Pending: APPROVAL-CHECKS #24–#30; follow-up: reset the comm_projects_test schema at test start (first run after switching v11/v12 code fails); push main to publish the Phase 15 and 16 docs (committed, checked at phase close); npm audit findings in admin dev tooling (#27); restart the host
-Resume file: .paul/phases/18-did-you-mean-curated/18-01-SUMMARY.md
+Stopped at: 18-02 unified
+Next action: /paul:plan 18-03 (Did you mean acceptance measurement)
+Pending: APPROVAL-CHECKS #24–#31; uncommitted 18-02 docs (docs/suggestions.md, 2 lines in docs/widgets.md beside the user's own edits, 3 screenshots); follow-up: reset the comm_projects_test schema at test start (first run after switching v11/v12 code fails); push main to publish the Phase 15 and 16 docs (committed, checked at phase close); npm audit findings in admin dev tooling (#27); restart the host
+Resume file: .paul/phases/18-did-you-mean-curated/18-02-SUMMARY.md
 Environment: 2026-10-10: test host is CommunityProjects (http://localhost:27340, DB comm_projects at 31.11.0 since 2026-11-29 (backup comm_projects-pre-31.11.0-2026-11-29.bak in the SQL Server default backup folder), Suite schema v12 (backup comm_projects-pre-18-01-2026-12-08.bak); Widgets wired since 06-03, Site search page /site-search). Disposable DB comm_projects_test (restored from the pre-31.9.1 backup, at 31.11.0 since 2026-11-29 (backup comm_projects_test-pre-31.11.0-2026-11-29.bak), Suite schema via the DB tests) for LUCENESUITE_TEST_CONNECTIONSTRING. Admin client in Debug needs `npm start` in src/XperienceCommunity.Lucene.Suite.Admin/Client (Proxy 3011)
 
 ---

@@ -941,3 +941,24 @@ Summary: `.paul/phases/06-widgets-package/06-03-SUMMARY.md`.
 3. **Your checks:**
    - Read the Did you mean section in `docs/suggestions.md` and the related sections in `docs/widgets.md` and `docs/configuration.md`; confirm the six screenshots in `docs/assets/images/did-you-mean/` read well and show no personal data.
    - On `/site-search`, search a misspelling (for example "bleachd") and click the suggestion.
+
+## 31. 18-02: Did you mean refinements (v0.3)
+
+**What changed**
+- A Did you mean suggestion is offered only when a plain search for it finds more results than a plain search for the visitor's text (no filters, synonyms, typo corrections or rules on either side). A rejected popular search gives the index-terms suggestion its turn. The same check applies to `ISuiteSuggestions.DidYouMeanAsync` and the did-you-mean endpoint.
+- Missing and extra spaces are fixed, one per suggestion, with each part at least the index's minimum word length: past searches (`coldbrew` ↔ `cold brew`, `note book` ↔ `notebook`) and index words (join first, split only when no spelling correction exists).
+- No schema, settings, public API or UI change.
+
+**Done on the host (CommunityProjects, comm_projects, Suite schema v12; no backup needed, nothing written)**
+- Splits: `coldbrew` → cold brew, `frenchpress` → french press, `coffeegrinder` → coffee grinder, `darkroast` → dark roast.
+- Joins: `espr esso` → espresso, `Ethi opia` → ethiopia, `Hond uras` → honduras, `bari stas` → baristas.
+- Latency (full /site-search page, warm, median of 10): `coldbrew` 5.7 ms, `Ethi opia` 3.9 ms, `tanzanya` 5.2 ms, no suggestion `qqqqzzzz` 4.6 ms, normal search `coffee` 3.6 ms. Under the 50 ms bar.
+- Screenshots: `docs/assets/images/did-you-mean/widget-split.png`, `widget-join.png`, `query-tester-split.png`.
+
+**Seen on the host, not fixed (18-01 spelling behavior)**
+- Spelling corrections of 4- and 5-letter fragments can be odd: `Colom bia` → "color bia", `Tanz ania` → "tank ania", `coff ee` → "off ee". The result check passes them because the corrected word matches something. Recorded in KNOWN-LIMITATIONS.
+
+**Your checks**
+1. Read the updated "Where suggestions come from" and "Configuration scenarios" in `docs/suggestions.md`, and the two changed lines in `docs/widgets.md`.
+2. Look over the three new screenshots.
+3. Optional: on /site-search, search `coldbrew` and `Ethi opia`.
