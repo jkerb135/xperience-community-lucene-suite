@@ -32,7 +32,7 @@ public sealed class IndexSettingsEditModelTests
     private static readonly SuiteTyposOptions Typos = new();
 
     private static StoredIndexSettings Saved(string? fieldWeights = """{"Title":2,"Summary":1.5}""") =>
-        new(fieldWeights, 0.5, 4, 25.5, 15, 5, 3, true, 5, 9, 0.25, new DateTime(2026, 11, 27, 9, 0, 0, 250, DateTimeKind.Utc));
+        new(fieldWeights, 0.5, 4, 25.5, 15, 5, 3, 0, true, 5, 9, 0.25, new DateTime(2026, 11, 27, 9, 0, 0, 250, DateTimeKind.Utc));
 
     [Fact]
     public void StoredSettings_RoundTripThroughTheForm()
@@ -44,6 +44,8 @@ public sealed class IndexSettingsEditModelTests
         Assert.Empty(IndexSettingsEditMapping.Validate(model, stored, Fields, Typos));
         Assert.Equal(stored with { LastModified = null }, IndexSettingsEditMapping.ToStored(model));
         Assert.Equal((0.5m, 4, 25.5m, 15, 5, 3), (model.SynonymWeight, model.SynonymMaxExpansions, model.RuleMaxBoostFactor, model.FacetValuesPerDimension, model.SuggestionMaxResults, model.SuggestionMinInputLength));
+        // A stored 0 (Did you mean off) is shown and stored as 0, not as empty.
+        Assert.Equal((int?)0, model.SuggestionDidYouMeanBelow);
         Assert.Equal(("on", 5, 9, 0.25m), (model.TypoEnabled, model.TypoMinWordLength, model.TypoTwoEditMinLength, model.TypoWeight));
         Assert.False(IndexSettingsEditMapping.IsStale(model.LoadedVersion, stored));
         Assert.True(IndexSettingsEditMapping.IsStale(model.LoadedVersion, stored with { LastModified = stored.LastModified!.Value.AddMilliseconds(1) }));
@@ -56,7 +58,7 @@ public sealed class IndexSettingsEditModelTests
 
         Assert.Equal((string.Empty, string.Empty), (model.FieldWeights, model.LoadedVersion));
         Assert.Equal(new decimal?[] { null, null }, [model.SynonymWeight, model.RuleMaxBoostFactor]);
-        Assert.Equal(new int?[] { null, null, null, null, null, null }, [model.SynonymMaxExpansions, model.FacetValuesPerDimension, model.SuggestionMaxResults, model.SuggestionMinInputLength, model.TypoMinWordLength, model.TypoTwoEditMinLength]);
+        Assert.Equal(new int?[] { null, null, null, null, null, null, null }, [model.SynonymMaxExpansions, model.FacetValuesPerDimension, model.SuggestionMaxResults, model.SuggestionMinInputLength, model.SuggestionDidYouMeanBelow, model.TypoMinWordLength, model.TypoTwoEditMinLength]);
         Assert.Equal(("default", (decimal?)null), (model.TypoEnabled, model.TypoWeight));
         Assert.False(IndexSettingsEditMapping.IsStale(null, StoredIndexSettings.None));
         Assert.False(IndexSettingsEditMapping.IsStale(string.Empty, StoredIndexSettings.None));
@@ -92,6 +94,7 @@ public sealed class IndexSettingsEditModelTests
     [InlineData(nameof(IndexSettingsEditModel.RuleMaxBoostFactor), "ruleMaxBoostFactor")]
     [InlineData(nameof(IndexSettingsEditModel.SuggestionMaxResults), "suggestionMaxResults")]
     [InlineData(nameof(IndexSettingsEditModel.SuggestionMinInputLength), "suggestionMinInputLength")]
+    [InlineData(nameof(IndexSettingsEditModel.SuggestionDidYouMeanBelow), "suggestionDidYouMeanBelow")]
     public void OutOfRangeNumbers_AreRefused_OnTheirOwnField(string property, string path)
     {
         var model = new IndexSettingsEditModel();
@@ -99,6 +102,7 @@ public sealed class IndexSettingsEditModelTests
         {
             nameof(IndexSettingsEditModel.SynonymWeight) => (object)1.5m,
             nameof(IndexSettingsEditModel.RuleMaxBoostFactor) => 1m,
+            nameof(IndexSettingsEditModel.SuggestionDidYouMeanBelow) => -1,
             _ => 0,
         };
         typeof(IndexSettingsEditModel).GetProperty(property)!.SetValue(model, outOfRange);
@@ -107,6 +111,24 @@ public sealed class IndexSettingsEditModelTests
 
         Assert.Equal(path, error.Path);
         Assert.Equal(property, IndexSettingsEditMapping.FieldOf(error.Path));
+    }
+
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1000, false)]
+    [InlineData(1001, true)]
+    public void DidYouMeanBelow_AcceptsZeroToOneThousand_OnItsOwnField(int value, bool refused)
+    {
+        var model = new IndexSettingsEditModel { SuggestionDidYouMeanBelow = value };
+
+        var errors = IndexSettingsEditMapping.Validate(model, StoredIndexSettings.None, Fields, Typos);
+
+        Assert.Equal(refused, errors.Count == 1 && IndexSettingsEditMapping.FieldOf(errors[0].Path) == nameof(IndexSettingsEditModel.SuggestionDidYouMeanBelow));
+        Assert.Equal(refused ? 1 : 0, errors.Count);
+        if (!refused)
+        {
+            Assert.Equal((int?)value, IndexSettingsEditMapping.ToStored(model).SuggestionDidYouMeanBelow);
+        }
     }
 
     [Theory]
@@ -300,6 +322,9 @@ public sealed class IndexSettingsEditModelTests
             IndexSettingsEditMapping.FieldWeightsExplanation(options, "shop"));
         Assert.Equal("Leave empty to use the site default (0.8).", IndexSettingsEditMapping.DefaultText(0.8));
         Assert.Equal("Leave empty to use the site default (20).", IndexSettingsEditMapping.DefaultText(20));
+        Assert.Equal(
+            "Searches with fewer results than this get a Did you mean suggestion. 0 turns it off. Leave empty to use the site default (1).",
+            IndexSettingsEditMapping.DidYouMeanBelowExplanation(options.Suggestions.DidYouMeanBelow));
     }
 
     [Fact]

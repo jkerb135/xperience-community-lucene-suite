@@ -227,6 +227,36 @@ public sealed class IndexSettingsEditDatabaseTests
     }
 
     [DatabaseFact]
+    public async Task DidYouMeanBelow_SavesZeroForThisIndexOnly_Reopens_AndClearsBackToTheSiteDefault()
+    {
+        var (rows, links) = Install();
+        var provider = new IndexSettingsProvider(rows, KenticoServices.Value.GetRequiredService<IProgressiveCache>(), Options.Create(AppsettingsOptions()), TimeProvider.System, NullLogger<IndexSettingsProvider>.Instance);
+        Cleanup();
+        try
+        {
+            var opened = LoadedModel(Page(rows, links, Fields()));
+            Assert.Null(opened.SuggestionDidYouMeanBelow);
+
+            Assert.IsType<NavigateResponse>(await Save(Page(rows, links, Fields()), new IndexSettingsEditModel { SuggestionDidYouMeanBelow = 0, LoadedVersion = opened.LoadedVersion }));
+
+            Assert.Equal((int?)0, Assert.Single(Rows(rows)).SuggestionDidYouMeanBelow);
+            Assert.Equal((0, 1), (provider.Get(Index).SuggestionDidYouMeanBelow, provider.Get("indexsettings-edit-other").SuggestionDidYouMeanBelow));
+
+            var reopened = LoadedModel(Page(rows, links, Fields()));
+            Assert.Equal((int?)0, reopened.SuggestionDidYouMeanBelow);
+
+            Assert.IsType<NavigateResponse>(await Save(Page(rows, links, Fields()), new IndexSettingsEditModel { LoadedVersion = reopened.LoadedVersion }));
+
+            Assert.Null(Assert.Single(Rows(rows)).SuggestionDidYouMeanBelow);
+            Assert.Equal(1, provider.Get(Index).SuggestionDidYouMeanBelow);
+        }
+        finally
+        {
+            Cleanup();
+        }
+    }
+
+    [DatabaseFact]
     public async Task TypoSettings_SaveForThisIndexOnly_Reopen_AndClearBackToTheSiteDefaults()
     {
         var (rows, links) = Install();
@@ -448,6 +478,7 @@ public sealed class IndexSettingsEditDatabaseTests
         Named(new NumberInputComponent(Localization()), nameof(IndexSettingsEditModel.FacetValuesPerDimension), model.FacetValuesPerDimension),
         Named(new NumberInputComponent(Localization()), nameof(IndexSettingsEditModel.SuggestionMaxResults), model.SuggestionMaxResults),
         Named(new NumberInputComponent(Localization()), nameof(IndexSettingsEditModel.SuggestionMinInputLength), model.SuggestionMinInputLength),
+        Named(new NumberInputComponent(Localization()), nameof(IndexSettingsEditModel.SuggestionDidYouMeanBelow), model.SuggestionDidYouMeanBelow),
         // The drop-down's constructor needs an HTTP context to activate its options provider; any string component carries the posted value and its errors.
         Named(new TextInputComponent(Localization()), nameof(IndexSettingsEditModel.TypoEnabled), model.TypoEnabled),
         Named(new NumberInputComponent(Localization()), nameof(IndexSettingsEditModel.TypoMinWordLength), model.TypoMinWordLength),

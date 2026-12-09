@@ -1091,3 +1091,23 @@ override XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterCorrection.Get
 override XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterCorrection.ToString() -> string!
 static XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterCorrection.operator !=(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterCorrection? left, XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterCorrection? right) -> bool
 static XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterCorrection.operator ==(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterCorrection? left, XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterCorrection? right) -> bool
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.SuggestionDidYouMeanBelow.get -> int?
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.SuggestionDidYouMeanBelow.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterDidYouMean
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterDidYouMean.<Clone>$() -> XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterDidYouMean!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterDidYouMean.Deconstruct(out string! Text, out string! Source) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterDidYouMean.Equals(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterDidYouMean? other) -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterDidYouMean.QueryTesterDidYouMean(string! Text, string! Source) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterDidYouMean.Source.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterDidYouMean.Source.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterDidYouMean.Text.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterDidYouMean.Text.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.DidYouMean.get -> XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterDidYouMean?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.DidYouMean.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.DidYouMeanFailed.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.DidYouMeanFailed.init -> void
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterDidYouMean.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterDidYouMean.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterDidYouMean.ToString() -> string!
+static XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterDidYouMean.operator !=(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterDidYouMean? left, XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterDidYouMean? right) -> bool
+static XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterDidYouMean.operator ==(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterDidYouMean? left, XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterDidYouMean? right) -> bool

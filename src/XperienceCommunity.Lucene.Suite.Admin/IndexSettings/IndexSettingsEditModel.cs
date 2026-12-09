@@ -47,6 +47,10 @@ public sealed class IndexSettingsEditModel
     [NumberInputComponent(Label = "Suggestion min input length", Order = 22)]
     public int? SuggestionMinInputLength { get; set; }
 
+    /// <summary>A search with fewer hits than this gets a "Did you mean" correction; 0 turns it off; empty uses the appsettings default.</summary>
+    [NumberInputComponent(Label = "Did you mean below", Order = 23)]
+    public int? SuggestionDidYouMeanBelow { get; set; }
+
     /// <summary>Whether searches correct misspelled words: "default" uses the appsettings default, "on" or "off" overrides it.</summary>
     [DropDownComponent(Label = "Typo tolerance", DataProviderType = typeof(TypoEnabledOptionsProvider), Order = 26)]
     public string TypoEnabled { get; set; } = IndexSettingsEditMapping.TypoDefault;
@@ -90,6 +94,7 @@ public sealed class TypoEnabledOptionsProvider(IOptions<SuiteSearchOptions> opti
 /// <param name="FacetValuesPerDimension">Stored facet values per dimension; null uses appsettings.</param>
 /// <param name="SuggestionMaxResults">Stored suggestion max results; null uses appsettings.</param>
 /// <param name="SuggestionMinInputLength">Stored suggestion min input length; null uses appsettings.</param>
+/// <param name="SuggestionDidYouMeanBelow">Stored "Did you mean below" hit threshold; null uses appsettings.</param>
 /// <param name="TypoEnabled">Stored typo tolerance switch; null uses appsettings.</param>
 /// <param name="TypoMinWordLength">Stored typo minimum word length; null uses appsettings.</param>
 /// <param name="TypoTwoEditMinLength">Stored typo two-edit minimum length; null uses appsettings.</param>
@@ -103,6 +108,7 @@ internal sealed record StoredIndexSettings(
     int? FacetValuesPerDimension,
     int? SuggestionMaxResults,
     int? SuggestionMinInputLength,
+    int? SuggestionDidYouMeanBelow,
     bool? TypoEnabled,
     int? TypoMinWordLength,
     int? TypoTwoEditMinLength,
@@ -110,7 +116,7 @@ internal sealed record StoredIndexSettings(
     DateTime? LastModified)
 {
     /// <summary>An index without a row: every setting unset.</summary>
-    public static StoredIndexSettings None { get; } = new(null, null, null, null, null, null, null, null, null, null, null, null);
+    public static StoredIndexSettings None { get; } = new(null, null, null, null, null, null, null, null, null, null, null, null, null);
 
     /// <summary>Reads the stored values of a row.</summary>
     /// <param name="row">The index's row, or null when it has none.</param>
@@ -125,6 +131,7 @@ internal sealed record StoredIndexSettings(
             row.FacetValuesPerDimension,
             row.SuggestionMaxResults,
             row.SuggestionMinInputLength,
+            row.SuggestionDidYouMeanBelow,
             row.TypoEnabled,
             row.TypoMinWordLength,
             row.TypoTwoEditMinLength,
@@ -142,6 +149,7 @@ internal sealed record StoredIndexSettings(
         row.FacetValuesPerDimension = FacetValuesPerDimension;
         row.SuggestionMaxResults = SuggestionMaxResults;
         row.SuggestionMinInputLength = SuggestionMinInputLength;
+        row.SuggestionDidYouMeanBelow = SuggestionDidYouMeanBelow;
         row.TypoEnabled = TypoEnabled;
         row.TypoMinWordLength = TypoMinWordLength;
         row.TypoTwoEditMinLength = TypoTwoEditMinLength;
@@ -197,6 +205,7 @@ internal static class IndexSettingsEditMapping
         FacetValuesPerDimension = stored.FacetValuesPerDimension,
         SuggestionMaxResults = stored.SuggestionMaxResults,
         SuggestionMinInputLength = stored.SuggestionMinInputLength,
+        SuggestionDidYouMeanBelow = stored.SuggestionDidYouMeanBelow,
         TypoEnabled = stored.TypoEnabled switch { true => TypoOn, false => TypoOff, null => TypoDefault },
         TypoMinWordLength = stored.TypoMinWordLength,
         TypoTwoEditMinLength = stored.TypoTwoEditMinLength,
@@ -244,6 +253,7 @@ internal static class IndexSettingsEditMapping
         Add(model.FacetValuesPerDimension is { } facetValues ? IndexSettingsSerializer.CheckFacetValuesPerDimension(facetValues) : null);
         Add(model.SuggestionMaxResults is { } maxResults ? IndexSettingsSerializer.CheckSuggestionMaxResults(maxResults) : null);
         Add(model.SuggestionMinInputLength is { } minInputLength ? IndexSettingsSerializer.CheckSuggestionMinInputLength(minInputLength) : null);
+        Add(model.SuggestionDidYouMeanBelow is { } didYouMeanBelow ? IndexSettingsSerializer.CheckSuggestionDidYouMeanBelow(didYouMeanBelow) : null);
 
         // The drop-down's value is posted by the client, so anything but its three values is refused.
         Add(model.TypoEnabled is TypoDefault or TypoOn or TypoOff ? null : new RuleError(TypoEnabledPath, TypoEnabledMessage));
@@ -334,6 +344,7 @@ internal static class IndexSettingsEditMapping
             model.FacetValuesPerDimension,
             model.SuggestionMaxResults,
             model.SuggestionMinInputLength,
+            model.SuggestionDidYouMeanBelow,
             model.TypoEnabled switch { TypoOn => true, TypoOff => false, _ => null },
             model.TypoMinWordLength,
             model.TypoTwoEditMinLength,
@@ -355,6 +366,7 @@ internal static class IndexSettingsEditMapping
         IndexSettingsSerializer.FacetValuesPerDimensionPath => nameof(IndexSettingsEditModel.FacetValuesPerDimension),
         IndexSettingsSerializer.SuggestionMaxResultsPath => nameof(IndexSettingsEditModel.SuggestionMaxResults),
         IndexSettingsSerializer.SuggestionMinInputLengthPath => nameof(IndexSettingsEditModel.SuggestionMinInputLength),
+        IndexSettingsSerializer.SuggestionDidYouMeanBelowPath => nameof(IndexSettingsEditModel.SuggestionDidYouMeanBelow),
         TypoEnabledPath => nameof(IndexSettingsEditModel.TypoEnabled),
         IndexSettingsSerializer.TypoMinWordLengthPath => nameof(IndexSettingsEditModel.TypoMinWordLength),
         IndexSettingsSerializer.TypoTwoEditMinLengthPath => nameof(IndexSettingsEditModel.TypoTwoEditMinLength),
@@ -416,6 +428,12 @@ internal static class IndexSettingsEditMapping
     /// <returns>For example "Leave empty to use the site default (0.8)."</returns>
     public static string DefaultText(IFormattable value) =>
         $"Leave empty to use the site default ({value.ToString(null, CultureInfo.InvariantCulture)}).";
+
+    /// <summary>The explanation of the "Did you mean below" threshold: what it does, the site default, and that 0 turns it off.</summary>
+    /// <param name="siteDefault">The appsettings default.</param>
+    /// <returns>For example "Searches with fewer results than this get a Did you mean suggestion. 0 turns it off. Leave empty to use the site default (1)."</returns>
+    public static string DidYouMeanBelowExplanation(int siteDefault) =>
+        $"Searches with fewer results than this get a Did you mean suggestion. 0 turns it off. {DefaultText(siteDefault)}";
 
     /// <summary>The explanation of the field weights.</summary>
     /// <param name="options">Suite options.</param>

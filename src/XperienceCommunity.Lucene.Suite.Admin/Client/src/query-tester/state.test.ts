@@ -14,7 +14,23 @@ import {
   toggleSelection,
   visibleValues,
 } from "./state.ts";
-import { correctionRows, removedStopwordRows } from "./state.ts";
+import { correctionRows, didYouMeanLine, removedStopwordRows } from "./state.ts";
+
+test("the Did you mean line shows the suggestion with its source, the warning on failure, and nothing otherwise", () => {
+  assert.deepEqual(didYouMeanLine({ didYouMean: { text: "coffee mug", source: "popularSearch" }, didYouMeanFailed: false }), {
+    kind: "shown",
+    text: "coffee mug",
+    source: "from popular searches",
+  });
+  assert.deepEqual(didYouMeanLine({ didYouMean: { text: "espresso", source: "indexTerms" }, didYouMeanFailed: false }), {
+    kind: "shown",
+    text: "espresso",
+    source: "from index terms",
+  });
+  assert.deepEqual(didYouMeanLine({ didYouMean: null, didYouMeanFailed: true }), { kind: "failed" });
+  assert.deepEqual(didYouMeanLine({ didYouMean: null, didYouMeanFailed: false }), { kind: "none" });
+  assert.deepEqual(didYouMeanLine({}), { kind: "none" });
+});
 
 test("corrections read typed → corrected, in query order, with unique keys for repeated words", () => {
   assert.deepEqual(

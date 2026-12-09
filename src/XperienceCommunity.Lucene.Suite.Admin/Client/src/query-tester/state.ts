@@ -165,6 +165,35 @@ export const correctionRows = (corrections: readonly Correction[]) =>
     label: `${correction.word} → ${correction.correction}`,
   }));
 
+/** A "Did you mean" correction of a search: the corrected query text and where it came from. */
+export interface DidYouMean {
+  readonly text: string;
+  readonly source: "popularSearch" | "indexTerms";
+}
+
+/** What the tester shows under a result's summary: nothing, the failure warning, or the suggestion with its source. */
+export type DidYouMeanLine =
+  | { readonly kind: "none" }
+  | { readonly kind: "failed" }
+  | { readonly kind: "shown"; readonly text: string; readonly source: string };
+
+const DID_YOU_MEAN_SOURCE: Record<DidYouMean["source"], string> = {
+  popularSearch: "from popular searches",
+  indexTerms: "from index terms",
+};
+
+/**
+ * The "Did you mean" line of a search result.
+ * @param result The result's suggestion and failure flag; an older server that sends neither gives "none".
+ * @returns "failed" when the suggestion could not be computed, "shown" with the text and its source label when there is one, else "none".
+ */
+export const didYouMeanLine = (result: { readonly didYouMean?: DidYouMean | null; readonly didYouMeanFailed?: boolean }): DidYouMeanLine =>
+  result.didYouMeanFailed
+    ? { kind: "failed" }
+    : result.didYouMean
+      ? { kind: "shown", text: result.didYouMean.text, source: DID_YOU_MEAN_SOURCE[result.didYouMean.source] ?? "" }
+      : { kind: "none" };
+
 /** Name of the rule that pinned the hit, or null for an organic hit. */
 export const pinningRuleName = (hit: PinnableHit, rules: readonly FiredRule[]) =>
   hit.pinnedByRuleId === null || hit.pinnedByRuleId === undefined

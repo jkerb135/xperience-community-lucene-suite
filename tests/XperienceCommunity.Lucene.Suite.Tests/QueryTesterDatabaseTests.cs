@@ -26,6 +26,7 @@ using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Search;
 using XperienceCommunity.Lucene.Suite.Stopwords;
+using XperienceCommunity.Lucene.Suite.Suggestions;
 
 using static XperienceCommunity.Lucene.Suite.Tests.DatabaseTestHost;
 
@@ -278,6 +279,24 @@ public sealed class QueryTesterDatabaseTests
         Assert.True(QueryTesterPage.Request(new QueryTesterArguments(), "shop").ApplyTypoTolerance);
         Assert.True(QueryTesterPage.Request(new QueryTesterArguments { ApplyTypoTolerance = true }, "shop").ApplyTypoTolerance);
         Assert.False(QueryTesterPage.Request(new QueryTesterArguments { ApplyTypoTolerance = false }, "shop").ApplyTypoTolerance);
+    }
+
+    [Fact]
+    public async Task DidYouMeanAndItsFailure_AreCopiedFromTheResponse_WithTheSourceNamedForTheClient()
+    {
+        var found = await Run(new SuiteSearchResponse([], 0, [], TimeSpan.Zero) with { DidYouMean = new SuiteDidYouMean("coffee mug", SuiteDidYouMeanSource.PopularSearch) });
+        var fromIndex = await Run(new SuiteSearchResponse([], 0, [], TimeSpan.Zero) with { DidYouMean = new SuiteDidYouMean("coffee mug", SuiteDidYouMeanSource.IndexTerms) });
+        var failed = await Run(new SuiteSearchResponse([], 0, [], TimeSpan.Zero) with { DidYouMeanFailed = true });
+        var none = await Run(new SuiteSearchResponse([], 0, [], TimeSpan.Zero));
+
+        Assert.Equal((new QueryTesterDidYouMean("coffee mug", "popularSearch"), false), (found.DidYouMean, found.DidYouMeanFailed));
+        Assert.Equal(new QueryTesterDidYouMean("coffee mug", "indexTerms"), fromIndex.DidYouMean);
+        Assert.Equal(((QueryTesterDidYouMean?)null, true), (failed.DidYouMean, failed.DidYouMeanFailed));
+        Assert.Equal(((QueryTesterDidYouMean?)null, false), (none.DidYouMean, none.DidYouMeanFailed));
+
+        static async Task<QueryTesterResult> Run(SuiteSearchResponse response) =>
+            (await new QueryTesterPage(new SingleIndex(), new ServiceCollection().BuildServiceProvider(), new FixedResponse(response), null!, null!, null!, null!, null!, null!, null!) { IndexIdentifier = SingleIndex.Id }
+                .Search(new QueryTesterArguments { Query = "cofee mug" })).Result;
     }
 
     /// <summary>Runs every search against one in-memory index through a real search service.</summary>

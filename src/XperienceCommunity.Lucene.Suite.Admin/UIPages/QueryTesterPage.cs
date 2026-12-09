@@ -18,6 +18,7 @@ using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Rules;
 using XperienceCommunity.Lucene.Suite.Search;
 using XperienceCommunity.Lucene.Suite.Stopwords;
+using XperienceCommunity.Lucene.Suite.Suggestions;
 using XperienceCommunity.Lucene.Suite.Synonyms;
 
 [assembly: UIPage(
@@ -136,6 +137,8 @@ public sealed class QueryTesterPage(
                 TypoToleranceFailed = response.TypoToleranceFailed,
                 AppliedCorrections = [.. response.AppliedCorrections.Select(correction => new QueryTesterCorrection(correction.Word, correction.Correction))],
                 TypoTolerancePreview = typoPreview,
+                DidYouMean = response.DidYouMean is { } didYouMean ? new QueryTesterDidYouMean(didYouMean.Text, SourceName(didYouMean.Source)) : null,
+                DidYouMeanFailed = response.DidYouMeanFailed,
             }));
         }
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
@@ -207,6 +210,17 @@ public sealed class QueryTesterPage(
             Contexts = arguments.Contexts ?? [],
         };
     }
+
+    /// <summary>The name the client shows a "Did you mean" source by.</summary>
+    /// <param name="source">The source of the correction.</param>
+    /// <returns><c>popularSearch</c> or <c>indexTerms</c>.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The source is not a defined value.</exception>
+    internal static string SourceName(SuiteDidYouMeanSource source) => source switch
+    {
+        SuiteDidYouMeanSource.PopularSearch => "popularSearch",
+        SuiteDidYouMeanSource.IndexTerms => "indexTerms",
+        _ => throw new ArgumentOutOfRangeException(nameof(source), source, null),
+    };
 
     /// <summary>The exception's own message, without the runtime-appended parameter name and actual value.</summary>
     internal static string ValidationMessage(Exception exception)
@@ -460,7 +474,18 @@ public sealed class QueryTesterResult
 
     /// <summary>True when this search forced typo tolerance on while the index's saved setting (read at search time) has it off.</summary>
     public bool TypoTolerancePreview { get; init; }
+
+    /// <summary>The "Did you mean" correction of this search; null when none was proposed.</summary>
+    public QueryTesterDidYouMean? DidYouMean { get; init; }
+
+    /// <summary>True when the "Did you mean" correction could not be computed.</summary>
+    public bool DidYouMeanFailed { get; init; }
 }
+
+/// <summary>A "Did you mean" correction proposed by a query tester search.</summary>
+/// <param name="Text">The corrected query text.</param>
+/// <param name="Source">Where it came from: <c>popularSearch</c> or <c>indexTerms</c>.</param>
+public sealed record QueryTesterDidYouMean(string Text, string Source);
 
 /// <summary>A typo correction made by a query tester search.</summary>
 /// <param name="Word">The word as typed.</param>

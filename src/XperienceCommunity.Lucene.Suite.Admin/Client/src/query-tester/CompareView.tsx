@@ -24,8 +24,8 @@ import {
 } from "@kentico/xperience-admin-components";
 import { ContextPicker, type ContactGroupsState } from "./ContextPicker";
 import { columnArguments, defaultSides, markerLabel, missingFrom, rankChanges, type Hit, type RankChange, type SearchResult, type SideSettings } from "./compare";
-import { adminHref, latestRequest, pinningRuleName, scoreRatio, type FacetSelection, type FiredRule } from "./state";
-import { CorrectionTags, RuleChips, StopwordTags, SynonymTags, TitleCell, cell, column as tableColumn, componentCell } from "./ResultParts";
+import { adminHref, didYouMeanLine, latestRequest, pinningRuleName, scoreRatio, type FacetSelection, type FiredRule } from "./state";
+import { CorrectionTags, DidYouMeanLine, RuleChips, StopwordTags, SynonymTags, TitleCell, cell, column as tableColumn, componentCell } from "./ResultParts";
 import { DataBar } from "../reports/patterns";
 import { visuallyHidden } from "../reports/dashboard";
 
@@ -41,6 +41,8 @@ interface CompareViewProps {
   readonly maxContexts: number;
   readonly maxContextLength: number;
   readonly onOpenHit: (hit: Hit, firedRules: readonly FiredRule[], returnTo: HTMLElement) => void;
+  /** Runs a column's "Did you mean" suggestion as the shared query. */
+  readonly onRunSuggestion: (text: string) => void;
   /** Unsaved field weights JSON handed over from Index settings, or null; kept in page state only. */
   readonly draft: string | null;
   /** False when the host replaced the query factory, so drafts cannot be compared. */
@@ -133,6 +135,7 @@ export const CompareView = ({
   maxContexts,
   maxContextLength,
   onOpenHit,
+  onRunSuggestion,
   draft,
   draftSupported,
   indexSettingsPath,
@@ -297,6 +300,7 @@ export const CompareView = ({
               !result.error && (
                 <Stack spacing={Spacing.M}>
                   <TextWithLabel label="Total hits" value={result.totalHits.toLocaleString()} />
+                  <DidYouMeanLine line={didYouMeanLine(result)} onRun={onRunSuggestion} />
                   {settings.applyRules && result.firedRules.length > 0 && (
                     <Stack spacing={Spacing.XS}>
                       <span style={{ color: "var(--color-text-default-on-light)" }}>Fired rules:</span>

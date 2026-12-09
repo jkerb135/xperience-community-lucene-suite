@@ -101,6 +101,7 @@ public sealed class IndexSettingsEditPage(
             [nameof(IndexSettingsEditModel.FacetValuesPerDimension)] = IndexSettingsEditMapping.DefaultText(defaults.FacetValuesPerDimension),
             [nameof(IndexSettingsEditModel.SuggestionMaxResults)] = IndexSettingsEditMapping.DefaultText(defaults.Suggestions.MaxResults),
             [nameof(IndexSettingsEditModel.SuggestionMinInputLength)] = IndexSettingsEditMapping.DefaultText(defaults.Suggestions.MinInputLength),
+            [nameof(IndexSettingsEditModel.SuggestionDidYouMeanBelow)] = IndexSettingsEditMapping.DidYouMeanBelowExplanation(defaults.Suggestions.DidYouMeanBelow),
             [nameof(IndexSettingsEditModel.TypoEnabled)] = IndexSettingsEditMapping.TypoEnabledExplanation,
             [nameof(IndexSettingsEditModel.TypoMinWordLength)] = IndexSettingsEditMapping.DefaultText(defaults.Typos.MinWordLength),
             [nameof(IndexSettingsEditModel.TypoTwoEditMinLength)] = IndexSettingsEditMapping.DefaultText(defaults.Typos.TwoEditMinLength),

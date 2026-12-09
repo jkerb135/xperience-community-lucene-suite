@@ -32,6 +32,7 @@ import {
 } from "@kentico/xperience-admin-components";
 import {
   adminHref,
+  didYouMeanLine,
   firedRuleRows,
   humanizeFieldName,
   latestRequest,
@@ -46,7 +47,7 @@ import {
 } from "./state";
 import type { Hit, SearchResult } from "./compare";
 import { CompareView } from "./CompareView";
-import { CorrectionTags, RuleChips, StopwordTags, SynonymTags, TitleCell, cell, column, componentCell } from "./ResultParts";
+import { CorrectionTags, DidYouMeanLine, RuleChips, StopwordTags, SynonymTags, TitleCell, cell, column, componentCell } from "./ResultParts";
 import { clear, peek } from "../reports/handoff";
 import { DataBar, RangeFooter, Stale } from "../reports/patterns";
 import { openerOrFallback, returnFocus } from "./focus";
@@ -206,6 +207,13 @@ export const QueryTesterTemplate = ({
     event.preventDefault();
     setSubmittedQuery(query);
     void search(query, 1, selection, pageSize);
+  };
+
+  /** Puts a "Did you mean" suggestion in the query box and searches it, as if it had been typed and submitted. */
+  const runSuggestion = (text: string) => {
+    setQuery(text);
+    setSubmittedQuery(text);
+    void search(text, 1, selection, pageSize);
   };
 
   const applySelection = (next: FacetSelection) => {
@@ -403,6 +411,7 @@ export const QueryTesterTemplate = ({
             maxContexts={maxContexts}
             maxContextLength={maxContextLength}
             onOpenHit={(hit, rules, returnTo) => setDetail({ hit, firedRules: rules, returnTo })}
+            onRunSuggestion={runSuggestion}
             draft={handedDraft}
             draftSupported={draftSupported}
             indexSettingsPath={indexSettingsPath}
@@ -420,6 +429,7 @@ export const QueryTesterTemplate = ({
                         <TextWithLabel label="Total hits" value={result.totalHits.toLocaleString()} />
                         <TextWithLabel label="Elapsed" value={`${result.elapsedMilliseconds.toFixed(1)} ms`} />
                       </div>
+                      <DidYouMeanLine line={didYouMeanLine(result)} onRun={runSuggestion} />
                       {applyRules && !result.rulesFailed && (
                         <section aria-labelledby="fired-rules-heading">
                           <Stack spacing={Spacing.S}>

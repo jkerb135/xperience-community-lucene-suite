@@ -5,6 +5,7 @@ import {
   Colors,
   ColumnContentType,
   Icon,
+  NotificationBarWarning,
   Spacing,
   Tag,
   type ComponentCell,
@@ -18,6 +19,7 @@ import {
   removedStopwordRows,
   type AppliedSynonym,
   type Correction,
+  type DidYouMeanLine as DidYouMeanLineState,
   type FiredRule,
   type RemovedStopword,
 } from "./state";
@@ -117,6 +119,36 @@ export const CorrectionTags = ({ corrections }: { corrections: readonly Correcti
     ))}
   </div>
 );
+
+// The suggestion runs a search in the page rather than navigating, so it is a button drawn as a text link.
+const suggestionStyle: CSSProperties = {
+  padding: 0,
+  border: "none",
+  background: "none",
+  font: "inherit",
+  color: Colors.Link,
+  textDecoration: "underline",
+  cursor: "pointer",
+};
+
+/**
+ * The "Did you mean" line of a search: the suggestion with its source, or a warning when it could not be computed; nothing otherwise.
+ * @param line The line state from didYouMeanLine.
+ * @param onRun Runs the suggestion as the tester's query.
+ */
+export const DidYouMeanLine = ({ line, onRun }: { line: DidYouMeanLineState; onRun: (text: string) => void }) =>
+  line.kind === "failed" ? (
+    <NotificationBarWarning>Did you mean could not be computed.</NotificationBarWarning>
+  ) : line.kind === "shown" ? (
+    <span>
+      {"Did you mean "}
+      <button type="button" style={suggestionStyle} onClick={() => onRun(line.text)}>
+        {line.text}
+      </button>
+      {"? "}
+      <span style={{ color: "var(--color-text-low-emphasis)" }}>{line.source}</span>
+    </span>
+  ) : null;
 
 /** Result title on one line, after a "Pinned #n" Tag when a rule pinned the hit. */
 export const TitleCell = ({ title, pinnedAt, pinnedBy }: { title: string; pinnedAt: number | null; pinnedBy: string | null }) => (

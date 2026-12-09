@@ -1,4 +1,4 @@
-import type { AppliedSynonym, Correction, Facet, FacetSelection, FiredRule, RemovedStopword } from "./state";
+import type { AppliedSynonym, Correction, DidYouMean, Facet, FacetSelection, FiredRule, RemovedStopword } from "./state";
 
 export interface Hit {
   readonly itemGuid: string | null;
@@ -23,6 +23,10 @@ export interface SearchResult {
   readonly appliedCorrections: Correction[];
   /** True when the search forced typo tolerance on while the index's saved setting has it off. */
   readonly typoTolerancePreview: boolean;
+  /** The "Did you mean" correction of this search; null when none was proposed. */
+  readonly didYouMean: DidYouMean | null;
+  /** True when the "Did you mean" correction could not be computed. */
+  readonly didYouMeanFailed: boolean;
 }
 
 /** One column's search settings. */
