@@ -24,7 +24,8 @@ namespace XperienceCommunity.Lucene.Suite.Suggestions;
 /// <param name="daily">Kentico provider of daily KPI rows (the candidates).</param>
 /// <param name="blocklist">Kentico provider of blocked suggestions.</param>
 /// <param name="indexManager">Resolves index names; unknown indexes get no suggestions.</param>
-/// <param name="searchService">Lends the index searcher whose terms Did you mean corrects from.</param>
+/// <param name="searchService">Lends the index searcher whose terms Did you mean corrects from and whose results it counts.</param>
+/// <param name="queryFactory">Builds the query that counts a Did-you-mean correction's results and the visitor's text's.</param>
 /// <param name="cache">Kentico progressive cache of candidates and blocks.</param>
 /// <param name="options">Suite options; supply the window, candidate and cache settings.</param>
 /// <param name="indexSettings">Supplies each index's effective max results, min input length, searched fields and typo lengths.</param>
@@ -35,6 +36,7 @@ internal class SuggestionSource(
     IInfoProvider<BlockedSuggestionInfo> blocklist,
     ILuceneIndexManager indexManager,
     ILuceneSearchService searchService,
+    ISearchQueryFactory queryFactory,
     IProgressiveCache cache,
     IOptions<SuiteSearchOptions> options,
     IndexSettingsProvider indexSettings,
@@ -76,15 +78,20 @@ internal class SuggestionSource(
 
         var settings = indexSettings.GetOrDefaults(indexName);
         var lists = await LoadListsAsync(indexName, cancellationToken);
+        var stopwordSet = stopwords.GetStopwords(indexName);
 
-        // The searcher is borrowed only when no past search qualifies; Lucene's read takes no token, so cancellation is checked just before it.
-        return DidYouMeanEngine.Pick(queryText, lists, settings.Typos, typed =>
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            // Corrected from the text a search would run with: the index's stopwords removed exactly as search removes them.
-            string searchText = StopwordEngine.Remove(stopwords.GetStopwords(indexName), typed).Text;
-            return searchService.UseSearcher(index, searcher => DidYouMeanEngine.FromIndexTerms(typed, searchText, settings, searcher.IndexReader, index.LuceneAnalyzer));
-        });
+        // Corrected and counted from the text a search would run with: the index's stopwords removed exactly as search removes them.
+        string searchText = StopwordEngine.Remove(stopwordSet, queryText).Text;
+
+        // The searcher is borrowed once, for the corrections and the result check of either source; Lucene's read takes no token, so
+        // cancellation is checked just before it.
+        cancellationToken.ThrowIfCancellationRequested();
+        return searchService.UseSearcher(index, searcher => DidYouMeanEngine.Pick(
+            queryText,
+            lists,
+            settings.Typos,
+            typed => DidYouMeanEngine.FromIndexTerms(typed, searchText, settings, searcher.IndexReader, index.LuceneAnalyzer),
+            SearchExecutor.FindsMore(queryFactory, indexName, index.LuceneAnalyzer, searcher, stopwordSet, searchText)));
     }
 
     /// <summary>Returns the index's suggestion candidates and blocklist from Kentico's cache, loading them on a miss.</summary>

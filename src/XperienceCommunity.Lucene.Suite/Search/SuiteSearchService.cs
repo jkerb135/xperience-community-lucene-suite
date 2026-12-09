@@ -83,12 +83,13 @@ internal sealed class SuiteSearchService(
         bool stopwordsFailed = false;
         bool stopwordsApplied = false;
         string? searchText = null;
+        StopwordSet? stopwords = null;
         IReadOnlyList<string> removedStopwords = [];
         if (request.ApplyStopwords && !string.IsNullOrWhiteSpace(request.Query))
         {
             try
             {
-                var stopwords = stopwordProvider.GetStopwords(request.IndexName);
+                stopwords = stopwordProvider.GetStopwords(request.IndexName);
                 if (stopwords.Count > 0)
                 {
                     var original = StopwordEngine.Remove(stopwords, request.Query);
@@ -132,7 +133,8 @@ internal sealed class SuiteSearchService(
         SuggestionLists DidYouMeanLists() => suggestions.LoadListsAsync(request.IndexName, requestAborted).GetAwaiter().GetResult();
 
         // Rules above saw request.Query as typed; only the Lucene text query uses the stopword-free text.
-        var executor = new SearchExecutor(queryFactory, settings, outcome, expansion, stopwordsApplied ? searchText : null, DidYouMeanLists);
+        // A Did-you-mean correction is counted with the stopwords a search for it would remove: none when this request opts out or they failed.
+        var executor = new SearchExecutor(queryFactory, settings, outcome, expansion, stopwordsApplied ? searchText : null, DidYouMeanLists, stopwordsFailed ? null : stopwords);
         var rewriting = executor;
         bool typoFailed = false;
         SuiteSearchResponse response;

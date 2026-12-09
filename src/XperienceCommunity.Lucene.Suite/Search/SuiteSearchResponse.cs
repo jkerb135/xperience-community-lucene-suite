@@ -47,7 +47,9 @@ public sealed record SuiteSearchResponse(
 
     /// <summary>
     /// A corrected query to offer as "Did you mean …?", or null. Set only when the text is not blank and <see cref="TotalHits"/> is below the index's
-    /// "Did you mean below" threshold (Index settings, else <c>LuceneSuite:Suggestions:DidYouMeanBelow</c>); the hits are never replaced.
+    /// "Did you mean below" threshold (Index settings, else <c>LuceneSuite:Suggestions:DidYouMeanBelow</c>), and only when the correction finds more
+    /// documents than the search's text, both counted with their plain text query (stopwords removed; no synonyms, typo variants, rules or facet
+    /// filters); the hits are never replaced.
     /// </summary>
     public SuiteDidYouMean? DidYouMean { get; init; }
 

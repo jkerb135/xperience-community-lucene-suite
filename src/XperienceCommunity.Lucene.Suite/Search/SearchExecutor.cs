@@ -12,6 +12,7 @@ using Lucene.Net.Util;
 
 using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Rules;
+using XperienceCommunity.Lucene.Suite.Stopwords;
 using XperienceCommunity.Lucene.Suite.Suggestions;
 using XperienceCommunity.Lucene.Suite.Synonyms;
 using XperienceCommunity.Lucene.Suite.Typos;
@@ -21,7 +22,8 @@ namespace XperienceCommunity.Lucene.Suite.Search;
 /// <summary>
 /// Runs one search; <paramref name="outcome"/> (fired rules) adds hides and boosts to the query, <paramref name="synonyms"/> adds weighted query variants,
 /// and typo tolerance (when the index has it on) adds one weighted variant with misspelled words corrected from the index's terms.
-/// A search with fewer hits than the index's "Did you mean below" threshold gets a proposed correction; it never changes the hits.
+/// A search with fewer hits than the index's "Did you mean below" threshold gets a proposed correction when it finds more results than the
+/// search's own text; it never changes the hits.
 /// </summary>
 /// <param name="queryFactory">Builds the Lucene query of each text.</param>
 /// <param name="settings">Effective settings of the searched index (facet values per dimension, rule max boost factor, synonym weight, typo tolerance).</param>
@@ -29,13 +31,15 @@ namespace XperienceCommunity.Lucene.Suite.Search;
 /// <param name="synonyms">Synonym variants searched besides the text, or null for none.</param>
 /// <param name="searchText">Text the query is built from instead of the request's (stopwords removed), or null for the request's text; pins, hides and the response still follow the request.</param>
 /// <param name="didYouMeanLists">Loads the index's suggestion candidates and blocklist for a Did-you-mean correction, or null to propose none.</param>
+/// <param name="stopwords">The index's stopwords this search removes, removed from a Did-you-mean correction before its results are counted; null for none.</param>
 internal sealed class SearchExecutor(
     ISearchQueryFactory queryFactory,
     EffectiveIndexSettings settings,
     RuleOutcome? outcome = null,
     SynonymExpansion? synonyms = null,
     string? searchText = null,
-    Func<SuggestionLists>? didYouMeanLists = null)
+    Func<SuggestionLists>? didYouMeanLists = null,
+    StopwordSet? stopwords = null)
 {
     internal const int MaxPageSize = 100;
     internal const int MaxResultWindow = 1000;
@@ -162,7 +166,7 @@ internal sealed class SearchExecutor(
 
         Correct(request, analyzer, searcher.IndexReader);
         var topDocs = searcher.Search(CreateQuery(request, analyzer), FetchCount(request));
-        return WithDidYouMean(request, WithCorrections(ToResponse(request, searcher, topDocs, [], facetFilter: null)), analyzer, searcher.IndexReader);
+        return WithDidYouMean(request, WithCorrections(ToResponse(request, searcher, topDocs, [], facetFilter: null)), analyzer, searcher);
     }
 
     public SuiteSearchResponse Search(SuiteSearchRequest request, Analyzer analyzer, IndexSearcher searcher, DrillSideways drillSideways, FacetsConfig facetsConfig)
@@ -179,7 +183,7 @@ internal sealed class SearchExecutor(
             .ToArray();
 
         Func<Query, Query>? facetFilter = request.Facets.Count > 0 ? pinned => DrillDown(facetsConfig, pinned, request) : null;
-        return WithDidYouMean(request, WithCorrections(ToResponse(request, searcher, result.Hits, facets, facetFilter)), analyzer, searcher.IndexReader);
+        return WithDidYouMean(request, WithCorrections(ToResponse(request, searcher, result.Hits, facets, facetFilter)), analyzer, searcher);
     }
 
     /// <summary>Builds the typo corrections of this search once, from the index's term dictionary, before its query is created.</summary>
@@ -220,10 +224,14 @@ internal sealed class SearchExecutor(
     /// <param name="request">The validated request; blank text gets no correction.</param>
     /// <param name="response">The response built from the hits.</param>
     /// <param name="analyzer">The index analyzer.</param>
-    /// <param name="reader">Reader of the searched index, whose terms the correction may come from; no extra search runs.</param>
+    /// <param name="searcher">Searcher of the searched index, whose terms the correction may come from and which counts the result check.</param>
     /// <returns>The response with <see cref="SuiteSearchResponse.DidYouMean"/> set when a correction was found.</returns>
-    /// <remarks>A failure, cancellation included, leaves no correction and is kept in <see cref="DidYouMeanFailure"/>; the hits are unchanged either way.</remarks>
-    private SuiteSearchResponse WithDidYouMean(SuiteSearchRequest request, SuiteSearchResponse response, Analyzer analyzer, IndexReader reader)
+    /// <remarks>
+    /// Runs nothing at or above the threshold. Below it, each picked correction costs one count-only query, and the search text one more
+    /// (at most three). A failure, cancellation included, leaves no correction and is kept in <see cref="DidYouMeanFailure"/>; the hits are
+    /// unchanged either way.
+    /// </remarks>
+    private SuiteSearchResponse WithDidYouMean(SuiteSearchRequest request, SuiteSearchResponse response, Analyzer analyzer, IndexSearcher searcher)
     {
         DidYouMeanFailure = null;
         if (didYouMeanLists is null || string.IsNullOrWhiteSpace(request.Query) || response.TotalHits >= settings.SuggestionDidYouMeanBelow)
@@ -234,13 +242,46 @@ internal sealed class SearchExecutor(
         try
         {
             // Only words the search used (stopwords removed) are corrected; the proposal is the visitor's text with those words replaced.
-            return response with { DidYouMean = DidYouMeanEngine.Suggest(request.Query, searchText ?? request.Query, didYouMeanLists(), settings, reader, analyzer) };
+            // The result check compares plain counts, never TotalHits, which facet filters, variants and rules change.
+            string text = searchText ?? request.Query;
+            var findsMore = FindsMore(queryFactory, request.IndexName, analyzer, searcher, stopwords ?? StopwordSet.Empty, text);
+            return response with { DidYouMean = DidYouMeanEngine.Suggest(request.Query, text, didYouMeanLists(), settings, searcher.IndexReader, analyzer, findsMore) };
         }
         catch (Exception exception)
         {
             DidYouMeanFailure = exception;
             return response;
         }
+    }
+
+    /// <summary>
+    /// The Did-you-mean result check: whether a suggestion finds more documents than the search text. Both are counted the way a search for
+    /// them alone would match: the query factory's query of the text with the index's stopwords removed, without synonyms, typo variants,
+    /// rules or facet filters.
+    /// </summary>
+    /// <param name="queryFactory">Builds the Lucene query of each text.</param>
+    /// <param name="indexName">The searched index.</param>
+    /// <param name="analyzer">The index analyzer.</param>
+    /// <param name="searcher">Searcher of the index; documents are counted, never loaded.</param>
+    /// <param name="stopwords">The stopwords a search for the suggestion would remove.</param>
+    /// <param name="searchText">The visitor's text as searched (its stopwords already removed).</param>
+    /// <returns>
+    /// The check; each call runs one count-only query, and the first call one more for the search text, which is then reused. Index read
+    /// failures propagate.
+    /// </returns>
+    internal static Func<string, bool> FindsMore(ISearchQueryFactory queryFactory, string indexName, Analyzer analyzer, IndexSearcher searcher, StopwordSet stopwords, string searchText)
+    {
+        int? typed = null;
+
+        int Count(string text)
+        {
+            var collector = new TotalHitCountCollector();
+            searcher.Search(queryFactory.Create(indexName, text, analyzer), collector);
+            return collector.TotalHits;
+        }
+
+        // The suggestion is counted first, so the search text is counted only once a suggestion was picked.
+        return suggestion => Count(StopwordEngine.Remove(stopwords, suggestion).Text) > (typed ??= Count(searchText));
     }
 
     private static DrillDownQuery DrillDown(FacetsConfig facetsConfig, Query baseQuery, SuiteSearchRequest request)

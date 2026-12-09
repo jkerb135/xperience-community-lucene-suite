@@ -6,6 +6,10 @@ using CMS.Helpers;
 
 using Kentico.Xperience.Lucene.Core.Indexing;
 
+using Lucene.Net.Analysis.Standard;
+using Lucene.Net.Search;
+using Lucene.Net.Util;
+
 using Microsoft.Extensions.DependencyInjection;
 
 using XperienceCommunity.Lucene.Suite.Analytics;
@@ -89,7 +93,7 @@ public sealed class SuggestionSourceDatabaseTests
         Seed(Index);
         var source = Source(cacheMinutes: 0);
 
-        // Candidates come from the database through the same cached load as SuggestAsync; the index is never read when one qualifies.
+        // Candidates come from the database through the same cached load as SuggestAsync; the index only counts that each finds more than the typed text.
         Assert.Equal(new SuiteDidYouMean("coffee acme", SuiteDidYouMeanSource.PopularSearch), await source.DidYouMeanAsync(Index, "Cofee acme"));
         Assert.Equal(new SuiteDidYouMean("coffee mostly", SuiteDidYouMeanSource.PopularSearch), await source.DidYouMeanAsync(Index.ToUpperInvariant(), "coffee mostli"));
     }
@@ -200,11 +204,13 @@ public sealed class SuggestionSourceDatabaseTests
         var options = new SuiteSearchOptions();
         options.Suggestions.CacheMinutes = cacheMinutes;
         options.Suggestions.MaxCandidates = maxCandidates;
+        options.SearchFields[Index] = new() { ["Title"] = 1f };
         return new SuggestionSource(
             services.GetRequiredService<IInfoProvider<SearchDailyInfo>>(),
             services.GetRequiredService<IInfoProvider<BlockedSuggestionInfo>>(),
             new SuggestIndexes(),
-            null!,
+            new CountingSearch(new IndexSearcher(TestIndexes.Titles("coffee", "acme", "mostly"))),
+            new DefaultSearchQueryFactory(Microsoft.Extensions.Options.Options.Create(options)),
             services.GetRequiredService<IProgressiveCache>(),
             Microsoft.Extensions.Options.Options.Create(options),
             indexSettings ?? new FixedIndexSettings(options),
@@ -281,8 +287,8 @@ public sealed class SuggestionSourceDatabaseTests
     private sealed class SuggestIndexes : ILuceneIndexManager
     {
         public LuceneIndex? GetIndex(string indexName) =>
-            // LuceneIndex has only an internal constructor; existence is all the source reads.
-            indexName.StartsWith("suggest-", StringComparison.OrdinalIgnoreCase) ? (LuceneIndex)RuntimeHelpers.GetUninitializedObject(typeof(LuceneIndex)) : null;
+            // Did you mean reads the analyzer to count results; suggestions read nothing else of the index.
+            indexName.StartsWith("suggest-", StringComparison.OrdinalIgnoreCase) ? TestIndexes.Named(indexName, analyzer: new StandardAnalyzer(LuceneVersion.LUCENE_48)) : null;
 
         public LuceneIndex? GetIndex(int identifier) => throw new NotSupportedException();
 

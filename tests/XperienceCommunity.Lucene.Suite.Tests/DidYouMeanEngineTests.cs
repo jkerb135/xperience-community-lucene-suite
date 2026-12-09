@@ -94,7 +94,7 @@ public sealed class DidYouMeanEngineTests
         {
             calls.Add(typed);
             return "The running shoes,";
-        });
+        }, Always);
 
         Assert.Equal(new SuiteDidYouMean("The running shoes,", SuiteDidYouMeanSource.IndexTerms), result);
 
@@ -111,7 +111,7 @@ public sealed class DidYouMeanEngineTests
         {
             calls++;
             return "running shoes";
-        });
+        }, Always);
 
         Assert.Equal(SuiteDidYouMeanSource.PopularSearch, result?.Source);
         Assert.Equal(0, calls);
@@ -125,7 +125,7 @@ public sealed class DidYouMeanEngineTests
     {
         var lists = new SuggestionLists([], [new SuggestionBlock("running", true)]);
 
-        Assert.Null(DidYouMeanEngine.Pick("runnig shoes", lists, Typos, _ => corrected));
+        Assert.Null(DidYouMeanEngine.Pick("runnig shoes", lists, Typos, _ => corrected, Always));
     }
 
     [Theory]
@@ -135,7 +135,37 @@ public sealed class DidYouMeanEngineTests
     [InlineData("?!")]
     public void BlankOrPunctuationText_GetsNothing_AndReadsNoIndex(string? text)
     {
-        Assert.Null(DidYouMeanEngine.Pick(text, Lists(("running shoes", 120)), Typos, _ => throw new InvalidOperationException("index read")));
+        Assert.Null(DidYouMeanEngine.Pick(text, Lists(("running shoes", 120)), Typos, _ => throw new InvalidOperationException("index read"), _ => throw new InvalidOperationException("count")));
+    }
+
+    [Fact]
+    public void APopularSearchThatFindsNoMore_GivesTheIndexWordsTheirTurn_CheckedTheSameWay()
+    {
+        var lists = Lists(("running shoes", 120));
+        var checkedTexts = new List<string>();
+
+        var indexWords = DidYouMeanEngine.Pick("runnig shoes", lists, Typos, _ => "running shoez", text =>
+        {
+            checkedTexts.Add(text);
+            return text != "running shoes";
+        });
+        var neither = DidYouMeanEngine.Pick("runnig shoes", lists, Typos, _ => "running shoez", _ => false);
+
+        Assert.Equal(new SuiteDidYouMean("running shoez", SuiteDidYouMeanSource.IndexTerms), indexWords);
+        Assert.Equal(["running shoes", "running shoez"], checkedTexts);
+        Assert.Null(neither);
+    }
+
+    [Fact]
+    public void TheResultCheck_RunsOnlyForAPickedSuggestion()
+    {
+        int checks = 0;
+
+        // Nothing picked from either source: blocked, unchanged or none.
+        Assert.Null(DidYouMeanEngine.Pick("runnig shoes", new SuggestionLists([], [new SuggestionBlock("running", true)]), Typos, _ => "running shoes", _ => ++checks > 0));
+        Assert.Null(DidYouMeanEngine.Pick("runnig shoes", Lists(), Typos, _ => "Runnig  SHOES", _ => ++checks > 0));
+        Assert.Null(DidYouMeanEngine.Pick("runnig shoes", Lists(), Typos, _ => null, _ => ++checks > 0));
+        Assert.Equal(0, checks);
     }
 
     [Fact]
@@ -320,22 +350,13 @@ public sealed class DidYouMeanEngineTests
     private static readonly EffectiveIndexSettings Settings =
         EffectiveIndexSettings.Defaults(new SuiteSearchOptions(), "engine-test") with { FieldWeights = [new("Title", 1f)], Typos = Typos };
 
-    private static DirectoryReader Reader(params string[] titles)
-    {
-        var directory = new RAMDirectory();
-        using (var writer = new IndexWriter(directory, new IndexWriterConfig(LuceneVersion.LUCENE_48, StandardAnalyzer)))
-        {
-            foreach (string title in titles)
-            {
-                writer.AddDocument([new TextField("Title", title, Field.Store.NO)]);
-            }
-        }
-
-        return DirectoryReader.Open(directory);
-    }
+    private static DirectoryReader Reader(params string[] titles) => TestIndexes.Titles(titles);
 
     private static SuiteDidYouMean? Pick(string text, IReadOnlyList<SuggestionCandidate> candidates) =>
-        DidYouMeanEngine.Pick(text, new SuggestionLists(candidates, []), Typos, _ => null);
+        DidYouMeanEngine.Pick(text, new SuggestionLists(candidates, []), Typos, _ => null, Always);
+
+    /// <summary>A result check every suggestion passes.</summary>
+    private static bool Always(string suggestion) => true;
 
     private static SuggestionLists Lists(params (string Text, long Searches)[] rows) => new(Candidates(rows), []);
 

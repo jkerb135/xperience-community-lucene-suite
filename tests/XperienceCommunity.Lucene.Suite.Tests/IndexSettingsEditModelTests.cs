@@ -366,6 +366,21 @@ internal static class TestIndexes
         return index;
     }
 
+    /// <summary>An in-memory index with one document per title, each in an unstored "Title" text field analyzed by the standard analyzer.</summary>
+    public static DirectoryReader Titles(params string[] titles)
+    {
+        var directory = new RAMDirectory();
+        using (var writer = new IndexWriter(directory, new IndexWriterConfig(LuceneVersion.LUCENE_48, new StandardAnalyzer(LuceneVersion.LUCENE_48))))
+        {
+            foreach (string title in titles)
+            {
+                writer.AddDocument([new TextField("Title", title, Field.Store.NO)]);
+            }
+        }
+
+        return DirectoryReader.Open(directory);
+    }
+
     /// <summary>A one-document in-memory index with the given text fields.</summary>
     public static IndexSearcher Searcher(params (string Field, string Text)[] fields)
     {

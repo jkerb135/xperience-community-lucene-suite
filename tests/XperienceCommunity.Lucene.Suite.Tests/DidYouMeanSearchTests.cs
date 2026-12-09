@@ -64,7 +64,9 @@ public sealed class DidYouMeanSearchTests
         var response = Search("The runnig shoez,", factory: factory, stopwords: ["the"]);
 
         Assert.Equal(["the"], response.RemovedStopwords.Select(word => word.ToLowerInvariant()));
-        Assert.Equal(["runnig shoez,"], factory.Texts);
+
+        // The search, then the result check: the suggestion and the search text, both counted without the stopword.
+        Assert.Equal(["runnig shoez,", "running shoes,", "runnig shoez,"], factory.Texts);
         Assert.Equal(new SuiteDidYouMean("The running shoes,", SuiteDidYouMeanSource.IndexTerms), response.DidYouMean);
     }
 
@@ -123,6 +125,144 @@ public sealed class DidYouMeanSearchTests
 
         Assert.Equal(new SuiteDidYouMean("Running Shoes", SuiteDidYouMeanSource.PopularSearch), Search("runningshoes!", lists: lists).DidYouMean);
         Assert.Equal(new SuiteDidYouMean("Notebook", SuiteDidYouMeanSource.PopularSearch), Search("NOTE BOOK", lists: lists).DidYouMean);
+    }
+
+    // "cheap trainerz" finds the 2 "cheap" documents; "cheap trainer" (popular) and "cheap trainers" (index words) find the same 2.
+    [Fact]
+    public void ASuggestionFindingNoMoreThanTheTypedText_IsNotShown_FromEitherSource()
+    {
+        var factory = new RecordingQueryFactory();
+
+        var response = Search("cheap trainerz", below: 5, lists: new FixedSuggestionLists(Lists(("cheap trainer", 50))), factory: factory);
+
+        Assert.Equal(2, response.TotalHits);
+        Assert.Null(response.DidYouMean);
+        Assert.False(response.DidYouMeanFailed);
+
+        // The search, then three count queries: each picked suggestion once and the typed text once, counted lazily after the first suggestion.
+        Assert.Equal(["cheap trainerz", "cheap trainer", "cheap trainerz", "cheap trainers"], factory.Texts);
+    }
+
+    // "socks cheep" finds the 3 socks; the popular "sock cheap" finds only the 2 "cheap" documents, the index words "socks cheap" find 4.
+    [Fact]
+    public void APopularSearchFindingFewer_GivesWayToTheIndexWords()
+    {
+        var lists = new FixedSuggestionLists(Lists(("sock cheap", 50)));
+
+        var response = Search("socks cheep", below: 5, lists: lists);
+
+        Assert.Equal(3, response.TotalHits);
+        Assert.Equal(new SuiteDidYouMean("socks cheap", SuiteDidYouMeanSource.IndexTerms), response.DidYouMean);
+    }
+
+    [Theory]
+    [InlineData("chaep socks", 1)] // 3 hits, at the threshold or above
+    [InlineData("zzqqxx", 1)] // no hits, but nothing close to suggest
+    public void NoCountQueryRuns_AtOrAboveTheThreshold_OrWithoutASuggestion(string query, int below)
+    {
+        var factory = new RecordingQueryFactory();
+
+        var response = Search(query, below: below, lists: new FixedSuggestionLists(Lists(("running shoes", 120))), factory: factory);
+
+        Assert.Null(response.DidYouMean);
+        Assert.Equal([query], factory.Texts);
+    }
+
+    // With the Shoes filter "wool sockz" finds nothing, but without facets it finds the 3 wool documents, as many as "wool socks".
+    [Fact]
+    public void FacetFiltersChangeNeitherCount()
+    {
+        var config = new FacetsConfig();
+        var directory = new RAMDirectory();
+        var taxonomyDirectory = new RAMDirectory();
+        using (var writer = new IndexWriter(directory, new IndexWriterConfig(LuceneVersion.LUCENE_48, Analyzer)))
+        using (var taxonomyWriter = new DirectoryTaxonomyWriter(taxonomyDirectory))
+        {
+            foreach (var (title, category) in new[] { ("wool hat", "Hats"), ("wool scarf", "Hats"), ("wool socks", "Socks"), ("running shoes", "Shoes") })
+            {
+                var document = Document(title);
+                document.Add(new FacetField("Category", category));
+                writer.AddDocument(config.Build(taxonomyWriter, document));
+            }
+        }
+
+        var searcher = new IndexSearcher(DirectoryReader.Open(directory));
+        var drillSideways = new DrillSideways(searcher, config, new DirectoryTaxonomyReader(taxonomyDirectory));
+        var filtered = Request("wool sockz") with { Facets = new Dictionary<string, IReadOnlyList<string>> { ["Category"] = ["Shoes"] } };
+        var unfiltered = Request("wool sockz");
+
+        var response = Service(Settings()).SearchWithRules(filtered, executor => executor.Search(filtered, Analyzer, searcher, drillSideways, config));
+        var broader = Service(Settings(below: 5)).SearchWithRules(unfiltered, executor => executor.Search(unfiltered, Analyzer, searcher, drillSideways, config));
+
+        Assert.Equal(0, response.TotalHits);
+        Assert.Null(response.DidYouMean);
+        Assert.False(response.DidYouMeanFailed);
+
+        // The same plain counts without a filter: still none.
+        Assert.Equal(3, broader.TotalHits);
+        Assert.Null(broader.DidYouMean);
+    }
+
+    [Fact]
+    public void ACountFailure_FlagsTheResponse_KeepsTheHits_AndWarns()
+    {
+        var logger = new RecordingLogger<SuiteSearchService>();
+        var factory = new RecordingQueryFactory { Fail = text => text == "running shoes" ? new InvalidOperationException("index read") : null };
+
+        var response = Run(Service(Settings(), factory: factory, logger: logger), Request("runnig shoez"));
+
+        Assert.Equal(0, response.TotalHits);
+        Assert.Null(response.DidYouMean);
+        Assert.True(response.DidYouMeanFailed);
+        Assert.Single(logger.Entries, entry => entry.Level == LogLevel.Warning && entry.Message.Contains("Did-you-mean", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ARequestCanceledDuringTheCount_IsNotAFailure_AndLogsNothing()
+    {
+        using var aborted = new CancellationTokenSource();
+        var logger = new RecordingLogger<SuiteSearchService>();
+        var accessor = new HttpContextAccessor { HttpContext = new DefaultHttpContext { RequestAborted = aborted.Token } };
+        var factory = new RecordingQueryFactory
+        {
+            Fail = text =>
+            {
+                if (text != "running shoes")
+                {
+                    return null;
+                }
+
+                aborted.Cancel();
+                return new OperationCanceledException(aborted.Token);
+            },
+        };
+
+        var response = Run(Service(Settings(), accessor: accessor, logger: logger, factory: factory), Request("runnig shoez"));
+
+        Assert.True(aborted.IsCancellationRequested);
+        Assert.Null(response.DidYouMean);
+        Assert.False(response.DidYouMeanFailed);
+        Assert.Empty(logger.Entries);
+    }
+
+    [Fact]
+    public async Task DidYouMeanAsync_AppliesTheSameResultCheck_BorrowingTheSearcherOnce()
+    {
+        var search = new CountingSearch(new IndexSearcher(BuildIndex()));
+        var factory = new RecordingQueryFactory();
+
+        Assert.Null(await Source(Lists(("cheap trainer", 50)), search, factory: factory).DidYouMeanAsync(Index, "cheap trainerz"));
+        Assert.Equal(["cheap trainer", "cheap trainerz", "cheap trainers"], factory.Texts);
+        Assert.Equal(
+            new SuiteDidYouMean("socks cheap", SuiteDidYouMeanSource.IndexTerms),
+            await Source(Lists(("sock cheap", 50)), search).DidYouMeanAsync(Index, "socks cheep"));
+        Assert.Equal(
+            new SuiteDidYouMean("running shoes", SuiteDidYouMeanSource.IndexTerms),
+            await Source(SuggestionLists.Empty, search).DidYouMeanAsync(Index, "runningshoes"));
+
+        // A popular search also needs the searcher now, for its count; it is still borrowed once per call.
+        Assert.NotNull(await Source(Lists(("running shoes", 120)), search).DidYouMeanAsync(Index, "runnig shoez"));
+        Assert.Equal(4, search.Calls);
     }
 
     [Fact]
@@ -286,9 +426,10 @@ public sealed class DidYouMeanSearchTests
         Assert.Null(DidYouMeanEngine.FromIndexTerms("happines", "happines", stemmedOnly, reader, analyzer));
         Assert.Equal("happiness", DidYouMeanEngine.FromIndexTerms("happines", "happines", both, reader, analyzer));
 
+        // The searches query the same fields as their settings, as the registered factory does, so the result check counts in them too.
         var request = Request("happines");
-        var stemmedSearch = Service(stemmedOnly).SearchWithRules(request, executor => executor.Search(request, analyzer, new IndexSearcher(reader)));
-        var bothSearch = Service(both).SearchWithRules(request, executor => executor.Search(request, analyzer, new IndexSearcher(reader)));
+        var stemmedSearch = Service(stemmedOnly, factory: Factory(stemmedOnly)).SearchWithRules(request, executor => executor.Search(request, analyzer, new IndexSearcher(reader)));
+        var bothSearch = Service(both, factory: Factory(both)).SearchWithRules(request, executor => executor.Search(request, analyzer, new IndexSearcher(reader)));
 
         Assert.Equal((0, 0), (stemmedSearch.TotalHits, bothSearch.TotalHits));
         Assert.Null(stemmedSearch.DidYouMean);
@@ -404,10 +545,24 @@ public sealed class DidYouMeanSearchTests
     private static FixedSuggestionLists Source(SuggestionLists lists, IndexSearcher searcher, EffectiveIndexSettings? settings = null, string[]? stopwords = null) =>
         Source(lists, new CountingSearch(searcher), settings, stopwords);
 
-    private static FixedSuggestionLists Source(SuggestionLists lists, CountingSearch search, EffectiveIndexSettings? settings = null, string[]? stopwords = null) =>
-        new(lists, indexManager: new NamedIndex(TestIndexes.Named(Index, analyzer: Analyzer)), searchService: search, indexSettings: new FixedIndexSettings(SearchOptions(), settings ?? Settings()), stopwords: new FixedStopwords(stopwords ?? []));
+    private static FixedSuggestionLists Source(SuggestionLists lists, CountingSearch search, EffectiveIndexSettings? settings = null, string[]? stopwords = null, ISearchQueryFactory? factory = null) =>
+        new(
+            lists,
+            indexManager: new NamedIndex(TestIndexes.Named(Index, analyzer: Analyzer)),
+            searchService: search,
+            indexSettings: new FixedIndexSettings(SearchOptions(), settings ?? Settings()),
+            stopwords: new FixedStopwords(stopwords ?? []),
+            queryFactory: factory ?? new DefaultSearchQueryFactory(Options.Create(SearchOptions())));
 
     private static SuiteSearchRequest Request(string query) => new() { IndexName = Index, Query = query, TrackAnalytics = false };
+
+    /// <summary>The default query factory searching the fields of <paramref name="settings"/>.</summary>
+    private static DefaultSearchQueryFactory Factory(EffectiveIndexSettings settings)
+    {
+        var options = new SuiteSearchOptions();
+        options.SearchFields[Index] = settings.FieldWeights.ToDictionary(field => field.Key, field => field.Value);
+        return new DefaultSearchQueryFactory(Options.Create(options));
+    }
 
     private static SuggestionLists Lists(params (string Text, long Searches)[] rows) =>
         new(SuggestionEngine.Candidates(rows.Select(row => new SuggestionRow(row.Text, row.Searches, 0)), new SuiteSuggestionOptions()), []);
@@ -439,16 +594,23 @@ public sealed class DidYouMeanSearchTests
         new TextField("Title", title, Field.Store.YES),
     ];
 
-    /// <summary>Builds the default query and records every text it is given.</summary>
+    /// <summary>Builds the default query and records every text it is given; <see cref="Fail"/> can make it throw for chosen texts.</summary>
     private sealed class RecordingQueryFactory : ISearchQueryFactory
     {
         private readonly DefaultSearchQueryFactory inner = new(Options.Create(SearchOptions()));
 
         public List<string> Texts { get; } = [];
 
+        public Func<string, Exception?> Fail { get; init; } = _ => null;
+
         public Query Create(string indexName, string queryText, Analyzer analyzer)
         {
             Texts.Add(queryText);
+            if (Fail(queryText) is { } failure)
+            {
+                throw failure;
+            }
+
             return inner.Create(indexName, queryText, analyzer);
         }
     }
@@ -466,24 +628,25 @@ public sealed class DidYouMeanSearchTests
 
         public void AddIndex(LuceneIndexModel indexConfiguration) => throw new NotSupportedException();
     }
+}
 
-    /// <summary>Lends one in-memory searcher and counts the loans.</summary>
-    private sealed class CountingSearch(IndexSearcher searcher) : ILuceneSearchService
+/// <summary>Lends one in-memory searcher and counts the loans.</summary>
+/// <param name="searcher">The searcher lent for every index.</param>
+internal sealed class CountingSearch(IndexSearcher searcher) : ILuceneSearchService
+{
+    public int Calls { get; private set; }
+
+    public TResult UseSearcher<TResult>(LuceneIndex index, Func<IndexSearcher, TResult> useIndexSearcher)
     {
-        public int Calls { get; private set; }
-
-        public TResult UseSearcher<TResult>(LuceneIndex index, Func<IndexSearcher, TResult> useIndexSearcher)
-        {
-            Calls++;
-            return useIndexSearcher(searcher);
-        }
-
-        public TResult UseSearcherWithFacets<TResult>(LuceneIndex index, Query query, int n, Func<IndexSearcher, MultiFacets, TResult> useIndexSearcher) =>
-            throw new NotSupportedException();
-
-        public TResult UseSearcherWithDrillSideways<TResult>(LuceneIndex index, Func<IndexSearcher, DrillSideways, TResult> useIndexSearcher) =>
-            throw new NotSupportedException();
+        Calls++;
+        return useIndexSearcher(searcher);
     }
+
+    public TResult UseSearcherWithFacets<TResult>(LuceneIndex index, Query query, int n, Func<IndexSearcher, MultiFacets, TResult> useIndexSearcher) =>
+        throw new NotSupportedException();
+
+    public TResult UseSearcherWithDrillSideways<TResult>(LuceneIndex index, Func<IndexSearcher, DrillSideways, TResult> useIndexSearcher) =>
+        throw new NotSupportedException();
 }
 
 /// <summary>A suggestion source returning fixed candidates and blocks (or failing), recording each load; reads no database.</summary>
@@ -493,14 +656,16 @@ public sealed class DidYouMeanSearchTests
 /// <param name="searchService">Lends index searchers for DidYouMeanAsync.</param>
 /// <param name="indexSettings">Supplies the index settings for DidYouMeanAsync.</param>
 /// <param name="stopwords">Supplies the index's stopwords for DidYouMeanAsync; none when null.</param>
+/// <param name="queryFactory">Builds the count queries of DidYouMeanAsync.</param>
 internal sealed class FixedSuggestionLists(
     SuggestionLists lists,
     Exception? failure = null,
     ILuceneIndexManager? indexManager = null,
     ILuceneSearchService? searchService = null,
     IndexSettingsProvider? indexSettings = null,
-    StopwordProvider? stopwords = null)
-    : SuggestionSource(null!, null!, indexManager!, searchService!, null!, Options.Create(new SuiteSearchOptions()), indexSettings!, stopwords ?? FixedStopwords.None, TimeProvider.System)
+    StopwordProvider? stopwords = null,
+    ISearchQueryFactory? queryFactory = null)
+    : SuggestionSource(null!, null!, indexManager!, searchService!, queryFactory!, null!, Options.Create(new SuiteSearchOptions()), indexSettings!, stopwords ?? FixedStopwords.None, TimeProvider.System)
 {
     /// <summary>No candidates and no blocks.</summary>
     public static FixedSuggestionLists None => new(SuggestionLists.Empty);

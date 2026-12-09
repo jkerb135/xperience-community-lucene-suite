@@ -41,12 +41,13 @@ internal static class DidYouMeanEngine
     /// <param name="searchText">The text the search ran with (the index's stopwords removed); only its words are corrected.</param>
     /// <param name="lists">The index's suggestion candidates and blocklist.</param>
     /// <param name="settings">Effective settings of the index: its searched fields and typo lengths (used whether or not typo tolerance is on).</param>
-    /// <param name="reader">Reader of the index; only read when no candidate qualifies.</param>
+    /// <param name="reader">Reader of the index; its terms are only read when no candidate is shown.</param>
     /// <param name="analyzer">The index analyzer.</param>
+    /// <param name="findsMore">Whether a suggestion finds more results than the visitor's text; a suggestion that does not is never proposed.</param>
     /// <returns>The correction, or null when neither source has one.</returns>
-    /// <exception cref="Exception">Index read or analysis failures propagate; the caller decides how to fail open.</exception>
-    public static SuiteDidYouMean? Suggest(string? text, string searchText, SuggestionLists lists, EffectiveIndexSettings settings, IndexReader reader, Analyzer analyzer) =>
-        Pick(text, lists, settings.Typos, typed => FromIndexTerms(typed, searchText, settings, reader, analyzer));
+    /// <exception cref="Exception">Index read, analysis and <paramref name="findsMore"/> failures propagate; the caller decides how to fail open.</exception>
+    public static SuiteDidYouMean? Suggest(string? text, string searchText, SuggestionLists lists, EffectiveIndexSettings settings, IndexReader reader, Analyzer analyzer, Func<string, bool> findsMore) =>
+        Pick(text, lists, settings.Typos, typed => FromIndexTerms(typed, searchText, settings, reader, analyzer), findsMore);
 
     /// <summary>
     /// Corrects the words of <paramref name="searchText"/> from the terms of the searched fields whose analyzer keeps words as typed, and applies
@@ -164,13 +165,17 @@ internal static class DidYouMeanEngine
         return output.Append(typed, copied, typed.Length - copied).ToString();
     }
 
-    /// <summary>Combines the two sources: a qualifying candidate wins; otherwise <paramref name="correct"/>'s text when it differs from the query and is not blocked.</summary>
+    /// <summary>
+    /// Combines the two sources: a qualifying candidate wins when it finds more results than the query; otherwise <paramref name="correct"/>'s
+    /// text when it differs from the query, is not blocked and finds more results.
+    /// </summary>
     /// <param name="text">The visitor's text as typed.</param>
     /// <param name="lists">The index's suggestion candidates and blocklist.</param>
     /// <param name="typos">Typo lengths deciding how many edits each word may differ by.</param>
-    /// <param name="correct">Corrects the typed text from the index's terms, or returns null; called only when no candidate qualifies.</param>
+    /// <param name="correct">Corrects the typed text from the index's terms, or returns null; called only when no candidate is shown.</param>
+    /// <param name="findsMore">Whether a suggestion finds more results than the visitor's text; asked once per picked suggestion, at most twice.</param>
     /// <returns>The correction with its source, or null for blank text or when neither source has one.</returns>
-    public static SuiteDidYouMean? Pick(string? text, SuggestionLists lists, TypoSettings typos, Func<string, string?> correct)
+    public static SuiteDidYouMean? Pick(string? text, SuggestionLists lists, TypoSettings typos, Func<string, string?> correct, Func<string, bool> findsMore)
     {
         string key = SynonymEngine.MatchKey(text);
         if (key.Length == 0)
@@ -178,14 +183,15 @@ internal static class DidYouMeanEngine
             return null;
         }
 
-        if (FromCandidates(text!, lists.Candidates, lists.Blocks, typos) is { } popular)
+        // A popular search that finds no more results than the visitor's text gives the index words their turn.
+        if (FromCandidates(text!, lists.Candidates, lists.Blocks, typos) is { } popular && findsMore(popular))
         {
             return new SuiteDidYouMean(popular, SuiteDidYouMeanSource.PopularSearch);
         }
 
         string? corrected = correct(text!);
         string correctedKey = SynonymEngine.MatchKey(corrected);
-        return correctedKey.Length > 0 && correctedKey != key && !SuggestionEngine.IsBlocked(correctedKey, lists.Blocks)
+        return correctedKey.Length > 0 && correctedKey != key && !SuggestionEngine.IsBlocked(correctedKey, lists.Blocks) && findsMore(corrected!)
             ? new SuiteDidYouMean(corrected!, SuiteDidYouMeanSource.IndexTerms)
             : null;
     }
