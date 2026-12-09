@@ -8,7 +8,7 @@ nav_order: 50
 
 As-you-type suggestions built from what visitors already search successfully on an index. They steer visitors to queries that work. When a search finds nothing, [Did you mean](#did-you-mean) offers one corrected search. A per-index blocklist keeps unwanted texts out of both; reports are unaffected.
 
-Suggestions come from the same daily search statistics as [Search reports](search-reports). Showing them records nothing in analytics.
+Suggestions come from the same daily search statistics as [Search reports](search-reports). Showing autocomplete suggestions records nothing in analytics; Did you mean is [measured](#how-a-click-is-measured).
 
 Suggestions appear only on indexes that have them turned on in the site's code; there is no switch for this in the admin.
 
@@ -76,6 +76,7 @@ You need Site Search → **Manage synonyms** to block or unblock a suggestion. S
 - **Search reports → query table → Block suggestion** (the ⃠ icon) blocks that query as an exact entry in one click.
   - A toast confirms it; clicking again reports "already blocked".
   - The button is disabled for the browse row and for `{email}`/`{number}` rows.
+  - In the **Did you mean** view it blocks the row's suggested text instead of the query (see [Search reports › The Did you mean view](search-reports#the-did-you-mean-view)).
 - **Search reports → Fix these first → a "Results not clicked" finding → Block suggestion** blocks that query the same way. No other finding kind has the button, and neither does the **Queries without results** list the card shows when there are no findings: those queries mostly return nothing, and suggestions already skip queries that return nothing half the time or more.
 
 Every block and unblock, from either page or from code, is written to the Kentico event log with the signed-in user who made it, or no user outside an admin request (source `LuceneSuite`, event codes `BLOCKED_SUGGESTION_CREATE`, `BLOCKED_SUGGESTION_UPDATE` and `BLOCKED_SUGGESTION_DELETE`), naming the index, the id, the text and the match mode. The trail lives only in Kentico's event log, so how long it is kept follows **Settings → System → Event log → Event log size** (a site keeping 1,000 events rotates in about two days). Raise that number there if you need a longer history.
@@ -132,6 +133,10 @@ When a search finds nothing, the results page offers one corrected search above 
 
 ![Results page for "espreso" showing "Did you mean espresso?" above "0 results for “espreso”"]({{ "/assets/images/did-you-mean/widget-index-terms.png" | relative_url }})
 
+![Results page for "coldbrew" showing "Did you mean cold brew?" above "0 results for “coldbrew”"]({{ "/assets/images/did-you-mean/widget-split.png" | relative_url }})
+
+![Results page for "Ethi opia" showing "Did you mean ethiopia?" above "0 results for “Ethi opia”"]({{ "/assets/images/did-you-mean/widget-join.png" | relative_url }})
+
 ![Results page for "tanzanya" showing only "0 results for “tanzanya”", with no Did you mean line]({{ "/assets/images/did-you-mean/widget-no-suggestion.png" | relative_url }})
 
 The line gets its spacing from the Suite only on pages whose search box shows autocomplete suggestions. Everywhere else it looks like any other paragraph of the site.
@@ -145,22 +150,114 @@ A developer styles the line in the site's stylesheet.
 A search gets a suggestion when it has text and found fewer results than the index's [**Did you mean below**](#setting-when-suggestions-appear) value (default 1, which means only searches with no results). Two sources are tried, in this order:
 
 1. **Popular searches.** A past search from the same list the autocomplete draws on (see [Which queries are suggested](#which-queries-are-suggested)) is offered when it is a close spelling of what the visitor typed:
-   - it has the same number of words;
+   - it has the same number of words, or one word more or fewer because of a missing or extra space: one typed word can match two words of the past search (`coldbrew` matches `cold brew`), or two typed words one word (`note book` matches `notebook`). Each of the two parts must be at least the index's **Minimum word length** (default 4 characters), the two typed words must be separated only by spaces, and only one such split or join is allowed;
    - each word is the same as the visitor's, or a misspelling of it within the index's typo limits: words shorter than the index's **Minimum word length** (default 4 characters) must match exactly, longer words may differ by 1 edit, and words of at least **Two-edit minimum length** characters (default 8) by 2 edits (an edit is a letter added, removed or changed, or two neighboring letters swapped);
    - at least one word is different.
 
    Words are compared as in autocomplete: lower-cased, with punctuation at the ends of words ignored. When several past searches qualify, the most searched one wins, then the first in alphabetical order. It is shown as visitors most often typed it.
 2. **Index terms.** Otherwise, each misspelled word is replaced by the closest word the index holds in its searched fields, chosen the way [typo tolerance](rules-and-synonyms#typo-tolerance) chooses corrections. The rest of the visitor's text stays exactly as typed: the other words, their order, punctuation and spacing (`the espreso` becomes `the espresso`). The corrected word is shown as the index stores it, in lower case.
+   - **A missing or extra space is fixed too.** Two typed words are joined when together they are a word of the index and at least one of them is not (`espr esso` becomes `espresso`). A word that is not in the index and has no close spelling is split in two when both parts are words of the index (`frenchpress` becomes `french press`). Each part must be at least the index's **Minimum word length** (default 4 characters), so `web site` is never joined. Words separated by punctuation or a stopword are never joined. One split or join per suggestion; the other words can still be corrected.
    - **Stopwords are never changed.** Words removed by the index's [stopword sets](rules-and-synonyms#stopwords) stay as typed.
    - **Only fields that keep words as typed are used.** A field whose analyzer changes words beyond lower-casing them (for example, a stemming analyzer that turns `running` into `run`) is skipped, so stems are never shown to visitors. An index whose searched fields all use such an analyzer gets popular-search suggestions only.
+
+**A suggestion must find more.** A suggestion is offered only when a search for it finds more results than a search for the visitor's text. Both are counted plainly: without filters, synonyms, typo corrections or rules. When the popular search fails this check, the index-terms suggestion is tried; when both fail, there is no line. Because rules are not counted, a suggestion whose results are all hidden by a rule can still be offered.
 
 Both sources use the index's typo limits even when typo tolerance is off for the index. Neither source ever offers a [blocked](#blocklist) text.
 
 **Typo tolerance comes first.** On an index with typo tolerance on, results found through corrected words count. When typo tolerance already brought the results up to the **Did you mean below** value, there is no suggestion.
 
-**Nothing is recorded about suggestions.** Showing one records nothing in analytics. A visitor who clicks it runs an ordinary new search, which is recorded like any other; the reports do not show that it came from a Did you mean link.
+**Suggestions are measured.** A search records the suggestion it showed, and a click on the suggestion is linked back to that search. The reports show per query how often a suggestion was shown, followed and found results; see [How a click is measured](#how-a-click-is-measured).
 
 **Failures don't break the search.** If the suggestion cannot be worked out (for example, after a database error), the results show without it, and a warning is logged at most once a minute.
+
+### How a click is measured
+
+[Search reports](search-reports#did-you-mean) count, per query, the searches that showed a suggestion (**Shown**), those whose suggestion the visitor followed (**Accepted**) and those where the followed search found results (**Helped**). This is how a click is tied to the search that showed the suggestion:
+
+1. **The showing search records its suggestion.** Every tracked search that shows a Did you mean line stores the suggested text with the search. Searches in preview and Page Builder edit mode are not tracked.
+2. **The link names the showing search.** The Lucene Suite search results widget adds the showing search's id to the suggestion link as `dym`: `?q=bleached&dym=3f2b8c1e-5d4a-4c7b-9e21-0a6f1d2c3b4e`. In preview and Page Builder edit mode the link carries only `q`.
+3. **The search the link opens is linked back** to the showing search when all of these hold:
+   - it is on the same index;
+   - it starts after the showing search, within the attribution window (default 1 hour);
+   - the visitor followed the link on the site itself: like the `sid` of paging links, `dym` is read only on same-origin navigation, so a pasted, bookmarked or cross-site link is not credited;
+   - `dym` holds a valid, non-empty GUID.
+
+Anything else counts nowhere: the opened search is an ordinary new search, recorded and reported under its own text, and the showing search stays shown but not accepted. The opened search has its own id; its paging and filter links do not carry `dym`.
+
+The attribution window applies to the whole site and can't be changed in the admin.
+
+A developer changes it in the site's analytics configuration.
+[Change the attribution window](configuration#analytics)
+{: .developer }
+
+### Measuring Did you mean on your own search page
+
+A search page that renders its own results (an MVC controller, tag helpers, htmx or JavaScript) instead of the Lucene Suite search results widget gets **Shown** counted without any work: every search through `ISuiteSearchService` with `TrackAnalytics` on (the default) records the suggestion of its `SuiteSearchResponse.DidYouMean`. To count **Accepted** and **Helped** as well:
+
+1. Build the suggestion link with the `SuiteSearchUrl.DidYouMeanParameter` parameter (`"dym"`, namespace `XperienceCommunity.Lucene.Suite.Widgets.Search`) set to the showing response's `SearchId`, formatted `"D"`.
+2. On the search the link opens, set `SuiteSearchRequest.DidYouMeanOf` to that id.
+
+An MVC controller (`Controllers/SearchController.cs`) with its view (`Views/Search/Index.cshtml`):
+
+```csharp
+using Microsoft.AspNetCore.Mvc;
+
+using XperienceCommunity.Lucene.Suite.Search;
+using XperienceCommunity.Lucene.Suite.Widgets.Search;
+
+namespace MySite.Controllers;
+
+public sealed record SearchPage(SuiteSearchResponse? Response, string? DidYouMeanLink);
+
+public sealed class SearchController(ISuiteSearchService search) : Controller
+{
+    [HttpGet("/search")]
+    public IActionResult Index(string? q, int page = 1, [FromQuery(Name = SuiteSearchUrl.DidYouMeanParameter)] Guid? didYouMeanOf = null)
+    {
+        if (string.IsNullOrWhiteSpace(q))
+        {
+            return View(new SearchPage(null, null));
+        }
+
+        try
+        {
+            var response = search.Search(new SuiteSearchRequest
+            {
+                IndexName = "SiteSearch",
+                Query = q,
+                Page = page,
+                // Credit the suggestion only when the visitor followed it on this site, as the Widgets do.
+                DidYouMeanOf = Request.Headers["Sec-Fetch-Site"].FirstOrDefault() is null or "same-origin" ? didYouMeanOf : null,
+            });
+
+            // The link carries the id this search was recorded under, so a click on it counts as accepted.
+            string? link = response.DidYouMean is { } didYouMean
+                ? $"?q={Uri.EscapeDataString(didYouMean.Text)}&{SuiteSearchUrl.DidYouMeanParameter}={response.SearchId:D}"
+                : null;
+            return View(new SearchPage(response, link));
+        }
+        catch (ArgumentException)
+        {
+            return BadRequest();
+        }
+    }
+}
+```
+
+```cshtml
+@model MySite.Controllers.SearchPage
+
+@if (Model.DidYouMeanLink is { } link)
+{
+    <p>Did you mean <a href="@link" rel="nofollow">@Model.Response!.DidYouMean!.Text</a>?</p>
+}
+```
+
+For `bleachd`, the line links to `?q=bleached&dym=…` with the search's id; following it sends that id back as `DidYouMeanOf`.
+
+- **The opened search is a new search.** Do not pass the showing search's id as its `SearchId`; `DidYouMeanOf` is the only link between the two.
+- **Only `DidYouMeanOf` matters to analytics.** The parameter name is a convention: a page without the Widgets package can use the literal `dym`, and a JSON endpoint called by htmx or JavaScript can take the id however it likes, as long as the request it builds sets `DidYouMeanOf`. With the Widgets package, `SuiteSearchUrl.Parse(Request.Query, pageSize).DidYouMeanOf` reads the parameter too, and is null unless it is a valid, non-empty GUID.
+- **The same-origin check is optional.** It keeps pasted and cross-site links from being credited, as on the widget's page. An id that matches no search that showed a suggestion on the same index within the attribution window counts nowhere either way.
 
 ### Setting when suggestions appear
 
@@ -185,6 +282,8 @@ A developer can change the site default for every index.
 Open **Site search → Indexes → (index) → Query tester** and search for a misspelled query. The summary card shows the line under **Total hits**: "Did you mean *suggestion*?", followed by where it came from, **from popular searches** or **from index terms**.
 
 ![Query tester summary card for "bleachd": Total hits 0, then "Did you mean bleached? from popular searches"]({{ "/assets/images/did-you-mean/query-tester-single.png" | relative_url }})
+
+![Query tester summary card for "frenchpress": Total hits 0, then "Did you mean french press? from index terms"]({{ "/assets/images/did-you-mean/query-tester-split.png" | relative_url }})
 
 - **Click the suggestion** to put it in the query box and search it. Focus moves to the query box.
 - **Compare** shows the line in each column, worked out with that column's settings. Clicking a column's suggestion runs it as the query of both columns.
@@ -214,6 +313,10 @@ The examples use **Did you mean below** = 1 (the default) unless the row says ot
 |---|---|---|
 | A close popular search exists: `bleachd` finds nothing, and `bleached` is searched often | "Did you mean bleached?" above "0 results for “bleachd”" | "Did you mean bleached? from popular searches" |
 | No close popular search, but the index holds the word: `espreso` | "Did you mean espresso?" | "Did you mean espresso? from index terms" |
+| A missing space: `coldbrew` | "Did you mean cold brew?" | "Did you mean cold brew? from index terms" |
+| An extra space: `Ethi opia` | "Did you mean ethiopia?" | "Did you mean ethiopia? from index terms" |
+| An extra space in a short word: `web site` | No join, because `web` is shorter than **Minimum word length** | No join |
+| The suggestion finds no more results than the visitor's text | No line (or the index-terms suggestion, if it finds more) | Same as the visitor |
 | Nothing close in either source: `tanzanya` | Only "0 results for “tanzanya”" | No line |
 | The suggestion is blocked | The blocked text is never offered. Another qualifying text may be offered instead, or nothing. | Same as the visitor |
 | **Did you mean below** = 0 | No line, for any search | No line |

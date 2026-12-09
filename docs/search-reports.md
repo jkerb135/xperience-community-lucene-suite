@@ -43,6 +43,7 @@ Each count is a number of **logical searches**: the as-you-type requests that th
 | CTR | Clicked searches ÷ Searches |
 | Conversion rate | Converted searches ÷ Searches |
 | Average click position | Sum of click positions (1-based) ÷ Clicks |
+| Did you mean helped | Helped searches ÷ Shown searches (see [Did you mean](#did-you-mean)) |
 
 - A rate with a zero denominator is shown as empty, never as 0.
 - **Delta:** (current − previous) ÷ previous, for counts and rates alike. It is empty when the previous value is empty or 0, or when the previous period is partial.
@@ -67,6 +68,25 @@ A developer changes them in the site's analytics configuration, for example to n
 - **No results:** most first; only queries with at least one no-result search.
 - **Lowest CTR:** lowest first.
 - **Slowest:** highest p95 latency first.
+- **Did you mean:** most shown searches first; only queries with at least one search that showed a [Did you mean](#did-you-mean) suggestion.
+
+## Did you mean
+
+When a search finds too few results, the results page can offer one corrected search, "Did you mean *suggestion*?" (see [Query suggestions › Did you mean](suggestions#did-you-mean)). The reports count, per query, how often that happened and whether it helped:
+
+| Count | Meaning |
+|---|---|
+| Shown | Searches that showed a Did you mean suggestion |
+| Accepted | Shown searches whose suggestion the visitor followed |
+| Helped | Accepted searches where the search the suggestion opened found at least one result |
+
+- **Where it is counted:** on the row of the query the visitor typed, on the day the showing search started. A click on "Did you mean *bleached*?" after a search for `bleachd` counts on the `bleachd` row.
+- **Once per search:** each count is at most 1 per logical search, however many pages showed the suggestion or however often the visitor followed it.
+- **What counts as following it:** a search opened from the suggestion link of the Lucene Suite search results widget, on the same index, after the search that showed it and within the attribution window (default 1 hour). A search that cannot be linked back this way counts nowhere; it is still an ordinary search. How the link is recognized is described in [Query suggestions › How a click is measured](suggestions#how-a-click-is-measured).
+- **The followed search is a search too:** the search the suggestion opened is counted under its own text (`bleached`) in Searches and every other count, like any other search.
+- **Suggestion text:** stored like query text, with emails and long digit runs replaced by `{email}` and `{number}`. For each query and day only the suggestion shown in the most searches is kept.
+- **Source:** the daily rollup also stores how many of the shown, accepted and helped searches had a suggestion from popular searches rather than from index terms. The report page does not show that split.
+- **When the data starts:** Did you mean is measured from analytics schema version 13 on. Days rolled up before the upgrade count 0 and are not backfilled. Retention folds the counts into "(other)" with the other counts of a folded query, without its suggestion text.
 
 ## Latency percentiles
 
@@ -85,11 +105,37 @@ Each search's latency is stored in a fixed histogram:
 
 **Site search → an index → Search reports** shows these numbers for the chosen period.
 
-- **Metric tiles:** each tile shows a metric, its change from the previous period and a sparkline of its daily values in the period. Select a tile to chart that metric.
-- **Search terms:** the query table. **Top**, **No results**, **Lowest CTR** and **Slowest** choose the sort order (Top is the *Searches* order above). The Searches, No results and CTR columns show a data bar next to the number: Searches is relative to the largest count on the page; No results and CTR are rates from 0 to 100 %.
+- **Metric tiles:** each tile shows a metric, its change from the previous period and a sparkline of its daily values in the period. Select a tile to chart that metric. The **Did you mean helped** tile is described [below](#did-you-mean-helped-tile).
+- **Search terms:** the query table. **Top**, **No results**, **Lowest CTR**, **Slowest** and **Did you mean** choose the sort order (Top is the *Searches* order above). **Did you mean** also changes the columns; see [The Did you mean view](#the-did-you-mean-view). The Searches, No results and CTR columns show a data bar next to the number: Searches is relative to the largest count on the page; No results and CTR are rates from 0 to 100 %.
 - **Rows per page:** 10, 25 (the default) or 50. The choice is kept per index, with the period, sort and page, for the browser tab's session.
 - **No searches:** when the period has no searches, the page shows **No searches in this period** with an **Open query tester** button. Searches made in the query tester are not tracked, so they never fill a report.
 - **Load failures:** when the report cannot be loaded, the last loaded report stays on screen, with its charts and bars faded and a **Retry** button. When only the query table fails, the last loaded table stays; change the sort or period to retry.
+
+### Did you mean helped tile
+
+The **Did you mean helped** tile, in the **Quality** group, shows the share of searches with a Did you mean suggestion where the visitor took the suggestion and found results: Helped ÷ Shown over the period (see [Did you mean](#did-you-mean)).
+
+- **Fewer than 30 shown searches:** the tile shows the counts, for example **4 of 12 searches**, instead of the change from the previous period. So few searches make a rate and its change unreliable.
+- **No shown searches:** the tile shows **—** and **No suggestions shown**.
+- **Measured since:** when the period starts before the first day the index recorded a shown suggestion, the tile's tooltip ends with **Measured since** and that day. Earlier days count 0, so the tile covers only part of the period.
+
+### The Did you mean view
+
+Select **Did you mean** in **Search terms** to list the queries that showed a suggestion in the period (card title *Queries that got a Did you mean*), most shown first.
+
+| Column | Meaning |
+|---|---|
+| Query | The query the visitor typed |
+| Suggested | The suggestion shown in the most searches of the period. When other suggestions were shown on some days, **+n more** follows it, and its tooltip lists them (*Also suggested: …*), most shown first. |
+| Shown | Shown searches, with a data bar relative to the largest value on the page |
+| Accepted | Accepted ÷ Shown, with a data bar |
+| Helped | Helped ÷ Shown, with a data bar |
+| Actions | **Open in query tester**, **Create rule** and **Add synonym** for the query, and **Block suggestion** for the suggested text |
+
+- **Fewer than 10 shown searches:** Accepted and Helped show the counts, for example **1 of 4**, without a bar.
+- **Same threshold as the other views:** only [named queries](#queries-and-other) are listed. When queries below the threshold showed suggestions too, a line under the table gives their number: **(other): *n* more searches with a suggestion from queries below the reporting threshold**.
+- **Block suggestion** keeps the suggested text out of the index's suggestions, both Did you mean and autocomplete: it adds the text as an **Exact query** entry of the index's [blocklist](suggestions#blocklist), not the query. It needs Site Search → **Manage synonyms**; without it the button is disabled with the tooltip *Requires Site Search → Manage synonyms*. A row without a suggested text has no **Block suggestion** button.
+- **No rows:** when Did you mean is off for the index (its effective **Did you mean below** is 0), the view says **Did you mean is off for this index. Turn it on in Index settings → Did you mean below.**, where **Index settings** opens the index's settings page. Otherwise it says **No search got a Did you mean suggestion in this period.**
 
 ### Top clicked items
 

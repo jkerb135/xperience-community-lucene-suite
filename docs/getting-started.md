@@ -85,7 +85,7 @@ Searches without query text (browse) work without it. Index names are case-insen
 
 ## What happens on first start
 
-- **Database objects are installed automatically.** On application start the Suite creates or upgrades its module, its classes (rules, synonyms, blocked suggestions, raw search events, raw interactions, daily rollup) and three disabled custom activity types ([not created](activities#customer-data-platform-preview) when Kentico's customer data platform is enabled). This runs under a farm-wide SQL lock, so several instances may start at once. The installed schema version is 12.
+- **Database objects are installed automatically.** On application start the Suite creates or upgrades its module, its classes (rules, synonyms, blocked suggestions, raw search events, raw interactions, daily rollup) and three disabled custom activity types ([not created](activities#customer-data-platform-preview) when Kentico's customer data platform is enabled). This runs under a farm-wide SQL lock, so several instances may start at once. The installed schema version is 13.
 - **Two background services start:** the event writer, which bulk-inserts captured searches, and the rollup job, which builds the daily table every 15 minutes and applies retention.
 - **A session cookie is registered.** `lucenesuite.session` is a random id, set only when the Kentico cookie level is *Visitor* or higher. See [Analytics client contract](analytics-client-contract) §4.
 

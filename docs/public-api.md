@@ -68,7 +68,7 @@ The analyzer below only guards C# types. These surfaces are public too, and chan
 | HTTP endpoints: `POST /lucenesuite/events`, `GET /lucenesuite/events/settings`, `GET /lucenesuite/suggest`, `GET /lucenesuite/suggest/did-you-mean` | [Widgets › Endpoints](widgets#endpoints) |
 | Analytics client contract (search ids, sequences, beacon bodies, test vectors) | [Analytics client contract](analytics-client-contract) |
 | JS module exports of `lucene-suite.js`, `lucene-suite-results.js`, `lucene-suite-suggest.js` | [Widgets › Scripts and styles](widgets#scripts-and-styles), [Widgets › Suggestions JS API](widgets#suggestions-js-api) |
-| Search page URL parameters (`q`, `page`, `f.{dimension}`, `sid`, `seq`, `sr`) | [Widgets › How the page search works](widgets#how-the-page-search-works) |
+| Search page URL parameters (`q`, `page`, `f.{dimension}`, `sid`, `seq`, `sr`, `dym`) | [Widgets › How the page search works](widgets#how-the-page-search-works) |
 | `data-lucene-suite-*` attributes | [Widgets › Overriding the markup](widgets#overriding-the-markup), [Widgets › Search box suggestions](widgets#search-box-suggestions) |
 | CSS class names and custom properties | [Widgets › Class names](widgets#class-names), [Widgets › Suggestion classes and theming](widgets#suggestion-classes-and-theming), [Widgets › Styling the Did you mean line](widgets#styling-the-did-you-mean-line) |
 | `appsettings.json` keys under `LuceneSuite` | [Configuration](configuration) |

@@ -80,6 +80,7 @@ All components for one index on a page share **one** search per request. The sea
 | `page` | 1-based page, within the first 1 000 results |
 | `f.{dimension}` | Selected facet values, repeatable (at most 10 dimensions × 20 values) |
 | `sid`, `seq` | Continuation of a search, written into paging and facet links |
+| `dym` | Id of the search that showed a Did you mean suggestion, written into the suggestion link ([how a click is measured](suggestions#how-a-click-is-measured)) |
 
 - **Nothing to search:** with no `q` and no filter, nothing is searched unless `SearchOnEmptyQuery = true`.
 - **Results per page:** `PageSize` (default 10).
@@ -218,15 +219,16 @@ A search with text that finds fewer results than the index's **Did you mean belo
 When the search has a correction, the results view renders this paragraph above the `lucene-suite-results__status` line, inside `<section class="lucene-suite-results">`:
 
 ```html
-<p class="lucene-suite-did-you-mean">Did you mean <a href="?q=bleached" rel="nofollow">bleached</a>?</p>
+<p class="lucene-suite-did-you-mean">Did you mean <a href="?q=bleached&amp;dym=3f2b8c1e-5d4a-4c7b-9e21-0a6f1d2c3b4e" rel="nofollow">bleached</a>?</p>
 <p class="lucene-suite-results__status">
     0 results for “bleachd”
 </p>
 ```
 
-- **The link starts a new search** on the same page: its query string carries only `q`, with no `page`, `f.{dimension}`, `sid` or `seq`. The search it runs is recorded as a new search, like a submitted query.
+- **The link starts a new search** on the same page: its query string carries `q`, with no `page`, `f.{dimension}`, `sid` or `seq`. The search it runs is recorded as a new search, like a submitted query.
+- **The link names the search that showed it:** when the search was tracked (not in preview or Page Builder edit mode), the link also carries `dym` (`SuiteSearchUrl.DidYouMeanParameter`) with the response's `SearchId`, for example `?q=bleached&dym=3f2b8c1e-5d4a-4c7b-9e21-0a6f1d2c3b4e`. On same-origin navigation the page search passes it on as `SuiteSearchRequest.DidYouMeanOf`, so the reports can count the click; see [Query suggestions › How a click is measured](suggestions#how-a-click-is-measured).
 - **The text is HTML-encoded** by Razor. It is visitor input or indexed content.
-- **Without a correction** the view renders exactly the markup it rendered before Did you mean existed.
+- **Without a correction** the paragraph is left out and the rest of the markup is unchanged.
 
 The paragraph is read from `LuceneSuiteResultsModel.DidYouMeanLink` (the link's query string, null when there is no correction) and `Search.Response.DidYouMean.Text`. Keep both when you [override the view](#overriding-the-markup).
 
@@ -242,7 +244,7 @@ The paragraph is read from `LuceneSuiteResultsModel.DidYouMeanLink` (the link's 
 
 That file is referenced only by the first search box on a page that has suggestions on, and only while `SuggestionStyles` is `true` (the default). On a page without such a search box, the line has no Suite styling.
 
-The search box references the file in the page body, after the stylesheets in the layout's `<head>`, so a rule with the same selector in your stylesheet loses to it on those pages. Prefix the class with the results section to win on every page.
+The search box references the file where it renders, in the page body after the stylesheets in the layout's `<head>`, so a rule with the same selector in your stylesheet loses to it on those pages. Prefix the class with the results section to win on every page.
 
 To style the line on every results page:
 
@@ -271,7 +273,7 @@ To change only the gap on pages that load the Suite file, set its custom propert
 
 ### Did you mean in your own UI
 
-Every search through `ISuiteSearchService` already carries the correction: `SuiteSearchResponse.DidYouMean` and `DidYouMeanFailed`, described in [Samples › Response fields](samples#response-fields). No extra search runs for it.
+Every search through `ISuiteSearchService` already carries the correction: `SuiteSearchResponse.DidYouMean` and `DidYouMeanFailed`, described in [Samples › Response fields](samples#response-fields). Below the threshold, checking that a correction finds more results costs one or two count-only queries, plus one for the visitor's text; above it nothing extra runs.
 
 For a UI that does not search through `ISuiteSearchService`, or that asks for a correction separately, call `ISuiteSuggestions.DidYouMeanAsync` (namespace `XperienceCommunity.Lucene.Suite.Suggestions`, registered by `AddLuceneSuite`):
 
@@ -396,7 +398,7 @@ Cache-Control: public, max-age=60
 ```
 
 - **Body:** a JSON array with zero or one string, the corrected query text from [`DidYouMeanAsync`](#did-you-mean-in-your-own-ui). The source of the correction is not sent.
-- **The threshold is not checked:** any text gets a correction when one exists, whatever its result count.
+- **The threshold is not checked:** any text gets a correction when one exists, whatever its result count. The [result check](suggestions#where-suggestions-come-from) still applies: a correction is returned only when it finds more results than the text sent.
 - **Same rules as suggestions:** the same `SuggestionIndexes` opt-in, 100-character input limit, `SuggestionsPerMinute` budget (shared with suggest requests) and `Cache-Control`, with the statuses in the table above. A last path segment other than `did-you-mean` answers 404.
 - Like suggestions, it writes no analytics rows. Render the string as text.
 
