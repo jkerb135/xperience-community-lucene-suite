@@ -926,3 +926,18 @@ Summary: `.paul/phases/06-widgets-package/06-03-SUMMARY.md`.
 3. **Your checks:**
    - Read `docs/activities.md` (scenario table, CDP section) and confirm the four screenshots in `docs/assets/images/activities/` read well and show no personal data.
    - Optional: delete the anonymous test contact from `comm_projects`.
+
+## 30. 18-01: Did you mean (v0.3)
+
+1. **What changed:**
+   - Searches with fewer results than an index's "Did you mean below" value (Index settings, Suggestions category; site default `LuceneSuite:Suggestions:DidYouMeanBelow` = 1, so zero-result searches only; 0 turns it off) get one suggestion: a close, popular past search first, else a correction from the index's own words. The blocklist applies; stopwords and the visitor's own wording are kept; stemmed index words are never shown.
+   - The results widget shows "Did you mean <link>?" above the status line; the link starts a new search. The query tester shows the line with its source (single and Compare). Custom UIs get it on `SuiteSearchResponse.DidYouMean`, `ISuiteSuggestions.DidYouMeanAsync` and `GET /lucenesuite/suggest/did-you-mean`.
+   - Schema version 12 (one Index settings column).
+2. **Done on the host (2026-12-08), for your records:**
+   - Backup `comm_projects-pre-18-01-2026-12-08.bak` (COPY_ONLY) before the first start; the installer then upgraded `comm_projects` from 11 to 12.
+   - No settings were changed for the screenshots (site default 1 throughout); searches "bleachd", "espreso", "tanzanya" and "bleached" were run as an anonymous visitor and in the query tester, so they appear in search analytics.
+   - Latency on the host: first zero-result search after start 33 ms (cold suggestion cache), then about 5 ms; first index-word suggestion 32 ms, then about 6 ms.
+   - Found and fixed during the host check: the query tester line inherited the admin's red text color, and focus fell to the page body after clicking a suggestion.
+3. **Your checks:**
+   - Read the Did you mean section in `docs/suggestions.md` and the related sections in `docs/widgets.md` and `docs/configuration.md`; confirm the six screenshots in `docs/assets/images/did-you-mean/` read well and show no personal data.
+   - On `/site-search`, search a misspelling (for example "bleachd") and click the suggestion.

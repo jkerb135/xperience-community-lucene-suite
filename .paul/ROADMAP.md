@@ -5,8 +5,8 @@ Marketer-facing search tuning, measurement and testing for Kentico.Xperience.Luc
 
 ## Current Milestone
 **v0.3 Relevance** (v0.3.0)
-Status: In progress — Phase 17 complete; Phase 18 next
-Phases: 4 of 6 complete (plus inserted 16.1)
+Status: In progress — Phase 18 planning
+Phases: 4 of 6 complete (plus inserted 16.1, 17.1; 17.2 inserted)
 
 **Focus:** Marketers control how queries are read and ranked, beyond rules and synonyms: words that don't matter, which fields count most, forgiving typos, guiding visitors to better queries, and lifting what visitors actually click.
 **Depends on:** v0.2 (insights, suggestions, analytics pipeline, public API baseline)
@@ -33,6 +33,7 @@ Phases: 4 of 6 complete (plus inserted 16.1)
 | 16.1 ✓ | Kentico Floor 31.11.0 | Raise Core/WebApp/Admin (and admin npm packages) from 31.9.1 to 31.11.0 so the dependency audit is clean (P14-08 Pkcs advisory); upgrade the CommunityProjects host and comm_projects_test to 31.11.0 after backups | 16 |
 | 17 ✓ | Typo Tolerance | Fuzzy variants per query word (min length, max edits, max expansions, weight below exact) through the query factory, fail-open; per-index settings as Index settings columns (Phase 16); query tester shows matched corrections; analytics unchanged | 15, 16 (rewrite order) |
 | 17.1 ✓ | Customer Data Platform Guard | When Kentico's customer data platform (preview) is enabled (IOptions<CustomerDataPlatformOptions>.Enabled), skip installing and logging the Suite's custom search activities, which CDP does not support; usage guide lists what is off under CDP | 10 (custom activities) |
+| 17.2 | Kentico Lifecycle + Read-only Mode | SearchEventWriter and AnalyticsRollupJob move from BackgroundService to Kentico's ApplicationLifecycleBackgroundService (runs after app init, restarts on failure, stopped in read-only mode; StartDelay removed; RollupLock kept for the web farm); IReadOnlyModeProvider guards the analytics installer (ApplicationEvents.Initialized) and search capture (AnalyticsRequestFilter) so SaaS zero-downtime and private-cloud read-only deployments raise no ReadOnlyModeException or write-failure logs; the 17.1 CDP guard also empties contact-group contexts (SuiteContactGroupContexts, admin ContactGroupAccess), since CDP replaces contact groups with segments; test proves read-only skips install and capture | 17.1 |
 | 18 | Suggestions: Did You Mean + Curated | "Did you mean" corrections for zero/low-result searches (surfaced queries + index vocabulary), shown by the results widget and in ISuiteSuggestions/endpoint; curated per-index suggestions (add, pin, reorder) merged with analytics-derived ones; blocklist still wins | 17 (shares edit-distance logic) |
 | 19 | Popularity Boost | Per-index opt-in boost from the Phase 14 click data (window, weight, decay, minimum clicks; Index settings columns), applied like a rule boost below pins; query tester shows the effect; insights flag items boosted without recent clicks | 14 (≥ several weeks of data) |
 
@@ -62,6 +63,12 @@ Phase 16.1 complete 2026-11-29.
 - [x] 17-02 (complete 2026-12-08): Index settings typo fields (Site default / On / Off drop-down, pair-validated lengths, weight) + query tester typo switch that previews on/off (request-scoped override), corrections list, Compare per column
 
 Phase 17 complete 2026-12-08.
+
+**Phase 18 plans:**
+- [x] 18-01 (complete 2026-12-08): Did you mean (popular past searches, then index terms; below-N-hits per index, installer v12; link in the results widget, query tester line, response + ISuiteSuggestions + endpoint)
+- [ ] 18-02: Did you mean refinements (depends on 18-01): (a) result check, a count-only query proves the suggestion finds more results than the typed text, or it is not shown; (b) acceptance measurement, the link marks its search as a Did-you-mean search (events contract field, SearchEvent and SearchDaily columns, installer bump) and Search reports show how often suggestions are shown and clicked; (c) word splits and joins ("run ning" ↔ "running", "runningshoes" ↔ "running shoes") against candidates and index terms
+- [ ] 18-03: curated suggestions data + merge into ISuiteSuggestions/endpoint (blocklist still wins)
+- [ ] 18-04: curated suggestions admin (listing/editor, pin, reorder)
 
 **Planned after v0.3 (decided 2026-12-08, see PROJECT.md Key Decisions):**
 - Extensibility shell phase (first): public search event recorder (searches run by any engine feed reports, insights, activities and suggestions), typed filters + raw Lucene filter/sort on SuiteSearchRequest (pins always respect permission filters), public unsealed default search service with protected virtual hooks at chosen steps, read-only metrics API mirroring the reports page
