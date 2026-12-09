@@ -1,5 +1,7 @@
 using System.Text.Json;
 
+using XperienceCommunity.Lucene.Suite.Suggestions;
+
 namespace XperienceCommunity.Lucene.Suite.Search;
 
 /// <summary>The result of a suite search.</summary>
@@ -42,6 +44,15 @@ public sealed record SuiteSearchResponse(
 
     /// <summary>True when typo corrections could not be built or applied, so the search ran without the corrected variant.</summary>
     public bool TypoToleranceFailed { get; init; }
+
+    /// <summary>
+    /// A corrected query to offer as "Did you mean …?", or null. Set only when the text is not blank and <see cref="TotalHits"/> is below the index's
+    /// "Did you mean below" threshold (Index settings, else <c>LuceneSuite:Suggestions:DidYouMeanBelow</c>); the hits are never replaced.
+    /// </summary>
+    public SuiteDidYouMean? DidYouMean { get; init; }
+
+    /// <summary>True when a Did-you-mean correction should have been proposed but could not be computed; the search itself succeeded.</summary>
+    public bool DidYouMeanFailed { get; init; }
 
     // Null when unknown (a replaced inner service); 0 means the index is empty or rebuilding.
     internal int? IndexDocumentCount { get; init; }

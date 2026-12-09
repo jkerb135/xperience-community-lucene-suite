@@ -633,3 +633,29 @@ override XperienceCommunity.Lucene.Suite.Search.SuiteAppliedCorrection.GetHashCo
 override XperienceCommunity.Lucene.Suite.Search.SuiteAppliedCorrection.ToString() -> string!
 static XperienceCommunity.Lucene.Suite.Search.SuiteAppliedCorrection.operator !=(XperienceCommunity.Lucene.Suite.Search.SuiteAppliedCorrection? left, XperienceCommunity.Lucene.Suite.Search.SuiteAppliedCorrection? right) -> bool
 static XperienceCommunity.Lucene.Suite.Search.SuiteAppliedCorrection.operator ==(XperienceCommunity.Lucene.Suite.Search.SuiteAppliedCorrection? left, XperienceCommunity.Lucene.Suite.Search.SuiteAppliedCorrection? right) -> bool
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.DidYouMean.get -> XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean?
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.DidYouMean.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.DidYouMeanFailed.get -> bool
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.DidYouMeanFailed.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSuggestionOptions.DidYouMeanBelow.get -> int
+XperienceCommunity.Lucene.Suite.Search.SuiteSuggestionOptions.DidYouMeanBelow.set -> void
+XperienceCommunity.Lucene.Suite.Suggestions.ISuiteSuggestions.DidYouMeanAsync(string! indexName, string? queryText, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean?>!
+XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean
+XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean.<Clone>$() -> XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean!
+XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean.Deconstruct(out string! Text, out XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMeanSource Source) -> void
+XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean.Equals(XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean? other) -> bool
+XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean.Source.get -> XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMeanSource
+XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean.Source.init -> void
+XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean.SuiteDidYouMean(string! Text, XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMeanSource Source) -> void
+XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean.Text.get -> string!
+XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean.Text.init -> void
+XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMeanSource
+XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMeanSource.IndexTerms = 1 -> XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMeanSource
+XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMeanSource.PopularSearch = 0 -> XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMeanSource
+override XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean.ToString() -> string!
+static XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean.operator !=(XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean? left, XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean? right) -> bool
+static XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean.operator ==(XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean? left, XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean? right) -> bool
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.SuggestionDidYouMeanBelow.get -> int?
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.SuggestionDidYouMeanBelow.set -> void

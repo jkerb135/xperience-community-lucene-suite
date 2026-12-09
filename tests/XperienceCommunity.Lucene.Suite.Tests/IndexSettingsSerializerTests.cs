@@ -33,6 +33,7 @@ public sealed class IndexSettingsSerializerTests
     [InlineData("facetValuesPerDimension", 1, 100)]
     [InlineData("suggestionMaxResults", 1, 20)]
     [InlineData("suggestionMinInputLength", 1, 20)]
+    [InlineData("suggestionDidYouMeanBelow", 0, 1000)]
     public void IntegerSettings_AcceptTheirRangeEdges_AndRejectOneBeyond(string path, int min, int max)
     {
         Func<int, string?> check = path switch
@@ -40,6 +41,7 @@ public sealed class IndexSettingsSerializerTests
             "synonymMaxExpansions" => value => IndexSettingsSerializer.CheckSynonymMaxExpansions(value)?.Path,
             "facetValuesPerDimension" => value => IndexSettingsSerializer.CheckFacetValuesPerDimension(value)?.Path,
             "suggestionMaxResults" => value => IndexSettingsSerializer.CheckSuggestionMaxResults(value)?.Path,
+            "suggestionDidYouMeanBelow" => value => IndexSettingsSerializer.CheckSuggestionDidYouMeanBelow(value)?.Path,
             _ => value => IndexSettingsSerializer.CheckSuggestionMinInputLength(value)?.Path,
         };
 

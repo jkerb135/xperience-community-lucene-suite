@@ -4,6 +4,7 @@ using System.Runtime.CompilerServices;
 using Kentico.Xperience.Lucene.Core.Indexing;
 using Kentico.Xperience.Lucene.Core.Search;
 
+using Lucene.Net.Analysis;
 using Lucene.Net.Analysis.Standard;
 using Lucene.Net.Documents;
 using Lucene.Net.Facet;
@@ -322,14 +323,19 @@ public sealed class IndexSettingsEditModelTests
 /// <summary>Builds the Lucene indexes and index objects the index settings tests search.</summary>
 internal static class TestIndexes
 {
-    /// <summary>A LuceneIndex carrying only its name and, when given, its indexing strategy type (LuceneIndex has only an internal constructor).</summary>
-    public static LuceneIndex Named(string name, Type? strategy = null)
+    /// <summary>A LuceneIndex carrying only its name and, when given, its indexing strategy type and analyzer (LuceneIndex has only an internal constructor).</summary>
+    public static LuceneIndex Named(string name, Type? strategy = null, Analyzer? analyzer = null)
     {
         var index = (LuceneIndex)RuntimeHelpers.GetUninitializedObject(typeof(LuceneIndex));
         typeof(LuceneIndex).GetField("<IndexName>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(index, name);
         if (strategy is not null)
         {
             typeof(LuceneIndex).GetField("<LuceneIndexingStrategyType>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(index, strategy);
+        }
+
+        if (analyzer is not null)
+        {
+            typeof(LuceneIndex).GetField("<LuceneAnalyzer>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(index, analyzer);
         }
 
         return index;

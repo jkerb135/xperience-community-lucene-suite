@@ -12,6 +12,7 @@ using Lucene.Net.Util;
 
 using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Rules;
+using XperienceCommunity.Lucene.Suite.Suggestions;
 using XperienceCommunity.Lucene.Suite.Synonyms;
 using XperienceCommunity.Lucene.Suite.Typos;
 
@@ -20,13 +21,21 @@ namespace XperienceCommunity.Lucene.Suite.Search;
 /// <summary>
 /// Runs one search; <paramref name="outcome"/> (fired rules) adds hides and boosts to the query, <paramref name="synonyms"/> adds weighted query variants,
 /// and typo tolerance (when the index has it on) adds one weighted variant with misspelled words corrected from the index's terms.
+/// A search with fewer hits than the index's "Did you mean below" threshold gets a proposed correction; it never changes the hits.
 /// </summary>
 /// <param name="queryFactory">Builds the Lucene query of each text.</param>
 /// <param name="settings">Effective settings of the searched index (facet values per dimension, rule max boost factor, synonym weight, typo tolerance).</param>
 /// <param name="outcome">Fired rules, or null to search without rules.</param>
 /// <param name="synonyms">Synonym variants searched besides the text, or null for none.</param>
 /// <param name="searchText">Text the query is built from instead of the request's (stopwords removed), or null for the request's text; pins, hides and the response still follow the request.</param>
-internal sealed class SearchExecutor(ISearchQueryFactory queryFactory, EffectiveIndexSettings settings, RuleOutcome? outcome = null, SynonymExpansion? synonyms = null, string? searchText = null)
+/// <param name="didYouMeanLists">Loads the index's suggestion candidates and blocklist for a Did-you-mean correction, or null to propose none.</param>
+internal sealed class SearchExecutor(
+    ISearchQueryFactory queryFactory,
+    EffectiveIndexSettings settings,
+    RuleOutcome? outcome = null,
+    SynonymExpansion? synonyms = null,
+    string? searchText = null,
+    Func<SuggestionLists>? didYouMeanLists = null)
 {
     internal const int MaxPageSize = 100;
     internal const int MaxResultWindow = 1000;
@@ -49,6 +58,9 @@ internal sealed class SearchExecutor(ISearchQueryFactory queryFactory, Effective
 
     /// <summary>Why building typo corrections failed during the last search, or null; that search ran without a corrected variant.</summary>
     public Exception? TypoFailure { get; private set; }
+
+    /// <summary>Why proposing a Did-you-mean correction failed during the last search, or null; that search's response has none.</summary>
+    public Exception? DidYouMeanFailure { get; private set; }
 
     public static void Validate(SuiteSearchRequest request)
     {
@@ -150,7 +162,7 @@ internal sealed class SearchExecutor(ISearchQueryFactory queryFactory, Effective
 
         Correct(request, analyzer, searcher.IndexReader);
         var topDocs = searcher.Search(CreateQuery(request, analyzer), FetchCount(request));
-        return WithCorrections(ToResponse(request, searcher, topDocs, [], facetFilter: null));
+        return WithDidYouMean(request, WithCorrections(ToResponse(request, searcher, topDocs, [], facetFilter: null)), analyzer, searcher.IndexReader);
     }
 
     public SuiteSearchResponse Search(SuiteSearchRequest request, Analyzer analyzer, IndexSearcher searcher, DrillSideways drillSideways, FacetsConfig facetsConfig)
@@ -167,7 +179,7 @@ internal sealed class SearchExecutor(ISearchQueryFactory queryFactory, Effective
             .ToArray();
 
         Func<Query, Query>? facetFilter = request.Facets.Count > 0 ? pinned => DrillDown(facetsConfig, pinned, request) : null;
-        return WithCorrections(ToResponse(request, searcher, result.Hits, facets, facetFilter));
+        return WithDidYouMean(request, WithCorrections(ToResponse(request, searcher, result.Hits, facets, facetFilter)), analyzer, searcher.IndexReader);
     }
 
     /// <summary>Builds the typo corrections of this search once, from the index's term dictionary, before its query is created.</summary>
@@ -203,6 +215,33 @@ internal sealed class SearchExecutor(ISearchQueryFactory queryFactory, Effective
         AppliedCorrections = [.. corrections.Corrections.Select(correction => new SuiteAppliedCorrection(correction.Word, correction.Correction))],
         TypoToleranceFailed = TypoFailure is not null,
     };
+
+    /// <summary>Adds a Did-you-mean correction to a response whose hits (typo matches included) are below the index's threshold.</summary>
+    /// <param name="request">The validated request; blank text gets no correction.</param>
+    /// <param name="response">The response built from the hits.</param>
+    /// <param name="analyzer">The index analyzer.</param>
+    /// <param name="reader">Reader of the searched index, whose terms the correction may come from; no extra search runs.</param>
+    /// <returns>The response with <see cref="SuiteSearchResponse.DidYouMean"/> set when a correction was found.</returns>
+    /// <remarks>A failure, cancellation included, leaves no correction and is kept in <see cref="DidYouMeanFailure"/>; the hits are unchanged either way.</remarks>
+    private SuiteSearchResponse WithDidYouMean(SuiteSearchRequest request, SuiteSearchResponse response, Analyzer analyzer, IndexReader reader)
+    {
+        DidYouMeanFailure = null;
+        if (didYouMeanLists is null || string.IsNullOrWhiteSpace(request.Query) || response.TotalHits >= settings.SuggestionDidYouMeanBelow)
+        {
+            return response;
+        }
+
+        try
+        {
+            // The visitor's text as typed, not the stopword-free search text, so the proposal keeps every word the visitor wrote.
+            return response with { DidYouMean = DidYouMeanEngine.Suggest(request.Query, didYouMeanLists(), settings, reader, analyzer) };
+        }
+        catch (Exception exception)
+        {
+            DidYouMeanFailure = exception;
+            return response;
+        }
+    }
 
     private static DrillDownQuery DrillDown(FacetsConfig facetsConfig, Query baseQuery, SuiteSearchRequest request)
     {

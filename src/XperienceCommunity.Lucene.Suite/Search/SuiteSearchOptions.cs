@@ -62,6 +62,9 @@ public sealed class SuiteSuggestionOptions
     /// <summary>Most suggestions returned when the caller does not ask for a number. Default 8, range 1–20.</summary>
     public int MaxResults { get; set; } = 8;
 
+    /// <summary>A search with fewer hits than this gets a "Did you mean" correction; an index's Index settings value overrides it. Default 1 (searches without results only), range 0–1000; 0 turns it off.</summary>
+    public int DidYouMeanBelow { get; set; } = 1;
+
     /// <summary>How long the candidates of an index are cached; blocklist changes apply at once regardless. 0 disables caching. Default 60, range 0–1440.</summary>
     public int CacheMinutes { get; set; } = 60;
 }

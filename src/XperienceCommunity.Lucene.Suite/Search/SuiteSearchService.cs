@@ -3,6 +3,7 @@ using System.Diagnostics;
 using Kentico.Xperience.Lucene.Core.Indexing;
 using Kentico.Xperience.Lucene.Core.Search;
 
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -10,6 +11,7 @@ using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Rules;
 using XperienceCommunity.Lucene.Suite.Stopwords;
+using XperienceCommunity.Lucene.Suite.Suggestions;
 using XperienceCommunity.Lucene.Suite.Synonyms;
 
 namespace XperienceCommunity.Lucene.Suite.Search;
@@ -23,6 +25,8 @@ internal sealed class SuiteSearchService(
     RuleProvider ruleProvider,
     SynonymProvider synonymProvider,
     StopwordProvider stopwordProvider,
+    SuggestionSource suggestions,
+    IHttpContextAccessor httpContextAccessor,
     TimeProvider timeProvider,
     ILogger<SuiteSearchService> logger) : ISuiteSearchService
 {
@@ -30,6 +34,7 @@ internal sealed class SuiteSearchService(
     private readonly LogThrottle synonymLogThrottle = new(timeProvider, TimeSpan.FromMinutes(1));
     private readonly LogThrottle stopwordLogThrottle = new(timeProvider, TimeSpan.FromMinutes(1));
     private readonly LogThrottle typoLogThrottle = new(timeProvider, TimeSpan.FromMinutes(1));
+    private readonly LogThrottle didYouMeanLogThrottle = new(timeProvider, TimeSpan.FromMinutes(1));
 
     public SuiteSearchResponse Search(SuiteSearchRequest request)
     {
@@ -122,8 +127,12 @@ internal sealed class SuiteSearchService(
             }
         }
 
+        // The search API is synchronous, so the candidate load (a database read only on a cache miss) waits here, canceled with the HTTP request.
+        var requestAborted = httpContextAccessor.HttpContext?.RequestAborted ?? CancellationToken.None;
+        SuggestionLists DidYouMeanLists() => suggestions.LoadListsAsync(request.IndexName, requestAborted).GetAwaiter().GetResult();
+
         // Rules above saw request.Query as typed; only the Lucene text query uses the stopword-free text.
-        var executor = new SearchExecutor(queryFactory, settings, outcome, expansion, stopwordsApplied ? searchText : null);
+        var executor = new SearchExecutor(queryFactory, settings, outcome, expansion, stopwordsApplied ? searchText : null, DidYouMeanLists);
         var rewriting = executor;
         bool typoFailed = false;
         SuiteSearchResponse response;
@@ -143,8 +152,16 @@ internal sealed class SuiteSearchService(
             removedStopwords = [];
 
             // The plain run searches the typed text alone, so it builds no typo variant either.
-            executor = new SearchExecutor(queryFactory, settings with { Typos = settings.Typos with { Enabled = false } });
+            executor = new SearchExecutor(queryFactory, settings with { Typos = settings.Typos with { Enabled = false } }, didYouMeanLists: DidYouMeanLists);
             response = run(executor);
+        }
+
+        // A canceled request is not a failure: nobody waits for the correction, so nothing is flagged or logged.
+        bool didYouMeanFailed = false;
+        if (executor.DidYouMeanFailure is { } didYouMeanFailure && !requestAborted.IsCancellationRequested)
+        {
+            WarnDidYouMean(didYouMeanFailure, "Lucene Insights could not compute a Did-you-mean correction for index {Index}; the search returned without one (further failures suppressed for a minute).", request.IndexName);
+            didYouMeanFailed = true;
         }
 
         if (rewriting.TypoFailure is { } typoFailure)
@@ -168,6 +185,7 @@ internal sealed class SuiteSearchService(
             RemovedStopwords = removedStopwords,
             StopwordsFailed = stopwordsFailed,
             TypoToleranceFailed = typoFailed,
+            DidYouMeanFailed = didYouMeanFailed,
         };
     }
 
@@ -228,6 +246,18 @@ internal sealed class SuiteSearchService(
     private void WarnTypos(Exception exception, string message, string index)
     {
         if (typoLogThrottle.ShouldLog())
+        {
+            logger.LogWarning(exception, message, index);
+        }
+    }
+
+    /// <summary>Logs a Did-you-mean failure as a warning, at most once a minute.</summary>
+    /// <param name="exception">The failure.</param>
+    /// <param name="message">Log message template with an <c>{Index}</c> placeholder.</param>
+    /// <param name="index">Index searched.</param>
+    private void WarnDidYouMean(Exception exception, string message, string index)
+    {
+        if (didYouMeanLogThrottle.ShouldLog())
         {
             logger.LogWarning(exception, message, index);
         }

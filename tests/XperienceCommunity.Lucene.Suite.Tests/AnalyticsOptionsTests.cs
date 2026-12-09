@@ -248,10 +248,11 @@ public sealed class AnalyticsOptionsTests
     public void SuggestionDefaults_AreValid_AndBindFromTheSuggestionsSection()
     {
         var s = Resolve([]).Suggestions;
-        Assert.Equal((90, 0.5, 5, 2000, 2, 8, 60), (s.WindowDays, s.MaxNoResultRate, s.MinSearches, s.MaxCandidates, s.MinInputLength, s.MaxResults, s.CacheMinutes));
+        Assert.Equal((90, 0.5, 5, 2000, 2, 8, 60, 1), (s.WindowDays, s.MaxNoResultRate, s.MinSearches, s.MaxCandidates, s.MinInputLength, s.MaxResults, s.CacheMinutes, s.DidYouMeanBelow));
 
-        s = Resolve(new() { ["LuceneSuite:Suggestions:WindowDays"] = "762", ["LuceneSuite:Suggestions:MaxNoResultRate"] = "1", ["LuceneSuite:Suggestions:CacheMinutes"] = "0" }).Suggestions;
-        Assert.Equal((762, 1.0, 0), (s.WindowDays, s.MaxNoResultRate, s.CacheMinutes));
+        s = Resolve(new() { ["LuceneSuite:Suggestions:WindowDays"] = "762", ["LuceneSuite:Suggestions:MaxNoResultRate"] = "1", ["LuceneSuite:Suggestions:CacheMinutes"] = "0", ["LuceneSuite:Suggestions:DidYouMeanBelow"] = "1000" }).Suggestions;
+        Assert.Equal((762, 1.0, 0, 1000), (s.WindowDays, s.MaxNoResultRate, s.CacheMinutes, s.DidYouMeanBelow));
+        Assert.Equal(0, Resolve(new() { ["LuceneSuite:Suggestions:DidYouMeanBelow"] = "0" }).Suggestions.DidYouMeanBelow);
     }
 
     [Theory]
@@ -269,6 +270,8 @@ public sealed class AnalyticsOptionsTests
     [InlineData("MaxResults", "21")]
     [InlineData("CacheMinutes", "-1")]
     [InlineData("CacheMinutes", "1441")]
+    [InlineData("DidYouMeanBelow", "-1")]
+    [InlineData("DidYouMeanBelow", "1001")]
     public void InvalidSuggestionSetting_FailsNamingTheSetting(string key, string value)
     {
         var error = Assert.Throws<OptionsValidationException>(() => Resolve(new() { ["LuceneSuite:Suggestions:" + key] = value }));

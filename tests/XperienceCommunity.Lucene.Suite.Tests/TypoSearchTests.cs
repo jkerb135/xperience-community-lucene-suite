@@ -299,6 +299,8 @@ public sealed class TypoSearchTests
             new FixedRules([]),
             FixedSynonyms.None,
             FixedStopwords.None,
+            FixedSuggestionLists.None,
+            new Microsoft.AspNetCore.Http.HttpContextAccessor(),
             TimeProvider.System,
             new RecordingLogger<SuiteSearchService>());
         return (provider, service);
@@ -343,6 +345,8 @@ public sealed class TypoSearchTests
             new FixedRules(rules ?? []),
             new FixedSynonyms(synonyms ?? []),
             new FixedStopwords(stopwords ?? []),
+            FixedSuggestionLists.None,
+            new Microsoft.AspNetCore.Http.HttpContextAccessor(),
             TimeProvider.System,
             logger ?? new RecordingLogger<SuiteSearchService>());
     }

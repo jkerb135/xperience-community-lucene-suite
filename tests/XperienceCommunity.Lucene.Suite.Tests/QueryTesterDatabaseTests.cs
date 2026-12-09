@@ -75,7 +75,7 @@ public sealed class QueryTesterDatabaseTests
         options.SearchFields[index] = new() { ["Title"] = 1f };
         var stopwords = new StopwordProvider(sets, services.GetRequiredService<IProgressiveCache>(), Options.Create(options), TimeProvider.System, NullLogger<StopwordProvider>.Instance);
         var service = new SuiteSearchService(
-            null!, null!, null!, new DefaultSearchQueryFactory(Options.Create(options)), new FixedIndexSettings(options), new FixedRules([]), FixedSynonyms.None, stopwords, TimeProvider.System, NullLogger<SuiteSearchService>.Instance);
+            null!, null!, null!, new DefaultSearchQueryFactory(Options.Create(options)), new FixedIndexSettings(options), new FixedRules([]), FixedSynonyms.None, stopwords, FixedSuggestionLists.None, new Microsoft.AspNetCore.Http.HttpContextAccessor(), TimeProvider.System, NullLogger<SuiteSearchService>.Instance);
         var analyzer = new StandardAnalyzer(LuceneVersion.LUCENE_48);
         var searcher = Searcher(analyzer, "matrix film", "buy tickets");
         void StopwordCleanup()
@@ -190,7 +190,7 @@ public sealed class QueryTesterDatabaseTests
         var provider = new IndexSettingsProvider(rows, services.GetRequiredService<IProgressiveCache>(), Options.Create(options), TimeProvider.System, NullLogger<IndexSettingsProvider>.Instance);
         var analyzer = new StandardAnalyzer(LuceneVersion.LUCENE_48);
         var service = new SuiteSearchService(
-            null!, null!, null!, new DefaultSearchQueryFactory(Options.Create(options), provider), provider, new FixedRules([]), FixedSynonyms.None, FixedStopwords.None, TimeProvider.System, NullLogger<SuiteSearchService>.Instance);
+            null!, null!, null!, new DefaultSearchQueryFactory(Options.Create(options), provider), provider, new FixedRules([]), FixedSynonyms.None, FixedStopwords.None, FixedSuggestionLists.None, new Microsoft.AspNetCore.Http.HttpContextAccessor(), TimeProvider.System, NullLogger<SuiteSearchService>.Instance);
         var pageServices = new ServiceCollection()
             .AddSingleton(provider)
             .AddSingleton<DefaultLuceneIndexingStrategy>()

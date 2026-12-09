@@ -197,6 +197,9 @@ public sealed class SuiteSuggestEndpointTests
             Calls.Add((indexName, input, maxResults));
             return Task.FromResult<IReadOnlyList<string>>(["coffee", "coff <b>"]);
         }
+
+        public Task<SuiteDidYouMean?> DidYouMeanAsync(string indexName, string? queryText, CancellationToken cancellationToken = default) =>
+            Task.FromResult<SuiteDidYouMean?>(null);
     }
 
     private sealed class NoInteractions : ISearchInteractionLogger

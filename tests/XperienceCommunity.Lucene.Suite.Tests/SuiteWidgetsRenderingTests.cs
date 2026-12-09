@@ -433,6 +433,9 @@ public sealed class SuiteWidgetsRenderingTests
     {
         public Task<IReadOnlyList<string>> SuggestAsync(string indexName, string? input, int? maxResults = null, CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<string>>([]);
+
+        public Task<XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean?> DidYouMeanAsync(string indexName, string? queryText, CancellationToken cancellationToken = default) =>
+            Task.FromResult<XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean?>(null);
     }
 
     private sealed class NoLogger : ISearchInteractionLogger

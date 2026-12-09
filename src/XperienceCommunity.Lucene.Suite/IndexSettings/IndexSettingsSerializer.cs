@@ -38,6 +38,9 @@ internal static class IndexSettingsSerializer
     /// <summary>Error path of the suggestion min input length.</summary>
     public const string SuggestionMinInputLengthPath = "suggestionMinInputLength";
 
+    /// <summary>Error path of the "Did you mean below" hit threshold.</summary>
+    public const string SuggestionDidYouMeanBelowPath = "suggestionDidYouMeanBelow";
+
     /// <summary>Error path of the typo minimum word length.</summary>
     public const string TypoMinWordLengthPath = "typoMinWordLength";
 
@@ -80,6 +83,7 @@ internal static class IndexSettingsSerializer
         Add(settings.FacetValuesPerDimension is { } facetValues ? CheckFacetValuesPerDimension(facetValues) : null);
         Add(settings.SuggestionMaxResults is { } maxResults ? CheckSuggestionMaxResults(maxResults) : null);
         Add(settings.SuggestionMinInputLength is { } minInputLength ? CheckSuggestionMinInputLength(minInputLength) : null);
+        Add(settings.SuggestionDidYouMeanBelow is { } didYouMeanBelow ? CheckSuggestionDidYouMeanBelow(didYouMeanBelow) : null);
         Add(settings.TypoMinWordLength is { } minWordLength ? CheckTypoMinWordLength(minWordLength) : null);
 
         // The row alone cannot know the appsettings minimum, so a lone two-edit length is checked against the smallest allowed minimum.
@@ -150,6 +154,12 @@ internal static class IndexSettingsSerializer
     /// <returns>The error at <see cref="SuggestionMinInputLengthPath"/>, or null when valid.</returns>
     public static RuleError? CheckSuggestionMinInputLength(int value) =>
         Between(value, IndexSettingsLimits.MinSuggestionMinInputLength, IndexSettingsLimits.MaxSuggestionMinInputLength, SuggestionMinInputLengthPath);
+
+    /// <summary>Checks a "Did you mean below" hit threshold: 0–1000.</summary>
+    /// <param name="value">Saved value.</param>
+    /// <returns>The error at <see cref="SuggestionDidYouMeanBelowPath"/>, or null when valid.</returns>
+    public static RuleError? CheckSuggestionDidYouMeanBelow(int value) =>
+        Between(value, IndexSettingsLimits.MinSuggestionDidYouMeanBelow, IndexSettingsLimits.MaxSuggestionDidYouMeanBelow, SuggestionDidYouMeanBelowPath);
 
     /// <summary>
     /// Parses and validates stored field weights: a JSON object of 1–50 entries, each a non-blank field name of at most 200 characters,

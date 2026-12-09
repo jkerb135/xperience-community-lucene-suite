@@ -92,6 +92,7 @@ public sealed class ChangeLogDatabaseTests
             settings.FacetValuesPerDimension = 15;
             settings.SuggestionMaxResults = 5;
             settings.SuggestionMinInputLength = 3;
+            settings.SuggestionDidYouMeanBelow = 0;
             settings.TypoEnabled = true;
             settings.TypoMinWordLength = 5;
             settings.TypoTwoEditMinLength = 9;
@@ -128,7 +129,7 @@ public sealed class ChangeLogDatabaseTests
 
             Assert.Equal(["INDEX_SETTINGS_CREATE", "INDEX_SETTINGS_UPDATE", "INDEX_SETTINGS_DELETE"], Codes(entries, $"Index settings {settings.IndexSettingsID} "));
             Assert.Contains(entries, entry => entry.Code == "INDEX_SETTINGS_CREATE" && entry.Description == $"Index settings {settings.IndexSettingsID} on index '{Index}': synonym weight 0.5");
-            string full = $$"""Index settings {{settings.IndexSettingsID}} on index '{{Index}}': field weights {"Title":3,"Summary":1.5}; synonym weight 0.5; synonym max expansions 4; rule max boost factor 25.5; facet values per dimension 15; suggestion max results 5; suggestion min input length 3; typo tolerance on; typo min word length 5; typo two-edit min length 9; typo weight 0.25""";
+            string full = $$"""Index settings {{settings.IndexSettingsID}} on index '{{Index}}': field weights {"Title":3,"Summary":1.5}; synonym weight 0.5; synonym max expansions 4; rule max boost factor 25.5; facet values per dimension 15; suggestion max results 5; suggestion min input length 3; did you mean below 0; typo tolerance on; typo min word length 5; typo two-edit min length 9; typo weight 0.25""";
             Assert.Contains(entries, entry => entry.Code == "INDEX_SETTINGS_UPDATE" && entry.Description == full);
             Assert.Contains(entries, entry => entry.Code == "INDEX_SETTINGS_DELETE" && entry.Description == full);
             Assert.Contains(entries, entry => entry.Code == "INDEX_SETTINGS_CREATE" && entry.Description == $"Index settings {defaults.IndexSettingsID} on index '{Index}': all defaults");

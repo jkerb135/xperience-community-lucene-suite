@@ -45,6 +45,12 @@ internal static class IndexSettingsLimits
     /// <summary>Longest allowed suggestion input length setting.</summary>
     public const int MaxSuggestionMinInputLength = 20;
 
+    /// <summary>Smallest "Did you mean below" hit threshold; 0 turns Did you mean off.</summary>
+    public const int MinSuggestionDidYouMeanBelow = 0;
+
+    /// <summary>Largest "Did you mean below" hit threshold.</summary>
+    public const int MaxSuggestionDidYouMeanBelow = 1000;
+
     /// <summary>Smallest typo minimum word length.</summary>
     public const int MinTypoMinWordLength = 3;
 

@@ -36,7 +36,9 @@ public static class LuceneSuiteServiceCollectionExtensions
         services.TryAddSingleton<StopwordProvider>();
         services.TryAddSingleton<IndexSettingsProvider>();
         services.TryAddSingleton<IndexFieldCatalog>();
-        services.TryAddSingleton<ISuiteSuggestions, SuggestionSource>();
+        // Search reads the candidates through the concrete source, so a host's own ISuiteSuggestions does not change Did you mean on search responses.
+        services.TryAddSingleton<SuggestionSource>();
+        services.TryAddSingleton<ISuiteSuggestions>(provider => provider.GetRequiredService<SuggestionSource>());
         services.TryAddSingleton<SuiteItemLookup>();
         services.TryAddSingleton(TimeProvider.System);
         services.AddHttpContextAccessor();

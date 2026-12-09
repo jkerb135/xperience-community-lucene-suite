@@ -222,6 +222,41 @@ public sealed class IndexSettingsProviderDatabaseTests
     }
 
     [DatabaseFact]
+    public void DidYouMeanBelow_IsSavedPerIndex_ZeroIsKept_NullAndInvalidFallBackToAppsettings()
+    {
+        var (infos, provider, logger) = Setup();
+        try
+        {
+            var row = new IndexSettingsInfo { IndexName = Index, SuggestionDidYouMeanBelow = 0 };
+            infos.Set(row);
+
+            Assert.Equal((0, 1), (provider.Get(Index).SuggestionDidYouMeanBelow, provider.Get(OtherIndex).SuggestionDidYouMeanBelow));
+            Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM LuceneSuite_IndexSettings WHERE IndexName = '{Index}' AND SuggestionDidYouMeanBelow = 0 AND SuggestionMinInputLength IS NULL"));
+
+            row.SuggestionDidYouMeanBelow = 1000;
+            infos.Set(row);
+            Assert.Equal(1000, provider.Get(Index).SuggestionDidYouMeanBelow);
+
+            row.SuggestionDidYouMeanBelow = null;
+            infos.Set(row);
+            Assert.Equal(1, provider.Get(Index).SuggestionDidYouMeanBelow);
+            Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM LuceneSuite_IndexSettings WHERE IndexName = '{Index}' AND SuggestionDidYouMeanBelow IS NULL"));
+
+            // A raw update can hold a value the editor would reject; only that setting falls back, by name.
+            Execute($"UPDATE LuceneSuite_IndexSettings SET SuggestionDidYouMeanBelow = 1001, SuggestionMaxResults = 4 WHERE IndexName = '{Index}'");
+            CacheHelper.TouchKey($"{IndexSettingsInfo.OBJECT_TYPE}|all");
+            var settings = provider.Get(Index);
+            Assert.Equal((1, 4), (settings.SuggestionDidYouMeanBelow, settings.SuggestionMaxResults));
+            Assert.Contains(logger.Entries, entry => entry.Level == LogLevel.Warning && entry.Message.Contains("suggestionDidYouMeanBelow", StringComparison.Ordinal));
+            Assert.Equal("suggestionDidYouMeanBelow", Assert.Single(IndexSettingsSerializer.Validate(new IndexSettingsInfo { IndexName = Index, SuggestionDidYouMeanBelow = -1 })).Path);
+        }
+        finally
+        {
+            Cleanup();
+        }
+    }
+
+    [DatabaseFact]
     public void TypoRow_EnablesOnlyItsIndex_AndUnsetTypoValuesComeFromAppsettings()
     {
         var (infos, provider, _) = Setup();

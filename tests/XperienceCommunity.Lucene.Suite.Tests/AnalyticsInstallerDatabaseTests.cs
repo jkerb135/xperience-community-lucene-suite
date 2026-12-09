@@ -405,7 +405,7 @@ public sealed class AnalyticsInstallerDatabaseTests
                 WHERE c.object_id = OBJECT_ID('LuceneSuite_IndexSettings') AND c.is_nullable = 0 ORDER BY c.name
                 """)));
         Assert.Equal(
-            "FacetValuesPerDimension:int,FieldWeights:nvarchar,RuleMaxBoostFactor:float,SuggestionMaxResults:int,SuggestionMinInputLength:int,SynonymMaxExpansions:int,SynonymWeight:float,TypoEnabled:bit,TypoMinWordLength:int,TypoTwoEditMinLength:int,TypoWeight:float",
+            "FacetValuesPerDimension:int,FieldWeights:nvarchar,RuleMaxBoostFactor:float,SuggestionDidYouMeanBelow:int,SuggestionMaxResults:int,SuggestionMinInputLength:int,SynonymMaxExpansions:int,SynonymWeight:float,TypoEnabled:bit,TypoMinWordLength:int,TypoTwoEditMinLength:int,TypoWeight:float",
             string.Join(',', Strings(
                 """
                 SELECT c.name + ':' + t.name FROM sys.columns c JOIN sys.types t ON t.user_type_id = c.user_type_id
@@ -475,6 +475,59 @@ public sealed class AnalyticsInstallerDatabaseTests
             """
             SELECT COUNT(*) FROM LuceneSuite_IndexSettings WHERE IndexName = 'upgrade-test' AND FieldWeights = '{"Title":2}' AND SynonymWeight = 0.5 AND SuggestionMaxResults = 4
             AND TypoEnabled IS NULL AND TypoMinWordLength IS NULL AND TypoTwoEditMinLength IS NULL AND TypoWeight IS NULL
+            """));
+        Execute("DELETE FROM LuceneSuite_IndexSettings WHERE IndexName = 'upgrade-test'");
+    }
+
+    [DatabaseFact]
+    public void Version11Database_UpgradesToVersion12_AddingTheNullableDidYouMeanColumn_LeavingVersion11DataUntouched()
+    {
+        var services = KenticoServices.Value;
+        CreateInstaller(services).Install();
+        const string column = nameof(IndexSettingsInfo.SuggestionDidYouMeanBelow);
+
+        // Put the index settings class back in its version 11 shape: the column gone from both the table and the class definition.
+        var form = new FormInfo(ClassDefinition(IndexSettingsInfo.CLASS_NAME));
+        form.RemoveFormField(column);
+        Execute($"DELETE FROM LuceneSuite_IndexSettings WHERE IndexName = 'upgrade-test'; ALTER TABLE LuceneSuite_IndexSettings DROP COLUMN {column};");
+        using (var connection = Open())
+        using (var command = new SqlCommand("UPDATE CMS_Class SET ClassFormDefinition = @definition WHERE ClassName = @className", connection))
+        {
+            command.Parameters.AddWithValue("@definition", form.GetXmlDefinition());
+            command.Parameters.AddWithValue("@className", IndexSettingsInfo.CLASS_NAME);
+            command.ExecuteNonQuery();
+        }
+
+        ProviderHelper.ClearHashtables(DataClassInfo.OBJECT_TYPE, false);
+        ClassStructureInfo.Remove(IndexSettingsInfo.CLASS_NAME, false);
+        SetInstalledVersion(11);
+        Assert.Equal(0, Scalar($"SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID('LuceneSuite_IndexSettings') AND name = '{column}'"));
+        Execute(
+            """
+            INSERT INTO LuceneSuite_IndexSettings (IndexSettingsGuid, IndexName, SuggestionMinInputLength, TypoEnabled, TypoWeight, LastModified)
+            VALUES (NEWID(), 'upgrade-test', 3, 1, 0.25, SYSUTCDATETIME())
+            """);
+        string[] others = [SearchEventInfo.CLASS_NAME, SearchInteractionInfo.CLASS_NAME, SearchDailyInfo.CLASS_NAME, RuleInfo.CLASS_NAME, SynonymInfo.CLASS_NAME, BlockedSuggestionInfo.CLASS_NAME, ItemDailyInfo.CLASS_NAME, StopwordSetInfo.CLASS_NAME];
+        string[] definitions = others.Select(ClassDefinition).ToArray();
+
+        CreateInstaller(services).Install();
+        CreateInstaller(services).Install();
+
+        AssertInstalledOnce();
+        Assert.Equal(12, AnalyticsModuleInstaller.Version);
+        Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_SettingsKey WHERE KeyName = '{AnalyticsModuleInstaller.VersionKeyName}' AND KeyValue = '12'"));
+        Assert.Equal(definitions, others.Select(ClassDefinition).ToArray());
+        Assert.Equal(
+            $"{column}:int:1",
+            string.Join(',', Strings(
+                $"""
+                SELECT c.name + ':' + t.name + ':' + CAST(c.is_nullable AS nvarchar(1)) FROM sys.columns c JOIN sys.types t ON t.user_type_id = c.user_type_id
+                WHERE c.object_id = OBJECT_ID('LuceneSuite_IndexSettings') AND c.name = '{column}'
+                """)));
+        Assert.Equal(1, Scalar(
+            $"""
+            SELECT COUNT(*) FROM LuceneSuite_IndexSettings WHERE IndexName = 'upgrade-test' AND SuggestionMinInputLength = 3 AND TypoEnabled = 1 AND TypoWeight = 0.25
+            AND {column} IS NULL
             """));
         Execute("DELETE FROM LuceneSuite_IndexSettings WHERE IndexName = 'upgrade-test'");
     }

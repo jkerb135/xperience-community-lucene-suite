@@ -127,6 +127,7 @@ public sealed class BlockedSuggestionAdminDatabaseTests
             services.GetRequiredService<IInfoProvider<SearchDailyInfo>>(),
             services.GetRequiredService<IInfoProvider<BlockedSuggestionInfo>>(),
             new AnyIndex(),
+            null!,
             services.GetRequiredService<IProgressiveCache>(),
             Microsoft.Extensions.Options.Options.Create(options),
             new FixedIndexSettings(options),

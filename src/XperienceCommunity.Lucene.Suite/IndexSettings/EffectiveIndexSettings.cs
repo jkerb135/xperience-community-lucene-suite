@@ -10,6 +10,7 @@ namespace XperienceCommunity.Lucene.Suite.IndexSettings;
 /// <param name="FacetValuesPerDimension">Most values returned per facet dimension.</param>
 /// <param name="SuggestionMaxResults">Most suggestions returned when the caller does not ask for a number.</param>
 /// <param name="SuggestionMinInputLength">Shortest input that gets suggestions.</param>
+/// <param name="SuggestionDidYouMeanBelow">A search with fewer hits than this gets a "Did you mean" correction; 0 never does.</param>
 /// <param name="Typos">Typo tolerance of the index.</param>
 internal sealed record EffectiveIndexSettings(
     IReadOnlyList<KeyValuePair<string, float>> FieldWeights,
@@ -19,6 +20,7 @@ internal sealed record EffectiveIndexSettings(
     int FacetValuesPerDimension,
     int SuggestionMaxResults,
     int SuggestionMinInputLength,
+    int SuggestionDidYouMeanBelow,
     TypoSettings Typos)
 {
     /// <summary>Builds the settings of an index from appsettings alone.</summary>
@@ -33,6 +35,7 @@ internal sealed record EffectiveIndexSettings(
         options.FacetValuesPerDimension,
         options.Suggestions.MaxResults,
         options.Suggestions.MinInputLength,
+        options.Suggestions.DidYouMeanBelow,
         new TypoSettings(options.Typos.Enabled, options.Typos.MinWordLength, options.Typos.TwoEditMinLength, options.Typos.Weight, options.Typos.MaxCandidatesPerWord));
 }
 

@@ -4,6 +4,7 @@ using CMS.DataEngine;
 using CMS.Helpers;
 
 using Kentico.Xperience.Lucene.Core.Indexing;
+using Kentico.Xperience.Lucene.Core.Search;
 
 using Microsoft.Extensions.Options;
 
@@ -15,18 +16,23 @@ using XperienceCommunity.Lucene.Suite.Synonyms;
 
 namespace XperienceCommunity.Lucene.Suite.Suggestions;
 
-/// <summary>Loads suggestion candidates from <see cref="SearchDailyInfo"/> and the blocklist through Kentico's cache, then matches with <see cref="SuggestionEngine"/>.</summary>
+/// <summary>
+/// Loads suggestion candidates from <see cref="SearchDailyInfo"/> and the blocklist through Kentico's cache, then matches with <see cref="SuggestionEngine"/>
+/// and proposes corrections with <see cref="DidYouMeanEngine"/>.
+/// </summary>
 /// <param name="daily">Kentico provider of daily KPI rows (the candidates).</param>
 /// <param name="blocklist">Kentico provider of blocked suggestions.</param>
 /// <param name="indexManager">Resolves index names; unknown indexes get no suggestions.</param>
+/// <param name="searchService">Lends the index searcher whose terms Did you mean corrects from.</param>
 /// <param name="cache">Kentico progressive cache of candidates and blocks.</param>
 /// <param name="options">Suite options; supply the window, candidate and cache settings.</param>
-/// <param name="indexSettings">Supplies each index's effective max results and min input length.</param>
+/// <param name="indexSettings">Supplies each index's effective max results, min input length, searched fields and typo lengths.</param>
 /// <param name="clock">Clock of the suggestion window.</param>
-internal sealed class SuggestionSource(
+internal class SuggestionSource(
     IInfoProvider<SearchDailyInfo> daily,
     IInfoProvider<BlockedSuggestionInfo> blocklist,
     ILuceneIndexManager indexManager,
+    ILuceneSearchService searchService,
     IProgressiveCache cache,
     IOptions<SuiteSearchOptions> options,
     IndexSettingsProvider indexSettings,
@@ -35,7 +41,6 @@ internal sealed class SuggestionSource(
     /// <inheritdoc />
     public async Task<IReadOnlyList<string>> SuggestAsync(string indexName, string? input, int? maxResults = null, CancellationToken cancellationToken = default)
     {
-        var settings = options.Value.Suggestions;
         if (maxResults is { } requested)
         {
             ArgumentOutOfRangeException.ThrowIfLessThan(requested, 1, nameof(maxResults));
@@ -52,6 +57,41 @@ internal sealed class SuggestionSource(
         var effective = indexSettings.GetOrDefaults(indexName);
         int max = maxResults ?? effective.SuggestionMaxResults;
 
+        var lists = await LoadListsAsync(indexName, cancellationToken);
+        return SuggestionEngine.Match(lists.Candidates, lists.Blocks, input, effective.SuggestionMinInputLength, max);
+    }
+
+    /// <inheritdoc />
+    public async Task<SuiteDidYouMean?> DidYouMeanAsync(string indexName, string? queryText, CancellationToken cancellationToken = default)
+    {
+        // Checked before anything is cached, as for SuggestAsync, so arbitrary names from public callers never create cache entries.
+        if (queryText is null || queryText.Length > ISuiteSuggestions.MaxInputLength || SynonymEngine.MatchKey(queryText).Length == 0
+            || string.IsNullOrWhiteSpace(indexName) || indexManager.GetIndex(indexName) is not { } index)
+        {
+            return null;
+        }
+
+        var settings = indexSettings.GetOrDefaults(indexName);
+        var lists = await LoadListsAsync(indexName, cancellationToken);
+
+        // The searcher is borrowed only when no past search qualifies; Lucene's read takes no token, so cancellation is checked just before it.
+        return DidYouMeanEngine.Pick(queryText, lists, settings.Typos, typed =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return searchService.UseSearcher(index, searcher => DidYouMeanEngine.FromIndexTerms(typed, settings, searcher.IndexReader, index.LuceneAnalyzer));
+        });
+    }
+
+    /// <summary>Returns the index's suggestion candidates and blocklist from Kentico's cache, loading them on a miss.</summary>
+    /// <param name="indexName">Index whose lists are loaded; the cache key ignores case.</param>
+    /// <param name="cancellationToken">Cancels the load; checked first, so a canceled caller never reads even a cached entry.</param>
+    /// <returns>The candidates (cached for <see cref="SuiteSuggestionOptions.CacheMinutes"/>) and the blocklist (cleared by any blocklist change).</returns>
+    /// <exception cref="OperationCanceledException">The token was canceled.</exception>
+    /// <exception cref="Exception">Database failures propagate.</exception>
+    internal virtual async Task<SuggestionLists> LoadListsAsync(string indexName, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var settings = options.Value.Suggestions;
         string cacheKey = indexName.ToLowerInvariant();
         var candidates = await cache.LoadAsync(
             (_, token) => LoadCandidates(indexName, settings, token),
@@ -65,7 +105,7 @@ internal sealed class SuggestionSource(
             },
             new CacheSettings(settings.CacheMinutes, "lucenesuite", "blockedsuggestions", cacheKey),
             cancellationToken);
-        return SuggestionEngine.Match(candidates, blocks, input, effective.SuggestionMinInputLength, max);
+        return new SuggestionLists(candidates, blocks);
     }
 
     /// <summary>The last <see cref="SuiteSuggestionOptions.WindowDays"/> complete UTC days, ending yesterday.</summary>

@@ -138,6 +138,14 @@ public class IndexSettingsInfo : AbstractInfo<IndexSettingsInfo, IInfoProvider<I
         set => SetValue(nameof(SuggestionMinInputLength), value);
     }
 
+    /// <summary>A search with fewer hits than this gets a "Did you mean" correction; 0 turns it off; null uses <c>LuceneSuite:Suggestions:DidYouMeanBelow</c>.</summary>
+    [DatabaseField]
+    public virtual int? SuggestionDidYouMeanBelow
+    {
+        get => GetInteger(nameof(SuggestionDidYouMeanBelow));
+        set => SetValue(nameof(SuggestionDidYouMeanBelow), value);
+    }
+
     /// <summary>Whether searches of the index also search a typo-corrected variant of the text; null uses <c>LuceneSuite:Typos:Enabled</c>.</summary>
     [DatabaseField]
     public virtual bool? TypoEnabled

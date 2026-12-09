@@ -213,7 +213,7 @@ public sealed class SynonymSearchTests(ITestOutputHelper output)
     }
 
     private static SuiteSearchService Service(SynonymProvider synonyms, RuleProvider rules, ISearchQueryFactory factory) =>
-        new(null!, null!, null!, factory, new FixedIndexSettings(SearchOptions()), rules, synonyms, FixedStopwords.None, TimeProvider.System, NullLogger<SuiteSearchService>.Instance);
+        new(null!, null!, null!, factory, new FixedIndexSettings(SearchOptions()), rules, synonyms, FixedStopwords.None, FixedSuggestionLists.None, new Microsoft.AspNetCore.Http.HttpContextAccessor(), TimeProvider.System, NullLogger<SuiteSearchService>.Instance);
 
     private static SuiteSearchRequest Request(string query) => new() { IndexName = Index, Query = query, TrackAnalytics = false };
 

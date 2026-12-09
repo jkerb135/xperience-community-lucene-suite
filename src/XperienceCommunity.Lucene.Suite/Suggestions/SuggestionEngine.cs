@@ -76,7 +76,11 @@ internal static class SuggestionEngine
             .ToList();
     }
 
-    private static bool IsBlocked(string key, IReadOnlyCollection<SuggestionBlock> blocked)
+    /// <summary>Whether a suggestion is on the blocklist: its key equals an exact entry, or contains a word entry as whole words.</summary>
+    /// <param name="key">Match key of the suggestion.</param>
+    /// <param name="blocked">The index's blocklist.</param>
+    /// <returns>True when the suggestion must not be shown.</returns>
+    internal static bool IsBlocked(string key, IReadOnlyCollection<SuggestionBlock> blocked)
     {
         string padded = " " + key + " ";
         foreach (var block in blocked)

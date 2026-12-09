@@ -420,6 +420,8 @@ public sealed class IndexSettingsSearchTests
             rules ?? new FixedRules([]),
             synonyms ?? FixedSynonyms.None,
             FixedStopwords.None,
+            FixedSuggestionLists.None,
+            new Microsoft.AspNetCore.Http.HttpContextAccessor(),
             TimeProvider.System,
             NullLogger<SuiteSearchService>.Instance);
 

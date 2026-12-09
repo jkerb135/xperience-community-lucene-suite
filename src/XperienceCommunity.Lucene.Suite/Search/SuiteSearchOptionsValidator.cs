@@ -189,6 +189,7 @@ internal sealed class SuiteSearchOptionsValidator : IValidateOptions<SuiteSearch
         Range(s.MinInputLength, 1, 20, nameof(s.MinInputLength));
         Range(s.MaxResults, 1, 20, nameof(s.MaxResults));
         Range(s.CacheMinutes, 0, 1440, nameof(s.CacheMinutes));
+        Range(s.DidYouMeanBelow, IndexSettingsLimits.MinSuggestionDidYouMeanBelow, IndexSettingsLimits.MaxSuggestionDidYouMeanBelow, nameof(s.DidYouMeanBelow));
 
         return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
     }

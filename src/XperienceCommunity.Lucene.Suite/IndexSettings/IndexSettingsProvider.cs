@@ -153,6 +153,7 @@ internal class IndexSettingsProvider(
             Pick(row.FacetValuesPerDimension, defaults.FacetValuesPerDimension, IndexSettingsSerializer.CheckFacetValuesPerDimension, IndexSettingsSerializer.FacetValuesPerDimensionPath),
             Pick(row.SuggestionMaxResults, defaults.SuggestionMaxResults, IndexSettingsSerializer.CheckSuggestionMaxResults, IndexSettingsSerializer.SuggestionMaxResultsPath),
             Pick(row.SuggestionMinInputLength, defaults.SuggestionMinInputLength, IndexSettingsSerializer.CheckSuggestionMinInputLength, IndexSettingsSerializer.SuggestionMinInputLengthPath),
+            Pick(row.SuggestionDidYouMeanBelow, defaults.SuggestionDidYouMeanBelow, IndexSettingsSerializer.CheckSuggestionDidYouMeanBelow, IndexSettingsSerializer.SuggestionDidYouMeanBelowPath),
             MergeTypos(row, defaults.Typos, invalid));
         return (settings, invalid);
     }

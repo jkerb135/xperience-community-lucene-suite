@@ -84,6 +84,17 @@ public sealed class SuggestionSourceDatabaseTests
     }
 
     [DatabaseFact]
+    public async Task DidYouMean_ProposesFromTheSameDatabaseCandidates_AsSuggestions()
+    {
+        Seed(Index);
+        var source = Source(cacheMinutes: 0);
+
+        // Candidates come from the database through the same cached load as SuggestAsync; the index is never read when one qualifies.
+        Assert.Equal(new SuiteDidYouMean("coffee acme", SuiteDidYouMeanSource.PopularSearch), await source.DidYouMeanAsync(Index, "Cofee acme"));
+        Assert.Equal(new SuiteDidYouMean("coffee mostly", SuiteDidYouMeanSource.PopularSearch), await source.DidYouMeanAsync(Index.ToUpperInvariant(), "coffee mostli"));
+    }
+
+    [DatabaseFact]
     public async Task Candidates_AreCachedPerIndex_ButABlocklistChangeAppliesAtOnce()
     {
         // A fresh index name, so no earlier test's cache entry is reused.
@@ -193,6 +204,7 @@ public sealed class SuggestionSourceDatabaseTests
             services.GetRequiredService<IInfoProvider<SearchDailyInfo>>(),
             services.GetRequiredService<IInfoProvider<BlockedSuggestionInfo>>(),
             new SuggestIndexes(),
+            null!,
             services.GetRequiredService<IProgressiveCache>(),
             Microsoft.Extensions.Options.Options.Create(options),
             indexSettings ?? new FixedIndexSettings(options),

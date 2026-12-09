@@ -1,9 +1,9 @@
 namespace XperienceCommunity.Lucene.Suite.Suggestions;
 
 /// <summary>
-/// As-you-type query suggestions for a Kentico Lucene index, built from the queries visitors already search successfully
-/// (surfaced queries of the last <c>LuceneSuite:Suggestions:WindowDays</c> days, minus mostly-empty ones and the index's blocklist).
-/// Registered by AddLuceneSuite. Records no analytics and runs no Lucene search.
+/// As-you-type query suggestions and "Did you mean" corrections for a Kentico Lucene index, built from the queries visitors already search successfully
+/// (surfaced queries of the last <c>LuceneSuite:Suggestions:WindowDays</c> days, minus mostly-empty ones and the index's blocklist)
+/// and, for corrections, the index's own terms. Registered by AddLuceneSuite. Records no analytics and runs no Lucene search.
 /// </summary>
 /// <remarks>The returned strings are past visitor input: render them as text (for example with <c>textContent</c>), never as HTML.</remarks>
 public interface ISuiteSuggestions
@@ -22,4 +22,16 @@ public interface ISuiteSuggestions
     /// <returns>Distinct query texts, best first.</returns>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="maxResults"/> is outside 1–<see cref="MaxResultsLimit"/>.</exception>
     Task<IReadOnlyList<string>> SuggestAsync(string indexName, string? input, int? maxResults = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Proposes one corrected query for <paramref name="queryText"/>, as a search with few results gets on <c>SuiteSearchResponse.DidYouMean</c>:
+    /// the most searched close past search (same number of words, each within the index's typo edit limits), otherwise the text with misspelled words
+    /// replaced by terms of the index's searched fields whose analyzer keeps words as typed. Blocked texts are never proposed.
+    /// The index's "Did you mean below" hit threshold is not checked: call it after a search that found too few results.
+    /// </summary>
+    /// <param name="indexName">Kentico Lucene index name. An unknown index yields null.</param>
+    /// <param name="queryText">What the visitor searched. Null, blank, punctuation only or longer than <see cref="MaxInputLength"/> yields null.</param>
+    /// <param name="cancellationToken">Cancels loading the candidates and, before it starts, reading the index.</param>
+    /// <returns>The correction and its source, or null when there is none.</returns>
+    Task<SuiteDidYouMean?> DidYouMeanAsync(string indexName, string? queryText, CancellationToken cancellationToken = default);
 }

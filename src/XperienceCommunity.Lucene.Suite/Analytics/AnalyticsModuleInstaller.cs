@@ -36,7 +36,7 @@ internal sealed class AnalyticsModuleInstaller(
     internal const string WatermarkKeyName = "LuceneSuiteRollupWatermark";
 
     /// <summary>Schema version this build installs; bump it and add a migration step when the schema changes.</summary>
-    internal const int Version = 11;
+    internal const int Version = 12;
 
     internal const string ReceivedIndexName = "IX_LuceneSuite_SearchEvent_ReceivedUtc_SearchId";
 
@@ -153,6 +153,8 @@ internal sealed class AnalyticsModuleInstaller(
         CreateAscendingIndex(IndexSettingsIndexName, IndexSettingsInfo.CLASS_NAME, true, nameof(IndexSettingsInfo.IndexName));
 
         // Version 11: typo tolerance settings. Their four nullable columns are in IndexSettingsForm, so the step above adds them to a version 10 class.
+
+        // Version 12: the nullable "Did you mean below" column, likewise added to an older class by the index settings step.
 
         if (installed < Version)
         {
@@ -272,6 +274,7 @@ internal sealed class AnalyticsModuleInstaller(
         Add(form, nameof(IndexSettingsInfo.FacetValuesPerDimension), FieldDataType.Integer, allowEmpty: true);
         Add(form, nameof(IndexSettingsInfo.SuggestionMaxResults), FieldDataType.Integer, allowEmpty: true);
         Add(form, nameof(IndexSettingsInfo.SuggestionMinInputLength), FieldDataType.Integer, allowEmpty: true);
+        Add(form, nameof(IndexSettingsInfo.SuggestionDidYouMeanBelow), FieldDataType.Integer, allowEmpty: true);
         Add(form, nameof(IndexSettingsInfo.TypoEnabled), FieldDataType.Boolean, allowEmpty: true);
         Add(form, nameof(IndexSettingsInfo.TypoMinWordLength), FieldDataType.Integer, allowEmpty: true);
         Add(form, nameof(IndexSettingsInfo.TypoTwoEditMinLength), FieldDataType.Integer, allowEmpty: true);
