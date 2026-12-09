@@ -88,7 +88,8 @@ public sealed class LuceneSuiteResultsViewComponent(SuitePageSearch search) : Vi
             page < totalPages ? result.Url.PageLink(page + 1, searchId, result.NextSequence) : null,
             result.IsPreview ? null : search.EventsUrl(context))
         {
-            DidYouMeanLink = response?.DidYouMean is { } didYouMean ? SuiteSearchUrl.NewSearchLink(didYouMean.Text) : null,
+            // Marked with the id the search was recorded under, only when it was tracked, so analytics can link the two searches.
+            DidYouMeanLink = response?.DidYouMean is { } didYouMean ? SuiteSearchUrl.NewSearchLink(didYouMean.Text, result.IsPreview ? null : response.SearchId) : null,
         };
     }
 

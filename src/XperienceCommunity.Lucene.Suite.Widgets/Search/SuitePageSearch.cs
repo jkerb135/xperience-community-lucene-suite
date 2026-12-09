@@ -172,6 +172,8 @@ public sealed class SuitePageSearch
                 SearchId = continues ? url.SearchId : null,
                 Sequence = continues ? sequence : null,
                 IsSubmit = !continues && url.Query.Length > 0,
+                // A "Did you mean" link is credited only from same-origin navigation, by the rule that guards sid; elsewhere it is an ordinary search.
+                DidYouMeanOf = IsSameOrigin(context.Request) ? url.DidYouMeanOf : null,
                 TrackAnalytics = !isPreview,
                 Contexts = settings.ContactGroupContexts && !isPreview ? contactGroups.Get() : [],
             });

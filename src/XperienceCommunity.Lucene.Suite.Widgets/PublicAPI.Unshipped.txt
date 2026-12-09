@@ -311,3 +311,6 @@ XperienceCommunity.Lucene.Suite.Widgets.SuiteWidgetsOptions.SuiteWidgetsOptions(
 ~override XperienceCommunity.Lucene.Suite.Widgets.Events.SuiteResultReference.Equals(object obj) -> bool
 XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteResultsModel.DidYouMeanLink.get -> string?
 XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteResultsModel.DidYouMeanLink.init -> void
+const XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchUrl.DidYouMeanParameter = "dym" -> string!
+XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchUrl.DidYouMeanOf.get -> System.Guid?
+XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchUrl.DidYouMeanOf.init -> void

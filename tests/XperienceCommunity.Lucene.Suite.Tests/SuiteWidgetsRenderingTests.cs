@@ -327,14 +327,25 @@ public sealed class SuiteWidgetsRenderingTests
     {
         string html = await Render($"/test/results?q=cofee&page=2&f.ContentType=Article&sid={SearchId:N}&seq=3");
 
-        Assert.Contains("<p class=\"lucene-suite-did-you-mean\">Did you mean <a href=\"?q=coffee%20%3Cscript%3E\" rel=\"nofollow\">coffee &lt;script&gt;</a>?</p>", html);
+        Assert.Contains($"<p class=\"lucene-suite-did-you-mean\">Did you mean <a href=\"?q=coffee%20%3Cscript%3E&amp;dym={SearchId:D}\" rel=\"nofollow\">coffee &lt;script&gt;</a>?</p>", html);
         Assert.True(html.IndexOf("lucene-suite-did-you-mean", StringComparison.Ordinal) < html.IndexOf("lucene-suite-results__status", StringComparison.Ordinal));
         Assert.DoesNotContain("<script>", html);
 
         // With hits, the line sits above the status and the list.
         string withHits = await Render("/test/results?q=grindr");
-        Assert.Contains("Did you mean <a href=\"?q=grinder\" rel=\"nofollow\">grinder</a>?", withHits);
+        Assert.Contains($"Did you mean <a href=\"?q=grinder&amp;dym={SearchId:D}\" rel=\"nofollow\">grinder</a>?", withHits);
         Assert.True(withHits.IndexOf("lucene-suite-did-you-mean", StringComparison.Ordinal) < withHits.IndexOf("<ol", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("preview")]
+    [InlineData("edit")]
+    public async Task Results_DidYouMean_InAnUntrackedSearch_LinksWithoutTheSearchId(string preview)
+    {
+        string html = await Render("/test/results?q=grindr", preview: preview);
+
+        Assert.Contains("Did you mean <a href=\"?q=grinder\" rel=\"nofollow\">grinder</a>?", html);
+        Assert.DoesNotContain("dym=", html);
     }
 
     private static async Task<string> Render(string url, bool mapEvents = true, CannedSearch? service = null, string? preview = null, string[]? suggestionIndexes = null, bool mapSuggest = true, bool suggestionStyles = true, XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsProvider? indexSettings = null)

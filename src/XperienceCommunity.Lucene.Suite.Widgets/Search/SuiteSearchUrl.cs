@@ -7,7 +7,7 @@ using XperienceCommunity.Lucene.Suite.Search;
 
 namespace XperienceCommunity.Lucene.Suite.Widgets.Search;
 
-/// <summary>The search state carried in the URL: <c>q</c>, <c>page</c>, <c>f.{dimension}</c>, <c>sid</c> and <c>seq</c>.</summary>
+/// <summary>The search state carried in the URL: <c>q</c>, <c>page</c>, <c>f.{dimension}</c>, <c>sid</c>, <c>seq</c> and <c>dym</c>.</summary>
 public sealed record SuiteSearchUrl
 {
     /// <summary>Query text parameter.</summary>
@@ -24,6 +24,9 @@ public sealed record SuiteSearchUrl
 
     /// <summary>Sequence parameter of continuation links.</summary>
     public const string SequenceParameter = "seq";
+
+    /// <summary>Parameter of a "Did you mean" link: the search id of the search that showed the suggestion.</summary>
+    public const string DidYouMeanParameter = "dym";
 
     /// <summary>Most facet dimensions read from a URL.</summary>
     public const int MaxDimensions = 10;
@@ -50,6 +53,9 @@ public sealed record SuiteSearchUrl
 
     /// <summary>Sequence of a continuation link; set only together with <see cref="SearchId"/>.</summary>
     public int? Sequence { get; init; }
+
+    /// <summary>Search id of the search whose "Did you mean" suggestion this link came from; null when missing or not a valid, non-empty Guid.</summary>
+    public Guid? DidYouMeanOf { get; init; }
 
     /// <summary>True when the query text is longer than the search accepts.</summary>
     public bool Invalid { get; init; }
@@ -83,6 +89,7 @@ public sealed record SuiteSearchUrl
 
         bool continued = Guid.TryParse(query[SearchIdParameter].FirstOrDefault(), out var searchId) && searchId != Guid.Empty;
         int? sequence = continued ? TryInt(query[SequenceParameter].FirstOrDefault(), 1, MaxSequence) : null;
+        bool followed = Guid.TryParse(query[DidYouMeanParameter].FirstOrDefault(), out var didYouMeanOf) && didYouMeanOf != Guid.Empty;
         return new SuiteSearchUrl
         {
             Query = invalid ? string.Empty : raw,
@@ -91,6 +98,7 @@ public sealed record SuiteSearchUrl
             Facets = facets,
             SearchId = sequence is null ? null : searchId,
             Sequence = sequence,
+            DidYouMeanOf = followed ? didYouMeanOf : null,
         };
     }
 
@@ -120,10 +128,11 @@ public sealed record SuiteSearchUrl
 
     /// <summary>Query string ("?…") of a new search for <paramref name="query"/>: no page, filters or continuation, so it stays on the same results page.</summary>
     /// <param name="query">The query text to search.</param>
-    /// <returns>For example <c>?q=coffee%20mug</c>.</returns>
-    internal static string NewSearchLink(string query) => Build(query, NoFacets, 1, null, 0);
+    /// <param name="didYouMeanOf">Id of the tracked search that offered <paramref name="query"/> as its "Did you mean"; null leaves the link unmarked.</param>
+    /// <returns>For example <c>?q=coffee%20mug</c>, or <c>?q=coffee%20mug&amp;dym=…</c> with the id in the hyphenated "D" format.</returns>
+    internal static string NewSearchLink(string query, Guid? didYouMeanOf = null) => Build(query, NoFacets, 1, null, 0, didYouMeanOf);
 
-    private static string Build(string query, IEnumerable<KeyValuePair<string, IReadOnlyList<string>>> facets, int page, Guid? searchId, int nextSequence)
+    private static string Build(string query, IEnumerable<KeyValuePair<string, IReadOnlyList<string>>> facets, int page, Guid? searchId, int nextSequence, Guid? didYouMeanOf = null)
     {
         var builder = new QueryBuilder();
         if (query.Length > 0)
@@ -145,6 +154,11 @@ public sealed record SuiteSearchUrl
         {
             builder.Add(SearchIdParameter, id.ToString("N"));
             builder.Add(SequenceParameter, nextSequence.ToString(CultureInfo.InvariantCulture));
+        }
+
+        if (didYouMeanOf is { } shownBy)
+        {
+            builder.Add(DidYouMeanParameter, shownBy.ToString("D"));
         }
 
         return builder.ToString();

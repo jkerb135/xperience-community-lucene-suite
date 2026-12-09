@@ -59,6 +59,61 @@ public sealed class SuiteSearchUrlTests
         Assert.True(url.IsEmpty);
     }
 
+    [Theory]
+    [InlineData("?q=columbia&dym=8b7e1f6c-2a3d-4e5f-9a1b-0c2d3e4f5a6b", true)]
+    [InlineData("?q=columbia&dym=8b7e1f6c2a3d4e5f9a1b0c2d3e4f5a6b", true)]
+    [InlineData("?q=columbia&dym=nope", false)]
+    [InlineData("?q=columbia&dym=", false)]
+    [InlineData("?q=columbia&dym=00000000-0000-0000-0000-000000000000", false)]
+    [InlineData("?q=columbia", false)]
+    public void Parse_ReadsDidYouMeanOf_OnlyAsAValidGuid(string queryString, bool read)
+    {
+        var url = Parse(queryString);
+
+        Assert.Equal(read ? Sid : null, url.DidYouMeanOf);
+        Assert.Equal(("columbia", (Guid?)null, false), (url.Query, url.SearchId, url.Invalid));
+    }
+
+    [Fact]
+    public void NewSearchLink_CarriesTheShowingSearchId_OnlyWhenGiven()
+    {
+        Assert.Equal("?q=coffee%20mug&dym=8b7e1f6c-2a3d-4e5f-9a1b-0c2d3e4f5a6b", SuiteSearchUrl.NewSearchLink("coffee mug", Sid));
+        Assert.Equal("?q=coffee%20mug", SuiteSearchUrl.NewSearchLink("coffee mug"));
+        Assert.Equal(Sid, Parse(SuiteSearchUrl.NewSearchLink("coffee mug", Sid)).DidYouMeanOf);
+    }
+
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData("same-origin", true)]
+    [InlineData("none", false)]
+    [InlineData("same-site", false)]
+    [InlineData("cross-site", false)]
+    public void PageSearch_SetsDidYouMeanOf_OnlyOnSameOriginNavigation(string? fetchSite, bool followed)
+    {
+        var (search, service) = PageSearch();
+        var context = Context($"?q=columbia&dym={Sid:D}");
+        if (fetchSite is not null)
+        {
+            context.Request.Headers["Sec-Fetch-Site"] = fetchSite;
+        }
+
+        search.For(context, Index);
+
+        var request = Assert.Single(service.Requests);
+        // Followed or not, it is a new, submitted search with its own id.
+        Assert.Equal((followed ? Sid : null, (Guid?)null, true, "columbia"), (request.DidYouMeanOf, request.SearchId, request.IsSubmit, request.Query));
+    }
+
+    [Fact]
+    public void PageSearch_InvalidDidYouMeanOf_IsIgnored()
+    {
+        var (search, service) = PageSearch();
+
+        search.For(Context("?q=columbia&dym=not-a-guid"), Index);
+
+        Assert.Null(Assert.Single(service.Requests).DidYouMeanOf);
+    }
+
     [Fact]
     public void Parse_LimitsAndInvalidText()
     {
