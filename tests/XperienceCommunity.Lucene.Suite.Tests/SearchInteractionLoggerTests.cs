@@ -100,8 +100,12 @@ public sealed class SearchInteractionLoggerTests
         harness.Options.Analytics.Enabled = scenario != "disabled";
         switch (scenario)
         {
-            case "secPurposePrefetch": harness.Context.Request.Headers["Sec-Purpose"] = "prefetch"; break;
-            case "purposePrefetch": harness.Context.Request.Headers["Purpose"] = "prefetch"; break;
+            case "secPurposePrefetch":
+                harness.Context.Request.Headers["Sec-Purpose"] = "prefetch";
+                break;
+            case "purposePrefetch":
+                harness.Context.Request.Headers["Purpose"] = "prefetch";
+                break;
         }
 
         harness.Logger.LogClick(new SearchClick(SearchId, 1, ItemGuid, 1));

@@ -118,9 +118,15 @@ public sealed class SearchCaptureTests
         var headers = harness.Context.Request.Headers;
         switch (scenario)
         {
-            case "secPurposePrefetch": headers["Sec-Purpose"] = "prefetch"; break;
-            case "secPurposePrerender": headers["Sec-Purpose"] = "prefetch;prerender"; break;
-            case "purposePrefetch": headers["Purpose"] = "prefetch"; break;
+            case "secPurposePrefetch":
+                headers["Sec-Purpose"] = "prefetch";
+                break;
+            case "secPurposePrerender":
+                headers["Sec-Purpose"] = "prefetch;prerender";
+                break;
+            case "purposePrefetch":
+                headers["Purpose"] = "prefetch";
+                break;
         }
 
         var response = harness.Search(Request() with { TrackAnalytics = scenario != "untracked" });

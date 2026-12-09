@@ -373,7 +373,8 @@ public sealed class SuiteWidgetsRenderingTests
                     ],
                     35,
                     [new SuiteFacet("ContentType", [new SuiteFacetValue("Article", 3), new SuiteFacetValue("Product & Co", 5)])],
-                    TimeSpan.Zero) { SearchId = SearchId },
+                    TimeSpan.Zero)
+                { SearchId = SearchId },
             };
         }
 
