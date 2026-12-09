@@ -10,6 +10,7 @@ using Microsoft.Extensions.Options;
 using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.Suggestions;
 using XperienceCommunity.Lucene.Suite.Widgets;
+using XperienceCommunity.Lucene.Suite.Widgets.Search;
 using XperienceCommunity.Lucene.Suite.Widgets.Suggestions;
 
 namespace XperienceCommunity.Lucene.Suite.Tests;
@@ -163,6 +164,7 @@ public sealed class SuiteSuggestEndpointTests
             var logger = new NoInteractions();
             builder.Services.AddSingleton<ISearchInteractionLogger>(logger);
             builder.Services.AddSingleton<ISuiteSuggestions>(suggestions);
+            builder.Services.AddSingleton<SuiteContactGroupContexts>(new SuiteSearchUrlTests.StubGroups(null, []));
             builder.Services.AddLuceneSuiteWidgets(o =>
             {
                 o.SuggestionIndexes = ["DancingGoatSample"];

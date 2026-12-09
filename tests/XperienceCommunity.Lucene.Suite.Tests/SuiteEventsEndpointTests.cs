@@ -13,6 +13,7 @@ using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.Search;
 using XperienceCommunity.Lucene.Suite.Widgets;
 using XperienceCommunity.Lucene.Suite.Widgets.Events;
+using XperienceCommunity.Lucene.Suite.Widgets.Search;
 
 namespace XperienceCommunity.Lucene.Suite.Tests;
 
@@ -227,6 +228,7 @@ public sealed class SuiteEventsEndpointTests
                 o.Analytics.Merge.TextChangeWindow = TimeSpan.FromSeconds(45);
                 o.Analytics.Merge.TypoOneEditMinLength = 5;
             });
+            builder.Services.AddSingleton<SuiteContactGroupContexts>(new SuiteSearchUrlTests.StubGroups(null, []));
             builder.Services.AddLuceneSuiteWidgets(configure);
             var app = builder.Build();
             app.MapLuceneSuiteEvents();
