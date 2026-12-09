@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 
 using XperienceCommunity.Lucene.Suite.Activities;
 using XperienceCommunity.Lucene.Suite.Search;
+using XperienceCommunity.Lucene.Suite.Suggestions;
 
 namespace XperienceCommunity.Lucene.Suite.Analytics;
 
@@ -44,6 +45,9 @@ internal sealed class SearchCaptureService(
 
         bool minted = request.SearchId is null;
         string query = QueryScrubber.Normalize(request.Query);
+        // The suggestion is the visitor's own words or a past visitor's search, so it is scrubbed exactly like the query text.
+        string didYouMeanText = QueryScrubber.Normalize(response.DidYouMean?.Text);
+        bool shown = didYouMeanText.Length > 0;
         queue.Enqueue(new SearchEvent(
             response.SearchId,
             minted ? 1 : request.Sequence ?? 1,
@@ -57,12 +61,21 @@ internal sealed class SearchCaptureService(
             response.TotalHits,
             (int)Math.Min(int.MaxValue, Math.Round(response.Elapsed.TotalMilliseconds)),
             minted || request.IsSubmit,
-            minted ? SearchEventOrigin.Server : SearchEventOrigin.Client));
+            minted ? SearchEventOrigin.Server : SearchEventOrigin.Client,
+            shown ? didYouMeanText : null,
+            shown ? ToStoredSource(response.DidYouMean!.Source) : null,
+            request.DidYouMeanOf));
         if (minted || request.IsSubmit)
         {
             activityLogger.LogSearch(request.IndexName, query, response.TotalHits);
         }
     }
+
+    /// <summary>Maps a suggestion source to its stored <see cref="SearchEventInfo.DidYouMeanSource"/> value.</summary>
+    /// <param name="source">Where the shown suggestion came from.</param>
+    /// <returns><see cref="SearchEventInfo.DidYouMeanSourcePopularSearch"/> or <see cref="SearchEventInfo.DidYouMeanSourceIndexTerms"/>.</returns>
+    private static int ToStoredSource(SuiteDidYouMeanSource source) =>
+        source == SuiteDidYouMeanSource.PopularSearch ? SearchEventInfo.DidYouMeanSourcePopularSearch : SearchEventInfo.DidYouMeanSourceIndexTerms;
 
     private static string Truncate(string value, int maxLength) => value.Length > maxLength ? value[..maxLength] : value;
 }

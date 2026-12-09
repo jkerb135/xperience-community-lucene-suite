@@ -9,6 +9,7 @@ using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.Search;
+using XperienceCommunity.Lucene.Suite.Suggestions;
 
 namespace XperienceCommunity.Lucene.Suite.Tests;
 
@@ -78,6 +79,60 @@ public sealed class SearchCaptureTests
         var response = harness.Search(Request() with { TrackAnalytics = false });
 
         Assert.NotEqual(Guid.Empty, response.SearchId);
+    }
+
+    [Theory]
+    [InlineData(SuiteDidYouMeanSource.PopularSearch, SearchEventInfo.DidYouMeanSourcePopularSearch)]
+    [InlineData(SuiteDidYouMeanSource.IndexTerms, SearchEventInfo.DidYouMeanSourceIndexTerms)]
+    public void ShownDidYouMean_IsStoredScrubbed_WithItsSource(SuiteDidYouMeanSource source, int stored)
+    {
+        var harness = new Harness(didYouMean: new SuiteDidYouMean("  Call  Jane@Example.com " + new string('x', 300), source));
+
+        harness.Search(Request());
+
+        var e = Assert.Single(harness.Drain());
+        Assert.StartsWith("call {email} xxx", e.DidYouMeanText, StringComparison.Ordinal);
+        Assert.Equal(SearchEventInfo.QueryTextMaxLength, e.DidYouMeanText!.Length);
+        Assert.Equal(stored, e.DidYouMeanSource);
+        Assert.Null(e.DidYouMeanOf);
+    }
+
+    [Fact]
+    public void SearchWithoutDidYouMean_StoresNulls()
+    {
+        var harness = new Harness();
+
+        harness.Search(Request());
+
+        var e = Assert.Single(harness.Drain());
+        Assert.Null(e.DidYouMeanText);
+        Assert.Null(e.DidYouMeanSource);
+        Assert.Null(e.DidYouMeanOf);
+    }
+
+    [Fact]
+    public void DidYouMeanOf_IsStored_AndTheSearchKeepsItsOwnId()
+    {
+        var shownBy = Guid.NewGuid();
+        var harness = new Harness();
+
+        var response = harness.Search(Request() with { DidYouMeanOf = shownBy, IsSubmit = true });
+
+        var e = Assert.Single(harness.Drain());
+        Assert.Equal(shownBy, e.DidYouMeanOf);
+        Assert.NotEqual(shownBy, response.SearchId);
+        Assert.Equal(response.SearchId, e.SearchId);
+        Assert.Equal(("coffee", 1, true, SearchEventOrigin.Server), (e.QueryText, e.Sequence, e.IsSubmit, e.Origin));
+    }
+
+    [Fact]
+    public void UntrackedSearch_WithDidYouMeanAndDidYouMeanOf_RecordsNothing()
+    {
+        var harness = new Harness(didYouMean: new SuiteDidYouMean("coffee", SuiteDidYouMeanSource.IndexTerms));
+
+        harness.Search(Request() with { TrackAnalytics = false, DidYouMeanOf = Guid.NewGuid() });
+
+        Assert.Empty(harness.Drain());
     }
 
     [Fact]
@@ -310,7 +365,8 @@ public sealed class SearchCaptureTests
             int? indexDocumentCount = 100,
             int queueCapacity = 100,
             ICurrentCookieLevelProvider? cookieLevel = null,
-            Exception? innerFailure = null)
+            Exception? innerFailure = null,
+            SuiteDidYouMean? didYouMean = null)
         {
             var time = new FixedTimeProvider(Now);
             var options = Microsoft.Extensions.Options.Options.Create(new SuiteSearchOptions());
@@ -321,7 +377,7 @@ public sealed class SearchCaptureTests
             Queue = new SearchEventQueue(options);
             Cookie = new SearchSessionCookie(Accessor, time);
             service = new SearchCaptureService(
-                new FakeInner(indexDocumentCount, innerFailure), Queue, Cookie, new AnalyticsRequestFilter(Accessor, options), SearchActivityLoggerTests.CreateLogger(Accessor), time, NullLogger<SearchCaptureService>.Instance);
+                new FakeInner(indexDocumentCount, innerFailure, didYouMean), Queue, Cookie, new AnalyticsRequestFilter(Accessor, options), SearchActivityLoggerTests.CreateLogger(Accessor), time, NullLogger<SearchCaptureService>.Instance);
         }
 
         public SuiteSearchOptions Options { get; }
@@ -362,12 +418,12 @@ public sealed class SearchCaptureTests
         }
     }
 
-    private sealed class FakeInner(int? indexDocumentCount, Exception? failure) : ISuiteSearchService
+    private sealed class FakeInner(int? indexDocumentCount, Exception? failure, SuiteDidYouMean? didYouMean) : ISuiteSearchService
     {
         public SuiteSearchResponse Search(SuiteSearchRequest request) =>
             failure is not null
                 ? throw failure
-                : new SuiteSearchResponse([], 42, [], TimeSpan.FromMilliseconds(12.6)) { IndexDocumentCount = indexDocumentCount };
+                : new SuiteSearchResponse([], 42, [], TimeSpan.FromMilliseconds(12.6)) { IndexDocumentCount = indexDocumentCount, DidYouMean = didYouMean };
     }
 
     private sealed class FixedCookieLevelProvider(int level) : ICurrentCookieLevelProvider

@@ -239,4 +239,60 @@ public class SearchDailyInfo : AbstractInfo<SearchDailyInfo, IInfoProvider<Searc
         get => ValidationHelper.GetInteger(GetValue(nameof(LatencyBucket9)), 0, CultureInfo.InvariantCulture);
         set => SetValue(nameof(LatencyBucket9), value);
     }
+
+    /// <summary>Logical searches that showed a "Did you mean" suggestion; rows rolled up before suggestions were measured read as 0.</summary>
+    [DatabaseField]
+    public virtual int DidYouMeanShownSearches
+    {
+        get => ValidationHelper.GetInteger(GetValue(nameof(DidYouMeanShownSearches)), 0, CultureInfo.InvariantCulture);
+        set => SetValue(nameof(DidYouMeanShownSearches), value);
+    }
+
+    /// <summary>Logical searches whose "Did you mean" suggestion the visitor followed; rows rolled up before suggestions were measured read as 0.</summary>
+    [DatabaseField]
+    public virtual int DidYouMeanAcceptedSearches
+    {
+        get => ValidationHelper.GetInteger(GetValue(nameof(DidYouMeanAcceptedSearches)), 0, CultureInfo.InvariantCulture);
+        set => SetValue(nameof(DidYouMeanAcceptedSearches), value);
+    }
+
+    /// <summary>Logical searches whose followed "Did you mean" suggestion found at least one result; rows rolled up before suggestions were measured read as 0.</summary>
+    [DatabaseField]
+    public virtual int DidYouMeanHelpedSearches
+    {
+        get => ValidationHelper.GetInteger(GetValue(nameof(DidYouMeanHelpedSearches)), 0, CultureInfo.InvariantCulture);
+        set => SetValue(nameof(DidYouMeanHelpedSearches), value);
+    }
+
+    /// <summary>The part of <see cref="DidYouMeanShownSearches"/> whose suggestion came from popular past searches; the rest came from index terms.</summary>
+    [DatabaseField]
+    public virtual int DidYouMeanPopularShownSearches
+    {
+        get => ValidationHelper.GetInteger(GetValue(nameof(DidYouMeanPopularShownSearches)), 0, CultureInfo.InvariantCulture);
+        set => SetValue(nameof(DidYouMeanPopularShownSearches), value);
+    }
+
+    /// <summary>The part of <see cref="DidYouMeanAcceptedSearches"/> whose suggestion came from popular past searches; the rest came from index terms.</summary>
+    [DatabaseField]
+    public virtual int DidYouMeanPopularAcceptedSearches
+    {
+        get => ValidationHelper.GetInteger(GetValue(nameof(DidYouMeanPopularAcceptedSearches)), 0, CultureInfo.InvariantCulture);
+        set => SetValue(nameof(DidYouMeanPopularAcceptedSearches), value);
+    }
+
+    /// <summary>The part of <see cref="DidYouMeanHelpedSearches"/> whose suggestion came from popular past searches; the rest came from index terms.</summary>
+    [DatabaseField]
+    public virtual int DidYouMeanPopularHelpedSearches
+    {
+        get => ValidationHelper.GetInteger(GetValue(nameof(DidYouMeanPopularHelpedSearches)), 0, CultureInfo.InvariantCulture);
+        set => SetValue(nameof(DidYouMeanPopularHelpedSearches), value);
+    }
+
+    /// <summary>The "Did you mean" suggestion shown most often for this query on this day (ties: ordinal-first); null when none was shown.</summary>
+    [DatabaseField]
+    public virtual string? DidYouMeanText
+    {
+        get => GetValue(nameof(DidYouMeanText)) as string;
+        set => SetValue(nameof(DidYouMeanText), value);
+    }
 }

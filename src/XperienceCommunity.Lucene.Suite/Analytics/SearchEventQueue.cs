@@ -10,6 +10,10 @@ namespace XperienceCommunity.Lucene.Suite.Analytics;
 internal abstract record AnalyticsEvent;
 
 /// <summary>A captured search, already scrubbed and length-checked, waiting to be written.</summary>
+/// <remarks>
+/// <see cref="DidYouMeanText"/> and <see cref="DidYouMeanSource"/> describe the suggestion this search showed (both null when none);
+/// <see cref="DidYouMeanOf"/> is the id of the search whose suggestion started this one. They map to the <see cref="SearchEventInfo"/> columns of the same names.
+/// </remarks>
 internal sealed record SearchEvent(
     Guid SearchId,
     int Sequence,
@@ -23,7 +27,10 @@ internal sealed record SearchEvent(
     int ResultCount,
     int LatencyMs,
     bool IsSubmit,
-    SearchEventOrigin Origin) : AnalyticsEvent;
+    SearchEventOrigin Origin,
+    string? DidYouMeanText = null,
+    int? DidYouMeanSource = null,
+    Guid? DidYouMeanOf = null) : AnalyticsEvent;
 
 /// <summary>A validated click or conversion waiting to be written.</summary>
 internal sealed record SearchInteractionEvent(

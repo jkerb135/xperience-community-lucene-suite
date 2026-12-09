@@ -116,6 +116,7 @@ public sealed class AnalyticsInstallerDatabaseTests
             installer.Install();
         })).ToArray());
         AssertInstalledOnce();
+        AssertDidYouMeanColumns();
 
         installers[0].Install();
         AssertInstalledOnce();
@@ -514,8 +515,6 @@ public sealed class AnalyticsInstallerDatabaseTests
         CreateInstaller(services).Install();
 
         AssertInstalledOnce();
-        Assert.Equal(12, AnalyticsModuleInstaller.Version);
-        Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_SettingsKey WHERE KeyName = '{AnalyticsModuleInstaller.VersionKeyName}' AND KeyValue = '12'"));
         Assert.Equal(definitions, others.Select(ClassDefinition).ToArray());
         Assert.Equal(
             $"{column}:int:1",
@@ -530,6 +529,112 @@ public sealed class AnalyticsInstallerDatabaseTests
             AND {column} IS NULL
             """));
         Execute("DELETE FROM LuceneSuite_IndexSettings WHERE IndexName = 'upgrade-test'");
+    }
+
+    [DatabaseFact]
+    public void Version12Database_UpgradesToVersion13_AddingNullableDidYouMeanColumns_LeavingVersion12DataUntouched()
+    {
+        var services = KenticoServices.Value;
+        CreateInstaller(services).Install();
+        Assert.Equal(13, AnalyticsModuleInstaller.Version);
+
+        // Put SearchEvent and SearchDaily back in their version 12 shape: the new columns gone from both the tables and the class definitions.
+        foreach (var (className, columns) in DidYouMeanColumns)
+        {
+            var form = new FormInfo(ClassDefinition(className));
+            foreach (string column in columns.Keys)
+            {
+                form.RemoveFormField(column);
+            }
+
+            Execute($"ALTER TABLE {className.Replace('.', '_')} DROP COLUMN {string.Join(", ", columns.Keys)};");
+            using (var connection = Open())
+            using (var command = new SqlCommand("UPDATE CMS_Class SET ClassFormDefinition = @definition WHERE ClassName = @className", connection))
+            {
+                command.Parameters.AddWithValue("@definition", form.GetXmlDefinition());
+                command.Parameters.AddWithValue("@className", className);
+                command.ExecuteNonQuery();
+            }
+
+            ClassStructureInfo.Remove(className, false);
+        }
+
+        ProviderHelper.ClearHashtables(DataClassInfo.OBJECT_TYPE, false);
+        SetInstalledVersion(12);
+        Assert.Equal(0, Scalar("SELECT COUNT(*) FROM sys.columns WHERE object_id IN (OBJECT_ID('LuceneSuite_SearchEvent'), OBJECT_ID('LuceneSuite_SearchDaily')) AND name LIKE 'DidYouMean%'"));
+        Execute(
+            """
+            DELETE FROM LuceneSuite_SearchEvent WHERE IndexName = 'upgrade-test';
+            DELETE FROM LuceneSuite_SearchDaily WHERE IndexName = 'upgrade-test';
+            INSERT INTO LuceneSuite_SearchEvent (SearchId, Sequence, ReceivedUtc, IndexName, QueryText, Page, PageSize, FacetFilterCount, ResultCount, LatencyMs, IsSubmit, Origin)
+            VALUES (NEWID(), 1, SYSUTCDATETIME(), 'upgrade-test', 'kept', 1, 10, 0, 0, 0, 0, 1);
+            INSERT INTO LuceneSuite_SearchDaily (Day, IndexName, QueryText, Searches, ZeroResultSearches, SubmittedSearches, ClickedSearches, Clicks, ClickPositionSum, ConvertedSearches, Conversions, SessionCount,
+                LatencyBucket0, LatencyBucket1, LatencyBucket2, LatencyBucket3, LatencyBucket4, LatencyBucket5, LatencyBucket6, LatencyBucket7, LatencyBucket8, LatencyBucket9)
+            VALUES ('2026-12-01', 'upgrade-test', 'kept', 5, 1, 2, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+            """);
+        string[] others = [SearchInteractionInfo.CLASS_NAME, RuleInfo.CLASS_NAME, SynonymInfo.CLASS_NAME, BlockedSuggestionInfo.CLASS_NAME, ItemDailyInfo.CLASS_NAME, StopwordSetInfo.CLASS_NAME, IndexSettingsInfo.CLASS_NAME];
+        string[] definitions = others.Select(ClassDefinition).ToArray();
+
+        CreateInstaller(services).Install();
+        CreateInstaller(services).Install();
+
+        AssertInstalledOnce();
+        Assert.Equal(definitions, others.Select(ClassDefinition).ToArray());
+        AssertDidYouMeanColumns();
+        Assert.Equal(1, Scalar(
+            """
+            SELECT COUNT(*) FROM LuceneSuite_SearchEvent WHERE IndexName = 'upgrade-test' AND QueryText = 'kept'
+            AND DidYouMeanText IS NULL AND DidYouMeanSource IS NULL AND DidYouMeanOf IS NULL
+            """));
+        Assert.Equal(1, Scalar(
+            """
+            SELECT COUNT(*) FROM LuceneSuite_SearchDaily WHERE IndexName = 'upgrade-test' AND QueryText = 'kept' AND Searches = 5 AND ZeroResultSearches = 1
+            AND DidYouMeanShownSearches IS NULL AND DidYouMeanAcceptedSearches IS NULL AND DidYouMeanHelpedSearches IS NULL
+            AND DidYouMeanPopularShownSearches IS NULL AND DidYouMeanPopularAcceptedSearches IS NULL AND DidYouMeanPopularHelpedSearches IS NULL AND DidYouMeanText IS NULL
+            """));
+
+        // A version 12 daily row reads as no Did you mean activity.
+        var daily = services.GetRequiredService<IInfoProvider<SearchDailyInfo>>().Get().WhereEquals(nameof(SearchDailyInfo.IndexName), "upgrade-test").Single();
+        Assert.Equal((0, 0, 0, 0, 0, 0, (string?)null), (daily.DidYouMeanShownSearches, daily.DidYouMeanAcceptedSearches, daily.DidYouMeanHelpedSearches, daily.DidYouMeanPopularShownSearches, daily.DidYouMeanPopularAcceptedSearches, daily.DidYouMeanPopularHelpedSearches, daily.DidYouMeanText));
+        Execute("DELETE FROM LuceneSuite_SearchEvent WHERE IndexName = 'upgrade-test'; DELETE FROM LuceneSuite_SearchDaily WHERE IndexName = 'upgrade-test';");
+    }
+
+    [DatabaseFact]
+    public void SearchEvent_DidYouMeanColumns_RoundTripThroughBulkInsert()
+    {
+        var services = KenticoServices.Value;
+        CreateInstaller(services).Install();
+        var events = services.GetRequiredService<IInfoProvider<SearchEventInfo>>();
+        Execute("DELETE FROM LuceneSuite_SearchEvent WHERE IndexName = 'roundtrip-test'");
+        var shownBy = Guid.NewGuid();
+        SearchEventInfo Row(string query) => new()
+        {
+            SearchId = Guid.NewGuid(),
+            Sequence = 1,
+            ReceivedUtc = DateTime.UtcNow,
+            IndexName = "roundtrip-test",
+            QueryText = query,
+            Page = 1,
+            PageSize = 10,
+            FacetFilterCount = 0,
+            ResultCount = 3,
+            LatencyMs = 5,
+            IsSubmit = true,
+            Origin = SearchEventOrigin.Server,
+        };
+        var shown = Row("colombia");
+        shown.DidYouMeanText = "columbia";
+        shown.DidYouMeanSource = SearchEventInfo.DidYouMeanSourceIndexTerms;
+        var accepting = Row("columbia");
+        accepting.DidYouMeanOf = shownBy;
+
+        events.BulkInsert([shown, accepting, Row("plain")], new BulkInsertSettings());
+
+        var stored = events.Get().WhereEquals(nameof(SearchEventInfo.IndexName), "roundtrip-test").ToDictionary(row => row.QueryText);
+        Assert.Equal(("columbia", (int?)2, (Guid?)null), (stored["colombia"].DidYouMeanText, stored["colombia"].DidYouMeanSource, stored["colombia"].DidYouMeanOf));
+        Assert.Equal(((string?)null, (int?)null, (Guid?)shownBy), (stored["columbia"].DidYouMeanText, stored["columbia"].DidYouMeanSource, stored["columbia"].DidYouMeanOf));
+        Assert.Equal(((string?)null, (int?)null, (Guid?)null), (stored["plain"].DidYouMeanText, stored["plain"].DidYouMeanSource, stored["plain"].DidYouMeanOf));
+        Execute("DELETE FROM LuceneSuite_SearchEvent WHERE IndexName = 'roundtrip-test'");
     }
 
     [DatabaseFact]
@@ -826,6 +931,42 @@ public sealed class AnalyticsInstallerDatabaseTests
                 SELECT COUNT(*) FROM sys.indexes i JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
                 WHERE i.name = '{indexName}' AND ic.is_descending_key = 0 AND i.is_unique = {unique}
                 """));
+        }
+    }
+
+    /// <summary>The version 13 Did you mean columns per class, with their expected SQL type.</summary>
+    private static readonly (string ClassName, Dictionary<string, string> Columns)[] DidYouMeanColumns =
+    [
+        (SearchEventInfo.CLASS_NAME, new()
+        {
+            [nameof(SearchEventInfo.DidYouMeanText)] = "nvarchar",
+            [nameof(SearchEventInfo.DidYouMeanSource)] = "int",
+            [nameof(SearchEventInfo.DidYouMeanOf)] = "uniqueidentifier",
+        }),
+        (SearchDailyInfo.CLASS_NAME, new()
+        {
+            [nameof(SearchDailyInfo.DidYouMeanShownSearches)] = "int",
+            [nameof(SearchDailyInfo.DidYouMeanAcceptedSearches)] = "int",
+            [nameof(SearchDailyInfo.DidYouMeanHelpedSearches)] = "int",
+            [nameof(SearchDailyInfo.DidYouMeanPopularShownSearches)] = "int",
+            [nameof(SearchDailyInfo.DidYouMeanPopularAcceptedSearches)] = "int",
+            [nameof(SearchDailyInfo.DidYouMeanPopularHelpedSearches)] = "int",
+            [nameof(SearchDailyInfo.DidYouMeanText)] = "nvarchar",
+        }),
+    ];
+
+    /// <summary>Asserts every version 13 Did you mean column exists, nullable, with its type.</summary>
+    private static void AssertDidYouMeanColumns()
+    {
+        foreach (var (className, columns) in DidYouMeanColumns)
+        {
+            Assert.Equal(
+                string.Join(',', columns.OrderBy(column => column.Key, StringComparer.Ordinal).Select(column => $"{column.Key}:{column.Value}:1")),
+                string.Join(',', Strings(
+                    $"""
+                    SELECT c.name + ':' + t.name + ':' + CAST(c.is_nullable AS nvarchar(1)) FROM sys.columns c JOIN sys.types t ON t.user_type_id = c.user_type_id
+                    WHERE c.object_id = OBJECT_ID('{className.Replace('.', '_')}') AND c.name LIKE 'DidYouMean%' ORDER BY c.name COLLATE Latin1_General_BIN
+                    """)));
         }
     }
 

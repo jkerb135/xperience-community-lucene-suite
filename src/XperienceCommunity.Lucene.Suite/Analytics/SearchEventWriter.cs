@@ -146,6 +146,9 @@ internal sealed class SearchEventWriter(
         LatencyMs = e.LatencyMs,
         IsSubmit = e.IsSubmit,
         Origin = e.Origin,
+        DidYouMeanText = e.DidYouMeanText,
+        DidYouMeanSource = e.DidYouMeanSource,
+        DidYouMeanOf = e.DidYouMeanOf,
     };
 
     private static SearchInteractionInfo ToInfo(SearchInteractionEvent e) => new()

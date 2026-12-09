@@ -36,7 +36,7 @@ internal sealed class AnalyticsModuleInstaller(
     internal const string WatermarkKeyName = "LuceneSuiteRollupWatermark";
 
     /// <summary>Schema version this build installs; bump it and add a migration step when the schema changes.</summary>
-    internal const int Version = 12;
+    internal const int Version = 13;
 
     internal const string ReceivedIndexName = "IX_LuceneSuite_SearchEvent_ReceivedUtc_SearchId";
 
@@ -156,6 +156,8 @@ internal sealed class AnalyticsModuleInstaller(
 
         // Version 12: the nullable "Did you mean below" column, likewise added to an older class by the index settings step.
 
+        // Version 13: nullable Did you mean columns, added to older SearchEvent and SearchDaily classes by their steps above.
+
         if (installed < Version)
         {
             versionKey.KeyValue = Version.ToString(CultureInfo.InvariantCulture);
@@ -180,6 +182,9 @@ internal sealed class AnalyticsModuleInstaller(
         Add(form, nameof(SearchEventInfo.LatencyMs), FieldDataType.Integer);
         Add(form, nameof(SearchEventInfo.IsSubmit), FieldDataType.Boolean);
         Add(form, nameof(SearchEventInfo.Origin), FieldDataType.Integer);
+        Add(form, nameof(SearchEventInfo.DidYouMeanText), FieldDataType.Text, SearchEventInfo.QueryTextMaxLength, allowEmpty: true);
+        Add(form, nameof(SearchEventInfo.DidYouMeanSource), FieldDataType.Integer, allowEmpty: true);
+        Add(form, nameof(SearchEventInfo.DidYouMeanOf), FieldDataType.Guid, allowEmpty: true);
         return form;
     }
 
@@ -217,6 +222,15 @@ internal sealed class AnalyticsModuleInstaller(
         {
             Add(form, $"LatencyBucket{i}", FieldDataType.Integer);
         }
+
+        // Nullable: rows rolled up before version 13 have no Did you mean counts and read as 0.
+        Add(form, nameof(SearchDailyInfo.DidYouMeanShownSearches), FieldDataType.Integer, allowEmpty: true);
+        Add(form, nameof(SearchDailyInfo.DidYouMeanAcceptedSearches), FieldDataType.Integer, allowEmpty: true);
+        Add(form, nameof(SearchDailyInfo.DidYouMeanHelpedSearches), FieldDataType.Integer, allowEmpty: true);
+        Add(form, nameof(SearchDailyInfo.DidYouMeanPopularShownSearches), FieldDataType.Integer, allowEmpty: true);
+        Add(form, nameof(SearchDailyInfo.DidYouMeanPopularAcceptedSearches), FieldDataType.Integer, allowEmpty: true);
+        Add(form, nameof(SearchDailyInfo.DidYouMeanPopularHelpedSearches), FieldDataType.Integer, allowEmpty: true);
+        Add(form, nameof(SearchDailyInfo.DidYouMeanText), FieldDataType.Text, SearchEventInfo.QueryTextMaxLength, allowEmpty: true);
 
         return form;
     }

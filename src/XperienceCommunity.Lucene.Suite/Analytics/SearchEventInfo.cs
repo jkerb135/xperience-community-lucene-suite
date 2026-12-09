@@ -36,6 +36,12 @@ public class SearchEventInfo : AbstractInfo<SearchEventInfo, IInfoProvider<Searc
     /// <summary>Maximum length of <see cref="QueryText"/>.</summary>
     public const int QueryTextMaxLength = 256;
 
+    /// <summary><see cref="DidYouMeanSource"/> of a suggestion taken from popular past searches.</summary>
+    public const int DidYouMeanSourcePopularSearch = 1;
+
+    /// <summary><see cref="DidYouMeanSource"/> of a suggestion built from the index's own terms.</summary>
+    public const int DidYouMeanSourceIndexTerms = 2;
+
     /// <summary>Type information.</summary>
     public static readonly ObjectTypeInfo TYPEINFO = new(
         typeof(IInfoProvider<SearchEventInfo>),
@@ -179,5 +185,29 @@ public class SearchEventInfo : AbstractInfo<SearchEventInfo, IInfoProvider<Searc
     {
         get => (SearchEventOrigin)ValidationHelper.GetInteger(GetValue(nameof(Origin)), 0, CultureInfo.InvariantCulture);
         set => SetValue(nameof(Origin), (int)value);
+    }
+
+    /// <summary>The "Did you mean" suggestion the search showed, normalized and PII-scrubbed like <see cref="QueryText"/>; null when it showed none.</summary>
+    [DatabaseField]
+    public virtual string? DidYouMeanText
+    {
+        get => GetValue(nameof(DidYouMeanText)) as string;
+        set => SetValue(nameof(DidYouMeanText), value);
+    }
+
+    /// <summary>Where <see cref="DidYouMeanText"/> came from: <see cref="DidYouMeanSourcePopularSearch"/> or <see cref="DidYouMeanSourceIndexTerms"/>; null when no suggestion was shown.</summary>
+    [DatabaseField]
+    public virtual int? DidYouMeanSource
+    {
+        get => GetValue(nameof(DidYouMeanSource)) as int?;
+        set => SetValue(nameof(DidYouMeanSource), value);
+    }
+
+    /// <summary><see cref="SearchId"/> of the search whose "Did you mean" suggestion the visitor followed to start this one; null otherwise.</summary>
+    [DatabaseField]
+    public virtual Guid? DidYouMeanOf
+    {
+        get => GetValue(nameof(DidYouMeanOf)) as Guid?;
+        set => SetValue(nameof(DidYouMeanOf), value);
     }
 }

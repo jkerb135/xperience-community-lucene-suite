@@ -27,6 +27,12 @@ public sealed record SuiteSearchRequest
     /// <summary>Whether the visitor explicitly submitted (Enter / button) rather than typed, paged or filtered.</summary>
     public bool IsSubmit { get; init; }
 
+    /// <summary>
+    /// The <see cref="SuiteSearchResponse.SearchId"/> of the search whose "Did you mean" suggestion the visitor followed to start this search, or null.
+    /// Analytics count that search's suggestion as accepted; this search is otherwise an ordinary search with its own id.
+    /// </summary>
+    public Guid? DidYouMeanOf { get; init; }
+
     /// <summary>Whether to record this search in analytics; false for admin tools, previews and probes.</summary>
     public bool TrackAnalytics { get; init; } = true;
 

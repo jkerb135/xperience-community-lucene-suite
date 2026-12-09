@@ -659,3 +659,27 @@ static XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean.operator !=(X
 static XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean.operator ==(XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean? left, XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean? right) -> bool
 virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.SuggestionDidYouMeanBelow.get -> int?
 virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.SuggestionDidYouMeanBelow.set -> void
+const XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.DidYouMeanSourceIndexTerms = 2 -> int
+const XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.DidYouMeanSourcePopularSearch = 1 -> int
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.DidYouMeanAcceptedSearches.get -> int
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.DidYouMeanAcceptedSearches.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.DidYouMeanHelpedSearches.get -> int
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.DidYouMeanHelpedSearches.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.DidYouMeanPopularAcceptedSearches.get -> int
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.DidYouMeanPopularAcceptedSearches.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.DidYouMeanPopularHelpedSearches.get -> int
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.DidYouMeanPopularHelpedSearches.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.DidYouMeanPopularShownSearches.get -> int
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.DidYouMeanPopularShownSearches.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.DidYouMeanShownSearches.get -> int
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.DidYouMeanShownSearches.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.DidYouMeanText.get -> string?
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.DidYouMeanText.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.DidYouMeanOf.get -> System.Guid?
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.DidYouMeanOf.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.DidYouMeanSource.get -> int?
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.DidYouMeanSource.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.DidYouMeanText.get -> string?
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.DidYouMeanText.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.DidYouMeanOf.get -> System.Guid?
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.DidYouMeanOf.init -> void
