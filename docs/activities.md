@@ -14,11 +14,11 @@ Suite analytics stay identity-free. Activities are a separate, opt-in channel th
 
 Installing or upgrading the Suite (schema version 7) adds three custom activity types, all **disabled**:
 
-| Activity type | Code name (`SuiteActivityTypes`) | Logged when |
+| Activity type | Code name | Logged when |
 |---|---|---|
-| Search performed | `lucenesuite_search` (`Search`) | A search is submitted with a non-empty query |
-| Search without results | `lucenesuite_search_noresults` (`SearchNoResults`) | In addition to *Search performed*, when that search returned 0 hits |
-| Search result clicked | `lucenesuite_resultclick` (`ResultClick`) | A tracked result link is clicked |
+| Search performed | `lucenesuite_search` | A search is submitted with a non-empty query |
+| Search without results | `lucenesuite_search_noresults` | In addition to *Search performed*, when that search returned 0 hits |
+| Search result clicked | `lucenesuite_resultclick` | A tracked result link is clicked |
 
 ![Activity types filtered to "lucenesuite": Search performed, Search without results and Search result clicked, each Disabled and custom]({{ "/assets/images/activities/activity-types-disabled.png" | relative_url }})
 
@@ -42,7 +42,7 @@ Kentico decides, not the Suite:
 
 ## Configuration scenarios
 
-Whether anything reaches a contact's activity log depends on three things: Kentico's customer data platform, the activity type's **Enabled** flag, and the channel's cookie level.
+Whether anything reaches a contact's activity log depends on three things: Kentico's customer data platform, the activity type's **Enabled** flag, and the channel's cookie level. The cookie level is set in **Channel management → (website channel) → Channel settings → Cookies → Default cookie level**; a visitor can raise it only through a tracking consent the site offers. Whether the customer data platform is on is decided in the site's code (see [Customer data platform](#customer-data-platform-preview)).
 
 | Customer data platform | Activity type | Channel default cookie level / consent | Result |
 |---|---|---|---|
@@ -69,28 +69,37 @@ With tracking in place, a contact's **Activities** tab shows the Suite activitie
 - **Conversions** log no activity.
 - **Texts** are cut to 250 characters, with control characters removed.
 
-## Click text (events contract v2)
+## Click text
 
-The click beacon can send the search `query` and the result `title` (optional, at most 100 characters each). The Suite widgets send both; custom UIs can add them to `ISearchInteractionLogger.LogClick(new SearchClick(..., queryText, resultTitle))` or to the `/lucenesuite/events` body. See [analytics-client-contract.md](analytics-client-contract) §3.
+A *Search result clicked* activity shows the search query and the clicked result's title only when the site's search page sends them with the click; the Suite's search widgets always do. Without them, the activity title shows the item's GUID instead of its title, and the activity has no value. Both texts come from the visitor's browser, are cut to 100 characters, and are used only in the activity, never in search analytics.
 
-- Both values come from the browser and are **untrusted**. They are used only for the activity title and value and are never stored in Suite analytics. A forged beacon can only write text into the activities of the forging visitor's own contact.
-- Without them, the click activity title falls back to the item GUID and has no value.
+A site with its own search page, instead of the Suite's search widgets, needs a code change before click activities show the query and title.
+
+A developer adds the query and the result title to the click the site's own search page sends.
+[Send click text from a custom search page](analytics-client-contract#click-text-contract-v2)
+{: .developer }
 
 ## Privacy note: Kentico's own page visits
 
-Kentico's built-in **Page visit** and **Landing page** activities record the full URL of the results page, so `/site-search?q=…` is stored **with the raw query**, unscrubbed. That happens outside the Suite.
+Kentico's built-in **Page visit** and **Landing page** activities record the full URL of the results page, so a results page URL such as `/search?q=…` is stored **with the raw query**, unscrubbed. That happens outside the Suite, and the Suite's own search activities are not affected by it: they record the results page without its query.
 
-If visitors might type personal data into the search box, either exclude the results page from page-visit logging or customize Kentico's activity URL handling for it.
+If visitors might type personal data into the search box, those two activities should not be logged for search result pages. There is no admin setting for this; disabling the *Page visit* activity type would stop it on every page.
+
+A developer changes the site's layout so Kentico logs no *Page visit* or *Landing page* for requests that carry a search query; the Suite's search activities keep working.
+[Set up search page privacy](configuration#search-page-privacy)
+{: .developer }
+
+When it works, a contact's **Activities** tab shows *Searched for "…"* entries but no *Page visit* or *Landing page* entry for a results page URL with `?q=`.
 
 ## Contact groups
 
-Use Kentico's standard activity conditions (for example *Contact has performed activity* with type *Search performed*) or the `SuiteActivityTypes` constants in custom macro conditions.
+Use Kentico's standard activity conditions, for example *Contact has performed activity* with type *Search performed*.
 
 Under the customer data platform, the Suite's activity types do not exist, so they are not available for activity conditions.
 
 ## Customer data platform (preview)
 
-Kentico's [customer data platform](https://docs.kentico.com/documentation/developers-and-admins/digital-marketing-setup/customer-data-platform) is a preview feature. It cannot be turned off once a site enables it, and it does not support custom activities. The Suite follows Kentico's own switch: when the host calls `UseCustomerDataPlatform()` and `AddCustomerDataPlatform()`, the Suite turns off its search activities. There is no Suite setting for this.
+Kentico's [customer data platform](https://docs.kentico.com/documentation/developers-and-admins/digital-marketing-setup/customer-data-platform) is a preview feature. It cannot be turned off once a site enables it, and it does not support custom activities. The Suite follows Kentico's own switch, which is turned on in the site's code ([Getting started › Prerequisites](getting-started#prerequisites)): when the site enables the customer data platform, the Suite turns off its search activities. There is no Suite setting for this.
 
 With the customer data platform enabled, Kentico replaces **Contact management** with **Customer data management** (*Profiles*, *Segments*), so the Activity types application is no longer available:
 
@@ -98,7 +107,7 @@ With the customer data platform enabled, Kentico replaces **Contact management**
 
 **Off under the customer data platform**
 
-- **Search activities.** The three types are not installed, and nothing is logged for searches, searches without results or result clicks, even if the types already existed. The application log records one *Information* entry naming the skipped types.
+- **Search activities.** The three types are not installed, and nothing is logged for searches, searches without results or result clicks, even if the types already existed.
 
 **Keeps working**
 
@@ -107,3 +116,8 @@ With the customer data platform enabled, Kentico replaces **Contact management**
 - Rules, synonyms, stopwords, index settings and typo tolerance
 - The query tester and the widgets
 
+### Related pages
+
+- [Search reports](search-reports)
+- [Configuration › Search page privacy](configuration#search-page-privacy)
+- [Analytics client contract › Click text](analytics-client-contract#click-text-contract-v2)

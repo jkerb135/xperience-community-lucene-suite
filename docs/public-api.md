@@ -16,10 +16,10 @@ Core plus Admin are enough for a custom search UI; the Widgets package is option
 |---|---|---|
 | `LuceneSuiteServiceCollectionExtensions` | `XperienceCommunity.Lucene.Suite` | `AddLuceneSuite` |
 | `ISuiteSearchService` | `….Search` | Run a search |
-| `SuiteSearchRequest`, `SuiteSearchResponse`, `SuiteSearchHit`, `SuiteFacet`, `SuiteFacetValue`, `SuiteAppliedSynonym`, `SuiteAppliedCorrection`, `SuiteRuleUserData` | `….Search` | Search request and response. Typo tolerance: `SuiteSearchRequest.ApplyTypoTolerance` (default true), `SuiteSearchResponse.AppliedCorrections` (`Word`, `Correction`) and `TypoToleranceFailed`; see [Rules and synonyms › Typo tolerance](rules-and-synonyms#typo-tolerance). |
+| `SuiteSearchRequest`, `SuiteSearchResponse`, `SuiteSearchHit`, `SuiteFacet`, `SuiteFacetValue`, `SuiteAppliedSynonym`, `SuiteAppliedCorrection`, `SuiteRuleUserData` | `….Search` | Search request and response. Typo tolerance: `SuiteSearchRequest.ApplyTypoTolerance` (default true), `SuiteSearchResponse.AppliedCorrections` (`Word`, `Correction`) and `TypoToleranceFailed`; see [Rules and synonyms › Typo tolerance](rules-and-synonyms#typo-tolerance). Did you mean: `SuiteSearchResponse.DidYouMean` and `DidYouMeanFailed`; see [Samples › Response fields](samples#response-fields). |
 | `ISearchQueryFactory`, `DefaultSearchQueryFactory` | `….Search` | Custom query parsing. The registered default searches each index's effective field weights (Index settings, else `SearchFields`); `new DefaultSearchQueryFactory(options)` built by a host reads `SearchFields` only. A host factory registered before `AddLuceneSuite` is kept and chooses its own fields. |
 | `SuiteSearchOptions`, `SuiteRulesOptions`, `SuiteSynonymsOptions`, `SuiteStopwordsOptions`, `SuiteTyposOptions`, `SuiteIndexSettingsOptions`, `SuiteSuggestionOptions`, `SuiteAnalyticsOptions`, `SuiteRetentionOptions`, `SuiteJobOptions`, `SuiteAttributionOptions`, `SuiteMergeOptions`, `SuiteSurfacingOptions`, `SuiteInsightsOptions` | `….Search` | Settings, bound from the `LuceneSuite` section |
-| `ISuiteSuggestions` | `….Suggestions` | Query suggestions |
+| `ISuiteSuggestions`, `SuiteDidYouMean`, `SuiteDidYouMeanSource` | `….Suggestions` | Query suggestions (`SuggestAsync`) and Did you mean corrections (`DidYouMeanAsync`); see [Widgets › Did you mean in your own UI](widgets#did-you-mean-in-your-own-ui) |
 | `ISearchInteractionLogger`, `SearchClick` | `….Analytics` | Log clicks and conversions from a custom UI |
 | `SuiteActivityTypes` | `….Activities` | Activity type code names |
 
@@ -65,12 +65,12 @@ The analyzer below only guards C# types. These surfaces are public too, and chan
 
 | Surface | Specified in |
 |---|---|
-| HTTP endpoints: `POST /lucenesuite/events`, `GET /lucenesuite/events/settings`, `GET /lucenesuite/suggest` | [Widgets › Endpoints](widgets#endpoints), [Query suggestions › Endpoint contract](suggestions#endpoint-contract) |
+| HTTP endpoints: `POST /lucenesuite/events`, `GET /lucenesuite/events/settings`, `GET /lucenesuite/suggest`, `GET /lucenesuite/suggest/did-you-mean` | [Widgets › Endpoints](widgets#endpoints) |
 | Analytics client contract (search ids, sequences, beacon bodies, test vectors) | [Analytics client contract](analytics-client-contract) |
-| JS module exports of `lucene-suite.js`, `lucene-suite-results.js`, `lucene-suite-suggest.js` | [Widgets › Scripts and styles](widgets#scripts-and-styles), [Query suggestions › JS API](suggestions#js-api) |
+| JS module exports of `lucene-suite.js`, `lucene-suite-results.js`, `lucene-suite-suggest.js` | [Widgets › Scripts and styles](widgets#scripts-and-styles), [Widgets › Suggestions JS API](widgets#suggestions-js-api) |
 | Search page URL parameters (`q`, `page`, `f.{dimension}`, `sid`, `seq`, `sr`) | [Widgets › How the page search works](widgets#how-the-page-search-works) |
-| `data-lucene-suite-*` attributes | [Widgets › Overriding the markup](widgets#overriding-the-markup), [Query suggestions › Search box autocomplete](suggestions#search-box-autocomplete) |
-| CSS class names and custom properties | [Widgets › Class names](widgets#class-names), [Query suggestions › Classes and theming](suggestions#classes-and-theming) |
+| `data-lucene-suite-*` attributes | [Widgets › Overriding the markup](widgets#overriding-the-markup), [Widgets › Search box suggestions](widgets#search-box-suggestions) |
+| CSS class names and custom properties | [Widgets › Class names](widgets#class-names), [Widgets › Suggestion classes and theming](widgets#suggestion-classes-and-theming), [Widgets › Styling the Did you mean line](widgets#styling-the-did-you-mean-line) |
 | `appsettings.json` keys under `LuceneSuite` | [Configuration](configuration) |
 
 ## Changing the API

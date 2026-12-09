@@ -80,6 +80,7 @@ Marketers edit the row in the admin: **Site search → Indexes → (index) → I
 | `LuceneSuite:FacetValuesPerDimension` | `FacetValuesPerDimension` | 1 – 100 |
 | `LuceneSuite:Suggestions:MaxResults` | `SuggestionMaxResults` | 1 – 20 |
 | `LuceneSuite:Suggestions:MinInputLength` | `SuggestionMinInputLength` | 1 – 20 |
+| `LuceneSuite:Suggestions:DidYouMeanBelow` | `SuggestionDidYouMeanBelow` | 0 – 1 000 |
 | `LuceneSuite:Typos:Enabled` | `TypoEnabled` | true / false |
 | `LuceneSuite:Typos:MinWordLength` | `TypoMinWordLength` | 3 – 20 |
 | `LuceneSuite:Typos:TwoEditMinLength` | `TypoTwoEditMinLength` | at least the effective minimum word length, at most 30 |
@@ -89,6 +90,7 @@ Marketers edit the row in the admin: **Site search → Indexes → (index) → I
 - **Invalid saved values fall back one at a time.** A value outside its range, or field weights that cannot be read, uses the appsettings value for that setting only; a warning naming the index and the setting (never the value) is logged at most once a minute per index.
 - **The typo pair is checked together.** `TypoTwoEditMinLength` must be at least the minimum word length in force. When the saved pair conflicts, the saved two-edit length falls back first, then the saved minimum if it still conflicts with the default two-edit length.
 - **Typo tolerance in the editor.** The "Typo tolerance" section has four fields: **Typo tolerance** (Site default, On or Off; the site default option names the appsettings value, for example "Site default (Off)", and stores NULL), **Minimum word length**, **Two-edit minimum length** and **Correction weight** (empty uses the appsettings value named under the field). The editor refuses a pair the settings would discard when read: the two-edit minimum length must be at least the minimum word length, and an empty field counts as its appsettings value. For example, a minimum word length of 10 with an empty two-edit field (default 8) is refused under Minimum word length; set a two-edit minimum length of 10 or more with it.
+- **Did you mean below in the editor.** The field is in the **Suggestions** category, after **Suggestion min input length**. It takes 0 to 1 000; 0 turns Did you mean off for the index, and the explanation under the field names the appsettings value used when it is empty. Step-by-step instructions for marketers are in [Query suggestions › Setting when suggestions appear](suggestions#setting-when-suggestions-appear).
 - **Fail-open.** When the settings cannot be read (for example, a database error), searches, suggestions and insights use the appsettings values, and a warning is logged at most once a minute.
 - **Custom query factory.** The field weights are applied by the default `ISearchQueryFactory`. A host that registers its own factory before `AddLuceneSuite` keeps it, and that factory decides which fields are searched; the other settings still apply.
 - Every create, update and delete of a settings row writes an event-log entry (source `LuceneSuite`, codes `INDEX_SETTINGS_CREATE` / `_UPDATE` / `_DELETE`) naming the index and each saved value.
@@ -104,7 +106,7 @@ How rules behave is described in [Rules and synonyms](rules-and-synonyms).
 | Key | Default | Range | Meaning |
 |---|---|---|---|
 | `LuceneSuite:Rules:MaxBoostFactor` | 10 | > 1 and ≤ 1 000 | Score multiplier of a +100 boost. A strength *s* multiplies by MaxBoostFactor^(*s*/100), so +50 multiplies by about 3.16 and −100 divides by 10. |
-| `LuceneSuite:Rules:CacheMinutes` | 60 | 0 – 1 440 | How long the rules of an index are cached. Any rule change clears the cache at once on every web-farm node; 0 disables caching. |
+| `LuceneSuite:Rules:CacheMinutes` | 60 | 0 – 1 440 | How long the rules of an index are cached. Any rule change clears the cache at once on every web-farm node (cache dependency `lucenesuite.rule|all`); 0 disables caching. |
 
 ## Synonyms
 
@@ -112,7 +114,7 @@ How rules behave is described in [Rules and synonyms](rules-and-synonyms).
 |---|---|---|---|
 | `LuceneSuite:Synonyms:Weight` | 0.8 | > 0 and ≤ 1 | Score weight of a synonym variant relative to the original text. A preference, not a guarantee. |
 | `LuceneSuite:Synonyms:MaxExpansions` | 20 | 1 – 50 | Most query variants built from synonyms per search |
-| `LuceneSuite:Synonyms:CacheMinutes` | 60 | 0 – 1 440 | How long the synonyms of an index are cached. Any synonym change clears the cache at once; 0 disables caching. |
+| `LuceneSuite:Synonyms:CacheMinutes` | 60 | 0 – 1 440 | How long the synonyms of an index are cached. Any synonym change clears the cache at once on every web-farm node (cache dependency `lucenesuite.synonym|all`); 0 disables caching. |
 
 ## Stopwords
 
@@ -120,7 +122,7 @@ How stopwords are applied is described in [Rules and synonyms](rules-and-synonym
 
 | Key | Default | Range | Meaning |
 |---|---|---|---|
-| `LuceneSuite:Stopwords:CacheMinutes` | 60 | 0 – 1 440 | How long the stopwords of an index are cached. Any stopword set change clears the cache at once; 0 disables caching. |
+| `LuceneSuite:Stopwords:CacheMinutes` | 60 | 0 – 1 440 | How long the stopwords of an index are cached. Any stopword set change clears the cache at once on every web-farm node (cache dependency `lucenesuite.stopwordset|all`); 0 disables caching. |
 
 ## Typo tolerance
 
@@ -136,7 +138,26 @@ Typo tolerance is **off until an index turns it on**: the appsettings default is
 
 ## Suggestions
 
-`LuceneSuite:Suggestions:WindowDays`, `MaxNoResultRate`, `MinSearches`, `MaxCandidates`, `MinInputLength`, `MaxResults` and `CacheMinutes` are described with their defaults and ranges in [Query suggestions](suggestions#settings).
+Which queries these settings let through is described in [Query suggestions](suggestions#which-queries-are-suggested). The same candidates are the popular-search source of [Did you mean](suggestions#did-you-mean). The endpoint's options (`SuggestionIndexes`, `SuggestionsPerMinute`, `SuggestionsMaxAgeSeconds`, `SuggestionStyles`) are in [Widgets](#widgets-suitewidgetsoptions).
+
+| Key | Default | Range | Meaning |
+|---|---|---|---|
+| `LuceneSuite:Suggestions:WindowDays` | 90 | 1 – `Analytics:Retention:DailyRetention` days | Complete UTC days, ending yesterday, whose searches feed suggestions |
+| `LuceneSuite:Suggestions:MaxNoResultRate` | 0.5 | 0 – 1 | A query whose no-result searches are at least this share of its searches is not suggested. 1 drops only queries that never found anything; 0 drops everything. |
+| `LuceneSuite:Suggestions:MinSearches` | 5 | ≥ 1 | Fewest searches inside the window, on top of the surfacing threshold (`Analytics:Surfacing`) |
+| `LuceneSuite:Suggestions:MaxCandidates` | 2 000 | 1 – 20 000 | Most query texts loaded per index, the most searched first |
+| `LuceneSuite:Suggestions:MinInputLength` | 2 | 1 – 20 | Shortest input (after normalization) that gets suggestions; per-index default |
+| `LuceneSuite:Suggestions:MaxResults` | 8 | 1 – 20 | Suggestions returned when the caller does not ask for a number; per-index default |
+| `LuceneSuite:Suggestions:DidYouMeanBelow` | 1 | 0 – 1 000 | A search with text that finds fewer results than this gets a [Did you mean](suggestions#did-you-mean) correction (`SuiteSearchResponse.DidYouMean`). 1 covers searches without results only; 0 turns Did you mean off. The [endpoint](widgets#did-you-mean-endpoint) and `DidYouMeanAsync` ignore it. Per-index default |
+| `LuceneSuite:Suggestions:CacheMinutes` | 60 | 0 – 1 440 | How long the candidates of an index (new popular queries, changed no-result rates) are cached; 0 disables caching |
+
+`MinInputLength`, `MaxResults` and `DidYouMeanBelow` are per-index defaults: an index's saved Index settings override them (see [Per-index settings](#per-index-settings)). The other settings apply to every index.
+
+Blocklist changes do not wait for `CacheMinutes`: the blocklist is cached with the `lucenesuite.blockedsuggestion|all` dependency, so a block or unblock clears it at once on every web-farm node. Browsers and CDNs can still show a blocked text for up to `SuggestionsMaxAgeSeconds` (default 60), because endpoint answers are publicly cacheable for that long; set it to 0 where a block must apply at once.
+
+### Suggestion privacy
+
+Every suggestion is a query that many searches typed, with emails and long numbers already replaced at capture. Personal text that is typed repeatedly (a name, an address fragment, a short ID) can still pass the thresholds and be shown to every visitor. To lower that risk: raise `Suggestions:MinSearches` or `Analytics:Surfacing:MinSearches` / `MinDistinctDays`, shorten `WindowDays`, or leave the index out of `SuggestionIndexes`. Marketers can also block the text in the admin ([Blocking suggestions in the admin](suggestions#blocking-suggestions-in-the-admin)).
 
 ## Analytics
 
@@ -179,6 +200,42 @@ Thresholds for [Search insights](insights); they apply to every index of the sit
 | `LuceneSuite:Analytics:Insights:MaxQueries` | 1000 | 1 – 10 000 | Most queries evaluated per call, the most searched first |
 | `LuceneSuite:Analytics:Insights:MaxFindings` | 200 | 1 – 1 000 | Most findings returned per call, the most searches affected first |
 
+#### A small site
+
+Few searches per query, so lower the bar for checking a query, but keep `MinAffected` so single searches don't create findings:
+
+```json
+{
+  "LuceneSuite": {
+    "Analytics": {
+      "Insights": {
+        "MinSearches": 5,
+        "MinAffected": 3
+      }
+    }
+  }
+}
+```
+
+#### A large site
+
+Thousands of searches per query, so raise the bar to keep the list short and focused on what matters. With many searches, a 5-point change is already a real trend, so `RegressionMinPoints` can be lower than on a small site:
+
+```json
+{
+  "LuceneSuite": {
+    "Analytics": {
+      "Insights": {
+        "MinSearches": 200,
+        "MinAffected": 50,
+        "RegressionMinPoints": 0.05,
+        "MaxQueries": 5000
+      }
+    }
+  }
+}
+```
+
 What the report numbers mean is described in [Search reports](search-reports).
 
 ## Widgets (`SuiteWidgetsOptions`)
@@ -206,6 +263,24 @@ builder.Services.AddLuceneSuiteWidgets(options =>
 | `SuggestionStyles` | `true` | | Whether a search box with suggestions references the shipped `lucene-suite-suggest.css` |
 
 How the components and endpoints use these options is described in [Widgets](widgets).
+
+## Search page privacy
+
+Stop Kentico from logging *Page visit* and *Landing page* activities for search result URLs, so the raw query text never reaches a contact's activity log. In the site's main layout (and every other layout used by pages that show search results), replace the plain activity logging call:
+
+```cshtml
+@using Kentico.Activities.Web.Mvc
+
+@* No Page visit or Landing page for requests that carry a search query in q *@
+@Html.Kentico().ActivityLoggingScriptV2(logPageVisit: !Context.Request.Query.ContainsKey("q"))
+```
+
+- **Why it is needed.** `ActivityLoggingScriptV2` (namespace `Kentico.Activities.Web.Mvc`) logs *Page visit* and *Landing page* with the page's full URL. The Widgets search components carry the query in the URL parameter `q` (`SuiteSearchUrl.QueryParameter`), so `/search?q=jane%20doe%20invoice` would be stored unscrubbed.
+- **What `logPageVisit` does.** Kentico's API reference: it indicates whether the page visit and landing page should be logged. Its default is `true`. `logCustomActivity` keeps its default `true`, so the script's custom-activity API stays available to other code on the page. Kentico throws `ArgumentException` when both are `false`.
+- **The Suite's search activities are unaffected.** *Search performed* and *Search without results* are logged on the server when the search runs, and *Search result clicked* when the click beacon reaches `POST /lucenesuite/events`. Neither uses this script. Their URL is the results page without its query string.
+- **Other parameter names.** If your own search page uses another parameter, test for that name instead of `q`.
+
+**What you see when it works:** a contact who searches on the site has *Search performed* activities, but no *Page visit* or *Landing page* activity for any results page URL with `?q=` in **Contact management → Contacts → (contact) → Activities**. Pages without `q` keep logging both.
 
 ### Related pages
 

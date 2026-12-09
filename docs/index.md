@@ -20,6 +20,7 @@ Search tuning, analytics and ready-made search widgets for Xperience by Kentico 
 4. [Samples](samples)<span>Complete setups to copy into a site.</span>
 5. [Analytics client contract](analytics-client-contract)<span>Feed analytics from your own search UI or endpoint.</span>
 6. [Public API](public-api)<span>The types the packages support, and the ones that are plumbing.</span>
+7. [Demo search history](demo-data)<span>Seed reports, insights and suggestions on a development database.</span>
 
 </section>
 <section markdown="1">

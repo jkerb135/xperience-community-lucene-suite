@@ -37,23 +37,23 @@ When no query reaches the thresholds, for example on a small site or a short dat
 
 ## What insights look for
 
-A query is checked only when it is shown by name in the reports, and only when it had at least `MinSearches` searches in the selected range (default 20). Browsing without a search term and the "(other)" row are never checked.
+A query is checked only when it is shown by name in the reports, and only when it had at least 20 searches in the selected range. Browsing without a search term and the "(other)" row are never checked.
 
 | Finding | What it means | Default threshold | Searches affected | Usual fix |
 |---|---|---|---|---|
-| **Content gap** | Visitors search for something the site doesn't seem to have. | At least 30 % of the searches found nothing (`ContentGapMinNoResultRate` 0.3). | The searches that found nothing. | Add a synonym that maps the visitors' words to yours, or create the missing content. |
-| **Relevance miss** | Searches find results, but visitors don't click any of them. | Not a content gap, and 10 % or fewer of the searches got a click (`RelevanceMissMaxCtr` 0.1). | The searches with results but no click. | Pin the page visitors are looking for to the top, or boost the right content with a rule. |
-| **Buried answer** | Visitors find what they want, but only far down the list. | At least 5 searches with a click (`BuriedMinClickedSearches`), and the average clicked position is 5 or lower down (`BuriedMinAvgPosition` 5). | The searches with a click. | Pin the most-clicked result, or boost it with a rule. |
-| **Slow query** | At least 5 % of these searches take too long. | The 95th-percentile response time is certainly 1 second or more (`SlowMinP95Ms` 1000). Response times are stored in ranges (for example 500 ms–1 s), so a query counts as slow only when its whole range is at or above the setting. | The searches that took at least that long. | Ask a developer to look at the query; very broad queries are often the cause. |
-| **Regression** | The query got worse than in the period before. | Compared with the previous period of the same length: the share of searches that found nothing rose by 10 points or more, or the share that got a click fell by 10 points or more (`RegressionMinPoints` 0.10). | The searches lost to the change: searches in the range × the change (120 searches and a 15-point drop in clicks = 18). | Check what changed: content that was removed or renamed, or a rule or synonym that was edited. |
+| **Content gap** | Visitors search for something the site doesn't seem to have. | At least 30 % of the searches found nothing. | The searches that found nothing. | Add a synonym that maps the visitors' words to yours, or create the missing content. |
+| **Relevance miss** | Searches find results, but visitors don't click any of them. | Not a content gap, and 10 % or fewer of the searches got a click. | The searches with results but no click. | Pin the page visitors are looking for to the top, or boost the right content with a rule. |
+| **Buried answer** | Visitors find what they want, but only far down the list. | At least 5 searches with a click, and the average clicked position is 5 or lower down. | The searches with a click. | Pin the most-clicked result, or boost it with a rule. |
+| **Slow query** | At least 5 % of these searches take too long. | The 95th-percentile response time is certainly 1 second or more. Response times are stored in ranges (for example 500 ms–1 s), so a query counts as slow only when its whole range is at or above 1 second. | The searches that took at least that long. | Open it in the query tester: **Elapsed** shows how long it takes now, and **Apply rules**, **Apply synonyms** and **Apply stopwords** show whether tuning adds to it. Very broad queries that match most of the index are often the cause. |
+| **Regression** | The query got worse than in the period before. | Compared with the previous period of the same length: the share of searches that found nothing rose by 10 points or more, or the share that got a click fell by 10 points or more. | The searches lost to the change: searches in the range × the change (120 searches and a 15-point drop in clicks = 18). | Check what changed: content that was removed or renamed, or a rule or synonym that was edited (the **Event log** application lists rule and synonym changes under source `LuceneSuite`). |
 
 A query can have several findings at once, for example a content gap that is also slow. It is never both a content gap and a relevance miss: when many searches find nothing, that is the problem to fix first.
 
 ### Small numbers are ignored
 
-A finding needs at least `MinAffected` affected searches (default 5). This keeps chance results off the list: going from 0 to 2 no-result searches out of 20 is a 10-point rise, but it is 2 searches, so it is not reported.
+A finding needs at least 5 affected searches. This keeps chance results off the list: going from 0 to 2 no-result searches out of 20 is a 10-point rise, but it is 2 searches, so it is not reported.
 
-For a regression, the previous period must also have at least `MinSearches` searches of the query. The searches behind the change must add up to at least `MinAffected` over both periods. Regressions are not reported when the previous period starts before the first day with data (the reports call this a *partial* previous period).
+For a regression, the previous period must also have at least 20 searches of the query. The searches behind the change must add up to at least 5 over both periods. Regressions are not reported when the previous period starts before the first day with data (the reports call this a *partial* previous period).
 
 ## Fixes already in place
 
@@ -66,59 +66,16 @@ Each finding lists the synonyms that already change the query and the rules that
 
 Insights are calculated from past searches each time you open them; nothing is stored. A query you have just fixed stays on the list until the date range moves past the searches from before the fix. The fixes already in place are shown next to it, so you can tell it has been handled.
 
-## Settings
+## Thresholds
 
-All settings are under `LuceneSuite:Analytics:Insights` in `appsettings.json`. They apply to the whole site: every index uses the same thresholds.
+The thresholds above (20 searches, 30 %, 10 %, 5 clicked searches, position 5, 1 second, 10 points, 5 affected searches) are the defaults. They apply to every index of the site, and at most 1,000 queries per range are checked and 200 findings listed. None of them can be changed in the admin.
 
-| Setting | Default | Allowed |
-|---|---|---|
-| `MinSearches` | 20 | ≥ 1 |
-| `ContentGapMinNoResultRate` | 0.3 | 0–1 |
-| `RelevanceMissMaxCtr` | 0.1 | 0–1 |
-| `BuriedMinClickedSearches` | 5 | ≥ 1 |
-| `BuriedMinAvgPosition` | 5 | > 1 |
-| `SlowMinP95Ms` | 1000 | ≥ 1 |
-| `RegressionMinPoints` | 0.10 | 0–1 (absolute change of a rate) |
-| `MinAffected` | 5 | ≥ 1 |
-| `MaxQueries` | 1000 | 1–10 000 (most searched queries checked per range) |
-| `MaxFindings` | 200 | 1–1 000 (findings listed; the rest are counted) |
+A developer changes them in the site's configuration, for example lowering the bar on a small site or raising it on a large one.
+[Change the insight thresholds](configuration#insights)
+{: .developer }
 
-An invalid value stops the site at startup with a message naming the setting.
+### Related pages
 
-### A small site
-
-Few searches per query, so lower the bar for checking a query, but keep `MinAffected` so single searches don't create findings:
-
-```json
-{
-  "LuceneSuite": {
-    "Analytics": {
-      "Insights": {
-        "MinSearches": 5,
-        "MinAffected": 3
-      }
-    }
-  }
-}
-```
-
-### A large site
-
-Thousands of searches per query, so raise the bar to keep the list short and focused on what matters:
-
-```json
-{
-  "LuceneSuite": {
-    "Analytics": {
-      "Insights": {
-        "MinSearches": 200,
-        "MinAffected": 50,
-        "RegressionMinPoints": 0.05,
-        "MaxQueries": 5000
-      }
-    }
-  }
-}
-```
-
-With many searches, a 5-point change is already a real trend, so `RegressionMinPoints` can be lower than on a small site.
+- [Search reports](search-reports)
+- [Rules and synonyms](rules-and-synonyms)
+- [Configuration › Insights](configuration#insights)

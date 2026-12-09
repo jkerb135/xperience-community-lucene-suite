@@ -12,25 +12,7 @@ Tune what an index returns without reindexing or deploying:
 - **Synonyms** make a query also find other words: `laptop` finds `notebook`.
 - **Stopwords** remove filler words from the query, and **typo tolerance** also searches misspelled words as the closest term the index holds.
 
-Both are stored per index in the database, edited in the **Site search** admin application, and applied by `ISuiteSearchService` on every search. They take effect on the next search, with no restart.
-
-```csharp
-var response = search.Search(new SuiteSearchRequest
-{
-    IndexName = "SiteSearch",
-    Query = "black friday deals",
-    Contexts = ["VipCustomers"],  // visitor contexts that rule conditions can require
-    ApplyRules = true,            // default
-    ApplySynonyms = true,         // default
-});
-
-IReadOnlyList<int> fired = response.FiredRuleIds;                  // rules that fired, in run order
-IReadOnlyList<SuiteRuleUserData> data = response.UserData;         // custom data of fired rules: RuleId, Data (JsonElement)
-int? pinnedBy = response.Hits.FirstOrDefault()?.PinnedByRuleId;    // the rule that pinned this hit, or null
-IReadOnlyList<SuiteAppliedSynonym> synonyms = response.AppliedSynonyms; // SynonymId, Term, Replacement
-bool rulesFailed = response.RulesFailed;       // rules could not be loaded or applied; results are unruled
-bool synonymsFailed = response.SynonymsFailed; // synonyms could not be loaded or applied; the original text was searched alone
-```
+All of them are stored per index in the database, edited in the **Site search** admin application, and applied on every search the site runs through the Suite (the Suite's search widgets, or the site's own search code). They take effect on the next search, with no restart.
 
 ## Authoring in the admin
 
@@ -54,7 +36,7 @@ If someone else saved the same rule or synonym after you opened it, your save is
 
 After a successful save the rule form reloads with the saved rule, so you can keep editing and save again.
 
-Every create, edit and delete of a rule or synonym, from the admin or from code, is written to the Kentico event log with the signed-in user who made it, or no user outside an admin request (source `LuceneSuite`, event codes `RULE_CREATE`, `RULE_UPDATE`, `RULE_DELETE`, `SYNONYM_CREATE`, `SYNONYM_UPDATE` and `SYNONYM_DELETE`); the entry names the index, the id and the rule name or the synonym's terms. A bulk action on the rules list is one summary entry instead (see below). The trail lives only in Kentico's event log, so how long it is kept follows the site's event log size setting (`CMSLogSize`; a site keeping 1,000 rows rotates in about two days). Raise that setting if you need a longer history.
+Every create, edit and delete of a rule or synonym, from the admin or from code, is written to the Kentico event log with the signed-in user who made it, or no user outside an admin request (source `LuceneSuite`, event codes `RULE_CREATE`, `RULE_UPDATE`, `RULE_DELETE`, `SYNONYM_CREATE`, `SYNONYM_UPDATE` and `SYNONYM_DELETE`); the entry names the index, the id and the rule name or the synonym's terms. A bulk action on the rules list is one summary entry instead (see below). The trail lives only in Kentico's event log, so how long it is kept follows **Settings → System → Event log → Event log size** (a site keeping 1,000 events rotates in about two days). Raise that number there if you need a longer history.
 
 ### The rules list
 
@@ -107,7 +89,7 @@ The form has four sections: **General** (Name to Valid until), **Conditions**, *
 | Pinned items | none | Item and Position |
 | Pinned items must match the applied filters | on | See [Pins](#pins) |
 | Hidden items | none | Items removed from results |
-| Custom data | empty | A JSON object of at most 1 KB, returned to the site in `SuiteSearchResponse.UserData` when the rule fires |
+| Custom data | empty | A JSON object of at most 1 KB, returned to the site's search code when the rule fires |
 
 A rule needs at least one action: a pin, a hide, a boost or custom data. Enabled and validity are checked on every search, so a scheduled rule starts and stops on time without a cache clear.
 
@@ -124,8 +106,8 @@ Within one condition, **every** part that is set must match:
 | **Query**: *Starts with* + Text | The query starts with these words |
 | **Query**: *Ends with* + Text | The query ends with these words |
 | **Query**: *Contains* + Text | These words appear in the query, together and in order |
-| **Facet** + Value (repeatable) | Every listed facet value is among the request's applied filters (`SuiteSearchRequest.Facets`) |
-| **Visitor context** (repeatable) | At least one listed context is in `SuiteSearchRequest.Contexts` |
+| **Facet** + Value (repeatable) | Every listed facet value is among the filters the visitor applied |
+| **Visitor context** (repeatable) | At least one listed context is among the contexts the site sent with the search |
 
 How text is compared:
 
@@ -136,15 +118,17 @@ How text is compared:
 
 Facet dimensions, facet values and contexts are compared exactly (case-sensitive).
 
-In the editor, **Add facet** adds a Facet and Value pair. **Facet** lists the index's facet dimensions; **Value** lists the dimension's values with their document counts, as an empty search with rules and synonyms off reports them (the top `FacetValuesPerDimension` values). Choose **Other value…** to type a value that is not listed. A stored dimension or value the index no longer reports is kept and marked *not in the index*. For an index without facets, or when the values cannot be loaded, you type the dimension and value.
+In the editor, **Add facet** adds a Facet and Value pair. **Facet** lists the index's facet dimensions; **Value** lists the dimension's values with their document counts, as an empty search with rules and synonyms off reports them (the top values, as many as the index's **Facet values per dimension** setting allows; default 10). Choose **Other value…** to type a value that is not listed. A stored dimension or value the index no longer reports is kept and marked *not in the index*. For an index without facets, or when the values cannot be loaded, you type the dimension and value.
 
 #### Visitor contexts
 
-A context is a string your site sends with the search, at most 50 per request and 100 characters each. In a rule it may hold 1–100 letters, digits, `_`, `.` or `-`. The Widgets components send the current contact's **contact group code names** (when `ContactGroupContexts` is on, the default), so *Visitor context* `VipCustomers` targets the contact group with that code name. Your own code can send anything:
+A context is a text the site sends with each search. In a rule it may hold 1–100 letters, digits, `_`, `.` or `-`. The Suite's search widgets send the current contact's **contact group code names** by default, so *Visitor context* `VipCustomers` targets the contact group with that code name.
 
-```csharp
-Contexts = ["VipCustomers", "region.emea"]
-```
+You can type any other context in a rule, such as a region (`region.emea`), but the admin can't make the site send it: a rule with that context fires only once the site's search code sends it with each search.
+
+A developer adds the context to every search request the site makes, for example from the visitor's region, so rules can target it.
+[Send custom visitor contexts with each search](samples#reading-rule-output)
+{: .developer }
 
 In the editor, **Add context** adds a **Visitor context**:
 
@@ -156,11 +140,11 @@ In the editor, **Add context** adds a **Visitor context**:
 #### Pins
 
 - A pinned item is placed at its 1-based position (1–300) in the full result list, wherever it would otherwise rank. It **does not need to match the query**.
-- Pinned items count in `TotalHits` and in facet counts.
+- Pinned items count in the total number of results and in facet counts.
 - An item already ranked elsewhere moves to its pinned position; it is never listed twice. For multilingual indexes, every language document of the item is one pin.
 - A pin past the end of the results is appended.
 - A pin is skipped when the item is not in the index, when any fired rule hides it, or, with **Pinned items must match the applied filters** on, when it does not match the request's facet filters.
-- `SuiteSearchHit.PinnedByRuleId` names the rule. A pinned hit that did not rank by itself within the fetched window has `Score` 0.
+- In the query tester, a pinned result has a **Pinned #n** tag whose tooltip names the rule.
 
 In the editor, **Pin items** searches the index (rules off, no analytics; the first 20 results) to pick items. New pins take the lowest free positions. An item that has left the index is shown as **Not in this index**. **Pin in a new rule** on the Search reports **Top clicked items** card opens a new rule with that item already pinned at position 1.
 
@@ -170,9 +154,9 @@ Hidden items are removed from results, totals and facet counts. A hide beats any
 
 #### Boosts and buries
 
-Each boost is a **Field**, a **Value** and a **Strength** from −100 to 100, not 0. A document matches when that index field holds the exact value, or the value's analyzed words as a phrase. Its score is multiplied by `MaxBoostFactor`^(Strength/100):
+Each boost is a **Field**, a **Value** and a **Strength** from −100 to 100, not 0. A document matches when that index field holds the exact value, or the value's words as a phrase. Its score is multiplied by the index's **Rule max boost factor** (Index settings; default 10) raised to Strength/100:
 
-| Strength | Factor with the default `MaxBoostFactor` 10 |
+| Strength | Factor with the default max boost factor 10 |
 |---|---|
 | 100 | × 10 |
 | 50 | × 3.16 |
@@ -183,13 +167,13 @@ Boost **index fields**, not facets: a facet dimension matches only if the indexi
 
 #### Custom data
 
-The JSON object is returned unchanged, so the site can show a banner, a redirect hint or anything else when a rule fires:
+The JSON object is returned to the site unchanged, so the site can show a banner, a redirect hint or anything else when a rule fires, for example `{ "banner": "Free shipping on grinders this week" }`. The query tester shows it under the fired rules.
 
-```csharp
-string? banner = response.UserData
-    .Select(data => data.Data.TryGetProperty("banner", out var value) ? value.GetString() : null)
-    .FirstOrDefault(text => text is not null);
-```
+Saving custom data in the admin does not change the page by itself: the results page shows it only when the site's code reads it and renders it.
+
+A developer reads the custom data of the fired rules from each search response and renders it, for example as a banner above the results.
+[Show rule custom data on the results page](samples#reading-rule-output)
+{: .developer }
 
 ### When several rules fire
 
@@ -223,7 +207,7 @@ The editor checks these with the same rules the search uses, while you type: a m
 
 | Field | Meaning |
 |---|---|
-| Kind | **Two-way: every term finds the others** (stored as `twoWay`) or **One-way: the input term finds the terms** (`oneWay`) |
+| Kind | **Two-way: every term finds the others** or **One-way: the input term finds the terms** |
 | Input term | One-way only: the term that expands. Searches for the terms below do not find it. |
 | Terms | Two-way: 2–20 terms. One-way: 1–20 terms. |
 | Enabled | Disabled synonyms are not loaded |
@@ -243,16 +227,16 @@ The Suite looks for runs of 1–5 consecutive query words that equal a synonym t
 
 - **Comparison:** words are compared lower-cased, with punctuation trimmed from the start and end of each word. Accents are not folded.
 - **One substitution per variant, no chaining:** `Laptop bag` does not also search `notebook case`.
-- **Variant count:** variants that equal the query or an earlier variant are dropped. At most `Synonyms:MaxExpansions` (default 20) are built, in query word order.
-- **Building variants:** each variant goes through the same `ISearchQueryFactory` as the query, with its boost multiplied by `Synonyms:Weight` (default 0.8).
+- **Variant count:** variants that equal the query or an earlier variant are dropped. At most 20 are built, in query word order (the index's **Synonym max expansions** setting).
+- **Building variants:** each variant is searched the same way as the query, with its score weighted by the index's **Synonym weight** (default 0.8).
 - **Scoring:** a document scores by its best-matching variant, so a document that matches both the query and a synonym is not counted twice. Exact matches of what the visitor typed rank higher by default.
 - **Browse:** synonyms never apply to the empty (browse) query.
 
-`SuiteSearchResponse.AppliedSynonyms` lists one `SuiteAppliedSynonym` per variant: `SynonymId`, `Term` (the query words as typed) and `Replacement`.
+The query tester lists each variant under **Synonyms applied**, as `term → replacement`.
 
 ## Stopwords
 
-A stopword set is a named list of words that are removed from the query text of one index before it is searched: filler such as `buy`, `cheap` or `online`, or a brand name every product carries. Sets are stored in the `LuceneSuite.StopwordSet` module class; each holds up to 1 000 single words of at most 50 characters. Disabled sets and sets that fail validation are not loaded; an invalid set is logged at most once a minute per index.
+A stopword set is a named list of words that are removed from the query text of one index before it is searched: filler such as `buy`, `cheap` or `online`, or a brand name every product carries. Each set holds up to 1 000 single words of at most 50 characters. Disabled sets and sets that fail validation are not loaded; an invalid set is logged at most once a minute per index.
 
 Kentico's default `StandardAnalyzer` already drops common English words such as `the` and `a` when it builds the query. Stopword sets matter for domain words, and for indexes whose analyzer has no stop filter.
 
@@ -267,7 +251,7 @@ With the stopwords `buy` and `the` and the synonym `the matrix → matrix film`,
 
 - **Comparison:** words are compared lower-cased, with punctuation trimmed from the start and end of each word, like synonyms. `Buy,` is the stopword `buy`; `buying` is not.
 - **Nothing left:** when a text holds only stopwords, punctuation or symbols (`the buy`, `the - buy`), it is searched unchanged. Searching nothing would find nothing.
-- **Variants:** a variant that becomes equal to the searched text or to an earlier variant is dropped together with its `AppliedSynonyms` entry.
+- **Variants:** a variant that becomes equal to the searched text or to an earlier variant is dropped, and is not listed under **Synonyms applied**.
 - **What is not changed:** rule conditions, analytics, activities and suggestions all see the text as typed.
 - **Browse:** stopwords never apply to the empty (browse) query.
 
@@ -296,44 +280,44 @@ If someone else saved the set after you opened it, your save is refused with **T
 
 ### Removed words
 
-`SuiteSearchResponse.RemovedStopwords` lists the words removed from the visitor's text, as typed, in query order and without duplicates. Words removed only from synonym variants are not listed. Set `SuiteSearchRequest.ApplyStopwords = false` to search the full text.
+The query tester lists the words removed from the visitor's text under **Stopwords removed**, as typed. Words removed only from synonym variants are not listed. To see the full text searched, turn **Apply stopwords** off in the query tester.
 
 ## Typo tolerance
 
-Typo tolerance makes a misspelled word find what the visitor meant: `runnig shoees` also searches `running shoes`. It is **off until an index turns it on** (`TypoEnabled` in the index's Index settings row, or `LuceneSuite:Typos:Enabled` for every index); see [Configuration](configuration#typo-tolerance) for the settings.
+Typo tolerance makes a misspelled word find what the visitor meant: `runnig shoees` also searches `running shoes`. It is **off until an index turns it on**: in **Site search → Indexes → (index) → Index settings**, set **Typo tolerance** to *On* and save. A developer can also turn it on for every index ([Configuration › Typo tolerance](configuration#typo-tolerance)).
 
 When it is on, every search with text also searches **one corrected variant**: each misspelled word is replaced by the closest term the index holds in its searched fields (the field weights of the index), and the other words stay as typed. Corrections come from the index's own terms, so they follow the content without any list to maintain.
 
-- **Exact first:** the corrected variant goes through the same `ISearchQueryFactory` as the query, with its boost multiplied by `Typos:Weight` (default 0.5). A document scores by its best-matching variant (the text, a synonym variant or the corrected variant), never the sum, so a document matching what the visitor typed ranks above one found only through a correction.
-- **Which words are corrected:** a word that is found as typed in any searched field is never changed. A word is also left alone when it is shorter than `Typos:MinWordLength` (default 4 characters), longer than 40 characters, contains a digit (`x200`), or analyzes to no token or to several (`e-mail`).
-- **How far:** a word is corrected within 1 edit (a letter added, removed, changed, or two neighbouring letters swapped). A word of at least `Typos:TwoEditMinLength` characters (default 8) is corrected within 2 edits, but only when it has no 1-edit candidate.
+- **Exact first:** the corrected variant is searched the same way as the query, with its score weighted by the index's **Correction weight** (default 0.5). A document scores by its best-matching variant (the text, a synonym variant or the corrected variant), never the sum, so a document matching what the visitor typed ranks above one found only through a correction.
+- **Which words are corrected:** a word that is found as typed in any searched field is never changed. A word is also left alone when it is shorter than the index's **Minimum word length** (default 4 characters), longer than 40 characters, contains a digit (`x200`), or analyzes to no token or to several (`e-mail`).
+- **How far:** a word is corrected within 1 edit (a letter added, removed, changed, or two neighbouring letters swapped). A word of at least **Two-edit minimum length** characters (default 8) is corrected within 2 edits, but only when it has no 1-edit candidate.
 - **Which term:** among the terms within reach, the one in the most documents wins, then the one with fewer edits, then alphabetical (ordinal) order. Terms that contain a digit (SKUs, codes, ID fragments) are never chosen. Comparison uses the index's analyzer, so `SHOEES` is corrected like `shoees`.
 - **Stems:** the correction is the term as stored in the index. On a field whose analyzer stems words, it may be the stem (`shoe` for `shoes`); the search still matches.
-- **Cost caps:** at most `Typos:MaxCandidatesPerWord` terms (default 50) are examined per word and field, at most 10 words are looked up per query, and at most 2 000 terms per query; words left when a cap is reached stay as typed. The terms are examined in dictionary order, so on a very large index a better candidate beyond the cap can be missed.
+- **Cost caps:** at most 50 terms are examined per word and field (a site-wide setting), at most 10 words are looked up per query, and at most 2 000 terms per query; words left when a cap is reached stay as typed. The terms are examined in dictionary order, so on a very large index a better candidate beyond the cap can be missed.
 - **What is not changed:** rule conditions, analytics, activities and suggestions all see the text as typed. The browse (empty) query is never corrected.
 - **Effect on analytics:** typo matches count in the hit total and in facet counts. With typo tolerance on, fewer searches find nothing, so fewer are recorded as "no results" in the search reports and insights; keep this in mind when comparing periods before and after turning it on.
 
-`SuiteSearchResponse.AppliedCorrections` lists one `SuiteAppliedCorrection` per corrected word, in query order: `Word` (as typed) and `Correction` (the index term). It is empty when typo tolerance is off or nothing was corrected. Set `SuiteSearchRequest.ApplyTypoTolerance = false` to search without typo tolerance on an index that has it on.
+The query tester's **Corrections** section lists each correction as "typed → corrected", and its **Typo tolerance** switch previews the search with typo tolerance on or off without saving anything.
 
 ## Caching and failures
 
-- Rules, synonyms and stopwords of an index are cached for `Rules:CacheMinutes` / `Synonyms:CacheMinutes` / `Stopwords:CacheMinutes` (default 60). Any create, edit or delete clears the cache at once on every web-farm node (cache dependencies `lucenesuite.rule|all`, `lucenesuite.synonym|all` and `lucenesuite.stopwordset|all`).
-- If rules, synonyms, stopwords or typo corrections cannot be loaded or applied, the search still runs without them. `RulesFailed` / `SynonymsFailed` / `StopwordsFailed` / `TypoToleranceFailed` is set, and a warning is logged at most once a minute.
+- Any create, edit or delete of a rule, synonym or stopword set applies on the next search, on every web-farm server.
+- If rules, synonyms, stopwords or typo corrections cannot be loaded or applied, the search still runs without them, and a warning is logged at most once a minute. The site's search code can tell which of them failed ([Samples › Response fields](samples#response-fields)).
 - Every create, edit and delete of a stopword set writes an event-log entry (source `LuceneSuite`) with the set's name, index and words.
-- Invalid requests (`ArgumentException`) still reach the caller; they are not rule failures.
 
 ## Testing in the admin
 
-**Search tuning → Query tester** runs searches through `ISuiteSearchService` without recording analytics. Type a query and press Enter; an empty query lists all documents. On a faceted index, **Filter** applies facet values.
+**Search tuning → Query tester** runs searches the way the site does, without recording analytics. Type a query and press Enter; an empty query lists all documents. On a faceted index, **Filter** applies facet values.
 
 A summary card above the results shows:
 
 - **Total hits** and **Elapsed** (milliseconds);
+- the **Did you mean** line, when the search has a correction ([Did you mean in the query tester](suggestions#did-you-mean-in-the-query-tester));
 - **Fired rules (n)**: one chip per rule with an icon for what it mainly does (pin, boost, hide or custom data, the first that applies), its name and a summary of its actions such as `2 pins, 1 boost`. The chip opens the rule. Custom data is shown below the chips as JSON. A rule deleted since is shown as *(deleted)*, without a link.
 - **Synonyms applied (n)**: one tag per variant, `term → replacement`, that opens the synonym.
 - **Stopwords removed (n)**: one tag per word removed from the query, as typed. The tag opens the enabled set that removed the word (the first by name when several contain it); a word whose set was deleted or disabled since is shown without a link.
 
-The results table has the columns **#** (position), **Title**, the index's other `SearchFields` that have a value on the page, **Score** and **Item GUID**. A pinned hit has a **Pinned #n** tag before its title; its tooltip names the rule. The bar next to each score is relative to the top score on the page. Click a row to see every stored field. Show 10, 25 or 50 rows per page.
+The results table has the columns **#** (position), **Title**, the index's other searched fields that have a value on the page, **Score** and **Item GUID**. A pinned hit has a **Pinned #n** tag before its title; its tooltip names the rule. The bar next to each score is relative to the top score on the page. Click a row to see every stored field. Show 10, 25 or 50 rows per page.
 
 If a search fails, **Search failed** offers **Try again**, which repeats the same search; the previous results stay on screen.
 

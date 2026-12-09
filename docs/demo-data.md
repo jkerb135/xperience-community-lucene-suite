@@ -1,0 +1,62 @@
+---
+title: Demo search history
+parent: Developers
+nav_order: 90
+---
+
+# Demo search history
+
+Fill the Search reports, Search insights and suggestions of a development or demo database with plausible history, before real traffic exists. The seed runner is a skipped-by-default test in the repository's test project; nothing from it ships in a package.
+
+## Run the seed runner
+
+```bash
+export LUCENESUITE_SEED_CONNECTIONSTRING="Data Source=localhost;Initial Catalog=XbkDemo;Integrated Security=True;TrustServerCertificate=True"
+export LUCENESUITE_SEED_CONFIRM="XbkDemo"
+export LUCENESUITE_SEED_INDEX="DancingGoatSample"
+dotnet test tests/XperienceCommunity.Lucene.Suite.Tests --filter SeedRunner --logger "console;verbosity=detailed"
+```
+
+Run it from the repository root. The output names the seeded range and the exact `LUCENESUITE_SEED_CLEAR` value that removes it again. Without `LUCENESUITE_SEED_CONNECTIONSTRING` the test is skipped with:
+
+```
+Set LUCENESUITE_SEED_CONNECTIONSTRING (plus LUCENESUITE_SEED_CONFIRM and LUCENESUITE_SEED_INDEX) to seed demo search history.
+```
+
+## Seed runner variables
+
+| Variable | Meaning |
+|---|---|
+| `LUCENESUITE_SEED_CONNECTIONSTRING` | Target database (the runner is skipped without it) |
+| `LUCENESUITE_SEED_CONFIRM` | Must equal the target's database name, for seed and clear alike |
+| `LUCENESUITE_SEED_INDEX` | Index name the rows are written for |
+| `LUCENESUITE_SEED_INDEXPATH` | Optional: the index folder (e.g. `App_Data/LuceneSearch/<index>`); the newest `i-g*` generation is read, read-only |
+| `LUCENESUITE_SEED_TITLEFIELD` | Stored title field (default `Title`) |
+| `LUCENESUITE_SEED_DAYS` / `_PERDAY` / `_RANDOM` | Days (60, max 400), searches per weekday (150; weekends half), random seed (2026) |
+| `LUCENESUITE_SEED_CLEAR` | `yyyy-MM-dd..yyyy-MM-dd`: delete the index's rows in that range instead of seeding |
+
+## How the seed runner builds the data
+
+- It generates raw searches the way the [Analytics client contract](analytics-client-contract) describes them: as-you-type rows, paging, sessions, clicks weighted toward the top results, conversions, typos, off-topic queries and log-normal latency.
+- It rolls each day with the real rollup engine, so the stored numbers are what the same traffic would have produced live.
+- Search texts and clicked items come from the stored titles of a Lucene index, or from a built-in coffee-shop list when no index path is given.
+
+## What the seed runner writes
+
+- Only `LuceneSuite_SearchDaily` and `LuceneSuite_ItemDaily` rows for the given index, and only on days that are empty and that the rollup job will never roll. The range is the N days ending before the earliest of: today (UTC), watermark + 1, the earliest raw search day, and the index's first `SearchDaily` day.
+- It never touches the watermark, the raw tables or other indexes.
+- It holds the rollup lock while it runs and writes in one serializable transaction.
+- It does not initialize Kentico against the target database; it uses plain SQL.
+
+## Development and demo databases only
+
+- Seeded rows carry no marker. Clear deletes everything in the range you give it, including "(other)" rows that retention later folds into those days.
+- Seeded history counts toward the surfacing threshold of real queries with the same text, so real queries can surface, and later feed suggestions, on less real evidence.
+
+Never seed a production database.
+
+### Related pages
+
+- [Search reports](search-reports)
+- [Analytics client contract](analytics-client-contract)
+- [Configuration](configuration#analytics)

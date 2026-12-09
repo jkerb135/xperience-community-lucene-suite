@@ -135,14 +135,14 @@ logger.LogConversion(searchId, sequence, itemGuid, position, eventId);          
 
 ### Click text (contract v2)
 
-A click may also carry the query of the result list and the title of the clicked result, for the contact's **Search result clicked** activity (see docs/activities.md):
+A click may also carry the query of the result list and the title of the clicked result, for the contact's **Search result clicked** activity (see [Search activities](activities#what-is-logged)):
 
 ```csharp
 logger.LogClick(new SearchClick(searchId, sequence, itemGuid, position, eventId, queryText, resultTitle));
 ```
 
 - Both are optional. v1 calls and beacon bodies without them keep working unchanged; the click is recorded exactly as before.
-- Both are **untrusted** client input. The query is scrubbed like stored query text (emails and long numbers replaced), the title only has its whitespace collapsed and control characters removed, and both are used only as the activity's value and title. Neither is ever stored in the Suite's analytics tables.
+- Both are **untrusted** client input. The query is scrubbed like stored query text (emails and long numbers replaced), the title only has its whitespace collapsed and control characters removed, and both are used only as the activity's value and title. Neither is ever stored in the Suite's analytics tables. A forged beacon can only write text into the activities of the forging visitor's own contact.
 - Widgets beacon fields: `query` (the results list's `data-lucene-suite-query`, which the results view renders already scrubbed) and `title` (the link text, trimmed, whitespace collapsed). The client cuts each to 100 UTF-16 units without splitting a surrogate pair and omits empty ones, so a click with both stays under the 1 KB body limit. The endpoint drops a field that is not a string or is longer than 100 characters instead of rejecting the event.
 - `docs/analytics-test-vectors.json` is unchanged: the vectors define when a search id is minted and whether a click is attributed, and the click text affects neither.
 

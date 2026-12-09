@@ -86,7 +86,7 @@ All components for one index on a page share **one** search per request. The sea
 - **Rules and contexts:** rules apply. With `ContactGroupContexts` on, the current contact's contact group code names are sent as [visitor contexts](rules-and-synonyms#visitor-contexts), cached 5 minutes per contact; a contact is never created for this.
 - **Statuses:** the results component shows one of four:
   - nothing (not searched);
-  - the results;
+  - the results, with a [Did you mean](#did-you-mean) line above the result count when the search has a correction;
   - "This search could not be run" (the URL held values the search rejects);
   - "Search is unavailable right now" (the search threw; the error is logged). Unconfigured `SearchFields` for the index end up here.
 - **Caching:** a page that ran a search is sent with `Cache-Control: no-store` and is excluded from ASP.NET output caching. Do not wrap the components in `<cache>` and do not cache search URLs in a CDN. Cached HTML would replay one visitor's `sid`/`seq` links and context-specific results to everyone.
@@ -113,15 +113,15 @@ Keep the `data-lucene-suite-*` attributes if you want click tracking and suggest
 
 ### Class names
 
-The results and filters ship **without CSS**; style these classes yourself:
+The results and filters ship **without CSS** (except the Did you mean line, see [Styling the Did you mean line](#styling-the-did-you-mean-line)); style these classes yourself:
 
 | Component | Classes |
 |---|---|
 | Search box | `lucene-suite-search-box`, `__fields`, `__label`, `__label-text`, `__input`, `__submit` |
-| Results | `lucene-suite-results`, `__status`, `__list`, `__item`, `__title`, `__summary`, `__placeholder`; paging `lucene-suite-pagination`, `__list`, `__previous`, `__page`, `__next` |
+| Results | `lucene-suite-results`, `__status`, `__list`, `__item`, `__title`, `__summary`, `__placeholder`; Did you mean `lucene-suite-did-you-mean`; paging `lucene-suite-pagination`, `__list`, `__previous`, `__page`, `__next` |
 | Filters | `lucene-suite-facets`, `__group`, `__title`, `__list`, `__item`, `__link`, `__link--selected`, `__label`, `__count`, `__state`, `__placeholder` |
 
-Suggestions ship with `lucene-suite-suggest.css`; their classes and CSS custom properties are listed in [Query suggestions](suggestions#classes-and-theming).
+Suggestions ship with `lucene-suite-suggest.css`; their classes and CSS custom properties are listed in [Suggestion classes and theming](#suggestion-classes-and-theming).
 
 ## Scripts and styles
 
@@ -132,9 +132,183 @@ All are under `/_content/XperienceCommunity.Lucene.Suite.Widgets/`. They are dep
 | `lucene-suite.js` | `lucene-suite-results.js`; your own UI | Analytics client: `loadSettings`, `createSearchTracker`, `sendClick`, `sendConversion`, `newGuid`, `formatResultReference`, `parseResultReference`, `norm`, `osa`, `typo` |
 | `lucene-suite-results.js` | the results view, when it renders at least one tracked link and the events endpoint is mapped | Sends a click beacon when a tracked result link is clicked or middle-clicked. Exports `clickPayload`, `clip`. |
 | `lucene-suite-suggest.js` | the first search box with suggestions on a page | Suggestions combobox: `fetchSuggestions`, `createSuggestState`, `enhanceSearchBox`, `autoInit`, `MAX_INPUT_LENGTH` |
-| `lucene-suite-suggest.css` | the same, unless `SuggestionStyles = false` | Suggestion list styling |
+| `lucene-suite-suggest.css` | the same, unless `SuggestionStyles = false` | Suggestion list styling and the spacing of the [Did you mean](#styling-the-did-you-mean-line) line |
 
 Using `lucene-suite.js` from your own front end is walked through in [Samples](samples#e-custom-front-end-with-analytics).
+
+## Search box suggestions
+
+The search box shows suggestions as the visitor types when all of these hold:
+
+- an index is chosen: the `index-name` parameter (`<vc:lucene-suite-search-box index-name="DancingGoatSample" />`) or the widget's **Suggestions index** property; when empty, the only `SuggestionIndexes` entry is used if exactly one is configured;
+- that index is in `SuggestionIndexes`;
+- `MapLuceneSuiteSuggestions` was called;
+- the page is not in preview or Page Builder edit mode.
+
+Otherwise the box renders without suggestions. Without JavaScript the form still submits normally.
+
+When enabled, the form carries `data-lucene-suite-suggest` (endpoint URL), `data-lucene-suite-index` and `data-lucene-suite-min-length` (the suggestion index's minimum input length: its Index settings value, else `LuceneSuite:Suggestions:MinInputLength`). The first enhanced box of a page references `lucene-suite-suggest.js` (and `lucene-suite-suggest.css` unless `SuggestionStyles = false`). There is no inline script or style, so a strict Content-Security-Policy works.
+
+Which queries are suggested, and how marketers block one, is described in [Query suggestions](suggestions#which-queries-are-suggested).
+
+### Suggestions JS API
+
+`~/_content/XperienceCommunity.Lucene.Suite.Widgets/lucene-suite-suggest.js` is a dependency-free ES module; it enhances every `form[data-lucene-suite-suggest]` on load.
+
+| Export | Purpose |
+|---|---|
+| `fetchSuggestions(url, index, q, { signal })` | `Promise<string[]>`; throws on a non-2xx answer (`error.status`) |
+| `createSuggestState()` | Keyboard/selection state without DOM: `setItems`, `key(key)` → action, `pick(i)`, `close` |
+| `enhanceSearchBox(form, { delayMs, minLength, url, index, fetcher })` | Binds the combobox to a form holding the search input, an empty `[role="listbox"]` and a `[role="status"]` |
+| `autoInit()` | Enhances every `form[data-lucene-suite-suggest]` once |
+| `MAX_INPUT_LENGTH` | 100; longer input requests nothing |
+
+Behavior: 150 ms debounce (`delayMs`), only the latest request is shown, answers cached per page (50), nothing requested below the minimum length or above 100 characters, 30 s pause after a 429, errors hide the list (one console warning per page).
+
+### Suggestion classes and theming
+
+| Class | Element |
+|---|---|
+| `lucene-suite-suggest` | Relative wrapper around the label, input and list |
+| `lucene-suite-suggest__list` | The listbox (`hidden` when closed) |
+| `lucene-suite-suggest__option` | An option; the active one has `aria-selected="true"` |
+| `lucene-suite-suggest__match` | `<mark>` around the matched text |
+| `lucene-suite-suggest__status` | Polite live region ("3 suggestions available"), visually hidden |
+
+CSS custom properties: `--lucene-suite-suggest-bg`, `--lucene-suite-suggest-fg`, `--lucene-suite-suggest-active-bg`, `--lucene-suite-suggest-active-fg`, `--lucene-suite-suggest-border`, `--lucene-suite-suggest-radius` and `--lucene-suite-suggest-shadow`.
+
+### Your own suggestions UI
+
+Any layer works without the widget. For example, a custom box that only needs the strings:
+
+```js
+import { fetchSuggestions } from "/_content/XperienceCommunity.Lucene.Suite.Widgets/lucene-suite-suggest.js";
+
+const controller = new AbortController();
+const items = await fetchSuggestions("/lucenesuite/suggest", "DancingGoatSample", "coff", { signal: controller.signal });
+for (const text of items) {
+  const li = document.createElement("li");
+  li.textContent = text; // never innerHTML: suggestions are visitor-typed text
+  list.append(li);
+}
+```
+
+Or skip the endpoint and call `ISuiteSuggestions` from your own controller or endpoint; see [Samples](samples#your-own-endpoint).
+
+### Suggestions accessibility
+
+The box follows the WAI-ARIA 1.2 combobox pattern:
+
+- **Roles and states:** the input gets `role="combobox"`, `aria-autocomplete="list"`, `aria-expanded`, `aria-controls` and `aria-activedescendant`. The list is a `listbox` of `option`s with `aria-selected`.
+- **Keys:**
+  - ↓/↑ open the list and move through it, wrapping around;
+  - Enter on an active option fills the box and submits; Enter without one submits what was typed;
+  - Escape closes the list, and a second Escape clears the box;
+  - Tab or leaving the box closes it.
+- **Announcements:** a polite live region announces the number of suggestions without moving focus.
+- **Ids:** each box on a page gets its own ids, so several boxes don't collide.
+- **Strings:** the strings ("Suggestions", "3 suggestions available") are English, like the rest of the Widgets package.
+
+## Did you mean
+
+A search with text that finds fewer results than the index's **Did you mean below** threshold gets at most one corrected query. Which searches get one and where it comes from is described in [Query suggestions › Did you mean](suggestions#did-you-mean). The threshold is set per index ([Per-index settings](configuration#per-index-settings)) with a site default ([Suggestions](configuration#suggestions)).
+
+### The results line
+
+When the search has a correction, the results view renders this paragraph above the `lucene-suite-results__status` line, inside `<section class="lucene-suite-results">`:
+
+```html
+<p class="lucene-suite-did-you-mean">Did you mean <a href="?q=bleached" rel="nofollow">bleached</a>?</p>
+<p class="lucene-suite-results__status">
+    0 results for “bleachd”
+</p>
+```
+
+- **The link starts a new search** on the same page: its query string carries only `q`, with no `page`, `f.{dimension}`, `sid` or `seq`. The search it runs is recorded as a new search, like a submitted query.
+- **The text is HTML-encoded** by Razor. It is visitor input or indexed content.
+- **Without a correction** the view renders exactly the markup it rendered before Did you mean existed.
+
+The paragraph is read from `LuceneSuiteResultsModel.DidYouMeanLink` (the link's query string, null when there is no correction) and `Search.Response.DidYouMean.Text`. Keep both when you [override the view](#overriding-the-markup).
+
+### Styling the Did you mean line
+
+`lucene-suite-suggest.css` holds the only rule for the line:
+
+```css
+.lucene-suite-did-you-mean {
+  margin: 0 0 var(--lucene-suite-did-you-mean-gap, 0.75em);
+}
+```
+
+That file is referenced only by the first search box on a page that has suggestions on, and only while `SuggestionStyles` is `true` (the default). On a page without such a search box, the line has no Suite styling.
+
+The search box references the file in the page body, after the stylesheets in the layout's `<head>`, so a rule with the same selector in your stylesheet loses to it on those pages. Prefix the class with the results section to win on every page.
+
+To style the line on every results page:
+
+1. Open the site's own stylesheet, the one the results page layout already references.
+2. Add a rule for the class, prefixed with `.lucene-suite-results`:
+
+   ```css
+   .lucene-suite-results .lucene-suite-did-you-mean {
+     margin: 0 0 1em;
+   }
+
+   .lucene-suite-results .lucene-suite-did-you-mean a {
+     font-weight: 600;
+   }
+   ```
+
+3. Open a results page with a misspelled query, for example `?q=espreso`. The Did you mean line is 1em above the result count and the suggestion is bold, on pages with and without a suggestions search box.
+
+To change only the gap on pages that load the Suite file, set its custom property instead (default `0.75em`):
+
+```css
+.lucene-suite-results {
+  --lucene-suite-did-you-mean-gap: 1.5rem;
+}
+```
+
+### Did you mean in your own UI
+
+Every search through `ISuiteSearchService` already carries the correction: `SuiteSearchResponse.DidYouMean` and `DidYouMeanFailed`, described in [Samples › Response fields](samples#response-fields). No extra search runs for it.
+
+For a UI that does not search through `ISuiteSearchService`, or that asks for a correction separately, call `ISuiteSuggestions.DidYouMeanAsync` (namespace `XperienceCommunity.Lucene.Suite.Suggestions`, registered by `AddLuceneSuite`):
+
+```csharp
+Task<SuiteDidYouMean?> DidYouMeanAsync(string indexName, string? queryText, CancellationToken cancellationToken = default);
+
+public sealed record SuiteDidYouMean(string Text, SuiteDidYouMeanSource Source);
+public enum SuiteDidYouMeanSource { PopularSearch, IndexTerms }
+```
+
+`Search/DidYouMeanApi.cs`; add `app.MapSiteDidYouMeanApi();` to `Program.cs`:
+
+```csharp
+using XperienceCommunity.Lucene.Suite.Suggestions;
+
+namespace MySite.Search;
+
+public static class DidYouMeanApi
+{
+    /// <summary>GET /api/did-you-mean?q=espreso: {"text":"espresso","source":"IndexTerms"}, or 204 when there is no correction.</summary>
+    public static IEndpointRouteBuilder MapSiteDidYouMeanApi(this IEndpointRouteBuilder endpoints)
+    {
+        endpoints.MapGet("/api/did-you-mean", async (string? q, ISuiteSuggestions suggestions, CancellationToken cancellationToken) =>
+            await suggestions.DidYouMeanAsync("SiteSearch", q, cancellationToken) is { } correction
+                ? Results.Ok(new { correction.Text, Source = correction.Source.ToString() })
+                : Results.NoContent());
+
+        return endpoints;
+    }
+}
+```
+
+- **The threshold is not checked.** `DidYouMeanAsync` proposes a correction for any text; call it after a search that found too few results.
+- **Null** for an unknown index, for null, blank or punctuation-only text, for text longer than `ISuiteSuggestions.MaxInputLength` (100 characters), and when neither source has a correction.
+- **No allow-list or rate limit.** Unlike the [Did you mean endpoint](#did-you-mean-endpoint), it serves every Kentico Lucene index. It records no analytics.
+- **Errors propagate.** Database and index read failures are thrown to the caller; the search path catches them and sets `DidYouMeanFailed` instead.
+- **Render `Text` as text,** never as HTML: it is past visitor input or indexed content.
 
 ## Endpoints
 
@@ -192,11 +366,43 @@ Cache-Control: public, max-age=60
 ["colombia carlos imbachi","coffee processing techniques","coffee","colombia","coffee plunger"]
 ```
 
-Status codes, caching and the blocklist are described in [Query suggestions](suggestions#endpoint-contract).
+`GET {pattern}?index={index}&q={input}`. Only the indexes in `SuggestionIndexes` are served; with the list empty (the default) the endpoint answers 404 to everything.
+
+| Case | Status | Body | Cache-Control |
+|---|---|---|---|
+| Suggestions (possibly none) | 200 | JSON array of strings | `public, max-age={SuggestionsMaxAgeSeconds}` (`no-store` when 0) |
+| `q` missing or empty | 200 | `[]` | as above |
+| `index` not in `SuggestionIndexes` | 404 | | `no-store` |
+| `q` longer than 100 characters | 400 | | `no-store` |
+| Over `SuggestionsPerMinute` for the client IP | 429 | | `no-store` |
+
+The endpoint never changes the host's rate limiter configuration, logs nothing per request (a rejected request logs a warning at most once a minute), and writes no analytics rows.
+
+**Render the strings as text.** Suggestions are past visitor input: untrusted text. Render them with `textContent` (or an HTML-encoding template), never `innerHTML`.
+
+### Did you mean endpoint
+
+`MapLuceneSuiteSuggestions` also maps `GET {pattern}/did-you-mean?index={index}&q={text}` on the same endpoint:
+
+```bash
+curl -i "https://localhost/lucenesuite/suggest/did-you-mean?index=DancingGoatSample&q=espreso"
+```
+
+```
+HTTP/1.1 200 OK
+Cache-Control: public, max-age=60
+
+["espresso"]
+```
+
+- **Body:** a JSON array with zero or one string, the corrected query text from [`DidYouMeanAsync`](#did-you-mean-in-your-own-ui). The source of the correction is not sent.
+- **The threshold is not checked:** any text gets a correction when one exists, whatever its result count.
+- **Same rules as suggestions:** the same `SuggestionIndexes` opt-in, 100-character input limit, `SuggestionsPerMinute` budget (shared with suggest requests) and `Cache-Control`, with the statuses in the table above. A last path segment other than `did-you-mean` answers 404.
+- Like suggestions, it writes no analytics rows. Render the string as text.
 
 ### Rate limits and proxies
 
-Both POST events and suggest requests are limited per client IP (`EventsPerMinute`, `SuggestionsPerMinute`), in memory, without touching the host's own rate limiter configuration. The limit uses `HttpContext.Connection.RemoteIpAddress`. Behind a reverse proxy, load balancer or CDN, configure ASP.NET Core forwarded headers. Otherwise every visitor shares the proxy's IP and one budget. If the proxy already rate-limits, set the option to 0.
+Both POST events and suggest requests (Did you mean requests included) are limited per client IP (`EventsPerMinute`, `SuggestionsPerMinute`), in memory, without touching the host's own rate limiter configuration. The limit uses `HttpContext.Connection.RemoteIpAddress`. Behind a reverse proxy, load balancer or CDN, configure ASP.NET Core forwarded headers. Otherwise every visitor shares the proxy's IP and one budget. If the proxy already rate-limits, set the option to 0.
 
 Both mapping methods return the endpoint builder, so you can add host conventions such as `.RequireRateLimiting(...)` or `.RequireHost(...)`.
 
@@ -204,6 +410,7 @@ Both mapping methods return the endpoint builder, so you can add host convention
 
 - [Getting started](getting-started)
 - [Query suggestions](suggestions)
+- [Query suggestions › Did you mean](suggestions#did-you-mean)
 - [Search activities](activities)
 - [Analytics client contract](analytics-client-contract)
 - [Samples](samples)

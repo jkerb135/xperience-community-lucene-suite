@@ -6,84 +6,58 @@ nav_order: 50
 
 # Query suggestions
 
-As-you-type suggestions built from what visitors already search successfully on an index. They steer visitors to queries that work. A per-index blocklist keeps unwanted texts out of the suggestions; reports are unaffected.
+As-you-type suggestions built from what visitors already search successfully on an index. They steer visitors to queries that work. When a search finds nothing, [Did you mean](#did-you-mean) offers one corrected search. A per-index blocklist keeps unwanted texts out of both; reports are unaffected.
 
-- **C# API:** `ISuiteSuggestions` (core package, registered by `AddLuceneSuite`). This is the primary API.
-- **HTTP endpoint:** `MapLuceneSuiteSuggestions` (Widgets package), a thin, opt-in adapter over the API that returns strings only.
+Suggestions come from the same daily search statistics as [Search reports](search-reports). Showing them records nothing in analytics.
 
-Neither records analytics or runs a Lucene search: suggestions come from the daily rollup table `LuceneSuite_SearchDaily`.
+Suggestions appear only on indexes that have them turned on in the site's code; there is no switch for this in the admin.
 
-## Setup
-
-```csharp
-builder.Services.AddKenticoLucene(/* ... */);
-builder.Services.AddLuceneSuite();
-builder.Services.AddLuceneSuiteWidgets(o => o.SuggestionIndexes = ["DancingGoatSample"]);
-
-// ...
-app.MapLuceneSuiteSuggestions(); // GET /lucenesuite/suggest?index=DancingGoatSample&q=coff
-```
-
-Only the indexes in `SuggestionIndexes` are served; with the list empty (the default) the endpoint answers 404 to everything. The C# API serves every Kentico Lucene index.
-
-### Settings
-
-Core settings, bound from `appsettings.json` and validated on start (an invalid value stops the application with a message naming the key):
-
-| Key | Default | Range | Meaning |
-|---|---|---|---|
-| `LuceneSuite:Suggestions:WindowDays` | 90 | 1 – `Analytics:Retention:DailyRetention` days | Complete UTC days, ending yesterday, whose searches feed suggestions |
-| `LuceneSuite:Suggestions:MaxNoResultRate` | 0.5 | 0 – 1 | A query whose no-result searches are at least this share of its searches is not suggested. 1 drops only queries that never found anything; 0 drops everything. |
-| `LuceneSuite:Suggestions:MinSearches` | 5 | ≥ 1 | Fewest searches inside the window |
-| `LuceneSuite:Suggestions:MaxCandidates` | 2 000 | 1 – 20 000 | Most query texts loaded per index, the most searched first |
-| `LuceneSuite:Suggestions:MinInputLength` | 2 | 1 – 20 | Shortest input (after normalization) that gets suggestions |
-| `LuceneSuite:Suggestions:MaxResults` | 8 | 1 – 20 | Suggestions returned when the caller does not ask for a number |
-| `LuceneSuite:Suggestions:CacheMinutes` | 60 | 0 – 1 440 | How long the candidates of an index are cached; 0 disables caching |
-
-`MinInputLength` and `MaxResults` are per-index defaults: an index's saved Index settings override them (see [Per-index settings](configuration#per-index-settings)). The other settings apply to every index.
-
-Widgets settings, set in the `AddLuceneSuiteWidgets` delegate:
-
-| Option | Default | Range | Meaning |
-|---|---|---|---|
-| `SuggestionIndexes` | empty | index names, case-insensitive | Indexes the endpoint serves |
-| `SuggestionsPerMinute` | 300 | 0 – 10 000 | Requests per client IP per minute; 0 turns the limit off. Separate from `EventsPerMinute`. |
-| `SuggestionsMaxAgeSeconds` | 60 | 0 – 3 600 | `Cache-Control: public, max-age=N` on answers; 0 sends `no-store` |
+A developer lists the index among the suggestion indexes and maps the suggestions endpoint, so the search box can request suggestions for it.
+[Turn on suggestions for an index](widgets#search-box-suggestions)
+{: .developer }
 
 ## Which queries are suggested
 
 A query text is suggested only when all of these hold:
 
-1. **It is surfaced:** it meets the report threshold `Analytics:Surfacing` (default 5 searches on 2 distinct days, over all kept days). This is the same SQL that decides which queries the reports name.
-2. **It was searched at least `MinSearches` times inside the window.** Suggestions show query text to every visitor, while reports show it only to admins, so public exposure has its own floor.
-3. **It mostly finds something:** its no-result rate inside the window is below `MaxNoResultRate`.
+1. **It is surfaced:** it was searched at least 5 times on at least 2 different days, over all kept history. This is the same rule that decides which queries the reports name (see [Queries and "(other)"](search-reports#queries-and-other)).
+2. **It was searched at least 5 times in the last 90 complete days** (UTC, ending yesterday). Suggestions show query text to every visitor, while reports show it only to admins, so public exposure has its own floor.
+3. **It mostly finds something:** fewer than half of its searches in those 90 days returned no results.
 4. **It is not browse** (the empty query) **or "(other)"** (texts below the threshold that the rollup folded together).
 5. **It contains no `{email}` or `{number}` placeholder.** Capture replaces emails and long digit runs with these, so such texts are never shown.
 6. **No blocklist entry of the index matches it.**
-7. **It is among the `MaxCandidates` most searched texts** that pass 1–6.
+7. **It is among the 2,000 most searched texts** of the index that pass 1–6.
 
 So a popular query may be missing because:
 
-- it is new and not surfaced yet, or its searches fall outside the window;
+- it is new and not surfaced yet, or its searches are older than 90 days;
 - most of its searches returned nothing;
 - it is blocked;
-- it changed less than `CacheMinutes` ago (see below).
+- it changed less than 60 minutes ago: the list of candidate queries is refreshed at most once an hour.
+
+These numbers apply to every index and can't be changed in the admin.
+
+A developer changes them in the site's configuration, for example to suggest only queries searched 20 times.
+[Change the suggestion thresholds](configuration#suggestions)
+{: .developer }
 
 ### Matching and order
 
-Input and query texts are compared by their match key: lower-cased, whitespace collapsed, punctuation trimmed from the ends of each word (the same key synonyms use). Accents are not folded: `creme` does not match `crème`.
+Typed text and query texts are compared lower-cased, with whitespace collapsed and punctuation trimmed from the ends of each word (the same comparison synonyms use). Accents are not folded: `creme` does not match `crème`.
 
-1. First, queries that start with the input (`coff` → `coffee`, `coffee grinder`).
-2. Then, queries where a later word starts the match: the input's earlier words must match whole, in order, and its last word is a prefix (`coffee gr` → `best coffee grinder`).
+1. First, queries that start with the typed text (`coff` → `coffee`, `coffee grinder`).
+2. Then, queries where a later word starts the match: the earlier typed words must match whole, in order, and the last typed word is a prefix (`coffee gr` → `best coffee grinder`).
 
 Each group is ordered by searches, then text. Texts that differ only in punctuation are one suggestion, shown as their most searched form.
 
+How many suggestions are shown (default 8) and how many characters a visitor types before they appear (default 2) can be set per index in **Site search → Indexes → (index) → Index settings**, under **Suggestion max results** and **Suggestion min input length**.
+
 ## Blocklist
 
-Entries are stored per index in module class `LuceneSuite.BlockedSuggestion` (installer version 6). Reports are unaffected: a blocked query still appears in Search reports.
+Each index has its own blocklist. Reports are unaffected: a blocked query still appears in Search reports.
 
-- **Exact** (`MatchMode = "exact"`): removes the query whose match key equals the entry's (`Coffee Grinder!` blocks `coffee grinder`, not `coffee grinders`).
-- **Word** (`MatchMode = "word"`): removes every query that contains the entry as whole words (`acme` blocks `acme grinder` and `grinder acme deal`, not `acmeco`).
+- **Exact query:** removes the query that equals the entry, ignoring case, extra spaces and punctuation at the ends of words (`Coffee Grinder!` blocks `coffee grinder`, not `coffee grinders`).
+- **Contains words:** removes every query that contains the entry as whole words (`acme` blocks `acme grinder` and `grinder acme deal`, not `acmeco`).
 
 ### Blocking suggestions in the admin
 
@@ -102,136 +76,155 @@ You need Site Search → **Manage synonyms** to block or unblock a suggestion. S
 - **Search reports → query table → Block suggestion** (the ⃠ icon) blocks that query as an exact entry in one click.
   - A toast confirms it; clicking again reports "already blocked".
   - The button is disabled for the browse row and for `{email}`/`{number}` rows.
-  - The Needs attention card has no block button. Its queries mostly return no results, and suggestions already skip queries that return nothing half the time or more.
+- **Search reports → Fix these first → a "Results not clicked" finding → Block suggestion** blocks that query the same way. No other finding kind has the button, and neither does the **Queries without results** list the card shows when there are no findings: those queries mostly return nothing, and suggestions already skip queries that return nothing half the time or more.
 
-Every block and unblock, from either page or from code, is written to the Kentico event log with the signed-in user who made it, or no user outside an admin request (source `LuceneSuite`, event codes `BLOCKED_SUGGESTION_CREATE`, `BLOCKED_SUGGESTION_UPDATE` and `BLOCKED_SUGGESTION_DELETE`), naming the index, the id, the text and the match mode. The trail lives only in Kentico's event log, so how long it is kept follows the site's event log size setting (`CMSLogSize`; a site keeping 1,000 rows rotates in about two days). Raise that setting if you need a longer history.
+Every block and unblock, from either page or from code, is written to the Kentico event log with the signed-in user who made it, or no user outside an admin request (source `LuceneSuite`, event codes `BLOCKED_SUGGESTION_CREATE`, `BLOCKED_SUGGESTION_UPDATE` and `BLOCKED_SUGGESTION_DELETE`), naming the index, the id, the text and the match mode. The trail lives only in Kentico's event log, so how long it is kept follows **Settings → System → Event log → Event log size** (a site keeping 1,000 events rotates in about two days). Raise that number there if you need a longer history.
 
 ### How fast a block applies
 
-- **On the server: at once.** The blocklist is cached with the `lucenesuite.blockedsuggestion|all` dependency, so a change clears it on every web-farm node.
-- **In browsers and CDNs: up to `SuggestionsMaxAgeSeconds` later.** Endpoint answers are publicly cacheable for that long. A site that needs instant removal sets it to 0.
+- **On the server: at once,** on every web-farm server.
+- **In visitors' browsers and CDNs: up to 60 seconds later** with the default settings, because the answers may be cached for that long.
 
-Query candidates themselves (new popular queries, changed no-result rates) refresh at most every `CacheMinutes`.
+The 60 seconds can't be changed in the admin.
 
-## C# API
+A developer lowers or turns off the browser cache time of suggestion answers when a block must apply everywhere at once.
+[Shorten the suggestion cache time](configuration#suggestions)
+{: .developer }
 
-```csharp
-public interface ISuiteSuggestions
-{
-    const int MaxInputLength = 100;
-    const int MaxResultsLimit = 20;
-
-    Task<IReadOnlyList<string>> SuggestAsync(string indexName, string? input, int? maxResults = null, CancellationToken cancellationToken = default);
-}
-```
-
-- **An unknown index** returns an empty list. The name is checked against the Kentico Lucene indexes before anything is queried or cached.
-- **Null input, or input longer than 100 characters or shorter than `MinInputLength`,** returns an empty list.
-- **`maxResults`** outside 1–20 throws `ArgumentOutOfRangeException`; null uses `MaxResults`.
-
-Use it to map your own endpoint, or to render suggestions on the server.
-
-## Endpoint contract
-
-`GET {pattern}?index={index}&q={input}`, pattern default `/lucenesuite/suggest`.
-
-| Case | Status | Body | Cache-Control |
-|---|---|---|---|
-| Suggestions (possibly none) | 200 | JSON array of strings | `public, max-age={SuggestionsMaxAgeSeconds}` (`no-store` when 0) |
-| `q` missing or empty | 200 | `[]` | as above |
-| `index` not in `SuggestionIndexes` | 404 | | `no-store` |
-| `q` longer than 100 characters | 400 | | `no-store` |
-| Over `SuggestionsPerMinute` for the client IP | 429 | | `no-store` |
-
-The endpoint never changes the host's rate limiter configuration, logs nothing per request (a rejected request logs a warning at most once a minute), and writes no analytics rows.
-
-### Behind a proxy or CDN
-
-The per-IP limit partitions on `HttpContext.Connection.RemoteIpAddress`. Behind a reverse proxy, load balancer or CDN, configure ASP.NET Core forwarded headers (`UseForwardedHeaders` with your proxy's addresses trusted). Otherwise every visitor shares the proxy's IP and one budget, and real visitors get 429. If the proxy rate-limits on its own, set `SuggestionsPerMinute` to 0.
-
-### Rendering
-
-Suggestion strings are past visitor input: **untrusted text**. Render them with `textContent` (or an HTML-encoding template), never `innerHTML`.
+New popular queries and changed no-result rates reach the suggestions within 60 minutes.
 
 ## Privacy and residual risk
 
-Suggestions are not personalized and identify no one. Every suggestion is a query that many searches typed (surfacing threshold plus `MinSearches`), with emails and long numbers already replaced at capture.
+Suggestions are not personalized and identify no one. Every suggestion is a query that many searches typed, with emails and long numbers already replaced at capture.
 
-The residual risk: personal or sensitive text that is typed repeatedly (a name, an address fragment, a short ID) can still pass the thresholds and be shown to every visitor.
+The residual risk: personal or sensitive text that is typed repeatedly (a name, an address fragment, a short ID) can still pass the thresholds and be shown to every visitor. In the admin, block the text (**Exact query**) or a word of it (**Contains words**).
 
-Mitigations:
+Raising the thresholds, shortening the 90-day window or turning suggestions off for an index can't be done in the admin.
 
-- raise `MinSearches` or `Analytics:Surfacing`;
-- shorten `WindowDays`;
-- block the text (exact) or a word of it;
-- keep suggestions off an index by leaving it out of `SuggestionIndexes`.
+A developer changes these site-wide settings when blocking single texts is not enough.
+[Tighten suggestion privacy](configuration#suggestion-privacy)
+{: .developer }
 
 ## Search box autocomplete
 
-The search box widget shows suggestions as the visitor types when all of these hold:
+The Lucene Suite search box widget shows suggestions as the visitor types. In the Page Builder, choose the index in the widget's **Suggestions index** property. Left empty, the widget uses the only index that has suggestions turned on, if there is exactly one. Suggestions never show in preview or Page Builder edit mode.
 
-- an index is chosen: the `indexName` parameter (`<vc:lucene-suite-search-box index-name="DancingGoatSample" />`) or the widget's **Suggestions index** property; when empty, the only `SuggestionIndexes` entry is used if exactly one is configured;
-- that index is in `SuggestionIndexes`;
-- `MapLuceneSuiteSuggestions` was called;
-- the page is not in preview or Page Builder edit mode.
+If the box shows no suggestions on the live site, the index has suggestions turned off, or the site does not serve them; neither can be fixed in the admin. Without JavaScript the search box still works, without suggestions.
 
-Otherwise the box renders exactly as before. Without JavaScript the form still submits normally.
+A developer checks that the index is a suggestion index and that the suggestions endpoint is mapped.
+[Check the search box suggestion setup](widgets#search-box-suggestions)
+{: .developer }
 
-When enabled, the form carries `data-lucene-suite-suggest` (endpoint URL), `data-lucene-suite-index` and `data-lucene-suite-min-length` (the suggestion index's minimum input length: its Index settings value, else `LuceneSuite:Suggestions:MinInputLength`). The first enhanced box of a page references `lucene-suite-suggest.js` (and `lucene-suite-suggest.css` unless `SuggestionStyles = false`). There is no inline script or style, so a strict Content-Security-Policy works.
+Visitors can use the list with the keyboard and screen readers; the keys and announcements are listed in [Widgets › Suggestions accessibility](widgets#suggestions-accessibility).
 
-### JS API
+## Did you mean
 
-`~/_content/XperienceCommunity.Lucene.Suite.Widgets/lucene-suite-suggest.js` is a dependency-free ES module; it enhances every `form[data-lucene-suite-suggest]` on load.
+When a search finds nothing, the results page offers one corrected search above the result count. It is on for every index, with no setup: unlike the search box autocomplete, it does not need the index to have suggestions turned on in the site's code.
 
-| Export | Purpose |
-|---|---|
-| `fetchSuggestions(url, index, q, { signal })` | `Promise<string[]>`; throws on a non-2xx answer (`error.status`) |
-| `createSuggestState()` | Keyboard/selection state without DOM: `setItems`, `key(key)` → action, `pick(i)`, `close` |
-| `enhanceSearchBox(form, { delayMs, minLength, url, index, fetcher })` | Binds the combobox to a form holding the search input, an empty `[role="listbox"]` and a `[role="status"]` |
-| `autoInit()` | Enhances every `form[data-lucene-suite-suggest]` once |
+### What visitors see
 
-Behaviour: 150 ms debounce, only the latest request is shown, answers cached per page (50), nothing requested below the minimum length or above 100 characters, 30 s pause after a 429, errors hide the list (one console warning per page).
+![Results page for "bleachd" showing "Did you mean bleached?" with "bleached" as a link, above the line "0 results for “bleachd”"]({{ "/assets/images/did-you-mean/widget-popular-search.png" | relative_url }})
 
-### Classes and theming
+- **One suggestion at most,** as the line "Did you mean *suggestion*?" above the result count of the Lucene Suite search results widget.
+- **The suggestion is a link** that starts a new search for the suggested text on the same results page. Selected filters and the page number are not carried over.
+- **The results stay as they were.** The suggestion is only offered; the search is never replaced by it.
+- **No line** when there is nothing to suggest, and never for a search without text (filters only).
 
-| Class | Element |
-|---|---|
-| `lucene-suite-suggest` | Relative wrapper around the label, input and list |
-| `lucene-suite-suggest__list` | The listbox (`hidden` when closed) |
-| `lucene-suite-suggest__option` | An option; the active one has `aria-selected="true"` |
-| `lucene-suite-suggest__match` | `<mark>` around the matched text |
-| `lucene-suite-suggest__status` | Polite live region ("3 suggestions available"), visually hidden |
+![Results page for "espreso" showing "Did you mean espresso?" above "0 results for “espreso”"]({{ "/assets/images/did-you-mean/widget-index-terms.png" | relative_url }})
 
-CSS custom properties: `--lucene-suite-suggest-bg`, `-fg`, `-active-bg`, `-active-fg`, `-border`, `-radius`, `-shadow` (all prefixed `--lucene-suite-suggest`).
+![Results page for "tanzanya" showing only "0 results for “tanzanya”", with no Did you mean line]({{ "/assets/images/did-you-mean/widget-no-suggestion.png" | relative_url }})
 
-### Your own UI
+The line gets its spacing from the Suite only on pages whose search box shows autocomplete suggestions. Everywhere else it looks like any other paragraph of the site.
 
-Any layer works without the widget. For example, a custom box that only needs the strings:
+A developer styles the line in the site's stylesheet.
+[Style the Did you mean line](widgets#styling-the-did-you-mean-line)
+{: .developer }
 
-```js
-import { fetchSuggestions } from "/_content/XperienceCommunity.Lucene.Suite.Widgets/lucene-suite-suggest.js";
+### Where suggestions come from
 
-const controller = new AbortController();
-const items = await fetchSuggestions("/lucenesuite/suggest", "DancingGoatSample", "coff", { signal: controller.signal });
-for (const text of items) {
-  const li = document.createElement("li");
-  li.textContent = text; // never innerHTML: suggestions are visitor-typed text
-  list.append(li);
-}
-```
+A search gets a suggestion when it has text and found fewer results than the index's [**Did you mean below**](#setting-when-suggestions-appear) value (default 1, which means only searches with no results). Two sources are tried, in this order:
 
-Or skip the endpoint and call `ISuiteSuggestions` from your own controller or endpoint.
+1. **Popular searches.** A past search from the same list the autocomplete draws on (see [Which queries are suggested](#which-queries-are-suggested)) is offered when it is a close spelling of what the visitor typed:
+   - it has the same number of words;
+   - each word is the same as the visitor's, or a misspelling of it within the index's typo limits: words shorter than the index's **Minimum word length** (default 4 characters) must match exactly, longer words may differ by 1 edit, and words of at least **Two-edit minimum length** characters (default 8) by 2 edits (an edit is a letter added, removed or changed, or two neighboring letters swapped);
+   - at least one word is different.
 
-### Accessibility
+   Words are compared as in autocomplete: lower-cased, with punctuation at the ends of words ignored. When several past searches qualify, the most searched one wins, then the first in alphabetical order. It is shown as visitors most often typed it.
+2. **Index terms.** Otherwise, each misspelled word is replaced by the closest word the index holds in its searched fields, chosen the way [typo tolerance](rules-and-synonyms#typo-tolerance) chooses corrections. The rest of the visitor's text stays exactly as typed: the other words, their order, punctuation and spacing (`the espreso` becomes `the espresso`). The corrected word is shown as the index stores it, in lower case.
+   - **Stopwords are never changed.** Words removed by the index's [stopword sets](rules-and-synonyms#stopwords) stay as typed.
+   - **Only fields that keep words as typed are used.** A field whose analyzer changes words beyond lower-casing them (for example, a stemming analyzer that turns `running` into `run`) is skipped, so stems are never shown to visitors. An index whose searched fields all use such an analyzer gets popular-search suggestions only.
 
-The box follows the WAI-ARIA 1.2 combobox pattern:
-- **Roles and states:** the input gets `role="combobox"`, `aria-autocomplete="list"`, `aria-expanded`, `aria-controls` and `aria-activedescendant`. The list is a `listbox` of `option`s with `aria-selected`.
-- **Keys:**
-  - ↓/↑ open the list and move through it, wrapping around;
-  - Enter on an active option fills the box and submits; Enter without one submits what was typed;
-  - Escape closes the list, and a second Escape clears the box;
-  - Tab or leaving the box closes it.
-- **Announcements:** a polite live region announces the number of suggestions without moving focus.
-- **Ids:** each box on a page gets its own ids, so several boxes don't collide.
-- **Strings:** the strings ("Suggestions", "3 suggestions available") are English, like the rest of the Widgets package.
+Both sources use the index's typo limits even when typo tolerance is off for the index. Neither source ever offers a [blocked](#blocklist) text.
 
+**Typo tolerance comes first.** On an index with typo tolerance on, results found through corrected words count. When typo tolerance already brought the results up to the **Did you mean below** value, there is no suggestion.
+
+**Nothing is recorded about suggestions.** Showing one records nothing in analytics. A visitor who clicks it runs an ordinary new search, which is recorded like any other; the reports do not show that it came from a Did you mean link.
+
+**Failures don't break the search.** If the suggestion cannot be worked out (for example, after a database error), the results show without it, and a warning is logged at most once a minute.
+
+### Setting when suggestions appear
+
+![The Suggestions category of the Index settings page, with the fields Suggestion max results, Suggestion min input length and Did you mean below, each with its explanation text]({{ "/assets/images/did-you-mean/index-settings-field.png" | relative_url }})
+
+1. Open **Site search → Indexes → (index) → Index settings**.
+2. In the **Suggestions** category, enter a whole number from 0 to 1000 in **Did you mean below**:
+   - **1** offers a suggestion only for searches with no results;
+   - a higher number also covers searches with few results: **5** offers one for searches with 0 to 4 results;
+   - **0** turns Did you mean off for the index;
+   - leave it empty to use the site default, which the text under the field names (1 unless a developer changed it).
+3. Select **Save**. You need the **Manage index settings** permission.
+
+The next search on the index uses the new value, on every web-farm server.
+
+A developer can change the site default for every index.
+[Change the Did you mean site default](configuration#suggestions)
+{: .developer }
+
+### Did you mean in the query tester
+
+Open **Site search → Indexes → (index) → Query tester** and search for a misspelled query. The summary card shows the line under **Total hits**: "Did you mean *suggestion*?", followed by where it came from, **from popular searches** or **from index terms**.
+
+![Query tester summary card for "bleachd": Total hits 0, then "Did you mean bleached? from popular searches"]({{ "/assets/images/did-you-mean/query-tester-single.png" | relative_url }})
+
+- **Click the suggestion** to put it in the query box and search it. Focus moves to the query box.
+- **Compare** shows the line in each column, worked out with that column's settings. Clicking a column's suggestion runs it as the query of both columns.
+- **"Did you mean could not be computed."** is shown as a warning when the suggestion failed; the results are still correct.
+
+![Query tester Compare mode for "espreso": the Baseline and Tuned columns both show Total hits 0 and "Did you mean espresso? from index terms"]({{ "/assets/images/did-you-mean/query-tester-compare.png" | relative_url }})
+
+The tester uses the index's saved **Did you mean below** value, so a search with at least that many results shows no line. The **Typo tolerance** switch changes the result count, and with it whether a suggestion appears.
+
+### What suggestions can reveal
+
+Index-terms suggestions can use any word in the index's searched fields, which means any word of the content indexed in those fields. A word that is in the index but that you would not want to put in front of visitors, such as an internal code name or a misspelling in the content, can be offered as a correction.
+
+To keep a word out of every suggestion of an index:
+
+1. Open **Site search → Indexes → (index) → Blocked suggestions** and select **Block suggestion**.
+2. Enter the word and choose **Contains words**.
+3. Select **Save**. No suggestion that contains the word is offered any more, neither as Did you mean nor in the autocomplete.
+
+The permission needed and the editor's rules are in [Blocking suggestions in the admin](#blocking-suggestions-in-the-admin).
+
+### Configuration scenarios
+
+The examples use **Did you mean below** = 1 (the default) unless the row says otherwise.
+
+| Scenario | What the visitor sees | Query tester |
+|---|---|---|
+| A close popular search exists: `bleachd` finds nothing, and `bleached` is searched often | "Did you mean bleached?" above "0 results for “bleachd”" | "Did you mean bleached? from popular searches" |
+| No close popular search, but the index holds the word: `espreso` | "Did you mean espresso?" | "Did you mean espresso? from index terms" |
+| Nothing close in either source: `tanzanya` | Only "0 results for “tanzanya”" | No line |
+| The suggestion is blocked | The blocked text is never offered. Another qualifying text may be offered instead, or nothing. | Same as the visitor |
+| **Did you mean below** = 0 | No line, for any search | No line |
+| **Did you mean below** raised to 5 | Searches with 0 to 4 results get a suggestion; searches with 5 or more results get none | Same as the visitor |
+| Typo tolerance is on and already found results for the misspelling | No line, because the results reached the threshold | No line while the **Typo tolerance** switch is on |
+| The index's searched fields use a stemming analyzer | Only suggestions from popular searches | Never "from index terms" |
+
+### Related pages
+
+- [Search reports](search-reports)
+- [Rules and synonyms](rules-and-synonyms)
+- [Widgets › Search box suggestions](widgets#search-box-suggestions)
+- [Configuration › Suggestions](configuration#suggestions)
+- [Widgets › Did you mean](widgets#did-you-mean)

@@ -198,8 +198,29 @@ The request fields:
 | `TrackAnalytics` | true | `false` for probes, previews and admin tools |
 | `Contexts` | empty | Visitor contexts for rule conditions; at most 50, each 1–100 characters |
 | `ApplyRules`, `ApplySynonyms` | true, true | See [Rules and synonyms](rules-and-synonyms) |
+| `ApplyStopwords` | true | `false` searches the full text, without the index's stopword sets |
+| `ApplyTypoTolerance` | true | `false` searches without the typo-corrected variant on an index that has typo tolerance on |
 
 `InvalidOperationException` means configuration is missing (no `SearchFields` for the index). Let it surface as a 500 rather than a 400.
+
+### Response fields
+
+What the rules, synonyms, stopwords and typo tolerance that marketers set up in the admin did to a search:
+
+| Member | Meaning |
+|---|---|
+| `Hits`, `TotalHits`, `Facets`, `Elapsed`, `SearchId` | The page of hits, best first; all matching documents; facet counts; wall-clock time; the logical search id |
+| `FiredRuleIds` | Ids of the rules that fired, in run order |
+| `UserData` | One `SuiteRuleUserData` (`RuleId`, `Data` as `JsonElement`) per fired rule with custom data, in run order. The JSON object is returned unchanged. |
+| `SuiteSearchHit.PinnedByRuleId` | The rule that pinned this hit, or null for an organic hit. A pinned hit that did not rank by itself within the fetched window has `Score` 0. |
+| `AppliedSynonyms` | One `SuiteAppliedSynonym` per synonym variant searched: `SynonymId`, `Term` (the query words as typed) and `Replacement` |
+| `RemovedStopwords` | Stopwords removed from the visitor's text, as typed, in query order, without duplicates. Words removed only from synonym variants are not listed. |
+| `AppliedCorrections` | One `SuiteAppliedCorrection` per corrected word, in query order: `Word` (as typed) and `Correction` (the index term). Empty when typo tolerance is off or nothing was corrected. |
+| `RulesFailed`, `SynonymsFailed`, `StopwordsFailed`, `TypoToleranceFailed` | The feature could not be loaded or applied, so the search ran without it. A warning is logged at most once a minute. |
+| `DidYouMean` | A `SuiteDidYouMean` (`Text`, `Source`: `PopularSearch` or `IndexTerms`) to offer as "Did you mean …?", or null. Set only for a search with text whose `TotalHits` is below the index's **Did you mean below** threshold ([Configuration › Suggestions](configuration#suggestions)); the hits are never replaced. Render `Text` as text. Where it comes from: [Query suggestions › Did you mean](suggestions#did-you-mean). |
+| `DidYouMeanFailed` | A correction was due but could not be computed; the search itself succeeded and `DidYouMean` is null. A warning is logged at most once a minute. A canceled request is not flagged. |
+
+Invalid requests (`ArgumentException`) still reach the caller; they are not rule failures. Reading `UserData` and `AppliedSynonyms` is shown in [Reading rule output](#reading-rule-output).
 
 ### An MVC controller
 
@@ -370,7 +391,17 @@ Suggestions come from what visitors searched successfully, so a new site returns
 
 ### Your own endpoint
 
-`ISuiteSuggestions` is registered by `AddLuceneSuite` and serves every index, with no allow-list or rate limit:
+`ISuiteSuggestions` (namespace `XperienceCommunity.Lucene.Suite.Suggestions`) is registered by `AddLuceneSuite` and serves every Kentico Lucene index, with no allow-list or rate limit. It records no analytics and runs no Lucene search: suggestions come from the daily rollup table `LuceneSuite_SearchDaily`.
+
+```csharp
+Task<IReadOnlyList<string>> SuggestAsync(string indexName, string? input, int? maxResults = null, CancellationToken cancellationToken = default);
+```
+
+- **An unknown index** returns an empty list. The name is checked against the Kentico Lucene indexes before anything is queried or cached.
+- **Null input, or input longer than `ISuiteSuggestions.MaxInputLength` (100 characters) or shorter than the index's minimum input length,** returns an empty list.
+- **`maxResults`** outside 1–`ISuiteSuggestions.MaxResultsLimit` (20) throws `ArgumentOutOfRangeException`; null uses the index's **Suggestion max results**, else `LuceneSuite:Suggestions:MaxResults`.
+
+Use it to map your own endpoint, or to render suggestions on the server:
 
 ```csharp
 using XperienceCommunity.Lucene.Suite.Suggestions;
