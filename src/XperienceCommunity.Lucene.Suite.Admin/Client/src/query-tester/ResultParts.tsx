@@ -140,7 +140,8 @@ export const DidYouMeanLine = ({ line, onRun }: { line: DidYouMeanLineState; onR
   line.kind === "failed" ? (
     <NotificationBarWarning>Did you mean could not be computed.</NotificationBarWarning>
   ) : line.kind === "shown" ? (
-    <span>
+    // The admin colors unstyled text red on purpose, so the line sets the default text color itself.
+    <span style={{ color: "var(--color-text-default-on-light)" }}>
       {"Did you mean "}
       <button type="button" style={suggestionStyle} onClick={() => onRun(line.text)}>
         {line.text}

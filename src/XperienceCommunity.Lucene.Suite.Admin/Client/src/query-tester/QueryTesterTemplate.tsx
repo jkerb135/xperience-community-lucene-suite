@@ -148,6 +148,7 @@ export const QueryTesterTemplate = ({
   const applyTypoToleranceRef = useRef(typoToleranceEnabled);
   const tableArea = useRef<HTMLDivElement>(null);
   const filterButton = useRef<HTMLButtonElement>(null);
+  const queryInput = useRef<HTMLInputElement>(null);
   // The Filter button or the chip that opened the panel.
   const filterOpener = useRef<HTMLElement | null>(null);
 
@@ -209,8 +210,9 @@ export const QueryTesterTemplate = ({
     void search(query, 1, selection, pageSize);
   };
 
-  /** Puts a "Did you mean" suggestion in the query box and searches it, as if it had been typed and submitted. */
+  /** Puts a "Did you mean" suggestion in the query box and searches it, as if it had been typed and submitted; focus moves to the query box because the clicked suggestion disappears. */
   const runSuggestion = (text: string) => {
+    queryInput.current?.focus();
     setQuery(text);
     setSubmittedQuery(text);
     void search(text, 1, selection, pageSize);
@@ -354,6 +356,7 @@ export const QueryTesterTemplate = ({
           <form onSubmit={submit} role="search" style={{ flex: 1, minWidth: 0 }}>
             <Input
               aria-label="Query"
+              inputRef={queryInput}
               placeholder="Search — leave empty to list all documents"
               actionElement={<Icon name="xp-magnifier" />}
               value={query}
