@@ -645,7 +645,7 @@
         "type": "Project",
         "dependencies": {
           "Kentico.Xperience.Core": "[31.11.0, )",
-          "Kentico.Xperience.Lucene.Core": "[15.0.5, )",
+          "Kentico.Xperience.Lucene.Core": "[15.0.6, )",
           "Kentico.Xperience.WebApp": "[31.11.0, )"
         }
       },
@@ -670,9 +670,9 @@
       },
       "Kentico.Xperience.Lucene.Core": {
         "type": "CentralTransitive",
-        "requested": "[15.0.5, )",
-        "resolved": "15.0.5",
-        "contentHash": "veRCGALDjFWIHzFTha6sz2hJprfLAtcGRYRVMg6oi0myZs2AZc9fTNJ4/f+bqTRzBLC3EAdDumePtADIFcWG+w==",
+        "requested": "[15.0.6, )",
+        "resolved": "15.0.6",
+        "contentHash": "wurdTnq993JDv2aJzx10UenLrqU4O+7kCf4wvpagDRzNW6W8KUcQLtE8x87D2mtIlQ0KEcy0DHZrgRqWcmE3Qw==",
         "dependencies": {
           "Kentico.Xperience.Core": "31.0.0",
           "Lucene.Net": "4.8.0-beta00017",

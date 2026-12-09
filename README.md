@@ -21,7 +21,7 @@ Search tuning, analytics and ready-made widgets for Xperience by Kentico sites t
 
 | Xperience Version | Kentico.Xperience.Lucene Version | Library Version |
 | ----------------- | -------------------------------- | --------------- |
-| >= 31.11.0        | >= 15.0.5                        | 1.0.0           |
+| >= 31.11.0        | >= 15.0.6                        | 1.0.0           |
 
 ### Dependencies
 
