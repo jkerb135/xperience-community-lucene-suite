@@ -139,6 +139,54 @@ public sealed class SuiteSuggestEndpointTests
         }));
 
     [Fact]
+    public async Task DidYouMean_ReturnsZeroOrOneString_WithTheSuggestionCaching()
+    {
+        await using var host = await Host.Start();
+
+        var found = await host.Client.GetAsync(Url + "/did-you-mean?index=dancinggoatsample&q=cofee");
+        var none = await host.Client.GetAsync(Url + "/did-you-mean?index=DancingGoatSample&q=espresso");
+        var empty = await host.Client.GetAsync(Url + "/did-you-mean?index=DancingGoatSample");
+
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.OK), (found.StatusCode, none.StatusCode, empty.StatusCode));
+        Assert.Equal("[\"coffee\"]", await found.Content.ReadAsStringAsync());
+        Assert.Equal("[]", await none.Content.ReadAsStringAsync());
+        Assert.Equal("[]", await empty.Content.ReadAsStringAsync());
+        Assert.Equal("public, max-age=60", found.Headers.CacheControl?.ToString());
+        Assert.Equal("application/json; charset=utf-8", found.Content.Headers.ContentType?.ToString());
+        Assert.Equal([("DancingGoatSample", (string?)"cofee"), ("DancingGoatSample", "espresso")], host.Suggestions.DidYouMeanCalls);
+        Assert.Empty(host.Suggestions.Calls);
+        Assert.Empty(host.Logger.Calls);
+    }
+
+    [Fact]
+    public async Task DidYouMean_HasTheSuggestionOptInAndInputLimit_AndAnUnknownSegmentIs404()
+    {
+        await using var host = await Host.Start();
+        await using var off = await Host.Start(o => o.SuggestionIndexes = []);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await host.Client.GetAsync(Url + "/did-you-mean?index=Other&q=cofee")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await off.Client.GetAsync(Url + "/did-you-mean?index=DancingGoatSample&q=cofee")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await host.Client.GetAsync(Url + "/did-you-meen?index=DancingGoatSample&q=cofee")).StatusCode);
+        var tooLong = await host.Client.GetAsync(Url + "/did-you-mean?index=DancingGoatSample&q=" + new string('a', ISuiteSuggestions.MaxInputLength + 1));
+        Assert.Equal((HttpStatusCode.BadRequest, "no-store"), (tooLong.StatusCode, tooLong.Headers.CacheControl?.ToString()));
+        Assert.Empty(host.Suggestions.DidYouMeanCalls);
+        Assert.Empty(off.Suggestions.DidYouMeanCalls);
+    }
+
+    [Fact]
+    public async Task DidYouMean_SharesTheSuggestionRateLimit()
+    {
+        await using var host = await Host.Start(o => o.SuggestionsPerMinute = 2);
+
+        var suggest = await host.Client.GetAsync(Url + "?index=DancingGoatSample&q=coff");
+        var didYouMean = await host.Client.GetAsync(Url + "/did-you-mean?index=DancingGoatSample&q=cofee");
+        var limited = await host.Client.GetAsync(Url + "/did-you-mean?index=DancingGoatSample&q=cofee");
+
+        Assert.Equal([HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.TooManyRequests], new[] { suggest, didYouMean, limited }.Select(r => r.StatusCode));
+        Assert.Equal("no-store", limited.Headers.CacheControl?.ToString());
+    }
+
+    [Fact]
     public void SuggestionDefaults_MatchTheDocumentedValues()
     {
         var options = new SuiteWidgetsOptions();
@@ -198,8 +246,14 @@ public sealed class SuiteSuggestEndpointTests
             return Task.FromResult<IReadOnlyList<string>>(["coffee", "coff <b>"]);
         }
 
-        public Task<SuiteDidYouMean?> DidYouMeanAsync(string indexName, string? queryText, CancellationToken cancellationToken = default) =>
-            Task.FromResult<SuiteDidYouMean?>(null);
+        public List<(string IndexName, string? QueryText)> DidYouMeanCalls { get; } = [];
+
+        // "cofee" has a correction; anything else has none.
+        public Task<SuiteDidYouMean?> DidYouMeanAsync(string indexName, string? queryText, CancellationToken cancellationToken = default)
+        {
+            DidYouMeanCalls.Add((indexName, queryText));
+            return Task.FromResult(queryText == "cofee" ? new SuiteDidYouMean("coffee", SuiteDidYouMeanSource.IndexTerms) : null);
+        }
     }
 
     private sealed class NoInteractions : ISearchInteractionLogger

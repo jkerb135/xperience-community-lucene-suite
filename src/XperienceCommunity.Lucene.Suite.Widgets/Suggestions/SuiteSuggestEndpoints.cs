@@ -14,23 +14,42 @@ namespace XperienceCommunity.Lucene.Suite.Widgets;
 /// <summary>Maps the browser endpoint for query suggestions, a thin adapter over <see cref="ISuiteSuggestions"/>.</summary>
 public static class SuiteSuggestEndpoints
 {
+    /// <summary>The last path segment of the Did you mean route.</summary>
+    private const string DidYouMeanMode = "did-you-mean";
+
     /// <summary>
     /// Maps <c>GET {pattern}?index=&amp;q=</c>, returning a JSON array of strings for an index listed in
     /// <see cref="SuiteWidgetsOptions.SuggestionIndexes"/>: 404 for any other index, 400 when q is longer than
     /// <see cref="ISuiteSuggestions.MaxInputLength"/>, 429 over <see cref="SuiteWidgetsOptions.SuggestionsPerMinute"/> per client IP.
+    /// Also maps <c>GET {pattern}/did-you-mean?index=&amp;q=</c> on the same endpoint, returning a JSON array with zero or one corrected query text
+    /// (<see cref="ISuiteSuggestions.DidYouMeanAsync"/>) under the same index opt-in, input limit, rate limit and caching.
     /// Records no analytics. Requires AddLuceneSuiteWidgets.
     /// </summary>
-    /// <returns>The endpoint, for host-specific conventions.</returns>
+    /// <returns>The endpoint serving both routes, for host-specific conventions.</returns>
     public static RouteHandlerBuilder MapLuceneSuiteSuggestions(this IEndpointRouteBuilder endpoints, string pattern = "/lucenesuite/suggest")
     {
         string path = "/" + pattern.Trim('/');
         endpoints.ServiceProvider.GetRequiredService<SuiteSuggestPath>().Value = path;
-        return endpoints.MapGet(path, Get);
+        // One endpoint with an optional last segment, so conventions the host adds apply to suggestions and Did you mean alike.
+        return endpoints.MapGet(path + "/{mode?}", Get);
     }
 
-    private static async Task<IResult> Get(HttpContext context, SuiteSuggestRateLimiter limiter, ISuiteSuggestions suggestions, IOptions<SuiteWidgetsOptions> options)
+    /// <summary>Handles a suggestions request, or a Did you mean request when <paramref name="mode"/> is <see cref="DidYouMeanMode"/>.</summary>
+    /// <param name="context">The request; its response gets the Cache-Control header.</param>
+    /// <param name="mode">The optional last path segment; anything but <see cref="DidYouMeanMode"/> is 404.</param>
+    /// <param name="limiter">The per-client suggestions rate limiter, shared by both routes.</param>
+    /// <param name="suggestions">The suggestions service.</param>
+    /// <param name="options">Widgets options: the opted-in indexes and the cache lifetime.</param>
+    /// <returns>200 with a JSON string array; 404 for an unknown mode or an index not opted in; 400 for over-long text; 429 over the rate limit.</returns>
+    private static async Task<IResult> Get(HttpContext context, string? mode, SuiteSuggestRateLimiter limiter, ISuiteSuggestions suggestions, IOptions<SuiteWidgetsOptions> options)
     {
         context.Response.Headers.CacheControl = "no-store";
+        bool didYouMean = mode is not null;
+        if (didYouMean && !string.Equals(mode, DidYouMeanMode, StringComparison.Ordinal))
+        {
+            return Results.NotFound();
+        }
+
         if (!limiter.TryAcquire(context))
         {
             return Results.StatusCode(StatusCodes.Status429TooManyRequests);
@@ -50,7 +69,17 @@ public static class SuiteSuggestEndpoints
             return Results.BadRequest();
         }
 
-        IReadOnlyList<string> result = q.Length == 0 ? [] : await suggestions.SuggestAsync(index, q, cancellationToken: context.RequestAborted);
+        IReadOnlyList<string> result = [];
+        if (q.Length > 0 && didYouMean)
+        {
+            // Strings only, like suggestions: the source of the correction is not exposed to browsers.
+            var correction = await suggestions.DidYouMeanAsync(index, q, context.RequestAborted);
+            result = correction is null ? [] : [correction.Text];
+        }
+        else if (q.Length > 0)
+        {
+            result = await suggestions.SuggestAsync(index, q, cancellationToken: context.RequestAborted);
+        }
         context.Response.Headers.CacheControl = widgets.SuggestionsMaxAgeSeconds == 0
             ? "no-store"
             : string.Create(CultureInfo.InvariantCulture, $"public, max-age={widgets.SuggestionsMaxAgeSeconds}");

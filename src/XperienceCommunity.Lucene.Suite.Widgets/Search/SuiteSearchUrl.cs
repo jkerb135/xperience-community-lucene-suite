@@ -118,6 +118,11 @@ public sealed record SuiteSearchUrl
         return Build(Query, facets.Where(f => f.Value.Count > 0).ToDictionary(f => f.Key, f => (IReadOnlyList<string>)f.Value), 1, searchId, nextSequence);
     }
 
+    /// <summary>Query string ("?…") of a new search for <paramref name="query"/>: no page, filters or continuation, so it stays on the same results page.</summary>
+    /// <param name="query">The query text to search.</param>
+    /// <returns>For example <c>?q=coffee%20mug</c>.</returns>
+    internal static string NewSearchLink(string query) => Build(query, NoFacets, 1, null, 0);
+
     private static string Build(string query, IEnumerable<KeyValuePair<string, IReadOnlyList<string>>> facets, int page, Guid? searchId, int nextSequence)
     {
         var builder = new QueryBuilder();

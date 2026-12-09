@@ -10,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.Search;
+using XperienceCommunity.Lucene.Suite.Suggestions;
 using XperienceCommunity.Lucene.Suite.Widgets;
 using XperienceCommunity.Lucene.Suite.Widgets.Components;
 using XperienceCommunity.Lucene.Suite.Widgets.Events;
@@ -305,6 +306,36 @@ public sealed class SuiteWidgetsRenderingTests
         Assert.DoesNotContain("data-lucene-suite", await Render("/test/widget/box?index=Missing", suggestionIndexes: ["Shop", "Second"]));
     }
 
+    // The results of a zero-hit search without a suggestion, exactly as rendered before Did you mean existed.
+    private const string GoldenNoHits =
+        "    <section class=\"lucene-suite-results\" aria-label=\"Search results\">\r\n" +
+        "            <p class=\"lucene-suite-results__status\">\r\n" +
+        "0 results for “nothing”            </p>\r\n" +
+        "    </section>\r\n";
+
+    [Fact]
+    public async Task Results_WithoutDidYouMean_AreByteIdenticalToTheGolden()
+    {
+        string html = await Render("/test/results?q=nothing");
+        Assert.Equal(GoldenNoHits, html);
+        Assert.DoesNotContain("lucene-suite-did-you-mean", await Render("/test/results?q=grinder"));
+    }
+
+    [Fact]
+    public async Task Results_DidYouMean_LinksANewSearchOnTheSamePage_EncodedAndUntracked()
+    {
+        string html = await Render($"/test/results?q=cofee&page=2&f.ContentType=Article&sid={SearchId:N}&seq=3");
+
+        Assert.Contains("<p class=\"lucene-suite-did-you-mean\">Did you mean <a href=\"?q=coffee%20%3Cscript%3E\" rel=\"nofollow\">coffee &lt;script&gt;</a>?</p>", html);
+        Assert.True(html.IndexOf("lucene-suite-did-you-mean", StringComparison.Ordinal) < html.IndexOf("lucene-suite-results__status", StringComparison.Ordinal));
+        Assert.DoesNotContain("<script>", html);
+
+        // With hits, the line sits above the status and the list.
+        string withHits = await Render("/test/results?q=grindr");
+        Assert.Contains("Did you mean <a href=\"?q=grinder\" rel=\"nofollow\">grinder</a>?", withHits);
+        Assert.True(withHits.IndexOf("lucene-suite-did-you-mean", StringComparison.Ordinal) < withHits.IndexOf("<ol", StringComparison.Ordinal));
+    }
+
     private static async Task<string> Render(string url, bool mapEvents = true, CannedSearch? service = null, string? preview = null, string[]? suggestionIndexes = null, bool mapSuggest = true, bool suggestionStyles = true, XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsProvider? indexSettings = null)
     {
         var builder = WebApplication.CreateSlimBuilder();
@@ -356,10 +387,12 @@ public sealed class SuiteWidgetsRenderingTests
         public SuiteSearchResponse Search(SuiteSearchRequest request)
         {
             Calls++;
-            return request.Query switch
+            var response = request.Query switch
             {
                 "bad" => throw new ArgumentException("bad facet"),
                 "down" => throw new IOException("index locked"),
+                "nothing" => new SuiteSearchResponse([], 0, [], TimeSpan.Zero) { SearchId = SearchId },
+                "cofee" => new SuiteSearchResponse([], 0, [], TimeSpan.Zero) { SearchId = SearchId, DidYouMean = new SuiteDidYouMean("coffee <script>", SuiteDidYouMeanSource.PopularSearch) },
                 _ => new SuiteSearchResponse(
                     [
                         Hit(Item, "<script>alert(1)</script> & co", "~/coffee/grinder?x=1#frag", "Burr & blade"),
@@ -376,6 +409,9 @@ public sealed class SuiteWidgetsRenderingTests
                     TimeSpan.Zero)
                 { SearchId = SearchId },
             };
+
+            // A misspelled query that still has hits also gets a suggestion.
+            return request.Query == "grindr" ? response with { DidYouMean = new SuiteDidYouMean("grinder", SuiteDidYouMeanSource.IndexTerms) } : response;
         }
 
         private static SuiteSearchHit Hit(Guid item, string title, string? url, string? summary = null)

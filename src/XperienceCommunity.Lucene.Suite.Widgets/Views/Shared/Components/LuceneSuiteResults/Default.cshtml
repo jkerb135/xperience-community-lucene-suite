@@ -21,6 +21,10 @@
         }
         else if (response is not null)
         {
+            if (Model.DidYouMeanLink is not null)
+            {
+                <p class="lucene-suite-did-you-mean">Did you mean <a href="@Model.DidYouMeanLink" rel="nofollow">@response.DidYouMean!.Text</a>?</p>
+            }
             <p class="lucene-suite-results__status">
                 @if (search.Url.Query.Length > 0)
                 {

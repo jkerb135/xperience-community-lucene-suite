@@ -27,7 +27,14 @@ public sealed record LuceneSuiteResultsModel(
     IReadOnlyList<LuceneSuitePageLink> Pages,
     string? PreviousLink,
     string? NextLink,
-    string? EventsUrl);
+    string? EventsUrl)
+{
+    /// <summary>
+    /// Link (query string) that searches the response's "Did you mean" suggestion on the same page as a new search, without page, filters or
+    /// continuation and without result tracking; null when the response has no suggestion.
+    /// </summary>
+    public string? DidYouMeanLink { get; init; }
+}
 
 /// <summary>A hit ready to render.</summary>
 /// <param name="Title">Title field, else the URL, else the item GUID.</param>
@@ -79,7 +86,10 @@ public sealed class LuceneSuiteResultsViewComponent(SuitePageSearch search) : Vi
             pages,
             page > 1 && page <= totalPages ? result.Url.PageLink(page - 1, searchId, result.NextSequence) : null,
             page < totalPages ? result.Url.PageLink(page + 1, searchId, result.NextSequence) : null,
-            result.IsPreview ? null : search.EventsUrl(context));
+            result.IsPreview ? null : search.EventsUrl(context))
+        {
+            DidYouMeanLink = response?.DidYouMean is { } didYouMean ? SuiteSearchUrl.NewSearchLink(didYouMean.Text) : null,
+        };
     }
 
     private static LuceneSuiteResultHit ToHit(SuiteSearchHit hit, int position, SuitePageSearchResult result, IUrlHelper url, HttpRequest request, string titleField, string urlField, string? summaryField)

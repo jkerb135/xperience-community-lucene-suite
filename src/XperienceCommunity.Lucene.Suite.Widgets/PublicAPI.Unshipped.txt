@@ -309,3 +309,5 @@ XperienceCommunity.Lucene.Suite.Widgets.SuiteWidgetsOptions.SuggestionStyles.get
 XperienceCommunity.Lucene.Suite.Widgets.SuiteWidgetsOptions.SuggestionStyles.set -> void
 XperienceCommunity.Lucene.Suite.Widgets.SuiteWidgetsOptions.SuiteWidgetsOptions() -> void
 ~override XperienceCommunity.Lucene.Suite.Widgets.Events.SuiteResultReference.Equals(object obj) -> bool
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteResultsModel.DidYouMeanLink.get -> string?
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteResultsModel.DidYouMeanLink.init -> void
