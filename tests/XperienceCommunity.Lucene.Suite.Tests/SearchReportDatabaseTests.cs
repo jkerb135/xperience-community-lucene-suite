@@ -163,8 +163,8 @@ public sealed class SearchReportDatabaseTests(ITestOutputHelper output)
 
         Assert.Equal(["colombia", "kolumbia", "zebra"], Texts(view));
         Assert.Equal(
-            [(6L, 2L, 1L, "columbia", 1), (4L, 2L, 2L, "columbia", 0), (4L, 0L, 0L, "zebras", 0)],
-            view.Rows.Select(row => (row.DidYouMeanShownSearches, row.DidYouMeanAcceptedSearches, row.DidYouMeanHelpedSearches, row.DidYouMeanText!, row.DidYouMeanOtherTextCount)));
+            [(6L, 2L, 1L, "columbia", "colombo"), (4L, 2L, 2L, "columbia", ""), (4L, 0L, 0L, "zebras", "")],
+            view.Rows.Select(row => (row.DidYouMeanShownSearches, row.DidYouMeanAcceptedSearches, row.DidYouMeanHelpedSearches, row.DidYouMeanText!, string.Join(",", row.DidYouMeanOtherTexts ?? []))));
         Assert.Equal(3, view.TotalCount);
         // "(other)" carries the shown searches of the queries below the surfacing threshold ("rare").
         Assert.Equal((null, 1L, 1L), (view.Other!.QueryText, view.Other.DidYouMeanShownSearches, view.Other.DidYouMeanHelpedSearches));

@@ -8,6 +8,7 @@ using XperienceCommunity.Lucene.Suite.Admin.UIPages;
 using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.Analytics.Reports;
 using XperienceCommunity.Lucene.Suite.Analytics.Rollup;
+using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Rules;
 using XperienceCommunity.Lucene.Suite.Search;
 using XperienceCommunity.Lucene.Suite.Synonyms;
@@ -240,6 +241,74 @@ public sealed class SearchReportsPageDatabaseTests
         Assert.Equal("From and To must be dates in the yyyy-MM-dd format.", Error("2030-01-01", null));
         Assert.NotNull(Error("2030-01-30", "2030-01-01"));
         Assert.NotNull(Error("2020-01-01", "2030-01-30"));
+    }
+
+    [DatabaseFact]
+    public void DidYouMean_IsMappedIntoTotalsDaysAndTheDidYouMeanView()
+    {
+        var (from, to) = SeedDidYouMean();
+        var service = Service();
+
+        var report = SearchReportsPage.Build(service, Index, Arguments(from, to));
+        // Totals and days include the query below the surfacing threshold.
+        Assert.Equal((4L, 2L, 1L, 0.25), (report.Current!.DidYouMeanShownSearches, report.Current.DidYouMeanAcceptedSearches, report.Current.DidYouMeanHelpedSearches, report.Current.DidYouMeanHelpedRate));
+        Assert.Equal(
+            [("2030-01-21", 3L, 1L, 1L), ("2030-01-22", 1L, 1L, 0L)],
+            report.Days.Select(day => (day.Day, day.DidYouMeanShownSearches, day.DidYouMeanAcceptedSearches, day.DidYouMeanHelpedSearches)));
+        Assert.Null(report.Previous!.DidYouMeanHelpedRate);
+
+        var view = SearchReportsPage.BuildQueries(service, Index, Queries(from, to, "DidYouMean", 1));
+        Assert.Null(view.Error);
+        var row = Assert.Single(view.Rows);
+        Assert.Equal(("colombia", "columbia", "colombo", 3L, 2L, 1L), (row.QueryText, row.SuggestedText, string.Join(",", row.OtherSuggestedTexts), row.DidYouMeanShownSearches, row.DidYouMeanAcceptedSearches, row.DidYouMeanHelpedSearches));
+        Assert.Equal(1L, view.Other!.DidYouMeanShownSearches);
+        Assert.Null(view.Other.SuggestedText);
+        Assert.Empty(view.Other.OtherSuggestedTexts);
+
+        // Other views carry the counts but no texts.
+        var top = Assert.Single(SearchReportsPage.BuildQueries(service, Index, Queries(from, to, "Searches", 1)).Rows, r => r.QueryText == "colombia");
+        Assert.Equal((3L, null, 0), (top.DidYouMeanShownSearches, top.SuggestedText, top.OtherSuggestedTexts.Count));
+    }
+
+    [DatabaseFact]
+    public void DidYouMeanState_IsOffAtBelowZero_AndMeasuredSinceTheFirstShownDay()
+    {
+        var options = new SuiteSearchOptions();
+        var on = EffectiveIndexSettings.Defaults(options, Index) with { SuggestionDidYouMeanBelow = 1 };
+        var service = Service();
+
+        RollupDb.Reset();
+        Assert.Equal((false, (string?)null), SearchReportsPage.DidYouMeanState(new FixedIndexSettings(options, on), service, Index));
+        Assert.Equal((true, (string?)null), SearchReportsPage.DidYouMeanState(new FixedIndexSettings(options, on with { SuggestionDidYouMeanBelow = 0 }), service, Index));
+
+        SeedDidYouMean();
+        Assert.Equal((false, "2030-01-21"), SearchReportsPage.DidYouMeanState(new FixedIndexSettings(options, on), service, Index));
+        Assert.Equal((false, (string?)null), SearchReportsPage.DidYouMeanState(new FixedIndexSettings(options, on), service, "another-index"));
+    }
+
+    /// <summary>One surfaced query with two suggestion texts over two days, one with none, and one below the surfacing threshold.</summary>
+    private static (DateOnly From, DateOnly To) SeedDidYouMean()
+    {
+        RollupDb.Reset();
+        DateOnly first = new(2030, 1, 21), second = new(2030, 1, 22);
+        SearchDailyInfo Row(DateOnly day, string query, int searches, int shown = 0, int accepted = 0, int helped = 0, string? text = null) =>
+            DailyRollupStore.ToInfo(new DailyKpi(day, Index, query, searches, 0, 0, 0, 0, 0, 0, 0, 1, new int[SearchDailyInfo.LatencyBucketCount])
+            {
+                DidYouMeanShownSearches = shown,
+                DidYouMeanAcceptedSearches = accepted,
+                DidYouMeanHelpedSearches = helped,
+                DidYouMeanText = text,
+            });
+
+        KenticoServices.Value.GetRequiredService<IInfoProvider<SearchDailyInfo>>().BulkInsert(
+        [
+            Row(first, "colombia", 3, 2, 1, 1, "columbia"),
+            Row(second, "colombia", 3, 1, 1, 0, "colombo"),
+            Row(first, "tea", 3),
+            Row(second, "tea", 3),
+            Row(first, "rare", 1, 1, 0, 0, "rarely"),
+        ]);
+        return (first, second);
     }
 
     private static readonly DateOnly ItemsFrom = new(2030, 1, 21);

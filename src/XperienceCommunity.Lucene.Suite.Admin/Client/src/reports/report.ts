@@ -183,6 +183,12 @@ export interface KpiDay {
   readonly clicks: number;
   readonly clickPositionSum: number;
   readonly sessionDays: number;
+  /** Searches that showed a Did you mean suggestion. */
+  readonly didYouMeanShownSearches: number;
+  /** Searches whose suggestion the visitor followed. */
+  readonly didYouMeanAcceptedSearches: number;
+  /** Accepted searches whose suggested search found results. */
+  readonly didYouMeanHelpedSearches: number;
   readonly isComplete: boolean;
 }
 
@@ -201,7 +207,26 @@ export interface Metric {
   readonly numerator: (t: KpiTotals) => number;
   /** Absent for counts; a rate is null when its denominator is 0. */
   readonly denominator?: (t: KpiTotals) => number;
+  /** A line shown on the tile in place of the delta, or null to show the delta; absent for most metrics. */
+  readonly detail?: (t: KpiTotals, locale?: string) => string | null;
+  /** The metric was first recorded after an upgrade: its tooltip names the first measured day when the period starts earlier. */
+  readonly measuredSince?: true;
 }
+
+/** Below this many shown searches, the Did you mean tile shows its counts instead of a delta. */
+export const DID_YOU_MEAN_SMALL_TILE = 30;
+
+/** The Did you mean tile's count line: "No suggestions shown", "{helped} of {shown} searches" under the threshold, else null (the delta is shown). */
+export const didYouMeanDetail = (t: KpiTotals, locale?: string): string | null =>
+  t.didYouMeanShownSearches === 0
+    ? "No suggestions shown"
+    : t.didYouMeanShownSearches < DID_YOU_MEAN_SMALL_TILE
+      ? `${formatCount(t.didYouMeanHelpedSearches, locale)} of ${formatCount(t.didYouMeanShownSearches, locale)} searches`
+      : null;
+
+/** The tooltip note of a metric recorded only since `since`: set when the range starts before that day, else null. */
+export const measuredSinceNote = (since: Day | null | undefined, range: DayRange, locale?: string): string | null =>
+  since != null && range.from < since ? `Measured since ${dayLabel(since, locale)}.` : null;
 
 export const METRICS: readonly Metric[] = [
   { id: "searches", caption: "Searches", definition: "Logical searches in the period.", kind: "count", higherIsBetter: true, numerator: (t) => t.searches },
@@ -240,6 +265,17 @@ export const METRICS: readonly Metric[] = [
     higherIsBetter: false,
     numerator: (t) => t.clickPositionSum,
     denominator: (t) => t.clicks,
+  },
+  {
+    id: "didYouMeanHelped",
+    caption: "Did you mean helped",
+    definition: "Share of searches with a Did you mean suggestion where the visitor took the suggestion and found results.",
+    kind: "rate",
+    higherIsBetter: true,
+    numerator: (t) => t.didYouMeanHelpedSearches,
+    denominator: (t) => t.didYouMeanShownSearches,
+    detail: didYouMeanDetail,
+    measuredSince: true,
   },
   { id: "sessionDays", caption: "Session-days", definition: "Distinct search sessions per day, summed.", kind: "count", higherIsBetter: true, numerator: (t) => t.sessionDays },
 ];
@@ -397,6 +433,21 @@ export const blockSuggestionReason = (row: { readonly isBrowse: boolean; readonl
       : canManageSynonyms
         ? null
         : "Requires Site Search → Manage synonyms";
+
+/** Below this many shown searches, a Did you mean view row shows its accepted and helped counts instead of rates over bars. */
+export const DID_YOU_MEAN_SMALL_ROW = 10;
+
+/** A Did you mean view rate cell: "{part} of {shown}" without a bar (null ratio) on small rows, else the rate and its bar ratio. */
+export const didYouMeanShare = (part: number, shown: number, locale?: string): { readonly text: string; readonly ratio: number | null } =>
+  shown < DID_YOU_MEAN_SMALL_ROW
+    ? { text: `${formatCount(part, locale)} of ${formatCount(shown, locale)}`, ratio: null }
+    : { text: formatRate(part / shown, locale), ratio: part / shown };
+
+/** A Did you mean view Suggested cell: the top text, " +{n} more" and a tooltip listing the others when there are any. */
+export const suggestedLabel = (text: string | null, others: readonly string[]): { readonly label: string; readonly tooltip: string | null } =>
+  others.length === 0
+    ? { label: text ?? DASH, tooltip: null }
+    : { label: `${text ?? DASH} +${others.length} more`, tooltip: `Also suggested: ${others.join(", ")}` };
 
 /** A data bar's filled share, 0–1: value / max, clamped; null, NaN, negative values or a max that is not positive give 0. */
 export const barRatio = (value: number | null | undefined, max = 1): number =>

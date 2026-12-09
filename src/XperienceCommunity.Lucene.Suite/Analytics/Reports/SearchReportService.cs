@@ -140,7 +140,7 @@ internal sealed class SearchReportService(
     /// <summary>Fills the Did you mean texts of one page of the Did you mean view, in one statement over the page's queries.</summary>
     /// <param name="range">The reported index and days.</param>
     /// <param name="page">The page's rows, all named queries.</param>
-    /// <returns>The rows with the text shown in the most searches over the range (ties: ordinal-first) and the number of other texts the days recorded.</returns>
+    /// <returns>The rows with the text shown in the most searches over the range (ties: ordinal-first) and the other texts the days recorded, in the same order.</returns>
     private static List<ReportQueryRow> WithDidYouMeanTexts(ReportRange range, List<ReportQueryRow> page)
     {
         // The page's texts are joined in SQL, so they match the daily rows under the column's collation, as the named rows were grouped.
@@ -172,7 +172,7 @@ internal sealed class SearchReportService(
                 .ThenBy(text => text.Text, StringComparer.Ordinal)
                 .Select(text => text.Text)
                 .ToList() is { Count: > 0 } found
-                    ? row with { DidYouMeanText = found[0], DidYouMeanOtherTextCount = found.Count - 1 }
+                    ? row with { DidYouMeanText = found[0], DidYouMeanOtherTexts = found[1..] }
                     : row)
             .ToList();
     }

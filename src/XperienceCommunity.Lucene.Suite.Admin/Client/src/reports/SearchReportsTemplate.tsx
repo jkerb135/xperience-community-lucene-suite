@@ -56,6 +56,7 @@ import {
   insights,
   isAllowed,
   lengthOf,
+  measuredSinceNote,
   metricById,
   percentileLabel,
   presetForLength,
@@ -93,6 +94,12 @@ interface SearchReportsProps {
   readonly queryTesterPath: string;
   readonly ruleCreatePath: string;
   readonly synonymCreatePath: string;
+  /** Admin-root-relative path of the index's Index settings page. */
+  readonly indexSettingsPath: string;
+  /** Whether Did you mean is off for the index (its "Did you mean below" is 0). */
+  readonly didYouMeanOff: boolean;
+  /** First day with a shown Did you mean suggestion, or null when none was recorded. */
+  readonly didYouMeanSince: string | null;
 }
 
 interface BlockSuggestionResult {
@@ -138,17 +145,22 @@ const column = (name: string, caption: string): TableColumn => ({
 
 const cell = (value: string, columnName: string): StringCell => ({ type: CellType.String, value, columnName });
 
-/** A compact KPI tile; selecting it charts the metric. The definition is a tooltip and screen-reader text. */
-const MetricTile = ({ metric, selected, result, onSelect }: { metric: Metric; selected: boolean; result: ReportResult; onSelect: () => void }) => {
+/**
+ * A compact KPI tile; selecting it charts the metric. The definition, plus an optional note, is a tooltip and screen-reader text.
+ * A metric's detail line, when it has one, replaces the delta.
+ */
+const MetricTile = ({ metric, selected, result, note, onSelect }: { metric: Metric; selected: boolean; result: ReportResult; note: string | null; onSelect: () => void }) => {
   const value = valueOf(metric, result.current);
   const previous = valueOf(metric, result.previous);
   const delta = deltaOf(metric, value, previous, result.previousIsPartial);
   const tone = deltaTone(metric, delta);
+  const detail = metric.detail?.(result.current) ?? null;
+  const description = note ? `${metric.definition} ${note}` : metric.definition;
   return (
     <button
       type="button"
       aria-pressed={selected}
-      title={metric.definition}
+      title={description}
       onClick={onSelect}
       style={{
         display: "flex",
@@ -170,14 +182,18 @@ const MetricTile = ({ metric, selected, result, onSelect }: { metric: Metric; se
         <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
           <span style={{ fontSize: "x-large", fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{formatMetric(metric, value)}</span>
           <span style={{ fontSize: "smaller" }}>
-            <DeltaText text={formatMetricDelta(metric, value, previous, result.previousIsPartial, delta)} tone={tone} onAccent={selected} />
+            {detail !== null ? (
+              <span style={{ color: selected ? "inherit" : "var(--color-text-low-emphasis)" }}>{detail}</span>
+            ) : (
+              <DeltaText text={formatMetricDelta(metric, value, previous, result.previousIsPartial, delta)} tone={tone} onAccent={selected} />
+            )}
           </span>
         </span>
         <span style={{ marginLeft: "auto" }}>
           <Sparkline values={series(result.days, metric)} color={selected ? "var(--color-text-default-on-dark)" : TONE_COLOR[tone]} />
         </span>
       </span>
-      <span style={visuallyHidden}>{metric.definition}</span>
+      <span style={visuallyHidden}>{description}</span>
     </button>
   );
 };
@@ -337,7 +353,16 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
     onBlock: block,
   };
   const tile = (m: Metric) =>
-    result && <MetricTile key={m.id} metric={m} selected={m.id === metric.id} result={result} onSelect={() => setMetric(m)} />;
+    result && (
+      <MetricTile
+        key={m.id}
+        metric={m}
+        selected={m.id === metric.id}
+        result={result}
+        note={m.measuredSince ? measuredSinceNote(props.didYouMeanSince, range) : null}
+        onSelect={() => setMetric(m)}
+      />
+    );
 
   return (
     <div style={pageStyle}>
@@ -572,6 +597,8 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
                   queryTesterPath={props.queryTesterPath}
                   ruleCreatePath={props.ruleCreatePath}
                   synonymCreatePath={props.synonymCreatePath}
+                  indexSettingsPath={props.indexSettingsPath}
+                  didYouMeanOff={props.didYouMeanOff}
                   onBlock={block}
                 />
                 <TopItems range={range} canManageRules={props.canManageRules} ruleCreatePath={props.ruleCreatePath} />

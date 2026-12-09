@@ -7,6 +7,7 @@ import {
   countDelta,
   dayLabel,
   defaultRange,
+  didYouMeanShare,
   isAllowed,
   itemActionReason,
   itemAriaSort,
@@ -20,6 +21,7 @@ import {
   presetRange,
   previousRange,
   rateDelta,
+  suggestedLabel,
   toDay,
   toPickerDate,
 } from "./report.ts";
@@ -125,4 +127,17 @@ test("pin and hide are unavailable for an item no longer indexed or without Mana
   // The item's own reason wins over the permission.
   assert.equal(itemActionReason(null, false), "The item is no longer in this index");
   assert.equal(itemActionReason(null, true), "The item is no longer in this index");
+});
+
+test("Did you mean view rows show rates over bars from 10 shown searches, counts below", () => {
+  assert.deepEqual(didYouMeanShare(2, 3, "en-US"), { text: "2 of 3", ratio: null });
+  assert.deepEqual(didYouMeanShare(0, 9, "en-US"), { text: "0 of 9", ratio: null });
+  assert.deepEqual(didYouMeanShare(4, 10, "en-US"), { text: "40.0%", ratio: 0.4 });
+  assert.deepEqual(didYouMeanShare(1200, 2000, "en-US"), { text: "60.0%", ratio: 0.6 });
+});
+
+test("the Suggested cell names the top text and lists the others in its tooltip", () => {
+  assert.deepEqual(suggestedLabel("columbia", []), { label: "columbia", tooltip: null });
+  assert.deepEqual(suggestedLabel("columbia", ["colombo", "colombian"]), { label: "columbia +2 more", tooltip: "Also suggested: colombo, colombian" });
+  assert.deepEqual(suggestedLabel(null, []), { label: "—", tooltip: null });
 });

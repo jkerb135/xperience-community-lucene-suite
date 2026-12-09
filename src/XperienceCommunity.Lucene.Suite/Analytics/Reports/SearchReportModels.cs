@@ -85,8 +85,8 @@ internal sealed record LatencyPercentile(int? Ms, bool IsOverflow);
 
 /// <summary>A query table row; <see cref="QueryText"/> is null for the "(other)" row.</summary>
 /// <remarks>
-/// <see cref="DidYouMeanText"/> and <see cref="DidYouMeanOtherTextCount"/> are filled in the <see cref="QuerySort.DidYouMean"/> view only: the suggestion shown
-/// in the most searches over the range, and how many other suggestion texts the range's days recorded for the query.
+/// <see cref="DidYouMeanText"/> and <see cref="DidYouMeanOtherTexts"/> are filled in the <see cref="QuerySort.DidYouMean"/> view only: the suggestion shown
+/// in the most searches over the range, and the other suggestion texts the range's days recorded for the query (null when none).
 /// </remarks>
 internal sealed record ReportQueryRow(
     string? QueryText,
@@ -104,7 +104,7 @@ internal sealed record ReportQueryRow(
     long DidYouMeanAcceptedSearches = 0,
     long DidYouMeanHelpedSearches = 0,
     string? DidYouMeanText = null,
-    int DidYouMeanOtherTextCount = 0);
+    IReadOnlyList<string>? DidYouMeanOtherTexts = null);
 
 /// <summary>A page of surfaced queries; <see cref="Other"/> sums everything else in range and is never paged.</summary>
 internal sealed record ReportQueryPage(IReadOnlyList<ReportQueryRow> Rows, ReportQueryRow? Other, int TotalCount, DateOnly? CompleteThrough);

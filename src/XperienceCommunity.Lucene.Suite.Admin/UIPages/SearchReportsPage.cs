@@ -16,6 +16,7 @@ using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.Analytics.Reports;
 using XperienceCommunity.Lucene.Suite.Analytics.Reports.Insights;
 using XperienceCommunity.Lucene.Suite.Analytics.Rollup;
+using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Search;
 using XperienceCommunity.Lucene.Suite.Suggestions;
 
@@ -70,8 +71,21 @@ public sealed class SearchReportsPage(
         properties.QueryTesterPath = pageLinkGenerator.GetPath<QueryTesterPage>(section);
         properties.RuleCreatePath = pageLinkGenerator.GetPath<RuleCreatePage>(section);
         properties.SynonymCreatePath = pageLinkGenerator.GetPath<SynonymCreatePage>(section);
+        properties.IndexSettingsPath = pageLinkGenerator.GetPath<IndexSettingsEditPage>(section);
+        string indexName = (indexManager.GetIndex(IndexIdentifier) ?? throw new InvalidOperationException($"Lucene index {IndexIdentifier} does not exist.")).IndexName;
+        // The settings provider is internal to the Suite, so it is resolved here rather than injected through the public constructor.
+        (properties.DidYouMeanOff, properties.DidYouMeanSince) = DidYouMeanState(
+            serviceProvider.GetRequiredService<IndexSettingsProvider>(), serviceProvider.GetRequiredService<SearchReportService>(), indexName);
         return properties;
     }
+
+    /// <summary>Whether "Did you mean" is off for the index, and the first day its suggestions were measured; reads the index settings and the daily rollups.</summary>
+    /// <param name="settings">Effective index settings; Did you mean is off when its "below" threshold is 0.</param>
+    /// <param name="reports">The report service of the daily rollups.</param>
+    /// <param name="indexName">The reported index.</param>
+    /// <returns>The off flag, and the first day (yyyy-MM-dd) with a shown suggestion, or null when none was ever recorded.</returns>
+    internal static (bool Off, string? Since) DidYouMeanState(IndexSettingsProvider settings, SearchReportService reports, string indexName) =>
+        (settings.GetOrDefaults(indexName).SuggestionDidYouMeanBelow == 0, reports.DidYouMeanSince(indexName) is { } since ? Day(since) : null);
 
     /// <summary>Overview, trend and latency of the page's index; invalid ranges come back as <see cref="SearchReportsResult.Error"/>.</summary>
     [PageCommand(Permission = SystemPermissions.VIEW)]
@@ -293,6 +307,7 @@ public sealed class SearchReportsPage(
         text is not null
         && (text.Contains(QueryScrubber.EmailPlaceholder, StringComparison.Ordinal) || text.Contains(QueryScrubber.NumberPlaceholder, StringComparison.Ordinal));
 
+    /// <summary>Maps a service row to the client row; the Did you mean fields are empty outside the Did you mean view.</summary>
     private static SearchReportsQueryRow Row(ReportQueryRow row) => new()
     {
         QueryText = row.QueryText,
@@ -306,6 +321,11 @@ public sealed class SearchReportsPage(
         AvgClickPosition = row.AvgClickPosition,
         LatencyP50 = Percentile(row.LatencyP50),
         LatencyP95 = Percentile(row.LatencyP95),
+        DidYouMeanShownSearches = row.DidYouMeanShownSearches,
+        DidYouMeanAcceptedSearches = row.DidYouMeanAcceptedSearches,
+        DidYouMeanHelpedSearches = row.DidYouMeanHelpedSearches,
+        SuggestedText = row.DidYouMeanText,
+        OtherSuggestedTexts = row.DidYouMeanOtherTexts ?? [],
     };
 
     /// <summary>Runs the three report sections and maps them to the client shape.</summary>
@@ -353,6 +373,9 @@ public sealed class SearchReportsPage(
                     ClickPositionSum = day.ClickPositionSum,
                     SessionDays = day.SessionDays,
                     Ctr = day.Ctr,
+                    DidYouMeanShownSearches = day.DidYouMeanShownSearches,
+                    DidYouMeanAcceptedSearches = day.DidYouMeanAcceptedSearches,
+                    DidYouMeanHelpedSearches = day.DidYouMeanHelpedSearches,
                     IsComplete = day.IsComplete,
                 }).ToList(),
                 Latency = new SearchReportsLatency
@@ -386,6 +409,10 @@ public sealed class SearchReportsPage(
         Ctr = totals.Ctr,
         ConversionRate = totals.ConversionRate,
         AvgClickPosition = totals.AvgClickPosition,
+        DidYouMeanShownSearches = totals.DidYouMeanShownSearches,
+        DidYouMeanAcceptedSearches = totals.DidYouMeanAcceptedSearches,
+        DidYouMeanHelpedSearches = totals.DidYouMeanHelpedSearches,
+        DidYouMeanHelpedRate = totals.DidYouMeanHelpedRate,
     };
 
     private static SearchReportsPercentile? Percentile(LatencyPercentile? percentile) =>
@@ -420,6 +447,15 @@ public sealed class SearchReportsClientProperties : TemplateClientProperties
 
     /// <summary>Admin-root-relative path of this index's Create synonym page.</summary>
     public string SynonymCreatePath { get; set; } = string.Empty;
+
+    /// <summary>Admin-root-relative path of this index's Index settings page (where Did you mean is turned on).</summary>
+    public string IndexSettingsPath { get; set; } = string.Empty;
+
+    /// <summary>Whether Did you mean is off for this index (its effective "Did you mean below" is 0).</summary>
+    public bool DidYouMeanOff { get; set; }
+
+    /// <summary>First day (yyyy-MM-dd) with a shown Did you mean suggestion for this index; null when none was recorded.</summary>
+    public string? DidYouMeanSince { get; set; }
 }
 
 /// <summary>Query text to keep out of the index's suggestions.</summary>
@@ -454,7 +490,7 @@ public sealed class SearchReportsQueriesArguments
     /// <summary>Last day (yyyy-MM-dd, UTC), inclusive.</summary>
     public string? To { get; set; }
 
-    /// <summary>Searches, NoResults, LowestCtr or Slowest.</summary>
+    /// <summary>Searches, NoResults, LowestCtr, Slowest or DidYouMean (queries that showed a Did you mean suggestion, most shown first).</summary>
     public string? Sort { get; set; }
 
     /// <summary>1-based page number.</summary>
@@ -518,6 +554,21 @@ public sealed class SearchReportsQueryRow
 
     /// <summary>95th-percentile latency bucket.</summary>
     public SearchReportsPercentile? LatencyP95 { get; set; }
+
+    /// <summary>Searches of the query that showed a Did you mean suggestion.</summary>
+    public long DidYouMeanShownSearches { get; set; }
+
+    /// <summary>Searches whose suggestion the visitor followed.</summary>
+    public long DidYouMeanAcceptedSearches { get; set; }
+
+    /// <summary>Accepted searches whose suggested search found results.</summary>
+    public long DidYouMeanHelpedSearches { get; set; }
+
+    /// <summary>The suggestion shown in the most searches over the range; set in the DidYouMean view only.</summary>
+    public string? SuggestedText { get; set; }
+
+    /// <summary>The other suggestions recorded for the query over the range, most shown first; DidYouMean view only.</summary>
+    public IReadOnlyList<string> OtherSuggestedTexts { get; set; } = [];
 }
 
 /// <summary>Requested clicked-items page.</summary>
@@ -771,6 +822,18 @@ public sealed class SearchReportsTotals
 
     /// <summary>Sum of click positions ÷ clicks.</summary>
     public double? AvgClickPosition { get; set; }
+
+    /// <summary>Searches that showed a Did you mean suggestion.</summary>
+    public long DidYouMeanShownSearches { get; set; }
+
+    /// <summary>Searches whose suggestion the visitor followed.</summary>
+    public long DidYouMeanAcceptedSearches { get; set; }
+
+    /// <summary>Accepted searches whose suggested search found results.</summary>
+    public long DidYouMeanHelpedSearches { get; set; }
+
+    /// <summary>Helped ÷ shown searches.</summary>
+    public double? DidYouMeanHelpedRate { get; set; }
 }
 
 /// <summary>Relative change (current − previous) ÷ previous per count; null without a usable previous value.</summary>
@@ -824,6 +887,15 @@ public sealed class SearchReportsDay
 
     /// <summary>Clicked searches ÷ searches; null without searches.</summary>
     public double? Ctr { get; set; }
+
+    /// <summary>Searches that showed a Did you mean suggestion.</summary>
+    public long DidYouMeanShownSearches { get; set; }
+
+    /// <summary>Searches whose suggestion the visitor followed.</summary>
+    public long DidYouMeanAcceptedSearches { get; set; }
+
+    /// <summary>Accepted searches whose suggested search found results.</summary>
+    public long DidYouMeanHelpedSearches { get; set; }
 
     /// <summary>Whether the day is rolled up (final).</summary>
     public bool IsComplete { get; set; }

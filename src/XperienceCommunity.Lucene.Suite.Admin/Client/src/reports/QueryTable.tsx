@@ -8,6 +8,7 @@ import {
   CellType,
   ColumnContentType,
   LabelWithTooltip,
+  Link,
   NameToggleButtons,
   NotificationBarAlert,
   Spacing,
@@ -24,14 +25,30 @@ import { QUERY_PAGE_SIZES, give, type HandoffTarget } from "./handoff.ts";
 import type { RowAction } from "./insights.ts";
 import { cardHeadline, visuallyHidden } from "./dashboard.tsx";
 import { DataBar, RangeFooter, Stale } from "./patterns.tsx";
-import { DASH, barRatio, blockSuggestionReason, formatCount, formatPosition, formatRate, percentileLabel, type DayRange, type Percentile } from "./report.ts";
+import {
+  DASH,
+  barRatio,
+  blockSuggestionReason,
+  didYouMeanShare,
+  formatCount,
+  formatPosition,
+  formatRate,
+  percentileLabel,
+  suggestedLabel,
+  type DayRange,
+  type Percentile,
+} from "./report.ts";
 
 export const SORTS = [
   { id: "Searches", label: "Top", title: "Most searched queries" },
   { id: "NoResults", label: "No results", title: "Queries without results" },
   { id: "LowestCtr", label: "Lowest CTR", title: "Queries with the lowest click-through" },
   { id: "Slowest", label: "Slowest", title: "Slowest queries" },
+  { id: "DidYouMean", label: "Did you mean", title: "Queries that got a Did you mean" },
 ] as const;
+
+/** The view of queries that showed a Did you mean suggestion. */
+const DID_YOU_MEAN = "DidYouMean";
 
 export interface QueryRow {
   readonly queryText: string | null;
@@ -42,6 +59,13 @@ export interface QueryRow {
   readonly noResultRate: number | null;
   readonly avgClickPosition: number | null;
   readonly latencyP95: Percentile | null;
+  readonly didYouMeanShownSearches: number;
+  readonly didYouMeanAcceptedSearches: number;
+  readonly didYouMeanHelpedSearches: number;
+  /** The suggestion shown most often in the period; Did you mean view only. */
+  readonly suggestedText: string | null;
+  /** The other suggestions shown in the period, most shown first; Did you mean view only. */
+  readonly otherSuggestedTexts: readonly string[];
 }
 
 export interface QueriesResult {
@@ -67,6 +91,10 @@ export interface QueryTableProps {
   readonly queryTesterPath: string;
   readonly ruleCreatePath: string;
   readonly synonymCreatePath: string;
+  /** Admin-root-relative path of the index's Index settings page, linked from the Did you mean view when it is off. */
+  readonly indexSettingsPath: string;
+  /** Whether Did you mean is off for the index. */
+  readonly didYouMeanOff: boolean;
   readonly onBlock: (query: string) => void;
 }
 
@@ -95,6 +123,16 @@ const COLUMNS = [
   column("actions", "Actions", 15, 15),
 ];
 
+// The Did you mean view's own columns; the other views keep theirs.
+const DID_YOU_MEAN_COLUMNS = [
+  column("query", "Query", 28),
+  column("suggested", "Suggested", 28),
+  column("shown", "Shown", 20, 12),
+  column("accepted", "Accepted", 20, 12),
+  column("helped", "Helped", 20, 12),
+  column("actions", "Actions", 15, 15),
+];
+
 export const BROWSE = "(browse – no query text)";
 const PLACEHOLDER = "Contains a removed value; a rule or synonym would never match";
 
@@ -120,6 +158,8 @@ export interface RowActionsProps {
   readonly synonymCreatePath: string;
   /** Shows the Block suggestion button (query table only). */
   readonly onBlock?: (query: string) => void;
+  /** The text Block suggestion blocks instead of the row's query (the Did you mean view's suggested text). */
+  readonly blockText?: string;
   /** The actions to show, always in the table's order; all of them by default. Never derive it from request state. */
   readonly actions?: readonly RowAction[];
 }
@@ -128,15 +168,17 @@ export interface RowActionsProps {
  * Listing-style row actions: icon-only buttons in one line. Each has a full accessible name (the npm 31.9.1 ActionCell
  * announces every icon as "button"). A disabled button cannot take focus, so its reason is also given as hidden text.
  */
-export const RowActions = ({ row, canManageRules, canManageSynonyms, queryTesterPath, ruleCreatePath, synonymCreatePath, onBlock, actions }: RowActionsProps) => {
+export const RowActions = ({ row, canManageRules, canManageSynonyms, queryTesterPath, ruleCreatePath, synonymCreatePath, onBlock, blockText, actions }: RowActionsProps) => {
   const query = row.queryText ?? "";
   const shows = (action: RowAction) => actions === undefined || actions.includes(action);
   const blocked = blockedReason(row);
   const ruleReason = shows("rule") ? (blocked ?? (canManageRules ? null : "Requires Site Search → Manage rules")) : null;
   const synonymReason = shows("synonym") ? (blocked ?? (canManageSynonyms ? null : "Requires Site Search → Manage synonyms")) : null;
   const showBlock = onBlock !== undefined && shows("block");
-  const blockReason = showBlock ? blockSuggestionReason(row, canManageSynonyms) : null;
+  // A suggested text is never the browse row and never contains a placeholder: only the permission gates it.
+  const blockReason = showBlock ? blockSuggestionReason(blockText === undefined ? row : { isBrowse: false, hasPlaceholder: false }, canManageSynonyms) : null;
   const name = row.isBrowse ? "the browse row" : `"${query}"`;
+  const blockName = blockText === undefined ? name : `"${blockText}"`;
   return (
     <div style={{ display: "flex", flexWrap: "nowrap", alignItems: "center", gap: Spacing.XXS }}>
       {queryTesterPath !== undefined && shows("tester") && (
@@ -180,10 +222,10 @@ export const RowActions = ({ row, canManageRules, canManageSynonyms, queryTester
           size={ButtonSize.S}
           color={ButtonColor.Quinary}
           borderless
-          aria-label={`Block ${name} from suggestions`}
+          aria-label={`Block ${blockName} from suggestions`}
           title={blockReason ?? "Block suggestion"}
           disabled={blockReason !== null}
-          onClick={() => onBlock?.(query)}
+          onClick={() => onBlock?.(blockText ?? query)}
         />
       )}
       {(ruleReason || synonymReason || blockReason) && (
@@ -199,6 +241,20 @@ export const RowActions = ({ row, canManageRules, canManageSynonyms, queryTester
       )}
     </div>
   );
+};
+
+/** A Did you mean view rate cell: a good-tone bar, or "x of y" without a bar on small rows. */
+const shareCell = (columnName: string, part: number, shown: number): StringCell | ComponentCell => {
+  const share = didYouMeanShare(part, shown);
+  return share.ratio === null ? cell(share.text, columnName) : barCell(columnName, share.text, share.ratio, "good");
+};
+
+/** A Did you mean view Suggested cell: plain text, or the label with a tooltip listing the other suggestions. */
+const suggestedCell = (row: QueryRow): StringCell | ComponentCell => {
+  const { label, tooltip } = suggestedLabel(row.suggestedText, row.otherSuggestedTexts);
+  return tooltip === null
+    ? cell(label, "suggested")
+    : { type: CellType.Component, columnName: "suggested", component: () => <LabelWithTooltip label={label} tooltipText={tooltip} /> };
 };
 
 /** A data-bar cell; the component type depends on the row data only, never on request state. */
@@ -217,6 +273,10 @@ export const QueryTable = (props: QueryTableProps) => {
   const [failed, setFailed] = useState(false);
   const [inProgress, setInProgress] = useState(false);
 
+  // The view the loaded rows belong to: the sort prop changes before its rows arrive.
+  const [view, setView] = useState(sort);
+  const didYouMean = view === DID_YOU_MEAN;
+
   const load = useCallback(async () => {
     setInProgress(true);
     const { latest, value } = await request((abort) =>
@@ -230,6 +290,7 @@ export const QueryTable = (props: QueryTableProps) => {
     setError(value?.error ?? undefined);
     if (value !== undefined && !value.error) {
       setResult(value);
+      setView(sort);
     }
   }, [executeCommand, request, range, sort, page, pageSize]);
 
@@ -238,7 +299,8 @@ export const QueryTable = (props: QueryTableProps) => {
   }, [load]);
 
   // The 31.9.1 ComponentCell renders `component` as a component type, not an element.
-  const actionsFor = (row: QueryRow): ComponentCell => ({
+  // In the Did you mean view, Block suggestion blocks the suggested text; a row without one has no Block suggestion.
+  const actionsFor = (row: QueryRow, suggestions: boolean): ComponentCell => ({
     type: CellType.Component,
     columnName: "actions",
     component: () => (
@@ -249,30 +311,55 @@ export const QueryTable = (props: QueryTableProps) => {
         queryTesterPath={props.queryTesterPath}
         ruleCreatePath={props.ruleCreatePath}
         synonymCreatePath={props.synonymCreatePath}
-        onBlock={props.onBlock}
+        onBlock={suggestions && row.suggestedText === null ? undefined : props.onBlock}
+        blockText={suggestions ? (row.suggestedText ?? undefined) : undefined}
       />
     ),
   });
 
   const rows: TableRow[] | undefined = useMemo(() => {
-    // Searches bars are scaled to the largest value on this page.
-    const most = Math.max(0, ...(result?.rows.map((row) => row.searches) ?? []));
+    // Searches and Shown bars are scaled to the largest value on this page.
+    const most = Math.max(0, ...(result?.rows.map((row) => (didYouMean ? row.didYouMeanShownSearches : row.searches)) ?? []));
     return result?.rows.map((row, i) => ({
       identifier: i,
       disabled: false,
-      cells: [
-        cell(row.isBrowse ? BROWSE : (row.queryText ?? DASH), "query"),
-        barCell("searches", formatCount(row.searches), barRatio(row.searches, most), "product"),
-        barCell("noResults", formatRate(row.noResultRate), barRatio(row.noResultRate), "bad"),
-        barCell("ctr", formatRate(row.ctr), barRatio(row.ctr), "good"),
-        cell(formatPosition(row.avgClickPosition), "position"),
-        cell(percentileLabel(row.latencyP95, bucketBounds), "p95"),
-        actionsFor(row),
-      ],
+      cells: didYouMean
+        ? [
+            cell(row.queryText ?? DASH, "query"),
+            suggestedCell(row),
+            barCell("shown", formatCount(row.didYouMeanShownSearches), barRatio(row.didYouMeanShownSearches, most), "product"),
+            shareCell("accepted", row.didYouMeanAcceptedSearches, row.didYouMeanShownSearches),
+            shareCell("helped", row.didYouMeanHelpedSearches, row.didYouMeanShownSearches),
+            actionsFor(row, true),
+          ]
+        : [
+            cell(row.isBrowse ? BROWSE : (row.queryText ?? DASH), "query"),
+            barCell("searches", formatCount(row.searches), barRatio(row.searches, most), "product"),
+            barCell("noResults", formatRate(row.noResultRate), barRatio(row.noResultRate), "bad"),
+            barCell("ctr", formatRate(row.ctr), barRatio(row.ctr), "good"),
+            cell(formatPosition(row.avgClickPosition), "position"),
+            cell(percentileLabel(row.latencyP95, bucketBounds), "p95"),
+            actionsFor(row, false),
+          ],
     }));
   },
   // actionsFor only reads the props below.
-  [result, bucketBounds, props.canManageRules, props.canManageSynonyms, props.queryTesterPath, props.ruleCreatePath, props.synonymCreatePath, props.onBlock]);
+  [result, didYouMean, bucketBounds, props.canManageRules, props.canManageSynonyms, props.queryTesterPath, props.ruleCreatePath, props.synonymCreatePath, props.onBlock]);
+
+  const empty =
+    view === "NoResults" ? (
+      "No reported query was missing results in this period."
+    ) : !didYouMean ? (
+      "No query reached the reporting threshold in this period."
+    ) : props.didYouMeanOff ? (
+      <>
+        {"Did you mean is off for this index. Turn it on in "}
+        <Link href={adminHref(props.indexSettingsPath, window.location.pathname)} text="Index settings" />
+        {" → Did you mean below."}
+      </>
+    ) : (
+      "No search got a Did you mean suggestion in this period."
+    );
 
   return (
     <Card headline={cardHeadline("Search terms", SORTS.find((s) => s.id === sort)?.title ?? SORTS[0].title)}>
@@ -282,12 +369,10 @@ export const QueryTable = (props: QueryTableProps) => {
         {error && <NotificationBarAlert>{error}</NotificationBarAlert>}
         {inProgress && <Spinner />}
         {result !== undefined && result.rows.length === 0 ? (
-          <p style={{ margin: 0, color: "var(--color-text-default-on-light)" }}>
-            {sort === "NoResults" ? "No reported query was missing results in this period." : "No query reached the reporting threshold in this period."}
-          </p>
+          <p style={{ margin: 0, color: "var(--color-text-default-on-light)" }}>{empty}</p>
         ) : (
           <Stale.Provider value={failed || error !== undefined}>
-            <Table columns={COLUMNS} rows={result === undefined ? undefined : rows} />
+            <Table columns={didYouMean ? DID_YOU_MEAN_COLUMNS : COLUMNS} rows={result === undefined ? undefined : rows} />
           </Stale.Provider>
         )}
         {result !== undefined && result.totalCount > 0 && (
@@ -302,7 +387,13 @@ export const QueryTable = (props: QueryTableProps) => {
             onPage={onPageChange}
           />
         )}
-        {result?.other && (
+        {result?.other && didYouMean && result.other.didYouMeanShownSearches > 0 && (
+          <LabelWithTooltip
+            label={`(other): ${formatCount(result.other.didYouMeanShownSearches)} more searches with a suggestion from queries below the reporting threshold`}
+            tooltipText="Queries are named only after enough searches on enough distinct days (Surfacing settings). Everything else in the period, and texts already folded by retention, is counted here."
+          />
+        )}
+        {result?.other && !didYouMean && (
           <LabelWithTooltip
             label={`(other): ${formatCount(result.other.searches)} searches from queries below the reporting threshold`}
             tooltipText="Queries are named only after enough searches on enough distinct days (Surfacing settings). Everything else in the period, and texts already folded by retention, is counted here."

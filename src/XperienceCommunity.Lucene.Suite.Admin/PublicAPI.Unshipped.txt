@@ -1111,3 +1111,33 @@ override XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterDidYouMean.Get
 override XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterDidYouMean.ToString() -> string!
 static XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterDidYouMean.operator !=(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterDidYouMean? left, XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterDidYouMean? right) -> bool
 static XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterDidYouMean.operator ==(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterDidYouMean? left, XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterDidYouMean? right) -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsClientProperties.IndexSettingsPath.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsClientProperties.IndexSettingsPath.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsClientProperties.DidYouMeanOff.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsClientProperties.DidYouMeanOff.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsClientProperties.DidYouMeanSince.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsClientProperties.DidYouMeanSince.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueryRow.DidYouMeanShownSearches.get -> long
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueryRow.DidYouMeanShownSearches.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueryRow.DidYouMeanAcceptedSearches.get -> long
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueryRow.DidYouMeanAcceptedSearches.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueryRow.DidYouMeanHelpedSearches.get -> long
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueryRow.DidYouMeanHelpedSearches.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTotals.DidYouMeanShownSearches.get -> long
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTotals.DidYouMeanShownSearches.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTotals.DidYouMeanAcceptedSearches.get -> long
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTotals.DidYouMeanAcceptedSearches.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTotals.DidYouMeanHelpedSearches.get -> long
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTotals.DidYouMeanHelpedSearches.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsDay.DidYouMeanShownSearches.get -> long
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsDay.DidYouMeanShownSearches.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsDay.DidYouMeanAcceptedSearches.get -> long
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsDay.DidYouMeanAcceptedSearches.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsDay.DidYouMeanHelpedSearches.get -> long
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsDay.DidYouMeanHelpedSearches.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueryRow.SuggestedText.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueryRow.SuggestedText.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueryRow.OtherSuggestedTexts.get -> System.Collections.Generic.IReadOnlyList<string!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueryRow.OtherSuggestedTexts.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTotals.DidYouMeanHelpedRate.get -> double?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTotals.DidYouMeanHelpedRate.set -> void

@@ -1,6 +1,23 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { deltaTone, fractionTicks, insights, presetForLength, shiftRange, metricById, rollingAverage, series, valueOf, type KpiDay, type KpiTotals } from "./report.ts";
+import {
+  DID_YOU_MEAN_SMALL_TILE,
+  METRICS,
+  deltaOf,
+  deltaTone,
+  formatMetric,
+  fractionTicks,
+  insights,
+  measuredSinceNote,
+  presetForLength,
+  shiftRange,
+  metricById,
+  rollingAverage,
+  series,
+  valueOf,
+  type KpiDay,
+  type KpiTotals,
+} from "./report.ts";
 
 const day = (d: string, searches: number, extra: Partial<KpiDay> = {}): KpiDay => ({
   day: d,
@@ -11,6 +28,9 @@ const day = (d: string, searches: number, extra: Partial<KpiDay> = {}): KpiDay =
   clicks: 0,
   clickPositionSum: 0,
   sessionDays: 0,
+  didYouMeanShownSearches: 0,
+  didYouMeanAcceptedSearches: 0,
+  didYouMeanHelpedSearches: 0,
   isComplete: true,
   ...extra,
 });
@@ -25,6 +45,9 @@ const totals = (days: readonly KpiDay[]): KpiTotals => {
     clicks: sum((d) => d.clicks),
     clickPositionSum: sum((d) => d.clickPositionSum),
     sessionDays: sum((d) => d.sessionDays),
+    didYouMeanShownSearches: sum((d) => d.didYouMeanShownSearches),
+    didYouMeanAcceptedSearches: sum((d) => d.didYouMeanAcceptedSearches),
+    didYouMeanHelpedSearches: sum((d) => d.didYouMeanHelpedSearches),
   };
 };
 
@@ -130,4 +153,40 @@ test("a stepped range keeps its preset only while the length matches", () => {
   assert.equal(presetForLength({ from: "2026-09-28", to: "2026-10-04" }, "7", 730), "7");
   assert.equal(presetForLength({ from: "2026-09-28", to: "2026-10-05" }, "7", 730), null);
   assert.equal(presetForLength({ from: "2026-09-28", to: "2026-10-04" }, "custom", 730), null);
+});
+
+const HELPED = metricById("didYouMeanHelped");
+
+test("Did you mean helped is a Quality rate after the click position, null (a gap) without shown searches", () => {
+  assert.deepEqual(
+    METRICS.filter((m) => m.kind !== "count").map((m) => m.id),
+    ["noResultRate", "ctr", "conversionRate", "avgClickPosition", "didYouMeanHelped"],
+  );
+  assert.equal(HELPED.higherIsBetter, true);
+  const days = [
+    day("2030-01-01", 10, { didYouMeanShownSearches: 4, didYouMeanAcceptedSearches: 3, didYouMeanHelpedSearches: 1 }),
+    day("2030-01-02", 10),
+  ];
+  assert.deepEqual(series(days, HELPED), [0.25, null]);
+  assert.equal(valueOf(HELPED, totals([day("x", 5)])), null);
+  assert.equal(formatMetric(HELPED, null), "—");
+  // Rates move in points; a rise is good.
+  assert.equal(deltaTone(HELPED, deltaOf(HELPED, 0.5, 0.25, false)), "good");
+});
+
+test("the Did you mean tile shows counts under 30 shown searches, the delta from 30, and 'No suggestions shown' at 0", () => {
+  const detail = (shown: number, helped: number) => HELPED.detail!(totals([day("x", 50, { didYouMeanShownSearches: shown, didYouMeanHelpedSearches: helped })]), "en-US");
+  assert.equal(detail(0, 0), "No suggestions shown");
+  assert.equal(detail(3, 2), "2 of 3 searches");
+  assert.equal(detail(DID_YOU_MEAN_SMALL_TILE - 1, 10), "10 of 29 searches");
+  assert.equal(detail(DID_YOU_MEAN_SMALL_TILE, 10), null);
+  // No other metric has a detail line or a measurement note.
+  assert.deepEqual(METRICS.filter((m) => m.detail || m.measuredSince).map((m) => m.id), ["didYouMeanHelped"]);
+});
+
+test("the measured-since note appears only when the period starts before the first measured day", () => {
+  const range = { from: "2030-01-01", to: "2030-01-31" };
+  assert.equal(measuredSinceNote("2030-01-15", range, "en-US"), "Measured since Jan 15, 2030.");
+  assert.equal(measuredSinceNote("2030-01-01", range, "en-US"), null);
+  assert.equal(measuredSinceNote(null, range, "en-US"), null);
 });
