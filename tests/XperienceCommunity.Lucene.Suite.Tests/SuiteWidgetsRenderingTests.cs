@@ -308,16 +308,17 @@ public sealed class SuiteWidgetsRenderingTests
 
     // The results of a zero-hit search without a suggestion, exactly as rendered before Did you mean existed.
     private const string GoldenNoHits =
-        "    <section class=\"lucene-suite-results\" aria-label=\"Search results\">\r\n" +
-        "            <p class=\"lucene-suite-results__status\">\r\n" +
-        "0 results for “nothing”            </p>\r\n" +
-        "    </section>\r\n";
+        "    <section class=\"lucene-suite-results\" aria-label=\"Search results\">\n" +
+        "            <p class=\"lucene-suite-results__status\">\n" +
+        "0 results for “nothing”            </p>\n" +
+        "    </section>\n";
 
     [Fact]
     public async Task Results_WithoutDidYouMean_AreByteIdenticalToTheGolden()
     {
         string html = await Render("/test/results?q=nothing");
-        Assert.Equal(GoldenNoHits, html);
+        // Line endings follow the checkout (.gitattributes), so they are normalized before the byte comparison.
+        Assert.Equal(GoldenNoHits, html.ReplaceLineEndings("\n"));
         Assert.DoesNotContain("lucene-suite-did-you-mean", await Render("/test/results?q=grinder"));
     }
 
