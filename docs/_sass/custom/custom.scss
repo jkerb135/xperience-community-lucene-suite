@@ -255,6 +255,23 @@ a { text-underline-offset: 0.18em; }
     border: 1px solid $blue;
   }
 
+  // "For developers" callout: a full blue hairline frame (the theme's side bar and shadow are removed).
+  p.developer,
+  blockquote.developer {
+    border: 1px solid $blue;
+    border-radius: 0;
+    box-shadow: none;
+    background: #fff;
+    padding: 0.75rem 1rem;
+
+    &::before {
+      @include label;
+      font-size: 0.8125rem;
+      color: $blue;
+      padding-bottom: 0.25rem;
+    }
+  }
+
   // Blockquotes read as notes: hairline frame, no side bar.
   blockquote {
     border: 1px solid $hair;

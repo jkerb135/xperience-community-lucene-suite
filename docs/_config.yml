@@ -16,3 +16,8 @@ aux_links:
 # Shown in each page's field block; keep in step with getting-started.md.
 built_against: Xperience by Kentico 31.11.0 · Kentico Lucene 15.0.5
 repository_url: https://github.com/jkerb135/xperience-community-lucene-suite
+# Callout for steps that need code; used on Marketers pages to send the task to a Developers section.
+callouts:
+  developer:
+    title: For developers
+    color: blue
