@@ -1,5 +1,6 @@
 ---
 title: Widgets
+parent: Developers
 nav_order: 40
 ---
 

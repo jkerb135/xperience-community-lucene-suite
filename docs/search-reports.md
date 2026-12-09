@@ -1,5 +1,6 @@
 ---
 title: Search reports
+parent: Marketers
 nav_order: 70
 ---
 

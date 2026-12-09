@@ -1,5 +1,6 @@
 ---
 title: Search activities
+parent: Marketers
 nav_order: 60
 ---
 

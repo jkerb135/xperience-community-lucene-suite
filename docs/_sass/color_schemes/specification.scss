@@ -1,0 +1,17 @@
+// Specification: black ink on white; blue is reserved for links and controls.
+$body-background-color: #fff;
+$body-heading-color: #111;
+$body-text-color: #111;
+$link-color: #0b3d91;
+$nav-child-link-color: #0b3d91;
+$sidebar-color: #fff;
+$base-button-color: #fff;
+$btn-primary-color: #0b3d91;
+$code-background-color: #fff;
+$feedback-color: #fff;
+$table-background-color: #fff;
+$search-background-color: #fff;
+$search-result-preview-color: #5c5c5c;
+$border-color: #d9d9d9;
+
+@import "./color_schemes/light";

@@ -1,5 +1,6 @@
 ---
 title: Search insights
+parent: Marketers
 nav_order: 75
 ---
 

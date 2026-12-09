@@ -1,5 +1,6 @@
 ---
 title: Samples
+parent: Developers
 nav_order: 45
 ---
 
@@ -35,7 +36,7 @@ builder.Services.AddControllersWithViews();
 // 1. Kentico Lucene: your indexing strategy.
 builder.Services.AddKenticoLucene(lucene => lucene.RegisterStrategy<SiteSearchIndexingStrategy>(SiteSearchIndexingStrategy.StrategyName), builder.Configuration);
 
-// 2. Lucene Insights core: which fields of the index the query text is matched against, and their boosts.
+// 2. Lucene Suite core: which fields of the index the query text is matched against, and their boosts.
 builder.Services.AddLuceneSuite(options => options.SearchFields["SiteSearch"] = new()
 {
     ["Title"] = 3f,

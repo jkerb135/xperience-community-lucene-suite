@@ -1,5 +1,6 @@
 ---
 title: Rules and synonyms
+parent: Marketers
 nav_order: 30
 ---
 

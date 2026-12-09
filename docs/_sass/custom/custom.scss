@@ -1,0 +1,322 @@
+// Specification frame for the Lucene Suite docs.
+$ink: #111;
+$mute: #5c5c5c;
+$hair: #d9d9d9;
+$blue: #0b3d91;
+$hl: #eef2f9;
+$label-font: "Archivo Narrow", "Arial Narrow", "Roboto Condensed", sans-serif;
+
+@mixin label {
+  font-family: $label-font;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+// Browser surfaces
+::selection { background: $hl; color: $ink; }
+html { accent-color: $blue; scrollbar-color: #9a9a9a #fff; }
+a { text-underline-offset: 0.18em; }
+:focus-visible { outline: 2px solid $blue; outline-offset: 2px; }
+
+// Header bar and sidebar title share one height and the double rule.
+.main-header,
+.site-header { border-bottom: 4px double $ink; }
+.side-bar { @media (min-width: 50rem) { border-right: 1px solid $ink; } }
+
+// Search stays reachable on phones: the theme hides the header bar until the menu opens.
+@media (max-width: 49.99rem) {
+  .side-bar + .main .main-header { display: flex; }
+}
+
+.site-title {
+  font-family: $label-font;
+  font-weight: 700;
+  font-size: 1.375rem !important;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: $ink;
+}
+
+.search-input {
+  font-family: $label-font;
+  font-size: 1rem;
+}
+
+.aux-nav .site-button {
+  @include label;
+  font-size: 0.9375rem;
+  color: $blue;
+}
+
+// Navigation: labels in Archivo Narrow; groups read as caps headings; the current page is marked in ink.
+.nav-list .nav-list-item {
+  font-family: $label-font;
+  font-size: 0.9375rem;
+}
+
+.nav-list .nav-list-item .nav-list-link.active {
+  background-image: none;
+  color: $ink;
+  font-weight: 700;
+  box-shadow: inset 4px 0 0 $ink;
+}
+
+// Both groups always list their pages; the expanders are removed.
+.site-nav .nav-list-item > .nav-list { display: block; }
+.site-nav .nav-list-expander { display: none; }
+
+.nav-list .nav-list-item .nav-list-link:hover {
+  background-image: none;
+  text-decoration: underline;
+}
+
+// Top-level items with children (Developers, Marketers) are the only ones preceded by an expander button.
+.site-nav > .nav-list > .nav-list-item > .nav-list-expander + .nav-list-link {
+  @include label;
+  font-size: 0.8125rem;
+  color: $mute;
+}
+
+.site-footer,
+.site-nav + .site-footer { font-family: $label-font; color: $mute; }
+
+// Field block heads every page (rendered by components/breadcrumbs.html).
+.spec-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 2.25rem;
+  margin: 0 0 1.5rem;
+  padding: 0.75rem 0;
+  border-bottom: 4px double $ink;
+  font-family: $label-font;
+  font-size: 0.875rem;
+  line-height: 1.5;
+
+  // Aligns with the reading column, which leaves the margin for paragraph numbers on wide screens.
+  @media (min-width: 66.5rem) { margin-left: 5.5rem; }
+
+  div { display: flex; gap: 0.5rem; }
+  dt { color: $mute; }
+  dd { margin: 0; font-weight: 600; }
+}
+
+// Reading column
+.main-content {
+  font-size: 1.0625rem;
+
+  h1 {
+    font-size: 2.625rem;
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+  }
+
+  h2 {
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin-top: 2.5rem;
+  }
+
+  h3 { font-size: 1.1875rem; font-weight: 600; margin-top: 2rem; }
+
+  h4 {
+    @include label;
+    font-size: 0.875rem;
+    color: $mute;
+  }
+
+  h2,
+  h3,
+  h4 { text-wrap: balance; }
+
+  p,
+  > main > ul,
+  > main > ol,
+  li { max-width: 68ch; }
+
+  // Paragraph numbers sit in the left margin on wide screens (added by head_custom.html).
+  p { position: relative; }
+
+  .pnum {
+    display: none;
+    position: absolute;
+    left: -5.25rem;
+    top: 0.25em;
+    font-family: $mono-font-family;
+    font-size: 0.75rem;
+    color: $mute;
+    text-decoration: none;
+
+    &:hover { color: $blue; text-decoration: underline; }
+  }
+
+  @media (min-width: 66.5rem) {
+    > main { padding-left: 5.5rem; }
+    .pnum { display: block; }
+  }
+
+  // Inline code: hairline box, no tint.
+  :not(pre, figure) > code {
+    background: #fff;
+    border: 1px solid $hair;
+    border-radius: 0;
+    padding: 0.1em 0.3em;
+    font-size: 0.875em;
+  }
+
+  // Code blocks: ruled top and bottom, square, no shadow.
+  div.highlighter-rouge,
+  figure.highlight,
+  pre.highlight {
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  div.highlighter-rouge,
+  figure.highlight {
+    border-top: 1px solid $ink;
+    border-bottom: 1px solid $ink;
+    background: #fff;
+    max-width: 100%;
+  }
+
+  pre.highlight,
+  .highlight pre { background: #fff; padding: 0.75rem 0; font-size: 0.875rem; line-height: 1.7; }
+
+  .highlight .hll { background: $hl; display: block; }
+
+  // Tables: caps headers over an ink rule, hairline rows, tabular figures.
+  .table-wrapper {
+    box-shadow: none;
+    border-radius: 0;
+    margin: 1.5rem 0;
+  }
+
+  table {
+    font-variant-numeric: tabular-nums;
+    border-collapse: collapse;
+    border-spacing: 0;
+  }
+
+  // Identifiers in headings keep their exact case.
+  th code { text-transform: none; letter-spacing: 0; font-weight: 400; }
+
+  @media (max-width: 49.99rem) {
+    th,
+    td { padding: 0.5rem 0.5rem 0.5rem 0; }
+
+    td code { white-space: normal; overflow-wrap: anywhere; }
+
+    // A hairline on the right edge signals a table that scrolls sideways.
+    .table-wrapper { border-right: 1px solid $hair; }
+  }
+
+  th,
+  td {
+    border-bottom: 1px solid $hair;
+    border-left: 0;
+    padding: 0.5rem 0.75rem 0.5rem 0;
+    font-size: 0.9375rem;
+    vertical-align: top;
+  }
+
+  th {
+    @include label;
+    text-align: left;
+    font-size: 0.8125rem;
+    color: $mute;
+    border-bottom: 2px solid $ink;
+  }
+
+  // Figures: screenshots in a hairline frame with a numbered caption.
+  figure.spec-figure {
+    margin: 2rem 0;
+
+    img { display: block; max-width: 100%; border: 1px solid $ink; }
+
+    figcaption {
+      margin-top: 0.5rem;
+      font-family: $label-font;
+      font-size: 0.875rem;
+      line-height: 1.45;
+      max-width: 68ch;
+
+      b { @include label; margin-right: 0.5rem; color: $ink; }
+    }
+  }
+
+  // Buttons: square, outline; primary fills blue.
+  .btn {
+    border-radius: 0;
+    box-shadow: none;
+    font-family: $label-font;
+    font-weight: 600;
+    border: 1px solid $blue;
+  }
+
+  // Blockquotes read as notes: hairline frame, no side bar.
+  blockquote {
+    border: 1px solid $hair;
+    padding: 0.75rem 1rem;
+    margin-left: 0;
+    color: $ink;
+  }
+}
+
+.anchor-heading svg { color: $blue; }
+
+// Home: title, definition, then the two paths side by side.
+.lede {
+  font-size: 1.25rem;
+  line-height: 1.55;
+  margin-bottom: 2rem;
+}
+
+.paths {
+  display: grid;
+  gap: 2.5rem;
+  border-top: 4px double $ink;
+  padding-top: 1.5rem;
+
+  @media (min-width: 50rem) { grid-template-columns: 1fr 1fr; }
+
+  h2 { margin-top: 0 !important; }
+
+  ol {
+    padding-left: 0;
+    counter-reset: path;
+    list-style: none;
+  }
+
+  ol > li {
+    counter-increment: path;
+    display: grid;
+    grid-template-columns: 2.25rem 1fr;
+    padding: 0.625rem 0;
+    border-bottom: 1px solid $hair;
+    margin: 0;
+
+    &::before {
+      content: counter(path, decimal-leading-zero);
+      position: static;
+      font-family: $mono-font-family;
+      font-size: 0.8125rem;
+      color: $mute;
+      padding-top: 0.2em;
+    }
+
+    a { font-weight: 600; }
+
+    span {
+      grid-column: 2;
+      display: block;
+      font-size: 0.9375rem;
+      color: $mute;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}

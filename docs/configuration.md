@@ -1,5 +1,6 @@
 ---
 title: Configuration
+parent: Developers
 nav_order: 20
 ---
 
