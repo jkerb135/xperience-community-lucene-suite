@@ -233,8 +233,8 @@ internal sealed class SearchExecutor(
 
         try
         {
-            // The visitor's text as typed, not the stopword-free search text, so the proposal keeps every word the visitor wrote.
-            return response with { DidYouMean = DidYouMeanEngine.Suggest(request.Query, didYouMeanLists(), settings, reader, analyzer) };
+            // Only words the search used (stopwords removed) are corrected; the proposal is the visitor's text with those words replaced.
+            return response with { DidYouMean = DidYouMeanEngine.Suggest(request.Query, searchText ?? request.Query, didYouMeanLists(), settings, reader, analyzer) };
         }
         catch (Exception exception)
         {

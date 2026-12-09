@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
+using System.Text;
 
 using Lucene.Net.Analysis;
 using Lucene.Net.Analysis.TokenAttributes;
@@ -35,24 +36,73 @@ internal static class DidYouMeanEngine
 
     /// <summary>Proposes a correction of <paramref name="text"/> from the index's candidates, then from the terms of its searched fields.</summary>
     /// <param name="text">The visitor's text as typed.</param>
+    /// <param name="searchText">The text the search ran with (the index's stopwords removed); only its words are corrected.</param>
     /// <param name="lists">The index's suggestion candidates and blocklist.</param>
     /// <param name="settings">Effective settings of the index: its searched fields and typo lengths (used whether or not typo tolerance is on).</param>
     /// <param name="reader">Reader of the index; only read when no candidate qualifies.</param>
     /// <param name="analyzer">The index analyzer.</param>
     /// <returns>The correction, or null when neither source has one.</returns>
     /// <exception cref="Exception">Index read or analysis failures propagate; the caller decides how to fail open.</exception>
-    public static SuiteDidYouMean? Suggest(string? text, SuggestionLists lists, EffectiveIndexSettings settings, IndexReader reader, Analyzer analyzer) =>
-        Pick(text, lists, settings.Typos, typed => FromIndexTerms(typed, settings, reader, analyzer));
+    public static SuiteDidYouMean? Suggest(string? text, string searchText, SuggestionLists lists, EffectiveIndexSettings settings, IndexReader reader, Analyzer analyzer) =>
+        Pick(text, lists, settings.Typos, typed => FromIndexTerms(typed, searchText, settings, reader, analyzer));
 
-    /// <summary>Corrects <paramref name="text"/> from the terms of the searched fields whose analyzer keeps words as typed.</summary>
-    /// <param name="text">The visitor's text as typed; words the analyzer drops (stopwords) and edge punctuation stay as they are.</param>
+    /// <summary>
+    /// Corrects the words of <paramref name="searchText"/> from the terms of the searched fields whose analyzer keeps words as typed, and applies
+    /// the corrections to <paramref name="typed"/>. Words removed as stopwords were never searched, so they are never corrected.
+    /// </summary>
+    /// <param name="typed">The visitor's text as typed; stopwords, word order, edge punctuation and whitespace stay as they are.</param>
+    /// <param name="searchText">The text the search ran with: <paramref name="typed"/> without the index's stopwords, or <paramref name="typed"/> itself.</param>
     /// <param name="settings">Effective settings of the index: its searched fields and typo lengths (used whether or not typo tolerance is on).</param>
     /// <param name="reader">Reader of the index.</param>
     /// <param name="analyzer">The index analyzer.</param>
-    /// <returns>The text with each corrected word replaced, or null when nothing was corrected or no searched field is eligible.</returns>
+    /// <returns>The typed text with each corrected word replaced, or null when nothing was corrected or no searched field is eligible.</returns>
     /// <exception cref="Exception">Index read or analysis failures propagate.</exception>
-    public static string? FromIndexTerms(string text, EffectiveIndexSettings settings, IndexReader reader, Analyzer analyzer) =>
-        TypoEngine.Correct(text, settings.Typos, LiteralFields(analyzer, settings.FieldWeights.Select(field => field.Key)), reader, analyzer).VariantText;
+    public static string? FromIndexTerms(string typed, string searchText, EffectiveIndexSettings settings, IndexReader reader, Analyzer analyzer) =>
+        Apply(typed, TypoEngine.Correct(searchText, settings.Typos, LiteralFields(analyzer, settings.FieldWeights.Select(field => field.Key)), reader, analyzer).Corrections);
+
+    /// <summary>
+    /// Replaces corrected words in the visitor's text: each correction, in order, replaces the trimmed form of the next whitespace-separated
+    /// word that equals its typed word; everything else (other words, edge punctuation, whitespace) is copied unchanged.
+    /// </summary>
+    /// <param name="typed">The visitor's text as typed.</param>
+    /// <param name="corrections">Corrected words as typed (edge punctuation trimmed) and their replacements, in query order.</param>
+    /// <returns>The corrected text, or null when no correction applied.</returns>
+    internal static string? Apply(string typed, IReadOnlyList<(string Word, string Correction)> corrections)
+    {
+        var output = new StringBuilder(typed.Length + 16);
+        int next = 0;
+        int i = 0;
+        while (i < typed.Length)
+        {
+            if (char.IsWhiteSpace(typed[i]))
+            {
+                output.Append(typed[i++]);
+                continue;
+            }
+
+            int start = i;
+            while (i < typed.Length && !char.IsWhiteSpace(typed[i]))
+            {
+                i++;
+            }
+
+            string token = typed[start..i];
+
+            // Stopword removal keeps the remaining words in order, so the corrections line up with the typed words they came from.
+            if (next < corrections.Count && SynonymEngine.TrimWord(token) == corrections[next].Word)
+            {
+                var (word, correction) = corrections[next++];
+                int at = token.IndexOf(word, StringComparison.Ordinal);
+                output.Append(token, 0, at).Append(correction).Append(token, at + word.Length, token.Length - at - word.Length);
+            }
+            else
+            {
+                output.Append(token);
+            }
+        }
+
+        return next == 0 ? null : output.ToString();
+    }
 
     /// <summary>Combines the two sources: a qualifying candidate wins; otherwise <paramref name="correct"/>'s text when it differs from the query and is not blocked.</summary>
     /// <param name="text">The visitor's text as typed.</param>

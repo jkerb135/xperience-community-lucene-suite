@@ -26,7 +26,7 @@ public interface ISuiteSuggestions
     /// <summary>
     /// Proposes one corrected query for <paramref name="queryText"/>, as a search with few results gets on <c>SuiteSearchResponse.DidYouMean</c>:
     /// the most searched close past search (same number of words, each within the index's typo edit limits), otherwise the text with misspelled words
-    /// replaced by terms of the index's searched fields whose analyzer keeps words as typed. Blocked texts are never proposed.
+    /// replaced by terms of the index's searched fields whose analyzer keeps words as typed (words in the index's stopword sets are never corrected). Blocked texts are never proposed.
     /// The index's "Did you mean below" hit threshold is not checked: call it after a search that found too few results.
     /// </summary>
     /// <param name="indexName">Kentico Lucene index name. An unknown index yields null.</param>

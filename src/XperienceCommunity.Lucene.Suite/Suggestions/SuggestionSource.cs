@@ -12,6 +12,7 @@ using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.Analytics.Rollup;
 using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Search;
+using XperienceCommunity.Lucene.Suite.Stopwords;
 using XperienceCommunity.Lucene.Suite.Synonyms;
 
 namespace XperienceCommunity.Lucene.Suite.Suggestions;
@@ -27,6 +28,7 @@ namespace XperienceCommunity.Lucene.Suite.Suggestions;
 /// <param name="cache">Kentico progressive cache of candidates and blocks.</param>
 /// <param name="options">Suite options; supply the window, candidate and cache settings.</param>
 /// <param name="indexSettings">Supplies each index's effective max results, min input length, searched fields and typo lengths.</param>
+/// <param name="stopwords">Supplies each index's stopwords, removed before Did you mean corrects index terms, as search removes them.</param>
 /// <param name="clock">Clock of the suggestion window.</param>
 internal class SuggestionSource(
     IInfoProvider<SearchDailyInfo> daily,
@@ -36,6 +38,7 @@ internal class SuggestionSource(
     IProgressiveCache cache,
     IOptions<SuiteSearchOptions> options,
     IndexSettingsProvider indexSettings,
+    StopwordProvider stopwords,
     TimeProvider clock) : ISuiteSuggestions
 {
     /// <inheritdoc />
@@ -78,7 +81,9 @@ internal class SuggestionSource(
         return DidYouMeanEngine.Pick(queryText, lists, settings.Typos, typed =>
         {
             cancellationToken.ThrowIfCancellationRequested();
-            return searchService.UseSearcher(index, searcher => DidYouMeanEngine.FromIndexTerms(typed, settings, searcher.IndexReader, index.LuceneAnalyzer));
+            // Corrected from the text a search would run with: the index's stopwords removed exactly as search removes them.
+            string searchText = StopwordEngine.Remove(stopwords.GetStopwords(indexName), typed).Text;
+            return searchService.UseSearcher(index, searcher => DidYouMeanEngine.FromIndexTerms(typed, searchText, settings, searcher.IndexReader, index.LuceneAnalyzer));
         });
     }
 

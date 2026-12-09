@@ -20,6 +20,7 @@ using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Search;
+using XperienceCommunity.Lucene.Suite.Stopwords;
 using XperienceCommunity.Lucene.Suite.Suggestions;
 using XperienceCommunity.Lucene.Suite.Typos;
 
@@ -65,6 +66,37 @@ public sealed class DidYouMeanSearchTests
         Assert.Equal(["the"], response.RemovedStopwords.Select(word => word.ToLowerInvariant()));
         Assert.Equal(["runnig shoez,"], factory.Texts);
         Assert.Equal(new SuiteDidYouMean("The running shoes,", SuiteDidYouMeanSource.IndexTerms), response.DidYouMean);
+    }
+
+    // "sale" is one edit from the index term "sole", but as a stopword of the index it was never searched, so it must not be corrected.
+    [Fact]
+    public void AStopwordThatIsNotAnIndexTerm_IsKeptAsTyped_WhileTheWordNextToItIsCorrected()
+    {
+        var response = Search("sale runnig shoez", stopwords: ["sale"]);
+        var withoutStopwords = Run(Service(Settings(), stopwords: ["sale"]), Request("sale runnig shoez") with { ApplyStopwords = false });
+
+        Assert.Equal(new SuiteDidYouMean("sale running shoes", SuiteDidYouMeanSource.IndexTerms), response.DidYouMean);
+
+        // Turning stopword removal off searches every word, so every word may be corrected, as before.
+        Assert.Equal("sole running shoes", withoutStopwords.DidYouMean?.Text);
+    }
+
+    [Fact]
+    public void TheTypedWhitespaceIsKept()
+    {
+        Assert.Equal("trail  socks", Search("trial  sokcs").DidYouMean?.Text);
+        Assert.Equal("trail\tsocks ", Search("trial\tsokcs ").DidYouMean?.Text);
+    }
+
+    [Theory]
+    [InlineData("runnig, runnig!", "running, running!")]
+    [InlineData("the  runnig\tshoes", "the  running\tshoes")]
+    [InlineData("shoes", null)]
+    public void Corrections_ReplaceOnlyTheTrimmedTypedWords_InOrder(string typed, string? expected)
+    {
+        IReadOnlyList<(string Word, string Correction)> corrections = typed == "shoes" ? [] : [("runnig", "running"), ("runnig", "running")];
+
+        Assert.Equal(expected, DidYouMeanEngine.Apply(typed, typed.StartsWith("the", StringComparison.Ordinal) ? [corrections[0]] : corrections));
     }
 
     [Fact]
@@ -225,8 +257,8 @@ public sealed class DidYouMeanSearchTests
         // What the typo engine alone offers from the stemmed field: a stem no visitor would type.
         Assert.Equal("happi", TypoEngine.Correct("happines", stemmedOnly.Typos, ["Stemmed"], reader, analyzer).VariantText);
 
-        Assert.Null(DidYouMeanEngine.FromIndexTerms("happines", stemmedOnly, reader, analyzer));
-        Assert.Equal("happiness", DidYouMeanEngine.FromIndexTerms("happines", both, reader, analyzer));
+        Assert.Null(DidYouMeanEngine.FromIndexTerms("happines", "happines", stemmedOnly, reader, analyzer));
+        Assert.Equal("happiness", DidYouMeanEngine.FromIndexTerms("happines", "happines", both, reader, analyzer));
 
         var request = Request("happines");
         var stemmedSearch = Service(stemmedOnly).SearchWithRules(request, executor => executor.Search(request, analyzer, new IndexSearcher(reader)));
@@ -251,6 +283,12 @@ public sealed class DidYouMeanSearchTests
             new SuiteDidYouMean("The trail socks,", SuiteDidYouMeanSource.IndexTerms),
             await Source(SuggestionLists.Empty, searcher, off).DidYouMeanAsync(Index.ToUpperInvariant(), "The trial sokcs,"));
         Assert.Null(await Source(new SuggestionLists([], [new SuggestionBlock("trail", true)]), searcher, off).DidYouMeanAsync(Index, "trial sokcs"));
+
+        // The index's stopwords are removed before correcting, as search removes them; the typed spacing is kept.
+        Assert.Equal(
+            new SuiteDidYouMean("sale  trail socks", SuiteDidYouMeanSource.IndexTerms),
+            await Source(SuggestionLists.Empty, searcher, off, stopwords: ["sale"]).DidYouMeanAsync(Index, "sale  trial sokcs"));
+        Assert.Equal("sole  trail socks", (await Source(SuggestionLists.Empty, searcher, off).DidYouMeanAsync(Index, "sale  trial sokcs"))?.Text);
 
         // A search that found results still gets a correction: the caller decided to ask.
         Assert.Equal("cheap socks", (await Source(SuggestionLists.Empty, searcher, off).DidYouMeanAsync(Index, "chaep socks"))?.Text);
@@ -337,11 +375,11 @@ public sealed class DidYouMeanSearchTests
             logger ?? new RecordingLogger<SuiteSearchService>());
     }
 
-    private static FixedSuggestionLists Source(SuggestionLists lists, IndexSearcher searcher, EffectiveIndexSettings? settings = null) =>
-        Source(lists, new CountingSearch(searcher), settings);
+    private static FixedSuggestionLists Source(SuggestionLists lists, IndexSearcher searcher, EffectiveIndexSettings? settings = null, string[]? stopwords = null) =>
+        Source(lists, new CountingSearch(searcher), settings, stopwords);
 
-    private static FixedSuggestionLists Source(SuggestionLists lists, CountingSearch search, EffectiveIndexSettings? settings = null) =>
-        new(lists, indexManager: new NamedIndex(TestIndexes.Named(Index, analyzer: Analyzer)), searchService: search, indexSettings: new FixedIndexSettings(SearchOptions(), settings ?? Settings()));
+    private static FixedSuggestionLists Source(SuggestionLists lists, CountingSearch search, EffectiveIndexSettings? settings = null, string[]? stopwords = null) =>
+        new(lists, indexManager: new NamedIndex(TestIndexes.Named(Index, analyzer: Analyzer)), searchService: search, indexSettings: new FixedIndexSettings(SearchOptions(), settings ?? Settings()), stopwords: new FixedStopwords(stopwords ?? []));
 
     private static SuiteSearchRequest Request(string query) => new() { IndexName = Index, Query = query, TrackAnalytics = false };
 
@@ -360,7 +398,7 @@ public sealed class DidYouMeanSearchTests
         var directory = new RAMDirectory();
         using (var writer = new IndexWriter(directory, new IndexWriterConfig(LuceneVersion.LUCENE_48, Analyzer)))
         {
-            foreach (string title in new[] { "running shoes", "trail socks", "wool socks", "cheap socks", "cheap trainers" })
+            foreach (string title in new[] { "running shoes", "trail socks", "wool socks", "cheap socks", "cheap trainers", "rubber sole" })
             {
                 writer.AddDocument(Document(title));
             }
@@ -428,13 +466,15 @@ public sealed class DidYouMeanSearchTests
 /// <param name="indexManager">Resolves indexes for DidYouMeanAsync; null when only the search path uses the source.</param>
 /// <param name="searchService">Lends index searchers for DidYouMeanAsync.</param>
 /// <param name="indexSettings">Supplies the index settings for DidYouMeanAsync.</param>
+/// <param name="stopwords">Supplies the index's stopwords for DidYouMeanAsync; none when null.</param>
 internal sealed class FixedSuggestionLists(
     SuggestionLists lists,
     Exception? failure = null,
     ILuceneIndexManager? indexManager = null,
     ILuceneSearchService? searchService = null,
-    IndexSettingsProvider? indexSettings = null)
-    : SuggestionSource(null!, null!, indexManager!, searchService!, null!, Options.Create(new SuiteSearchOptions()), indexSettings!, TimeProvider.System)
+    IndexSettingsProvider? indexSettings = null,
+    StopwordProvider? stopwords = null)
+    : SuggestionSource(null!, null!, indexManager!, searchService!, null!, Options.Create(new SuiteSearchOptions()), indexSettings!, stopwords ?? FixedStopwords.None, TimeProvider.System)
 {
     /// <summary>No candidates and no blocks.</summary>
     public static FixedSuggestionLists None => new(SuggestionLists.Empty);

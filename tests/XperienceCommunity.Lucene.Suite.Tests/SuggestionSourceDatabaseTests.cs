@@ -208,6 +208,7 @@ public sealed class SuggestionSourceDatabaseTests
             services.GetRequiredService<IProgressiveCache>(),
             Microsoft.Extensions.Options.Options.Create(options),
             indexSettings ?? new FixedIndexSettings(options),
+            FixedStopwords.None,
             new ManualClock(Now));
     }
 
