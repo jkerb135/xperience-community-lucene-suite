@@ -160,7 +160,7 @@ internal sealed class SuiteSearchService(
         bool didYouMeanFailed = false;
         if (executor.DidYouMeanFailure is { } didYouMeanFailure && !requestAborted.IsCancellationRequested)
         {
-            WarnDidYouMean(didYouMeanFailure, "Lucene Insights could not compute a Did-you-mean correction for index {Index}; the search returned without one (further failures suppressed for a minute).", request.IndexName);
+            WarnDidYouMean(didYouMeanFailure, "Lucene Suite could not compute a Did-you-mean correction for index {Index}; the search returned without one (further failures suppressed for a minute).", request.IndexName);
             didYouMeanFailed = true;
         }
 
