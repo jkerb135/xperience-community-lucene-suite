@@ -3,11 +3,15 @@ using Lucene.Net.Analysis.Core;
 using Lucene.Net.Analysis.En;
 using Lucene.Net.Analysis.Miscellaneous;
 using Lucene.Net.Analysis.Standard;
+using Lucene.Net.Documents;
+using Lucene.Net.Index;
+using Lucene.Net.Store;
 using Lucene.Net.Util;
 
 using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Search;
 using XperienceCommunity.Lucene.Suite.Suggestions;
+using XperienceCommunity.Lucene.Suite.Typos;
 
 namespace XperienceCommunity.Lucene.Suite.Tests;
 
@@ -147,6 +151,187 @@ public sealed class DidYouMeanEngineTests
 
         // Asked again, the cached answer is the same.
         Assert.Equal(["Title", "Body"], DidYouMeanEngine.LiteralFields(analyzer, ["Title", "Stemmed", "Body", "Keyword"]));
+    }
+
+    [Theory]
+    [InlineData("runningshoes", "running shoes")] // split, exact
+    [InlineData("runingshoes", "running shoes")] // split with one more edit
+    [InlineData("note book", "notebook")] // join, exact
+    [InlineData("notte book", "notebook")] // join with one more edit
+    [InlineData("runningshoes cheep", "running shoes cheap")] // the other words still pair within their edit limits
+    [InlineData("runningshoes boots", null)] // ... and "boots" pairs with no candidate word
+    [InlineData("web site", null)] // join: "web" is shorter than the minimum word length
+    [InlineData("website", null)] // split: same
+    [InlineData("note, book", null)] // join across punctuation
+    [InlineData("note -book", null)]
+    [InlineData("note - book", null)] // a punctuation-only word between
+    [InlineData("runningshoes trailsocks", null)] // two splits
+    [InlineData("runningshoestrail", null)] // a three-part split
+    public void PopularSearches_MatchOneSplitOrJoin(string query, string? expected)
+    {
+        var candidates = Candidates(("running shoes", 10), ("notebook", 10), ("running shoes cheap", 10), ("website", 10), ("web site", 10), ("running shoes trail socks", 10), ("running shoes trail", 1));
+
+        Assert.Equal(expected, DidYouMeanEngine.FromCandidates(query, candidates, [], Typos));
+    }
+
+    [Fact]
+    public void ASplitOrJoinCandidate_IsRankedLikeAnyOther()
+    {
+        var candidates = Candidates(("running shoes", 50), ("runningshoe", 80));
+
+        Assert.Equal("runningshoe", DidYouMeanEngine.FromCandidates("runningshoes", candidates, [], Typos));
+        Assert.Equal("running shoes", DidYouMeanEngine.FromCandidates("runningshoes", Candidates(("running shoes", 80), ("runningshoe", 50)), [], Typos));
+    }
+
+    [Fact]
+    public void ThePartLengthComesFromTheSettings()
+    {
+        var candidates = Candidates(("web site", 10));
+
+        Assert.Equal("web site", DidYouMeanEngine.FromCandidates("website", candidates, [], Typos with { MinWordLength = 3 }));
+        Assert.Null(DidYouMeanEngine.FromCandidates("runningshoes", Candidates(("running shoes", 10)), [], Typos with { MinWordLength = 8, TwoEditMinLength = 9 }));
+    }
+
+    [Theory]
+    [InlineData("runningshoes", "running shoes")]
+    [InlineData("The Runningshoes!", "The running shoes!")] // edge punctuation and other words stay as typed
+    [InlineData("note book", "notebook")]
+    [InlineData("  (note\t book)  ", "  (notebook)  ")] // the whitespace between joined words goes, all other whitespace stays
+    [InlineData("note book trial", "notebook trail")] // spelling corrections still apply to the other words
+    [InlineData("runningshoes trial", "running shoes trail")]
+    [InlineData("trial runningshoes", "trail running shoes")]
+    [InlineData("runningshoes trailsocks", "running shoes trailsocks")] // one split per suggestion: the leftmost
+    [InlineData("trailsocks note book", "trailsocks notebook")] // a join wins over an earlier split
+    [InlineData("note, book", null)] // no join across punctuation
+    [InlineData("note -book", null)]
+    public void IndexTerms_SplitOrJoinOncePerSuggestion(string typed, string? expected)
+    {
+        var reader = Reader("running shoes", "trail socks", "notebook");
+
+        Assert.Equal(expected, DidYouMeanEngine.FromIndexTerms(typed, typed, Settings, reader, StandardAnalyzer));
+    }
+
+    [Fact]
+    public void PartsShorterThanTheMinimumWordLength_AreNeverJoinedOrSplit()
+    {
+        var joined = Reader("website");
+        var parts = Reader("web", "site");
+
+        Assert.Null(DidYouMeanEngine.FromIndexTerms("web site", "web site", Settings, joined, StandardAnalyzer));
+        Assert.Null(DidYouMeanEngine.FromIndexTerms("website", "website", Settings, parts, StandardAnalyzer));
+
+        // The minimum comes from the index's typo settings.
+        var three = Settings with { Typos = Typos with { MinWordLength = 3 } };
+        Assert.Equal("website", DidYouMeanEngine.FromIndexTerms("web site", "web site", three, joined, StandardAnalyzer));
+        Assert.Equal("web site", DidYouMeanEngine.FromIndexTerms("website", "website", three, parts, StandardAnalyzer));
+    }
+
+    [Fact]
+    public void TwoWordsThatAreBothIndexTerms_AreNotJoined()
+    {
+        Assert.Null(DidYouMeanEngine.FromIndexTerms("running shoes", "running shoes", Settings, Reader("running shoes", "runningshoes"), StandardAnalyzer));
+        Assert.Equal("runningshoes", DidYouMeanEngine.FromIndexTerms("running shoes", "running shoes", Settings, Reader("running", "runningshoes"), StandardAnalyzer));
+    }
+
+    [Fact]
+    public void AJoin_IsFoundBeforeSpellingCorrections()
+    {
+        // "note" is one edit from "nose", but "note book" is the index term "notebook".
+        var reader = Reader("notebook", "nose", "nose", "nose");
+
+        Assert.Equal("notebook", DidYouMeanEngine.FromIndexTerms("note book", "note book", Settings, reader, StandardAnalyzer));
+        Assert.Equal("nose", DidYouMeanEngine.FromIndexTerms("note", "note", Settings, reader, StandardAnalyzer));
+    }
+
+    [Fact]
+    public void AJoinNeedsTheWordsAdjacentAsTyped_NotAcrossARemovedStopword()
+    {
+        var reader = Reader("notebook");
+
+        Assert.Null(DidYouMeanEngine.FromIndexTerms("note the book", "note book", Settings, reader, StandardAnalyzer));
+        Assert.Equal("the notebook", DidYouMeanEngine.FromIndexTerms("the note book", "note book", Settings, reader, StandardAnalyzer));
+    }
+
+    [Fact]
+    public void ASplitIsTriedOnlyWhenSpellingCorrectionFails()
+    {
+        // "runningshoes" is one edit from the index term "runningshoe", so it is corrected and never split.
+        Assert.Equal("runningshoe", DidYouMeanEngine.FromIndexTerms("runningshoes", "runningshoes", Settings, Reader("running shoes", "runningshoe"), StandardAnalyzer));
+    }
+
+    [Fact]
+    public void AStopwordIsNeverSplit()
+    {
+        Assert.Equal("runningshoes trail", DidYouMeanEngine.FromIndexTerms("runningshoes trial", "trial", Settings, Reader("running shoes", "trail"), StandardAnalyzer));
+    }
+
+    [Fact]
+    public void OfSeveralSplitPoints_TheOneWhoseRarerPartIsInMostDocumentsWins_ThenTheEarlierOne()
+    {
+        // blue|bellstone: the rarer part is in 1 document; bluebell|stone: in 2.
+        var favorsLater = Reader("blue", "blue", "blue", "bellstone", "bluebell", "bluebell", "stone", "stone");
+        var tied = Reader("blue", "bellstone", "bluebell", "stone");
+
+        Assert.Equal("bluebell stone", DidYouMeanEngine.FromIndexTerms("bluebellstone", "bluebellstone", Settings, favorsLater, StandardAnalyzer));
+        Assert.Equal("blue bellstone", DidYouMeanEngine.FromIndexTerms("bluebellstone", "bluebellstone", Settings, tied, StandardAnalyzer));
+    }
+
+    [Fact]
+    public void DocumentCountsAreSummedOverTheEligibleFields()
+    {
+        // In Title alone, "bellstone" is in 1 document and "bluebell|stone" (2 each) wins; Body adds two "bellstone" documents, so "blue|bellstone" (3 each) wins.
+        var directory = new RAMDirectory();
+        using (var writer = new IndexWriter(directory, new IndexWriterConfig(LuceneVersion.LUCENE_48, StandardAnalyzer)))
+        {
+            foreach (var (title, body) in new[] { ("blue", "bellstone"), ("blue", "bellstone"), ("blue", ""), ("bellstone", ""), ("bluebell stone", ""), ("bluebell stone", "") })
+            {
+                writer.AddDocument([new TextField("Title", title, Field.Store.NO), new TextField("Body", body, Field.Store.NO)]);
+            }
+        }
+
+        var reader = DirectoryReader.Open(directory);
+        var both = Settings with { FieldWeights = [new("Title", 1f), new("Body", 1f)] };
+
+        Assert.Equal("bluebell stone", DidYouMeanEngine.FromIndexTerms("bluebellstone", "bluebellstone", Settings, reader, StandardAnalyzer));
+        Assert.Equal("blue bellstone", DidYouMeanEngine.FromIndexTerms("bluebellstone", "bluebellstone", both, reader, StandardAnalyzer));
+    }
+
+    [Fact]
+    public void OnlyTheFirstWordsTheTypoEngineLooksAtAreSplitOrJoined()
+    {
+        var reader = Reader("running shoes", "trail");
+        string filler = string.Join(' ', Enumerable.Repeat("trail", TypoEngine.MaxWordsPerQuery - 1));
+
+        Assert.Equal(filler + " running shoes", DidYouMeanEngine.FromIndexTerms(filler + " runningshoes", filler + " runningshoes", Settings, reader, StandardAnalyzer));
+        Assert.Null(DidYouMeanEngine.FromIndexTerms(filler + " trail runningshoes", filler + " trail runningshoes", Settings, reader, StandardAnalyzer));
+    }
+
+    [Theory]
+    [InlineData("runningshoes,", 0, 1, "running shoes", "running shoes,")]
+    [InlineData("the  (note\t book)! x", 1, 2, "notebook", "the  (notebook)! x")]
+    [InlineData("a b", 0, 2, "ab", "ab")]
+    public void Apply_SplitsAndJoins_KeepingEdgePunctuationAndOtherWhitespace(string typed, int token, int count, string replacement, string expected)
+    {
+        Assert.Equal(expected, DidYouMeanEngine.Apply(typed, [new WordChange(token, count, replacement)]));
+    }
+
+    private static readonly Analyzer StandardAnalyzer = new StandardAnalyzer(LuceneVersion.LUCENE_48);
+
+    private static readonly EffectiveIndexSettings Settings =
+        EffectiveIndexSettings.Defaults(new SuiteSearchOptions(), "engine-test") with { FieldWeights = [new("Title", 1f)], Typos = Typos };
+
+    private static DirectoryReader Reader(params string[] titles)
+    {
+        var directory = new RAMDirectory();
+        using (var writer = new IndexWriter(directory, new IndexWriterConfig(LuceneVersion.LUCENE_48, StandardAnalyzer)))
+        {
+            foreach (string title in titles)
+            {
+                writer.AddDocument([new TextField("Title", title, Field.Store.NO)]);
+            }
+        }
+
+        return DirectoryReader.Open(directory);
     }
 
     private static SuiteDidYouMean? Pick(string text, IReadOnlyList<SuggestionCandidate> candidates) =>

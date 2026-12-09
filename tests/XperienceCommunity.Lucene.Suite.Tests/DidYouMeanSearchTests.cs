@@ -94,9 +94,35 @@ public sealed class DidYouMeanSearchTests
     [InlineData("shoes", null)]
     public void Corrections_ReplaceOnlyTheTrimmedTypedWords_InOrder(string typed, string? expected)
     {
-        IReadOnlyList<(string Word, string Correction)> corrections = typed == "shoes" ? [] : [("runnig", "running"), ("runnig", "running")];
+        IReadOnlyList<WordChange> changes = typed == "shoes" ? [] : typed.StartsWith("the", StringComparison.Ordinal) ? [new(1, 1, "running")] : [new(0, 1, "running"), new(1, 1, "running")];
 
-        Assert.Equal(expected, DidYouMeanEngine.Apply(typed, typed.StartsWith("the", StringComparison.Ordinal) ? [corrections[0]] : corrections));
+        Assert.Equal(expected, DidYouMeanEngine.Apply(typed, changes));
+    }
+
+    [Theory]
+    [InlineData("runningshoes", "running shoes")]
+    [InlineData("Best runningshoes?", "Best running shoes?")]
+    [InlineData("note book", "notebook")]
+    [InlineData("the note book", "the notebook")]
+    [InlineData("note the book", null)] // "the" is removed as a stopword, but the typed words are not adjacent
+    [InlineData("note, book", null)]
+    [InlineData("ice cream", null)] // "ice" is shorter than the minimum word length
+    public void ZeroHitSearch_GetsASplitOrJoinFromTheIndexTerms(string query, string? expected)
+    {
+        var response = Search(query, stopwords: ["the"]);
+
+        Assert.Equal(0, response.TotalHits);
+        Assert.Equal(expected, response.DidYouMean?.Text);
+        Assert.False(response.DidYouMeanFailed);
+    }
+
+    [Fact]
+    public void ZeroHitSearch_GetsASplitOrJoinFromPopularSearches_AsTheCandidateText()
+    {
+        var lists = new FixedSuggestionLists(Lists(("Running Shoes", 120), ("Notebook", 40)));
+
+        Assert.Equal(new SuiteDidYouMean("Running Shoes", SuiteDidYouMeanSource.PopularSearch), Search("runningshoes!", lists: lists).DidYouMean);
+        Assert.Equal(new SuiteDidYouMean("Notebook", SuiteDidYouMeanSource.PopularSearch), Search("NOTE BOOK", lists: lists).DidYouMean);
     }
 
     [Fact]
@@ -398,7 +424,7 @@ public sealed class DidYouMeanSearchTests
         var directory = new RAMDirectory();
         using (var writer = new IndexWriter(directory, new IndexWriterConfig(LuceneVersion.LUCENE_48, Analyzer)))
         {
-            foreach (string title in new[] { "running shoes", "trail socks", "wool socks", "cheap socks", "cheap trainers", "rubber sole" })
+            foreach (string title in new[] { "running shoes", "trail socks", "wool socks", "cheap socks", "cheap trainers", "rubber sole", "notebook", "icecream" })
             {
                 writer.AddDocument(Document(title));
             }

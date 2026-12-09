@@ -220,7 +220,7 @@ internal static class TypoEngine
     /// <param name="field">Field whose analysis applies.</param>
     /// <param name="word">The trimmed word as typed.</param>
     /// <returns>The single token, or null when analysis yields no token (a stopword) or more than one ("e-mail").</returns>
-    private static string? SingleToken(Analyzer analyzer, string field, string word)
+    internal static string? SingleToken(Analyzer analyzer, string field, string word)
     {
         using var stream = analyzer.GetTokenStream(field, word);
         var term = stream.AddAttribute<ICharTermAttribute>();
