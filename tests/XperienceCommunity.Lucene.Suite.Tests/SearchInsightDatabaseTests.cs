@@ -118,6 +118,23 @@ public sealed class SearchInsightDatabaseTests(ITestOutputHelper output)
     }
 
     [DatabaseFact]
+    public void Insights_AreUnchangedByDidYouMeanCounts()
+    {
+        Seed();
+        string Findings() => string.Join(
+            "; ",
+            Service().Insights(Index, From, To).Findings.Select(f => string.Create(CultureInfo.InvariantCulture, $"{f.Kind} {f.QueryText.ToLowerInvariant()} {f.Affected} {f.Searches} {f.NoResultRate} {f.Ctr} {f.AvgClickPosition} {f.LatencyP95}")));
+        string before = Findings();
+
+        Execute($"UPDATE LuceneSuite_SearchDaily SET DidYouMeanShownSearches = Searches, DidYouMeanAcceptedSearches = Searches, DidYouMeanHelpedSearches = 1, DidYouMeanText = 'suggested' WHERE IndexName = '{Index}'");
+
+        // The pinned case of Insights_RankTheFindings_WithRangeSemanticsOfTheReports, five findings.
+        Assert.StartsWith("BuriedAnswer delta 11 ", before, StringComparison.Ordinal);
+        Assert.Equal(5, before.Split("; ").Length);
+        Assert.Equal(before, Findings());
+    }
+
+    [DatabaseFact]
     public void Insights_WhenThePreviousPeriodIsPartial_ReportNoRegression()
     {
         Seed();

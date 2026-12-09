@@ -11,6 +11,7 @@ internal sealed record ReportRange(string IndexName, DateOnly From, DateOnly To)
 }
 
 /// <summary>Summed rollup counts with their rates; a rate is null when its denominator is zero.</summary>
+/// <remarks>The Did you mean counts are logical searches that showed a suggestion, followed it, and followed it to at least one result.</remarks>
 internal sealed record ReportTotals(
     long Searches,
     long ZeroResultSearches,
@@ -21,6 +22,9 @@ internal sealed record ReportTotals(
     long ConvertedSearches,
     long Conversions,
     long SessionDays,
+    long DidYouMeanShownSearches,
+    long DidYouMeanAcceptedSearches,
+    long DidYouMeanHelpedSearches,
     IReadOnlyList<long> LatencyBuckets)
 {
     public double? NoResultRate => Rate(ZeroResultSearches, Searches);
@@ -30,6 +34,9 @@ internal sealed record ReportTotals(
     public double? ConversionRate => Rate(ConvertedSearches, Searches);
 
     public double? AvgClickPosition => Rate(ClickPositionSum, Clicks);
+
+    /// <summary>Helped ÷ shown searches; null when no suggestion was shown.</summary>
+    public double? DidYouMeanHelpedRate => Rate(DidYouMeanHelpedSearches, DidYouMeanShownSearches);
 
     internal static double? Rate(long numerator, long denominator) => denominator == 0 ? null : (double)numerator / denominator;
 }
@@ -66,7 +73,10 @@ internal sealed record ReportDay(
     long ClickPositionSum,
     long SessionDays,
     double? Ctr,
-    bool IsComplete);
+    bool IsComplete,
+    long DidYouMeanShownSearches = 0,
+    long DidYouMeanAcceptedSearches = 0,
+    long DidYouMeanHelpedSearches = 0);
 
 internal sealed record ReportTrend(IReadOnlyList<ReportDay> Days, DateOnly? CompleteThrough);
 
@@ -74,6 +84,10 @@ internal sealed record ReportTrend(IReadOnlyList<ReportDay> Days, DateOnly? Comp
 internal sealed record LatencyPercentile(int? Ms, bool IsOverflow);
 
 /// <summary>A query table row; <see cref="QueryText"/> is null for the "(other)" row.</summary>
+/// <remarks>
+/// <see cref="DidYouMeanText"/> and <see cref="DidYouMeanOtherTextCount"/> are filled in the <see cref="QuerySort.DidYouMean"/> view only: the suggestion shown
+/// in the most searches over the range, and how many other suggestion texts the range's days recorded for the query.
+/// </remarks>
 internal sealed record ReportQueryRow(
     string? QueryText,
     bool IsBrowse,
@@ -85,7 +99,12 @@ internal sealed record ReportQueryRow(
     double? NoResultRate,
     double? AvgClickPosition,
     LatencyPercentile? LatencyP50,
-    LatencyPercentile? LatencyP95);
+    LatencyPercentile? LatencyP95,
+    long DidYouMeanShownSearches = 0,
+    long DidYouMeanAcceptedSearches = 0,
+    long DidYouMeanHelpedSearches = 0,
+    string? DidYouMeanText = null,
+    int DidYouMeanOtherTextCount = 0);
 
 /// <summary>A page of surfaced queries; <see cref="Other"/> sums everything else in range and is never paged.</summary>
 internal sealed record ReportQueryPage(IReadOnlyList<ReportQueryRow> Rows, ReportQueryRow? Other, int TotalCount, DateOnly? CompleteThrough);
@@ -106,10 +125,12 @@ internal enum ItemSort
     AvgPosition,
 }
 
+/// <summary>Query table views; <see cref="DidYouMean"/> lists only queries that showed a suggestion, most shown first.</summary>
 internal enum QuerySort
 {
     Searches,
     NoResults,
     LowestCtr,
     Slowest,
+    DidYouMean,
 }

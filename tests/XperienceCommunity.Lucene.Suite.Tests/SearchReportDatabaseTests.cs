@@ -133,6 +133,65 @@ public sealed class SearchReportDatabaseTests(ITestOutputHelper output)
     }
 
     [DatabaseFact]
+    public void DidYouMean_IsSummedIntoTotalsAndDays_WithoutShiftingTheOtherSums()
+    {
+        SeedDidYouMean();
+        var service = Service();
+
+        var overview = service.Overview(Index, From, To);
+        var c = overview.Current;
+
+        Assert.Equal((15L, 5L, 4L), (c.DidYouMeanShownSearches, c.DidYouMeanAcceptedSearches, c.DidYouMeanHelpedSearches));
+        Assert.Equal(4.0 / 15, c.DidYouMeanHelpedRate);
+        // Columns around the new ones keep their positions: session days before them, the latency buckets after.
+        Assert.Equal((25L, 25L, 10L), (c.Searches, c.SubmittedSearches, c.SessionDays));
+        Assert.Equal([0L, 0, 0, 0, 0, 0, 0, 25, 0, 0], c.LatencyBuckets);
+        Assert.Equal((10L, 10L, 10L, 1.0), (overview.Previous.DidYouMeanShownSearches, overview.Previous.DidYouMeanHelpedSearches, overview.Previous.Searches, overview.Previous.DidYouMeanHelpedRate));
+        var day = service.Trend(Index, From, To).Days[0];
+        Assert.Equal((11L, 6L, 3L, 2L), (day.Searches, day.DidYouMeanShownSearches, day.DidYouMeanAcceptedSearches, day.DidYouMeanHelpedSearches));
+        Assert.Equal(new DateOnly(2030, 1, 15), service.DidYouMeanSince(Index));
+        Assert.Null(service.DidYouMeanSince("report-none"));
+    }
+
+    [DatabaseFact]
+    public void DidYouMeanView_ListsQueriesThatShowedASuggestion_MostShownFirst_WithTheirTopText_AndPages()
+    {
+        SeedDidYouMean();
+        var service = Service();
+
+        var view = service.Queries(Index, From, To, QuerySort.DidYouMean, 0, 50);
+
+        Assert.Equal(["colombia", "kolumbia", "zebra"], Texts(view));
+        Assert.Equal(
+            [(6L, 2L, 1L, "columbia", 1), (4L, 2L, 2L, "columbia", 0), (4L, 0L, 0L, "zebras", 0)],
+            view.Rows.Select(row => (row.DidYouMeanShownSearches, row.DidYouMeanAcceptedSearches, row.DidYouMeanHelpedSearches, row.DidYouMeanText!, row.DidYouMeanOtherTextCount)));
+        Assert.Equal(3, view.TotalCount);
+        // "(other)" carries the shown searches of the queries below the surfacing threshold ("rare").
+        Assert.Equal((null, 1L, 1L), (view.Other!.QueryText, view.Other.DidYouMeanShownSearches, view.Other.DidYouMeanHelpedSearches));
+
+        var page = service.Queries(Index, From, To, QuerySort.DidYouMean, 1, 1);
+        Assert.Equal(["kolumbia"], Texts(page));
+        Assert.Equal(("columbia", 3), (page.Rows[0].DidYouMeanText, page.TotalCount));
+        Assert.Empty(service.Queries(Index, From, To, QuerySort.DidYouMean, 3, 10).Rows);
+
+        // Other views carry the counts but not the texts; "tea" never showed a suggestion and is only there.
+        var bySearches = service.Queries(Index, From, To, QuerySort.Searches, 0, 50);
+        Assert.Contains("tea", Texts(bySearches));
+        Assert.All(bySearches.Rows, row => Assert.Null(row.DidYouMeanText));
+    }
+
+    [DatabaseFact]
+    public void DidYouMeanView_WithNothingShown_IsEmpty()
+    {
+        Seed();
+
+        var view = Service().Queries(Index, From, To, QuerySort.DidYouMean, 0, 50);
+
+        Assert.Equal((0, 0), (view.Rows.Count, view.TotalCount));
+        Assert.Null(Service().DidYouMeanSince(Index));
+    }
+
+    [DatabaseFact]
     public void TopItems_SumTheRangeOfTheIndex_SortStablyAndPage()
     {
         SeedItems();
@@ -303,6 +362,40 @@ public sealed class SearchReportDatabaseTests(ITestOutputHelper output)
         {
             Execute($"UPDATE CMS_SettingsKey SET KeyValue = '{watermark}' WHERE KeyName = '{AnalyticsModuleInstaller.WatermarkKeyName}'");
         }
+    }
+
+    /// <summary>Daily rows with Did you mean counts for 2030-01-21..30, a previous-period row, a sub-threshold query and another index's row.</summary>
+    private static void SeedDidYouMean()
+    {
+        RollupDb.Reset();
+        SearchDailyInfo Suggested(string day, string queryText, int searches, int shown, int accepted, int helped, string? text, string index = Index)
+        {
+            var row = Row(day, queryText, searches, sessions: 1, bucket: 7, index: index);
+            row.DidYouMeanShownSearches = shown;
+            row.DidYouMeanAcceptedSearches = accepted;
+            row.DidYouMeanHelpedSearches = helped;
+            row.DidYouMeanText = text;
+            return row;
+        }
+
+        KenticoServices.Value.GetRequiredService<IInfoProvider<SearchDailyInfo>>().BulkInsert(
+        [
+            Suggested("2030-01-21", "colombia", 4, 3, 2, 1, "columbia"),
+            Suggested("2030-01-22", "colombia", 2, 2, 0, 0, "colombo"),
+            Suggested("2030-01-23", "colombia", 1, 1, 0, 0, "columbia"),
+            // Case variants on different days: one query under the collation.
+            Suggested("2030-01-21", "Kolumbia", 3, 2, 0, 0, "columbia"),
+            Suggested("2030-01-24", "kolumbia", 3, 2, 2, 2, "columbia"),
+            Suggested("2030-01-25", "zebra", 3, 3, 0, 0, "zebras"),
+            Suggested("2030-01-26", "zebra", 2, 1, 0, 0, "zebras"),
+            Suggested("2030-01-21", "tea", 3, 0, 0, 0, null),
+            Suggested("2030-01-22", "tea", 3, 0, 0, 0, null),
+            // Below the surfacing threshold: folded into "(other)".
+            Suggested("2030-01-21", "rare", 1, 1, 1, 1, "rarely"),
+            // Previous period, and another index.
+            Suggested("2030-01-15", "colombia", 10, 10, 10, 10, "columbia"),
+            Suggested("2030-01-21", "colombia", 50, 50, 50, 50, "columbia", "report-other"),
+        ]);
     }
 
     private static SearchDailyInfo Row(

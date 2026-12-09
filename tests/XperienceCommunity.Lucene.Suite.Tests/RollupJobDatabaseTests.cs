@@ -64,6 +64,13 @@ public sealed class RollupJobDatabaseTests
         Assert.Equal(RollupDb.Format(traffic.Expected(March1, settings).Kpis), first);
         Assert.Equal(RollupDb.Format(traffic.Expected(March1, settings).Items), firstItems);
         Assert.Equal(March1, store.ReadWatermark());
+        var kpis = traffic.Expected(March1, settings).Kpis;
+        Assert.True(
+            kpis.Sum(kpi => kpi.DidYouMeanShownSearches) > kpis.Sum(kpi => kpi.DidYouMeanAcceptedSearches)
+                && kpis.Sum(kpi => kpi.DidYouMeanAcceptedSearches) > kpis.Sum(kpi => kpi.DidYouMeanHelpedSearches)
+                && kpis.Sum(kpi => kpi.DidYouMeanHelpedSearches) > 0
+                && kpis.Any(kpi => kpi.DidYouMeanText is not null),
+            "the traffic shows, accepts and helps with Did you mean");
     }
 
     [DatabaseFact]
@@ -281,9 +288,15 @@ internal static class RollupDb
 {
     public const string Index = "rollup-test";
 
+    /// <summary>Number of count columns in a formatted row.</summary>
+    public const int CountColumnCount = 25;
+
+    // NULL Did you mean counters (rows rolled up before they existed) read as 0, as the reports read them.
     private const string CountColumns =
         "Searches, ZeroResultSearches, SubmittedSearches, ClickedSearches, Clicks, ClickPositionSum, ConvertedSearches, Conversions, SessionCount, " +
-        "LatencyBucket0, LatencyBucket1, LatencyBucket2, LatencyBucket3, LatencyBucket4, LatencyBucket5, LatencyBucket6, LatencyBucket7, LatencyBucket8, LatencyBucket9";
+        "LatencyBucket0, LatencyBucket1, LatencyBucket2, LatencyBucket3, LatencyBucket4, LatencyBucket5, LatencyBucket6, LatencyBucket7, LatencyBucket8, LatencyBucket9, " +
+        "ISNULL(DidYouMeanShownSearches, 0), ISNULL(DidYouMeanAcceptedSearches, 0), ISNULL(DidYouMeanHelpedSearches, 0), " +
+        "ISNULL(DidYouMeanPopularShownSearches, 0), ISNULL(DidYouMeanPopularAcceptedSearches, 0), ISNULL(DidYouMeanPopularHelpedSearches, 0)";
 
     /// <summary>Installs (v3 + watermark key) and empties every Suite analytics table and the watermark.</summary>
     public static void Reset()
@@ -342,17 +355,17 @@ internal static class RollupDb
         }
     }
 
-    /// <summary>All SearchDaily rows as "day|index|query|counts…" ("&lt;other&gt;" for NULL), ordered.</summary>
+    /// <summary>All SearchDaily rows as "day|index|query|counts…[|did you mean text]" ("&lt;other&gt;" for NULL), ordered.</summary>
     public static List<string> Daily()
     {
         using var connection = Open();
-        using var command = new SqlCommand($"SELECT Day, IndexName, QueryText, {CountColumns} FROM LuceneSuite_SearchDaily", connection);
+        using var command = new SqlCommand($"SELECT Day, IndexName, QueryText, DidYouMeanText, {CountColumns} FROM LuceneSuite_SearchDaily", connection);
         using var reader = command.ExecuteReader();
         var rows = new List<string>();
         while (reader.Read())
         {
-            var values = Enumerable.Range(3, reader.FieldCount - 3).Select(i => Convert.ToInt64(reader.GetValue(i), CultureInfo.InvariantCulture));
-            rows.Add(Row(DateOnly.FromDateTime(reader.GetDateTime(0)), reader.GetString(1), reader.IsDBNull(2) ? null : reader.GetString(2), values));
+            var values = Enumerable.Range(4, reader.FieldCount - 4).Select(i => Convert.ToInt64(reader.GetValue(i), CultureInfo.InvariantCulture));
+            rows.Add(Row(DateOnly.FromDateTime(reader.GetDateTime(0)), reader.GetString(1), reader.IsDBNull(2) ? null : reader.GetString(2), values, reader.IsDBNull(3) ? null : reader.GetString(3)));
         }
 
         rows.Sort(StringComparer.Ordinal);
@@ -388,7 +401,9 @@ internal static class RollupDb
             kpi.IndexName,
             kpi.QueryText,
             new long[] { kpi.Searches, kpi.ZeroResultSearches, kpi.SubmittedSearches, kpi.ClickedSearches, kpi.Clicks, kpi.ClickPositionSum, kpi.ConvertedSearches, kpi.Conversions, kpi.SessionCount }
-                .Concat(kpi.LatencyBuckets.Select(bucket => (long)bucket)))).ToList();
+                .Concat(kpi.LatencyBuckets.Select(bucket => (long)bucket))
+                .Concat([kpi.DidYouMeanShownSearches, kpi.DidYouMeanAcceptedSearches, kpi.DidYouMeanHelpedSearches, kpi.DidYouMeanPopularShownSearches, kpi.DidYouMeanPopularAcceptedSearches, kpi.DidYouMeanPopularHelpedSearches]),
+            kpi.DidYouMeanText)).ToList();
         rows.Sort(StringComparer.Ordinal);
         return rows;
     }
@@ -397,12 +412,12 @@ internal static class RollupDb
     public static List<string> DayTotals(IEnumerable<string> rows) =>
         rows.Select(row => row.Split('|'))
             .GroupBy(parts => parts[0] + "|" + parts[1], StringComparer.Ordinal)
-            .Select(group => group.Key + "|" + string.Join(',', Enumerable.Range(0, 19).Select(i => group.Sum(parts => long.Parse(parts[3].Split(',')[i], CultureInfo.InvariantCulture)))))
+            .Select(group => group.Key + "|" + string.Join(',', Enumerable.Range(0, CountColumnCount).Select(i => group.Sum(parts => long.Parse(parts[3].Split(',')[i], CultureInfo.InvariantCulture)))))
             .Order(StringComparer.Ordinal)
             .ToList();
 
-    private static string Row(DateOnly day, string index, string? query, IEnumerable<long> values) =>
-        $"{day:yyyy-MM-dd}|{index}|{query ?? "<other>"}|{string.Join(',', values)}";
+    private static string Row(DateOnly day, string index, string? query, IEnumerable<long> values, string? didYouMeanText = null) =>
+        $"{day:yyyy-MM-dd}|{index}|{query ?? "<other>"}|{string.Join(',', values)}" + (didYouMeanText is null ? string.Empty : $"|{didYouMeanText}");
 
     private static SearchEventInfo ToInfo(RawSearchRow row) => new()
     {
@@ -419,6 +434,9 @@ internal static class RollupDb
         LatencyMs = row.LatencyMs,
         IsSubmit = row.IsSubmit,
         Origin = SearchEventOrigin.Client,
+        DidYouMeanText = row.DidYouMeanText,
+        DidYouMeanSource = row.DidYouMeanSource,
+        DidYouMeanOf = row.DidYouMeanOf,
     };
 
     private static SearchInteractionInfo ToInfo(RawInteractionRow row) => new()
@@ -478,6 +496,23 @@ internal sealed record SyntheticTraffic(List<RawSearchRow> Searches, List<RawInt
                 if (random.Next(8) == 0)
                 {
                     rows.Add(rows[0] with { ReceivedUtc = rows[0].ReceivedUtc.AddSeconds(1) });
+                }
+
+                // Zero-result searches show a Did you mean (deterministically, so the random sequence is unchanged); every other one is followed.
+                if (results == 0 && text.Length > 3)
+                {
+                    string suggestion = text + "s";
+                    int source = i % 2 == 0 ? SearchEventInfo.DidYouMeanSourcePopularSearch : SearchEventInfo.DidYouMeanSourceIndexTerms;
+                    for (int r = 0; r < rows.Count; r++)
+                    {
+                        rows[r] = rows[r] with { DidYouMeanText = suggestion, DidYouMeanSource = source };
+                    }
+
+                    if (i % 4 < 2)
+                    {
+                        var acceptingId = new Guid(searchId.ToByteArray().Select(b => (byte)(b ^ 0xFF)).ToArray());
+                        searches.Add(new(0, acceptingId, 1, session, rows[^1].ReceivedUtc.AddSeconds(40), index, suggestion, 1, 10, i % 4, 30, true, DidYouMeanOf: searchId));
+                    }
                 }
 
                 searches.AddRange(rows);

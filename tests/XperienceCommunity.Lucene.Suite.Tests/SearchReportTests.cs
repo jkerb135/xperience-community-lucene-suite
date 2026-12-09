@@ -46,16 +46,18 @@ public sealed class SearchReportTests
         Assert.Null(totals.Ctr);
         Assert.Null(totals.ConversionRate);
         Assert.Null(totals.AvgClickPosition);
+        Assert.Null(totals.DidYouMeanHelpedRate);
     }
 
     [Fact]
     public void Rates_AreTheDocumentedRatios()
     {
-        var totals = new ReportTotals(Searches: 10, ZeroResultSearches: 2, SubmittedSearches: 5, ClickedSearches: 4, Clicks: 5, ClickPositionSum: 15, ConvertedSearches: 1, Conversions: 3, SessionDays: 7, LatencyBuckets: new long[10]);
+        var totals = new ReportTotals(Searches: 10, ZeroResultSearches: 2, SubmittedSearches: 5, ClickedSearches: 4, Clicks: 5, ClickPositionSum: 15, ConvertedSearches: 1, Conversions: 3, SessionDays: 7, DidYouMeanShownSearches: 8, DidYouMeanAcceptedSearches: 4, DidYouMeanHelpedSearches: 2, LatencyBuckets: new long[10]);
         Assert.Equal(0.2, totals.NoResultRate);
         Assert.Equal(0.4, totals.Ctr);
         Assert.Equal(0.1, totals.ConversionRate);
         Assert.Equal(3.0, totals.AvgClickPosition);
+        Assert.Equal(0.25, totals.DidYouMeanHelpedRate);
     }
 
     [Fact]
@@ -105,7 +107,7 @@ public sealed class SearchReportTests
         return new SearchReportService(null!, null!, Options.Create(options), new ManualClock(new DateTimeOffset(Today.ToDateTime(new TimeOnly(23, 59)), TimeSpan.Zero)));
     }
 
-    private static ReportTotals Totals(long searches, long clicks) => new(searches, 0, 0, 0, clicks, 0, 0, 0, 0, new long[10]);
+    private static ReportTotals Totals(long searches, long clicks) => new(searches, 0, 0, 0, clicks, 0, 0, 0, 0, 0, 0, 0, new long[10]);
 
     private static long[] Buckets(params (int Index, long Count)[] counts)
     {

@@ -20,6 +20,7 @@ internal sealed class DailyRollupStore(
         nameof(SearchEventInfo.SessionId), nameof(SearchEventInfo.ReceivedUtc), nameof(SearchEventInfo.IndexName),
         nameof(SearchEventInfo.QueryText), nameof(SearchEventInfo.Page), nameof(SearchEventInfo.PageSize),
         nameof(SearchEventInfo.ResultCount), nameof(SearchEventInfo.LatencyMs), nameof(SearchEventInfo.IsSubmit),
+        nameof(SearchEventInfo.DidYouMeanText), nameof(SearchEventInfo.DidYouMeanSource), nameof(SearchEventInfo.DidYouMeanOf),
     ];
 
     private static readonly string[] InteractionColumns =
@@ -78,6 +79,7 @@ internal sealed class DailyRollupStore(
     /// <summary>
     /// Merges KPIs whose query texts differ ordinally but are equal under the database collation (case, ß/ss, ignorable characters), which the
     /// unique index would reject; <paramref name="canonical"/> maps (index, text) to its group's spelling. The most searched spelling is kept and SessionCount becomes an upper bound.
+    /// The Did you mean text kept is the one of the duplicate with the most shown searches, then the ordinal-first text.
     /// </summary>
     internal static IReadOnlyList<DailyKpi> MergeCollationDuplicates(IReadOnlyList<DailyKpi> kpis, IReadOnlyDictionary<(string IndexName, string QueryText), string> canonical)
     {
@@ -103,6 +105,18 @@ internal sealed class DailyRollupStore(
                 Conversions = group.Sum(kpi => kpi.Conversions),
                 SessionCount = group.Sum(kpi => kpi.SessionCount),
                 LatencyBuckets = Enumerable.Range(0, SearchDailyInfo.LatencyBucketCount).Select(i => group.Sum(kpi => kpi.LatencyBuckets[i])).ToArray(),
+                DidYouMeanShownSearches = group.Sum(kpi => kpi.DidYouMeanShownSearches),
+                DidYouMeanAcceptedSearches = group.Sum(kpi => kpi.DidYouMeanAcceptedSearches),
+                DidYouMeanHelpedSearches = group.Sum(kpi => kpi.DidYouMeanHelpedSearches),
+                DidYouMeanPopularShownSearches = group.Sum(kpi => kpi.DidYouMeanPopularShownSearches),
+                DidYouMeanPopularAcceptedSearches = group.Sum(kpi => kpi.DidYouMeanPopularAcceptedSearches),
+                DidYouMeanPopularHelpedSearches = group.Sum(kpi => kpi.DidYouMeanPopularHelpedSearches),
+                DidYouMeanText = group
+                    .Where(kpi => kpi.DidYouMeanText is not null)
+                    .OrderByDescending(kpi => kpi.DidYouMeanShownSearches)
+                    .ThenBy(kpi => kpi.DidYouMeanText, StringComparer.Ordinal)
+                    .Select(kpi => kpi.DidYouMeanText)
+                    .FirstOrDefault(),
             })
             .OrderBy(kpi => kpi.IndexName, StringComparer.Ordinal)
             .ThenBy(kpi => kpi.QueryText, StringComparer.Ordinal)
@@ -160,7 +174,8 @@ internal sealed class DailyRollupStore(
             .GetScalarResult<string?>(null);
 
     private static RawSearchRow ToRow(SearchEventInfo e) =>
-        new(e.SearchEventID, e.SearchId, e.Sequence, e.SessionId, e.ReceivedUtc, e.IndexName, e.QueryText, e.Page, e.PageSize, e.ResultCount, e.LatencyMs, e.IsSubmit);
+        new(e.SearchEventID, e.SearchId, e.Sequence, e.SessionId, e.ReceivedUtc, e.IndexName, e.QueryText, e.Page, e.PageSize, e.ResultCount, e.LatencyMs, e.IsSubmit,
+            e.DidYouMeanText, e.DidYouMeanSource, e.DidYouMeanOf);
 
     private static RawInteractionRow ToRow(SearchInteractionInfo i) =>
         new(i.SearchInteractionID, i.SearchId, i.Sequence, i.ItemGuid, i.Position, i.Type, i.EventId, i.ReceivedUtc);
@@ -182,6 +197,13 @@ internal sealed class DailyRollupStore(
             ConvertedSearches = kpi.ConvertedSearches,
             Conversions = kpi.Conversions,
             SessionCount = kpi.SessionCount,
+            DidYouMeanShownSearches = kpi.DidYouMeanShownSearches,
+            DidYouMeanAcceptedSearches = kpi.DidYouMeanAcceptedSearches,
+            DidYouMeanHelpedSearches = kpi.DidYouMeanHelpedSearches,
+            DidYouMeanPopularShownSearches = kpi.DidYouMeanPopularShownSearches,
+            DidYouMeanPopularAcceptedSearches = kpi.DidYouMeanPopularAcceptedSearches,
+            DidYouMeanPopularHelpedSearches = kpi.DidYouMeanPopularHelpedSearches,
+            DidYouMeanText = kpi.DidYouMeanText,
         };
         for (int i = 0; i < SearchDailyInfo.LatencyBucketCount; i++)
         {

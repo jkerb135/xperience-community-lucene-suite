@@ -25,6 +25,8 @@ internal sealed class AnalyticsRetention(
         nameof(SearchDailyInfo.Searches), nameof(SearchDailyInfo.ZeroResultSearches), nameof(SearchDailyInfo.SubmittedSearches),
         nameof(SearchDailyInfo.ClickedSearches), nameof(SearchDailyInfo.Clicks), nameof(SearchDailyInfo.ConvertedSearches),
         nameof(SearchDailyInfo.Conversions), nameof(SearchDailyInfo.SessionCount),
+        nameof(SearchDailyInfo.DidYouMeanShownSearches), nameof(SearchDailyInfo.DidYouMeanAcceptedSearches), nameof(SearchDailyInfo.DidYouMeanHelpedSearches),
+        nameof(SearchDailyInfo.DidYouMeanPopularShownSearches), nameof(SearchDailyInfo.DidYouMeanPopularAcceptedSearches), nameof(SearchDailyInfo.DidYouMeanPopularHelpedSearches),
         .. Enumerable.Range(0, SearchDailyInfo.LatencyBucketCount).Select(i => $"LatencyBucket{i}"),
     ];
 
@@ -153,7 +155,7 @@ internal sealed class AnalyticsRetention(
     private static SearchDailyInfo NewOther(DateTime day, string indexName)
     {
         var other = new SearchDailyInfo { Day = day, IndexName = indexName, ClickPositionSum = 0 };
-        // NULL marks the "(other)" bucket; '' is the browse bucket.
+        // NULL marks the "(other)" bucket; '' is the browse bucket. Its Did you mean text stays NULL: folded queries had different suggestions.
         other.SetValue(nameof(SearchDailyInfo.QueryText), null);
         foreach (string column in IntCountColumns)
         {

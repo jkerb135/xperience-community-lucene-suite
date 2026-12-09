@@ -22,6 +22,7 @@ internal sealed record RollupSettings(TimeSpan TextChangeWindow, TimeSpan Attrib
 /// Input contract for <see cref="Roll"/>: every raw search row of each SearchId that has at least one row in
 /// [day start − AttributionWindow, day end + AttributionWindow], and the interactions received in
 /// [day start, day end + 2 × AttributionWindow]. The engine decides which logical searches belong to the day.
+/// The search rows also bring every row that followed a suggestion shown up to the day's end, since such a row is received within AttributionWindow of it.
 /// </remarks>
 internal static class RollupEngine
 {
@@ -37,7 +38,8 @@ internal static class RollupEngine
     {
         var dayStart = day.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
         var dayEnd = dayStart.AddDays(1);
-        var owned = Segment(searches, settings)
+        var segmented = Segment(searches, settings);
+        var owned = segmented
             .Where(search => search.First.ReceivedUtc >= dayStart && search.First.ReceivedUtc < dayEnd)
             .Select(search => new Tally(search))
             .ToList();
@@ -53,10 +55,11 @@ internal static class RollupEngine
 
         var items = new Dictionary<(string IndexName, Guid ItemGuid), ItemCounts>();
         Attribute(interactions, rowOwners, items, settings);
+        var acceptances = DidYouMeanAcceptances(segmented, settings);
 
         var kpis = owned
             .GroupBy(tally => (tally.Search.First.IndexName, tally.CountedText))
-            .Select(group => Kpi(day, group.Key.IndexName, group.Key.CountedText, group.ToList()))
+            .Select(group => Kpi(day, group.Key.IndexName, group.Key.CountedText, group.ToList(), acceptances))
             .OrderBy(kpi => kpi.IndexName, StringComparer.Ordinal)
             .ThenBy(kpi => kpi.QueryText, StringComparer.Ordinal)
             .ToList();
@@ -146,15 +149,59 @@ internal static class RollupEngine
         }
     }
 
+    /// <summary>
+    /// Matches every row that followed a "Did you mean" suggestion to the row that showed it: the latest row of the <see cref="RawSearchRow.DidYouMeanOf"/>
+    /// search on the same index that showed a suggestion and was received before it, at most <see cref="RollupSettings.AttributionWindow"/> earlier.
+    /// A row with no such match is accepted nowhere; it stays an ordinary search of its own.
+    /// </summary>
+    /// <param name="searches">Every logical search of the rollup input, whatever its day.</param>
+    /// <param name="settings">Supplies the attribution window.</param>
+    /// <returns>Per matched showing row (SearchId, Sequence): whether any row that followed its suggestion found at least one result.</returns>
+    internal static Dictionary<(Guid SearchId, int Sequence), bool> DidYouMeanAcceptances(IReadOnlyList<LogicalSearch> searches, RollupSettings settings)
+    {
+        var rows = searches.SelectMany(search => search.Rows).ToList();
+        var showingRows = rows.Where(row => row.DidYouMeanText is not null).ToLookup(row => row.SearchId);
+        var acceptances = new Dictionary<(Guid SearchId, int Sequence), bool>();
+        foreach (var row in rows)
+        {
+            if (row.DidYouMeanOf is not Guid shownBy)
+            {
+                continue;
+            }
+
+            // The link came from the latest page of that search the visitor saw; a crafted or stale id from another index credits nothing here.
+            var showing = showingRows[shownBy]
+                .Where(shown => string.Equals(shown.IndexName, row.IndexName, StringComparison.Ordinal) && shown.ReceivedUtc < row.ReceivedUtc)
+                .MaxBy(shown => (shown.ReceivedUtc, shown.Sequence));
+            if (showing is null || row.ReceivedUtc - showing.ReceivedUtc > settings.AttributionWindow)
+            {
+                continue;
+            }
+
+            var key = (showing.SearchId, showing.Sequence);
+            acceptances[key] = acceptances.GetValueOrDefault(key) || row.ResultCount > 0;
+        }
+
+        return acceptances;
+    }
+
     private static ref ItemCounts ItemOf(Dictionary<(string IndexName, Guid ItemGuid), ItemCounts> items, Tally tally, RawInteractionRow interaction) =>
         ref CollectionsMarshal.GetValueRefOrAddDefault(items, (tally.Search.First.IndexName, interaction.ItemGuid), out _);
 
-    private static DailyKpi Kpi(DateOnly day, string indexName, string queryText, List<Tally> tallies)
+    /// <summary>Sums the logical searches of one (index, counted text) group into its daily KPI.</summary>
+    /// <param name="day">The rolled UTC day.</param>
+    /// <param name="indexName">The group's index.</param>
+    /// <param name="queryText">The group's counted text; only rows with this text count for latency, zero results and Did you mean.</param>
+    /// <param name="tallies">The group's logical searches with their attributed clicks and conversions.</param>
+    /// <param name="acceptances">Showing rows whose suggestion was followed, from <see cref="DidYouMeanAcceptances"/>.</param>
+    /// <returns>The KPI; Did you mean counts each logical search at most once per counter.</returns>
+    private static DailyKpi Kpi(DateOnly day, string indexName, string queryText, List<Tally> tallies, Dictionary<(Guid SearchId, int Sequence), bool> acceptances)
     {
         var buckets = new int[SearchDailyInfo.LatencyBucketCount];
         var sessions = new HashSet<Guid>();
         int zeroResult = 0;
         int submitted = 0;
+        var didYouMean = new DidYouMeanCounts();
         foreach (var tally in tallies)
         {
             var countedRows = tally.Search.Rows.Where(row => row.QueryText == queryText).ToList();
@@ -162,6 +209,7 @@ internal static class RollupEngine
             zeroResult += countedRows.TrueForAll(row => row.ResultCount == 0) ? 1 : 0;
             submitted += tally.Search.Rows.Any(row => row.IsSubmit) ? 1 : 0;
             sessions.UnionWith(tally.Search.Rows.Where(row => row.SessionId.HasValue).Select(row => row.SessionId!.Value));
+            didYouMean.Add(countedRows, acceptances);
         }
 
         return new DailyKpi(
@@ -177,7 +225,14 @@ internal static class RollupEngine
             tallies.Count(t => t.Conversions > 0),
             tallies.Sum(t => t.Conversions),
             sessions.Count,
-            buckets);
+            buckets,
+            didYouMean.Shown,
+            didYouMean.Accepted,
+            didYouMean.Helped,
+            didYouMean.PopularShown,
+            didYouMean.PopularAccepted,
+            didYouMean.PopularHelped,
+            didYouMean.MostShownText());
     }
 
     /// <summary>Counted text: the earliest clicked row's, else the last row that is not a backspace fragment.</summary>
@@ -213,6 +268,59 @@ internal static class RollupEngine
                 return rows[i].QueryText;
             }
         }
+    }
+
+    /// <summary>Did you mean counters of one KPI group, filled one logical search at a time.</summary>
+    private sealed class DidYouMeanCounts
+    {
+        private readonly Dictionary<string, int> shownTexts = new(StringComparer.Ordinal);
+
+        public int Shown { get; private set; }
+
+        public int Accepted { get; private set; }
+
+        public int Helped { get; private set; }
+
+        public int PopularShown { get; private set; }
+
+        public int PopularAccepted { get; private set; }
+
+        public int PopularHelped { get; private set; }
+
+        /// <summary>Counts one logical search: shown when a counted row showed a suggestion, accepted and helped when a showing row's suggestion was followed.</summary>
+        /// <param name="countedRows">The logical search's rows with its counted text, in sequence order.</param>
+        /// <param name="acceptances">Showing rows whose suggestion was followed, and whether that found results.</param>
+        /// <remarks>The text and source are the last showing row's, the page the visitor saw last.</remarks>
+        public void Add(List<RawSearchRow> countedRows, Dictionary<(Guid SearchId, int Sequence), bool> acceptances)
+        {
+            var showing = countedRows.FindAll(row => row.DidYouMeanText is not null);
+            if (showing.Count == 0)
+            {
+                return;
+            }
+
+            var last = showing[^1];
+            int popular = last.DidYouMeanSource == SearchEventInfo.DidYouMeanSourcePopularSearch ? 1 : 0;
+            Shown++;
+            PopularShown += popular;
+            CollectionsMarshal.GetValueRefOrAddDefault(shownTexts, last.DidYouMeanText!, out _)++;
+
+            var followed = showing.Where(row => acceptances.ContainsKey((row.SearchId, row.Sequence))).ToList();
+            if (followed.Count > 0)
+            {
+                Accepted++;
+                PopularAccepted += popular;
+                if (followed.Exists(row => acceptances[(row.SearchId, row.Sequence)]))
+                {
+                    Helped++;
+                    PopularHelped += popular;
+                }
+            }
+        }
+
+        /// <summary>The suggestion text shown in the most logical searches, ties broken by the ordinal-first text; null when none was shown.</summary>
+        public string? MostShownText() =>
+            shownTexts.OrderByDescending(text => text.Value).ThenBy(text => text.Key, StringComparer.Ordinal).Select(text => text.Key).FirstOrDefault();
     }
 
     private sealed class Tally(LogicalSearch search)

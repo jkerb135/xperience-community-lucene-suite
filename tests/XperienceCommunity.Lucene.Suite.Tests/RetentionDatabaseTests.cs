@@ -119,6 +119,34 @@ public sealed class RetentionDatabaseTests
         Assert.Equal(after, RollupDb.Daily());
     }
 
+    [DatabaseFact]
+    public void Fold_SumsDidYouMeanCounters_IntoOtherWithoutAText_CountingRowsFromBeforeVersion13AsZero()
+    {
+        RollupDb.Reset();
+        static SearchDailyInfo Suggested(string queryText, int shown, string text) =>
+            DailyRollupStore.ToInfo(new DailyKpi(
+                new DateOnly(2029, 11, 1), RollupDb.Index, queryText, 1, 1, 0, 0, 0, 0, 0, 0, 1, new int[SearchDailyInfo.LatencyBucketCount], shown, 2, 1, shown - 1, 1, 0, text));
+        InsertDaily(Suggested("colombia", 4, "columbia"), Suggested("kolumbia", 3, "columbia"), Row("2029-11-01", "popular", 4), Row("2029-11-02", "popular", 4));
+        // A row rolled up before version 13: its Did you mean columns are NULL.
+        Execute(
+            $"""
+            INSERT INTO LuceneSuite_SearchDaily (Day, IndexName, QueryText, Searches, ZeroResultSearches, SubmittedSearches, ClickedSearches, Clicks, ClickPositionSum, ConvertedSearches, Conversions, SessionCount,
+                LatencyBucket0, LatencyBucket1, LatencyBucket2, LatencyBucket3, LatencyBucket4, LatencyBucket5, LatencyBucket6, LatencyBucket7, LatencyBucket8, LatencyBucket9)
+            VALUES ('2029-11-01', '{RollupDb.Index}', 'old', 1, 1, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+            """);
+        var before = RollupDb.Daily();
+
+        RollupDb.Retention().Run(Now, null, Options());
+        var after = RollupDb.Daily();
+
+        Assert.Equal(RollupDb.DayTotals(before), RollupDb.DayTotals(after));
+        var other = Assert.Single(after, row => row.StartsWith("2029-11-01|rollup-test|<other>|", StringComparison.Ordinal));
+        // Shown 4 + 3 + 0, accepted 2 + 2 + 0, helped 1 + 1 + 0, popular shown 3 + 2 + 0, popular accepted 1 + 1 + 0, popular helped 0; no text.
+        Assert.EndsWith(",7,4,2,5,2,0", other, StringComparison.Ordinal);
+        Assert.Equal(4, other.Split('|').Length);
+        Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM LuceneSuite_SearchDaily WHERE QueryText IS NULL AND DidYouMeanText IS NULL AND DidYouMeanShownSearches = 7 AND IndexName = '{RollupDb.Index}'"));
+    }
+
     private static SuiteAnalyticsOptions Options(int batchSize = 500)
     {
         var options = new SuiteAnalyticsOptions { BatchSize = batchSize };

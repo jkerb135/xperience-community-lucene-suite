@@ -20,11 +20,13 @@ internal sealed class SearchReportService(
 {
     public const int MaxTake = 200;
 
+    // Read by position in ToTotals: the latency buckets stay last.
     private static readonly string[] SummedColumns =
     [
         nameof(SearchDailyInfo.Searches), nameof(SearchDailyInfo.ZeroResultSearches), nameof(SearchDailyInfo.SubmittedSearches),
         nameof(SearchDailyInfo.ClickedSearches), nameof(SearchDailyInfo.Clicks), nameof(SearchDailyInfo.ClickPositionSum),
         nameof(SearchDailyInfo.ConvertedSearches), nameof(SearchDailyInfo.Conversions), nameof(SearchDailyInfo.SessionCount),
+        nameof(SearchDailyInfo.DidYouMeanShownSearches), nameof(SearchDailyInfo.DidYouMeanAcceptedSearches), nameof(SearchDailyInfo.DidYouMeanHelpedSearches),
         .. Enumerable.Range(0, SearchDailyInfo.LatencyBucketCount).Select(i => $"LatencyBucket{i}"),
     ];
 
@@ -73,7 +75,10 @@ internal sealed class SearchReportService(
                 totals?.ClickPositionSum ?? 0,
                 totals?.SessionDays ?? 0,
                 totals?.Ctr,
-                day <= watermark);
+                day <= watermark,
+                totals?.DidYouMeanShownSearches ?? 0,
+                totals?.DidYouMeanAcceptedSearches ?? 0,
+                totals?.DidYouMeanHelpedSearches ?? 0);
         }).ToList();
         return new ReportTrend(days, watermark);
     }
@@ -101,14 +106,75 @@ internal sealed class SearchReportService(
             QuerySort.NoResults => named.Where(row => row.ZeroResultSearches > 0).OrderByDescending(row => row.ZeroResultSearches),
             QuerySort.LowestCtr => named.OrderBy(row => row.Ctr ?? double.MaxValue),
             QuerySort.Slowest => named.OrderByDescending(row => row.LatencyP95 is null ? -1 : row.LatencyP95.Ms ?? int.MaxValue),
+            QuerySort.DidYouMean => named.Where(row => row.DidYouMeanShownSearches > 0).OrderByDescending(row => row.DidYouMeanShownSearches),
             _ => named.OrderByDescending(row => row.Searches),
         }).ThenBy(row => row.QueryText, StringComparer.Ordinal).ToList();
+        var page = rows.Skip(skip).Take(take).ToList();
+        if (sort == QuerySort.DidYouMean && page.Count > 0)
+        {
+            page = WithDidYouMeanTexts(range, page);
+        }
 
         return new ReportQueryPage(
-            rows.Skip(skip).Take(take).ToList(),
+            page,
             otherTotals.Searches == 0 ? null : ToRow(null, otherTotals),
             rows.Count,
             store.ReadWatermark());
+    }
+
+    /// <summary>The first day the index's rollups recorded a shown "Did you mean" suggestion, or null when none did.</summary>
+    /// <param name="indexName">The reported index.</param>
+    /// <returns>The earliest UTC day with shown searches; days rolled up before suggestions were measured never qualify.</returns>
+    public DateOnly? DidYouMeanSince(string indexName)
+    {
+        var first = daily.Get()
+            .TopN(1)
+            .Column(nameof(SearchDailyInfo.Day))
+            .WhereEquals(nameof(SearchDailyInfo.IndexName), indexName)
+            .WhereGreaterThan(nameof(SearchDailyInfo.DidYouMeanShownSearches), 0)
+            .OrderBy(nameof(SearchDailyInfo.Day))
+            .GetScalarResult(DateTime.MinValue);
+        return first == DateTime.MinValue ? null : DateOnly.FromDateTime(first);
+    }
+
+    /// <summary>Fills the Did you mean texts of one page of the Did you mean view, in one statement over the page's queries.</summary>
+    /// <param name="range">The reported index and days.</param>
+    /// <param name="page">The page's rows, all named queries.</param>
+    /// <returns>The rows with the text shown in the most searches over the range (ties: ordinal-first) and the number of other texts the days recorded.</returns>
+    private static List<ReportQueryRow> WithDidYouMeanTexts(ReportRange range, List<ReportQueryRow> page)
+    {
+        // The page's texts are joined in SQL, so they match the daily rows under the column's collation, as the named rows were grouped.
+        var parameters = new QueryDataParameters
+        {
+            { "@IndexName", range.IndexName },
+            { "@From", RollupScheduler.Midnight(range.From) },
+            { "@To", RollupScheduler.Midnight(range.To) },
+        };
+        for (int i = 0; i < page.Count; i++)
+        {
+            parameters.Add($"@Query{i}", page[i].QueryText);
+        }
+
+        string values = string.Join(", ", Enumerable.Range(0, page.Count).Select(i => string.Create(CultureInfo.InvariantCulture, $"({i}, @Query{i})")));
+        string sql = $"""
+            SELECT Page.Position, Daily.DidYouMeanText, SUM(CAST(Daily.DidYouMeanShownSearches AS bigint)) AS Shown
+            FROM (VALUES {values}) AS Page (Position, QueryText)
+            JOIN LuceneSuite_SearchDaily AS Daily ON Daily.QueryText = Page.QueryText
+            WHERE Daily.IndexName = @IndexName AND Daily.Day >= @From AND Daily.Day <= @To AND Daily.DidYouMeanText IS NOT NULL
+            GROUP BY Page.Position, Daily.DidYouMeanText
+            """;
+        var texts = ConnectionHelper.ExecuteQuery(sql, parameters, QueryTypeEnum.SQLQuery).Tables[0].Rows.Cast<DataRow>()
+            .Select(row => (Position: (int)row["Position"], Text: (string)row["DidYouMeanText"], Shown: row["Shown"] is long sum ? sum : 0))
+            .ToLookup(row => row.Position);
+        return page
+            .Select((row, i) => texts[i]
+                .OrderByDescending(text => text.Shown)
+                .ThenBy(text => text.Text, StringComparer.Ordinal)
+                .Select(text => text.Text)
+                .ToList() is { Count: > 0 } found
+                    ? row with { DidYouMeanText = found[0], DidYouMeanOtherTextCount = found.Count - 1 }
+                    : row)
+            .ToList();
     }
 
     /// <summary>One page of the items clicked or converted on in the range, with the item count and range sums; one statement over <see cref="ItemDailyInfo"/>.</summary>
@@ -221,8 +287,9 @@ internal sealed class SearchReportService(
 
     internal static ReportTotals ToTotals(IEnumerable<SearchDailyInfo> rows) => ToTotals(Sums(rows));
 
+    // Positions follow SummedColumns.
     private static ReportTotals ToTotals(long[] sums) =>
-        new(sums[0], sums[1], sums[2], sums[3], sums[4], sums[5], sums[6], sums[7], sums[8], sums[9..]);
+        new(sums[0], sums[1], sums[2], sums[3], sums[4], sums[5], sums[6], sums[7], sums[8], sums[9], sums[10], sums[11], sums[12..]);
 
     private static long[] Sums(IEnumerable<SearchDailyInfo> rows)
     {
@@ -250,7 +317,10 @@ internal sealed class SearchReportService(
         totals.NoResultRate,
         totals.AvgClickPosition,
         LatencyPercentiles.Of(totals.LatencyBuckets, 0.50m),
-        LatencyPercentiles.Of(totals.LatencyBuckets, 0.95m));
+        LatencyPercentiles.Of(totals.LatencyBuckets, 0.95m),
+        totals.DidYouMeanShownSearches,
+        totals.DidYouMeanAcceptedSearches,
+        totals.DidYouMeanHelpedSearches);
 
     private ObjectQuery<SearchDailyInfo> Summed(ReportRange range, string? groupBy)
     {
