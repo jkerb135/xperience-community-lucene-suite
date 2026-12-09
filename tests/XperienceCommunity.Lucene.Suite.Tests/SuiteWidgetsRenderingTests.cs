@@ -196,28 +196,29 @@ public sealed class SuiteWidgetsRenderingTests
         Assert.Equal(1, service.Calls);
     }
 
-    // Captured before suggestions existed (09-02): with suggestions off, the search box must render exactly this.
+    // With suggestions off, the search box must render exactly this. Line endings follow the checkout (.gitattributes), so rendered markup is
+    // normalized before the byte comparison.
     private const string GoldenBox =
-        "<form class=\"lucene-suite-search-box\" role=\"search\" method=\"get\" action=\"/test/box\">\r\n" +
-        "    <fieldset class=\"lucene-suite-search-box__fields\">\r\n" +
-        "        <label class=\"lucene-suite-search-box__label\">\r\n" +
-        "            <span class=\"lucene-suite-search-box__label-text\">Search</span>\r\n" +
-        "            <input class=\"lucene-suite-search-box__input\" type=\"search\" name=\"q\" value=\"&lt;b&gt;tea&lt;/b&gt;\" maxlength=\"256\" autocomplete=\"off\" />\r\n" +
-        "        </label>\r\n" +
-        "        <button class=\"lucene-suite-search-box__submit\" type=\"submit\">Search</button>\r\n" +
-        "    </fieldset>\r\n" +
-        "</form>\r\n";
+        "<form class=\"lucene-suite-search-box\" role=\"search\" method=\"get\" action=\"/test/box\">\n" +
+        "    <fieldset class=\"lucene-suite-search-box__fields\">\n" +
+        "        <label class=\"lucene-suite-search-box__label\">\n" +
+        "            <span class=\"lucene-suite-search-box__label-text\">Search</span>\n" +
+        "            <input class=\"lucene-suite-search-box__input\" type=\"search\" name=\"q\" value=\"&lt;b&gt;tea&lt;/b&gt;\" maxlength=\"256\" autocomplete=\"off\" />\n" +
+        "        </label>\n" +
+        "        <button class=\"lucene-suite-search-box__submit\" type=\"submit\">Search</button>\n" +
+        "    </fieldset>\n" +
+        "</form>\n";
 
     private const string GoldenPreviewBox =
-        "<form class=\"lucene-suite-search-box\" role=\"search\" method=\"get\" action=\"/test/box\">\r\n" +
-        "    <fieldset class=\"lucene-suite-search-box__fields\" disabled=\"disabled\">\r\n" +
-        "        <label class=\"lucene-suite-search-box__label\">\r\n" +
-        "            <span class=\"lucene-suite-search-box__label-text\">Search</span>\r\n" +
-        "            <input class=\"lucene-suite-search-box__input\" type=\"search\" name=\"q\" value=\"\" maxlength=\"256\" autocomplete=\"off\" />\r\n" +
-        "        </label>\r\n" +
-        "        <button class=\"lucene-suite-search-box__submit\" type=\"submit\">Search</button>\r\n" +
-        "    </fieldset>\r\n" +
-        "</form>\r\n";
+        "<form class=\"lucene-suite-search-box\" role=\"search\" method=\"get\" action=\"/test/box\">\n" +
+        "    <fieldset class=\"lucene-suite-search-box__fields\" disabled=\"disabled\">\n" +
+        "        <label class=\"lucene-suite-search-box__label\">\n" +
+        "            <span class=\"lucene-suite-search-box__label-text\">Search</span>\n" +
+        "            <input class=\"lucene-suite-search-box__input\" type=\"search\" name=\"q\" value=\"\" maxlength=\"256\" autocomplete=\"off\" />\n" +
+        "        </label>\n" +
+        "        <button class=\"lucene-suite-search-box__submit\" type=\"submit\">Search</button>\n" +
+        "    </fieldset>\n" +
+        "</form>\n";
 
     private static readonly string TeaQuery = "?q=" + Uri.EscapeDataString("<b>tea</b>");
 
@@ -230,20 +231,20 @@ public sealed class SuiteWidgetsRenderingTests
         string[] indexes = index is null ? [] : ["Shop", "Second"];
         string url = "/test/box" + TeaQuery + (index is null ? string.Empty : "&index=" + index);
 
-        Assert.Equal(GoldenBox, await Render(url, suggestionIndexes: indexes, mapSuggest: mapSuggest));
+        Assert.Equal(GoldenBox, (await Render(url, suggestionIndexes: indexes, mapSuggest: mapSuggest)).ReplaceLineEndings("\n"));
     }
 
     [Fact]
     public async Task SearchBox_InPreview_HasNoSuggestions_AndIsByteIdenticalToTheGolden()
     {
-        Assert.Equal(GoldenPreviewBox, await Render("/test/box?index=Shop", preview: "preview", suggestionIndexes: ["Shop"]));
+        Assert.Equal(GoldenPreviewBox, (await Render("/test/box?index=Shop", preview: "preview", suggestionIndexes: ["Shop"])).ReplaceLineEndings("\n"));
         Assert.DoesNotContain("data-lucene-suite", await Render("/test/box", preview: "edit", suggestionIndexes: ["Shop"]));
     }
 
     [Fact]
     public async Task SearchBox_WithSeveralIndexesAndNoneChosen_HasNoSuggestions()
     {
-        Assert.Equal(GoldenBox, await Render("/test/box" + TeaQuery, suggestionIndexes: ["Shop", "Second"]));
+        Assert.Equal(GoldenBox, (await Render("/test/box" + TeaQuery, suggestionIndexes: ["Shop", "Second"])).ReplaceLineEndings("\n"));
     }
 
     [Fact]
