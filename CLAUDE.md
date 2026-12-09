@@ -22,4 +22,4 @@ Assets: plain ES modules and CSS in `src/XperienceCommunity.Lucene.Suite.Widgets
 Public API: `PublicAPI.Shipped.txt` / `PublicAPI.Unshipped.txt` per project; new public members go in Unshipped
 Docs: `docs/` (GitHub Pages); widget changes update `docs/widgets.md` (see the `update-docs` skill)
 Limitations: `project-sidecar/docs/KNOWN-LIMITATIONS.md` (not in source control)
-Checks: build `dotnet build XperienceCommunity.Lucene.Suite.slnx`; test `dotnet test XperienceCommunity.Lucene.Suite.slnx`; js `node --test src/XperienceCommunity.Lucene.Suite.Widgets/js`
+Checks: build `dotnet build XperienceCommunity.Lucene.Suite.slnx`; test `dotnet test XperienceCommunity.Lucene.Suite.slnx`; js `node --test "src/XperienceCommunity.Lucene.Suite.Widgets/js/*.test.mjs"`
