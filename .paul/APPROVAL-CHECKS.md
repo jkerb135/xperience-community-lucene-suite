@@ -962,3 +962,21 @@ Summary: `.paul/phases/06-widgets-package/06-03-SUMMARY.md`.
 1. Read the updated "Where suggestions come from" and "Configuration scenarios" in `docs/suggestions.md`, and the two changed lines in `docs/widgets.md`.
 2. Look over the three new screenshots.
 3. Optional: on /site-search, search `coldbrew` and `Ethi opia`.
+
+## 32. 18-03: Did you mean measurement (v0.3)
+
+**What changed**
+- A shown Did you mean suggestion is stored on the search (scrubbed text and source). The Results widget link carries `dym=<showing search id>`; a search opened from it is linked back when it runs on the same index, after the showing search and within the attribution window. Anything else counts nowhere.
+- The daily rollup counts Shown, Accepted and Helped (accepted and found results) once per logical search on the typed query's row, split by source (stored, not shown).
+- Search reports: a "Did you mean helped" Quality tile (helped ÷ shown; counts under 30 shown; "—" and "No suggestions shown" at 0) and a "Did you mean" view in Search terms (Query, Suggested, Shown, Accepted, Helped, Block suggestion).
+- Public API: `SuiteSearchRequest.DidYouMeanOf`, `SuiteSearchUrl.DidYouMeanOf` and `DidYouMeanParameter`. Schema 12 → 13 (add-only nullable columns).
+
+**Done on the hosts**
+- CommunityProjects (comm_projects, backed up to `comm_projects-pre-18-03-2026-12-09.bak`): upgraded 12 → 13; the rollup ran on 13; the tile and the view render their zero states.
+- Example store (xbyk_lucene_suite, backed up to `xbyk_lucene_suite-pre-18-03-2026-12-09.bak`): `sharpning` showed "sharpening" with `dym`; clicking it stored the showing id on the new search; `gougee` stored as shown only. The widget and tag-helper pages carry `dym`; the example's MVC and htmx pages build their own link without it.
+- Counts and screenshots for Dec 9 follow the rollup on 2026-12-10 after 02:05 UTC.
+
+**Your checks**
+1. Read `docs/search-reports.md` › Did you mean and `docs/suggestions.md` › How a click is measured / Measuring Did you mean on your own search page.
+2. Look over the screenshots once added.
+3. Optional: on the example store, search `sharpning` on /search and follow the suggestion; the next day the Did you mean view shows it as accepted and helped.

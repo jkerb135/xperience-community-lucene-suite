@@ -67,7 +67,7 @@ Phase 17 complete 2026-12-08.
 **Phase 18 plans:**
 - [x] 18-01 (complete 2026-12-08): Did you mean (popular past searches, then index terms; below-N-hits per index, installer v12; link in the results widget, query tester line, response + ISuiteSuggestions + endpoint)
 - [x] 18-02 (complete 2026-12-08): Did you mean refinements: result check (a count-only query; shown only when the suggestion finds more results than the typed text) + word splits and joins (one per suggestion, two parts max) against past searches and index words
-- [ ] 18-03: Did you mean acceptance measurement: a link marker (public request flag), SearchEvent and SearchDaily columns (installer bump), rollup, and Search reports showing how often suggestions are shown and clicked
+- [ ] 18-03: Did you mean measurement: dym link parameter + SuiteSearchRequest.DidYouMeanOf, SearchEvent/SearchDaily columns (installer v13), shown/accepted/helped per typed query and per source, 'Did you mean helped' tile + 'Did you mean' view in Search reports
 - [ ] 18-04: curated suggestions data + merge into ISuiteSuggestions/endpoint (blocklist still wins)
 - [ ] 18-05: curated suggestions admin (listing/editor, pin, reorder)
 

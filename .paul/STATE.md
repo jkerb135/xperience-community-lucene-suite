@@ -5,15 +5,15 @@
 See: .paul/PROJECT.md (updated 2026-10-12) · Milestones: .paul/MILESTONES.md
 
 **Core value:** Marketers tune, test and measure site search without a developer.
-**Current focus:** v0.3 Relevance — Phase 18 in progress (18-01, 18-02 done; next 18-03 acceptance measurement)
+**Current focus:** v0.3 Relevance — Phase 18 in progress (18-03 planning)
 
 ## Current Position
 
 Milestone: v0.3 Relevance (v0.3.0) — in progress
 Phase: 18 of 19 (Suggestions: Did You Mean + Curated) — In progress
-Plan: 18-02 unified
-Status: Ready to plan 18-03
-Last activity: 2026-12-08 — 18-02 unified (18-02-SUMMARY.md)
+Plan: 18-03 approved, APPLY in progress
+Status: APPLY in progress
+Last activity: 2026-12-09 — APPLY 18-03: code merged; example store link and capture verified; docs text, KNOWN-LIMITATIONS and APPROVAL-CHECKS #32 written; counts and screenshots wait for the 2026-12-10 02:05 UTC rollup
 
 Progress:
 - v0.1 Tune & Capture: [██████████] 100% ✓
@@ -28,7 +28,7 @@ Progress:
 Current loop state:
 ```
 PLAN ──▶ APPLY ──▶ UNIFY
-  ✓        ✓        ✓     [Loop complete - ready for next PLAN]
+  ✓        ◐        ○     [APPLY in progress]
 ```
 
 ## Accumulated Context
@@ -38,6 +38,8 @@ See PROJECT.md Key Decisions.
 
 | Decision | Phase | Impact |
 |----------|-------|--------|
+| 2026-12-08: Enterprise audit performed on .paul/phases/18-did-you-mean-curated/18-03-PLAN.md. Applied 2 must-have, 5 strongly-recommended upgrades. Deferred 3. Verdict: conditionally acceptable | Phase 18 | Plan strengthened for enterprise standards |
+| 2026-12-08: 18-03 design (user confirmed brief): one 'Did you mean helped' Quality tile + a 'Did you mean' Search terms view; per-source counts stored, totals shown; acceptance linked by the showing search's id (dym link parameter, SuiteSearchRequest.DidYouMeanOf), not a sid continuation. UI design work goes through /intent + /impeccable with the Kentico admin kit (user rule) | Phase 18 | design-brief-did-you-mean-reports.md binds Task 4 |
 | 2026-12-08: 18-02 unified. Result check = plain counts both sides (FindsMore); one split/join per suggestion; DidYouMeanAsync borrows the searcher once and loads stopwords up front. Open: odd short-word spelling corrections pass the check (KNOWN-LIMITATIONS; quality floor candidate) | Phase 18 | 18-03 can calibrate with click data |
 | 2026-12-08: 18-02 APPLY: /dotnet:csharp-refactoring not loaded; the Apply generalization changes behavior (that skill excludes features), so the worker follows normal TDD instead | Phase 18 | Skill audit note |
 | 2026-12-08: Enterprise audit performed on .paul/phases/18-did-you-mean-curated/18-02-PLAN.md. Applied 3 must-have, 5 strongly-recommended upgrades. Deferred 3. Verdict: conditionally acceptable | Phase 18 | Plan strengthened for enterprise standards |
@@ -307,10 +309,10 @@ Feature branches merged: none
 
 ## Session Continuity
 
-Stopped at: 18-02 unified
-Next action: /paul:plan 18-03 (Did you mean acceptance measurement)
+Stopped at: Plan 18-03 created
+Next action: /paul:apply .paul/phases/18-did-you-mean-curated/18-03-PLAN.md
 Pending: APPROVAL-CHECKS #24–#31; uncommitted 18-02 docs (docs/suggestions.md, 2 lines in docs/widgets.md beside the user's own edits, 3 screenshots); follow-up: reset the comm_projects_test schema at test start (first run after switching v11/v12 code fails); push main to publish the Phase 15 and 16 docs (committed, checked at phase close); npm audit findings in admin dev tooling (#27); restart the host
-Resume file: .paul/phases/18-did-you-mean-curated/18-02-SUMMARY.md
+Resume file: .paul/phases/18-did-you-mean-curated/18-03-PLAN.md
 Environment: 2026-10-10: test host is CommunityProjects (http://localhost:27340, DB comm_projects at 31.11.0 since 2026-11-29 (backup comm_projects-pre-31.11.0-2026-11-29.bak in the SQL Server default backup folder), Suite schema v12 (backup comm_projects-pre-18-01-2026-12-08.bak); Widgets wired since 06-03, Site search page /site-search). Disposable DB comm_projects_test (restored from the pre-31.9.1 backup, at 31.11.0 since 2026-11-29 (backup comm_projects_test-pre-31.11.0-2026-11-29.bak), Suite schema via the DB tests) for LUCENESUITE_TEST_CONNECTIONSTRING. Admin client in Debug needs `npm start` in src/XperienceCommunity.Lucene.Suite.Admin/Client (Proxy 3011)
 
 ---
