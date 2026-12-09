@@ -64,7 +64,7 @@ internal class StopwordProvider(
 
         if (skipped.Count > 0 && invalidThrottles.GetOrAdd(indexName, _ => new LogThrottle(timeProvider, TimeSpan.FromMinutes(1))).ShouldLog())
         {
-            logger.LogWarning("Lucene Insights skipped invalid stopword sets on index {Index}: {Sets}.", indexName, string.Join(", ", skipped));
+            logger.LogWarning("Lucene Suite skipped invalid stopword sets on index {Index}: {Sets}.", indexName, string.Join(", ", skipped));
         }
 
         return words.Count == 0 ? StopwordSet.Empty : new StopwordSet(words);

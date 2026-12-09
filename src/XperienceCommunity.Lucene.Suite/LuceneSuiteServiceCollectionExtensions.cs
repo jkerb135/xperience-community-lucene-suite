@@ -21,7 +21,7 @@ using XperienceCommunity.Lucene.Suite.Synonyms;
 
 namespace XperienceCommunity.Lucene.Suite;
 
-/// <summary>Registers the Lucene Insights services.</summary>
+/// <summary>Registers the Lucene Suite services.</summary>
 public static class LuceneSuiteServiceCollectionExtensions
 {
     /// <summary>Adds suite search, search event capture, <see cref="ISearchInteractionLogger"/>, <see cref="ISuiteSuggestions"/> and the daily rollup and retention job; options bind from configuration section "LuceneSuite", then <paramref name="configure"/>, and are validated on start. Call after AddKenticoLucene.</summary>

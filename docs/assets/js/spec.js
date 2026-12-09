@@ -7,7 +7,7 @@ document.addEventListener("DOMContentLoaded", function () {
   var main = document.querySelector("#main-content > main");
   if (!main) return;
   var n = 0, fig = 0;
-  main.querySelectorAll(":scope > p").forEach(function (p) {
+  main.querySelectorAll(":scope > p:not(.developer)").forEach(function (p) {
     var only = p.children.length === 1 && p.textContent.trim() === "" ? p.firstElementChild : null;
     var img = only && only.tagName === "IMG" ? only : null;
     if (img) {

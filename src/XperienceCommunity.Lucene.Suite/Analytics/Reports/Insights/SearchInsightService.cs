@@ -157,7 +157,7 @@ internal sealed class SearchInsightService(
         {
             if (annotationThrottle.ShouldLog())
             {
-                logger.LogWarning(exception, "Lucene Insights could not load or evaluate rules or synonyms for the insights of index {Index}; findings are listed without them (further failures suppressed for a minute).", indexName);
+                logger.LogWarning(exception, "Lucene Suite could not load or evaluate rules or synonyms for the insights of index {Index}; findings are listed without them (further failures suppressed for a minute).", indexName);
             }
 
             return (findings, true);

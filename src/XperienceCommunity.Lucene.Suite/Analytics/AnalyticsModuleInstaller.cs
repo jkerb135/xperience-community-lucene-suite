@@ -69,7 +69,7 @@ internal sealed class AnalyticsModuleInstaller(
         if (installed > Version)
         {
             logger.LogWarning(
-                "Lucene Insights analytics schema version {Installed} is newer than this build's version {Version}; nothing was changed.",
+                "Lucene Suite analytics schema version {Installed} is newer than this build's version {Version}; nothing was changed.",
                 installed,
                 Version);
             return;
@@ -77,15 +77,15 @@ internal sealed class AnalyticsModuleInstaller(
 
         // Every step is add-only and idempotent, so fresh and older databases take the same path.
         var resource = EnsureResource();
-        EnsureClass(resource, SearchEventInfo.TYPEINFO, "Lucene Insights search event", SearchEventForm());
+        EnsureClass(resource, SearchEventInfo.TYPEINFO, "Lucene Suite search event", SearchEventForm());
         EnsureReceivedIndex(ReceivedIndexName, SearchEventInfo.CLASS_NAME);
 
         // Version 2: click and conversion events.
-        EnsureClass(resource, SearchInteractionInfo.TYPEINFO, "Lucene Insights search interaction", SearchInteractionForm());
+        EnsureClass(resource, SearchInteractionInfo.TYPEINFO, "Lucene Suite search interaction", SearchInteractionForm());
         EnsureReceivedIndex(InteractionReceivedIndexName, SearchInteractionInfo.CLASS_NAME);
 
         // Version 3: daily KPIs.
-        EnsureClass(resource, SearchDailyInfo.TYPEINFO, "Lucene Insights search daily KPIs", SearchDailyForm());
+        EnsureClass(resource, SearchDailyInfo.TYPEINFO, "Lucene Suite search daily KPIs", SearchDailyForm());
         CreateAscendingIndex(
             DailyKeyIndexName,
             SearchDailyInfo.CLASS_NAME,
@@ -96,15 +96,15 @@ internal sealed class AnalyticsModuleInstaller(
         EnsureWatermarkKey();
 
         // Version 4: search rules.
-        EnsureClass(resource, RuleInfo.TYPEINFO, "Lucene Insights search rule", RuleForm());
+        EnsureClass(resource, RuleInfo.TYPEINFO, "Lucene Suite search rule", RuleForm());
         CreateAscendingIndex(RuleIndexName, RuleInfo.CLASS_NAME, false, nameof(RuleInfo.IndexName));
 
         // Version 5: synonyms.
-        EnsureClass(resource, SynonymInfo.TYPEINFO, "Lucene Insights synonym", SynonymForm());
+        EnsureClass(resource, SynonymInfo.TYPEINFO, "Lucene Suite synonym", SynonymForm());
         CreateAscendingIndex(SynonymIndexName, SynonymInfo.CLASS_NAME, false, nameof(SynonymInfo.IndexName));
 
         // Version 6: suggestion blocklist.
-        EnsureClass(resource, BlockedSuggestionInfo.TYPEINFO, "Lucene Insights blocked suggestion", BlockedSuggestionForm());
+        EnsureClass(resource, BlockedSuggestionInfo.TYPEINFO, "Lucene Suite blocked suggestion", BlockedSuggestionForm());
         CreateAscendingIndex(BlockedSuggestionIndexName, BlockedSuggestionInfo.CLASS_NAME, false, nameof(BlockedSuggestionInfo.IndexName));
 
         // Version 7: custom activity types, created disabled; an existing type is never changed (a marketer owns its flag).
@@ -135,7 +135,7 @@ internal sealed class AnalyticsModuleInstaller(
         }
 
         // Version 8: per-item daily popularity.
-        EnsureClass(resource, ItemDailyInfo.TYPEINFO, "Lucene Insights item daily popularity", ItemDailyForm());
+        EnsureClass(resource, ItemDailyInfo.TYPEINFO, "Lucene Suite item daily popularity", ItemDailyForm());
         CreateAscendingIndex(
             ItemDailyKeyIndexName,
             ItemDailyInfo.CLASS_NAME,
@@ -145,11 +145,11 @@ internal sealed class AnalyticsModuleInstaller(
             nameof(ItemDailyInfo.ItemGuid));
 
         // Version 9: stopword sets.
-        EnsureClass(resource, StopwordSetInfo.TYPEINFO, "Lucene Insights stopword set", StopwordSetForm());
+        EnsureClass(resource, StopwordSetInfo.TYPEINFO, "Lucene Suite stopword set", StopwordSetForm());
         CreateAscendingIndex(StopwordSetIndexName, StopwordSetInfo.CLASS_NAME, false, nameof(StopwordSetInfo.IndexName));
 
         // Version 10: per-index settings, at most one row per index.
-        EnsureClass(resource, IndexSettingsInfo.TYPEINFO, "Lucene Insights index settings", IndexSettingsForm());
+        EnsureClass(resource, IndexSettingsInfo.TYPEINFO, "Lucene Suite index settings", IndexSettingsForm());
         CreateAscendingIndex(IndexSettingsIndexName, IndexSettingsInfo.CLASS_NAME, true, nameof(IndexSettingsInfo.IndexName));
 
         // Version 11: typo tolerance settings. Their four nullable columns are in IndexSettingsForm, so the step above adds them to a version 10 class.
@@ -347,7 +347,7 @@ internal sealed class AnalyticsModuleInstaller(
     {
         var resource = resources.Get().WhereEquals(nameof(ResourceInfo.ResourceName), ResourceName).FirstOrDefault() ?? new ResourceInfo();
         resource.ResourceName = ResourceName;
-        resource.ResourceDisplayName = "Lucene Insights";
+        resource.ResourceDisplayName = "Lucene Suite";
         resource.ResourceDescription = "Storage of XperienceCommunity.Lucene.Suite (search analytics and rules).";
         resource.ResourceIsInDevelopment = false;
         if (resource.HasChanged)
@@ -404,7 +404,7 @@ internal sealed class AnalyticsModuleInstaller(
         settingsKeys.Get().WhereEquals(nameof(SettingsKeyInfo.KeyName), VersionKeyName).FirstOrDefault() ?? new SettingsKeyInfo
         {
             KeyName = VersionKeyName,
-            KeyDisplayName = "Lucene Insights installed schema version",
+            KeyDisplayName = "Lucene Suite installed schema version",
             KeyType = "int",
             KeyIsCustom = true,
             KeyIsHidden = true,
@@ -417,7 +417,7 @@ internal sealed class AnalyticsModuleInstaller(
             settingsKeys.Set(new SettingsKeyInfo
             {
                 KeyName = WatermarkKeyName,
-                KeyDisplayName = "Lucene Insights rollup watermark (last rolled UTC day)",
+                KeyDisplayName = "Lucene Suite rollup watermark (last rolled UTC day)",
                 KeyType = "string",
                 KeyValue = string.Empty,
                 KeyIsCustom = true,

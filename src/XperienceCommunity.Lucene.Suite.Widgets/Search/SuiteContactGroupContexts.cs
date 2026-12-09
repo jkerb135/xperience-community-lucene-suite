@@ -51,7 +51,7 @@ internal class SuiteContactGroupContexts(
         {
             if (failures.ShouldLog())
             {
-                logger.LogWarning(exception, "Lucene Insights could not read the current contact's contact groups; searching without them.");
+                logger.LogWarning(exception, "Lucene Suite could not read the current contact's contact groups; searching without them.");
             }
 
             return [];

@@ -40,7 +40,7 @@ internal sealed class SuiteSuggestRateLimiter : IDisposable
         if (!lease.IsAcquired && warnings.ShouldLog())
         {
             logger.LogWarning(
-                "Lucene Insights suggestions were rejected by the per-IP limit (LuceneSuite Widgets SuggestionsPerMinute). Behind a proxy or CDN, configure forwarded headers so each visitor has their own IP, or set SuggestionsPerMinute to 0 if the proxy limits requests.");
+                "Lucene Suite suggestions were rejected by the per-IP limit (LuceneSuite Widgets SuggestionsPerMinute). Behind a proxy or CDN, configure forwarded headers so each visitor has their own IP, or set SuggestionsPerMinute to 0 if the proxy limits requests.");
         }
 
         return lease.IsAcquired;

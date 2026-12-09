@@ -77,7 +77,7 @@ internal class IndexSettingsProvider(
         {
             if (failureThrottle.ShouldLog())
             {
-                logger.LogWarning(exception, "Lucene Insights could not read index settings for {Index}; using appsettings defaults (further failures suppressed for a minute).", indexName);
+                logger.LogWarning(exception, "Lucene Suite could not read index settings for {Index}; using appsettings defaults (further failures suppressed for a minute).", indexName);
             }
 
             return WithDraft(indexName, EffectiveIndexSettings.Defaults(options.Value, indexName));
@@ -227,7 +227,7 @@ internal class IndexSettingsProvider(
         var (settings, invalid) = Merge(row, options.Value, indexName);
         if (invalid.Count > 0 && invalidThrottles.GetOrAdd(indexName, _ => new LogThrottle(timeProvider, TimeSpan.FromMinutes(1))).ShouldLog())
         {
-            logger.LogWarning("Lucene Insights ignored invalid index settings on index {Index} and used the appsettings defaults for: {Settings}.", indexName, string.Join(", ", invalid));
+            logger.LogWarning("Lucene Suite ignored invalid index settings on index {Index} and used the appsettings defaults for: {Settings}.", indexName, string.Join(", ", invalid));
         }
 
         return settings;

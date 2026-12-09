@@ -15,11 +15,11 @@ using XperienceCommunity.Lucene.Suite.Widgets.PageBuilder;
 using XperienceCommunity.Lucene.Suite.Widgets.Search;
 
 [assembly: AssemblyDiscoverable]
-[assembly: RegisterWidget(LuceneSuiteSearchBoxWidget.Identifier, typeof(LuceneSuiteSearchBoxWidget), "Lucene Insights search box", typeof(LuceneSuiteSearchBoxWidgetProperties),
+[assembly: RegisterWidget(LuceneSuiteSearchBoxWidget.Identifier, typeof(LuceneSuiteSearchBoxWidget), "Lucene Suite search box", typeof(LuceneSuiteSearchBoxWidgetProperties),
     Description = "Search form that sends visitors to a results page.", IconClass = "icon-magnifier", AllowCache = false)]
-[assembly: RegisterWidget(LuceneSuiteResultsWidget.Identifier, typeof(LuceneSuiteResultsWidget), "Lucene Insights search results", typeof(LuceneSuiteResultsWidgetProperties),
+[assembly: RegisterWidget(LuceneSuiteResultsWidget.Identifier, typeof(LuceneSuiteResultsWidget), "Lucene Suite search results", typeof(LuceneSuiteResultsWidgetProperties),
     Description = "Results of the visitor's search, with paging and click tracking.", IconClass = "icon-list-bullets", AllowCache = false)]
-[assembly: RegisterWidget(LuceneSuiteFiltersWidget.Identifier, typeof(LuceneSuiteFiltersWidget), "Lucene Insights search filters", typeof(LuceneSuiteFiltersWidgetProperties),
+[assembly: RegisterWidget(LuceneSuiteFiltersWidget.Identifier, typeof(LuceneSuiteFiltersWidget), "Lucene Suite search filters", typeof(LuceneSuiteFiltersWidgetProperties),
     Description = "Facet filters for the visitor's search.", IconClass = "icon-funnel", AllowCache = false)]
 
 namespace XperienceCommunity.Lucene.Suite.Widgets.PageBuilder;
@@ -103,7 +103,7 @@ public sealed class LuceneSuiteSearchBoxWidget(SuitePageSearch search, IWebPageU
             {
                 if (Failures.ShouldLog())
                 {
-                    logger.LogWarning(exception, "Lucene Insights search box could not resolve its results page {Page}; submitting to the current page.", page.WebPageGuid);
+                    logger.LogWarning(exception, "Lucene Suite search box could not resolve its results page {Page}; submitting to the current page.", page.WebPageGuid);
                 }
             }
         }
@@ -160,11 +160,11 @@ internal static class WidgetIndex
     {
         if (Warnings.ShouldLog())
         {
-            logger.LogWarning("A Lucene Insights widget refers to Lucene index '{Index}', which does not exist; it renders nothing.", indexName);
+            logger.LogWarning("A Lucene Suite widget refers to Lucene index '{Index}', which does not exist; it renders nothing.", indexName);
         }
 
         return component.Content(search.Preview(component.HttpContext).IsEditMode
-            ? "Lucene Insights: choose an existing index in this widget's properties."
+            ? "Lucene Suite: choose an existing index in this widget's properties."
             : string.Empty);
     }
 }

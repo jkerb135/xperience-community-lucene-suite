@@ -28,7 +28,7 @@ internal sealed class SearchCaptureService(
         {
             if (logThrottle.ShouldLog())
             {
-                logger.LogWarning(exception, "Lucene Insights search capture failed; the search event was discarded (further failures suppressed for a minute).");
+                logger.LogWarning(exception, "Lucene Suite search capture failed; the search event was discarded (further failures suppressed for a minute).");
             }
         }
 

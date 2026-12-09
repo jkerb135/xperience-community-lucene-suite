@@ -1,4 +1,4 @@
-// Lucene Insights search suggestions: an ARIA 1.2 combobox over the suggest endpoint. Suggestions are untrusted text: textContent only.
+// Lucene Suite search suggestions: an ARIA 1.2 combobox over the suggest endpoint. Suggestions are untrusted text: textContent only.
 
 /** Longest input the endpoint accepts (ISuiteSuggestions.MaxInputLength). */
 export const MAX_INPUT_LENGTH = 100;
@@ -233,7 +233,7 @@ export function enhanceSearchBox(form, options = {}) {
           if (error?.status === 429) backoffUntil = now() + BACKOFF_MS;
           if (!warned && error?.name !== "AbortError") {
             warned = true;
-            console.warn("Lucene Insights suggestions unavailable:", error);
+            console.warn("Lucene Suite suggestions unavailable:", error);
           }
           render([], q);
         });

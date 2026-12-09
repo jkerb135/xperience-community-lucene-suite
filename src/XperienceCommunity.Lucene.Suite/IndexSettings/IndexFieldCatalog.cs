@@ -29,7 +29,7 @@ internal sealed class IndexFieldCatalog(ILuceneSearchService searchService, ILog
         }
         catch (Exception exception)
         {
-            logger.LogWarning(exception, "Lucene Insights could not read the fields of index {Index}; field weights cannot be checked until it is rebuilt.", index.IndexName);
+            logger.LogWarning(exception, "Lucene Suite could not read the fields of index {Index}; field weights cannot be checked until it is rebuilt.", index.IndexName);
             return new IndexFieldCatalogResult([], false);
         }
     }

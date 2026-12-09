@@ -66,7 +66,7 @@ internal sealed class AnalyticsRetention(
             if (deleted > 0)
             {
                 logger.LogError(
-                    "Lucene Insights deleted {Count} raw analytics rows older than Retention:RawHardLimit ({Limit}) before they were rolled up; the rollup is stuck at day {Day}.",
+                    "Lucene Suite deleted {Count} raw analytics rows older than Retention:RawHardLimit ({Limit}) before they were rolled up; the rollup is stuck at day {Day}.",
                     deleted,
                     options.Retention.RawHardLimit,
                     watermark?.AddDays(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "(no day rolled yet)");

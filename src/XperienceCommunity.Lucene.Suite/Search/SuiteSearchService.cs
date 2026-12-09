@@ -69,7 +69,7 @@ internal sealed class SuiteSearchService(
             }
             catch (Exception exception)
             {
-                WarnSynonyms(exception, "Lucene Insights could not load or expand synonyms for index {Index}; searching the original text only (further failures suppressed for a minute).", request.IndexName);
+                WarnSynonyms(exception, "Lucene Suite could not load or expand synonyms for index {Index}; searching the original text only (further failures suppressed for a minute).", request.IndexName);
                 synonymsFailed = true;
             }
         }
@@ -96,7 +96,7 @@ internal sealed class SuiteSearchService(
             }
             catch (Exception exception)
             {
-                WarnStopwords(exception, "Lucene Insights could not load or apply stopwords for index {Index}; searching the full text (further failures suppressed for a minute).", request.IndexName);
+                WarnStopwords(exception, "Lucene Suite could not load or apply stopwords for index {Index}; searching the full text (further failures suppressed for a minute).", request.IndexName);
                 stopwordsFailed = true;
             }
         }
@@ -117,7 +117,7 @@ internal sealed class SuiteSearchService(
             }
             catch (Exception exception)
             {
-                Warn(exception, "Lucene Insights could not load or evaluate rules for index {Index}; searching without rules (further failures suppressed for a minute).", request.IndexName);
+                Warn(exception, "Lucene Suite could not load or evaluate rules for index {Index}; searching without rules (further failures suppressed for a minute).", request.IndexName);
                 rulesFailed = true;
             }
         }
@@ -133,7 +133,7 @@ internal sealed class SuiteSearchService(
         }
         catch (Exception exception) when ((outcome is not null || expansion.Variants.Count > 0 || stopwordsApplied || executor.TypoVariant is not null) && exception is not ArgumentException)
         {
-            Warn(exception, "Lucene Insights could not apply rules, synonyms, stopwords or typo tolerance on index {Index}; searching without them (further failures suppressed for a minute).", request.IndexName);
+            Warn(exception, "Lucene Suite could not apply rules, synonyms, stopwords or typo tolerance on index {Index}; searching without them (further failures suppressed for a minute).", request.IndexName);
             rulesFailed |= outcome is { FiredRuleIds.Count: > 0 };
             synonymsFailed |= expansion.Variants.Count > 0;
             stopwordsFailed |= stopwordsApplied;
@@ -149,13 +149,13 @@ internal sealed class SuiteSearchService(
 
         if (rewriting.TypoFailure is { } typoFailure)
         {
-            WarnTypos(typoFailure, "Lucene Insights could not build typo corrections for index {Index}; searching without them (further failures suppressed for a minute).", request.IndexName);
+            WarnTypos(typoFailure, "Lucene Suite could not build typo corrections for index {Index}; searching without them (further failures suppressed for a minute).", request.IndexName);
             typoFailed = true;
         }
 
         if (executor.BoostsTruncated)
         {
-            Warn(null, "Lucene Insights applied only the strongest " + SearchExecutor.MaxBoosts + " boosts on index {Index}; weaker fired boosts were left out.", request.IndexName);
+            Warn(null, "Lucene Suite applied only the strongest " + SearchExecutor.MaxBoosts + " boosts on index {Index}; weaker fired boosts were left out.", request.IndexName);
         }
 
         return response with
