@@ -1,0 +1,152 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.contentitemcommondata>
+  <ContentItemCommonDataContentItemID>
+    <CodeName>Home-waz5u0rn</CodeName>
+    <GUID>d3718ad4-2191-4b10-8248-79f275a2a7f4</GUID>
+    <ObjectType>cms.contentitem</ObjectType>
+  </ContentItemCommonDataContentItemID>
+  <ContentItemCommonDataContentLanguageID>
+    <CodeName>en</CodeName>
+    <GUID>e4a8fb12-ebc2-45d0-930f-c9fba2780c85</GUID>
+    <ObjectType>cms.contentlanguage</ObjectType>
+  </ContentItemCommonDataContentLanguageID>
+  <ContentItemCommonDataFirstPublishedWhen>2026-12-09 02:12:46Z</ContentItemCommonDataFirstPublishedWhen>
+  <ContentItemCommonDataGUID>38e749c5-c5f0-4f03-a2f2-d19cbee1bfd1</ContentItemCommonDataGUID>
+  <ContentItemCommonDataIsLatest>True</ContentItemCommonDataIsLatest>
+  <ContentItemCommonDataLastPublishedWhen>2026-12-09 02:12:52Z</ContentItemCommonDataLastPublishedWhen>
+  <ContentItemCommonDataVersionStatus>2</ContentItemCommonDataVersionStatus>
+  <ContentItemCommonDataVisualBuilderTemplateConfiguration />
+  <ContentItemCommonDataVisualBuilderWidgets>
+<![CDATA[
+{
+  "editableAreas": [
+    {
+      "identifier": "main",
+      "sections": [
+        {
+          "identifier": "396fc421-cdd3-4a9b-ac19-6a5275837e34",
+          "type": "Heartwood.Band",
+          "properties": {
+            "heading": null
+          },
+          "zones": [
+            {
+              "identifier": "7908b4c3-8068-496c-a8b8-a186c27a3526",
+              "widgets": [
+                {
+                  "identifier": "80187ad0-c33f-4ef0-aa9f-2d0588b33381",
+                  "type": "Heartwood.Hero",
+                  "variants": [
+                    {
+                      "identifier": "394d7999-55a3-42bc-a880-f193b238377a",
+                      "properties": {
+                        "article": [
+                          {
+                            "webPageGuid": "aca39b74-d305-4a4d-9488-d4a4e7c72e10"
+                          }
+                        ]
+                      },
+                      "fieldIdentifiers": {
+                        "article": "f403c4f0-98b3-4e43-a87f-52b9234974cb"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "fieldIdentifiers": {
+            "heading": "578cdaba-5775-4991-a4bc-ba0962a38a79"
+          }
+        },
+        {
+          "identifier": "4397e8b6-8d08-4d48-8a08-1f6f5c69027f",
+          "type": "Heartwood.Band",
+          "properties": {
+            "heading": "On the bench"
+          },
+          "zones": [
+            {
+              "identifier": "d2df12f8-7796-4f13-b345-b9234e76d192",
+              "widgets": [
+                {
+                  "identifier": "507ab605-91d7-433f-980f-896d9c1d7909",
+                  "type": "Heartwood.Shelf",
+                  "variants": [
+                    {
+                      "identifier": "5eb7964f-af14-465b-a45e-9ec7f0983f61",
+                      "properties": {
+                        "category": [
+                          {
+                            "webPageGuid": "6d74437f-8841-4cfe-a163-12452aa70164"
+                          }
+                        ],
+                        "count": 4
+                      },
+                      "fieldIdentifiers": {
+                        "category": "1268c2b8-eedf-4eb5-97d1-a04dc097803d",
+                        "count": "88eb69ff-c64b-4df4-99e2-557670be6e74"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "identifier": "56160b99-43b6-455e-a685-6896248395a5",
+                  "type": "Heartwood.Shelf",
+                  "variants": [
+                    {
+                      "identifier": "b041a957-5d95-49a1-9676-b0f577bd9f30",
+                      "properties": {
+                        "category": [
+                          {
+                            "webPageGuid": "4ac46a5c-2273-4602-8dcb-55410596f687"
+                          }
+                        ],
+                        "count": 4
+                      },
+                      "fieldIdentifiers": {}
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "fieldIdentifiers": {
+            "heading": "746a8273-637c-4f91-9d86-acf03a0494c4"
+          }
+        }
+      ]
+    }
+  ]
+}
+]]>
+  </ContentItemCommonDataVisualBuilderWidgets>
+  <ContentItemReferences>
+    <cms.contentitemreference>
+      <ContentItemReferenceGroupGUID>f403c4f0-98b3-4e43-a87f-52b9234974cb</ContentItemReferenceGroupGUID>
+      <ContentItemReferenceGUID>ceec2b18-0422-4f14-9043-b2b31e07fbd0</ContentItemReferenceGUID>
+      <ContentItemReferenceSourceCommonDataID>
+        <GUID>38e749c5-c5f0-4f03-a2f2-d19cbee1bfd1</GUID>
+        <ObjectType>cms.contentitemcommondata</ObjectType>
+      </ContentItemReferenceSourceCommonDataID>
+      <ContentItemReferenceTargetItemID>
+        <CodeName>YourFirstBowl_StartToFinish-dt5cdvhl</CodeName>
+        <GUID>109536c9-2b59-4c33-b2ab-d8fef22cfa98</GUID>
+        <ObjectType>cms.contentitem</ObjectType>
+      </ContentItemReferenceTargetItemID>
+    </cms.contentitemreference>
+    <cms.contentitemreference>
+      <ContentItemReferenceGroupGUID>1268c2b8-eedf-4eb5-97d1-a04dc097803d</ContentItemReferenceGroupGUID>
+      <ContentItemReferenceGUID>a30806aa-1886-4770-9291-e810f703f90e</ContentItemReferenceGUID>
+      <ContentItemReferenceSourceCommonDataID>
+        <GUID>38e749c5-c5f0-4f03-a2f2-d19cbee1bfd1</GUID>
+        <ObjectType>cms.contentitemcommondata</ObjectType>
+      </ContentItemReferenceSourceCommonDataID>
+      <ContentItemReferenceTargetItemID>
+        <CodeName>TurningTools-npee6jhe</CodeName>
+        <GUID>3e7f4c25-d19c-42d0-9030-b9589949cc3a</GUID>
+        <ObjectType>cms.contentitem</ObjectType>
+      </ContentItemReferenceTargetItemID>
+    </cms.contentitemreference>
+  </ContentItemReferences>
+</cms.contentitemcommondata>

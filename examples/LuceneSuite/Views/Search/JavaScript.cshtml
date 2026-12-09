@@ -1,0 +1,17 @@
+@{
+    ViewData["Title"] = "Search";
+}
+<partial name="_Head" />
+<div id="hw-js-search" data-api="/search/api">
+    <form class="hw-form" role="search" method="get" action="/search/js">
+        <label class="hw-form__label" for="hw-js-q">Search</label>
+        <div class="hw-form__field">
+            <input class="hw-form__input" id="hw-js-q" type="search" name="q" maxlength="256" placeholder="Gouges, chucks, bowl blanks" />
+            <button class="hw-form__submit" type="submit">Search</button>
+        </div>
+    </form>
+    <div class="hw-js-results" aria-live="polite" aria-busy="false"></div>
+    <noscript><p class="hw-empty">This version needs JavaScript. Use the <a href="/search/mvc">MVC search</a> instead.</p></noscript>
+</div>
+<script type="module" src="~/js/heartwood-search-page.js" asp-append-version="true"></script>
+<script type="module" src="~/_content/XperienceCommunity.Lucene.Suite.Widgets/lucene-suite-results.js" asp-append-version="true"></script>

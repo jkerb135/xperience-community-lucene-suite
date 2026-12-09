@@ -1,0 +1,10 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<om.activitytype>
+  <ActivityTypeDescription>
+    <![CDATA[A visitor submitted a site search. Value: the search text with emails and long numbers removed; comment: the index. Logged only for contacts tracked with consent.]]>
+  </ActivityTypeDescription>
+  <ActivityTypeDisplayName>Search performed</ActivityTypeDisplayName>
+  <ActivityTypeEnabled>False</ActivityTypeEnabled>
+  <ActivityTypeIsCustom>True</ActivityTypeIsCustom>
+  <ActivityTypeName>lucenesuite_search</ActivityTypeName>
+</om.activitytype>

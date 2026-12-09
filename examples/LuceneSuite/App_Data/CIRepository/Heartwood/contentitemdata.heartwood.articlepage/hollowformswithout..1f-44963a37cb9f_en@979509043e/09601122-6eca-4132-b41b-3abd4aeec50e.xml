@@ -1,0 +1,30 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.articlepage>
+  <ArticleBody>
+    <![CDATA[<p>Drill a depth hole first, then hollow through a small opening with a captured system or a bent scraper. Measure the wall with calipers every few minutes.</p>]]>
+  </ArticleBody>
+  <ArticleDate>2026-09-24 04:00:00Z</ArticleDate>
+  <ArticleImage>
+    <![CDATA[[{"Identifier":"879d3b3e-0c7c-4c61-9986-2decc46d3504"}]]]>
+  </ArticleImage>
+  <ArticleProducts>
+    <![CDATA[[{"Identifier":"f722e2d2-1f4e-4448-a461-33e7341910be"},{"Identifier":"0414aa14-bcc0-4a43-a8f5-79a5537dc935"},{"Identifier":"e35e7e12-c87f-4ba4-8576-5ce9a26dd160"}]]]>
+  </ArticleProducts>
+  <ArticleProjects>
+    <![CDATA[[{"Identifier":"5e33c45a-5858-48a7-b524-41cd54431392"}]]]>
+  </ArticleProjects>
+  <ArticleSummary>
+    <![CDATA[Small openings, deep interiors and how to keep track of wall thickness you cannot see.]]>
+  </ArticleSummary>
+  <ArticleTitle>Hollow forms without fear</ArticleTitle>
+  <ContentItemDataCommonDataID>
+    <GUID>e0ce902c-a9e6-41aa-a81f-44963a37cb9f</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>HollowFormsWithoutFear-pepps6vq</CodeName>
+      <GUID>93d1605b-43c4-464f-8314-96b425a18118</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>09601122-6eca-4132-b41b-3abd4aeec50e</ContentItemDataGUID>
+</contentitemdata.heartwood.articlepage>

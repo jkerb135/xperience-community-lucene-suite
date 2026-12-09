@@ -1,0 +1,26 @@
+@model IReadOnlyList<HitView>
+@* Item hits for the header autocomplete; the script adds the query suggestions above them. Each hit type has its own view. *@
+@{
+    var products = Model.Where(hit => hit.IsProduct).ToList();
+    var pages = Model.Except(products).ToList();
+}
+@if (products.Count > 0)
+{
+    <div class="hw-ac__group" role="group" aria-label="Shop">
+        <p class="hw-ac__heading" aria-hidden="true">Shop</p>
+        @foreach (var hit in products)
+        {
+            <partial name="_ProductHit" model="hit" />
+        }
+    </div>
+}
+@if (pages.Count > 0)
+{
+    <div class="hw-ac__group" role="group" aria-label="Pages">
+        <p class="hw-ac__heading" aria-hidden="true">Pages</p>
+        @foreach (var hit in pages)
+        {
+            <partial name="_PageHit" model="hit" />
+        }
+    </div>
+}

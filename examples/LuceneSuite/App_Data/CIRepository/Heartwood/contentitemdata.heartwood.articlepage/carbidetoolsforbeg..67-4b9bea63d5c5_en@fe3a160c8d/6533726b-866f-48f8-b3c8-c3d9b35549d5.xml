@@ -1,0 +1,30 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.articlepage>
+  <ArticleBody>
+    <![CDATA[<p>Carbide tools cut when held flat and need no sharpening, which removes two hurdles at once. Traditional gouges cut cleaner once you are ready to learn to sharpen.</p>]]>
+  </ArticleBody>
+  <ArticleDate>2026-06-18 04:00:00Z</ArticleDate>
+  <ArticleImage>
+    <![CDATA[[{"Identifier":"eb547192-52d5-4413-93e8-fcb10a6d443e"}]]]>
+  </ArticleImage>
+  <ArticleProducts>
+    <![CDATA[[{"Identifier":"f8afaa23-88f5-49fa-94d8-165f88cf77cf"},{"Identifier":"18350709-4aed-47f3-99ac-049bc80ba72a"}]]]>
+  </ArticleProducts>
+  <ArticleProjects>
+    <![CDATA[[{"Identifier":"22bcd9f5-58a4-4426-bde5-8b8f08da46aa"},{"Identifier":"90ca22ba-a9cc-4458-8004-b7ff5d2e6b99"},{"Identifier":"03eecc5f-25ac-4a68-84e3-dd5191537d08"}]]]>
+  </ArticleProjects>
+  <ArticleSummary>
+    <![CDATA[Why carbide is a good start, and when to move on to traditional gouges.]]>
+  </ArticleSummary>
+  <ArticleTitle>Carbide tools for beginners</ArticleTitle>
+  <ContentItemDataCommonDataID>
+    <GUID>7233da00-4d7b-4061-b967-4b9bea63d5c5</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>CarbideToolsForBeginners-i7yq0fi7</CodeName>
+      <GUID>85eb1707-a7c8-4e1c-8c3d-90382bd55f21</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>6533726b-866f-48f8-b3c8-c3d9b35549d5</ContentItemDataGUID>
+</contentitemdata.heartwood.articlepage>

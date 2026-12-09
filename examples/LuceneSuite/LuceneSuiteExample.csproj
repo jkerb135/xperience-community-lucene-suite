@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework Condition="'$(TargetFramework)' == ''">net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>LuceneSuiteExample</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\XperienceCommunity.Lucene.Suite\XperienceCommunity.Lucene.Suite.csproj" />
+    <ProjectReference Include="..\..\src\XperienceCommunity.Lucene.Suite.Admin\XperienceCommunity.Lucene.Suite.Admin.csproj" />
+    <ProjectReference Include="..\..\src\XperienceCommunity.Lucene.Suite.Widgets\XperienceCommunity.Lucene.Suite.Widgets.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="kentico.xperience.admin" />
+    <PackageReference Include="kentico.xperience.azurestorage" />
+    <PackageReference Include="Kentico.Xperience.ComponentRegistry.Admin" />
+    <PackageReference Include="Kentico.Xperience.ComponentRegistry.MCP" />
+    <PackageReference Include="kentico.xperience.imageprocessing" />
+    <PackageReference Include="Kentico.Xperience.Lucene" />
+    <PackageReference Include="Kentico.Xperience.ManagementApi" />
+    <PackageReference Include="kentico.xperience.webapp" />
+  </ItemGroup>
+</Project>

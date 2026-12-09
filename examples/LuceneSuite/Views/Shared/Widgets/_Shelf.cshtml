@@ -1,0 +1,10 @@
+@model ShelfViewModel
+<div class="hw-shelf">
+    <h3 class="hw-shelf__title"><a href="@Model.Url">@Model.Title</a></h3>
+    <ol class="hw-panels" role="list">
+        @foreach (var product in Model.Products)
+        {
+            <partial name="_ProductPanel" model="product" />
+        }
+    </ol>
+</div>

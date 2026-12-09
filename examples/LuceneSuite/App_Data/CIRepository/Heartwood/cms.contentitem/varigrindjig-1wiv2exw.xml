@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.contentitem>
+  <ContentItemChannelID>
+    <CodeName>Heartwood</CodeName>
+    <GUID>80d8de16-7846-4292-919e-63af058df877</GUID>
+    <ObjectType>cms.channel</ObjectType>
+  </ContentItemChannelID>
+  <ContentItemContentTypeID>
+    <CodeName>Heartwood.ProductPage</CodeName>
+    <GUID>876969ad-9aa0-482c-8cbd-748c6cf4a480</GUID>
+    <ObjectType>cms.contenttype</ObjectType>
+  </ContentItemContentTypeID>
+  <ContentItemGUID>c31195c2-c7fe-4a20-9686-00643fc2721e</ContentItemGUID>
+  <ContentItemIsReusable>False</ContentItemIsReusable>
+  <ContentItemIsSecured>False</ContentItemIsSecured>
+  <ContentItemName>VarigrindJig-1wiv2exw</ContentItemName>
+</cms.contentitem>

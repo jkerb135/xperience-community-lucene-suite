@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.image>
+  <ContentItemDataCommonDataID>
+    <GUID>d4c18124-dc1d-4582-8d74-3b31a503ba4c</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>ImageArtGreenWood</CodeName>
+      <GUID>d32e3cb7-467a-4063-922f-7d6fc321ddf0</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>e671dacb-26f0-4c4a-b97a-9322df7caae8</ContentItemDataGUID>
+  <ImageAlt>A stack of freshly cut logs</ImageAlt>
+  <ImageCredit>Etienne Girardet on Unsplash</ImageCredit>
+  <ImageFile>
+    <![CDATA[{"Variants":{},"FocalPoint":{"X":700,"Y":465},"Identifier":"0a51c475-dd0a-4225-bb89-d4a6fe69aeac","Name":"art-green-wood.jpg","Extension":".jpg","Size":397208,"Width":1400,"Height":931,"LastModified":"2026-12-09T02:12:49.817338Z"}]]>
+  </ImageFile>
+</contentitemdata.heartwood.image>

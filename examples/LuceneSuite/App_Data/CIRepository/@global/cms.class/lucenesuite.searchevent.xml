@@ -1,0 +1,35 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.class>
+  <ClassDisplayName>Lucene Suite search event</ClassDisplayName>
+  <ClassFormDefinition>
+    <form>
+      <field column="SearchEventID" columntype="integer" enabled="true" guid="493c17e4-adef-42a8-9b32-ec1178ddcd94" isPK="true" />
+      <field column="SearchId" columntype="guid" enabled="true" guid="e5b9f572-f2f9-4f68-9da9-ab68ec24339a" visible="true" />
+      <field column="Sequence" columntype="integer" enabled="true" guid="2b60f73e-ad55-4182-b642-917698728d08" visible="true" />
+      <field allowempty="true" column="SessionId" columntype="guid" enabled="true" guid="29ae7e19-df71-491d-aff0-b8b7a7b337f4" visible="true" />
+      <field column="ReceivedUtc" columntype="datetime" enabled="true" guid="0e38f83e-4650-4857-9aa4-681ba03ee0a4" visible="true" />
+      <field column="IndexName" columnsize="200" columntype="text" enabled="true" guid="a70052bf-b3b2-4e1e-aee1-52677c1b0e44" visible="true" />
+      <field allowempty="true" column="QueryText" columnsize="256" columntype="text" enabled="true" guid="7e2a9fe1-5e63-47d5-8a52-d8fb76f6788a" visible="true" />
+      <field column="Page" columntype="integer" enabled="true" guid="fc357374-6135-4e8e-88ec-43af9216d794" visible="true" />
+      <field column="PageSize" columntype="integer" enabled="true" guid="bfa02105-975e-4a38-bcb0-4f9003c53ba3" visible="true" />
+      <field column="FacetFilterCount" columntype="integer" enabled="true" guid="a521acb0-5a01-4b21-999f-ea3c464fcc31" visible="true" />
+      <field column="ResultCount" columntype="integer" enabled="true" guid="5eb56c87-7e44-43fa-97ae-962937e59162" visible="true" />
+      <field column="LatencyMs" columntype="integer" enabled="true" guid="a2b97402-154f-41b3-a947-5091fa25aa7c" visible="true" />
+      <field column="IsSubmit" columntype="boolean" enabled="true" guid="f606d1dc-a647-49de-a317-d8d4b2a4aa63" visible="true" />
+      <field column="Origin" columntype="integer" enabled="true" guid="72a83202-0597-4b83-aaca-13f12e161044" visible="true" />
+      <field allowempty="true" column="DidYouMeanText" columnsize="256" columntype="text" enabled="true" guid="367c277b-bc97-4ba2-804f-bc65c87d7508" visible="true" />
+      <field allowempty="true" column="DidYouMeanSource" columntype="integer" enabled="true" guid="06bd33c2-7dee-40b0-a462-82e23fe4b5c2" visible="true" />
+      <field allowempty="true" column="DidYouMeanOf" columntype="guid" enabled="true" guid="0c9e26c7-f206-4133-95e9-1448daee7588" visible="true" />
+    </form>
+  </ClassFormDefinition>
+  <ClassGUID>0387fc7a-b263-4bc7-9786-466708cbbebb</ClassGUID>
+  <ClassHasUnmanagedDbSchema>False</ClassHasUnmanagedDbSchema>
+  <ClassName>LuceneSuite.SearchEvent</ClassName>
+  <ClassResourceID>
+    <CodeName>LuceneSuite</CodeName>
+    <GUID>e4cbdacb-978c-40d9-b36c-10523621f1e7</GUID>
+    <ObjectType>cms.resource</ObjectType>
+  </ClassResourceID>
+  <ClassTableName>LuceneSuite_SearchEvent</ClassTableName>
+  <ClassType>Other</ClassType>
+</cms.class>

@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.productpage>
+  <ContentItemDataCommonDataID>
+    <GUID>6be8e26d-c34e-4f05-814f-577cb53c1885</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>Stillwater12x18MidiLathe-za66ibdf</CodeName>
+      <GUID>4df90623-1384-4189-a0a7-a3643a383dbb</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>8683a6a2-9f25-4d4f-ab9b-c1ba156bedf7</ContentItemDataGUID>
+  <ProductPageProduct>
+    <![CDATA[[{"Identifier":"18350709-4aed-47f3-99ac-049bc80ba72a"}]]]>
+  </ProductPageProduct>
+</contentitemdata.heartwood.productpage>

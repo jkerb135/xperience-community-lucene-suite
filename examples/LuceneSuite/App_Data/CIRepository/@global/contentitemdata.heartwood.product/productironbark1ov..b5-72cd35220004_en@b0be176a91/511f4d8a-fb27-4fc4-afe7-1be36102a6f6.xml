@@ -1,0 +1,34 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.product>
+  <ContentItemDataCommonDataID>
+    <GUID>4501ba2e-986f-440c-92b5-72cd35220004</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>ProductIronbark1OvalSkew</CodeName>
+      <GUID>b17f5964-3768-446c-99d4-c9d526f411ea</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>511f4d8a-fb27-4fc4-afe7-1be36102a6f6</ContentItemDataGUID>
+  <ProductBrand>Ironbark Tool Co.</ProductBrand>
+  <ProductCategory>
+    <![CDATA[[{"Identifier":"16f7c3a6-58d3-47cb-a654-580997601204"}]]]>
+  </ProductCategory>
+  <ProductDescription>
+    <![CDATA[<p>The oval cross-section rolls smoothly on the tool rest for beads. Ground at 25 degrees per side, ready for a light hone.</p>]]>
+  </ProductDescription>
+  <ProductImage>
+    <![CDATA[{"Variants":{},"FocalPoint":{"X":700,"Y":353},"Identifier":"5d4ed9a6-b52f-47e4-804f-f8aef11d63da","Name":"skew-chisel.jpg","Extension":".jpg","Size":109110,"Width":1400,"Height":707,"LastModified":"2026-12-09T02:12:43.7723809Z"}]]>
+  </ProductImage>
+  <ProductName>
+    <![CDATA[Ironbark 1" Oval Skew]]>
+  </ProductName>
+  <ProductPrice>89</ProductPrice>
+  <ProductProjects>
+    <![CDATA[[{"Identifier":"7c380dbe-e742-411a-84d6-511268688309"},{"Identifier":"90ca22ba-a9cc-4458-8004-b7ff5d2e6b99"}]]]>
+  </ProductProjects>
+  <ProductSku>HW-TT-102</ProductSku>
+  <ProductSummary>
+    <![CDATA[A one-inch oval skew chisel for planing cuts, beads and V-grooves on spindle work.]]>
+  </ProductSummary>
+</contentitemdata.heartwood.product>

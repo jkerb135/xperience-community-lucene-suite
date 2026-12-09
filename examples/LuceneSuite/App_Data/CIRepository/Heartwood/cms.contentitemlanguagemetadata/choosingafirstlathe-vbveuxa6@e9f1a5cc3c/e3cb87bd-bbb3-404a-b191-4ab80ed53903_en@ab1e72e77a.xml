@@ -1,0 +1,57 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.contentitemlanguagemetadata>
+  <ContentItemLanguageMetadataContentItemID>
+    <CodeName>ChoosingAFirstLathe-vbveuxa6</CodeName>
+    <GUID>785487ba-b245-41e6-91f9-b523b8fc6d4c</GUID>
+    <ObjectType>cms.contentitem</ObjectType>
+  </ContentItemLanguageMetadataContentItemID>
+  <ContentItemLanguageMetadataContentLanguageID>
+    <CodeName>en</CodeName>
+    <GUID>e4a8fb12-ebc2-45d0-930f-c9fba2780c85</GUID>
+    <ObjectType>cms.contentlanguage</ObjectType>
+  </ContentItemLanguageMetadataContentLanguageID>
+  <ContentItemLanguageMetadataCreatedByUserID>
+    <CodeName>kentico-system-service</CodeName>
+    <GUID>87fb6822-3c7a-4207-a03f-e8d20d850ab2</GUID>
+    <ObjectType>cms.user</ObjectType>
+  </ContentItemLanguageMetadataCreatedByUserID>
+  <ContentItemLanguageMetadataCreatedWhen>2026-12-09 02:12:49Z</ContentItemLanguageMetadataCreatedWhen>
+  <ContentItemLanguageMetadataDisplayName>Choosing a first lathe</ContentItemLanguageMetadataDisplayName>
+  <ContentItemLanguageMetadataGUID>e3cb87bd-bbb3-404a-b191-4ab80ed53903</ContentItemLanguageMetadataGUID>
+  <ContentItemLanguageMetadataHasImageAsset>False</ContentItemLanguageMetadataHasImageAsset>
+  <ContentItemLanguageMetadataLatestVersionStatus>2</ContentItemLanguageMetadataLatestVersionStatus>
+  <ContentItemLanguageMetadataModifiedByUserID>
+    <CodeName>kentico-system-service</CodeName>
+    <GUID>87fb6822-3c7a-4207-a03f-e8d20d850ab2</GUID>
+    <ObjectType>cms.user</ObjectType>
+  </ContentItemLanguageMetadataModifiedByUserID>
+  <ContentItemTags>
+    <cms.contentitemtag>
+      <ContentItemTagContentItemLanguageMetadataID>
+        <GUID>e3cb87bd-bbb3-404a-b191-4ab80ed53903</GUID>
+        <ObjectType>cms.contentitemlanguagemetadata</ObjectType>
+      </ContentItemTagContentItemLanguageMetadataID>
+      <ContentItemTagFieldGUID>d7ebf4b8-0098-4848-964c-7a897db98f6a</ContentItemTagFieldGUID>
+      <ContentItemTagGUID>e7d1fcf5-1fb4-431c-ab06-24222e5a89a6</ContentItemTagGUID>
+      <ContentItemTagTagGUID>22bcd9f5-58a4-4426-bde5-8b8f08da46aa</ContentItemTagTagGUID>
+    </cms.contentitemtag>
+    <cms.contentitemtag>
+      <ContentItemTagContentItemLanguageMetadataID>
+        <GUID>e3cb87bd-bbb3-404a-b191-4ab80ed53903</GUID>
+        <ObjectType>cms.contentitemlanguagemetadata</ObjectType>
+      </ContentItemTagContentItemLanguageMetadataID>
+      <ContentItemTagFieldGUID>d7ebf4b8-0098-4848-964c-7a897db98f6a</ContentItemTagFieldGUID>
+      <ContentItemTagGUID>f58a551d-b471-4858-9c10-574573e9b758</ContentItemTagGUID>
+      <ContentItemTagTagGUID>7c380dbe-e742-411a-84d6-511268688309</ContentItemTagTagGUID>
+    </cms.contentitemtag>
+    <cms.contentitemtag>
+      <ContentItemTagContentItemLanguageMetadataID>
+        <GUID>e3cb87bd-bbb3-404a-b191-4ab80ed53903</GUID>
+        <ObjectType>cms.contentitemlanguagemetadata</ObjectType>
+      </ContentItemTagContentItemLanguageMetadataID>
+      <ContentItemTagFieldGUID>d7ebf4b8-0098-4848-964c-7a897db98f6a</ContentItemTagFieldGUID>
+      <ContentItemTagGUID>2c0ee340-44dc-463a-b1ba-a0a0b809d99b</ContentItemTagGUID>
+      <ContentItemTagTagGUID>90ca22ba-a9cc-4458-8004-b7ff5d2e6b99</ContentItemTagTagGUID>
+    </cms.contentitemtag>
+  </ContentItemTags>
+</cms.contentitemlanguagemetadata>

@@ -1,0 +1,13 @@
+{
+  "profiles": {
+    "LuceneSuiteExample": {
+      "commandName": "Project",
+      "launchBrowser": true,
+      "applicationUrl": "http://localhost:41413",
+      "launchUrl": "http://heartwood.localhost:41413/",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      }
+    }
+  }
+}

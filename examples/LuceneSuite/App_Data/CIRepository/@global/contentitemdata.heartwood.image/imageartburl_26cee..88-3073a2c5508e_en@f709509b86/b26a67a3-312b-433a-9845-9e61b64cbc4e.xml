@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.image>
+  <ContentItemDataCommonDataID>
+    <GUID>26cee9b1-16e0-4a65-8a88-3073a2c5508e</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>ImageArtBurl</CodeName>
+      <GUID>b241a8f7-da66-458a-833a-53ce39752a7e</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>b26a67a3-312b-433a-9845-9e61b64cbc4e</ContentItemDataGUID>
+  <ImageAlt>Wooden bowls showing natural grain</ImageAlt>
+  <ImageCredit>Tadeusz Zachwieja on Unsplash</ImageCredit>
+  <ImageFile>
+    <![CDATA[{"Variants":{},"FocalPoint":{"X":700,"Y":466},"Identifier":"bb7edab2-2b71-476e-9566-ff568be23b41","Name":"art-burl.jpg","Extension":".jpg","Size":208999,"Width":1400,"Height":933,"LastModified":"2026-12-09T02:12:50.2291282Z"}]]>
+  </ImageFile>
+</contentitemdata.heartwood.image>

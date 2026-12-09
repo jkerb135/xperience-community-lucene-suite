@@ -1,0 +1,59 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.contentitemcommondata>
+  <ContentItemCommonDataContentItemID>
+    <CodeName>Food-safeFinishes_Explained-oppdvc7k</CodeName>
+    <GUID>7b722960-c1ba-413b-8053-7853e0530e26</GUID>
+    <ObjectType>cms.contentitem</ObjectType>
+  </ContentItemCommonDataContentItemID>
+  <ContentItemCommonDataContentLanguageID>
+    <CodeName>en</CodeName>
+    <GUID>e4a8fb12-ebc2-45d0-930f-c9fba2780c85</GUID>
+    <ObjectType>cms.contentlanguage</ObjectType>
+  </ContentItemCommonDataContentLanguageID>
+  <ContentItemCommonDataFirstPublishedWhen>2026-12-09 02:12:50Z</ContentItemCommonDataFirstPublishedWhen>
+  <ContentItemCommonDataGUID>e8986c4c-ff88-48e9-854c-fc74243484a1</ContentItemCommonDataGUID>
+  <ContentItemCommonDataIsLatest>True</ContentItemCommonDataIsLatest>
+  <ContentItemCommonDataLastPublishedWhen>2026-12-09 02:12:50Z</ContentItemCommonDataLastPublishedWhen>
+  <ContentItemCommonDataVersionStatus>2</ContentItemCommonDataVersionStatus>
+  <ContentItemReferences>
+    <cms.contentitemreference>
+      <ContentItemReferenceGroupGUID>2fa34ae4-b446-40fa-b797-546f520f367c</ContentItemReferenceGroupGUID>
+      <ContentItemReferenceGUID>5bcc683b-2f48-413b-9307-52ee61d35346</ContentItemReferenceGUID>
+      <ContentItemReferenceSourceCommonDataID>
+        <GUID>e8986c4c-ff88-48e9-854c-fc74243484a1</GUID>
+        <ObjectType>cms.contentitemcommondata</ObjectType>
+      </ContentItemReferenceSourceCommonDataID>
+      <ContentItemReferenceTargetItemID>
+        <CodeName>ImageArtFinishes</CodeName>
+        <GUID>1f6bc082-59f7-47e3-a3a5-cf64572d9500</GUID>
+        <ObjectType>cms.contentitem</ObjectType>
+      </ContentItemReferenceTargetItemID>
+    </cms.contentitemreference>
+    <cms.contentitemreference>
+      <ContentItemReferenceGroupGUID>173e32f7-6966-4426-b204-d4d6dd0ef690</ContentItemReferenceGroupGUID>
+      <ContentItemReferenceGUID>e0989100-ec0d-4cea-8926-0debd3bdfccf</ContentItemReferenceGUID>
+      <ContentItemReferenceSourceCommonDataID>
+        <GUID>e8986c4c-ff88-48e9-854c-fc74243484a1</GUID>
+        <ObjectType>cms.contentitemcommondata</ObjectType>
+      </ContentItemReferenceSourceCommonDataID>
+      <ContentItemReferenceTargetItemID>
+        <CodeName>ProductWalnutOilFinish</CodeName>
+        <GUID>763733b4-163d-48aa-85be-f42d045afdbb</GUID>
+        <ObjectType>cms.contentitem</ObjectType>
+      </ContentItemReferenceTargetItemID>
+    </cms.contentitemreference>
+    <cms.contentitemreference>
+      <ContentItemReferenceGroupGUID>173e32f7-6966-4426-b204-d4d6dd0ef690</ContentItemReferenceGroupGUID>
+      <ContentItemReferenceGUID>95cf9046-319f-4ded-ba00-a56fe1218c4f</ContentItemReferenceGUID>
+      <ContentItemReferenceSourceCommonDataID>
+        <GUID>e8986c4c-ff88-48e9-854c-fc74243484a1</GUID>
+        <ObjectType>cms.contentitemcommondata</ObjectType>
+      </ContentItemReferenceSourceCommonDataID>
+      <ContentItemReferenceTargetItemID>
+        <CodeName>ProductMicrocrystallineWax</CodeName>
+        <GUID>e35e7e12-c87f-4ba4-8576-5ce9a26dd160</GUID>
+        <ObjectType>cms.contentitem</ObjectType>
+      </ContentItemReferenceTargetItemID>
+    </cms.contentitemreference>
+  </ContentItemReferences>
+</cms.contentitemcommondata>

@@ -1,0 +1,25 @@
+@model ProductViewModel
+@{
+    var product = Model.Product;
+    ViewData["Title"] = product.ProductName;
+}
+<article class="hw-grid hw-product">
+    <div class="hw-col-7 hw-photo">
+        <img src="@product.ProductImage?.Url" alt="" width="1200" height="900" fetchpriority="high" />
+    </div>
+    <div class="hw-col-5 hw-product__text">
+        <h1>@product.ProductName</h1>
+        <p class="hw-product__price">@product.ProductPrice.ToString("C0", System.Globalization.CultureInfo.GetCultureInfo("en-US"))</p>
+        <p class="hw-lede">@product.ProductSummary</p>
+        <dl class="hw-facts">
+            <dt>Category</dt><dd>@Model.Category</dd>
+            <dt>Brand</dt><dd>@product.ProductBrand</dd>
+            <dt>SKU</dt><dd>@product.ProductSku</dd>
+            @if (Model.Projects.Count > 0)
+            {
+                <dt>Projects</dt><dd>@string.Join(", ", Model.Projects)</dd>
+            }
+        </dl>
+        <div class="hw-prose">@Html.Raw(product.ProductDescription)</div>
+    </div>
+</article>

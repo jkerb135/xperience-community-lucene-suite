@@ -1,0 +1,25 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.class>
+  <ClassDisplayName>Lucene Suite blocked suggestion</ClassDisplayName>
+  <ClassFormDefinition>
+    <form>
+      <field column="BlockedSuggestionID" columntype="integer" enabled="true" guid="dc1f9d5a-2b4d-414d-8bd9-2e272c4fc2d4" isPK="true" />
+      <field column="BlockedSuggestionGuid" columntype="guid" enabled="true" guid="88153a90-50a5-4e0f-a10b-1ce4f492ced9" visible="true" />
+      <field column="IndexName" columnsize="200" columntype="text" enabled="true" guid="673d19e3-e94e-40c9-b9a5-bb14ec87f9b1" visible="true" />
+      <field column="Text" columnsize="100" columntype="text" enabled="true" guid="915afdcc-641c-4bb2-8648-1eff8b7da58c" visible="true" />
+      <field column="MatchKey" columnsize="100" columntype="text" enabled="true" guid="85c62fd8-da86-4472-9e01-2b6424d5e4f5" visible="true" />
+      <field column="MatchMode" columnsize="10" columntype="text" enabled="true" guid="0a530601-d56b-465f-93ff-439c91605448" visible="true" />
+      <field column="LastModified" columntype="datetime" enabled="true" guid="6457dc67-caee-4ba1-9274-05d19f89709c" visible="true" />
+    </form>
+  </ClassFormDefinition>
+  <ClassGUID>e2daa711-f9ee-4ec8-83ff-f7f4adf1c2c2</ClassGUID>
+  <ClassHasUnmanagedDbSchema>False</ClassHasUnmanagedDbSchema>
+  <ClassName>LuceneSuite.BlockedSuggestion</ClassName>
+  <ClassResourceID>
+    <CodeName>LuceneSuite</CodeName>
+    <GUID>e4cbdacb-978c-40d9-b36c-10523621f1e7</GUID>
+    <ObjectType>cms.resource</ObjectType>
+  </ClassResourceID>
+  <ClassTableName>LuceneSuite_BlockedSuggestion</ClassTableName>
+  <ClassType>Other</ClassType>
+</cms.class>

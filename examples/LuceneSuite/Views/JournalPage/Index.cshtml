@@ -1,0 +1,27 @@
+@model JournalViewModel
+@{
+    ViewData["Title"] = Model.Page.JournalPageTitle;
+}
+<header class="hw-page-head">
+    <h1>@Model.Page.JournalPageTitle</h1>
+    @if (!string.IsNullOrWhiteSpace(Model.Page.JournalPageIntro))
+    {
+        <p class="hw-lede">@Model.Page.JournalPageIntro</p>
+    }
+</header>
+<ol class="hw-journal" role="list">
+    @foreach (var entry in Model.Articles)
+    {
+        var image = entry.Article.ArticleImage.FirstOrDefault();
+        <li class="hw-journal__item hw-grid">
+            <a class="hw-col-5 hw-photo" href="@entry.Url" tabindex="-1" aria-hidden="true">
+                <img src="@image?.ImageFile?.Url" alt="" width="800" height="533" loading="lazy" />
+            </a>
+            <div class="hw-col-7">
+                <h2><a href="@entry.Url">@entry.Article.ArticleTitle</a></h2>
+                <p>@entry.Article.ArticleSummary</p>
+                <p class="hw-meta"><time datetime="@entry.Article.ArticleDate.ToString("yyyy-MM-dd")">@entry.Article.ArticleDate.ToString("MMMM d, yyyy", System.Globalization.CultureInfo.GetCultureInfo("en-US"))</time></p>
+            </div>
+        </li>
+    }
+</ol>

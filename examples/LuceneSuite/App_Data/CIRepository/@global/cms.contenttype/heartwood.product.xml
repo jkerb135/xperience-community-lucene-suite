@@ -1,0 +1,126 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.contenttype>
+  <ClassContentTypeType>Reusable</ClassContentTypeType>
+  <ClassDisplayName>Product</ClassDisplayName>
+  <ClassFormDefinition>
+    <form>
+      <field column="ContentItemDataID" columntype="integer" enabled="true" guid="9cffca15-422a-44d8-be0a-e636e308b952" isPK="true" />
+      <field column="ContentItemDataCommonDataID" columntype="integer" enabled="true" guid="47d071a6-bb14-4e37-b05a-597a739d03e5" refobjtype="cms.contentitemcommondata" reftype="Required" system="true" />
+      <field column="ContentItemDataGUID" columntype="guid" enabled="true" guid="90082263-3277-4b8a-a1da-9432f8c9ad33" isunique="true" system="true" />
+      <field column="ProductName" columnsize="200" columntype="text" enabled="true" guid="146e94ba-c752-416e-bbd6-e8ff3c46f48f" visible="true">
+        <properties>
+          <explanationtextashtml>False</explanationtextashtml>
+          <fieldcaption>Name</fieldcaption>
+          <fielddescriptionashtml>False</fielddescriptionashtml>
+          <includeincontentgeneration>True</includeincontentgeneration>
+        </properties>
+        <settings>
+          <controlname>Kentico.Administration.TextInput</controlname>
+        </settings>
+      </field>
+      <field column="ProductSku" columnsize="50" columntype="text" enabled="true" guid="92a26ec2-cf5e-488a-94f4-4621a0ec3c02" visible="true">
+        <properties>
+          <explanationtextashtml>False</explanationtextashtml>
+          <fieldcaption>SKU</fieldcaption>
+          <fielddescriptionashtml>False</fielddescriptionashtml>
+          <includeincontentgeneration>True</includeincontentgeneration>
+        </properties>
+        <settings>
+          <controlname>Kentico.Administration.TextInput</controlname>
+        </settings>
+      </field>
+      <field column="ProductBrand" columnsize="100" columntype="text" enabled="true" guid="6ece82ab-301b-47da-9bbd-12ed81f23e2a" visible="true">
+        <properties>
+          <explanationtextashtml>False</explanationtextashtml>
+          <fieldcaption>Brand</fieldcaption>
+          <fielddescriptionashtml>False</fielddescriptionashtml>
+          <includeincontentgeneration>True</includeincontentgeneration>
+        </properties>
+        <settings>
+          <controlname>Kentico.Administration.TextInput</controlname>
+        </settings>
+      </field>
+      <field column="ProductPrice" columnprecision="2" columnsize="19" columntype="decimal" enabled="true" guid="ba1052bf-2721-4f71-888b-ecdcaf3643ae" visible="true">
+        <properties>
+          <explanationtextashtml>False</explanationtextashtml>
+          <fieldcaption>Price (USD)</fieldcaption>
+          <fielddescriptionashtml>False</fielddescriptionashtml>
+        </properties>
+        <settings>
+          <controlname>Kentico.Administration.DecimalNumberInput</controlname>
+        </settings>
+      </field>
+      <field column="ProductSummary" columntype="longtext" enabled="true" guid="f9ed27ee-c9f2-4e5d-920a-c028939154a0" visible="true">
+        <properties>
+          <explanationtextashtml>False</explanationtextashtml>
+          <fieldcaption>Summary</fieldcaption>
+          <fielddescriptionashtml>False</fielddescriptionashtml>
+          <includeincontentgeneration>True</includeincontentgeneration>
+        </properties>
+        <settings>
+          <controlname>Kentico.Administration.TextArea</controlname>
+          <CopyButtonVisible>False</CopyButtonVisible>
+          <MaxRowsNumber>6</MaxRowsNumber>
+          <MinRowsNumber>2</MinRowsNumber>
+        </settings>
+      </field>
+      <field allowempty="true" column="ProductDescription" columntype="richtexthtml" enabled="true" guid="cecb2d04-1d73-405d-8898-70d77139754a" visible="true">
+        <properties>
+          <explanationtextashtml>False</explanationtextashtml>
+          <fieldcaption>Description</fieldcaption>
+          <fielddescriptionashtml>False</fielddescriptionashtml>
+          <includeincontentgeneration>True</includeincontentgeneration>
+        </properties>
+        <settings>
+          <controlname>Kentico.Administration.RichTextEditor</controlname>
+        </settings>
+      </field>
+      <field column="ProductImage" columntype="contentitemasset" enabled="true" guid="625b99f1-f228-4ae2-8091-8f4d76d19391" visible="true">
+        <properties>
+          <explanationtextashtml>False</explanationtextashtml>
+          <fieldcaption>Image</fieldcaption>
+          <fielddescriptionashtml>False</fielddescriptionashtml>
+        </properties>
+        <settings>
+          <AllowedExtensions>jpg;jpeg;png;webp</AllowedExtensions>
+          <controlname>Kentico.Administration.ContentItemAssetUploader</controlname>
+          <IsFormatConversionEnabled>False</IsFormatConversionEnabled>
+        </settings>
+      </field>
+      <field column="ProductCategory" columntype="taxonomy" enabled="true" guid="f6171b9b-9cab-4db8-b3ff-b75d340e89ee" visible="true">
+        <properties>
+          <explanationtextashtml>False</explanationtextashtml>
+          <fieldcaption>Category</fieldcaption>
+          <fielddescriptionashtml>False</fielddescriptionashtml>
+        </properties>
+        <settings>
+          <controlname>Kentico.Administration.TagSelector</controlname>
+          <MaxSelectedTagsCount>1</MaxSelectedTagsCount>
+          <TaxonomyGroup>
+            <![CDATA[["e497b62d-bf67-4d99-80cc-e4d323d65611"]]]>
+          </TaxonomyGroup>
+        </settings>
+      </field>
+      <field allowempty="true" column="ProductProjects" columntype="taxonomy" enabled="true" guid="6b20f258-64d9-4edf-b86c-a3bf47e4459a" visible="true">
+        <properties>
+          <explanationtextashtml>False</explanationtextashtml>
+          <fieldcaption>Project types</fieldcaption>
+          <fielddescriptionashtml>False</fielddescriptionashtml>
+        </properties>
+        <settings>
+          <controlname>Kentico.Administration.TagSelector</controlname>
+          <TaxonomyGroup>
+            <![CDATA[["c9fd1dea-babd-4e23-9681-d8f45fd8ce42"]]]>
+          </TaxonomyGroup>
+        </settings>
+      </field>
+    </form>
+  </ClassFormDefinition>
+  <ClassGUID>e675bd4a-83fa-462d-8985-6e23b40dae80</ClassGUID>
+  <ClassHasUnmanagedDbSchema>False</ClassHasUnmanagedDbSchema>
+  <ClassIconClass>xp-box</ClassIconClass>
+  <ClassName>Heartwood.Product</ClassName>
+  <ClassShortName>HeartwoodProduct52h7pgci</ClassShortName>
+  <ClassTableName>Heartwood_Product</ClassTableName>
+  <ClassType>Content</ClassType>
+</cms.contenttype>

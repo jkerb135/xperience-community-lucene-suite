@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.productpage>
+  <ContentItemDataCommonDataID>
+    <GUID>34aed590-287c-45bd-8a57-7284a2357bd2</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>VarigrindJig-1wiv2exw</CodeName>
+      <GUID>c31195c2-c7fe-4a20-9686-00643fc2721e</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>f4324ad6-213f-461a-8ecf-17f6f2c1dae0</ContentItemDataGUID>
+  <ProductPageProduct>
+    <![CDATA[[{"Identifier":"0752e386-c4e3-4a7c-9a18-49fc9afab336"}]]]>
+  </ProductPageProduct>
+</contentitemdata.heartwood.productpage>

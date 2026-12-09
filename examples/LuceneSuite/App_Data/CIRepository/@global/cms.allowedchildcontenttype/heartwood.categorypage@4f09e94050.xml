@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.allowedchildcontenttype>
+  <Parent>
+    <CodeName>Heartwood.CategoryPage</CodeName>
+    <GUID>cd879924-696f-4b6e-b6b7-dce5c0ee0649</GUID>
+    <ObjectType>cms.contenttype</ObjectType>
+  </Parent>
+  <Bindings>
+    <Binding id="cms.contenttype_Heartwood.ProductPage">
+      <AllowedChildContentTypeChildID>
+        <CodeName>Heartwood.ProductPage</CodeName>
+        <GUID>876969ad-9aa0-482c-8cbd-748c6cf4a480</GUID>
+        <ObjectType>cms.contenttype</ObjectType>
+      </AllowedChildContentTypeChildID>
+    </Binding>
+  </Bindings>
+</cms.allowedchildcontenttype>

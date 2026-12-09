@@ -1,0 +1,32 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.product>
+  <ContentItemDataCommonDataID>
+    <GUID>0b47ada8-54d7-44a1-a80e-a9fefbafe1bc</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>ProductMicrocrystallineWax</CodeName>
+      <GUID>e35e7e12-c87f-4ba4-8576-5ce9a26dd160</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>7086dc4e-8a5b-4b68-94ed-e6d4004973e9</ContentItemDataGUID>
+  <ProductBrand>Copperleaf Finishing</ProductBrand>
+  <ProductCategory>
+    <![CDATA[[{"Identifier":"8d4f1680-9627-432f-84e1-07ef206595e0"}]]]>
+  </ProductCategory>
+  <ProductDescription>
+    <![CDATA[<p>Buff on with a soft cloth or a buffing wheel over oil or shellac.</p>]]>
+  </ProductDescription>
+  <ProductImage>
+    <![CDATA[{"Variants":{},"FocalPoint":{"X":700,"Y":525},"Identifier":"406b5b04-1aaa-4999-9237-2c84bd21c859","Name":"paste-wax.jpg","Extension":".jpg","Size":326662,"Width":1400,"Height":1050,"LastModified":"2026-12-09T02:12:46.5423095Z"}]]>
+  </ProductImage>
+  <ProductName>Microcrystalline Wax</ProductName>
+  <ProductPrice>26</ProductPrice>
+  <ProductProjects>
+    <![CDATA[[{"Identifier":"5e33c45a-5858-48a7-b524-41cd54431392"},{"Identifier":"03eecc5f-25ac-4a68-84e3-dd5191537d08"}]]]>
+  </ProductProjects>
+  <ProductSku>HW-FA-604</ProductSku>
+  <ProductSummary>
+    <![CDATA[A clear paste wax that resists fingerprints and water marks.]]>
+  </ProductSummary>
+</contentitemdata.heartwood.product>

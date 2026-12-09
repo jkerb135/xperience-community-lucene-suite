@@ -1,0 +1,151 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.contentitemcommondata>
+  <ContentItemCommonDataContentItemID>
+    <CodeName>Search-blynp2ef</CodeName>
+    <GUID>41e0b008-2518-4878-a744-f2deb4e86fc2</GUID>
+    <ObjectType>cms.contentitem</ObjectType>
+  </ContentItemCommonDataContentItemID>
+  <ContentItemCommonDataContentLanguageID>
+    <CodeName>en</CodeName>
+    <GUID>e4a8fb12-ebc2-45d0-930f-c9fba2780c85</GUID>
+    <ObjectType>cms.contentlanguage</ObjectType>
+  </ContentItemCommonDataContentLanguageID>
+  <ContentItemCommonDataFirstPublishedWhen>2026-12-09 02:12:47Z</ContentItemCommonDataFirstPublishedWhen>
+  <ContentItemCommonDataGUID>8813098b-d82e-4af4-b667-213c6e6a4ca3</ContentItemCommonDataGUID>
+  <ContentItemCommonDataIsLatest>True</ContentItemCommonDataIsLatest>
+  <ContentItemCommonDataLastPublishedWhen>2026-12-09 02:12:58Z</ContentItemCommonDataLastPublishedWhen>
+  <ContentItemCommonDataVersionStatus>2</ContentItemCommonDataVersionStatus>
+  <ContentItemCommonDataVisualBuilderTemplateConfiguration />
+  <ContentItemCommonDataVisualBuilderWidgets>
+<![CDATA[
+{
+  "editableAreas": [
+    {
+      "identifier": "main",
+      "sections": [
+        {
+          "identifier": "6787b9e4-f485-4050-8807-35b543d0bf76",
+          "type": "Heartwood.Band",
+          "properties": {
+            "heading": null
+          },
+          "zones": [
+            {
+              "identifier": "4d7cf19b-0154-42c4-bd81-6c9e2311cf10",
+              "widgets": [
+                {
+                  "identifier": "c29cf0c2-ed63-478b-8160-ce219464012a",
+                  "type": "Heartwood.SearchSwitcher",
+                  "variants": [
+                    {
+                      "identifier": "80193fc5-13ee-4b2d-a961-f43ed260b961",
+                      "properties": null,
+                      "fieldIdentifiers": {}
+                    }
+                  ]
+                },
+                {
+                  "identifier": "dec69e06-08e2-43e1-8367-bbd32197ca57",
+                  "type": "XperienceCommunity.LuceneSuite.SearchBox",
+                  "variants": [
+                    {
+                      "identifier": "a431ff7f-2755-4880-a49a-b88d8b0fd438",
+                      "properties": {
+                        "resultsPage": [
+                          {
+                            "webPageGuid": "b95296f1-f169-44e6-81a8-afce574b5a8c"
+                          }
+                        ],
+                        "label": "Search",
+                        "placeholder": "Gouges, chucks, bowl blanks",
+                        "suggestionsIndex": "Heartwood"
+                      },
+                      "fieldIdentifiers": {
+                        "resultsPage": "9ce523f2-9500-4abb-a0b4-240fe804abe2",
+                        "label": "01fd0a39-7d53-415b-8d26-765d2f121175",
+                        "placeholder": "d47d1fad-5107-4a09-96d6-f19e3f6ef189",
+                        "suggestionsIndex": "5e169c78-e2e9-48ef-8f6f-4efc2de4ba36"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "fieldIdentifiers": {
+            "heading": "b4ee9587-f2d9-4f3a-996a-55ecafdb30ca"
+          }
+        },
+        {
+          "identifier": "2f0cc2f1-c659-4c86-98d4-cf60de75fec5",
+          "type": "Heartwood.Sidebar",
+          "properties": null,
+          "zones": [
+            {
+              "identifier": "eff0007f-8c41-46d5-8751-d8a327c7cfed",
+              "widgets": [
+                {
+                  "identifier": "7eb3ed3c-b1cc-44f4-ade3-6cac9890063d",
+                  "type": "XperienceCommunity.LuceneSuite.SearchFilters",
+                  "variants": [
+                    {
+                      "identifier": "f828b757-549e-485b-87f6-c5104ae63728",
+                      "properties": {
+                        "indexName": "Heartwood",
+                        "dimensionLabels": "Type = Section\nPrice range = Price"
+                      },
+                      "fieldIdentifiers": {
+                        "indexName": "9c39d6f0-b7e9-4f5e-8a27-09413b71316b",
+                        "dimensionLabels": "7cba9e48-3d29-4d33-a328-c24e6aa6f5dc"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "identifier": "cda0c1b7-5e08-441d-a844-03aeaa089886",
+              "widgets": [
+                {
+                  "identifier": "bb0ea230-38eb-4e8c-af6a-395ef2c0e7f5",
+                  "type": "XperienceCommunity.LuceneSuite.SearchResults",
+                  "variants": [
+                    {
+                      "identifier": "bfb86576-0015-4229-ac7d-23af9e577347",
+                      "properties": {
+                        "indexName": "Heartwood",
+                        "titleField": "Title",
+                        "urlField": "Url",
+                        "summaryField": "Summary"
+                      },
+                      "fieldIdentifiers": {}
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "fieldIdentifiers": {}
+        }
+      ]
+    }
+  ]
+}
+]]>
+  </ContentItemCommonDataVisualBuilderWidgets>
+  <ContentItemReferences>
+    <cms.contentitemreference>
+      <ContentItemReferenceGroupGUID>9ce523f2-9500-4abb-a0b4-240fe804abe2</ContentItemReferenceGroupGUID>
+      <ContentItemReferenceGUID>ad8eba0e-a839-4835-997b-d119d896e168</ContentItemReferenceGUID>
+      <ContentItemReferenceSourceCommonDataID>
+        <GUID>8813098b-d82e-4af4-b667-213c6e6a4ca3</GUID>
+        <ObjectType>cms.contentitemcommondata</ObjectType>
+      </ContentItemReferenceSourceCommonDataID>
+      <ContentItemReferenceTargetItemID>
+        <CodeName>Search-blynp2ef</CodeName>
+        <GUID>41e0b008-2518-4878-a744-f2deb4e86fc2</GUID>
+        <ObjectType>cms.contentitem</ObjectType>
+      </ContentItemReferenceTargetItemID>
+    </cms.contentitemreference>
+  </ContentItemReferences>
+</cms.contentitemcommondata>

@@ -136,6 +136,7 @@ Manage index settings is new: existing roles, including those with Manage rules 
 
 - Put search on a page: [Widgets](widgets).
 - Call search from your own code: [Samples](samples).
+- See every feature working in one site: [Example store](example-store).
 - Tune results: [Rules and synonyms](rules-and-synonyms).
 
 ### Related pages

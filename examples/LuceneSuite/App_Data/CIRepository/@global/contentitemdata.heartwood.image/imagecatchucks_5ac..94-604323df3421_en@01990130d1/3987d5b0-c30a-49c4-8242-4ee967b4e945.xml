@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.image>
+  <ContentItemDataCommonDataID>
+    <GUID>5ac11d63-5f43-4243-a994-604323df3421</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>ImageCatChucks</CodeName>
+      <GUID>10835bcc-6e58-4310-b790-e0e01dec0c0e</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>3987d5b0-c30a-49c4-8242-4ee967b4e945</ContentItemDataGUID>
+  <ImageAlt>A woodworking machine on a workshop table</ImageAlt>
+  <ImageCredit>Mick Haupt on Unsplash</ImageCredit>
+  <ImageFile>
+    <![CDATA[{"Variants":{},"FocalPoint":{"X":700,"Y":466},"Identifier":"3ed20238-7e22-4820-931e-dc115b8da8f9","Name":"cat-chucks.jpg","Extension":".jpg","Size":258994,"Width":1400,"Height":933,"LastModified":"2026-12-09T02:12:47.302463Z"}]]>
+  </ImageFile>
+</contentitemdata.heartwood.image>

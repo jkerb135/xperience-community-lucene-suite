@@ -1,0 +1,22 @@
+@model HeroViewModel
+<div class="hw-grid hw-hero">
+    @if (Model.Article is { } featured)
+    {
+        var image = featured.Article.ArticleImage.FirstOrDefault();
+        <a class="hw-col-7 hw-photo" href="@featured.Url">
+            <img src="@image?.ImageFile?.Url" alt="@image?.ImageAlt" width="1200" height="800" fetchpriority="high" />
+            <span class="hw-photo__caption">
+                <span class="hw-photo__title">@featured.Article.ArticleTitle</span>
+            </span>
+        </a>
+    }
+    <nav class="hw-col-5 hw-index" aria-label="Shop categories">
+        <h2 class="hw-rule-title">Shop index</h2>
+        <ol class="hw-index__list">
+            @foreach (var (url, title, count) in Model.Categories)
+            {
+                <li><a href="@url"><span class="hw-index__name">@title</span> <span class="hw-index__count">@count items</span></a></li>
+            }
+        </ol>
+    </nav>
+</div>

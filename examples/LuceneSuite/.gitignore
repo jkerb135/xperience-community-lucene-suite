@@ -1,0 +1,5 @@
+# Built at runtime: the Lucene index, its locks and the Azure cache folders. The CI repository is tracked.
+App_Data/*
+!App_Data/CIRepository/
+$LuceneLocks/
+assets/contentitems/temp/

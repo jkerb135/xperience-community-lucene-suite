@@ -1,0 +1,27 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.class>
+  <ClassDisplayName>Lucene Suite search interaction</ClassDisplayName>
+  <ClassFormDefinition>
+    <form>
+      <field column="SearchInteractionID" columntype="integer" enabled="true" guid="0cef9153-cb6c-4c95-a774-7a1ecdb366ba" isPK="true" />
+      <field column="SearchId" columntype="guid" enabled="true" guid="970f76e8-ae26-46ba-8b0e-632f5fc5b130" visible="true" />
+      <field column="Sequence" columntype="integer" enabled="true" guid="37e513cb-c617-4f3d-a584-e039d025c4bf" visible="true" />
+      <field column="ItemGuid" columntype="guid" enabled="true" guid="28a5acda-f813-4c73-8f4d-efe8419aa81d" visible="true" />
+      <field allowempty="true" column="Position" columntype="integer" enabled="true" guid="6b9a1b52-405c-4105-8b86-6cae30084c4d" visible="true" />
+      <field column="Type" columntype="integer" enabled="true" guid="cdb1339c-c9bd-446d-8c50-b73b6bcba87c" visible="true" />
+      <field column="EventId" columntype="guid" enabled="true" guid="bc13219b-5813-492e-9b7a-3e615032954a" visible="true" />
+      <field allowempty="true" column="SessionId" columntype="guid" enabled="true" guid="5ca24ba4-3861-4762-a2cd-5c2737d7583f" visible="true" />
+      <field column="ReceivedUtc" columntype="datetime" enabled="true" guid="6a55e2fc-79d5-4f4b-b5c3-4553ad027101" visible="true" />
+    </form>
+  </ClassFormDefinition>
+  <ClassGUID>363841b8-f421-49e3-8b1b-092d1d14e01a</ClassGUID>
+  <ClassHasUnmanagedDbSchema>False</ClassHasUnmanagedDbSchema>
+  <ClassName>LuceneSuite.SearchInteraction</ClassName>
+  <ClassResourceID>
+    <CodeName>LuceneSuite</CodeName>
+    <GUID>e4cbdacb-978c-40d9-b36c-10523621f1e7</GUID>
+    <ObjectType>cms.resource</ObjectType>
+  </ClassResourceID>
+  <ClassTableName>LuceneSuite_SearchInteraction</ClassTableName>
+  <ClassType>Other</ClassType>
+</cms.class>

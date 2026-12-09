@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.image>
+  <ContentItemDataCommonDataID>
+    <GUID>1ebc3277-b7e5-4275-b2eb-c289e8f3f92b</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>ImageArtSkew</CodeName>
+      <GUID>8d5386f7-f550-4ea3-bb97-ab98a4deb00c</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>012ab916-d30f-405c-8601-13ad0bccaf67</ContentItemDataGUID>
+  <ImageAlt>A turner working a piece of wood</ImageAlt>
+  <ImageCredit>William Warby on Unsplash</ImageCredit>
+  <ImageFile>
+    <![CDATA[{"Variants":{},"FocalPoint":{"X":700,"Y":525},"Identifier":"f530888d-4a91-437c-96ac-436fa9673b29","Name":"art-skew.jpg","Extension":".jpg","Size":220842,"Width":1400,"Height":1050,"LastModified":"2026-12-09T02:12:49.2784358Z"}]]>
+  </ImageFile>
+</contentitemdata.heartwood.image>

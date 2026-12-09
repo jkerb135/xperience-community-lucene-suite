@@ -1,0 +1,16 @@
+@* Page heading and interface switcher shared by every search interface. As a Page Builder widget the page
+   already has its own h1, so the visible title is presentational and screen readers hear the page's heading once. *@
+@{
+    var isWidget = Model is Kentico.PageBuilder.Web.Mvc.ComponentViewModel;
+}
+<header class="hw-page-head hw-search-head">
+    @if (isWidget)
+    {
+        <p class="hw-search-head__title" aria-hidden="true">Search</p>
+    }
+    else
+    {
+        <h1>Search</h1>
+    }
+    <partial name="~/Views/Search/_Switcher.cshtml" />
+</header>

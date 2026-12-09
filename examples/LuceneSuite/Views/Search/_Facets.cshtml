@@ -1,0 +1,31 @@
+@model StorefrontSearchModel
+@{
+    string path = Context.Request.Path.Value ?? "/search";
+}
+@if (Model.Facets.Count > 0)
+{
+    int selected = Model.Facets.Sum(group => group.Options.Count(option => option.Selected));
+    @* Collapsed behind a summary on narrow screens so results come first; always open from 56rem up (CSS). *@
+    <details class="hw-filters">
+    <summary class="hw-filters__summary">Filters@(selected > 0 ? $" ({selected} selected)" : null)</summary>
+    <nav class="lucene-suite-facets" aria-label="Filters">
+        @foreach (var group in Model.Facets)
+        {
+            <section class="lucene-suite-facets__group">
+                <h2 class="lucene-suite-facets__title">@group.Label</h2>
+                <ul class="lucene-suite-facets__list">
+                    @foreach (var option in group.Options)
+                    {
+                        <li>
+                            <a class="lucene-suite-facets__link@(option.Selected ? " lucene-suite-facets__link--selected" : null)" href="@(path + option.Query)" rel="nofollow" aria-current="@(option.Selected ? "true" : null)">
+                                <span class="lucene-suite-facets__label">@option.Label</span>
+                                <span class="lucene-suite-facets__count">(@option.Count)</span>
+                            </a>
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+    </nav>
+    </details>
+}

@@ -1,0 +1,11 @@
+@model HitView
+@* Product view: thumbnail, name, category and price. *@
+<div class="hw-ac__option hw-ac__option--product" role="option" data-href="@Model.Url">
+    @if (Model.Image is not null)
+    {
+        <img class="hw-ac__thumb" src="@Model.Image" alt="" width="64" height="48" />
+    }
+    <span class="hw-ac__title">@Model.Title</span>
+    <span class="hw-ac__meta">@Model.Category</span>
+    <span class="hw-ac__price">@Model.Price</span>
+</div>

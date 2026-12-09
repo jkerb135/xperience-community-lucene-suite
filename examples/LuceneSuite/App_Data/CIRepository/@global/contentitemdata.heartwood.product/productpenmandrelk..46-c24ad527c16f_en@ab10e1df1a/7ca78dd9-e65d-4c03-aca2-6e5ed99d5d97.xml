@@ -1,0 +1,32 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.product>
+  <ContentItemDataCommonDataID>
+    <GUID>747aedb6-cf8c-44dd-9e46-c24ad527c16f</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>ProductPenMandrelKit</CodeName>
+      <GUID>1eda863f-daa8-4fa3-8198-a46825598373</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>7ca78dd9-e65d-4c03-aca2-6e5ed99d5d97</ContentItemDataGUID>
+  <ProductBrand>Burlwood Works</ProductBrand>
+  <ProductCategory>
+    <![CDATA[[{"Identifier":"6103622a-9fa9-4c7c-8d94-6a65af4ced7b"}]]]>
+  </ProductCategory>
+  <ProductDescription>
+    <![CDATA[<p>Everything to turn your first pen except the blank and the kit.</p>]]>
+  </ProductDescription>
+  <ProductImage>
+    <![CDATA[{"Variants":{},"FocalPoint":{"X":700,"Y":466},"Identifier":"9572f52b-ac7d-4e00-9eea-0433e3cd8375","Name":"pen-mandrel.jpg","Extension":".jpg","Size":77600,"Width":1400,"Height":933,"LastModified":"2026-12-09T02:12:45.3736146Z"}]]>
+  </ProductImage>
+  <ProductName>Pen Mandrel Kit</ProductName>
+  <ProductPrice>39</ProductPrice>
+  <ProductProjects>
+    <![CDATA[[{"Identifier":"90ca22ba-a9cc-4458-8004-b7ff5d2e6b99"}]]]>
+  </ProductProjects>
+  <ProductSku>HW-CF-204</ProductSku>
+  <ProductSummary>
+    <![CDATA[A pen mandrel with bushings, a drill bit and a barrel trimmer for slimline pens.]]>
+  </ProductSummary>
+</contentitemdata.heartwood.product>

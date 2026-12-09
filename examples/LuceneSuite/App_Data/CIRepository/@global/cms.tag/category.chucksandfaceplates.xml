@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.tag>
+  <TagGUID>6103622a-9fa9-4c7c-8d94-6a65af4ced7b</TagGUID>
+  <TagMetadata />
+  <TagName>Category.ChucksAndFaceplates</TagName>
+  <TagOrder>2</TagOrder>
+  <TagTaxonomyID>
+    <CodeName>Heartwood.Category</CodeName>
+    <GUID>e497b62d-bf67-4d99-80cc-e4d323d65611</GUID>
+    <ObjectType>cms.taxonomy</ObjectType>
+  </TagTaxonomyID>
+  <TagTitle>Chucks and Faceplates</TagTitle>
+</cms.tag>

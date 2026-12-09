@@ -1,0 +1,32 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.webpagescopecontenttype>
+  <Parent>
+    <GUID>44082c96-fcc2-4fe7-9955-21c08e5e5eeb</GUID>
+    <ObjectType>cms.webpagescope</ObjectType>
+    <Parent>
+      <GUID>e24065d3-53cf-4191-a152-72b1d08b79ee</GUID>
+      <ObjectType>cms.websitechannel</ObjectType>
+      <Parent>
+        <CodeName>Heartwood</CodeName>
+        <GUID>80d8de16-7846-4292-919e-63af058df877</GUID>
+        <ObjectType>cms.channel</ObjectType>
+      </Parent>
+    </Parent>
+  </Parent>
+  <Bindings>
+    <Binding id="cms.contenttype_Heartwood.JournalPage">
+      <WebPageScopeContentTypeContentTypeID>
+        <CodeName>Heartwood.JournalPage</CodeName>
+        <GUID>53552f15-5ef7-473b-9b41-0b9765ad3d88</GUID>
+        <ObjectType>cms.contenttype</ObjectType>
+      </WebPageScopeContentTypeContentTypeID>
+    </Binding>
+    <Binding id="cms.contenttype_Heartwood.LandingPage">
+      <WebPageScopeContentTypeContentTypeID>
+        <CodeName>Heartwood.LandingPage</CodeName>
+        <GUID>11a8a6b0-b1bb-43c7-9eb2-43f5c8a299fb</GUID>
+        <ObjectType>cms.contenttype</ObjectType>
+      </WebPageScopeContentTypeContentTypeID>
+    </Binding>
+  </Bindings>
+</cms.webpagescopecontenttype>

@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/examples/">
+    <Project Path="examples/LuceneSuite/LuceneSuiteExample.csproj" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/XperienceCommunity.Lucene.Suite.Admin/XperienceCommunity.Lucene.Suite.Admin.csproj" />
     <Project Path="src/XperienceCommunity.Lucene.Suite/XperienceCommunity.Lucene.Suite.csproj" />

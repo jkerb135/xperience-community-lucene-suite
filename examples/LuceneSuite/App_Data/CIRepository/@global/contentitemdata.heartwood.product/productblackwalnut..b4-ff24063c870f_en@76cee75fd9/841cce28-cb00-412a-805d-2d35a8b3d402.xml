@@ -1,0 +1,32 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.product>
+  <ContentItemDataCommonDataID>
+    <GUID>2446ef7e-0dda-4b93-97b4-ff24063c870f</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>ProductBlackWalnutBlank</CodeName>
+      <GUID>09294651-f962-4f7d-a510-9e57dda7cec6</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>841cce28-cb00-412a-805d-2d35a8b3d402</ContentItemDataGUID>
+  <ProductBrand>Heartwood House</ProductBrand>
+  <ProductCategory>
+    <![CDATA[[{"Identifier":"c5c40859-d1b6-41bc-b85d-f1057c82671b"}]]]>
+  </ProductCategory>
+  <ProductDescription>
+    <![CDATA[<p>Chocolate heartwood and cream sapwood. Turns cleanly and oils beautifully.</p>]]>
+  </ProductDescription>
+  <ProductImage>
+    <![CDATA[{"Variants":{},"FocalPoint":{"X":700,"Y":466},"Identifier":"b74e7ce0-e060-4475-a51d-53cd80d41142","Name":"walnut-blank.jpg","Extension":".jpg","Size":220499,"Width":1400,"Height":933,"LastModified":"2026-12-09T02:12:45.8508756Z"}]]>
+  </ProductImage>
+  <ProductName>Black Walnut Blank</ProductName>
+  <ProductPrice>42</ProductPrice>
+  <ProductProjects>
+    <![CDATA[[{"Identifier":"22bcd9f5-58a4-4426-bde5-8b8f08da46aa"},{"Identifier":"03eecc5f-25ac-4a68-84e3-dd5191537d08"}]]]>
+  </ProductProjects>
+  <ProductSku>HW-TB-402</ProductSku>
+  <ProductSummary>
+    <![CDATA[A 9 × 9 × 3 inch black walnut blank with sapwood left on for contrast.]]>
+  </ProductSummary>
+</contentitemdata.heartwood.product>

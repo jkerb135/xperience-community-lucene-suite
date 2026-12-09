@@ -1,0 +1,26 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.webpageitem>
+  <WebPageItemContentItemID>
+    <CodeName>WalnutOilFinish-gekbr25d</CodeName>
+    <GUID>2128f167-cb6c-42c4-95f1-31c5a2f57401</GUID>
+    <ObjectType>cms.contentitem</ObjectType>
+  </WebPageItemContentItemID>
+  <WebPageItemGUID>0b20e82c-5187-458b-8601-ecce39cac6a5</WebPageItemGUID>
+  <WebPageItemName>WalnutOilFinish-gekbr25d</WebPageItemName>
+  <WebPageItemOrder>2</WebPageItemOrder>
+  <WebPageItemParentID>
+    <CodeName>FinishesAndAbrasives-w0qr4c1i</CodeName>
+    <GUID>c556d40e-cfa7-4635-a2ae-e10091e85868</GUID>
+    <ObjectType>cms.webpageitem</ObjectType>
+  </WebPageItemParentID>
+  <WebPageItemTreePath>/Shop/Finishes_and_Abrasives/Walnut_Oil_Finish</WebPageItemTreePath>
+  <WebPageItemWebsiteChannelID>
+    <GUID>e24065d3-53cf-4191-a152-72b1d08b79ee</GUID>
+    <ObjectType>cms.websitechannel</ObjectType>
+    <Parent>
+      <CodeName>Heartwood</CodeName>
+      <GUID>80d8de16-7846-4292-919e-63af058df877</GUID>
+      <ObjectType>cms.channel</ObjectType>
+    </Parent>
+  </WebPageItemWebsiteChannelID>
+</cms.webpageitem>

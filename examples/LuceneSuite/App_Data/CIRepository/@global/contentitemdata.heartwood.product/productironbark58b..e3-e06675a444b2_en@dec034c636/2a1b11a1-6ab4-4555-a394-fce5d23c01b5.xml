@@ -1,0 +1,34 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.product>
+  <ContentItemDataCommonDataID>
+    <GUID>ddd3a721-0e33-491c-93e3-e06675a444b2</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>ProductIronbark58BowlGouge</CodeName>
+      <GUID>24ffab62-7a5e-4d1d-a254-8251bff8b968</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>2a1b11a1-6ab4-4555-a394-fce5d23c01b5</ContentItemDataGUID>
+  <ProductBrand>Ironbark Tool Co.</ProductBrand>
+  <ProductCategory>
+    <![CDATA[[{"Identifier":"16f7c3a6-58d3-47cb-a654-580997601204"}]]]>
+  </ProductCategory>
+  <ProductDescription>
+    <![CDATA[<p>The parabolic flute clears shavings on deep bowl interiors and holds a swept-back grind. M42 cobalt steel keeps its edge through a whole bowl blank.</p><ul><li>Flute: parabolic</li><li>Steel: M42 HSS</li><li>Overall length: 24 in</li></ul>]]>
+  </ProductDescription>
+  <ProductImage>
+    <![CDATA[{"Variants":{},"FocalPoint":{"X":700,"Y":466},"Identifier":"cb8129d7-f136-40e0-bb5c-9986d1b0c03d","Name":"bowl-gouge.jpg","Extension":".jpg","Size":104977,"Width":1400,"Height":933,"LastModified":"2026-12-09T02:11:58.5724573Z"}]]>
+  </ProductImage>
+  <ProductName>
+    <![CDATA[Ironbark 5/8" Bowl Gouge]]>
+  </ProductName>
+  <ProductPrice>129</ProductPrice>
+  <ProductProjects>
+    <![CDATA[[{"Identifier":"22bcd9f5-58a4-4426-bde5-8b8f08da46aa"},{"Identifier":"5e33c45a-5858-48a7-b524-41cd54431392"}]]]>
+  </ProductProjects>
+  <ProductSku>HW-TT-101</ProductSku>
+  <ProductSummary>
+    <![CDATA[A 5/8-inch M42 high-speed steel bowl gouge with a parabolic flute and a 16-inch ash handle.]]>
+  </ProductSummary>
+</contentitemdata.heartwood.product>

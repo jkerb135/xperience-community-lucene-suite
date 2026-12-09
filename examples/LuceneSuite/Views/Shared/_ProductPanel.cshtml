@@ -1,0 +1,9 @@
+@model CatalogProduct
+@* One numbered product panel: photo, index key, name, category and price. *@
+<li class="hw-panel">
+    <a class="hw-panel__link" href="@Model.Url">
+        <img class="hw-panel__img" src="@Model.Product.ProductImage?.Url" alt="" width="600" height="450" loading="lazy" />
+        <span class="hw-panel__name">@Model.Product.ProductName</span>
+    </a>
+    <p class="hw-panel__meta"><span>@Model.Category</span> <span class="hw-price">@Model.Product.ProductPrice.ToString("C0", System.Globalization.CultureInfo.GetCultureInfo("en-US"))</span></p>
+</li>

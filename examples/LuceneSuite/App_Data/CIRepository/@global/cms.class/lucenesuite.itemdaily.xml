@@ -1,0 +1,25 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.class>
+  <ClassDisplayName>Lucene Suite item daily popularity</ClassDisplayName>
+  <ClassFormDefinition>
+    <form>
+      <field column="ItemDailyID" columntype="integer" enabled="true" guid="d7e932ab-4fd3-4cbd-a777-b48651518c41" isPK="true" />
+      <field column="Day" columntype="date" enabled="true" guid="3544325b-4209-4bfa-a90f-a1cce3bbedd2" visible="true" />
+      <field column="IndexName" columnsize="200" columntype="text" enabled="true" guid="55fd7119-9e65-4fa9-aaf3-43274e606500" visible="true" />
+      <field column="ItemGuid" columntype="guid" enabled="true" guid="5d5965f3-ca69-4768-85ce-9fcf9ee0dd93" visible="true" />
+      <field column="ClickedSearches" columntype="integer" enabled="true" guid="f8b56392-bc2e-4699-9930-db75c45b7fb3" visible="true" />
+      <field column="ClickPositionSum" columntype="longinteger" enabled="true" guid="0ade965f-b885-4f9d-8fec-bb8829ced2d9" visible="true" />
+      <field column="Conversions" columntype="integer" enabled="true" guid="52ff7e27-924c-4b7d-9803-de5907968dad" visible="true" />
+    </form>
+  </ClassFormDefinition>
+  <ClassGUID>a61cfa1b-0dc4-4d80-a337-d5f30484e647</ClassGUID>
+  <ClassHasUnmanagedDbSchema>False</ClassHasUnmanagedDbSchema>
+  <ClassName>LuceneSuite.ItemDaily</ClassName>
+  <ClassResourceID>
+    <CodeName>LuceneSuite</CodeName>
+    <GUID>e4cbdacb-978c-40d9-b36c-10523621f1e7</GUID>
+    <ObjectType>cms.resource</ObjectType>
+  </ClassResourceID>
+  <ClassTableName>LuceneSuite_ItemDaily</ClassTableName>
+  <ClassType>Other</ClassType>
+</cms.class>

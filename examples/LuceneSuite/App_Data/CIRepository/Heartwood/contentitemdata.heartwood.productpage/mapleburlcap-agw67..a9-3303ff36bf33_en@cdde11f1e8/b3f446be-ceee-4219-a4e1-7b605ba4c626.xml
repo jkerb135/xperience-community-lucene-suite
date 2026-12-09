@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.productpage>
+  <ContentItemDataCommonDataID>
+    <GUID>ca01d043-ad5f-4f09-b1a9-3303ff36bf33</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>MapleBurlCap-agw67u25</CodeName>
+      <GUID>802d9abf-6de7-4015-b13a-4ffbe1deff83</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>b3f446be-ceee-4219-a4e1-7b605ba4c626</ContentItemDataGUID>
+  <ProductPageProduct>
+    <![CDATA[[{"Identifier":"0414aa14-bcc0-4a43-a8f5-79a5537dc935"}]]]>
+  </ProductPageProduct>
+</contentitemdata.heartwood.productpage>

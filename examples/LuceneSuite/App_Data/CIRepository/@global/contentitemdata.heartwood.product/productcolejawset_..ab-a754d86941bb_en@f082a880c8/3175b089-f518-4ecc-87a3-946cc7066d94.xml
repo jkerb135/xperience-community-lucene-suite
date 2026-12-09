@@ -1,0 +1,32 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.product>
+  <ContentItemDataCommonDataID>
+    <GUID>3e7aad03-6aee-43e1-b5ab-a754d86941bb</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>ProductColeJawSet</CodeName>
+      <GUID>abc0f14e-13e0-4a17-afaf-7a8c12c462bb</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>3175b089-f518-4ecc-87a3-946cc7066d94</ContentItemDataGUID>
+  <ProductBrand>Stillwater Lathe</ProductBrand>
+  <ProductCategory>
+    <![CDATA[[{"Identifier":"6103622a-9fa9-4c7c-8d94-6a65af4ced7b"}]]]>
+  </ProductCategory>
+  <ProductDescription>
+    <![CDATA[<p>Holds bowls up to 14 inches by the rim at low speed, so the foot can be turned and signed.</p>]]>
+  </ProductDescription>
+  <ProductImage>
+    <![CDATA[{"Variants":{},"FocalPoint":{"X":700,"Y":394},"Identifier":"b08436e0-fea6-4970-8c8e-b024c82dbf4a","Name":"cole-jaws.jpg","Extension":".jpg","Size":86459,"Width":1400,"Height":788,"LastModified":"2026-12-09T02:12:45.2304766Z"}]]>
+  </ProductImage>
+  <ProductName>Cole Jaw Set</ProductName>
+  <ProductPrice>119</ProductPrice>
+  <ProductProjects>
+    <![CDATA[[{"Identifier":"22bcd9f5-58a4-4426-bde5-8b8f08da46aa"}]]]>
+  </ProductProjects>
+  <ProductSku>HW-CF-202</ProductSku>
+  <ProductSummary>
+    <![CDATA[Large plates with rubber stops for reverse-mounting a bowl to finish its foot.]]>
+  </ProductSummary>
+</contentitemdata.heartwood.product>

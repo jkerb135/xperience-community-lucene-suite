@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.tag>
+  <TagGUID>c7af92bf-dbd5-4fc6-bd8a-b3c9c50d34f9</TagGUID>
+  <TagMetadata />
+  <TagName>Category.Sharpening</TagName>
+  <TagOrder>5</TagOrder>
+  <TagTaxonomyID>
+    <CodeName>Heartwood.Category</CodeName>
+    <GUID>e497b62d-bf67-4d99-80cc-e4d323d65611</GUID>
+    <ObjectType>cms.taxonomy</ObjectType>
+  </TagTaxonomyID>
+  <TagTitle>Sharpening</TagTitle>
+</cms.tag>

@@ -1,0 +1,26 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.webpageitem>
+  <WebPageItemContentItemID>
+    <CodeName>ToolRestSet-v6e8crmf</CodeName>
+    <GUID>1d75bbe2-586c-49d4-a955-ac24b107da07</GUID>
+    <ObjectType>cms.contentitem</ObjectType>
+  </WebPageItemContentItemID>
+  <WebPageItemGUID>a6c3b2fe-dad1-45e1-a739-95c6609f74ab</WebPageItemGUID>
+  <WebPageItemName>ToolRestSet-v6e8crmf</WebPageItemName>
+  <WebPageItemOrder>1</WebPageItemOrder>
+  <WebPageItemParentID>
+    <CodeName>LathesAndAccessories-nluubgsv</CodeName>
+    <GUID>9e963122-c0a7-4e91-82a7-c7e89b90026d</GUID>
+    <ObjectType>cms.webpageitem</ObjectType>
+  </WebPageItemParentID>
+  <WebPageItemTreePath>/Shop/Lathes_and_Accessories/Tool_Rest_Set</WebPageItemTreePath>
+  <WebPageItemWebsiteChannelID>
+    <GUID>e24065d3-53cf-4191-a152-72b1d08b79ee</GUID>
+    <ObjectType>cms.websitechannel</ObjectType>
+    <Parent>
+      <CodeName>Heartwood</CodeName>
+      <GUID>80d8de16-7846-4292-919e-63af058df877</GUID>
+      <ObjectType>cms.channel</ObjectType>
+    </Parent>
+  </WebPageItemWebsiteChannelID>
+</cms.webpageitem>

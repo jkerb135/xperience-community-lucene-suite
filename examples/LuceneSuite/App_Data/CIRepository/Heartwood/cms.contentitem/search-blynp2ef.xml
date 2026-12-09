@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.contentitem>
+  <ContentItemChannelID>
+    <CodeName>Heartwood</CodeName>
+    <GUID>80d8de16-7846-4292-919e-63af058df877</GUID>
+    <ObjectType>cms.channel</ObjectType>
+  </ContentItemChannelID>
+  <ContentItemContentTypeID>
+    <CodeName>Heartwood.LandingPage</CodeName>
+    <GUID>11a8a6b0-b1bb-43c7-9eb2-43f5c8a299fb</GUID>
+    <ObjectType>cms.contenttype</ObjectType>
+  </ContentItemContentTypeID>
+  <ContentItemGUID>41e0b008-2518-4878-a744-f2deb4e86fc2</ContentItemGUID>
+  <ContentItemIsReusable>False</ContentItemIsReusable>
+  <ContentItemIsSecured>False</ContentItemIsSecured>
+  <ContentItemName>Search-blynp2ef</ContentItemName>
+</cms.contentitem>

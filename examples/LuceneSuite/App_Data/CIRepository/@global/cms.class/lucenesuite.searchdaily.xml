@@ -1,0 +1,48 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.class>
+  <ClassDisplayName>Lucene Suite search daily KPIs</ClassDisplayName>
+  <ClassFormDefinition>
+    <form>
+      <field column="SearchDailyID" columntype="integer" enabled="true" guid="55202812-bf21-4701-9579-2d4a89952a86" isPK="true" />
+      <field column="Day" columntype="date" enabled="true" guid="640343b7-536a-41e5-a279-7e3e58368d46" visible="true" />
+      <field column="IndexName" columnsize="200" columntype="text" enabled="true" guid="4f904fd7-3ed3-4a48-8534-e1ff08fb5de2" visible="true" />
+      <field allowempty="true" column="QueryText" columnsize="256" columntype="text" enabled="true" guid="099fda6a-f5d1-4acf-9c3d-2db779f499b8" visible="true" />
+      <field column="Searches" columntype="integer" enabled="true" guid="4222fe0a-7ba3-4121-b193-45247a0f39b4" visible="true" />
+      <field column="ZeroResultSearches" columntype="integer" enabled="true" guid="f3dbe0f1-4a3d-4f97-ad9c-5401ea7880ab" visible="true" />
+      <field column="SubmittedSearches" columntype="integer" enabled="true" guid="c1be2872-b4ff-4b27-8e71-c7629d7981af" visible="true" />
+      <field column="ClickedSearches" columntype="integer" enabled="true" guid="6932c6a4-76ba-4cfb-8c44-f3ef612c63a1" visible="true" />
+      <field column="Clicks" columntype="integer" enabled="true" guid="b58c873a-80b9-4024-94b5-5d9feae7b463" visible="true" />
+      <field column="ClickPositionSum" columntype="longinteger" enabled="true" guid="0b58984e-d57e-4512-9a66-551b10e0d518" visible="true" />
+      <field column="ConvertedSearches" columntype="integer" enabled="true" guid="26eb6294-a4c9-4095-bdb5-a377e8544c3c" visible="true" />
+      <field column="Conversions" columntype="integer" enabled="true" guid="98432cba-a017-4975-8720-9aacceb2aacd" visible="true" />
+      <field column="SessionCount" columntype="integer" enabled="true" guid="77fda224-d4b1-4877-b2e2-b197b4fec5e7" visible="true" />
+      <field column="LatencyBucket0" columntype="integer" enabled="true" guid="390c41e6-792e-4580-aff5-af6f6b70404e" visible="true" />
+      <field column="LatencyBucket1" columntype="integer" enabled="true" guid="d326abf1-3d0f-4b30-aebc-6ff5754807b3" visible="true" />
+      <field column="LatencyBucket2" columntype="integer" enabled="true" guid="7575788e-6407-4364-b5ab-0fedad55d3d3" visible="true" />
+      <field column="LatencyBucket3" columntype="integer" enabled="true" guid="4940a4e3-c1c8-46cf-9d6c-f91ed1243190" visible="true" />
+      <field column="LatencyBucket4" columntype="integer" enabled="true" guid="dddaa4b6-15bc-4274-8589-4289fbbb11de" visible="true" />
+      <field column="LatencyBucket5" columntype="integer" enabled="true" guid="bef1efc9-6898-4b7e-a305-09506bdfe103" visible="true" />
+      <field column="LatencyBucket6" columntype="integer" enabled="true" guid="64ab4877-dc9a-4f59-998b-3345b5cb8bb7" visible="true" />
+      <field column="LatencyBucket7" columntype="integer" enabled="true" guid="aa66155a-5023-489b-b13f-7287b96b1d1c" visible="true" />
+      <field column="LatencyBucket8" columntype="integer" enabled="true" guid="078600bb-f99a-4e6c-9f3b-665c67154d31" visible="true" />
+      <field column="LatencyBucket9" columntype="integer" enabled="true" guid="e8add8c0-c497-4033-9cf3-431a2685a3c9" visible="true" />
+      <field allowempty="true" column="DidYouMeanShownSearches" columntype="integer" enabled="true" guid="b5809f7a-13c4-4afa-9c14-c031a7eb47e4" visible="true" />
+      <field allowempty="true" column="DidYouMeanAcceptedSearches" columntype="integer" enabled="true" guid="d1ff914b-f3f4-4d59-8d9f-baa079000042" visible="true" />
+      <field allowempty="true" column="DidYouMeanHelpedSearches" columntype="integer" enabled="true" guid="c3a89d00-878d-4c45-a763-b94bed2a44ee" visible="true" />
+      <field allowempty="true" column="DidYouMeanPopularShownSearches" columntype="integer" enabled="true" guid="8affc2b3-8d09-4231-b600-3338779f5be9" visible="true" />
+      <field allowempty="true" column="DidYouMeanPopularAcceptedSearches" columntype="integer" enabled="true" guid="f5d1df1d-c74a-4e9e-b483-b7d3abe63fc4" visible="true" />
+      <field allowempty="true" column="DidYouMeanPopularHelpedSearches" columntype="integer" enabled="true" guid="f89e3bbc-eb59-4537-984f-65d464e26d0c" visible="true" />
+      <field allowempty="true" column="DidYouMeanText" columnsize="256" columntype="text" enabled="true" guid="d7cc719c-6534-4d90-aa2e-8d38f02aeb51" visible="true" />
+    </form>
+  </ClassFormDefinition>
+  <ClassGUID>36b441a4-619f-415f-b8c0-858c65269711</ClassGUID>
+  <ClassHasUnmanagedDbSchema>False</ClassHasUnmanagedDbSchema>
+  <ClassName>LuceneSuite.SearchDaily</ClassName>
+  <ClassResourceID>
+    <CodeName>LuceneSuite</CodeName>
+    <GUID>e4cbdacb-978c-40d9-b36c-10523621f1e7</GUID>
+    <ObjectType>cms.resource</ObjectType>
+  </ClassResourceID>
+  <ClassTableName>LuceneSuite_SearchDaily</ClassTableName>
+  <ClassType>Other</ClassType>
+</cms.class>

@@ -1,0 +1,32 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.product>
+  <ContentItemDataCommonDataID>
+    <GUID>9896337c-5577-40c4-a78e-9498c6a71dfd</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>ProductThinPartingTool</CodeName>
+      <GUID>b29a3486-e3a4-402e-9c38-f23527004b0f</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>f05aafbe-3a2d-4fc2-9872-ab33ff56612a</ContentItemDataGUID>
+  <ProductBrand>Burlwood Works</ProductBrand>
+  <ProductCategory>
+    <![CDATA[[{"Identifier":"16f7c3a6-58d3-47cb-a654-580997601204"}]]]>
+  </ProductCategory>
+  <ProductDescription>
+    <![CDATA[<p>The diamond section reduces friction in the kerf. Ideal for parting box lids from their bodies.</p>]]>
+  </ProductDescription>
+  <ProductImage>
+    <![CDATA[{"Variants":{},"FocalPoint":{"X":700,"Y":364},"Identifier":"94bfb7e4-f1b5-4860-ab59-bb2f0effc608","Name":"parting-tool.jpg","Extension":".jpg","Size":123041,"Width":1400,"Height":728,"LastModified":"2026-12-09T02:12:45.0779012Z"}]]>
+  </ProductImage>
+  <ProductName>Thin Parting Tool</ProductName>
+  <ProductPrice>59</ProductPrice>
+  <ProductProjects>
+    <![CDATA[[{"Identifier":"7c380dbe-e742-411a-84d6-511268688309"},{"Identifier":"03eecc5f-25ac-4a68-84e3-dd5191537d08"},{"Identifier":"90ca22ba-a9cc-4458-8004-b7ff5d2e6b99"}]]]>
+  </ProductProjects>
+  <ProductSku>HW-TT-104</ProductSku>
+  <ProductSummary>
+    <![CDATA[A 1/16-inch diamond-section parting tool that wastes little wood when parting off.]]>
+  </ProductSummary>
+</contentitemdata.heartwood.product>

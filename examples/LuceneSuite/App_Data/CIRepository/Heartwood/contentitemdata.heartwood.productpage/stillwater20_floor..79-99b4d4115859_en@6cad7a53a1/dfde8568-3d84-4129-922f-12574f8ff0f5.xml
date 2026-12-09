@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.productpage>
+  <ContentItemDataCommonDataID>
+    <GUID>2e762bca-d723-4131-be79-99b4d4115859</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>Stillwater20_FloorLathe-ozuz45ko</CodeName>
+      <GUID>9535c36b-e065-428a-bbca-21d34322ca9a</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>dfde8568-3d84-4129-922f-12574f8ff0f5</ContentItemDataGUID>
+  <ProductPageProduct>
+    <![CDATA[[{"Identifier":"40d2862e-3963-44dd-a4d0-9c58595a429d"}]]]>
+  </ProductPageProduct>
+</contentitemdata.heartwood.productpage>

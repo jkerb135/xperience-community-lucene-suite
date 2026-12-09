@@ -1,0 +1,18 @@
+@using Microsoft.AspNetCore.WebUtilities
+@{
+    // Keeps the query, filters and page when switching; the analytics ids stay with the interface that issued them.
+    var state = QueryHelpers.ParseQuery(Context.Request.QueryString.Value)
+        .Where(pair => pair.Key is not ("sid" or "seq" or "sr"))
+        .SelectMany(pair => pair.Value.Select(value => new KeyValuePair<string, string?>(pair.Key, value)));
+    string query = QueryString.Create(state).Value ?? string.Empty;
+    string current = Context.Request.Path.Value ?? "/search";
+}
+<nav class="hw-switcher" aria-label="Search interface">
+    <p class="hw-switcher__label">Built with</p>
+    <ul class="hw-switcher__list">
+        @foreach (var ui in SearchInterface.All)
+        {
+            <li><a href="@(ui.Path + query)" title="@ui.Description" aria-current="@(string.Equals(ui.Path, current, StringComparison.OrdinalIgnoreCase) ? "page" : null)">@ui.Name</a></li>
+        }
+    </ul>
+</nav>

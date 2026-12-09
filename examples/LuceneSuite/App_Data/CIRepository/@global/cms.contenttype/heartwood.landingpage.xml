@@ -1,0 +1,31 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.contenttype>
+  <ClassContentTypeType>Website</ClassContentTypeType>
+  <ClassDisplayName>Landing page</ClassDisplayName>
+  <ClassFormDefinition>
+    <form>
+      <field column="ContentItemDataID" columntype="integer" enabled="true" guid="4cb505ce-c8f3-4691-a4b4-8e31c00eb563" isPK="true" />
+      <field column="ContentItemDataCommonDataID" columntype="integer" enabled="true" guid="f4fd224c-c950-44e2-995f-5be06b798da8" refobjtype="cms.contentitemcommondata" reftype="Required" system="true" />
+      <field column="ContentItemDataGUID" columntype="guid" enabled="true" guid="a4287e59-8bc2-47be-bd18-773da123b82a" isunique="true" system="true" />
+      <field column="LandingPageTitle" columnsize="200" columntype="text" enabled="true" guid="3a7263d5-bfcf-45ad-af86-769c95370833" visible="true">
+        <properties>
+          <explanationtextashtml>False</explanationtextashtml>
+          <fieldcaption>Title</fieldcaption>
+          <fielddescriptionashtml>False</fielddescriptionashtml>
+          <includeincontentgeneration>True</includeincontentgeneration>
+        </properties>
+        <settings>
+          <controlname>Kentico.Administration.TextInput</controlname>
+        </settings>
+      </field>
+    </form>
+  </ClassFormDefinition>
+  <ClassGUID>11a8a6b0-b1bb-43c7-9eb2-43f5c8a299fb</ClassGUID>
+  <ClassHasUnmanagedDbSchema>False</ClassHasUnmanagedDbSchema>
+  <ClassIconClass>xp-layout</ClassIconClass>
+  <ClassName>Heartwood.LandingPage</ClassName>
+  <ClassShortName>HeartwoodLandingPage8uy7bdey</ClassShortName>
+  <ClassTableName>Heartwood_LandingPage</ClassTableName>
+  <ClassType>Content</ClassType>
+  <ClassWebPageHasUrl>True</ClassWebPageHasUrl>
+</cms.contenttype>

@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.image>
+  <ContentItemDataCommonDataID>
+    <GUID>771dcc50-55a8-46da-b2a5-d623b69fcf4b</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>ImageCatTurningTools</CodeName>
+      <GUID>da027a65-aab5-4cef-8831-0eb4c39976a1</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>aee1764a-9bd5-4246-a612-a9c633cd8d06</ContentItemDataGUID>
+  <ImageAlt>Woodworking tools arranged on a dark workshop wall</ImageAlt>
+  <ImageCredit>Minh Đức on Unsplash</ImageCredit>
+  <ImageFile>
+    <![CDATA[{"Variants":{},"FocalPoint":{"X":700,"Y":466},"Identifier":"ea7aa39e-6149-4c1a-b610-6f9b29ad5113","Name":"cat-turning-tools.jpg","Extension":".jpg","Size":192552,"Width":1400,"Height":933,"LastModified":"2026-12-09T02:12:47.0712063Z"}]]>
+  </ImageFile>
+</contentitemdata.heartwood.image>

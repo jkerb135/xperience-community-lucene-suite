@@ -1,0 +1,79 @@
+@model LuceneSuiteResultsModel
+@* Replaces the Suite's results view to show each hit as a numbered panel with its image and price.
+   The analytics attributes and the click script are kept, so result clicks are still recorded. *@
+@{
+    var search = Model.Search;
+    var response = search.Response;
+    string? Field(LuceneSuiteResultHit hit, string name) => hit.Hit.Fields.TryGetValue(name, out var values) ? values.FirstOrDefault() : null;
+}
+@if (search.Status == SuitePageSearchStatus.NotSearched && search.IsEditMode)
+{
+    <p class="hw-empty">Search results appear here when a visitor searches.</p>
+}
+@if (search.Status != SuitePageSearchStatus.NotSearched)
+{
+    <section class="hw-results" aria-label="Search results">
+        @if (search.Status == SuitePageSearchStatus.Invalid)
+        {
+            <p class="hw-results__status">This search could not be run. Try different words or remove some filters.</p>
+        }
+        else if (search.Status == SuitePageSearchStatus.Unavailable)
+        {
+            <p class="hw-results__status">Search is unavailable right now. Please try again later.</p>
+        }
+        else if (response is not null)
+        {
+            if (Model.DidYouMeanLink is not null)
+            {
+                <p class="hw-dym">Did you mean <a href="@Model.DidYouMeanLink" rel="nofollow">@response.DidYouMean!.Text</a>?</p>
+            }
+            <p class="hw-results__status">
+                @(response.TotalHits == 1 ? "1 result" : $"{response.TotalHits} results")@if (search.Url.Query.Length > 0)
+                {<text> for “</text>@search.Url.Query<text>”</text>}
+            </p>
+            @if (Model.Hits.Count == 0)
+            {
+                <p class="hw-empty">Nothing matched. Check the spelling, use fewer words, or browse the <a href="/shop">shop index</a>.</p>
+            }
+            else
+            {
+                <ol class="hw-panels hw-panels--results" role="list" data-lucene-suite-results data-lucene-suite-events="@Model.EventsUrl" data-lucene-suite-search="@response.SearchId" data-lucene-suite-sequence="@search.Sequence">
+                    @foreach (var hit in Model.Hits)
+                    {
+                        string? image = Field(hit, "Image");
+                        string? price = Field(hit, "Price");
+                        <li class="hw-panel">
+                            <a class="hw-panel__link" href="@hit.Href" data-lucene-suite-item="@(hit.Tracked ? hit.Hit.ItemGuid : null)" data-lucene-suite-position="@(hit.Tracked ? hit.Position : null)">
+                                @if (image is not null)
+                                {
+                                    <img class="hw-panel__img" src="@image" alt="" width="600" height="450" loading="lazy" />
+                                }
+                                <span class="hw-panel__name">@hit.Title</span>
+                            </a>
+                            <p class="hw-panel__meta"><span>@(Field(hit, "Category") ?? Field(hit, "Type"))</span> @if (price is not null) {<span class="hw-price">@price</span>}</p>
+                            @if (hit.Summary is not null && price is null)
+                            {
+                                <p class="hw-panel__summary">@hit.Summary</p>
+                            }
+                        </li>
+                    }
+                </ol>
+            }
+            @if (Model.TotalPages > 1)
+            {
+                <nav class="hw-pages" aria-label="Search results pages">
+                    @if (Model.PreviousLink is not null) {<a href="@Model.PreviousLink" rel="prev nofollow">Previous</a>}
+                    @foreach (var link in Model.Pages)
+                    {
+                        <a href="@link.Href" rel="nofollow" aria-current="@(link.Current ? "page" : null)">@link.Page</a>
+                    }
+                    @if (Model.NextLink is not null) {<a href="@Model.NextLink" rel="next nofollow">Next</a>}
+                </nav>
+            }
+        }
+    </section>
+    @if (Model.EventsUrl is not null && Model.Hits.Any(h => h.Tracked))
+    {
+        <script type="module" src="~/_content/XperienceCommunity.Lucene.Suite.Widgets/lucene-suite-results.js" asp-append-version="true"></script>
+    }
+}

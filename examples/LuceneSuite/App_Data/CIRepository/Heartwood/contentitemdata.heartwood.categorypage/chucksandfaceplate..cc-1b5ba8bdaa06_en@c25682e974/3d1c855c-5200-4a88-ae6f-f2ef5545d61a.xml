@@ -1,0 +1,23 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.categorypage>
+  <CategoryPageCategory>
+    <![CDATA[[{"Identifier":"6103622a-9fa9-4c7c-8d94-6a65af4ced7b"}]]]>
+  </CategoryPageCategory>
+  <CategoryPageImage>
+    <![CDATA[[{"Identifier":"10835bcc-6e58-4310-b790-e0e01dec0c0e"}]]]>
+  </CategoryPageImage>
+  <CategoryPageIntro>
+    <![CDATA[Four-jaw scroll chucks, jaw sets, faceplates and drives for holding work safely at speed.]]>
+  </CategoryPageIntro>
+  <CategoryPageTitle>Chucks and Faceplates</CategoryPageTitle>
+  <ContentItemDataCommonDataID>
+    <GUID>1e9a044f-55e7-4190-8dcc-1b5ba8bdaa06</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>ChucksAndFaceplates-dkavw864</CodeName>
+      <GUID>cd58051a-e976-4be3-b23c-902c2892cd77</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>3d1c855c-5200-4a88-ae6f-f2ef5545d61a</ContentItemDataGUID>
+</contentitemdata.heartwood.categorypage>

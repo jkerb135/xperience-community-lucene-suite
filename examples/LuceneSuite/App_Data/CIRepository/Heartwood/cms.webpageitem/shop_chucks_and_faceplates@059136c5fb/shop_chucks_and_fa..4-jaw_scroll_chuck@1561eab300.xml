@@ -1,0 +1,28 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.webpageitem>
+  <WebPageItemContentItemID>
+    <CodeName>Talon4-JawScrollChuck-5192o9rk</CodeName>
+    <GUID>95d9f206-c71d-40c5-a07a-b732a5ea3d93</GUID>
+    <ObjectType>cms.contentitem</ObjectType>
+  </WebPageItemContentItemID>
+  <WebPageItemGUID>ec99adc1-aead-4783-8d72-fd08db027a7d</WebPageItemGUID>
+  <WebPageItemName>Talon4-JawScrollChuck-5192o9rk</WebPageItemName>
+  <WebPageItemOrder>4</WebPageItemOrder>
+  <WebPageItemParentID>
+    <CodeName>ChucksAndFaceplates-dkavw864</CodeName>
+    <GUID>578049ae-918c-477d-88fd-8bff8bb6ae5c</GUID>
+    <ObjectType>cms.webpageitem</ObjectType>
+  </WebPageItemParentID>
+  <WebPageItemTreePath>
+    <![CDATA[/Shop/Chucks_and_Faceplates/Talon_4-Jaw_Scroll_Chuck]]>
+  </WebPageItemTreePath>
+  <WebPageItemWebsiteChannelID>
+    <GUID>e24065d3-53cf-4191-a152-72b1d08b79ee</GUID>
+    <ObjectType>cms.websitechannel</ObjectType>
+    <Parent>
+      <CodeName>Heartwood</CodeName>
+      <GUID>80d8de16-7846-4292-919e-63af058df877</GUID>
+      <ObjectType>cms.channel</ObjectType>
+    </Parent>
+  </WebPageItemWebsiteChannelID>
+</cms.webpageitem>

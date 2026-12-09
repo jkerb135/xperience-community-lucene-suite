@@ -1,0 +1,32 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.product>
+  <ContentItemDataCommonDataID>
+    <GUID>fac92852-4e88-43a4-940b-a563484a185d</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>ProductCbnWheel180Grit</CodeName>
+      <GUID>17aec0f1-08c2-4e88-8006-d27dec57f76a</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>b6f29582-378c-4d8c-9623-4c703aafce0f</ContentItemDataGUID>
+  <ProductBrand>Ironbark Tool Co.</ProductBrand>
+  <ProductCategory>
+    <![CDATA[[{"Identifier":"c7af92bf-dbd5-4fc6-bd8a-b3c9c50d34f9"}]]]>
+  </ProductCategory>
+  <ProductDescription>
+    <![CDATA[<p>Cubic boron nitride cuts high-speed steel without bluing it. 180 grit leaves a fine edge straight off the wheel.</p>]]>
+  </ProductDescription>
+  <ProductImage>
+    <![CDATA[{"Variants":{},"FocalPoint":{"X":700,"Y":466},"Identifier":"9a9009c8-ed03-4916-8b91-b93f267720c9","Name":"cbn-wheel.jpg","Extension":".jpg","Size":230303,"Width":1400,"Height":933,"LastModified":"2026-12-09T02:12:46.0607185Z"}]]>
+  </ProductImage>
+  <ProductName>CBN Wheel 180 Grit</ProductName>
+  <ProductPrice>189</ProductPrice>
+  <ProductProjects>
+    <![CDATA[[{"Identifier":"22bcd9f5-58a4-4426-bde5-8b8f08da46aa"},{"Identifier":"7c380dbe-e742-411a-84d6-511268688309"},{"Identifier":"90ca22ba-a9cc-4458-8004-b7ff5d2e6b99"}]]]>
+  </ProductProjects>
+  <ProductSku>HW-SH-501</ProductSku>
+  <ProductSummary>
+    <![CDATA[An 8-inch CBN grinding wheel that stays flat and cool, with no dressing needed.]]>
+  </ProductSummary>
+</contentitemdata.heartwood.product>

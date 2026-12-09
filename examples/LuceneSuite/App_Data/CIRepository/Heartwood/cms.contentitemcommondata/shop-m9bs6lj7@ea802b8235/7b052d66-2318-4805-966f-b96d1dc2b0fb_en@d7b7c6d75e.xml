@@ -1,0 +1,239 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.contentitemcommondata>
+  <ContentItemCommonDataContentItemID>
+    <CodeName>Shop-m9bs6lj7</CodeName>
+    <GUID>eee108fe-7af8-4396-bfe0-f3065971ecdb</GUID>
+    <ObjectType>cms.contentitem</ObjectType>
+  </ContentItemCommonDataContentItemID>
+  <ContentItemCommonDataContentLanguageID>
+    <CodeName>en</CodeName>
+    <GUID>e4a8fb12-ebc2-45d0-930f-c9fba2780c85</GUID>
+    <ObjectType>cms.contentlanguage</ObjectType>
+  </ContentItemCommonDataContentLanguageID>
+  <ContentItemCommonDataFirstPublishedWhen>2026-12-09 02:12:46Z</ContentItemCommonDataFirstPublishedWhen>
+  <ContentItemCommonDataGUID>7b052d66-2318-4805-966f-b96d1dc2b0fb</ContentItemCommonDataGUID>
+  <ContentItemCommonDataIsLatest>True</ContentItemCommonDataIsLatest>
+  <ContentItemCommonDataLastPublishedWhen>2026-12-09 02:12:57Z</ContentItemCommonDataLastPublishedWhen>
+  <ContentItemCommonDataVersionStatus>2</ContentItemCommonDataVersionStatus>
+  <ContentItemCommonDataVisualBuilderTemplateConfiguration />
+  <ContentItemCommonDataVisualBuilderWidgets>
+<![CDATA[
+{
+  "editableAreas": [
+    {
+      "identifier": "main",
+      "sections": [
+        {
+          "identifier": "09f057be-c9f3-49d1-8563-a0912e894e35",
+          "type": "Heartwood.Band",
+          "properties": {
+            "heading": null
+          },
+          "zones": [
+            {
+              "identifier": "50a4f16f-8fc3-43d3-8eac-f5568b94452e",
+              "widgets": [
+                {
+                  "identifier": "1487b774-a4f2-48c1-8a5b-f7de38a9fe6c",
+                  "type": "Heartwood.Shelf",
+                  "variants": [
+                    {
+                      "identifier": "ceedb5c3-ff52-4e73-bedf-e1c9ffcb50df",
+                      "properties": {
+                        "category": [
+                          {
+                            "webPageGuid": "6d74437f-8841-4cfe-a163-12452aa70164"
+                          }
+                        ],
+                        "count": 4
+                      },
+                      "fieldIdentifiers": {
+                        "category": "913842be-eb3e-4576-91b3-680be3239b7b",
+                        "count": "c6e6ac91-ee2f-4200-aee0-bfeb91172ca3"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "identifier": "8a173a91-4588-44bd-b9af-9643558b08d6",
+                  "type": "Heartwood.Shelf",
+                  "variants": [
+                    {
+                      "identifier": "44d514ce-46cd-4b5c-89a8-9a055b6c74d9",
+                      "properties": {
+                        "category": [
+                          {
+                            "webPageGuid": "578049ae-918c-477d-88fd-8bff8bb6ae5c"
+                          }
+                        ],
+                        "count": 4
+                      },
+                      "fieldIdentifiers": {
+                        "category": "d6a706cd-e2af-44c4-8842-66768e3470a7",
+                        "count": "ae1fc412-84bf-4295-abd2-596eed377a2e"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "identifier": "c616d5be-c06e-4ff5-b3d1-84d912ab29bc",
+                  "type": "Heartwood.Shelf",
+                  "variants": [
+                    {
+                      "identifier": "2cc13831-cf31-4d13-a201-78f6147efcaa",
+                      "properties": {
+                        "category": [
+                          {
+                            "webPageGuid": "9e963122-c0a7-4e91-82a7-c7e89b90026d"
+                          }
+                        ],
+                        "count": 4
+                      },
+                      "fieldIdentifiers": {
+                        "category": "b310830d-685e-43a7-ae3f-37b4bc4ac90b",
+                        "count": "bca55248-2f9a-4301-b939-2409aab9714b"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "identifier": "0f795fb7-a503-4935-9618-d83185f3ae72",
+                  "type": "Heartwood.Shelf",
+                  "variants": [
+                    {
+                      "identifier": "e09080ff-8a33-4786-ad50-ab29b27c07a3",
+                      "properties": {
+                        "category": [
+                          {
+                            "webPageGuid": "4ac46a5c-2273-4602-8dcb-55410596f687"
+                          }
+                        ],
+                        "count": 4
+                      },
+                      "fieldIdentifiers": {
+                        "category": "6f74730e-3672-43d6-8421-d47fb8e23780",
+                        "count": "ae684c8c-e8c6-40b9-bc18-d415bf039630"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "identifier": "879fd5b6-8eb7-4f60-95d3-bf635ac4929e",
+                  "type": "Heartwood.Shelf",
+                  "variants": [
+                    {
+                      "identifier": "5ceac21d-45d6-48d3-9f4b-7062fc83ce01",
+                      "properties": {
+                        "category": [
+                          {
+                            "webPageGuid": "f778f9c8-1d02-46c1-96e1-d0472017a8cc"
+                          }
+                        ],
+                        "count": 4
+                      },
+                      "fieldIdentifiers": {
+                        "category": "81a03b5a-eb90-4584-bc04-f099af34f7ca",
+                        "count": "f32c5989-daf4-46b6-a2a0-c3b61e865290"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "identifier": "089e7d82-59ab-4c6d-b277-f2bb0f8dab6d",
+                  "type": "Heartwood.Shelf",
+                  "variants": [
+                    {
+                      "identifier": "48d41a9f-34f1-43bb-8e02-e4846c61e454",
+                      "properties": {
+                        "category": [
+                          {
+                            "webPageGuid": "c556d40e-cfa7-4635-a2ae-e10091e85868"
+                          }
+                        ],
+                        "count": 4
+                      },
+                      "fieldIdentifiers": {}
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "fieldIdentifiers": {
+            "heading": "eee19e32-2980-4cb5-815d-cc1aa4eca0a2"
+          }
+        }
+      ]
+    }
+  ]
+}
+]]>
+  </ContentItemCommonDataVisualBuilderWidgets>
+  <ContentItemReferences>
+    <cms.contentitemreference>
+      <ContentItemReferenceGroupGUID>b310830d-685e-43a7-ae3f-37b4bc4ac90b</ContentItemReferenceGroupGUID>
+      <ContentItemReferenceGUID>a72883cb-03a7-4b75-b77a-d9c4f283bfc7</ContentItemReferenceGUID>
+      <ContentItemReferenceSourceCommonDataID>
+        <GUID>7b052d66-2318-4805-966f-b96d1dc2b0fb</GUID>
+        <ObjectType>cms.contentitemcommondata</ObjectType>
+      </ContentItemReferenceSourceCommonDataID>
+      <ContentItemReferenceTargetItemID>
+        <CodeName>LathesAndAccessories-nluubgsv</CodeName>
+        <GUID>5ea6bd5f-cb3c-4fa2-a625-f1495cfe0f67</GUID>
+        <ObjectType>cms.contentitem</ObjectType>
+      </ContentItemReferenceTargetItemID>
+    </cms.contentitemreference>
+    <cms.contentitemreference>
+      <ContentItemReferenceGroupGUID>d6a706cd-e2af-44c4-8842-66768e3470a7</ContentItemReferenceGroupGUID>
+      <ContentItemReferenceGUID>08f55b84-beed-473f-9578-58b350ac4656</ContentItemReferenceGUID>
+      <ContentItemReferenceSourceCommonDataID>
+        <GUID>7b052d66-2318-4805-966f-b96d1dc2b0fb</GUID>
+        <ObjectType>cms.contentitemcommondata</ObjectType>
+      </ContentItemReferenceSourceCommonDataID>
+      <ContentItemReferenceTargetItemID>
+        <CodeName>ChucksAndFaceplates-dkavw864</CodeName>
+        <GUID>cd58051a-e976-4be3-b23c-902c2892cd77</GUID>
+        <ObjectType>cms.contentitem</ObjectType>
+      </ContentItemReferenceTargetItemID>
+    </cms.contentitemreference>
+    <cms.contentitemreference>
+      <ContentItemReferenceGroupGUID>913842be-eb3e-4576-91b3-680be3239b7b</ContentItemReferenceGroupGUID>
+      <ContentItemReferenceGUID>2707e7fa-ee8f-4a49-8a7a-00f2053260db</ContentItemReferenceGUID>
+      <ContentItemReferenceSourceCommonDataID>
+        <GUID>7b052d66-2318-4805-966f-b96d1dc2b0fb</GUID>
+        <ObjectType>cms.contentitemcommondata</ObjectType>
+      </ContentItemReferenceSourceCommonDataID>
+      <ContentItemReferenceTargetItemID>
+        <CodeName>TurningTools-npee6jhe</CodeName>
+        <GUID>3e7f4c25-d19c-42d0-9030-b9589949cc3a</GUID>
+        <ObjectType>cms.contentitem</ObjectType>
+      </ContentItemReferenceTargetItemID>
+    </cms.contentitemreference>
+    <cms.contentitemreference>
+      <ContentItemReferenceGroupGUID>6f74730e-3672-43d6-8421-d47fb8e23780</ContentItemReferenceGroupGUID>
+      <ContentItemReferenceGUID>17d2eaeb-30d1-47c9-a635-90eb22893005</ContentItemReferenceGUID>
+      <ContentItemReferenceSourceCommonDataID>
+        <GUID>7b052d66-2318-4805-966f-b96d1dc2b0fb</GUID>
+        <ObjectType>cms.contentitemcommondata</ObjectType>
+      </ContentItemReferenceSourceCommonDataID>
+      <ContentItemReferenceTargetItemID>
+        <CodeName>TurningBlanks-1ub455r8</CodeName>
+        <GUID>0983c0be-d353-48ed-9bfd-682d18672d25</GUID>
+        <ObjectType>cms.contentitem</ObjectType>
+      </ContentItemReferenceTargetItemID>
+    </cms.contentitemreference>
+    <cms.contentitemreference>
+      <ContentItemReferenceGroupGUID>81a03b5a-eb90-4584-bc04-f099af34f7ca</ContentItemReferenceGroupGUID>
+      <ContentItemReferenceGUID>e0563c0f-fca2-4fec-aa6e-9b8c0c6aabb1</ContentItemReferenceGUID>
+      <ContentItemReferenceSourceCommonDataID>
+        <GUID>7b052d66-2318-4805-966f-b96d1dc2b0fb</GUID>
+        <ObjectType>cms.contentitemcommondata</ObjectType>
+      </ContentItemReferenceSourceCommonDataID>
+      <ContentItemReferenceTargetItemID>
+        <CodeName>Sharpening-xxte0it1</CodeName>
+        <GUID>28c0a380-84c7-468e-bb36-858184e6c33d</GUID>
+        <ObjectType>cms.contentitem</ObjectType>
+      </ContentItemReferenceTargetItemID>
+    </cms.contentitemreference>
+  </ContentItemReferences>
+</cms.contentitemcommondata>

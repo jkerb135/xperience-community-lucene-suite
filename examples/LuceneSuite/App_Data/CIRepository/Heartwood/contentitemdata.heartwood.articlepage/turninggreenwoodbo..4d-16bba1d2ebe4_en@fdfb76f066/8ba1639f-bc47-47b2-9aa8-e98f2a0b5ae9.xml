@@ -1,0 +1,30 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.articlepage>
+  <ArticleBody>
+    <![CDATA[<p>Rough-turn the bowl to a wall thickness of ten percent of the diameter, seal the end grain and dry it in a paper bag for a few months before finish-turning.</p>]]>
+  </ArticleBody>
+  <ArticleDate>2026-08-27 04:00:00Z</ArticleDate>
+  <ArticleImage>
+    <![CDATA[[{"Identifier":"d32e3cb7-467a-4063-922f-7d6fc321ddf0"}]]]>
+  </ArticleImage>
+  <ArticleProducts>
+    <![CDATA[[{"Identifier":"24ffab62-7a5e-4d1d-a254-8251bff8b968"},{"Identifier":"08cf575a-f6f7-4667-bb9e-b0d8c4411ba2"}]]]>
+  </ArticleProducts>
+  <ArticleProjects>
+    <![CDATA[[{"Identifier":"22bcd9f5-58a4-4426-bde5-8b8f08da46aa"}]]]>
+  </ArticleProjects>
+  <ArticleSummary>
+    <![CDATA[Rough-turn wet wood, let it dry and finish-turn it months later.]]>
+  </ArticleSummary>
+  <ArticleTitle>Turning green wood bowls</ArticleTitle>
+  <ContentItemDataCommonDataID>
+    <GUID>978f2ae8-ff5a-4b01-994d-16bba1d2ebe4</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>TurningGreenWoodBowls-d93rdkf3</CodeName>
+      <GUID>61c20fcf-26ad-494e-a6db-c001b97f3043</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>8ba1639f-bc47-47b2-9aa8-e98f2a0b5ae9</ContentItemDataGUID>
+</contentitemdata.heartwood.articlepage>

@@ -1,0 +1,8 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.channel>
+  <ChannelDisplayName>Heartwood Supply</ChannelDisplayName>
+  <ChannelGUID>80d8de16-7846-4292-919e-63af058df877</ChannelGUID>
+  <ChannelName>Heartwood</ChannelName>
+  <ChannelSize>Standard</ChannelSize>
+  <ChannelType>Website</ChannelType>
+</cms.channel>

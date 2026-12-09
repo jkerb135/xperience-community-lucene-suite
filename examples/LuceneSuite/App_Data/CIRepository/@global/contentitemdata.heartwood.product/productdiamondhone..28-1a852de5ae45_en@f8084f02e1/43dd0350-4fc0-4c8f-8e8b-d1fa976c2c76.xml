@@ -1,0 +1,32 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.product>
+  <ContentItemDataCommonDataID>
+    <GUID>970db9b2-185b-45a8-9f28-1a852de5ae45</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>ProductDiamondHoneSet</CodeName>
+      <GUID>557be574-a0db-4fb4-8601-80e71b00583b</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>43dd0350-4fc0-4c8f-8e8b-d1fa976c2c76</ContentItemDataGUID>
+  <ProductBrand>Burlwood Works</ProductBrand>
+  <ProductCategory>
+    <![CDATA[[{"Identifier":"c7af92bf-dbd5-4fc6-bd8a-b3c9c50d34f9"}]]]>
+  </ProductCategory>
+  <ProductDescription>
+    <![CDATA[<p>Hone the bevel between grindings to keep a skew razor sharp.</p>]]>
+  </ProductDescription>
+  <ProductImage>
+    <![CDATA[{"Variants":{},"FocalPoint":{"X":700,"Y":466},"Identifier":"5fd3da1f-eae5-4956-ac84-425afa454257","Name":"diamond-hone.jpg","Extension":".jpg","Size":163938,"Width":1400,"Height":933,"LastModified":"2026-12-09T02:12:46.202039Z"}]]>
+  </ProductImage>
+  <ProductName>Diamond Hone Set</ProductName>
+  <ProductPrice>49</ProductPrice>
+  <ProductProjects>
+    <![CDATA[[{"Identifier":"7c380dbe-e742-411a-84d6-511268688309"},{"Identifier":"90ca22ba-a9cc-4458-8004-b7ff5d2e6b99"}]]]>
+  </ProductProjects>
+  <ProductSku>HW-SH-503</ProductSku>
+  <ProductSummary>
+    <![CDATA[Three diamond hones, 400, 600 and 1200 grit, for touching up skews and scrapers.]]>
+  </ProductSummary>
+</contentitemdata.heartwood.product>

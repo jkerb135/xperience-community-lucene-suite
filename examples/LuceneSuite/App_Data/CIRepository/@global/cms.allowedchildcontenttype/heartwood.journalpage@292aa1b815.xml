@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.allowedchildcontenttype>
+  <Parent>
+    <CodeName>Heartwood.JournalPage</CodeName>
+    <GUID>53552f15-5ef7-473b-9b41-0b9765ad3d88</GUID>
+    <ObjectType>cms.contenttype</ObjectType>
+  </Parent>
+  <Bindings>
+    <Binding id="cms.contenttype_Heartwood.ArticlePage">
+      <AllowedChildContentTypeChildID>
+        <CodeName>Heartwood.ArticlePage</CodeName>
+        <GUID>fdaef47f-cec1-468b-b647-971ced693e96</GUID>
+        <ObjectType>cms.contenttype</ObjectType>
+      </AllowedChildContentTypeChildID>
+    </Binding>
+  </Bindings>
+</cms.allowedchildcontenttype>

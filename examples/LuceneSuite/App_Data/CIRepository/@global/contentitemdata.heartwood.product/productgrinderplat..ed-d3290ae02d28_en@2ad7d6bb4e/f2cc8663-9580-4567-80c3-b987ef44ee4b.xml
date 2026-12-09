@@ -1,0 +1,32 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.product>
+  <ContentItemDataCommonDataID>
+    <GUID>a5ba04b5-9376-45ca-92ed-d3290ae02d28</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>ProductGrinderPlatform</CodeName>
+      <GUID>c8e1804b-0d58-4413-866e-2eeb97c2a31e</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>f2cc8663-9580-4567-80c3-b987ef44ee4b</ContentItemDataGUID>
+  <ProductBrand>Heartwood House</ProductBrand>
+  <ProductCategory>
+    <![CDATA[[{"Identifier":"c7af92bf-dbd5-4fc6-bd8a-b3c9c50d34f9"}]]]>
+  </ProductCategory>
+  <ProductDescription>
+    <![CDATA[<p>A wide table with an angle gauge; locks at any angle from 0 to 60 degrees.</p>]]>
+  </ProductDescription>
+  <ProductImage>
+    <![CDATA[{"Variants":{},"FocalPoint":{"X":700,"Y":466},"Identifier":"cda6e871-0fa0-4ee9-84ee-c769d826da7f","Name":"grinder-platform.jpg","Extension":".jpg","Size":131427,"Width":1400,"Height":933,"LastModified":"2026-12-09T02:12:46.2753833Z"}]]>
+  </ProductImage>
+  <ProductName>Grinder Platform</ProductName>
+  <ProductPrice>109</ProductPrice>
+  <ProductProjects>
+    <![CDATA[[{"Identifier":"7c380dbe-e742-411a-84d6-511268688309"}]]]>
+  </ProductProjects>
+  <ProductSku>HW-SH-504</ProductSku>
+  <ProductSummary>
+    <![CDATA[An adjustable platform for flat-grinding scrapers, skews and parting tools.]]>
+  </ProductSummary>
+</contentitemdata.heartwood.product>

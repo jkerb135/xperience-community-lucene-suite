@@ -1,0 +1,32 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.product>
+  <ContentItemDataCommonDataID>
+    <GUID>f0384e43-4e14-454e-b926-41c7d6632a5a</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>ProductCarbideFinisherSet</CodeName>
+      <GUID>f8afaa23-88f5-49fa-94d8-165f88cf77cf</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>c05b84e1-e22a-4e29-8ae9-baa28d8bf2cf</ContentItemDataGUID>
+  <ProductBrand>Heartwood House</ProductBrand>
+  <ProductCategory>
+    <![CDATA[[{"Identifier":"16f7c3a6-58d3-47cb-a654-580997601204"}]]]>
+  </ProductCategory>
+  <ProductDescription>
+    <![CDATA[<p>Hold the tool flat and level; the insert does the cutting. Replace or rotate inserts instead of sharpening.</p>]]>
+  </ProductDescription>
+  <ProductImage>
+    <![CDATA[{"Variants":{},"FocalPoint":{"X":700,"Y":466},"Identifier":"a331def7-bb0e-49bb-a10d-03a35376c4a3","Name":"carbide-tools.jpg","Extension":".jpg","Size":228135,"Width":1400,"Height":1050,"LastModified":"2026-12-09T03:02:26.0519057Z"}]]>
+  </ProductImage>
+  <ProductName>Carbide Finisher Set</ProductName>
+  <ProductPrice>149</ProductPrice>
+  <ProductProjects>
+    <![CDATA[[{"Identifier":"22bcd9f5-58a4-4426-bde5-8b8f08da46aa"},{"Identifier":"03eecc5f-25ac-4a68-84e3-dd5191537d08"},{"Identifier":"90ca22ba-a9cc-4458-8004-b7ff5d2e6b99"}]]]>
+  </ProductProjects>
+  <ProductSku>HW-TT-103</ProductSku>
+  <ProductSummary>
+    <![CDATA[Three carbide-insert tools, square, round and detail, for beginners and quick roughing.]]>
+  </ProductSummary>
+</contentitemdata.heartwood.product>

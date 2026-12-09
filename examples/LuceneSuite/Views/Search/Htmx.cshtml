@@ -1,0 +1,13 @@
+@model StorefrontSearchModel
+@{
+    ViewData["Title"] = "Search";
+}
+<partial name="_Head" />
+@* Boosting turns the form, filter and page links inside into htmx requests: the server answers with the region
+   partial, htmx swaps it and pushes the URL, so Back and Forward still retrace the search. *@
+<div hx-boost="true" hx-target="#hw-region" hx-select="#hw-region" hx-swap="outerHTML show:window:top">
+    <partial name="_Region" model="Model" />
+</div>
+<script src="https://unpkg.com/htmx.org@2.0.4/dist/htmx.min.js" crossorigin="anonymous"></script>
+@* Click beacons are delegated from document, so swapped-in results are tracked too. *@
+<script type="module" src="~/_content/XperienceCommunity.Lucene.Suite.Widgets/lucene-suite-results.js" asp-append-version="true"></script>

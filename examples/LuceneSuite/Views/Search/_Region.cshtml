@@ -1,0 +1,63 @@
+@model StorefrontSearchModel
+@* The search form, filters and results of the MVC and htmx interfaces. htmx swaps this whole element. *@
+@{
+    string path = Context.Request.Path.Value ?? "/search";
+}
+<div id="hw-region" class="hw-region">
+    <form class="hw-form" role="search" method="get" action="@path">
+        <label class="hw-form__label" for="hw-page-q">Search</label>
+        <div class="hw-form__field">
+            <input class="hw-form__input" id="hw-page-q" type="search" name="q" value="@Model.Query" maxlength="256" placeholder="Gouges, chucks, bowl blanks" />
+            <button class="hw-form__submit" type="submit">Search</button>
+        </div>
+    </form>
+    @if (Model.Status == SuitePageSearchStatus.NotSearched)
+    {
+        <p class="hw-empty">Search the shop and the journal, or browse the <a href="/shop">shop index</a>.</p>
+    }
+    else if (Model.Status == SuitePageSearchStatus.Invalid)
+    {
+        <p class="hw-results__status">This search could not be run. Try different words or remove some filters.</p>
+    }
+    else if (Model.Status == SuitePageSearchStatus.Unavailable)
+    {
+        <p class="hw-results__status">Search is unavailable right now. Please try again later.</p>
+    }
+    else
+    {
+        <div class="hw-grid">
+            <div class="hw-col-3">
+                <partial name="_Facets" model="Model" />
+            </div>
+            <section class="hw-col-9 hw-results" aria-label="Search results">
+                @if (Model.DidYouMean is not null)
+                {
+                    <p class="hw-dym">Did you mean <a href="@(path + Model.DidYouMeanQuery)" rel="nofollow">@Model.DidYouMean</a>?</p>
+                }
+                <p class="hw-results__status">@(Model.TotalHits == 1 ? "1 result" : $"{Model.TotalHits} results")@if (Model.Query.Length > 0) {<text> for “@Model.Query”</text>}</p>
+                @if (Model.Hits.Count == 0)
+                {
+                    <p class="hw-empty">Nothing matched. Check the spelling, use fewer words, or browse the <a href="/shop">shop index</a>.</p>
+                }
+                else
+                {
+                    <ol class="hw-panels hw-panels--results" role="list" data-lucene-suite-results data-lucene-suite-events="@Model.EventsUrl" data-lucene-suite-search="@Model.SearchId" data-lucene-suite-sequence="@Model.Sequence">
+                        @foreach (var hit in Model.Hits)
+                        {
+                            <partial name="_Hit" model="hit" />
+                        }
+                    </ol>
+                }
+                @if (Model.Pages.Count > 1)
+                {
+                    <nav class="hw-pages" aria-label="Search results pages">
+                        @foreach (var link in Model.Pages)
+                        {
+                            <a href="@(path + link.Query)" rel="nofollow" aria-current="@(link.Current ? "page" : null)">@link.Page</a>
+                        }
+                    </nav>
+                }
+            </section>
+        </div>
+    }
+</div>

@@ -1,0 +1,32 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.product>
+  <ContentItemDataCommonDataID>
+    <GUID>2b481449-5b1f-4613-8a87-b26783edc984</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>ProductMapleBurlCap</CodeName>
+      <GUID>0414aa14-bcc0-4a43-a8f5-79a5537dc935</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>48e347d1-96f0-4fa5-893b-1957a5cb1bb1</ContentItemDataGUID>
+  <ProductBrand>Burlwood Works</ProductBrand>
+  <ProductCategory>
+    <![CDATA[[{"Identifier":"c5c40859-d1b6-41bc-b85d-f1057c82671b"}]]]>
+  </ProductCategory>
+  <ProductDescription>
+    <![CDATA[<p>Expect voids and bark inclusions. Turn slowly and stabilize cracks with thin CA glue.</p>]]>
+  </ProductDescription>
+  <ProductImage>
+    <![CDATA[{"Variants":{},"FocalPoint":{"X":700,"Y":525},"Identifier":"dd9805a3-2f1f-4f9d-be97-d5ac570d0bf8","Name":"maple-burl.jpg","Extension":".jpg","Size":499320,"Width":1400,"Height":1050,"LastModified":"2026-12-09T02:12:45.9730496Z"}]]>
+  </ProductImage>
+  <ProductName>Maple Burl Cap</ProductName>
+  <ProductPrice>129</ProductPrice>
+  <ProductProjects>
+    <![CDATA[[{"Identifier":"5e33c45a-5858-48a7-b524-41cd54431392"},{"Identifier":"22bcd9f5-58a4-4426-bde5-8b8f08da46aa"}]]]>
+  </ProductProjects>
+  <ProductSku>HW-TB-404</ProductSku>
+  <ProductSummary>
+    <![CDATA[A one-of-a-kind maple burl cap for a natural-edge bowl or a hollow form.]]>
+  </ProductSummary>
+</contentitemdata.heartwood.product>

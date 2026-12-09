@@ -1,0 +1,30 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.articlepage>
+  <ArticleBody>
+    <![CDATA[<p>Drill the blanks, glue in the brass tubes, square the ends with the barrel trimmer and mount them on the mandrel with bushings.</p><p>Turn down to the bushings, sand and finish with friction polish before pressing the kit together.</p>]]>
+  </ArticleBody>
+  <ArticleDate>2026-10-22 04:00:00Z</ArticleDate>
+  <ArticleImage>
+    <![CDATA[[{"Identifier":"ff1457f7-e2cc-4994-a308-7abda7673c57"}]]]>
+  </ArticleImage>
+  <ArticleProducts>
+    <![CDATA[[{"Identifier":"1eda863f-daa8-4fa3-8198-a46825598373"},{"Identifier":"433b5387-7978-41c7-8f93-8b4e65ed8461"},{"Identifier":"1c27a883-e63f-4a2d-80d3-b53dc6b95672"}]]]>
+  </ArticleProducts>
+  <ArticleProjects>
+    <![CDATA[[{"Identifier":"90ca22ba-a9cc-4458-8004-b7ff5d2e6b99"}]]]>
+  </ArticleProjects>
+  <ArticleSummary>
+    <![CDATA[Drill, glue, turn and assemble your first pen in about an hour.]]>
+  </ArticleSummary>
+  <ArticleTitle>Turning a slimline pen</ArticleTitle>
+  <ContentItemDataCommonDataID>
+    <GUID>5e29fa5e-9c8d-4e2f-9b87-5fbf23f62f30</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>TurningASlimlinePen-2olqlhd9</CodeName>
+      <GUID>2fe52185-60c5-4b38-83b2-2d065b80268d</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>f539528c-e86d-4acc-9d44-8e7b42dad596</ContentItemDataGUID>
+</contentitemdata.heartwood.articlepage>

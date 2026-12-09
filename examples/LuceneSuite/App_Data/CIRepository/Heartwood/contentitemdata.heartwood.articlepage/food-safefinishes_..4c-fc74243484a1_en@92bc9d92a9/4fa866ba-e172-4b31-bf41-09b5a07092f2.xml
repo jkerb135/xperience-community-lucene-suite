@@ -1,0 +1,30 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.articlepage>
+  <ArticleBody>
+    <![CDATA[<p>Polymerized oils cure hard and are easy to renew. Avoid film finishes on cutting surfaces; they chip and trap moisture.</p>]]>
+  </ArticleBody>
+  <ArticleDate>2026-07-16 04:00:00Z</ArticleDate>
+  <ArticleImage>
+    <![CDATA[[{"Identifier":"1f6bc082-59f7-47e3-a3a5-cf64572d9500"}]]]>
+  </ArticleImage>
+  <ArticleProducts>
+    <![CDATA[[{"Identifier":"763733b4-163d-48aa-85be-f42d045afdbb"},{"Identifier":"e35e7e12-c87f-4ba4-8576-5ce9a26dd160"}]]]>
+  </ArticleProducts>
+  <ArticleProjects>
+    <![CDATA[[{"Identifier":"22bcd9f5-58a4-4426-bde5-8b8f08da46aa"}]]]>
+  </ArticleProjects>
+  <ArticleSummary>
+    <![CDATA[Once cured, most finishes are food safe. Here is how to choose one for a salad bowl.]]>
+  </ArticleSummary>
+  <ArticleTitle>Food-safe finishes, explained</ArticleTitle>
+  <ContentItemDataCommonDataID>
+    <GUID>e8986c4c-ff88-48e9-854c-fc74243484a1</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>Food-safeFinishes_Explained-oppdvc7k</CodeName>
+      <GUID>7b722960-c1ba-413b-8053-7853e0530e26</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>4fa866ba-e172-4b31-bf41-09b5a07092f2</ContentItemDataGUID>
+</contentitemdata.heartwood.articlepage>

@@ -1,0 +1,33 @@
+@model ArticleViewModel
+@{
+    var article = Model.Page;
+    var image = article.ArticleImage.FirstOrDefault();
+    ViewData["Title"] = article.ArticleTitle;
+}
+<article class="hw-article">
+    <figure class="hw-photo hw-photo--wide">
+        <img src="@image?.ImageFile?.Url" alt="@image?.ImageAlt" width="1600" height="900" fetchpriority="high" />
+        @if (!string.IsNullOrWhiteSpace(image?.ImageCredit))
+        {
+            <figcaption class="hw-credit">Photo: @image.ImageCredit</figcaption>
+        }
+    </figure>
+    <header class="hw-page-head hw-measure">
+        <h1>@article.ArticleTitle</h1>
+        <p class="hw-lede">@article.ArticleSummary</p>
+        <p class="hw-meta hw-byline"><time datetime="@article.ArticleDate.ToString("yyyy-MM-dd")">@article.ArticleDate.ToString("MMMM d, yyyy", System.Globalization.CultureInfo.GetCultureInfo("en-US"))</time></p>
+    </header>
+    <div class="hw-prose hw-measure">@Html.Raw(article.ArticleBody)</div>
+    @if (Model.Products.Count > 0)
+    {
+        <section class="hw-section">
+            <h2 class="hw-rule-title">Tools and supplies in this story</h2>
+            <ol class="hw-panels" role="list">
+                @foreach (var product in Model.Products)
+                {
+                    <partial name="_ProductPanel" model="product" />
+                }
+            </ol>
+        </section>
+    }
+</article>

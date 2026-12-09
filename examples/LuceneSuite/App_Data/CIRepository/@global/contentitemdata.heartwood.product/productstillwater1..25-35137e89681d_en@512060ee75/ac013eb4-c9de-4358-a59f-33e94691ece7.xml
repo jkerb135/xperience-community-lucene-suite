@@ -1,0 +1,32 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.product>
+  <ContentItemDataCommonDataID>
+    <GUID>a950a324-928b-47a9-8225-35137e89681d</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>ProductStillwater12x18MidiLathe</CodeName>
+      <GUID>18350709-4aed-47f3-99ac-049bc80ba72a</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>ac013eb4-c9de-4358-a59f-33e94691ece7</ContentItemDataGUID>
+  <ProductBrand>Stillwater Lathe</ProductBrand>
+  <ProductCategory>
+    <![CDATA[[{"Identifier":"66807ab8-28b5-4bae-b985-fc6504d851c3"}]]]>
+  </ProductCategory>
+  <ProductDescription>
+    <![CDATA[<p>A 1 HP motor with electronic speed control from 60 to 3,600 rpm. Reverse makes sanding bowls easier.</p>]]>
+  </ProductDescription>
+  <ProductImage>
+    <![CDATA[{"Variants":{},"FocalPoint":{"X":700,"Y":466},"Identifier":"998857f1-8c98-4e6e-b500-12ccaa99ec0c","Name":"midi-lathe.jpg","Extension":".jpg","Size":146205,"Width":1400,"Height":933,"LastModified":"2026-12-09T02:12:45.4376928Z"}]]>
+  </ProductImage>
+  <ProductName>Stillwater 12x18 Midi Lathe</ProductName>
+  <ProductPrice>899</ProductPrice>
+  <ProductProjects>
+    <![CDATA[[{"Identifier":"22bcd9f5-58a4-4426-bde5-8b8f08da46aa"},{"Identifier":"7c380dbe-e742-411a-84d6-511268688309"},{"Identifier":"90ca22ba-a9cc-4458-8004-b7ff5d2e6b99"},{"Identifier":"03eecc5f-25ac-4a68-84e3-dd5191537d08"}]]]>
+  </ProductProjects>
+  <ProductSku>HW-LA-301</ProductSku>
+  <ProductSummary>
+    <![CDATA[A variable-speed midi lathe with 12-inch swing, 18 inches between centers and reverse.]]>
+  </ProductSummary>
+</contentitemdata.heartwood.product>

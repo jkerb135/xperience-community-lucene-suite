@@ -1,0 +1,24 @@
+@model CategoryViewModel
+@{
+    ViewData["Title"] = Model.Page.CategoryPageTitle;
+}
+<header class="hw-page-head">
+    <h1>@Model.Page.CategoryPageTitle</h1>
+    @if (!string.IsNullOrWhiteSpace(Model.Page.CategoryPageIntro))
+    {
+        <p class="hw-lede">@Model.Page.CategoryPageIntro</p>
+    }
+</header>
+@if (Model.Products.Count == 0)
+{
+    <p class="hw-empty">Nothing in this category yet. <a href="/search">Search the whole store</a>.</p>
+}
+else
+{
+    <ol class="hw-panels" role="list">
+        @foreach (var product in Model.Products)
+        {
+            <partial name="_ProductPanel" model="product" />
+        }
+    </ol>
+}

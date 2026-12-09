@@ -1,0 +1,34 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.product>
+  <ContentItemDataCommonDataID>
+    <GUID>4156418f-261a-440b-a68d-0577ac97f031</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>ProductMapleBowlBlank10</CodeName>
+      <GUID>4bbee25e-2689-4332-9d2c-0d4b5afee103</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>299efe44-e0f1-4970-babb-b2a4a34fd3ca</ContentItemDataGUID>
+  <ProductBrand>Heartwood House</ProductBrand>
+  <ProductCategory>
+    <![CDATA[[{"Identifier":"c5c40859-d1b6-41bc-b85d-f1057c82671b"}]]]>
+  </ProductCategory>
+  <ProductDescription>
+    <![CDATA[<p>Light, even grain that finishes white. A good first bowl and a forgiving cut.</p>]]>
+  </ProductDescription>
+  <ProductImage>
+    <![CDATA[{"Variants":{},"FocalPoint":{"X":700,"Y":515},"Identifier":"a058ee4a-6a13-4a17-92c0-c857c37681d3","Name":"maple-blank.jpg","Extension":".jpg","Size":214750,"Width":1400,"Height":1031,"LastModified":"2026-12-09T02:12:45.7741342Z"}]]>
+  </ProductImage>
+  <ProductName>
+    <![CDATA[Maple Bowl Blank 10"]]>
+  </ProductName>
+  <ProductPrice>34</ProductPrice>
+  <ProductProjects>
+    <![CDATA[[{"Identifier":"22bcd9f5-58a4-4426-bde5-8b8f08da46aa"}]]]>
+  </ProductProjects>
+  <ProductSku>HW-TB-401</ProductSku>
+  <ProductSummary>
+    <![CDATA[A 10 × 10 × 3 inch kiln-dried hard maple bowl blank, waxed on the end grain.]]>
+  </ProductSummary>
+</contentitemdata.heartwood.product>

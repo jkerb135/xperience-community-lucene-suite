@@ -1,0 +1,32 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.product>
+  <ContentItemDataCommonDataID>
+    <GUID>bcb3ad56-ed58-41a0-b929-04703ed57381</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>ProductTalon4JawScrollChuck</CodeName>
+      <GUID>bebaa060-c308-429d-b0d3-96a9c5990db0</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>ebdd1b69-4de0-45c1-b195-618b9d180d4c</ContentItemDataGUID>
+  <ProductBrand>Stillwater Lathe</ProductBrand>
+  <ProductCategory>
+    <![CDATA[[{"Identifier":"6103622a-9fa9-4c7c-8d94-6a65af4ced7b"}]]]>
+  </ProductCategory>
+  <ProductDescription>
+    <![CDATA[<p>Grips in compression on a tenon or in expansion in a recess. Jaws swap with a hex key in under a minute.</p>]]>
+  </ProductDescription>
+  <ProductImage>
+    <![CDATA[{"Variants":{},"FocalPoint":{"X":700,"Y":466},"Identifier":"4d2a6be8-70f0-4d75-b372-07fb89a473ea","Name":"scroll-chuck.jpg","Extension":".jpg","Size":179280,"Width":1400,"Height":933,"LastModified":"2026-12-09T02:12:45.1558696Z"}]]>
+  </ProductImage>
+  <ProductName>Talon 4-Jaw Scroll Chuck</ProductName>
+  <ProductPrice>239</ProductPrice>
+  <ProductProjects>
+    <![CDATA[[{"Identifier":"22bcd9f5-58a4-4426-bde5-8b8f08da46aa"},{"Identifier":"5e33c45a-5858-48a7-b524-41cd54431392"},{"Identifier":"03eecc5f-25ac-4a68-84e3-dd5191537d08"}]]]>
+  </ProductProjects>
+  <ProductSku>HW-CF-201</ProductSku>
+  <ProductSummary>
+    <![CDATA[A self-centering four-jaw scroll chuck with 50 mm dovetail jaws and a 1" × 8 TPI insert.]]>
+  </ProductSummary>
+</contentitemdata.heartwood.product>

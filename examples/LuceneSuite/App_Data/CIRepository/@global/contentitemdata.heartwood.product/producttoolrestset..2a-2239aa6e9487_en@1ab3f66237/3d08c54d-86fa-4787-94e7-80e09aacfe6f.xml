@@ -1,0 +1,32 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.product>
+  <ContentItemDataCommonDataID>
+    <GUID>62a507d6-1b52-465e-802a-2239aa6e9487</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>ProductToolRestSet</CodeName>
+      <GUID>7a915413-6d57-4895-93ef-30932ad8c102</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>3d08c54d-86fa-4787-94e7-80e09aacfe6f</ContentItemDataGUID>
+  <ProductBrand>Ironbark Tool Co.</ProductBrand>
+  <ProductCategory>
+    <![CDATA[[{"Identifier":"66807ab8-28b5-4bae-b985-fc6504d851c3"}]]]>
+  </ProductCategory>
+  <ProductDescription>
+    <![CDATA[<p>A hardened top bar stays smooth so tools glide. One-inch posts fit most lathes.</p>]]>
+  </ProductDescription>
+  <ProductImage>
+    <![CDATA[{"Variants":{},"FocalPoint":{"X":700,"Y":525},"Identifier":"2838360c-a7fa-44f9-ba17-23139dc16c35","Name":"tool-rest.jpg","Extension":".jpg","Size":181533,"Width":1400,"Height":1050,"LastModified":"2026-12-09T02:12:45.6927288Z"}]]>
+  </ProductImage>
+  <ProductName>Tool Rest Set</ProductName>
+  <ProductPrice>99</ProductPrice>
+  <ProductProjects>
+    <![CDATA[[{"Identifier":"22bcd9f5-58a4-4426-bde5-8b8f08da46aa"},{"Identifier":"7c380dbe-e742-411a-84d6-511268688309"}]]]>
+  </ProductProjects>
+  <ProductSku>HW-LA-304</ProductSku>
+  <ProductSummary>
+    <![CDATA[Hardened tool rests in 6- and 12-inch lengths and a curved bowl rest.]]>
+  </ProductSummary>
+</contentitemdata.heartwood.product>

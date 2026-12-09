@@ -1,0 +1,34 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.product>
+  <ContentItemDataCommonDataID>
+    <GUID>0511f096-8894-4cfd-9614-7279ba3cd02e</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>ProductSteelFaceplate4</CodeName>
+      <GUID>08cf575a-f6f7-4667-bb9e-b0d8c4411ba2</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>21f9e3dc-a06d-4d5a-826d-4b6070fa419f</ContentItemDataGUID>
+  <ProductBrand>Heartwood House</ProductBrand>
+  <ProductCategory>
+    <![CDATA[[{"Identifier":"6103622a-9fa9-4c7c-8d94-6a65af4ced7b"}]]]>
+  </ProductCategory>
+  <ProductDescription>
+    <![CDATA[<p>Eight countersunk holes, a 1" × 8 TPI thread and wrench flats for removal.</p>]]>
+  </ProductDescription>
+  <ProductImage>
+    <![CDATA[{"Variants":{},"FocalPoint":{"X":700,"Y":490},"Identifier":"19dfa500-3b1f-4eb4-868a-03ee7b1a61c1","Name":"faceplate.jpg","Extension":".jpg","Size":185679,"Width":1400,"Height":980,"LastModified":"2026-12-09T02:12:45.3097302Z"}]]>
+  </ProductImage>
+  <ProductName>
+    <![CDATA[Steel Faceplate 4"]]>
+  </ProductName>
+  <ProductPrice>45</ProductPrice>
+  <ProductProjects>
+    <![CDATA[[{"Identifier":"22bcd9f5-58a4-4426-bde5-8b8f08da46aa"},{"Identifier":"5e33c45a-5858-48a7-b524-41cd54431392"}]]]>
+  </ProductProjects>
+  <ProductSku>HW-CF-203</ProductSku>
+  <ProductSummary>
+    <![CDATA[A four-inch steel faceplate for mounting large or out-of-balance blanks with screws.]]>
+  </ProductSummary>
+</contentitemdata.heartwood.product>

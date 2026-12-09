@@ -1,0 +1,16 @@
+@model HitView
+@* One result panel: products show their photo, price and category; journal pages their summary. *@
+<li class="hw-panel">
+    <a class="hw-panel__link" href="@Model.Url" data-lucene-suite-item="@(Model.Tracked ? Model.ItemGuid : null)" data-lucene-suite-position="@(Model.Tracked ? Model.Position : null)">
+        @if (Model.Image is not null)
+        {
+            <img class="hw-panel__img" src="@Model.Image" alt="" width="600" height="450" loading="lazy" />
+        }
+        <span class="hw-panel__name">@Model.Title</span>
+    </a>
+    <p class="hw-panel__meta"><span>@(Model.Category ?? Model.Type)</span> @if (Model.Price is not null) {<span class="hw-price">@Model.Price</span>}</p>
+    @if (!Model.IsProduct)
+    {
+        <p class="hw-panel__summary">@Model.Summary</p>
+    }
+</li>

@@ -1,0 +1,32 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.product>
+  <ContentItemDataCommonDataID>
+    <GUID>4ae7e5ab-30b4-46c8-acca-88c57f42a2fc</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>ProductSteadyRest</CodeName>
+      <GUID>f722e2d2-1f4e-4448-a461-33e7341910be</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>34f2b556-4cff-41db-9bca-ae88268e947e</ContentItemDataGUID>
+  <ProductBrand>Heartwood House</ProductBrand>
+  <ProductCategory>
+    <![CDATA[[{"Identifier":"66807ab8-28b5-4bae-b985-fc6504d851c3"}]]]>
+  </ProductCategory>
+  <ProductDescription>
+    <![CDATA[<p>Skate wheels run on the work without marking it. Fits most 14- to 20-inch lathes.</p>]]>
+  </ProductDescription>
+  <ProductImage>
+    <![CDATA[{"Variants":{},"FocalPoint":{"X":700,"Y":499},"Identifier":"8c0b162c-877e-4f3f-b8fa-1bfd0d0bfe64","Name":"steady-rest.jpg","Extension":".jpg","Size":123753,"Width":1400,"Height":998,"LastModified":"2026-12-09T02:12:45.6227148Z"}]]>
+  </ProductImage>
+  <ProductName>Steady Rest</ProductName>
+  <ProductPrice>169</ProductPrice>
+  <ProductProjects>
+    <![CDATA[[{"Identifier":"5e33c45a-5858-48a7-b524-41cd54431392"},{"Identifier":"7c380dbe-e742-411a-84d6-511268688309"}]]]>
+  </ProductProjects>
+  <ProductSku>HW-LA-303</ProductSku>
+  <ProductSummary>
+    <![CDATA[A three-wheel steady rest that stops long spindles and deep hollow forms from chattering.]]>
+  </ProductSummary>
+</contentitemdata.heartwood.product>

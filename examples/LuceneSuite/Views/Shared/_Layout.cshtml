@@ -1,0 +1,49 @@
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+@{
+    // Which search interface the header submits to: /search (widgets), /search/mvc, /search/tag-helpers, /search/htmx or /search/js.
+    string searchPath = Configuration["Heartwood:SearchPath"] ?? "/search";
+
+    // The header search submits to the search page; its query is echoed back so the box keeps what was searched.
+    string query = Context.Request.Query[SuiteSearchUrl.QueryParameter].ToString();
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@(ViewData["Title"] is string title ? $"{title} · Heartwood Supply" : "Heartwood Supply")</title>
+    <link rel="preload" href="~/fonts/public-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="~/css/heartwood.css" asp-append-version="true" />
+    <page-builder-styles />
+</head>
+<body class="@(Context.Request.Path.StartsWithSegments("/search") ? "hw-on-search" : null)">
+    <a class="hw-skip" href="#main">Skip to content</a>
+    <header class="hw-band">
+        <div class="hw-band__inner">
+            <a class="hw-wordmark" href="/">Heartwood <span>Supply</span></a>
+            <form class="hw-search" role="search" method="get" action="@searchPath" data-hw-autocomplete="/autocomplete" data-hw-suggest="/lucenesuite/suggest" data-hw-index="Heartwood">
+                <label class="hw-search__label" for="hw-q">Search the shop and journal</label>
+                <div class="hw-search__field">
+                    <input class="hw-search__input" id="hw-q" type="search" name="@SuiteSearchUrl.QueryParameter" value="@query" maxlength="256" autocomplete="off" placeholder="Gouges, chucks, bowl blanks" />
+                    <button class="hw-search__submit" type="submit">Search</button>
+                    <div class="hw-ac" id="hw-q-listbox" role="listbox" aria-label="Suggestions" hidden></div>
+                </div>
+                <div class="hw-visually-hidden" id="hw-q-status" role="status" aria-live="polite" aria-atomic="true"></div>
+            </form>
+            <nav class="hw-nav" aria-label="Main">
+                <a href="/shop">Shop</a>
+                <a href="/journal">Journal</a>
+            </nav>
+        </div>
+    </header>
+    <main id="main" class="hw-main">
+        @RenderBody()
+    </main>
+    <footer class="hw-footer">
+        <p>Heartwood Supply is a demonstration store for the Lucene Suite for Xperience by Kentico. Nothing here is for sale.</p>
+        <p>Photos from <a href="https://unsplash.com">Unsplash</a>; brands and products are invented.</p>
+    </footer>
+    <script type="module" src="~/js/heartwood-search.js" asp-append-version="true"></script>
+    <page-builder-scripts />
+</body>
+</html>

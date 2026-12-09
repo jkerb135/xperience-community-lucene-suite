@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.productpage>
+  <ContentItemDataCommonDataID>
+    <GUID>6db9803e-24fc-40d6-90b9-9d0aac514b69</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>SteelFaceplate4-egan2ofs</CodeName>
+      <GUID>0c089314-8956-4153-b2e9-ae298c7cd250</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>cb02de64-decc-4e0a-a917-f310ad1e2d43</ContentItemDataGUID>
+  <ProductPageProduct>
+    <![CDATA[[{"Identifier":"08cf575a-f6f7-4667-bb9e-b0d8c4411ba2"}]]]>
+  </ProductPageProduct>
+</contentitemdata.heartwood.productpage>

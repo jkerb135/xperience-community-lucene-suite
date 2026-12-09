@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.contenttypechannel>
+  <Parent>
+    <CodeName>Heartwood.CategoryPage</CodeName>
+    <GUID>cd879924-696f-4b6e-b6b7-dce5c0ee0649</GUID>
+    <ObjectType>cms.contenttype</ObjectType>
+  </Parent>
+  <Bindings>
+    <Binding id="cms.channel_Heartwood">
+      <ContentTypeChannelChannelID>
+        <CodeName>Heartwood</CodeName>
+        <GUID>80d8de16-7846-4292-919e-63af058df877</GUID>
+        <ObjectType>cms.channel</ObjectType>
+      </ContentTypeChannelChannelID>
+    </Binding>
+  </Bindings>
+</cms.contenttypechannel>

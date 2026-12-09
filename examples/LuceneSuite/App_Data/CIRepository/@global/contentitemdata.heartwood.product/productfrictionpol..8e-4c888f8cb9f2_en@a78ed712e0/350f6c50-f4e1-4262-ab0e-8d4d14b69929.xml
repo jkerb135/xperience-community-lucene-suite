@@ -1,0 +1,32 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.product>
+  <ContentItemDataCommonDataID>
+    <GUID>602df2b3-bd5f-47f1-b78e-4c888f8cb9f2</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>ProductFrictionPolish</CodeName>
+      <GUID>1c27a883-e63f-4a2d-80d3-b53dc6b95672</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>350f6c50-f4e1-4262-ab0e-8d4d14b69929</ContentItemDataGUID>
+  <ProductBrand>Copperleaf Finishing</ProductBrand>
+  <ProductCategory>
+    <![CDATA[[{"Identifier":"8d4f1680-9627-432f-84e1-07ef206595e0"}]]]>
+  </ProductCategory>
+  <ProductDescription>
+    <![CDATA[<p>Apply with a paper towel at speed; the heat cures it. Best on pens and small spindles.</p>]]>
+  </ProductDescription>
+  <ProductImage>
+    <![CDATA[{"Variants":{},"FocalPoint":{"X":700,"Y":393},"Identifier":"7d990b2a-83ee-4d60-8943-13c9176168ad","Name":"friction-polish.jpg","Extension":".jpg","Size":103147,"Width":1400,"Height":786,"LastModified":"2026-12-09T02:12:46.43782Z"}]]>
+  </ProductImage>
+  <ProductName>Friction Polish</ProductName>
+  <ProductPrice>22</ProductPrice>
+  <ProductProjects>
+    <![CDATA[[{"Identifier":"90ca22ba-a9cc-4458-8004-b7ff5d2e6b99"},{"Identifier":"7c380dbe-e742-411a-84d6-511268688309"},{"Identifier":"03eecc5f-25ac-4a68-84e3-dd5191537d08"}]]]>
+  </ProductProjects>
+  <ProductSku>HW-FA-602</ProductSku>
+  <ProductSummary>
+    <![CDATA[A shellac-based friction polish that builds a high gloss on the lathe in seconds.]]>
+  </ProductSummary>
+</contentitemdata.heartwood.product>

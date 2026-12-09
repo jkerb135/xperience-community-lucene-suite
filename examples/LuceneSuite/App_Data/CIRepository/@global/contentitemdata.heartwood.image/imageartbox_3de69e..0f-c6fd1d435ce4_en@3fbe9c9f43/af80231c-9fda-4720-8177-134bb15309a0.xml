@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.image>
+  <ContentItemDataCommonDataID>
+    <GUID>3de69e4d-51b5-43e7-9f0f-c6fd1d435ce4</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>ImageArtBox</CodeName>
+      <GUID>a809021c-35b2-4242-a103-c3f62e110f85</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>af80231c-9fda-4720-8177-134bb15309a0</ContentItemDataGUID>
+  <ImageAlt>A wooden box with its lid open</ImageAlt>
+  <ImageCredit>Tim Schmidbauer on Unsplash</ImageCredit>
+  <ImageFile>
+    <![CDATA[{"Variants":{},"FocalPoint":{"X":700,"Y":466},"Identifier":"7b316b49-a35a-4fe8-96e5-f62abba888c1","Name":"art-box.jpg","Extension":".jpg","Size":118638,"Width":1400,"Height":933,"LastModified":"2026-12-09T02:12:49.9268972Z"}]]>
+  </ImageFile>
+</contentitemdata.heartwood.image>

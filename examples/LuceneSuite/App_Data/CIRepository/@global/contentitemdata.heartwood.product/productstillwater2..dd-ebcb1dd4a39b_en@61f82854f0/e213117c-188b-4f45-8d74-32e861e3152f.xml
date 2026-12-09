@@ -1,0 +1,34 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.product>
+  <ContentItemDataCommonDataID>
+    <GUID>d9a43745-6dd3-4054-9bdd-ebcb1dd4a39b</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>ProductStillwater20FloorLathe</CodeName>
+      <GUID>40d2862e-3963-44dd-a4d0-9c58595a429d</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>e213117c-188b-4f45-8d74-32e861e3152f</ContentItemDataGUID>
+  <ProductBrand>Stillwater Lathe</ProductBrand>
+  <ProductCategory>
+    <![CDATA[[{"Identifier":"66807ab8-28b5-4bae-b985-fc6504d851c3"}]]]>
+  </ProductCategory>
+  <ProductDescription>
+    <![CDATA[<p>Cast-iron bed, a 2 HP motor and 24 indexing positions for fluting and decoration.</p>]]>
+  </ProductDescription>
+  <ProductImage>
+    <![CDATA[{"Variants":{},"FocalPoint":{"X":700,"Y":466},"Identifier":"f45b2a38-bc7a-4f96-8a88-d89e6039a04c","Name":"floor-lathe.jpg","Extension":".jpg","Size":280866,"Width":1400,"Height":933,"LastModified":"2026-12-09T02:12:45.5271517Z"}]]>
+  </ProductImage>
+  <ProductName>
+    <![CDATA[Stillwater 20" Floor Lathe]]>
+  </ProductName>
+  <ProductPrice>3899</ProductPrice>
+  <ProductProjects>
+    <![CDATA[[{"Identifier":"22bcd9f5-58a4-4426-bde5-8b8f08da46aa"},{"Identifier":"5e33c45a-5858-48a7-b524-41cd54431392"}]]]>
+  </ProductProjects>
+  <ProductSku>HW-LA-302</ProductSku>
+  <ProductSummary>
+    <![CDATA[A 20-inch-swing floor lathe with a sliding, swiveling headstock for large bowls.]]>
+  </ProductSummary>
+</contentitemdata.heartwood.product>

@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.tag>
+  <TagGUID>c5c40859-d1b6-41bc-b85d-f1057c82671b</TagGUID>
+  <TagMetadata />
+  <TagName>Category.TurningBlanks</TagName>
+  <TagOrder>4</TagOrder>
+  <TagTaxonomyID>
+    <CodeName>Heartwood.Category</CodeName>
+    <GUID>e497b62d-bf67-4d99-80cc-e4d323d65611</GUID>
+    <ObjectType>cms.taxonomy</ObjectType>
+  </TagTaxonomyID>
+  <TagTitle>Turning Blanks</TagTitle>
+</cms.tag>

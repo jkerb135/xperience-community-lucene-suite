@@ -1,0 +1,17 @@
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <NoWarn>$(NoWarn);NU1507</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageVersion Include="kentico.xperience.admin" Version="31.11.0" />
+    <PackageVersion Include="kentico.xperience.azurestorage" Version="31.11.0" />
+    <PackageVersion Include="kentico.xperience.cloud" Version="31.11.0" />
+    <PackageVersion Include="kentico.xperience.imageprocessing" Version="31.11.0" />
+    <PackageVersion Include="Kentico.Xperience.ComponentRegistry.Admin" Version="1.0.1" />
+    <PackageVersion Include="Kentico.Xperience.ComponentRegistry.MCP" Version="1.0.1" />
+    <PackageVersion Include="Kentico.Xperience.Lucene" Version="15.0.5" />
+    <PackageVersion Include="Kentico.Xperience.ManagementApi" Version="31.11.0" />
+    <PackageVersion Include="kentico.xperience.webapp" Version="31.11.0" />
+  </ItemGroup>
+</Project>

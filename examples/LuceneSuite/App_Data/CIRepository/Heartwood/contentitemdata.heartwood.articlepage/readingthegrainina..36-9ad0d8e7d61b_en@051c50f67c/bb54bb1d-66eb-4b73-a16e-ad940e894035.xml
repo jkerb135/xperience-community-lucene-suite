@@ -1,0 +1,30 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.articlepage>
+  <ArticleBody>
+    <![CDATA[<p>Inspect for loose bark and voids, stabilize cracks with thin CA and turn at a lower speed with a face shield.</p>]]>
+  </ArticleBody>
+  <ArticleDate>2026-07-02 04:00:00Z</ArticleDate>
+  <ArticleImage>
+    <![CDATA[[{"Identifier":"b241a8f7-da66-458a-833a-53ce39752a7e"}]]]>
+  </ArticleImage>
+  <ArticleProducts>
+    <![CDATA[[{"Identifier":"0414aa14-bcc0-4a43-a8f5-79a5537dc935"},{"Identifier":"abc0f14e-13e0-4a17-afaf-7a8c12c462bb"}]]]>
+  </ArticleProducts>
+  <ArticleProjects>
+    <![CDATA[[{"Identifier":"5e33c45a-5858-48a7-b524-41cd54431392"},{"Identifier":"22bcd9f5-58a4-4426-bde5-8b8f08da46aa"}]]]>
+  </ArticleProjects>
+  <ArticleSummary>
+    <![CDATA[Burls have no grain direction to fight. Here is how to turn them safely and show off the figure.]]>
+  </ArticleSummary>
+  <ArticleTitle>Reading the grain in a burl</ArticleTitle>
+  <ContentItemDataCommonDataID>
+    <GUID>546de227-037d-4b47-8536-9ad0d8e7d61b</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>ReadingTheGrainInABurl-iyb6lxmz</CodeName>
+      <GUID>2ce02f72-7386-4418-8688-04e049d280e9</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>bb54bb1d-66eb-4b73-a16e-ad940e894035</ContentItemDataGUID>
+</contentitemdata.heartwood.articlepage>

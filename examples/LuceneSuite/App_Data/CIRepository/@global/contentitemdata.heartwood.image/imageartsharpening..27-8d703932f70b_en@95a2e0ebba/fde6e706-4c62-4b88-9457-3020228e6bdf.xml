@@ -1,0 +1,20 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.image>
+  <ContentItemDataCommonDataID>
+    <GUID>01c9dd9d-827a-41eb-b527-8d703932f70b</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>ImageArtSharpening</CodeName>
+      <GUID>008025d0-90b6-43fa-875b-1dd6e6ec2683</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>fde6e706-4c62-4b88-9457-3020228e6bdf</ContentItemDataGUID>
+  <ImageAlt>
+    <![CDATA[Wooden components on a workbench in a sunlit workshop]]>
+  </ImageAlt>
+  <ImageCredit>HENG YIN on Unsplash</ImageCredit>
+  <ImageFile>
+    <![CDATA[{"Variants":{},"FocalPoint":{"X":700,"Y":525},"Identifier":"e5e2b6e8-4787-4c93-ac42-87fab0f33c62","Name":"art-sharpening.jpg","Extension":".jpg","Size":157937,"Width":1400,"Height":1050,"LastModified":"2026-12-09T02:12:49.5016065Z"}]]>
+  </ImageFile>
+</contentitemdata.heartwood.image>

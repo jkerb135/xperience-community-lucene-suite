@@ -1,0 +1,10 @@
+@model StorefrontSearchModel
+@{
+    ViewData["Title"] = "Search";
+}
+<partial name="_Head" />
+<partial name="_Region" model="Model" />
+@if (Model.EventsUrl is not null && Model.Hits.Any(hit => hit.Tracked))
+{
+    <script type="module" src="~/_content/XperienceCommunity.Lucene.Suite.Widgets/lucene-suite-results.js" asp-append-version="true"></script>
+}

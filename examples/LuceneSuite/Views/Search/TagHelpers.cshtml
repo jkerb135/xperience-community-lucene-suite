@@ -1,0 +1,14 @@
+@{
+    ViewData["Title"] = "Search";
+}
+<partial name="_Head" />
+@* The Suite's view components as tag helpers: they share one search per request, read from the URL. *@
+<vc:lucene-suite-search-box label="Search" placeholder="Gouges, chucks, bowl blanks" index-name="Heartwood" />
+<div class="hw-grid">
+    <div class="hw-col-3">
+        <vc:lucene-suite-facets index-name="Heartwood" dimension-labels="@("Type = Section\nPrice range = Price")" />
+    </div>
+    <div class="hw-col-9">
+        <vc:lucene-suite-results index-name="Heartwood" title-field="Title" url-field="Url" summary-field="Summary" />
+    </div>
+</div>

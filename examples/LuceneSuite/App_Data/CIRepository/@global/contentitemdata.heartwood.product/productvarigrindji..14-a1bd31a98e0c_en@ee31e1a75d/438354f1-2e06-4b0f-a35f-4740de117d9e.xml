@@ -1,0 +1,32 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.product>
+  <ContentItemDataCommonDataID>
+    <GUID>ac9a0c7a-1ed8-4d29-af14-a1bd31a98e0c</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>ProductVarigrindJig</CodeName>
+      <GUID>0752e386-c4e3-4a7c-9a18-49fc9afab336</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>438354f1-2e06-4b0f-a35f-4740de117d9e</ContentItemDataGUID>
+  <ProductBrand>Stillwater Lathe</ProductBrand>
+  <ProductCategory>
+    <![CDATA[[{"Identifier":"c7af92bf-dbd5-4fc6-bd8a-b3c9c50d34f9"}]]]>
+  </ProductCategory>
+  <ProductDescription>
+    <![CDATA[<p>Set the protrusion and angle once and every sharpening matches the last.</p>]]>
+  </ProductDescription>
+  <ProductImage>
+    <![CDATA[{"Variants":{},"FocalPoint":{"X":700,"Y":466},"Identifier":"29c03228-33bb-48f9-afdb-4b1ac12cd746","Name":"grinding-jig.jpg","Extension":".jpg","Size":259591,"Width":1400,"Height":933,"LastModified":"2026-12-09T02:12:46.1257916Z"}]]>
+  </ProductImage>
+  <ProductName>Varigrind Jig</ProductName>
+  <ProductPrice>79</ProductPrice>
+  <ProductProjects>
+    <![CDATA[[{"Identifier":"22bcd9f5-58a4-4426-bde5-8b8f08da46aa"}]]]>
+  </ProductProjects>
+  <ProductSku>HW-SH-502</ProductSku>
+  <ProductSummary>
+    <![CDATA[A grinding jig that repeats a fingernail or swept-back grind on bowl gouges.]]>
+  </ProductSummary>
+</contentitemdata.heartwood.product>

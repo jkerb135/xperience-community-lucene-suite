@@ -1,0 +1,23 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.categorypage>
+  <CategoryPageCategory>
+    <![CDATA[[{"Identifier":"c7af92bf-dbd5-4fc6-bd8a-b3c9c50d34f9"}]]]>
+  </CategoryPageCategory>
+  <CategoryPageImage>
+    <![CDATA[[{"Identifier":"786689a0-f9a3-432f-a94e-244e457e4295"}]]]>
+  </CategoryPageImage>
+  <CategoryPageIntro>
+    <![CDATA[CBN wheels, grinding jigs and honing gear for an edge that leaves a clean surface.]]>
+  </CategoryPageIntro>
+  <CategoryPageTitle>Sharpening</CategoryPageTitle>
+  <ContentItemDataCommonDataID>
+    <GUID>1d50934f-146b-4d60-b875-42bc5d9c80af</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>Sharpening-xxte0it1</CodeName>
+      <GUID>28c0a380-84c7-468e-bb36-858184e6c33d</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>a1adc4d0-57dd-49a8-bf83-37b88a9dd049</ContentItemDataGUID>
+</contentitemdata.heartwood.categorypage>
