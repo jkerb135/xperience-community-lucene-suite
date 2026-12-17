@@ -148,6 +148,8 @@ public sealed class SearchEventRecorderTests
         { new SearchRecord { IndexName = "products", Query = "x", Elapsed = TimeSpan.FromMilliseconds(-1) }, typeof(ArgumentOutOfRangeException) },
         { new SearchRecord { IndexName = "products", Query = "x", Endpoint = " " }, typeof(ArgumentException) },
         { new SearchRecord { IndexName = "products", Query = "x", Endpoint = new string('e', SearchEventInfo.EndpointMaxLength + 1) }, typeof(ArgumentException) },
+        { new SearchRecord { IndexName = "products", Query = "x", LanguageName = " " }, typeof(ArgumentException) },
+        { new SearchRecord { IndexName = "products", Query = "x", LanguageName = new string('l', SearchEventInfo.LanguageNameMaxLength + 1) }, typeof(ArgumentException) },
     };
 
     public static TheoryData<string?> StoredEndpoints => new() { null, "Type-Ahead", new string('e', SearchEventInfo.EndpointMaxLength) };
@@ -161,6 +163,19 @@ public sealed class SearchEventRecorderTests
         harness.Recorder.Record(new SearchRecord { IndexName = "products", Query = "x", Endpoint = endpoint });
 
         Assert.Equal(endpoint, Assert.Single(harness.Drain()).Endpoint);
+    }
+
+    public static TheoryData<string?> StoredLanguages => new() { null, "de", new string('l', SearchEventInfo.LanguageNameMaxLength) };
+
+    [Theory]
+    [MemberData(nameof(StoredLanguages))]
+    public void LanguageName_IsStoredAsGiven_NullForASearchOfEveryLanguage(string? languageName)
+    {
+        var harness = new Harness();
+
+        harness.Recorder.Record(new SearchRecord { IndexName = "products", Query = "x", LanguageName = languageName });
+
+        Assert.Equal(languageName, Assert.Single(harness.Drain()).LanguageName);
     }
 
     [Theory]

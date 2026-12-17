@@ -75,7 +75,8 @@ internal sealed class SearchEventRecorder(
                 didYouMeanText,
                 didYouMeanSource,
                 repeat ? null : search.DidYouMeanOf,
-                search.Endpoint));
+                search.Endpoint,
+                search.LanguageName is { } language ? Truncate(language, SearchEventInfo.LanguageNameMaxLength) : null));
             if (submitted && search.LogActivity)
             {
                 activityLogger.LogSearch(search.IndexName, query, search.TotalHits);
@@ -100,7 +101,7 @@ internal sealed class SearchEventRecorder(
     /// <summary>Throws for a record a caller built wrongly; runs before anything is queued.</summary>
     /// <param name="search">The record to check.</param>
     /// <exception cref="ArgumentNullException">When <paramref name="search"/> is null.</exception>
-    /// <exception cref="ArgumentException">For a blank or unknown index, a blank or too long endpoint, empty GUIDs, or a sequence without a search id.</exception>
+    /// <exception cref="ArgumentException">For a blank or unknown index, a blank or too long endpoint or language, empty GUIDs, or a sequence without a search id.</exception>
     /// <exception cref="ArgumentOutOfRangeException">For numbers outside their ranges.</exception>
     private void Validate(SearchRecord search)
     {
@@ -116,6 +117,10 @@ internal sealed class SearchEventRecorder(
         if (search.Endpoint is { } endpoint && (string.IsNullOrWhiteSpace(endpoint) || endpoint.Length > SearchEventInfo.EndpointMaxLength))
         {
             throw new ArgumentException($"Endpoint must not be blank or longer than {SearchEventInfo.EndpointMaxLength} characters; leave it null for a page search.", nameof(search));
+        }
+        if (search.LanguageName is { } language && (string.IsNullOrWhiteSpace(language) || language.Length > SearchEventInfo.LanguageNameMaxLength))
+        {
+            throw new ArgumentException($"LanguageName must not be blank or longer than {SearchEventInfo.LanguageNameMaxLength} characters; leave it null for a search of every language.", nameof(search));
         }
         if (search.SearchId == Guid.Empty)
         {

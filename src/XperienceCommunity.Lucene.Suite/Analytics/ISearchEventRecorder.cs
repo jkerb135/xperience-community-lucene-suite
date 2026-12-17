@@ -17,7 +17,7 @@ public interface ISearchEventRecorder
     /// <param name="search">The search and what is known about its result.</param>
     /// <returns>The search id the event was recorded under: <see cref="SearchRecord.SearchId"/>, or a new id when it was null. Pass it to <see cref="ISearchInteractionLogger"/> for clicks on the results.</returns>
     /// <exception cref="ArgumentNullException">When <paramref name="search"/> is null.</exception>
-    /// <exception cref="ArgumentException">When the index name is blank or not a registered Lucene index, or <see cref="SearchRecord.SearchId"/>, <see cref="SearchRecord.DidYouMeanOf"/> is an empty GUID, or <see cref="SearchRecord.Sequence"/> is set without a search id.</exception>
+    /// <exception cref="ArgumentException">When the index name is blank or not a registered Lucene index, or <see cref="SearchRecord.SearchId"/>, <see cref="SearchRecord.DidYouMeanOf"/> is an empty GUID, <see cref="SearchRecord.Endpoint"/> or <see cref="SearchRecord.LanguageName"/> is blank or too long, or <see cref="SearchRecord.Sequence"/> is set without a search id.</exception>
     /// <exception cref="ArgumentOutOfRangeException">When <see cref="SearchRecord.Sequence"/> or <see cref="SearchRecord.Page"/> is below 1, <see cref="SearchRecord.PageSize"/> is outside 1–100, or <see cref="SearchRecord.TotalHits"/>, <see cref="SearchRecord.Elapsed"/> or <see cref="SearchRecord.FacetFilterCount"/> is negative.</exception>
     Guid Record(SearchRecord search);
 }

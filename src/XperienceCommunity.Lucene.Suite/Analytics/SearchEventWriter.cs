@@ -174,6 +174,7 @@ internal sealed class SearchEventWriter : ApplicationLifecycleBackgroundService
         DidYouMeanSource = e.DidYouMeanSource,
         DidYouMeanOf = e.DidYouMeanOf,
         Endpoint = e.Endpoint,
+        LanguageName = e.LanguageName,
     };
 
     private static SearchInteractionInfo ToInfo(SearchInteractionEvent e) => new()

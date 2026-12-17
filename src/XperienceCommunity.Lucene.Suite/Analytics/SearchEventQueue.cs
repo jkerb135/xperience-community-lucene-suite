@@ -12,7 +12,8 @@ internal abstract record AnalyticsEvent;
 /// <summary>A captured search, already scrubbed and length-checked, waiting to be written.</summary>
 /// <remarks>
 /// <see cref="DidYouMeanText"/> and <see cref="DidYouMeanSource"/> describe the suggestion this search showed (both null when none);
-/// <see cref="DidYouMeanOf"/> is the id of the search whose suggestion started this one; <see cref="Endpoint"/> is the search's source (null for pages).
+/// <see cref="DidYouMeanOf"/> is the id of the search whose suggestion started this one; <see cref="Endpoint"/> is the search's source (null for pages);
+/// <see cref="LanguageName"/> is the content language the search was limited to (null for every language).
 /// They map to the <see cref="SearchEventInfo"/> columns of the same names.
 /// </remarks>
 internal sealed record SearchEvent(
@@ -32,7 +33,8 @@ internal sealed record SearchEvent(
     string? DidYouMeanText = null,
     int? DidYouMeanSource = null,
     Guid? DidYouMeanOf = null,
-    string? Endpoint = null) : AnalyticsEvent;
+    string? Endpoint = null,
+    string? LanguageName = null) : AnalyticsEvent;
 
 /// <summary>A validated click or conversion waiting to be written.</summary>
 internal sealed record SearchInteractionEvent(

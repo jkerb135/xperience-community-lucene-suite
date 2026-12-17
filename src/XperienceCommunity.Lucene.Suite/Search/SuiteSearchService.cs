@@ -98,7 +98,10 @@ public class SuiteSearchService : ISuiteSearchService
     /// <see cref="BuildQuery"/>), then <see cref="OnSearched"/>.
     /// </summary>
     /// <param name="request">The search to run.</param>
-    /// <returns>The response; its <see cref="SuiteSearchResponse.Elapsed"/> covers the hooks too.</returns>
+    /// <returns>
+    /// The response; its <see cref="SuiteSearchResponse.Elapsed"/> covers the hooks too, and its <see cref="SuiteSearchResponse.LanguageName"/> is the
+    /// language searched.
+    /// </returns>
     /// <exception cref="ArgumentException">When the request (after <see cref="OnSearching"/>) is invalid or names an index that does not exist.</exception>
     /// <exception cref="InvalidOperationException">When a hook returns null, or <see cref="OnSearching"/> changes the index.</exception>
     public SuiteSearchResponse Search(SuiteSearchRequest request)
@@ -107,6 +110,7 @@ public class SuiteSearchService : ISuiteSearchService
         var stopwatch = Stopwatch.StartNew();
 
         // Analytics records the caller's request under its index, so the hook may change anything but the index.
+        // The language it returns is the one searched, and the response reports it so analytics records that language.
         var searched = OnSearching(request)
             ?? throw new InvalidOperationException("OnSearching returned null; return the request to search.");
         if (!string.Equals(searched.IndexName, request.IndexName, StringComparison.Ordinal))
@@ -131,12 +135,12 @@ public class SuiteSearchService : ISuiteSearchService
 
         var mapped = OnSearched(request, response)
             ?? throw new InvalidOperationException("OnSearched returned null; return the response.");
-        return mapped with { Elapsed = stopwatch.Elapsed };
+        return mapped with { Elapsed = stopwatch.Elapsed, LanguageName = request.LanguageName };
     }
 
     /// <summary>
     /// Called before the request is validated and searched; returns the request to search. Rules, pins, the search and Did you mean all see
-    /// the returned request; analytics records the caller's. Use it to add filters, an access filter, a sort or contexts for the current visitor,
+    /// the returned request; analytics records the caller's, with the returned language. Use it to add filters, an access filter, a sort or contexts for the current visitor,
     /// or to change <see cref="SuiteSearchRequest.LanguageName"/>; the returned language is validated and applied.
     /// </summary>
     /// <param name="request">The caller's request.</param>
@@ -160,7 +164,10 @@ public class SuiteSearchService : ISuiteSearchService
     /// <summary>Called with the finished response; returns the response the caller gets. Use it to map hits or trim fields.</summary>
     /// <param name="request">The request that was searched (after <see cref="OnSearching"/>).</param>
     /// <param name="response">The Suite's response.</param>
-    /// <returns>The response to return, by default <paramref name="response"/>; its <see cref="SuiteSearchResponse.Elapsed"/> is set afterwards.</returns>
+    /// <returns>
+    /// The response to return, by default <paramref name="response"/>; its <see cref="SuiteSearchResponse.Elapsed"/> and
+    /// <see cref="SuiteSearchResponse.LanguageName"/> are set afterwards.
+    /// </returns>
     /// <remarks>Exceptions reach the caller.</remarks>
     protected virtual SuiteSearchResponse OnSearched(SuiteSearchRequest request, SuiteSearchResponse response) => response;
 

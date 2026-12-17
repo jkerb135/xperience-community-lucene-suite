@@ -141,6 +141,8 @@ public sealed class SuiteLanguageScopeTests
         var response = service.Search(Request() with { LanguageName = "en" });
 
         Assert.Equal(4, response.TotalHits);
+        // The response names the language searched, which analytics records.
+        Assert.Equal("de", response.LanguageName);
         Assert.All(response.Hits, hit => Assert.Equal(["de"], hit.Fields[BaseDocumentProperties.LANGUAGE_NAME]));
     }
 

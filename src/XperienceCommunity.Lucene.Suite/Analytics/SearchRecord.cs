@@ -43,6 +43,12 @@ public sealed record SearchRecord
     /// </summary>
     public string? Endpoint { get; init; }
 
+    /// <summary>
+    /// Code name of the Kentico content language the search was limited to (at most 200 characters, stored as given), so Search reports can be
+    /// read per language; null when it searched every language. Pass the resolved code name, not a language tag the visitor sent.
+    /// </summary>
+    public string? LanguageName { get; init; }
+
     /// <summary>Whether a submitted search also logs the Kentico "Search performed" activity (subject to Kentico consent). Default true.</summary>
     public bool LogActivity { get; init; } = true;
 }

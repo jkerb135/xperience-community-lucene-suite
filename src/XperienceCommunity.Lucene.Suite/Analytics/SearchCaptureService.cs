@@ -90,6 +90,8 @@ internal sealed class SearchCaptureService(
                 FacetFilterCount = request.Facets.Values.Sum(values => values.Count) + request.Filters.Count,
                 DidYouMeanOf = request.DidYouMeanOf,
                 Endpoint = request.Endpoint,
+                // The language searched, which a search service subclass may have changed from the request's.
+                LanguageName = response.LanguageName,
             },
             shown ? didYouMeanText : null,
             shown ? ToStoredSource(response.DidYouMean!.Source) : null,

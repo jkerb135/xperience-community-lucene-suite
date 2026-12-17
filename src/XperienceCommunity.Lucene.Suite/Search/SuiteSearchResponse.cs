@@ -57,6 +57,12 @@ public sealed record SuiteSearchResponse(
     public bool DidYouMeanFailed { get; init; }
 
     /// <summary>
+    /// Code name of the content language the search was limited to: the request's <see cref="SuiteSearchRequest.LanguageName"/> as searched, after any
+    /// change a search service subclass made. Null when the search covered every language. Search reports record this language.
+    /// </summary>
+    public string? LanguageName { get; init; }
+
+    /// <summary>
     /// Sequence this search was recorded under: the request's, or a fresh one when the request reused a sequence already recorded for another
     /// state. Null when the search was not recorded.
     /// </summary>

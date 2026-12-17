@@ -113,6 +113,20 @@ public sealed class SearchCaptureTests
         Assert.Equal(endpoint, Assert.Single(harness.Drain()).Endpoint);
     }
 
+    [Theory]
+    [InlineData("de", "de")]
+    [InlineData(null, null)]
+    // A search service subclass changed the language in OnSearching: the language searched is recorded, not the one the page asked for.
+    [InlineData("en", "de")]
+    public void TheLanguageSearched_IsRecorded_NullForASearchOfEveryLanguage(string? requested, string? searched)
+    {
+        var harness = new Harness(searchedLanguage: searched);
+
+        harness.Search(Request() with { LanguageName = requested });
+
+        Assert.Equal(searched, Assert.Single(harness.Drain()).LanguageName);
+    }
+
     [Fact]
     public void SearchWithoutDidYouMean_StoresNulls()
     {
@@ -559,7 +573,8 @@ public sealed class SearchCaptureTests
             int queueCapacity = 100,
             ICurrentCookieLevelProvider? cookieLevel = null,
             Exception? innerFailure = null,
-            SuiteDidYouMean? didYouMean = null)
+            SuiteDidYouMean? didYouMean = null,
+            string? searchedLanguage = null)
         {
             var time = Clock;
             var options = Microsoft.Extensions.Options.Options.Create(new SuiteSearchOptions());
@@ -574,7 +589,7 @@ public sealed class SearchCaptureTests
                 new KnownIndexes("products"), Queue, Cookie, new AnalyticsRequestFilter(Accessor, options), activityLogger, new SearchStepLedger(options, time),
                 time, NullLogger<SearchEventRecorder>.Instance);
             service = new SearchCaptureService(
-                new FakeInner(indexDocumentCount, innerFailure, didYouMean), recorder, time, NullLogger<SearchCaptureService>.Instance);
+                new FakeInner(indexDocumentCount, innerFailure, didYouMean, searchedLanguage), recorder, time, NullLogger<SearchCaptureService>.Instance);
         }
 
         public SuiteSearchOptions Options { get; }
@@ -619,12 +634,17 @@ public sealed class SearchCaptureTests
         }
     }
 
-    private sealed class FakeInner(int? indexDocumentCount, Exception? failure, SuiteDidYouMean? didYouMean) : ISuiteSearchService
+    private sealed class FakeInner(int? indexDocumentCount, Exception? failure, SuiteDidYouMean? didYouMean, string? searchedLanguage) : ISuiteSearchService
     {
         public SuiteSearchResponse Search(SuiteSearchRequest request) =>
             failure is not null
                 ? throw failure
-                : new SuiteSearchResponse([], 42, [], TimeSpan.FromMilliseconds(12.6)) { IndexDocumentCount = indexDocumentCount, DidYouMean = didYouMean };
+                : new SuiteSearchResponse([], 42, [], TimeSpan.FromMilliseconds(12.6))
+                {
+                    IndexDocumentCount = indexDocumentCount,
+                    DidYouMean = didYouMean,
+                    LanguageName = searchedLanguage,
+                };
     }
 
     private sealed class FixedCookieLevelProvider(int level) : ICurrentCookieLevelProvider

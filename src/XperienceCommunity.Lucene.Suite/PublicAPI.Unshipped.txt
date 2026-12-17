@@ -1510,3 +1510,7 @@ virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.LanguageName.g
 virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.LanguageName.set -> void
 virtual XperienceCommunity.Lucene.Suite.Analytics.ItemDailyInfo.LanguageName.get -> string?
 virtual XperienceCommunity.Lucene.Suite.Analytics.ItemDailyInfo.LanguageName.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.LanguageName.get -> string?
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.LanguageName.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SearchRecord.LanguageName.get -> string?
+XperienceCommunity.Lucene.Suite.Analytics.SearchRecord.LanguageName.init -> void
