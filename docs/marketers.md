@@ -20,6 +20,7 @@ Tune what site search returns and measure how it performs, in the **Site search*
 | Find results despite typos | [Index settings › Typo tolerance](index-settings#typo-tolerance) |
 | Set up a search with its own filters and sort options | [Searches › Create a search](searches#create-a-search) |
 | Put a search on a page | [Searches › Place the search in the widgets](searches#place-the-search-in-the-widgets) |
+| Suggest a text first in the search box | [Query suggestions › Managing suggestions in the admin](suggestions#managing-suggestions-in-the-admin) |
 | Keep a text out of the suggestions | [Query suggestions › Blocking suggestions in the admin](suggestions#blocking-suggestions-in-the-admin) |
 | Choose when visitors see Did you mean | [Query suggestions › Setting when suggestions appear](suggestions#setting-when-suggestions-appear) |
 | See searches and clicks in a contact's activity log | [Search activities › Enabling](activities#enabling) |

@@ -332,7 +332,7 @@ A **Site search** application in the *Digital marketing* category:
   - **Search reports**: KPIs, trends and query tables; see [Search reports](search-reports).
   - **Query tester**: runs searches through `ISuiteSearchService` without recording analytics. You can search as a chosen visitor, switch rules, synonyms, stopwords and typo tolerance on or off, see what each of them did to the search, and compare two settings side by side. Unsaved field weights sent from Index settings can be compared with the saved ones.
   - **Rules**, **Synonyms** and **Stopwords**: see [Rules and synonyms](rules-and-synonyms).
-  - **Blocked suggestions**: see [Query suggestions](suggestions).
+  - **Suggestions** and **Blocked suggestions**: see [Query suggestions](suggestions#managing-suggestions-in-the-admin).
   - **Index settings**: the index's field weights and tuning values; empty fields use the appsettings defaults. See [Per-index settings](configuration#per-index-settings).
   - **Searches**: searches set up in the admin for the Page Builder widgets; see [Searches](searches).
 - A **Search tuning** row action on Kentico's own Lucene index listing, shown to users who have Site search → View.
@@ -343,7 +343,7 @@ Permissions, assignable per role in **Roles**:
 |---|---|---|
 | View | (system) | Open every page read-only, run the query tester, view reports |
 | Manage rules | `LuceneSuite.ManageRules` | Create, edit and delete rules |
-| Manage synonyms | `LuceneSuite.ManageSynonyms` | Create, edit and delete synonyms and stopword sets; block and unblock suggestions |
+| Manage synonyms | `LuceneSuite.ManageSynonyms` | Create, edit and delete synonyms and stopword sets; add, order and delete suggestions; block and unblock suggestions |
 | Manage index settings | `LuceneSuite.ManageIndexSettings` | Save an index's Index settings (field weights and tuning values) |
 | Manage searches | `LuceneSuite.ManageSearches` | Create, edit and delete [searches](searches) |
 

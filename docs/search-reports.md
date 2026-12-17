@@ -125,6 +125,7 @@ The **Response time** card shows how long searches took:
 - **Source:** counts only the searches of one search or search box; see [Source](#source).
 - **Language:** counts only the searches made in one content language; see [Language](#language).
 - **Table size:** 10, 25 (the default) or 50 queries per page. The choice is kept per index, with the period, source, language, sort and page, for the browser tab's session.
+- **Add as suggestion:** the light bulb on a query's row opens the index's **Add suggestion** page with the query filled in; see [Query suggestions › Managing suggestions in the admin](suggestions#managing-suggestions-in-the-admin).
 - **No searches:** when the period has no searches, the page shows **No searches in this period** with an **Open query tester** button. Searches made in the query tester are not tracked, so they never fill a report.
 - **Load failures:** when the report cannot be loaded, the last loaded report stays on screen, with its charts and bars faded and a **Retry** button. When only the search terms fail, the last loaded table stays, with its own **Retry** button.
 

@@ -483,7 +483,7 @@ The **Search editor** role (`HeartwoodSearchEditor`) holds:
 
 ![The Permissions page of the Search editor role in Role management: Site search allows View, Manage rules and Manage synonyms, and Contact groups allows View](assets/images/admin/search-editor-role.png)
 
-It does not hold **Manage index settings** or **Manage searches**: field weights, tuning values and the [searches](searches) stay with administrators. A user with only this role opens reports and the query tester, edits rules, synonyms and blocked suggestions, and sees Index settings and Searches read-only.
+It does not hold **Manage index settings** or **Manage searches**: field weights, tuning values and the [searches](searches) stay with administrators. A user with only this role opens reports and the query tester, edits rules, synonyms, suggestions and blocked suggestions, and sees Index settings and Searches read-only.
 
 No user is in the repository, because a user file carries a password hash. To try the role, sign in as an administrator, create a user in **Users**, and select **Search editor** in its **Roles**.
 
@@ -516,6 +516,28 @@ The Heartwood index holds English (*English*) and German (*Deutsch*) documents, 
 | **Searches** → *Journal finder* → **Preview** | **Language** → *Deutsch* | Only the German journal articles, as `/de/journal` lists them |
 
 History seeded or recorded before searches kept their language has none. **Search reports** then lists it as **No language recorded**, and shows no **Language** choice while it is the only choice.
+
+### Suggestions added in the admin
+
+The Heartwood index has three suggestions of its own, in **Suggestions**:
+
+| Order | Text | Language | Why |
+|---|---|---|---|
+| 1 | `steady rest` | Every language | A tool every turner looks for, offered on English and German pages |
+| 2 | `maple bowl blank` | English | Offered on English pages only |
+| 3 | `schwarznuss-rohling` | Deutsch | Offered on German pages only |
+
+They are not in the repository. To add them, open **Site search** → **Heartwood** → **Suggestions** as a user with **Manage synonyms**, select **Add suggestion** for each row in the order of the table, and save ([Managing suggestions in the admin](suggestions#managing-suggestions-in-the-admin)).
+
+| Where | Do | What you see |
+|---|---|---|
+| `/search` | Type `st` in the header search box | `steady rest` first, above the popular searches that start with `st` |
+| `/search` | Type `ma` | `maple bowl blank` first |
+| `/de/search` | Type `sch`, then `st` | `schwarznuss-rohling`, then `steady rest`, each first; `maple bowl blank` never appears on German pages |
+| **Suggestions** | **Move up** on `schwarznuss-rohling` | It is second, `maple bowl blank` third; the storefront follows within 60 seconds |
+| **Blocked suggestions** | **Block suggestion** `steady rest`, **Exact query** | **Suggestions** shows **Blocked** in its **Status**, and the storefront stops offering it. Delete the entry to undo |
+| **Search reports** → **Search terms** → any query row | **Add as suggestion** | **Add suggestion** with the query in **Text**, not saved until **Save** |
+| **Add suggestion** | **Text** `tanzanya`, **Save** | The suggestion is saved with the warning *"tanzanya" finds no results today, so visitors who pick it see none.* Delete it afterwards |
 
 ## Popular searches
 
