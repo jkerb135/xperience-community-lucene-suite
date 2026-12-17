@@ -257,6 +257,42 @@ public sealed class SearchServiceHookTests
         }
     }
 
+    // Bug: viewing a variant from the admin assigns the editor, writes the cookie, counts toward the test, or drops the variant's changes;
+    // or a hook that returns a new request loses the viewed variant.
+    [Fact]
+    public void ViewedVariant_AppliesItsChanges_WithoutCookieOrMetrics()
+    {
+        var test = new TestDefinition(Guid.NewGuid(), Index, [new("control", "Current", 50), new("b", "New", 50)])
+        {
+            VariantChanges = new Dictionary<string, TestVariantChanges> { ["b"] = TestVariantChanges.Parse("""{"settings":{"synonymWeight":0.2}}""", "changes").Changes! },
+        };
+        var accessor = new HttpContextAccessor();
+        int draws = 0;
+        var service = Service([], register: services => services.AddSingleton(
+            new SuiteTestAssignment(new FixedTests(test), accessor, Microsoft.Extensions.Options.Options.Create(new SuiteSearchOptions()), TimeProvider.System)
+            {
+                NextInt = max => ++draws * 0,
+            }));
+        accessor.HttpContext = new DefaultHttpContext
+        {
+            RequestServices = new ServiceCollection().AddSingleton<CMS.Helpers.ICurrentCookieLevelProvider>(new FixedCookieLevel(CookieLevelConstants.ALL)).BuildServiceProvider(),
+        };
+        try
+        {
+            service.Searching = request => new SuiteSearchRequest { IndexName = request.IndexName, Query = request.Query, TrackAnalytics = true };
+            var viewed = Request("product") with { TrackAnalytics = true, ViewAsVariant = (test.TestGuid, "b") };
+
+            Assert.Equal(new SuiteTestVariant(test.TestGuid, "b", Included: false) { Changes = test.ChangesOf("b") }, service.Search(viewed).TestVariant);
+            Assert.Null(service.Search(viewed with { ViewAsVariant = (Guid.NewGuid(), "b") }).TestVariant);
+            Assert.Equal(0, draws);
+            Assert.False(accessor.HttpContext.Response.Headers.ContainsKey("Set-Cookie"));
+        }
+        finally
+        {
+            accessor.HttpContext = null;
+        }
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

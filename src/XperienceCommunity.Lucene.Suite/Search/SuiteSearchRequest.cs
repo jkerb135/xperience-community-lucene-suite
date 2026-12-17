@@ -97,4 +97,10 @@ public sealed record SuiteSearchRequest
     /// do not see it. Set only by a search with show-only values.
     /// </summary>
     internal Query? ShowOnly { get; init; }
+
+    /// <summary>
+    /// A running A/B test's variant whose changes this search applies without an assignment or the variant cookie, never counted in the test's
+    /// metrics (the admin's "view as variant"); null for the visitor's own variant. The request <c>OnSearching</c> returns keeps the caller's.
+    /// </summary>
+    internal (Guid TestGuid, string VariantKey)? ViewAsVariant { get; init; }
 }

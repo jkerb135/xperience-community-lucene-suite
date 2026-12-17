@@ -144,8 +144,8 @@ public class SuiteSearchService : ISuiteSearchService
             throw new InvalidOperationException("OnSearching must not change IndexName.");
         }
 
-        // The caller's show-only restriction survives a hook that returns a new request.
-        request = searched with { ShowOnly = request.ShowOnly };
+        // The caller's show-only restriction and viewed variant survive a hook that returns a new request.
+        request = searched with { ShowOnly = request.ShowOnly, ViewAsVariant = request.ViewAsVariant };
         SearchExecutor.Validate(request);
 
         var index = indexManager.GetIndex(request.IndexName)
@@ -154,7 +154,7 @@ public class SuiteSearchService : ISuiteSearchService
         var facetsConfig = strategy.FacetsConfigFactory();
         // Searches that are not recorded (admin tools, previews, probes) are not the visitor's own: they run as the excluded control and never
         // draw or write the variant cookie.
-        var testVariant = ResolveTestVariant(request.IndexName, request.TrackAnalytics);
+        var testVariant = ResolveTestVariant(request);
 
         var response = SearchWithRules(request, testVariant, executor => facetsConfig is not null
             ? searchService.UseSearcherWithDrillSideways(index, (searcher, drillSideways) =>
@@ -506,17 +506,21 @@ public class SuiteSearchService : ISuiteSearchService
     }
 
     /// <summary>
-    /// The visitor's variant of the index's running A/B test, resolved once per request; null when the index has no running test, the
-    /// assignment service is not registered, or the tests cannot be loaded (logged at most once a minute; the search goes on without a test).
+    /// The variant of the index's running A/B test the search uses: the one the request views, else the visitor's, resolved once per request.
+    /// Null when the index has no running test (or not the viewed one), the assignment service is not registered, or the tests cannot be loaded
+    /// (logged at most once a minute; the search goes on without a test).
     /// </summary>
-    /// <param name="indexName">The searched index.</param>
-    /// <param name="assign">Whether the visitor may be assigned (and the cookie read or written); false yields the excluded control.</param>
+    /// <param name="request">The search; an untracked one may not assign the visitor (and the cookie is not read or written), yielding the excluded control.</param>
     /// <returns>The variant, or null.</returns>
-    private SuiteTestVariant? ResolveTestVariant(string indexName, bool assign)
+    private SuiteTestVariant? ResolveTestVariant(SuiteSearchRequest request)
     {
+        string indexName = request.IndexName;
         try
         {
-            return serviceProvider.GetService<SuiteTestAssignment>()?.Resolve(indexName, assign);
+            var assignment = serviceProvider.GetService<SuiteTestAssignment>();
+            return request.ViewAsVariant is var (testGuid, variantKey)
+                ? assignment?.View(indexName, testGuid, variantKey)
+                : assignment?.Resolve(indexName, request.TrackAnalytics);
         }
         catch (Exception exception)
         {
