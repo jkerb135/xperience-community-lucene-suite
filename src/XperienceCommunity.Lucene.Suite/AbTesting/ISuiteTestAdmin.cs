@@ -4,7 +4,9 @@ namespace XperienceCommunity.Lucene.Suite.AbTesting;
 
 /// <summary>
 /// The writes the A/B tests admin makes: save, start, stop, apply and delete a test. Each is checked, versioned by the test's
-/// <see cref="TestInfo.Version"/> and atomic; it checks no permissions, so the admin checks them first.
+/// <see cref="TestInfo.Version"/> and atomic; it checks no permissions, so the admin checks them first. Each write that is made leaves one
+/// event-log entry (source <c>LuceneSuite</c>) naming the test's ID, name and index: <c>TEST_SAVE</c>, <c>TEST_START</c>, <c>TEST_STOP</c>,
+/// <c>TEST_APPLY</c> or <c>TEST_DELETE</c>.
 /// </summary>
 internal interface ISuiteTestAdmin
 {

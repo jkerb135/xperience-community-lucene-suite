@@ -14,7 +14,7 @@ namespace XperienceCommunity.Lucene.Suite.AbTesting;
 /// <param name="rules">Kentico provider of rules; supplies the validation context and the rules Apply turns on or off.</param>
 /// <param name="indexSettings">Kentico provider of index settings rows, which Apply writes.</param>
 /// <param name="rankingMethods">The registered ranking methods.</param>
-/// <param name="eventLog">Receives the <c>TEST_APPLY</c> entry.</param>
+/// <param name="eventLog">Receives an entry for each committed write: <c>TEST_SAVE</c>, <c>TEST_START</c>, <c>TEST_STOP</c>, <c>TEST_APPLY</c> and <c>TEST_DELETE</c>.</param>
 /// <param name="timeProvider">Clock of the start and end times.</param>
 internal sealed class SuiteTestAdmin(
     IInfoProvider<TestInfo> tests,
@@ -101,6 +101,7 @@ internal sealed class SuiteTestAdmin(
 
         scope.Commit();
         TouchCaches();
+        Log("TEST_SAVE", info, test.TestId is null ? "created" : "saved");
         return new(TestAdminOutcome.Done) { Test = info };
     }
 
@@ -131,6 +132,7 @@ internal sealed class SuiteTestAdmin(
                 tests.Set(test);
                 scope.Commit();
                 TouchCaches();
+                Log("TEST_START", test, "started");
                 return new(TestAdminOutcome.Done) { Test = test };
             }
             catch (Exception exception) when (exception.IsDuplicateKey())
@@ -161,6 +163,7 @@ internal sealed class SuiteTestAdmin(
         tests.Set(test);
         scope.Commit();
         TouchCaches();
+        Log("TEST_STOP", test, "stopped without applying a variant");
         return new(TestAdminOutcome.Done) { Test = test };
     }
 
@@ -184,7 +187,7 @@ internal sealed class SuiteTestAdmin(
             return new(TestAdminOutcome.Invalid) { Errors = parseErrors, Test = test };
         }
 
-        var log = new List<string> { $"Test {test.TestID} '{test.DisplayName}' on index '{test.IndexName}': applied variant {variant.VariantKey} '{variant.DisplayName}'." };
+        var log = new List<string> { $"{Describe(test)}: applied variant {variant.VariantKey} '{variant.DisplayName}'." };
         if (changes.Settings is not null || changes.RankingMethod is not null)
         {
             var row = indexSettings.Get().WhereEquals(nameof(IndexSettingsInfo.IndexName), test.IndexName).TopN(1).FirstOrDefault()
@@ -256,8 +259,21 @@ internal sealed class SuiteTestAdmin(
         tests.Delete(test);
         scope.Commit();
         TouchCaches();
+        Log("TEST_DELETE", test, "deleted with its results");
         return new(TestAdminOutcome.Done);
     }
+
+    /// <summary>Writes one clipped event-log line for a committed write: the test's ID, name and index, and what happened.</summary>
+    /// <param name="code">The event code.</param>
+    /// <param name="test">The written test.</param>
+    /// <param name="action">What happened, such as "started".</param>
+    private void Log(string code, TestInfo test, string action) =>
+        eventLog.LogInformation(SuiteChangeLog.Source, code, SuiteChangeLog.Clip($"{Describe(test)}: {action}."));
+
+    /// <summary>A test as event-log entries name it.</summary>
+    /// <param name="test">The test.</param>
+    /// <returns>"Test 12 'Lighter synonyms' on index 'store'".</returns>
+    private static string Describe(TestInfo test) => $"Test {test.TestID} '{test.DisplayName}' on index '{test.IndexName}'";
 
     /// <summary>Copies a variant's changes onto an index settings row: each setting it sets, and its ranking method; the rest stay as saved.</summary>
     /// <param name="changes">The variant's changes.</param>

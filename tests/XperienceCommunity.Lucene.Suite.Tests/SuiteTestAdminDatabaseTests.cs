@@ -94,6 +94,40 @@ public sealed class SuiteTestAdminDatabaseTests
         }
     }
 
+    // Bug: creating, editing, starting, stopping or deleting a test (each changes what visitors find or removes the evidence) leaves no audit
+    // entry, an entry is written for a refused write, or an entry spans several lines.
+    [DatabaseFact]
+    public void EachWriteMade_LeavesOneEventLogLine_NamingTheTest()
+    {
+        var (admin, _, log) = Admin();
+        Cleanup();
+        try
+        {
+            var created = admin.Save(new TestEdit(null, Index, "Line\nbreak", null, [V("control", 50), V("b", 50)]), null).Test!;
+            var saved = admin.Save(Edit(created, "Renamed", [V("control", 50), V("b", 50)]), created.Version).Test!;
+            Assert.Equal(TestAdminOutcome.Stale, admin.Save(Edit(created, "Stale", [V("control", 50), V("b", 50)]), created.Version).Outcome);
+            var started = admin.Start(saved.TestID, saved.Version).Test!;
+            admin.Stop(started.TestID, started.Version);
+            admin.Delete(started.TestID);
+
+            string test = $"Test {created.TestID}";
+            Assert.Equal(
+                [
+                    ("TEST_SAVE", $"{test} 'Line break' on index '{Index}': created."),
+                    ("TEST_SAVE", $"{test} 'Renamed' on index '{Index}': saved."),
+                    ("TEST_START", $"{test} 'Renamed' on index '{Index}': started."),
+                    ("TEST_STOP", $"{test} 'Renamed' on index '{Index}': stopped without applying a variant."),
+                    ("TEST_DELETE", $"{test} 'Renamed' on index '{Index}': deleted with its results."),
+                ],
+                log.Events.Select(logged => (logged.EventCode, logged.EventDescription)));
+            Assert.All(log.Events, logged => Assert.Equal(SuiteChangeLog.Source, logged.Source));
+        }
+        finally
+        {
+            Cleanup();
+        }
+    }
+
     // Bug: the editor's own serialization of unchanged variants (member order, spacing, number format, GUID case, rule order) blocks renaming a
     // running test, or a real change to its variants slips through as a rename.
     [DatabaseFact]
