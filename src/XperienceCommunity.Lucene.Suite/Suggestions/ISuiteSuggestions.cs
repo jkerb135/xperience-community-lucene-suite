@@ -18,10 +18,14 @@ public interface ISuiteSuggestions
     /// <param name="indexName">Kentico Lucene index name. An unknown index yields an empty list.</param>
     /// <param name="input">What the visitor typed. Null, longer than <see cref="MaxInputLength"/> or shorter than the index's minimum input length (its Index settings value, else <c>LuceneSuite:Suggestions:MinInputLength</c>; after normalization) yields an empty list.</param>
     /// <param name="maxResults">Most suggestions to return (1–<see cref="MaxResultsLimit"/>); null uses the index's Index settings value, else <c>LuceneSuite:Suggestions:MaxResults</c>.</param>
+    /// <param name="languageName">
+    /// Code name of a content language the index lists (compared ignoring case): only searches recorded in that language are suggested, ranked
+    /// and filtered by their counts in it. Null suggests from every search, whatever its language. Any other name yields an empty list.
+    /// </param>
     /// <param name="cancellationToken">Cancels loading the candidates.</param>
     /// <returns>Distinct query texts, best first.</returns>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="maxResults"/> is outside 1–<see cref="MaxResultsLimit"/>.</exception>
-    Task<IReadOnlyList<string>> SuggestAsync(string indexName, string? input, int? maxResults = null, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<string>> SuggestAsync(string indexName, string? input, int? maxResults = null, string? languageName = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Proposes one corrected query for <paramref name="queryText"/>, as a search with few results gets on <c>SuiteSearchResponse.DidYouMean</c>:
@@ -33,7 +37,11 @@ public interface ISuiteSuggestions
     /// </summary>
     /// <param name="indexName">Kentico Lucene index name. An unknown index yields null.</param>
     /// <param name="queryText">What the visitor searched. Null, blank, punctuation only or longer than <see cref="MaxInputLength"/> yields null.</param>
+    /// <param name="languageName">
+    /// Code name of a content language the index lists (compared ignoring case): past searches come only from that language, and results are
+    /// counted only among its documents. Null uses every search and document. Any other name yields null.
+    /// </param>
     /// <param name="cancellationToken">Cancels loading the candidates and, before it starts, reading the index.</param>
     /// <returns>The correction and its source, or null when there is none.</returns>
-    Task<SuiteDidYouMean?> DidYouMeanAsync(string indexName, string? queryText, CancellationToken cancellationToken = default);
+    Task<SuiteDidYouMean?> DidYouMeanAsync(string indexName, string? queryText, string? languageName = null, CancellationToken cancellationToken = default);
 }

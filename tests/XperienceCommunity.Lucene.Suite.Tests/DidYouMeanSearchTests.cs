@@ -496,11 +496,11 @@ public sealed class DidYouMeanSearchTests
         var source = Source(SuggestionLists.Empty, search);
         using var cancel = new CancellationTokenSource();
 
-        Assert.NotNull(await source.DidYouMeanAsync(Index, "trial sokcs", cancel.Token));
+        Assert.NotNull(await source.DidYouMeanAsync(Index, "trial sokcs", cancellationToken: cancel.Token));
         Assert.Equal((cancel.Token, 1), (source.LastToken, search.Calls));
 
         cancel.Cancel();
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => source.DidYouMeanAsync(Index, "trial sokcs", cancel.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => source.DidYouMeanAsync(Index, "trial sokcs", cancellationToken: cancel.Token));
         Assert.Equal(1, search.Calls);
     }
 
@@ -668,6 +668,7 @@ internal sealed class CountingSearch(IndexSearcher searcher) : ILuceneSearchServ
 /// <param name="indexSettings">Supplies the index settings for DidYouMeanAsync.</param>
 /// <param name="stopwords">Supplies the index's stopwords for DidYouMeanAsync; none when null.</param>
 /// <param name="queryFactory">Builds the count queries of DidYouMeanAsync.</param>
+/// <param name="languages">What each load returns instead of <paramref name="lists"/>, by language (the empty key for every language); a language missing from it gets no lists.</param>
 internal sealed class FixedSuggestionLists(
     SuggestionLists lists,
     Exception? failure = null,
@@ -675,7 +676,8 @@ internal sealed class FixedSuggestionLists(
     ILuceneSearchService? searchService = null,
     IndexSettingsProvider? indexSettings = null,
     StopwordProvider? stopwords = null,
-    ISearchQueryFactory? queryFactory = null)
+    ISearchQueryFactory? queryFactory = null,
+    IReadOnlyDictionary<string, SuggestionLists>? languages = null)
     : SuggestionSource(null!, null!, indexManager!, searchService!, queryFactory!, null!, Options.Create(new SuiteSearchOptions()), indexSettings!, stopwords ?? FixedStopwords.None, TimeProvider.System)
 {
     /// <summary>No candidates and no blocks.</summary>
@@ -685,11 +687,12 @@ internal sealed class FixedSuggestionLists(
 
     public CancellationToken LastToken { get; private set; }
 
-    internal override Task<SuggestionLists> LoadListsAsync(string indexName, CancellationToken cancellationToken)
+    internal override Task<SuggestionLists> LoadListsAsync(string indexName, string? languageName, CancellationToken cancellationToken)
     {
         Loads++;
         LastToken = cancellationToken;
         cancellationToken.ThrowIfCancellationRequested();
-        return failure is null ? Task.FromResult(lists) : Task.FromException<SuggestionLists>(failure);
+        var loaded = languages is null ? lists : languages.GetValueOrDefault(languageName ?? string.Empty, SuggestionLists.Empty);
+        return failure is null ? Task.FromResult(loaded) : Task.FromException<SuggestionLists>(failure);
     }
 }

@@ -133,6 +133,41 @@ public sealed class SuiteLanguageScopeTests
         Assert.False(scoped.DidYouMeanFailed);
     }
 
+    // "running shoes" is a popular search in English only; both languages hold running shoes, so only the candidates tell them apart.
+    [Fact]
+    public void DidYouMean_InASearch_OffersOnlyPopularSearchesOfTheSearchedLanguage()
+    {
+        var searcher = new IndexSearcher(Titles(("running shoes", "en"), ("running shoes", "de")));
+        var english = new SuggestionLists(SuggestionEngine.Candidates([new SuggestionRow("running shoes", 120, 0)], new SuiteSuggestionOptions()), []);
+        var service = Service([], didYouMeanBelow: 1, suggestions: new FixedSuggestionLists(SuggestionLists.Empty, languages: new Dictionary<string, SuggestionLists> { ["en"] = english }));
+        var inEnglish = Request("runnig shoez") with { LanguageName = "en" };
+        var inGerman = inEnglish with { LanguageName = "de" };
+
+        var englishResponse = service.SearchWithRules(inEnglish, executor => executor.Search(inEnglish, Analyzer, searcher));
+        var germanResponse = service.SearchWithRules(inGerman, executor => executor.Search(inGerman, Analyzer, searcher));
+
+        Assert.Equal(new SuiteDidYouMean("running shoes", SuiteDidYouMeanSource.PopularSearch), englishResponse.DidYouMean);
+        Assert.NotEqual(SuiteDidYouMeanSource.PopularSearch, germanResponse.DidYouMean?.Source);
+    }
+
+    // "runnig shoez" would become "running shoes", which only the English documents hold.
+    [Fact]
+    public async Task DidYouMeanAsync_CountsOnlyDocumentsInTheLanguage_AndALanguageTheIndexDoesNotListGetsNone()
+    {
+        var options = SearchOptions();
+        var source = new FixedSuggestionLists(
+            SuggestionLists.Empty,
+            indexManager: new LanguageIndexes(Index, "en", "de"),
+            searchService: new CountingSearch(new IndexSearcher(Titles(("running shoes", "en"), ("wool socks", "de")))),
+            indexSettings: new FixedIndexSettings(options, EffectiveIndexSettings.Defaults(options, Index) with { Typos = new TypoSettings(false, 4, 8, 0.5, 50) }),
+            queryFactory: new DefaultSearchQueryFactory(Options.Create(options)));
+
+        Assert.Equal("running shoes", (await source.DidYouMeanAsync(Index, "runnig shoez"))?.Text);
+        Assert.Equal("running shoes", (await source.DidYouMeanAsync(Index, "runnig shoez", languageName: "EN"))?.Text);
+        Assert.Null(await source.DidYouMeanAsync(Index, "runnig shoez", languageName: "de"));
+        Assert.Null(await source.DidYouMeanAsync(Index, "runnig shoez", languageName: "fr"));
+    }
+
     [Fact]
     public void OnSearching_MayChangeTheLanguage_AndTheLanguageItReturnsIsApplied()
     {
@@ -486,13 +521,16 @@ public sealed class SuiteLanguageScopeTests
         return options;
     }
 
-    /// <summary>The Suite's search service over the given rules, with Did you mean proposed below <paramref name="didYouMeanBelow"/> hits.</summary>
-    private static SuiteSearchService Service(RuleDefinition[] rules, int didYouMeanBelow = 0)
+    /// <summary>
+    /// The Suite's search service over the given rules, with Did you mean proposed below <paramref name="didYouMeanBelow"/> hits from
+    /// <paramref name="suggestions"/> (none when null).
+    /// </summary>
+    private static SuiteSearchService Service(RuleDefinition[] rules, int didYouMeanBelow = 0, FixedSuggestionLists? suggestions = null)
     {
         var options = SearchOptions();
         var settings = EffectiveIndexSettings.Defaults(options, Index) with { SuggestionDidYouMeanBelow = didYouMeanBelow, Typos = new TypoSettings(false, 4, 8, 0.5, 50) };
         return new SuiteSearchService(null!, null!, null!, new DefaultSearchQueryFactory(Options.Create(options)), new FixedIndexSettings(options, settings),
-            new FixedRules(rules), FixedSynonyms.None, FixedStopwords.None, FixedSuggestionLists.None, new HttpContextAccessor(), TimeProvider.System,
+            new FixedRules(rules), FixedSynonyms.None, FixedStopwords.None, suggestions ?? FixedSuggestionLists.None, new HttpContextAccessor(), TimeProvider.System,
             NullLogger<SuiteSearchService>.Instance);
     }
 

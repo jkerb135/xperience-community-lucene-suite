@@ -73,7 +73,7 @@ public static class SuiteSuggestEndpoints
         if (q.Length > 0 && didYouMean)
         {
             // Strings only, like suggestions: the source of the correction is not exposed to browsers.
-            var correction = await suggestions.DidYouMeanAsync(index, q, context.RequestAborted);
+            var correction = await suggestions.DidYouMeanAsync(index, q, cancellationToken: context.RequestAborted);
             result = correction is null ? [] : [correction.Text];
         }
         else if (q.Length > 0)

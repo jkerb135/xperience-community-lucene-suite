@@ -267,8 +267,14 @@ internal sealed class SearchExecutor(
         (restrict, access) = (typed, AllOf(
             request.AccessFilter,
             request.ShowOnly,
-            request.LanguageName is { } language ? new TermQuery(new Term(BaseDocumentProperties.LANGUAGE_NAME, language)) : null));
+            LanguageFilter(request.LanguageName)));
     }
+
+    /// <summary>The documents of one content language, matched exactly against the language Kentico indexes on each document.</summary>
+    /// <param name="languageName">The language's code name; null for every language.</param>
+    /// <returns>The filter; null when <paramref name="languageName"/> is null.</returns>
+    internal static Query? LanguageFilter(string? languageName) =>
+        languageName is null ? null : new TermQuery(new Term(BaseDocumentProperties.LANGUAGE_NAME, languageName));
 
     /// <summary>The documents matching every given restriction.</summary>
     /// <param name="restrictions">The restrictions; null entries are skipped.</param>

@@ -65,7 +65,7 @@ public sealed class PopularSearchesViewComponent(ISuiteSearchMetrics metrics, IS
             }
 
             // Suggestions apply the block list and their own minimum; a query they would not offer is not shown either.
-            var suggested = await suggestions.SuggestAsync(HeartwoodIndexingStrategy.IndexName, text, 1, cancellationToken);
+            var suggested = await suggestions.SuggestAsync(HeartwoodIndexingStrategy.IndexName, text, 1, cancellationToken: cancellationToken);
             if (suggested is [var first] && first == text && shown.Count < MaxShown)
             {
                 shown.Add(text);

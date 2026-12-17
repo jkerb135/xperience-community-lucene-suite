@@ -44,7 +44,7 @@ internal class SuggestionSource(
     TimeProvider clock) : ISuiteSuggestions
 {
     /// <inheritdoc />
-    public async Task<IReadOnlyList<string>> SuggestAsync(string indexName, string? input, int? maxResults = null, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<string>> SuggestAsync(string indexName, string? input, int? maxResults = null, string? languageName = null, CancellationToken cancellationToken = default)
     {
         if (maxResults is { } requested)
         {
@@ -62,12 +62,12 @@ internal class SuggestionSource(
         var effective = indexSettings.GetOrDefaults(indexName);
         int max = maxResults ?? effective.SuggestionMaxResults;
 
-        var lists = await LoadListsAsync(indexName, cancellationToken);
+        var lists = await LoadListsAsync(indexName, languageName, cancellationToken);
         return SuggestionEngine.Match(lists.Candidates, lists.Blocks, input, effective.SuggestionMinInputLength, max);
     }
 
     /// <inheritdoc />
-    public async Task<SuiteDidYouMean?> DidYouMeanAsync(string indexName, string? queryText, CancellationToken cancellationToken = default)
+    public async Task<SuiteDidYouMean?> DidYouMeanAsync(string indexName, string? queryText, string? languageName = null, CancellationToken cancellationToken = default)
     {
         // Checked before anything is cached, as for SuggestAsync, so arbitrary names from public callers never create cache entries.
         if (queryText is null || queryText.Length > ISuiteSuggestions.MaxInputLength || SynonymEngine.MatchKey(queryText).Length == 0
@@ -76,8 +76,14 @@ internal class SuggestionSource(
             return null;
         }
 
+        string? language = null;
+        if (languageName is not null && (language = Listed(index, languageName)) is null)
+        {
+            return null;
+        }
+
         var settings = indexSettings.GetOrDefaults(indexName);
-        var lists = await LoadListsAsync(indexName, cancellationToken);
+        var lists = await LoadListsAsync(indexName, languageName, cancellationToken);
         var stopwordSet = stopwords.GetStopwords(indexName);
 
         // Corrected and counted from the text a search would run with: the index's stopwords removed exactly as search removes them.
@@ -91,24 +97,33 @@ internal class SuggestionSource(
             lists,
             settings.Typos,
             typed => DidYouMeanEngine.FromIndexTerms(typed, searchText, settings, searcher.IndexReader, index.LuceneAnalyzer),
-            SearchExecutor.FindsMore(queryFactory, indexName, index.LuceneAnalyzer, searcher, stopwordSet, searchText)));
+            SearchExecutor.FindsMore(queryFactory, indexName, index.LuceneAnalyzer, searcher, stopwordSet, searchText, SearchExecutor.LanguageFilter(language))));
     }
 
-    /// <summary>Returns the index's suggestion candidates and blocklist from Kentico's cache, loading them on a miss.</summary>
+    /// <summary>Returns the index's suggestion candidates in a language and its blocklist from Kentico's cache, loading them on a miss.</summary>
     /// <param name="indexName">Index whose lists are loaded; the cache key ignores case.</param>
+    /// <param name="languageName">
+    /// Language whose searches are the candidates; null for every search. A language the index does not list (or an index that does not
+    /// exist) gets no candidates and no cache entry; the blocklist applies to every language.
+    /// </param>
     /// <param name="cancellationToken">Cancels the load; checked first, so a canceled caller never reads even a cached entry.</param>
-    /// <returns>The candidates (cached for <see cref="SuiteSuggestionOptions.CacheMinutes"/>) and the blocklist (cleared by any blocklist change).</returns>
+    /// <returns>The candidates (cached per language for <see cref="SuiteSuggestionOptions.CacheMinutes"/>) and the blocklist (cleared by any blocklist change).</returns>
     /// <exception cref="OperationCanceledException">The token was canceled.</exception>
     /// <exception cref="Exception">Database failures propagate.</exception>
-    internal virtual async Task<SuggestionLists> LoadListsAsync(string indexName, CancellationToken cancellationToken)
+    internal virtual async Task<SuggestionLists> LoadListsAsync(string indexName, string? languageName, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var settings = options.Value.Suggestions;
         string cacheKey = indexName.ToLowerInvariant();
-        var candidates = await cache.LoadAsync(
-            (_, token) => LoadCandidates(indexName, settings, token),
-            new CacheSettings(settings.CacheMinutes, "lucenesuite", "suggestions", cacheKey),
-            cancellationToken);
+
+        // The language comes from public requests, so only one the index lists may become part of a cache key.
+        string? language = languageName is null ? null : Listed(indexManager.GetIndex(indexName), languageName);
+        IReadOnlyList<SuggestionCandidate> candidates = languageName is not null && language is null
+            ? []
+            : await cache.LoadAsync(
+                (_, token) => LoadCandidates(indexName, language, settings, token),
+                new CacheSettings(settings.CacheMinutes, "lucenesuite", "suggestions", cacheKey, language?.ToLowerInvariant() ?? string.Empty),
+                cancellationToken);
         var blocks = await cache.LoadAsync(
             (cacheSettings, token) =>
             {
@@ -127,7 +142,20 @@ internal class SuggestionSource(
         return (to.AddDays(1 - settings.WindowDays), to);
     }
 
-    private async Task<IReadOnlyList<SuggestionCandidate>> LoadCandidates(string indexName, SuiteSuggestionOptions settings, CancellationToken cancellationToken)
+    /// <summary>The index's spelling of a language it lists.</summary>
+    /// <param name="index">The index; null when it does not exist.</param>
+    /// <param name="languageName">The requested language's code name, compared ignoring case.</param>
+    /// <returns>The listed name; null when the index does not exist or does not list the language.</returns>
+    private static string? Listed(LuceneIndex? index, string languageName) =>
+        index?.LanguageNames.Find(name => string.Equals(name, languageName, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Reads the suggestion candidates of an index from the daily rows of the suggestion window.</summary>
+    /// <param name="indexName">The index.</param>
+    /// <param name="languageName">Only rows recorded in this language are read; null reads every row, whatever its language.</param>
+    /// <param name="settings">The window, thresholds and candidate cap.</param>
+    /// <param name="cancellationToken">Cancels the database read.</param>
+    /// <returns>The filtered, merged candidates, most searched first.</returns>
+    private async Task<IReadOnlyList<SuggestionCandidate>> LoadCandidates(string indexName, string? languageName, SuiteSuggestionOptions settings, CancellationToken cancellationToken)
     {
         var (from, to) = Window(settings);
         const string searches = nameof(SearchDailyInfo.Searches);
@@ -150,6 +178,12 @@ internal class SuggestionSource(
             .Having(string.Create(CultureInfo.InvariantCulture, $"SUM([{searches}]) >= {settings.MinSearches} AND SUM([{zero}]) < {settings.MaxNoResultRate:R} * SUM([{searches}])"))
             .OrderByDescending(searches)
             .OrderByAscending(nameof(SearchDailyInfo.QueryText));
+        if (languageName is not null)
+        {
+            // Rows recorded without a language are left out: their language is unknown.
+            query = query.WhereEquals(nameof(SearchDailyInfo.LanguageName), languageName);
+        }
+
         var rows = await query.GetEnumerableTypedResultAsync(cancellationToken: cancellationToken);
         return SuggestionEngine.Candidates(
             rows.Select(row => new SuggestionRow(

@@ -561,7 +561,7 @@ XperienceCommunity.Lucene.Suite.Suggestions.BlockedSuggestionInfo
 XperienceCommunity.Lucene.Suite.Suggestions.BlockedSuggestionInfo.BlockedSuggestionInfo() -> void
 XperienceCommunity.Lucene.Suite.Suggestions.BlockedSuggestionInfo.BlockedSuggestionInfo(System.Data.DataRow! dr) -> void
 XperienceCommunity.Lucene.Suite.Suggestions.ISuiteSuggestions
-XperienceCommunity.Lucene.Suite.Suggestions.ISuiteSuggestions.SuggestAsync(string! indexName, string? input, int? maxResults = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
+XperienceCommunity.Lucene.Suite.Suggestions.ISuiteSuggestions.SuggestAsync(string! indexName, string? input, int? maxResults = null, string? languageName = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
 XperienceCommunity.Lucene.Suite.Synonyms.SynonymInfo
 XperienceCommunity.Lucene.Suite.Synonyms.SynonymInfo.SynonymInfo() -> void
 XperienceCommunity.Lucene.Suite.Synonyms.SynonymInfo.SynonymInfo(System.Data.DataRow! dr) -> void
@@ -677,7 +677,7 @@ XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.DidYouMeanFailed.get 
 XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.DidYouMeanFailed.init -> void
 XperienceCommunity.Lucene.Suite.Search.SuiteSuggestionOptions.DidYouMeanBelow.get -> int
 XperienceCommunity.Lucene.Suite.Search.SuiteSuggestionOptions.DidYouMeanBelow.set -> void
-XperienceCommunity.Lucene.Suite.Suggestions.ISuiteSuggestions.DidYouMeanAsync(string! indexName, string? queryText, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean?>!
+XperienceCommunity.Lucene.Suite.Suggestions.ISuiteSuggestions.DidYouMeanAsync(string! indexName, string? queryText, string? languageName = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean?>!
 XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean
 XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean.<Clone>$() -> XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean!
 XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean.Deconstruct(out string! Text, out XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMeanSource Source) -> void

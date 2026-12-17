@@ -134,6 +134,37 @@ public sealed class SuggestionSourceDatabaseTests
     }
 
     [DatabaseFact]
+    public async Task ALanguage_SuggestsItsOwnSearches_RankedAndFilteredByItsOwnCounts_AndNoLanguageSuggestsEverySearch()
+    {
+        await LeaveTestContext();
+        SeedLanguages(Index);
+        var source = Source(cacheMinutes: 0);
+
+        Assert.Equal(["tea green", "tea dust", "tea black"], await source.SuggestAsync(Index, "tea", languageName: "en"));
+        Assert.Equal(["tea black", "tea chai", "tea green"], await source.SuggestAsync(Index, "tea", languageName: "DE"));
+        // Every language's counts together, and searches recorded without a language, which no language is offered.
+        Assert.Equal(["tea black", "tea green", "tea dust", "tea nolang", "tea chai", "tea mint"], await source.SuggestAsync(Index, "tea"));
+    }
+
+    [DatabaseFact]
+    public async Task ALanguageTheIndexDoesNotList_SuggestsNothing_AndCreatesNoCacheEntry()
+    {
+        await LeaveTestContext();
+        // A fresh index name, so no earlier test's cache entry is found.
+        string index = "suggest-lang-" + Guid.NewGuid().ToString("N");
+        SeedLanguages(index);
+        var source = Source(cacheMinutes: 60);
+
+        Assert.Empty(await source.SuggestAsync(index, "tea", languageName: "fr"));
+        Assert.Empty(await source.SuggestAsync(index, "tea", languageName: " "));
+        Assert.Null(await source.DidYouMeanAsync(index, "tea gren", languageName: "fr"));
+        Assert.False(Cached(index, "fr"));
+
+        Assert.NotEmpty(await source.SuggestAsync(index, "tea", languageName: "de"));
+        Assert.True(Cached(index, "de"));
+    }
+
+    [DatabaseFact]
     public async Task UnknownIndex_NullOrLongInput_AreEmpty_AndNothingIsRecorded()
     {
         await LeaveTestContext();
@@ -198,6 +229,39 @@ public sealed class SuggestionSourceDatabaseTests
         Assert.Equal(["coffee mostly", "coffee acme", "coffee inside", "best coffee"], await source.SuggestAsync(Index, "coffee"));
         Assert.Empty(await source.SuggestAsync(Index, "c"));
         Assert.Single(logger.Entries, entry => entry.Level == Microsoft.Extensions.Logging.LogLevel.Warning);
+    }
+
+    /// <summary>Whether the suggestion candidates of an index in a language are in Kentico's cache.</summary>
+    private static bool Cached(string index, string language) =>
+        CacheHelper.TryGetItem<object>(new CacheSettings(1, "lucenesuite", "suggestions", index.ToLowerInvariant(), language).CacheItemName, out _);
+
+    /// <summary>
+    /// <see cref="Seed"/>, then "tea" searches in the window: in English green 20, dust 10 and black 6; in German black 20, chai 8 and
+    /// green 6; mint has 4 in each language (below the minimum in either), dust finds nothing in 6 of 10 German searches, and nolang
+    /// has 10 searches recorded without a language.
+    /// </summary>
+    private static void SeedLanguages(string index)
+    {
+        Seed(index);
+        var rows = new List<SearchDailyInfo>();
+        foreach (string day in new[] { "2030-02-01", "2030-02-02" })
+        {
+            rows.AddRange(
+            [
+                Row(day, "tea green", 10, index: index, language: "en"),
+                Row(day, "tea green", 3, index: index, language: "de"),
+                Row(day, "tea black", 3, index: index, language: "en"),
+                Row(day, "tea black", 10, index: index, language: "de"),
+                Row(day, "tea chai", 4, index: index, language: "de"),
+                Row(day, "tea mint", 2, index: index, language: "en"),
+                Row(day, "tea mint", 2, index: index, language: "de"),
+                Row(day, "tea dust", 5, index: index, language: "en"),
+                Row(day, "tea dust", 5, zero: 3, index: index, language: "de"),
+                Row(day, "tea nolang", 5, index: index),
+            ]);
+        }
+
+        KenticoServices.Value.GetRequiredService<IInfoProvider<SearchDailyInfo>>().BulkInsert(rows);
     }
 
     private static void CleanupIndexSettings()
@@ -277,12 +341,12 @@ public sealed class SuggestionSourceDatabaseTests
         CacheHelper.TouchKey($"{BlockedSuggestionInfo.OBJECT_TYPE}|all");
     }
 
-    private static SearchDailyInfo Row(string day, string? queryText, int searches, int zero = 0, string index = Index)
+    private static SearchDailyInfo Row(string day, string? queryText, int searches, int zero = 0, string index = Index, string? language = null)
     {
         var buckets = new int[SearchDailyInfo.LatencyBucketCount];
         buckets[0] = searches;
         var info = DailyRollupStore.ToInfo(new DailyKpi(
-            DateOnly.Parse(day, CultureInfo.InvariantCulture), index, queryText ?? string.Empty, searches, zero, searches, 0, 0, 0, 0, 0, 1, buckets));
+            DateOnly.Parse(day, CultureInfo.InvariantCulture), index, queryText ?? string.Empty, searches, zero, searches, 0, 0, 0, 0, 0, 1, buckets, LanguageName: language));
         if (queryText is null)
         {
             info.SetValue(nameof(SearchDailyInfo.QueryText), null);
@@ -291,12 +355,12 @@ public sealed class SuggestionSourceDatabaseTests
         return info;
     }
 
-    /// <summary>Every index whose name starts with "suggest-" exists.</summary>
+    /// <summary>Every index whose name starts with "suggest-" exists and lists the languages "en" and "de".</summary>
     private sealed class SuggestIndexes : ILuceneIndexManager
     {
         public LuceneIndex? GetIndex(string indexName) =>
             // Did you mean reads the analyzer to count results; suggestions read nothing else of the index.
-            indexName.StartsWith("suggest-", StringComparison.OrdinalIgnoreCase) ? TestIndexes.Named(indexName, analyzer: new StandardAnalyzer(LuceneVersion.LUCENE_48)) : null;
+            indexName.StartsWith("suggest-", StringComparison.OrdinalIgnoreCase) ? TestIndexes.Named(indexName, analyzer: new StandardAnalyzer(LuceneVersion.LUCENE_48), languages: ["en", "de"]) : null;
 
         public LuceneIndex? GetIndex(int identifier) => throw new NotSupportedException();
 

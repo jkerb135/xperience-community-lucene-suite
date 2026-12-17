@@ -245,8 +245,9 @@ public class SuiteSearchService : ISuiteSearchService
         }
 
         // The search API is synchronous, so the candidate load (a database read only on a cache miss) waits here, canceled with the HTTP request.
+        // Candidates are the past searches of the language searched, so a correction is never a text popular only in another language.
         var requestAborted = httpContextAccessor.HttpContext?.RequestAborted ?? CancellationToken.None;
-        SuggestionLists DidYouMeanLists() => suggestions.LoadListsAsync(request.IndexName, requestAborted).GetAwaiter().GetResult();
+        SuggestionLists DidYouMeanLists() => suggestions.LoadListsAsync(request.IndexName, request.LanguageName, requestAborted).GetAwaiter().GetResult();
 
         // Rules above saw request.Query as typed; only the Lucene text query uses the stopword-free text.
         // A Did-you-mean correction is counted with the stopwords a search for it would remove: none when this request opts out or they failed.

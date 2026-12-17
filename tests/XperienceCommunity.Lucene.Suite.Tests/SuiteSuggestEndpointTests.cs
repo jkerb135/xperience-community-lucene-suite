@@ -242,7 +242,7 @@ public sealed class SuiteSuggestEndpointTests
     {
         public List<(string IndexName, string? Input, int? MaxResults)> Calls { get; } = [];
 
-        public Task<IReadOnlyList<string>> SuggestAsync(string indexName, string? input, int? maxResults = null, CancellationToken cancellationToken = default)
+        public Task<IReadOnlyList<string>> SuggestAsync(string indexName, string? input, int? maxResults = null, string? languageName = null, CancellationToken cancellationToken = default)
         {
             Calls.Add((indexName, input, maxResults));
             return Task.FromResult<IReadOnlyList<string>>(["coffee", "coff <b>"]);
@@ -251,7 +251,7 @@ public sealed class SuiteSuggestEndpointTests
         public List<(string IndexName, string? QueryText)> DidYouMeanCalls { get; } = [];
 
         // "cofee" has a correction; anything else has none.
-        public Task<SuiteDidYouMean?> DidYouMeanAsync(string indexName, string? queryText, CancellationToken cancellationToken = default)
+        public Task<SuiteDidYouMean?> DidYouMeanAsync(string indexName, string? queryText, string? languageName = null, CancellationToken cancellationToken = default)
         {
             DidYouMeanCalls.Add((indexName, queryText));
             return Task.FromResult(queryText == "cofee" ? new SuiteDidYouMean("coffee", SuiteDidYouMeanSource.IndexTerms) : null);
