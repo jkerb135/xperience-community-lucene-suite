@@ -190,7 +190,7 @@ This condition fires a rule for every value of a field without a rule per value,
 - **Field** lists the index's fields. A stored field the index no longer has is kept and marked *not in the index*. When the fields cannot be listed, you type the field name.
 - The whole query must equal one value of the field, ignoring capitals and extra spaces. With the field `Brand`, the queries `Ironbark Tool Co.` and `  ironbark  tool co. ` match the brand *Ironbark Tool Co.*; `ironbark` does not. The empty (browse) query never matches.
 - Only content the search could return counts. A value held only by content the visitor may not see, by content in a language other than the one searched, or by deleted content does not match.
-- On a field with more than 10,000 different values, capitals count: the query must match the value as the index stores it.
+- On a field with more than 10,000 different values, or whose values have more than 1,000,000 characters together, capitals count: the query must match the value as the index stores it.
 - A rule whose field the index does not have is skipped at search time; the query tester lists it under **Skipped rules** ([Results](#results)).
 
 #### Conditions your developers add

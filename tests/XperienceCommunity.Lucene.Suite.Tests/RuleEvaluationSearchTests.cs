@@ -256,6 +256,20 @@ public sealed class RuleEvaluationSearchTests
         Assert.Empty(response.SkippedRules);
     }
 
+    // Bug: a field of few but very long values is read whole, so one rule holds megabytes per reader; or it stops matching its exact analyzed
+    // terms.
+    [Theory]
+    [InlineData("ironbark tool co.", "Maker", false)]
+    [InlineData("maple", "Brand", true)]
+    public void QueryMatchesField_AboveTheCharacterBudget_MatchesExactAnalyzedTermsOnly(string query, string field, bool fires)
+    {
+        // Maker's two values have 32 characters together, Brand's 13.
+        var response = Search(new Setup { MaxFieldChars = 12 }, [Rule(1, Group(MatchesField(field)), Pin(Grinder, 1))], query, FreshIndex());
+
+        Assert.Equal(fires ? [1] : [], response.FiredRuleIds);
+        Assert.Empty(response.SkippedRules);
+    }
+
     // Bug: the over-cap warning repeats on every search, or never names the field.
     [Fact]
     public void QueryMatchesField_AboveTheValueCap_WarnsOncePerReaderAndField()
@@ -343,6 +357,7 @@ public sealed class RuleEvaluationSearchTests
             new FixedRules(rules), FixedSynonyms.None, FixedStopwords.None, FixedSuggestionLists.None, setup.Accessor, TimeProvider.System, setup.Logger)
         {
             MaxFieldValues = setup.MaxFieldValues,
+            MaxFieldChars = setup.MaxFieldChars,
         };
         var request = new SuiteSearchRequest { IndexName = Index, Query = query, TrackAnalytics = false };
         request = configure?.Invoke(request) ?? request;
@@ -410,6 +425,9 @@ public sealed class RuleEvaluationSearchTests
 
         /// <summary>Most values of a field compared ignoring case.</summary>
         public int MaxFieldValues { get; init; } = RuleEvaluator.MaxFieldValues;
+
+        /// <summary>Most characters of a field's values read to compare them ignoring case.</summary>
+        public int MaxFieldChars { get; init; } = RuleEvaluator.MaxFieldChars;
 
         /// <summary>The request the search runs in; none unless a test sets one.</summary>
         public HttpContextAccessor Accessor { get; } = new();

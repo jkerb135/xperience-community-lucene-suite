@@ -36,9 +36,10 @@ namespace XperienceCommunity.Lucene.Suite.Rules;
 /// request was aborted.
 /// </param>
 /// <param name="maxFieldValues">Most distinct values of a field the field-value condition compares ignoring case.</param>
+/// <param name="maxFieldChars">Most characters of a field's indexed values the field-value condition reads to compare them ignoring case.</param>
 /// <param name="fieldOverCap">
-/// Told, once per index reader and field, the field whose values exceed <paramref name="maxFieldValues"/>; that field then matches its exact
-/// analyzed terms only.
+/// Told, once per index reader and field, the field whose values exceed <paramref name="maxFieldValues"/> or <paramref name="maxFieldChars"/>;
+/// that field then matches its exact analyzed terms only.
 /// </param>
 internal sealed class RuleEvaluator(
     IReadOnlyList<RuleDefinition> rules,
@@ -52,6 +53,7 @@ internal sealed class RuleEvaluator(
     CancellationToken requestAborted,
     Action<SuiteSkippedRule, string?> skipped,
     int maxFieldValues,
+    int maxFieldChars,
     Action<string> fieldOverCap)
 {
     /// <summary>
@@ -60,9 +62,15 @@ internal sealed class RuleEvaluator(
     /// </summary>
     internal const int MaxFieldValues = 10_000;
 
-    // Normalized values (each with the indexed terms it came from) per field and cap, kept as long as the reader they were read from; a refreshed
-    // index gets a new reader.
-    private static readonly ConditionalWeakTable<IndexReader, ConcurrentDictionary<(string Field, int Max), FieldValues>> FieldValueSets = new();
+    /// <summary>
+    /// Most characters of a field's indexed values the field-value condition reads, bounding memory whatever the values' length; a field with more
+    /// matches its exact analyzed terms only.
+    /// </summary>
+    internal const int MaxFieldChars = 1_000_000;
+
+    // Normalized values (each with the indexed terms it came from) per field and caps, read once and kept as long as the reader they were read
+    // from; a refreshed index gets a new reader.
+    private static readonly ConditionalWeakTable<IndexReader, ConcurrentDictionary<(string Field, int MaxValues, int MaxChars), Lazy<FieldValues>>> FieldValueSets = new();
 
     private readonly string query = RuleSerializer.NormalizeText(input.Query);
     private readonly Dictionary<Type, object> instances = [];
@@ -94,13 +102,24 @@ internal sealed class RuleEvaluator(
     /// <param name="field">The field.</param>
     /// <param name="query">The query as the visitor typed it.</param>
     /// <param name="maxValues">Most distinct normalized values compared ignoring case.</param>
-    /// <param name="overCap">Called the first time this reader's field is found to have more than <paramref name="maxValues"/> values.</param>
+    /// <param name="maxChars">Most characters of the field's indexed values read to compare them ignoring case.</param>
+    /// <param name="overCap">
+    /// Called the first time this reader's field is found to have more than <paramref name="maxValues"/> values or <paramref name="maxChars"/>
+    /// characters.
+    /// </param>
     /// <returns>
     /// True when a live document matching <paramref name="access"/> holds the query analyzed for the field as one term (a tokenized field), or a
-    /// value of the field that equals the query ignoring case and whitespace (a keyword field with at most <paramref name="maxValues"/> values);
-    /// false for a blank query.
+    /// value of the field that equals the query ignoring case and whitespace (a keyword field within both caps); false for a blank query.
     /// </returns>
-    internal static bool FieldHoldsQuery(IndexReader reader, Analyzer analyzer, Query? access, string field, string? query, int maxValues, Action overCap)
+    internal static bool FieldHoldsQuery(
+        IndexReader reader,
+        Analyzer analyzer,
+        Query? access,
+        string field,
+        string? query,
+        int maxValues,
+        int maxChars,
+        Action overCap)
     {
         string normalized = RuleSerializer.NormalizeText(query);
         if (normalized.Length == 0)
@@ -116,12 +135,14 @@ internal sealed class RuleEvaluator(
             candidates.Add(analyzed);
         }
 
-        // ...and a keyword field holds values as given, so the terms whose normalized form is the query's match too, whatever their case.
+        // ...and a keyword field holds values as given, so the terms whose normalized form is the query's match too, whatever their case. The
+        // values are read once per reader, field and caps, even by concurrent first searches.
         var entry = FieldValueSets.GetValue(reader, _ => new())
-            .GetOrAdd((field, maxValues), key => new FieldValues(NormalizedValues(reader, key.Field, key.Max)));
+            .GetOrAdd((field, maxValues, maxChars), key => new(() => new FieldValues(NormalizedValues(reader, key.Field, key.MaxValues, key.MaxChars))))
+            .Value;
         if (entry.Values is null)
         {
-            // Too many values to hold: the field matches its exact analyzed terms only, said once per reader and field.
+            // Too many values or characters to hold: the field matches its exact analyzed terms only, said once per reader and field.
             if (Interlocked.Exchange(ref entry.Reported, 1) == 0)
             {
                 overCap();
@@ -147,19 +168,27 @@ internal sealed class RuleEvaluator(
     /// <param name="reader">Reader of the searched index.</param>
     /// <param name="field">The field.</param>
     /// <param name="maxValues">Most distinct normalized values read.</param>
+    /// <param name="maxChars">Most characters of indexed terms read.</param>
     /// <returns>
     /// Each normalized value with the indexed terms that normalize to it (empty when the field has none), or null when there are more than
-    /// <paramref name="maxValues"/> values.
+    /// <paramref name="maxValues"/> values or the terms have more than <paramref name="maxChars"/> characters together.
     /// </returns>
-    private static Dictionary<string, List<string>>? NormalizedValues(IndexReader reader, string field, int maxValues)
+    private static Dictionary<string, List<string>>? NormalizedValues(IndexReader reader, string field, int maxValues, int maxChars)
     {
         var values = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        long chars = 0;
         if (MultiFields.GetTerms(reader, field) is { } terms)
         {
             var termsEnum = terms.GetEnumerator();
             while (termsEnum.MoveNext())
             {
                 string term = termsEnum.Term.Utf8ToString();
+                chars += term.Length;
+                if (chars > maxChars)
+                {
+                    return null;
+                }
+
                 string normalized = RuleSerializer.NormalizeText(term);
                 if (values.TryGetValue(normalized, out var originals))
                 {
@@ -402,7 +431,7 @@ internal sealed class RuleEvaluator(
     {
         try
         {
-            return FieldHoldsQuery(reader, analyzer, access, field, input.Query, maxFieldValues, () => fieldOverCap(field));
+            return FieldHoldsQuery(reader, analyzer, access, field, input.Query, maxFieldValues, maxFieldChars, () => fieldOverCap(field));
         }
         catch (Exception exception)
         {
@@ -515,14 +544,14 @@ internal sealed class RuleEvaluator(
         return instance;
     }
 
-    /// <summary>The normalized values of one field of one reader, and whether exceeding the cap was reported.</summary>
-    /// <param name="values">Each value with the indexed terms it came from, or null when the field has more than the cap.</param>
+    /// <summary>The normalized values of one field of one reader, and whether exceeding a cap was reported.</summary>
+    /// <param name="values">Each value with the indexed terms it came from, or null when the field exceeds a cap.</param>
     private sealed class FieldValues(Dictionary<string, List<string>>? values)
     {
-        /// <summary>Each value with the indexed terms it came from, or null when the field has more than the cap.</summary>
+        /// <summary>Each value with the indexed terms it came from, or null when the field exceeds a cap.</summary>
         public Dictionary<string, List<string>>? Values { get; } = values;
 
-        /// <summary>1 once exceeding the cap was reported, else 0.</summary>
+        /// <summary>1 once exceeding a cap was reported, else 0.</summary>
         public int Reported;
     }
 
