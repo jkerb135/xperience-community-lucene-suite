@@ -116,6 +116,19 @@ public sealed class RuleEditModelTests
         Assert.Contains("\"type\":\"LuceneSuite.Pin\"", saved.Actions);
     }
 
+    // Bug: the editor's save path skips the name check rules saved from code get, so a name only the form's field rule catches is stored.
+    [Theory]
+    [InlineData(" ")]
+    [InlineData(201)]
+    public void Validate_RefusesABlankOrTooLongName_WithTheSharedCheck(object name)
+    {
+        var stored = Stored($$"""{"pins":[{{Pin}}]}""");
+        var model = RuleEditMapping.FromRule(stored);
+        model.DisplayName = name as string ?? new string('n', (int)name);
+
+        Assert.Equal(["metadata.name"], RuleEditMapping.Validate(model, stored, "articles").Errors.Select(error => error.Path));
+    }
+
     [Fact]
     public void Validate_ReportsErrorsByPath_IncludingNoActions()
     {

@@ -176,7 +176,7 @@ internal static class RuleEditMapping
         return actions.ToJsonString();
     }
 
-    /// <summary>Validates the whole edited rule against the freshly stored row, as the engine will read it.</summary>
+    /// <summary>Validates the whole edited rule against the freshly stored row with the save checks rules saved from code get too.</summary>
     /// <param name="model">The form's values.</param>
     /// <param name="stored">The stored row.</param>
     /// <param name="indexName">The index the rule belongs to.</param>
@@ -197,7 +197,7 @@ internal static class RuleEditMapping
         var metadata = new RuleMetadata(
             stored.RuleId, indexName, model.Priority, model.Enabled,
             ServerTime.ToUtc(model.ValidFrom, serverZone), ServerTime.ToUtc(model.ValidUntil, serverZone));
-        return RuleSerializer.Parse(metadata, model.Conditions, actions);
+        return SuiteRuleService.Check(model.DisplayName, metadata, model.Conditions, actions);
     }
 
     /// <summary>
