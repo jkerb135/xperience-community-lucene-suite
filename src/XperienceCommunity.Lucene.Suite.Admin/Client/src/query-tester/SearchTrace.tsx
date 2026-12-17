@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { Button, ButtonColor, ButtonSize, Headline, HeadlineSize, NotificationBarWarning, Spacing, Stack } from "@kentico/xperience-admin-components";
 import type { SearchResult } from "./compare";
-import { CorrectionTags, RuleChips, StopwordTags, SynonymTags } from "./ResultParts";
-import { firedRuleRows, skippedRuleRows, stepFailed, stepText, type StepId, type TraceStep } from "./state";
+import { CorrectionTags, RuleChips, SkippedRuleChips, StopwordTags, SynonymTags } from "./ResultParts";
+import { firedRuleRows, stepFailed, stepText, type StepId, type TraceStep } from "./state";
 import { text } from "../text.ts";
 
 const LOW_EMPHASIS = { color: "var(--color-text-low-emphasis)" } as const;
@@ -64,16 +64,16 @@ const RulesDetail = ({ rules, skipped }: { rules: SearchResult["firedRules"]; sk
         </pre>
       ))}
     {skipped.length > 0 && (
-      <Stack spacing={Spacing.XS}>
-        <span id="search-step-skipped">{text("lucenesuite.client.querytester.trace.rules.skipped")}</span>
-        <ul aria-labelledby="search-step-skipped" style={{ margin: 0, paddingLeft: Spacing.L }}>
-          {skippedRuleRows(skipped, window.location.pathname).map((rule) => (
-            <li key={rule.ruleId}>
-              {rule.href ? <a href={rule.href}>{rule.label}</a> : text("lucenesuite.client.querytester.deleted", { name: rule.label })} {rule.detail}
-            </li>
-          ))}
-        </ul>
-      </Stack>
+      <section aria-labelledby="search-step-skipped">
+        <Stack spacing={Spacing.S}>
+          <div role="heading" aria-level={3} id="search-step-skipped">
+            <Headline size={HeadlineSize.S}>
+              {text("lucenesuite.client.common.labelcount", { label: text("lucenesuite.client.querytester.trace.rules.skipped"), number: skipped.length })}
+            </Headline>
+          </div>
+          <SkippedRuleChips rules={skipped} />
+        </Stack>
+      </section>
     )}
   </>
 );

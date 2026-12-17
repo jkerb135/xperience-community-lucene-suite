@@ -17,11 +17,13 @@ import {
   correctionRows,
   firedRuleRows,
   removedStopwordRows,
+  skippedRuleRows,
   type AppliedSynonym,
   type Correction,
   type DidYouMeanLine as DidYouMeanLineState,
   type FiredRule,
   type RemovedStopword,
+  type SkippedRule,
 } from "./state";
 import { Trans } from "react-i18next";
 import { text } from "../text.ts";
@@ -101,6 +103,30 @@ export const RuleChips = ({ rules }: { rules: readonly FiredRule[] }) => (
       ),
     )}
   </div>
+);
+
+/**
+ * One row per skipped rule: a chip like a fired rule's, with a warning icon, linking to the rule's edit page, followed by the reason and
+ * the type in secondary text. A rule deleted since is plain text.
+ */
+export const SkippedRuleChips = ({ rules }: { rules: readonly SkippedRule[] }) => (
+  <ul style={{ display: "flex", flexDirection: "column", gap: Spacing.S, listStyle: "none", margin: 0, padding: 0 }}>
+    {skippedRuleRows(rules, window.location.pathname).map((rule) => (
+      <li key={rule.ruleId} style={wrapStyle}>
+        {rule.href ? (
+          <a href={rule.href} style={chipStyle}>
+            <span aria-hidden="true" style={{ display: "inline-flex" }}>
+              <Icon name="xp-exclamation-triangle-inverted" />
+            </span>
+            <strong>{rule.label}</strong>
+          </a>
+        ) : (
+          <span style={{ ...chipStyle, color: "var(--color-text-low-emphasis)" }}>{text("lucenesuite.client.querytester.deleted", { name: rule.label })}</span>
+        )}
+        <span style={{ color: "var(--color-text-low-emphasis)" }}>{rule.detail}</span>
+      </li>
+    ))}
+  </ul>
 );
 
 /** Applied synonyms as Tags that open the synonym's edit page; a synonym deleted since is plain text. */
