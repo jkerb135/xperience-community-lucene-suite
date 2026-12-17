@@ -287,6 +287,7 @@ All custom conditions and actions of one search share one time budget, `LuceneSu
 - **What counts:** only your code. The built-in conditions and actions do not count, and the budget starts when the first custom condition or action runs.
 - **Order:** the built-in conditions of a rule are decided first; your conditions run only when they can still change whether the rule fires.
 - **When it runs out:** the `cancellationToken` is canceled, and every rule still waiting on custom code is skipped with `Timeout`. A call that ignores the token or blocks its thread is abandoned at the budget but keeps running in the background; the search's scope, and the services it created, stay alive until the call ends.
+- **Abandoned calls are capped:** while 64 abandoned calls are still running in the site's process, no custom condition or action is started. Their rules are skipped with `Timeout` straight away, and a warning that the cap was reached is logged at most once a minute. Calls start again as soon as abandoned ones end.
 - **Waiting:** the search API is synchronous, so a search waits for your code for up to the budget. Your code, its creation through dependency injection included, runs on a thread-pool thread, so the budget also bounds synchronous work such as a blocking database call. Rules without custom types cost nothing extra.
 
 ### Types that are no longer registered

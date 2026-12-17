@@ -26,6 +26,7 @@ using XperienceCommunity.Lucene.Suite.Tests;
 [assembly: RegisterRuleCondition<RuleEvaluationSearchTests.ResumingCondition>("Tests.Eval.Resumes", "Resumes after the search")]
 [assembly: RegisterRuleCondition<RuleEvaluationSearchTests.BlockingCondition>("Tests.Eval.Blocks", "Blocks its thread")]
 [assembly: RegisterRuleCondition<RuleEvaluationSearchTests.BlockingConstructionCondition>("Tests.Eval.BlocksInConstructor", "Blocks its thread when created")]
+[assembly: RegisterRuleCondition<RuleEvaluationSearchTests.CountingCondition>("Tests.Eval.Counts", "Counts its calls")]
 [assembly: RegisterRuleAction<RuleEvaluationSearchTests.EffectsAction>("Tests.Eval.Effects", "Effects")]
 
 namespace XperienceCommunity.Lucene.Suite.Tests;
@@ -185,6 +186,36 @@ public sealed class RuleEvaluationSearchTests
         Assert.Equal(0, disposedAfterSearch);
         Assert.False(await gate.Resumed.Task.WaitAsync(TimeSpan.FromSeconds(10)));
         await log.Disposed.Task.WaitAsync(TimeSpan.FromSeconds(10));
+    }
+
+    // Bug: abandoned calls pile up without limit, each holding a pool thread and its search's scope; or a full cap never frees again.
+    [Fact]
+    public async Task AtTheAbandonedCallCap_CustomCodeIsNotStarted_UntilAnAbandonedCallEnds()
+    {
+        var setup = new Setup { Budget = TimeSpan.FromMilliseconds(50), Abandoned = new(1) };
+        var gate = setup.Services.GetRequiredService<Gate>();
+        var calls = setup.Services.GetRequiredService<CallLog>();
+        var counting = Rule(2, Group("""{"type":"Tests.Eval.Counts"}"""), Pin(Grinder, 1));
+
+        Search(setup, Rule(1, Group("""{"type":"Tests.Eval.Resumes"}"""), Pin(Grinder, 1)));
+        var refused = Search(setup, counting);
+
+        Assert.Equal([new SuiteSkippedRule(2, "Tests.Eval.Counts", SuiteRuleSkipReason.Timeout)], refused.SkippedRules);
+        Assert.Equal(0, calls.Count);
+        Assert.Contains(setup.Logger.Warnings, warning => warning.Contains("abandoned at their time budget", StringComparison.Ordinal));
+
+        gate.Release.SetResult();
+        await gate.Resumed.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while (setup.Abandoned.IsFull && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(10);
+        }
+
+        var ran = Search(setup, counting);
+
+        Assert.Equal([2], ran.FiredRuleIds);
+        Assert.Equal(1, calls.Count);
     }
 
     // Bug: what a custom action records is applied differently from (or not at all like) the same built-in action.
@@ -358,6 +389,7 @@ public sealed class RuleEvaluationSearchTests
         {
             MaxFieldValues = setup.MaxFieldValues,
             MaxFieldChars = setup.MaxFieldChars,
+            AbandonedCalls = setup.Abandoned,
         };
         var request = new SuiteSearchRequest { IndexName = Index, Query = query, TrackAnalytics = false };
         request = configure?.Invoke(request) ?? request;
@@ -426,6 +458,9 @@ public sealed class RuleEvaluationSearchTests
         /// <summary>Most values of a field compared ignoring case.</summary>
         public int MaxFieldValues { get; init; } = RuleEvaluator.MaxFieldValues;
 
+        /// <summary>The abandoned calls of this setup's searches, so other tests' abandoned calls never count.</summary>
+        public RuleEvaluator.AbandonedCalls Abandoned { get; init; } = new(RuleEvaluator.MaxAbandonedCalls);
+
         /// <summary>Most characters of a field's values read to compare them ignoring case.</summary>
         public int MaxFieldChars { get; init; } = RuleEvaluator.MaxFieldChars;
 
@@ -442,6 +477,7 @@ public sealed class RuleEvaluationSearchTests
             .AddSingleton<RequestAbort>()
             .AddSingleton<DisposalLog>()
             .AddSingleton<Gate>()
+            .AddSingleton<CallLog>()
             .AddScoped<ScopedMarker>()
             .BuildServiceProvider();
 
@@ -485,6 +521,12 @@ public sealed class RuleEvaluationSearchTests
         public int Count { get; set; }
 
         public TaskCompletionSource Disposed { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    }
+
+    /// <summary>Counts the calls of <see cref="CountingCondition"/>.</summary>
+    public sealed class CallLog
+    {
+        public int Count { get; set; }
     }
 
     /// <summary>Holds a condition past the search, then reports whether its scoped service was disposed when it resumed.</summary>
@@ -585,6 +627,17 @@ public sealed class RuleEvaluationSearchTests
         public BlockingConstructionCondition(Gate gate) => gate.Release.Task.Wait(TimeSpan.FromSeconds(5));
 
         public override ValueTask<bool> Evaluate(RuleConditionContext context, CancellationToken cancellationToken) => ValueTask.FromResult(true);
+    }
+
+    /// <summary>Counts its calls and matches.</summary>
+    /// <param name="log">The test's call count.</param>
+    public sealed class CountingCondition(CallLog log) : RuleCondition
+    {
+        public override ValueTask<bool> Evaluate(RuleConditionContext context, CancellationToken cancellationToken)
+        {
+            log.Count++;
+            return ValueTask.FromResult(true);
+        }
     }
 
     /// <summary>Matches while its scoped service is not disposed.</summary>

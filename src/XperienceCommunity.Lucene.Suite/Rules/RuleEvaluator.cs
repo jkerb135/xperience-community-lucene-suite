@@ -41,6 +41,8 @@ namespace XperienceCommunity.Lucene.Suite.Rules;
 /// Told, once per index reader and field, the field whose values exceed <paramref name="maxFieldValues"/> or <paramref name="maxFieldChars"/>;
 /// that field then matches its exact analyzed terms only.
 /// </param>
+/// <param name="abandoned">The calls abandoned at a budget and still running, counted for the whole process, and their cap.</param>
+/// <param name="abandonedCap">Told each time a custom call is not started because <paramref name="abandoned"/> is at its cap.</param>
 internal sealed class RuleEvaluator(
     IReadOnlyList<RuleDefinition> rules,
     RuleInput input,
@@ -54,8 +56,13 @@ internal sealed class RuleEvaluator(
     Action<SuiteSkippedRule, string?> skipped,
     int maxFieldValues,
     int maxFieldChars,
-    Action<string> fieldOverCap)
+    Action<string> fieldOverCap,
+    RuleEvaluator.AbandonedCalls abandoned,
+    Action abandonedCap)
 {
+    /// <summary>Most custom calls abandoned at a budget that may still be running in the process before further custom calls are refused.</summary>
+    internal const int MaxAbandonedCalls = 64;
+
     /// <summary>
     /// Most distinct normalized values of a field the field-value condition reads, bounding memory; a field with more matches its exact analyzed
     /// terms only.
@@ -449,10 +456,20 @@ internal sealed class RuleEvaluator(
     /// <param name="type">The entry's type identifier, named when the rule is skipped.</param>
     /// <param name="run">Creates and calls the custom code with the budget's token.</param>
     /// <returns>What the code returned.</returns>
-    /// <exception cref="RuleSkippedException">When the budget ran out or the request was aborted (timeout), or the code threw (failed).</exception>
+    /// <exception cref="RuleSkippedException">
+    /// When the budget ran out, the request was aborted or too many abandoned calls are still running (timeout), or the code threw (failed).
+    /// </exception>
     private async Task<T> RunAsync<T>(string type, Func<CancellationToken, ValueTask<T>> run)
     {
+        // Each abandoned call holds a pool thread and its search's scope until it ends, so while too many are still running no new call starts.
+        if (abandoned.IsFull)
+        {
+            abandonedCap();
+            throw new RuleSkippedException(type, SuiteRuleSkipReason.Timeout);
+        }
+
         var token = Token();
+        Task<T>? call = null;
         try
         {
             token.ThrowIfCancellationRequested();
@@ -464,12 +481,17 @@ internal sealed class RuleEvaluator(
             // The call starts off the search thread, so waiting on the token stops at the budget even when the code (its construction included)
             // blocks synchronously or ignores the token; the abandoned call keeps running, and the search's scope is disposed only after it
             // ends.
-            var call = Task.Run(() => run(token).AsTask(), token);
+            call = Task.Run(() => run(token).AsTask(), token);
             started.Add(call);
             return await call.WaitAsync(token);
         }
         catch (Exception) when (token.IsCancellationRequested)
         {
+            if (call is { IsCompleted: false })
+            {
+                abandoned.Track(call);
+            }
+
             throw new RuleSkippedException(type, SuiteRuleSkipReason.Timeout);
         }
         catch (Exception exception)
@@ -482,7 +504,9 @@ internal sealed class RuleEvaluator(
     /// <param name="type">The action's type identifier, named when the rule is skipped.</param>
     /// <param name="run">Creates and calls the action with the budget's token.</param>
     /// <returns>A task that completes when the action has recorded its effects.</returns>
-    /// <exception cref="RuleSkippedException">When the budget ran out or the request was aborted (timeout), or the action threw (failed).</exception>
+    /// <exception cref="RuleSkippedException">
+    /// When the budget ran out, the request was aborted or too many abandoned calls are still running (timeout), or the action threw (failed).
+    /// </exception>
     private Task RunAsync(string type, Func<CancellationToken, ValueTask> run) =>
         RunAsync(type, async token =>
         {
@@ -553,6 +577,27 @@ internal sealed class RuleEvaluator(
 
         /// <summary>1 once exceeding a cap was reported, else 0.</summary>
         public int Reported;
+    }
+
+    /// <summary>Counts the custom calls abandoned at a budget that are still running, against a cap.</summary>
+    /// <param name="max">Most abandoned calls that may run before new custom calls are refused.</param>
+    internal sealed class AbandonedCalls(int max)
+    {
+        private int running;
+
+        /// <summary>The counter the searches of the process share, capped at <see cref="MaxAbandonedCalls"/>.</summary>
+        public static AbandonedCalls Shared { get; } = new(MaxAbandonedCalls);
+
+        /// <summary>Whether as many abandoned calls as the cap allows are still running.</summary>
+        public bool IsFull => Volatile.Read(ref running) >= max;
+
+        /// <summary>Counts an abandoned call until it ends.</summary>
+        /// <param name="call">The call, still running.</param>
+        public void Track(Task call)
+        {
+            Interlocked.Increment(ref running);
+            _ = call.ContinueWith(_ => Interlocked.Decrement(ref running), CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+        }
     }
 
     /// <summary>A stored entry with its registration and settings.</summary>

@@ -51,6 +51,7 @@ public class SuiteSearchService : ISuiteSearchService
     private readonly LogThrottle didYouMeanLogThrottle;
     private readonly LogThrottle typeAheadLogThrottle;
     private readonly LogThrottle skippedRuleLogThrottle;
+    private readonly LogThrottle abandonedLogThrottle;
 
     /// <summary>Creates the service from the Suite's registered services; a subclass passes on the instance it receives.</summary>
     /// <param name="dependencies">The Suite's services, resolved from dependency injection.</param>
@@ -96,6 +97,7 @@ public class SuiteSearchService : ISuiteSearchService
         didYouMeanLogThrottle = new(timeProvider, TimeSpan.FromMinutes(1));
         typeAheadLogThrottle = new(timeProvider, TimeSpan.FromMinutes(1));
         skippedRuleLogThrottle = new(timeProvider, TimeSpan.FromMinutes(1));
+        abandonedLogThrottle = new(timeProvider, TimeSpan.FromMinutes(1));
     }
 
     /// <summary>
@@ -107,6 +109,9 @@ public class SuiteSearchService : ISuiteSearchService
     /// Most characters of a field's values the query-matches-a-field-value condition reads to compare them ignoring case; lowered by tests.
     /// </summary>
     internal int MaxFieldChars { get; init; } = RuleEvaluator.MaxFieldChars;
+
+    /// <summary>The count of custom rule calls abandoned at a budget and still running: the process's own, or a test's with a lower cap.</summary>
+    internal RuleEvaluator.AbandonedCalls AbandonedCalls { get; init; } = RuleEvaluator.AbandonedCalls.Shared;
 
     /// <summary>
     /// Runs <see cref="OnSearching"/>, then the search (rules, synonyms, stopwords, typo tolerance, pins, filters, Did you mean, with
@@ -276,7 +281,9 @@ public class SuiteSearchService : ISuiteSearchService
                             field,
                             request.IndexName,
                             MaxFieldValues,
-                            MaxFieldChars)).Finish;
+                            MaxFieldChars),
+                        AbandonedCalls,
+                        WarnAbandonedCap).Finish;
                 }
             }
             catch (Exception exception)
@@ -459,6 +466,16 @@ public class SuiteSearchService : ISuiteSearchService
                 skipped.Type,
                 skipped.Reason,
                 failure ?? "none");
+        }
+    }
+
+    /// <summary>Logs, at most once a minute, that custom rule code was not started because too many abandoned calls are still running.</summary>
+    private void WarnAbandonedCap()
+    {
+        if (abandonedLogThrottle.ShouldLog())
+        {
+            logger.LogWarning(
+                "Lucene Suite did not start custom rule conditions or actions: too many calls abandoned at their time budget are still running; their rules were skipped (further warnings suppressed for a minute).");
         }
     }
 
