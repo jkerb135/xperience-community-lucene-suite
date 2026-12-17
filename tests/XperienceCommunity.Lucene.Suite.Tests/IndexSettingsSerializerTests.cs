@@ -71,6 +71,26 @@ public sealed class IndexSettingsSerializerTests
         Assert.Equal("typoWeight", IndexSettingsSerializer.CheckTypoWeight(double.NaN)?.Path);
     }
 
+    // Bug: a removed or misspelled method is saved without an error, a blank or overlong identifier reaches searches, or an invalid saved
+    // method replaces the one a variant merges over.
+    [Fact]
+    public void RankingMethod_IsCheckedByTheRegistry_AndAnInvalidSavedOneKeepsTheUnderlyingMethod()
+    {
+        Func<string, bool> registered = id => id == "Acme.Semantic";
+        Assert.Null(IndexSettingsSerializer.CheckRankingMethod("Acme.Semantic", registered));
+        Assert.Equal("rankingMethod", IndexSettingsSerializer.CheckRankingMethod("Acme.Removed", registered)?.Path);
+        Assert.Null(IndexSettingsSerializer.CheckRankingMethod("Acme.Removed"));
+        Assert.Equal("rankingMethod", IndexSettingsSerializer.CheckRankingMethod(" ")?.Path);
+        Assert.Equal("rankingMethod", IndexSettingsSerializer.CheckRankingMethod(new string('a', 201))?.Path);
+        Assert.Equal(["rankingMethod"], IndexSettingsSerializer.Validate(new IndexSettingsValues(RankingMethod: "Acme.Removed"), registered).Select(error => error.Path));
+
+        var index = EffectiveIndexSettings.Defaults(new SuiteSearchOptions(), "Articles") with { RankingMethod = "Acme.Semantic" };
+        Assert.Equal("Acme.Semantic", IndexSettingsProvider.Merge(new IndexSettingsValues(SynonymWeight: 0.5), index).Settings.RankingMethod);
+        var (settings, invalid) = IndexSettingsProvider.Merge(new IndexSettingsValues(RankingMethod: new string('a', 201)), index);
+        Assert.Equal("Acme.Semantic", settings.RankingMethod);
+        Assert.Equal(["rankingMethod"], invalid);
+    }
+
     [Fact]
     public void Defaults_CarryTheAppsettingsTypoValues()
     {

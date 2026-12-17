@@ -83,6 +83,32 @@ public sealed class TestVariantSearchTests
         Assert.DoesNotContain("espresso", warning);
     }
 
+    // Bug: the index's ranking method is ignored, is lost when a variant changes only settings, or wins over the variant's own method.
+    [Fact]
+    public void IndexRankingMethod_RanksEverySearchOfTheIndex_AndAVariantsMethodOverridesIt()
+    {
+        var service = Service(saved: new IndexSettingsValues(RankingMethod: "Tests.Summary"));
+
+        Assert.Equal([Grinder], Hits(service, "espresso", null));
+        Assert.Equal([Grinder], Hits(service, "espresso", Control()));
+        Assert.Equal([Grinder], Hits(service, "espresso", Variant("""{"settings":{"synonymWeight":0.2}}""")));
+        Assert.Equal([Machine], Hits(service, "espresso", Variant("""{"rankingMethod":"LuceneSuite.Standard"}""")));
+    }
+
+    // Bug: a removed index method fails the search, or excludes the test's visitors although every variant searched the same way.
+    [Fact]
+    public void UnregisteredIndexRankingMethod_SearchesWithTheStandardRanking_WarnedAndStillCounted()
+    {
+        var logger = new RecordingLogger<SuiteSearchService>();
+        var service = Service(logger: logger, saved: new IndexSettingsValues(RankingMethod: "Acme.Removed"));
+
+        var response = Run(service, "espresso", Variant("""{"settings":{"synonymWeight":0.2}}"""));
+
+        Assert.Equal([Machine], response.Hits.Select(hit => hit.ItemGuid!.Value));
+        Assert.True(response.TestVariant!.Included);
+        Assert.Contains("Acme.Removed", Assert.Single(logger.Entries, entry => entry.Level == LogLevel.Warning).Message);
+    }
+
     // Bug: two methods share an identifier and one silently wins, or an abstract or empty registration fails only on a visitor's search.
     [Fact]
     public void RankingRegistry_ListsEveryRegistrationMistake_InOneException()
@@ -165,16 +191,17 @@ public sealed class TestVariantSearchTests
     }
 
     /// <summary>
-    /// A search service over the appsettings-only settings (Title and Content searched), the given rules and this assembly's ranking methods.
+    /// A search service over the appsettings settings (Title and Content searched) with the given saved values over them, the given rules and
+    /// this assembly's ranking methods.
     /// </summary>
-    private static SuiteSearchService Service(IReadOnlyList<RuleDefinition>? rules = null, ILogger<SuiteSearchService>? logger = null)
+    private static SuiteSearchService Service(IReadOnlyList<RuleDefinition>? rules = null, ILogger<SuiteSearchService>? logger = null, IndexSettingsValues? saved = null)
     {
         var services = new ServiceCollection()
             .AddSingleton(new RankingMethodRegistry([typeof(TestVariantSearchTests).Assembly, typeof(RankingMethodRegistry).Assembly]))
             .BuildServiceProvider();
         var options = new SuiteSearchOptions();
         options.SearchFields[Index] = new() { ["Title"] = 1f, ["Content"] = 1f };
-        var provider = new IndexSettingsProvider(null!, new SavedSettingsCache(options), Options.Create(options), TimeProvider.System, NullLogger<IndexSettingsProvider>.Instance);
+        var provider = new IndexSettingsProvider(null!, new SavedSettingsCache(options, saved), Options.Create(options), TimeProvider.System, NullLogger<IndexSettingsProvider>.Instance);
         return new(
             null!,
             null!,

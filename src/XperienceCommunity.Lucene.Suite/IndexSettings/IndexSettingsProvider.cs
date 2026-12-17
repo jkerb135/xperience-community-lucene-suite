@@ -168,7 +168,24 @@ internal class IndexSettingsProvider(
             Pick(row.SuggestionMaxResults, defaults.SuggestionMaxResults, IndexSettingsSerializer.CheckSuggestionMaxResults, IndexSettingsSerializer.SuggestionMaxResultsPath),
             Pick(row.SuggestionMinInputLength, defaults.SuggestionMinInputLength, IndexSettingsSerializer.CheckSuggestionMinInputLength, IndexSettingsSerializer.SuggestionMinInputLengthPath),
             Pick(row.SuggestionDidYouMeanBelow, defaults.SuggestionDidYouMeanBelow, IndexSettingsSerializer.CheckSuggestionDidYouMeanBelow, IndexSettingsSerializer.SuggestionDidYouMeanBelowPath),
-            MergeTypos(row, defaults.Typos, invalid));
+            MergeTypos(row, defaults.Typos, invalid))
+        {
+            RankingMethod = defaults.RankingMethod,
+        };
+
+        // Whether the method is registered is checked when a search ranks with it, which then falls back to the standard ranking.
+        if (row.RankingMethod is { } rankingMethod)
+        {
+            if (IndexSettingsSerializer.CheckRankingMethod(rankingMethod) is null)
+            {
+                settings = settings with { RankingMethod = rankingMethod };
+            }
+            else
+            {
+                invalid.Add(IndexSettingsSerializer.RankingMethodPath);
+            }
+        }
+
         return (settings, invalid);
     }
 

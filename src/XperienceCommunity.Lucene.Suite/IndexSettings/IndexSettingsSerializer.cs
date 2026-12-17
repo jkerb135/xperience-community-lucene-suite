@@ -50,13 +50,17 @@ internal static class IndexSettingsSerializer
     /// <summary>Error path of the typo variant weight.</summary>
     public const string TypoWeightPath = "typoWeight";
 
+    /// <summary>Error path of the ranking method.</summary>
+    public const string RankingMethodPath = "rankingMethod";
+
     // Stored text, never written into HTML: keeping non-ASCII field names literal keeps the JSON readable in the event log.
     private static readonly JavaScriptEncoder StoredText = JavaScriptEncoder.UnsafeRelaxedJsonEscaping;
 
     /// <summary>Validates a row's index name and every saved setting; null settings (appsettings default) are not checked.</summary>
     /// <param name="settings">The row to check.</param>
+    /// <param name="isRankingMethod">Whether a ranking method identifier is registered; null checks only the identifier's length.</param>
     /// <returns>Every error found, each with the path of its setting; empty when the row is valid. Never throws on bad input.</returns>
-    public static IReadOnlyList<RuleError> Validate(IndexSettingsInfo settings)
+    public static IReadOnlyList<RuleError> Validate(IndexSettingsInfo settings, Func<string, bool>? isRankingMethod = null)
     {
         var errors = new List<RuleError>();
         if (string.IsNullOrWhiteSpace(settings.IndexName) || settings.IndexName.Length > RuleLimits.IndexNameLength)
@@ -64,14 +68,15 @@ internal static class IndexSettingsSerializer
             errors.Add(ValidationTexts.RequiredMaxLength.At(IndexNamePath, RuleLimits.IndexNameLength));
         }
 
-        errors.AddRange(Validate(IndexSettingsValues.From(settings)));
+        errors.AddRange(Validate(IndexSettingsValues.From(settings), isRankingMethod));
         return errors;
     }
 
     /// <summary>Validates every given setting value; null values (keep the underlying setting) are not checked.</summary>
     /// <param name="settings">The values to check.</param>
+    /// <param name="isRankingMethod">Whether a ranking method identifier is registered; null checks only the identifier's length.</param>
     /// <returns>Every error found, each with the path of its setting; empty when the values are valid. Never throws on bad input.</returns>
-    public static IReadOnlyList<RuleError> Validate(IndexSettingsValues settings)
+    public static IReadOnlyList<RuleError> Validate(IndexSettingsValues settings, Func<string, bool>? isRankingMethod = null)
     {
         var errors = new List<RuleError>();
         if (!string.IsNullOrWhiteSpace(settings.FieldWeights))
@@ -101,8 +106,20 @@ internal static class IndexSettingsSerializer
             ? CheckTypoTwoEditMinLength(twoEditMinLength, settings.TypoMinWordLength is { } savedMin && CheckTypoMinWordLength(savedMin) is null ? savedMin : IndexSettingsLimits.MinTypoMinWordLength)
             : null);
         Add(settings.TypoWeight is { } typoWeight ? CheckTypoWeight(typoWeight) : null);
+        Add(settings.RankingMethod is { } rankingMethod ? CheckRankingMethod(rankingMethod, isRankingMethod) : null);
         return errors;
     }
+
+    /// <summary>Checks a ranking method identifier: not blank, at most 200 characters, and registered when <paramref name="isRegistered"/> is given.</summary>
+    /// <param name="value">Saved identifier.</param>
+    /// <param name="isRegistered">Whether an identifier is registered; null skips that check (searches fall back to the standard ranking instead).</param>
+    /// <returns>The error at <see cref="RankingMethodPath"/>, or null when valid.</returns>
+    public static RuleError? CheckRankingMethod(string value, Func<string, bool>? isRegistered = null) =>
+        string.IsNullOrWhiteSpace(value) || value.Length > AbTesting.TestVariantChanges.RankingMethodMaxLength
+            ? ValidationTexts.RequiredMaxLength.At(RankingMethodPath, AbTesting.TestVariantChanges.RankingMethodMaxLength)
+            : isRegistered is not null && !isRegistered(value)
+                ? ValidationTexts.TestRankingUnregistered.At(RankingMethodPath, value)
+                : null;
 
     /// <summary>Checks a typo minimum word length: 3–20.</summary>
     /// <param name="value">Saved value.</param>

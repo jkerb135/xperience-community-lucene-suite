@@ -13,6 +13,7 @@ namespace XperienceCommunity.Lucene.Suite.IndexSettings;
 /// <param name="TypoMinWordLength">Shortest corrected word, or null.</param>
 /// <param name="TypoTwoEditMinLength">Shortest word corrected within two edits, or null.</param>
 /// <param name="TypoWeight">Score weight of the corrected variant, or null.</param>
+/// <param name="RankingMethod">Identifier of the ranking method searches use, or null to keep the underlying one.</param>
 internal sealed record IndexSettingsValues(
     string? FieldWeights = null,
     double? SynonymWeight = null,
@@ -25,7 +26,8 @@ internal sealed record IndexSettingsValues(
     bool? TypoEnabled = null,
     int? TypoMinWordLength = null,
     int? TypoTwoEditMinLength = null,
-    double? TypoWeight = null)
+    double? TypoWeight = null,
+    string? RankingMethod = null)
 {
     /// <summary>The values of a saved settings row.</summary>
     /// <param name="row">The row.</param>
@@ -42,5 +44,6 @@ internal sealed record IndexSettingsValues(
         row.TypoEnabled,
         row.TypoMinWordLength,
         row.TypoTwoEditMinLength,
-        row.TypoWeight);
+        row.TypoWeight,
+        row.RankingMethod);
 }

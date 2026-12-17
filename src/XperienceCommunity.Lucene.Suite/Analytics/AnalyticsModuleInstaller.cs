@@ -40,7 +40,7 @@ internal sealed class AnalyticsModuleInstaller(
     internal const string WatermarkKeyName = "LuceneSuiteRollupWatermark";
 
     /// <summary>Schema version this build installs; bump it and add a migration step when the schema changes.</summary>
-    internal const int Version = 21;
+    internal const int Version = 22;
 
     internal const string ReceivedIndexName = "IX_LuceneSuite_SearchEvent_ReceivedUtc_SearchId";
 
@@ -245,6 +245,8 @@ internal sealed class AnalyticsModuleInstaller(
         EnsureClass(resource, TestDailyInfo.TYPEINFO, "Lucene Suite A/B test daily KPIs", TestDailyForm());
         CreateAscendingIndex(TestDailyKeyIndexName, TestDailyInfo.CLASS_NAME, true, nameof(TestDailyInfo.Day), nameof(TestDailyInfo.TestGuid), nameof(TestDailyInfo.VariantKey));
 
+        // Version 22: the nullable RankingMethod column (NULL = standard ranking), added to an older IndexSettings class by its step above.
+
         if (installed < Version)
         {
             versionKey.KeyValue = Version.ToString(CultureInfo.InvariantCulture);
@@ -407,6 +409,7 @@ internal sealed class AnalyticsModuleInstaller(
         Add(form, nameof(IndexSettingsInfo.TypoMinWordLength), FieldDataType.Integer, allowEmpty: true);
         Add(form, nameof(IndexSettingsInfo.TypoTwoEditMinLength), FieldDataType.Integer, allowEmpty: true);
         Add(form, nameof(IndexSettingsInfo.TypoWeight), FieldDataType.Double, allowEmpty: true);
+        Add(form, nameof(IndexSettingsInfo.RankingMethod), FieldDataType.Text, TestVariantChanges.RankingMethodMaxLength, allowEmpty: true);
         Add(form, nameof(IndexSettingsInfo.LastModified), FieldDataType.DateTime);
         return form;
     }
@@ -456,8 +459,6 @@ internal sealed class AnalyticsModuleInstaller(
         return form;
     }
 
-    /// <summary>Declared columns of the A/B test class.</summary>
-    /// <returns>A form definition with every column; only missing columns are added to an existing class.</returns>
     /// <summary>Declared columns of the daily counts per A/B test variant; every column is required.</summary>
     /// <returns>The form definition.</returns>
     internal static FormInfo TestDailyForm()
@@ -478,6 +479,8 @@ internal sealed class AnalyticsModuleInstaller(
         return form;
     }
 
+    /// <summary>Declared columns of the A/B test class.</summary>
+    /// <returns>A form definition with every column; only missing columns are added to an existing class.</returns>
     internal static FormInfo TestForm()
     {
         var form = FormHelper.GetBasicFormDefinition(nameof(TestInfo.TestID));

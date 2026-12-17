@@ -208,6 +208,14 @@ public class IndexSettingsInfo : AbstractInfo<IndexSettingsInfo, IInfoProvider<I
         set => SetValue(nameof(TypoWeight), value);
     }
 
+    /// <summary>Identifier of the registered ranking method every search of the index uses; null uses the standard ranking.</summary>
+    [DatabaseField]
+    public virtual string? RankingMethod
+    {
+        get => GetValue(nameof(RankingMethod)) is string value ? value : null;
+        set => SetValue(nameof(RankingMethod), value);
+    }
+
     /// <summary>Last change, maintained by Kentico.</summary>
     [DatabaseField]
     public virtual DateTime LastModified

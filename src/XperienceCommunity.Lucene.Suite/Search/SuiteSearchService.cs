@@ -327,11 +327,13 @@ public class SuiteSearchService : ISuiteSearchService
 
         // Rules above saw request.Query as typed; only the Lucene text query uses the stopword-free text.
         // A Did-you-mean correction is counted with the stopwords a search for it would remove: none when this request opts out or they failed.
-        // A ranking method that fails is replaced by the standard ranking for this search, which then never counts toward the variant.
+        // A variant's ranking method overrides the index's. A ranking method that fails is replaced by the standard ranking for this search,
+        // which then never counts toward the variant when the method was the variant's; a failing index method affects every variant alike.
         bool rankingFailed = false;
-        Func<Query, SuiteSearchRequest, Analyzer, IndexReader, Query>? rank = testVariant?.Changes.RankingMethod is { } method
+        string? variantMethod = testVariant?.Changes.RankingMethod;
+        Func<Query, SuiteSearchRequest, Analyzer, IndexReader, Query>? rank = (variantMethod ?? settings.RankingMethod) is { } method
             && !string.Equals(method, StandardRankingMethod.Identifier, StringComparison.OrdinalIgnoreCase)
-                ? (ranked, searched, analyzer, reader) => Rank(method, new RankingContext(searched.IndexName, searched.Query, ranked, settings.FieldWeights, analyzer, reader), requestAborted, ref rankingFailed)
+                ? (ranked, searched, analyzer, reader) => Rank(method, variantMethod is not null, new RankingContext(searched.IndexName, searched.Query, ranked, settings.FieldWeights, analyzer, reader), requestAborted, ref rankingFailed)
                 : null;
 
         var executor = new SearchExecutor(queryFactory, settings, outcome, expansion, stopwordsApplied ? searchText : null, DidYouMeanLists, stopwordsFailed ? null : stopwords, BuildQuery, finishRules, rank);
@@ -399,17 +401,18 @@ public class SuiteSearchService : ISuiteSearchService
             StopwordsFailed = stopwordsFailed,
             TypoToleranceFailed = typoFailed,
             DidYouMeanFailed = didYouMeanFailed,
-            TestVariant = rankingFailed ? testVariant! with { Included = false } : testVariant,
+            TestVariant = rankingFailed && variantMethod is not null ? testVariant! with { Included = false } : testVariant,
         };
     }
 
     /// <summary>Ranks a search with a registered ranking method, created through dependency injection for this search.</summary>
-    /// <param name="identifier">The variant's ranking method.</param>
+    /// <param name="identifier">The ranking method: the A/B test variant's, else the index's.</param>
+    /// <param name="fromTest">Whether the method is the variant's, so a failed search does not count toward the test.</param>
     /// <param name="context">The search to rank, with the standard query.</param>
     /// <param name="cancellationToken">Canceled when the HTTP request is aborted.</param>
     /// <param name="failed">Set when the method is not registered, throws or returns null.</param>
     /// <returns>The method's query, or the standard query after a failure (logged without the query text at most once a minute).</returns>
-    private Query Rank(string identifier, RankingContext context, CancellationToken cancellationToken, ref bool failed)
+    private Query Rank(string identifier, bool fromTest, RankingContext context, CancellationToken cancellationToken, ref bool failed)
     {
         try
         {
@@ -424,7 +427,14 @@ public class SuiteSearchService : ISuiteSearchService
             failed = true;
             if (rankingLogThrottle.ShouldLog())
             {
-                logger.LogWarning(exception, "Lucene Suite could not rank a search on index {Index} with the A/B test ranking method {Method}; it ran with the standard ranking and does not count toward the test (further failures suppressed for a minute).", context.IndexName, identifier);
+                if (fromTest)
+                {
+                    logger.LogWarning(exception, "Lucene Suite could not rank a search on index {Index} with the A/B test ranking method {Method}; it ran with the standard ranking and does not count toward the test (further failures suppressed for a minute).", context.IndexName, identifier);
+                }
+                else
+                {
+                    logger.LogWarning(exception, "Lucene Suite could not rank a search on index {Index} with the index's ranking method {Method}; it ran with the standard ranking (further failures suppressed for a minute).", context.IndexName, identifier);
+                }
             }
 
             return context.DefaultQuery;

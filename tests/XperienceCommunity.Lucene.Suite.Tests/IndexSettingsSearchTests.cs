@@ -511,10 +511,10 @@ internal static class SettingsAssert
 }
 
 /// <summary>A progressive cache already holding the appsettings-only settings of every index, so the provider reads no database.</summary>
-internal sealed class SavedSettingsCache(SuiteSearchOptions options) : IProgressiveCache
+internal sealed class SavedSettingsCache(SuiteSearchOptions options, IndexSettingsValues? saved = null) : IProgressiveCache
 {
     public T Load<T>(Func<CacheSettings, T> loadDataFunc, CacheSettings settings) =>
-        (T)(object)EffectiveIndexSettings.Defaults(options, (string)settings.CacheItemNameParts.Cast<object>().Last());
+        (T)(object)IndexSettingsProvider.Merge(saved, EffectiveIndexSettings.Defaults(options, (string)settings.CacheItemNameParts.Cast<object>().Last())).Settings;
 
     public Task<T> LoadAsync<T>(Func<CacheSettings, Task<T>> loadDataFuncAsync, CacheSettings settings) => throw new NotSupportedException();
 

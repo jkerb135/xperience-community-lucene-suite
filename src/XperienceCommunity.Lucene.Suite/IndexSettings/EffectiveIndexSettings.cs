@@ -23,6 +23,9 @@ internal sealed record EffectiveIndexSettings(
     int SuggestionDidYouMeanBelow,
     TypoSettings Typos)
 {
+    /// <summary>Identifier of the ranking method every search of the index uses; null for the standard ranking.</summary>
+    public string? RankingMethod { get; init; }
+
     /// <summary>Builds the settings of an index from appsettings alone.</summary>
     /// <param name="options">Suite options.</param>
     /// <param name="indexName">Index whose <see cref="SuiteSearchOptions.SearchFields"/> entry supplies the field weights (case-insensitive).</param>

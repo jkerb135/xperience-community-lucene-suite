@@ -435,7 +435,7 @@ public sealed class AnalyticsInstallerDatabaseTests
                 WHERE c.object_id = OBJECT_ID('LuceneSuite_IndexSettings') AND c.is_nullable = 0 ORDER BY c.name
                 """)));
         Assert.Equal(
-            "FacetValuesPerDimension:int,FieldWeights:nvarchar,RuleMaxBoostFactor:float,SuggestionDidYouMeanBelow:int,SuggestionMaxResults:int,SuggestionMinInputLength:int,SynonymMaxExpansions:int,SynonymWeight:float,TypoEnabled:bit,TypoMinWordLength:int,TypoTwoEditMinLength:int,TypoWeight:float",
+            "FacetValuesPerDimension:int,FieldWeights:nvarchar,RankingMethod:nvarchar,RuleMaxBoostFactor:float,SuggestionDidYouMeanBelow:int,SuggestionMaxResults:int,SuggestionMinInputLength:int,SynonymMaxExpansions:int,SynonymWeight:float,TypoEnabled:bit,TypoMinWordLength:int,TypoTwoEditMinLength:int,TypoWeight:float",
             string.Join(',', Strings(
                 """
                 SELECT c.name + ':' + t.name FROM sys.columns c JOIN sys.types t ON t.user_type_id = c.user_type_id
@@ -1270,20 +1270,7 @@ public sealed class AnalyticsInstallerDatabaseTests
         Assert.True(AnalyticsModuleInstaller.Version >= 21);
         string[] kept = [SearchEventInfo.CLASS_NAME, SearchInteractionInfo.CLASS_NAME, SearchDailyInfo.CLASS_NAME, RuleInfo.CLASS_NAME, SynonymInfo.CLASS_NAME, BlockedSuggestionInfo.CLASS_NAME, ItemDailyInfo.CLASS_NAME, StopwordSetInfo.CLASS_NAME, IndexSettingsInfo.CLASS_NAME, SearchDefinitionInfo.CLASS_NAME, CuratedSuggestionInfo.CLASS_NAME, TestInfo.CLASS_NAME, TestVariantInfo.CLASS_NAME];
         RemoveSuiteObjects(keep: kept);
-        foreach (string column in new[] { nameof(SearchEventInfo.TestGuid), nameof(SearchEventInfo.VariantKey) })
-        {
-            var form = new FormInfo(ClassDefinition(SearchEventInfo.CLASS_NAME));
-            form.RemoveFormField(column);
-            Execute($"ALTER TABLE [LuceneSuite_SearchEvent] DROP COLUMN [{column}];");
-            using var connection = Open();
-            using var command = new SqlCommand("UPDATE CMS_Class SET ClassFormDefinition = @definition WHERE ClassName = @className", connection);
-            command.Parameters.AddWithValue("@definition", form.GetXmlDefinition());
-            command.Parameters.AddWithValue("@className", SearchEventInfo.CLASS_NAME);
-            command.ExecuteNonQuery();
-        }
-
-        ClassStructureInfo.Remove(SearchEventInfo.CLASS_NAME, false);
-        ProviderHelper.ClearHashtables(DataClassInfo.OBJECT_TYPE, false);
+        DropColumns(SearchEventInfo.CLASS_NAME, nameof(SearchEventInfo.TestGuid), nameof(SearchEventInfo.VariantKey));
         SetInstalledVersion(20);
         Execute(
             """
@@ -1312,6 +1299,51 @@ public sealed class AnalyticsInstallerDatabaseTests
         Execute(Day("control") + Day("b"));
         Assert.Throws<SqlException>(() => Execute(Day("b")));
         Execute("DELETE FROM LuceneSuite_SearchEvent WHERE IndexName = 'upgrade-test'; DELETE FROM LuceneSuite_TestDaily WHERE IndexName = 'upgrade-test';");
+    }
+
+    [DatabaseFact]
+    public void Version21Database_UpgradesToVersion22_AddingTheNullableRankingMethod()
+    {
+        var services = KenticoServices.Value;
+        CreateInstaller(services).Install();
+        Assert.True(AnalyticsModuleInstaller.Version >= 22);
+        DropColumns(IndexSettingsInfo.CLASS_NAME, nameof(IndexSettingsInfo.RankingMethod));
+        SetInstalledVersion(21);
+        Execute(
+            """
+            DELETE FROM LuceneSuite_IndexSettings WHERE IndexName = 'upgrade-test';
+            INSERT INTO LuceneSuite_IndexSettings (IndexSettingsGuid, IndexName, SynonymWeight, LastModified) VALUES (NEWID(), 'upgrade-test', 0.5, SYSUTCDATETIME());
+            """);
+
+        CreateInstaller(services).Install();
+        CreateInstaller(services).Install();
+
+        AssertInstalledOnce();
+        Assert.Contains("RankingMethod:nvarchar:1", Columns("LuceneSuite_IndexSettings"));
+        Assert.Equal(1, Scalar("SELECT COUNT(*) FROM LuceneSuite_IndexSettings WHERE IndexName = 'upgrade-test' AND SynonymWeight = 0.5 AND RankingMethod IS NULL"));
+        Execute("DELETE FROM LuceneSuite_IndexSettings WHERE IndexName = 'upgrade-test'");
+    }
+
+    /// <summary>Puts a class back in an older shape: the columns gone from both its table and its class definition.</summary>
+    private static void DropColumns(string className, params string[] columns)
+    {
+        var form = new FormInfo(ClassDefinition(className));
+        foreach (string column in columns)
+        {
+            form.RemoveFormField(column);
+            Execute($"ALTER TABLE [{className.Replace('.', '_')}] DROP COLUMN [{column}];");
+        }
+
+        using (var connection = Open())
+        using (var command = new SqlCommand("UPDATE CMS_Class SET ClassFormDefinition = @definition WHERE ClassName = @className", connection))
+        {
+            command.Parameters.AddWithValue("@definition", form.GetXmlDefinition());
+            command.Parameters.AddWithValue("@className", className);
+            command.ExecuteNonQuery();
+        }
+
+        ClassStructureInfo.Remove(className, false);
+        ProviderHelper.ClearHashtables(DataClassInfo.OBJECT_TYPE, false);
     }
 
     /// <summary>The columns of a table as name:type:nullable, ordered by name.</summary>

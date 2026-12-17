@@ -1912,3 +1912,5 @@ virtual XperienceCommunity.Lucene.Suite.AbTesting.TestDailyInfo.VariantKey.get -
 virtual XperienceCommunity.Lucene.Suite.AbTesting.TestDailyInfo.VariantKey.set -> void
 virtual XperienceCommunity.Lucene.Suite.AbTesting.TestDailyInfo.ZeroResultSearches.get -> int
 virtual XperienceCommunity.Lucene.Suite.AbTesting.TestDailyInfo.ZeroResultSearches.set -> void
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.RankingMethod.get -> string?
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.RankingMethod.set -> void
