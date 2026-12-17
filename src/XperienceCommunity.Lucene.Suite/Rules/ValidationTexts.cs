@@ -293,4 +293,19 @@ internal static class ValidationTexts
 
     /// <summary>A show-only value is empty or too long; takes the field and the most characters.</summary>
     public static readonly ValidationText ShowOnlyValueLength = new("showonly.valuelength", "Show-only field '{0}' has an empty value or one longer than {1} characters.");
+
+    /// <summary>A test has too few or too many variants; takes the fewest and the most.</summary>
+    public static readonly ValidationText TestVariantCount = new("tests.variants.count", "Must have {0}–{1} variants.");
+
+    /// <summary>A test has no control variant.</summary>
+    public static readonly ValidationText TestControl = new("tests.variants.control", "Exactly one variant must be the control.");
+
+    /// <summary>A variant key is not one of the fixed keys; takes the keys.</summary>
+    public static readonly ValidationText TestVariantKey = new("tests.variant.key", "Must be one of: {0}.");
+
+    /// <summary>Two variants of a test have one key; takes the key.</summary>
+    public static readonly ValidationText TestVariantKeyTaken = new("tests.variant.keytaken", "Another variant already uses the key \"{0}\".");
+
+    /// <summary>A test's traffic percents do not add up to 100; takes their sum.</summary>
+    public static readonly ValidationText TestPercentSum = new("tests.variants.sum", "The traffic percents must add up to 100 (they add up to {0}).");
 }

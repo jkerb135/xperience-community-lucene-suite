@@ -1287,6 +1287,21 @@
   <data name="lucenesuite.admin.validation.showonly.valuelength" xml:space="preserve">
     <value>Show-only field '{0}' has an empty value or one longer than {1} characters.</value>
   </data>
+  <data name="lucenesuite.admin.validation.tests.variants.count" xml:space="preserve">
+    <value>Must have {0}–{1} variants.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.tests.variants.control" xml:space="preserve">
+    <value>Exactly one variant must be the control.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.tests.variant.key" xml:space="preserve">
+    <value>Must be one of: {0}.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.tests.variant.keytaken" xml:space="preserve">
+    <value>Another variant already uses the key "{0}".</value>
+  </data>
+  <data name="lucenesuite.admin.validation.tests.variants.sum" xml:space="preserve">
+    <value>The traffic percents must add up to 100 (they add up to {0}).</value>
+  </data>
   <data name="lucenesuite.admin.querytester.filters.toomany" xml:space="preserve">
     <value>At most {0} filters are allowed.</value>
   </data>

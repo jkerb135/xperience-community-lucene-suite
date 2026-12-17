@@ -3,6 +3,7 @@ using CMS.Helpers;
 using CMS.Modules;
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using XperienceCommunity.Lucene.Suite.AbTesting;
@@ -33,7 +34,8 @@ public sealed class TestProviderDatabaseTests
             NullLogger<AnalyticsModuleInstaller>.Instance).Install();
         var tests = services.GetRequiredService<IInfoProvider<TestInfo>>();
         var variants = services.GetRequiredService<IInfoProvider<TestVariantInfo>>();
-        var provider = new TestProvider(tests, variants, services.GetRequiredService<IProgressiveCache>());
+        var logger = new RecordingLogger<TestProvider>();
+        var provider = new TestProvider(tests, variants, services.GetRequiredService<IProgressiveCache>(), TimeProvider.System, logger);
         Cleanup();
         try
         {
@@ -58,6 +60,15 @@ public sealed class TestProviderDatabaseTests
             control.TrafficPercent = 90;
             variants.Set(control);
             Assert.Equal(["b:10", "control:90"], provider.GetRunning(Index)!.Variants.Select(variant => $"{variant.Key}:{variant.TrafficPercent}"));
+
+            // A split broken past the editor assigns nobody: the index searches without a test, and the skip is logged.
+            Execute($"UPDATE LuceneSuite_TestVariant SET TrafficPercent = 20 WHERE VariantID = {b.VariantID}");
+            CacheHelper.TouchKey($"{TestVariantInfo.OBJECT_TYPE}|all");
+            Assert.Null(provider.GetRunning(Index));
+            Assert.Contains($"{test.TestID} (variants)", Assert.Single(logger.Entries, entry => entry.Level == LogLevel.Warning).Message);
+            control.TrafficPercent = 80;
+            variants.Set(control);
+            Assert.Equal(["b:20", "control:80"], provider.GetRunning(Index)!.Variants.Select(variant => $"{variant.Key}:{variant.TrafficPercent}"));
 
             test.Status = TestInfo.StatusStopped;
             tests.Set(test);
