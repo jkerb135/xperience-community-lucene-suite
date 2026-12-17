@@ -821,6 +821,8 @@ public abstract partial class SearchEditPageBase(
     /// <exception cref="Exception">Whatever creating, running or disposing the strategy's service throws, or the site-wide search throws.</exception>
     private SuiteSearchResponse Search(SuiteSearchRequest request)
     {
+        // Set here, after binding, so the sample and the preview never read the editor's variant cookie.
+        request = request with { IsAdminSearch = true };
         if (serviceProvider.GetRequiredService<SuiteDocumentCatalogs>().SearchServiceType(IndexName()) is not { } type)
         {
             return searchService.Search(request);

@@ -67,19 +67,20 @@ internal sealed class SuiteTestAssignment(
     /// <param name="assign">
     /// False for untracked searches (admin tools, previews, cross-site requests): they only read the cookie, never assign, write, renew or delete it.
     /// </param>
+    /// <param name="readCookie">False for admin searches: they never read the cookie and always get the excluded control.</param>
     /// <returns>
     /// Null when the index has no running test. Otherwise the visitor's variant, included in metrics unless <paramref name="assign"/> is false;
-    /// or the control, excluded, when there is no HTTP request, the cookie level is too low, <paramref name="assign"/> is false and the cookie
+    /// or the control, excluded, when <paramref name="readCookie"/> is false, there is no HTTP request, the cookie level is too low, <paramref name="assign"/> is false and the cookie
     /// holds no valid entry for the test, the response has started before an assignment could be written, or the cookie already holds
     /// <see cref="MaxEntries"/> other running tests.
     /// </returns>
-    public SuiteTestVariant? Resolve(string indexName, bool assign = true)
+    public SuiteTestVariant? Resolve(string indexName, bool assign = true, bool readCookie = true)
     {
         var test = tests.GetRunning(indexName);
         var context = httpContextAccessor.HttpContext;
         if (test is null)
         {
-            if (assign && context is not null)
+            if (assign && readCookie && context is not null)
             {
                 DeleteStaleCookie(context);
             }
@@ -87,7 +88,7 @@ internal sealed class SuiteTestAssignment(
             return null;
         }
 
-        if (context is null)
+        if (context is null || !readCookie)
         {
             return Excluded(test);
         }

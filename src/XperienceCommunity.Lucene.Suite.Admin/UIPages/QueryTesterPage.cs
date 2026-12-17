@@ -268,6 +268,7 @@ public sealed class QueryTesterPage(
             Page = arguments.Page,
             PageSize = arguments.PageSize,
             TrackAnalytics = false,
+            IsAdminSearch = true,
             ApplyRules = arguments.ApplyRules,
             ApplySynonyms = arguments.ApplySynonyms,
             ApplyStopwords = arguments.ApplyStopwords,

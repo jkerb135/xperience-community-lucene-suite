@@ -95,6 +95,7 @@ public sealed class RuleActionsFormComponent(
                 PageSize = SearchPageSize,
                 ApplyRules = false,
                 TrackAnalytics = false,
+                IsAdminSearch = true,
             });
             return Items(SuiteItemLookup.FromHits(response.Hits, Lookup.TitleField(indexName)));
         }

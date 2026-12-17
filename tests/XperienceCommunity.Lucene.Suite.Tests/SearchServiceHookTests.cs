@@ -18,6 +18,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Lucene.Suite.AbTesting;
+using XperienceCommunity.Lucene.Suite.Admin.UIPages;
 using XperienceCommunity.Lucene.Suite.Rules;
 using XperienceCommunity.Lucene.Suite.Search;
 
@@ -258,6 +259,47 @@ public sealed class SearchServiceHookTests
 
             Assert.Equal(new SuiteTestVariant(test.TestGuid, expected, Included: false) { Changes = test.ChangesOf(expected) }, variant);
             Assert.Equal(0, draws);
+            Assert.False(accessor.HttpContext.Response.Headers.ContainsKey("Set-Cookie"));
+        }
+        finally
+        {
+            accessor.HttpContext = null;
+        }
+    }
+
+    // Bug: the query tester (or another admin search) reads the editor's own variant cookie, so "Test variant: None" searches as variant b
+    // instead of the index as it is now, or it writes the cookie on the admin origin.
+    [Fact]
+    public async Task QueryTesterSearch_WithAVariantCookie_AndNoVariantChosen_SearchesAsTheControl()
+    {
+        var test = new TestDefinition(Guid.NewGuid(), Index, [new("control", "Current", 50), new("b", "New", 50)])
+        {
+            VariantChanges = new Dictionary<string, TestVariantChanges> { ["b"] = TestVariantChanges.Parse("""{"settings":{"synonymWeight":0.2}}""", "changes").Changes! },
+        };
+        var accessor = new HttpContextAccessor();
+        var service = Service([], register: services => services.AddSingleton(
+            new SuiteTestAssignment(new FixedTests(test), accessor, Microsoft.Extensions.Options.Options.Create(new SuiteSearchOptions()), TimeProvider.System)));
+        SuiteTestVariant? searched = null;
+        service.Searched = (_, response) =>
+        {
+            searched = response.TestVariant;
+            return response;
+        };
+        accessor.HttpContext = new DefaultHttpContext
+        {
+            RequestServices = new ServiceCollection().AddSingleton<CMS.Helpers.ICurrentCookieLevelProvider>(new FixedCookieLevel(CookieLevelConstants.ALL)).BuildServiceProvider(),
+        };
+        try
+        {
+            accessor.HttpContext.Request.Headers.Cookie = $"{SuiteTestAssignment.CookieName}={test.TestGuid:N}.b";
+            var tester = new QueryTesterPage(new SingleIndex(Index, typeof(DefaultLuceneIndexingStrategy)), new ServiceCollection().AddSingleton(new RuleTypeRegistry([typeof(RuleTypeRegistry).Assembly])).BuildServiceProvider(), service, null!, null!, null!, null!, null!, null!, null!, null!)
+            {
+                IndexIdentifier = SingleIndex.Id,
+            };
+
+            Assert.Null((await tester.Search(new QueryTesterArguments { Query = "product" })).Result.Error);
+
+            Assert.Equal(new SuiteTestVariant(test.TestGuid, "control", Included: false), searched);
             Assert.False(accessor.HttpContext.Response.Headers.ContainsKey("Set-Cookie"));
         }
         finally

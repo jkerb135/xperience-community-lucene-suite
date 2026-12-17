@@ -277,6 +277,7 @@ internal static class CuratedSuggestionStore
                 LanguageName = values.LanguageName,
                 PageSize = 1,
                 TrackAnalytics = false,
+                IsAdminSearch = true,
             }).TotalHits == 0;
         }
         catch (Exception)

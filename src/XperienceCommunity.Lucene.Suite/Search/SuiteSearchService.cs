@@ -144,8 +144,8 @@ public class SuiteSearchService : ISuiteSearchService
             throw new InvalidOperationException("OnSearching must not change IndexName.");
         }
 
-        // The caller's show-only restriction and viewed variant survive a hook that returns a new request.
-        request = searched with { ShowOnly = request.ShowOnly, ViewAsVariant = request.ViewAsVariant };
+        // The caller's show-only restriction, viewed variant and admin origin survive a hook that returns a new request.
+        request = searched with { ShowOnly = request.ShowOnly, ViewAsVariant = request.ViewAsVariant, IsAdminSearch = request.IsAdminSearch };
         SearchExecutor.Validate(request);
 
         var index = indexManager.GetIndex(request.IndexName)
@@ -521,7 +521,10 @@ public class SuiteSearchService : ISuiteSearchService
     /// Null when the index has no running test (or not the viewed one), the assignment service is not registered, or the tests cannot be loaded
     /// (logged at most once a minute; the search goes on without a test).
     /// </summary>
-    /// <param name="request">The search; an untracked one uses the visitor's existing variant, never counted, and never assigns or writes the cookie.</param>
+    /// <param name="request">
+    /// The search; an untracked one uses the visitor's existing variant, never counted, and never assigns or writes the cookie; an admin one never
+    /// reads the cookie and gets the excluded control.
+    /// </param>
     /// <returns>The variant, or null.</returns>
     private SuiteTestVariant? ResolveTestVariant(SuiteSearchRequest request)
     {
@@ -531,7 +534,7 @@ public class SuiteSearchService : ISuiteSearchService
             var assignment = serviceProvider.GetService<SuiteTestAssignment>();
             return request.ViewAsVariant is var (testGuid, variantKey)
                 ? assignment?.View(indexName, testGuid, variantKey)
-                : assignment?.Resolve(indexName, request.TrackAnalytics);
+                : assignment?.Resolve(indexName, request.TrackAnalytics && !request.IsAdminSearch, readCookie: !request.IsAdminSearch);
         }
         catch (Exception exception)
         {

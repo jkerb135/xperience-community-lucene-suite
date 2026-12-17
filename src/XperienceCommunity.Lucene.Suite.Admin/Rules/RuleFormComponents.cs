@@ -104,6 +104,7 @@ public sealed class RuleConditionsFormComponent(
         ApplySynonyms = false,
         Contexts = [],
         TrackAnalytics = false,
+        IsAdminSearch = true,
     };
 }
 

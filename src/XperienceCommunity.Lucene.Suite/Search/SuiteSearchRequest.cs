@@ -103,4 +103,11 @@ public sealed record SuiteSearchRequest
     /// metrics (the admin's "view as variant"); null for the visitor's own variant. The request <c>OnSearching</c> returns keeps the caller's.
     /// </summary>
     internal (Guid TestGuid, string VariantKey)? ViewAsVariant { get; init; }
+
+    /// <summary>
+    /// True for searches the admin runs (the query tester, rule and search previews, checks): they never read the visitor's variant cookie, so
+    /// they search as the excluded control unless <see cref="ViewAsVariant"/> names a variant. The request <c>OnSearching</c> returns keeps the
+    /// caller's.
+    /// </summary>
+    internal bool IsAdminSearch { get; init; }
 }
