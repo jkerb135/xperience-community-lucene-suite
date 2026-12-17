@@ -10,6 +10,8 @@ import {
   CalloutType,
   Card,
   Dialog,
+  Headline,
+  HeadlineSize,
   Icon,
   NotificationBarAlert,
   NotificationBarWarning,
@@ -75,6 +77,16 @@ interface MetricRow {
 
 const cellStyle: CSSProperties = { padding: `${Spacing.S} ${Spacing.M}`, borderBottom: BORDER, textAlign: "left", verticalAlign: "top" };
 const lowStyle: CSSProperties = { color: "var(--color-text-low-emphasis)" };
+
+/** The page root: the Suite's page gutter, and the default text color, so plain text never takes the desk's inherited color. */
+const rootStyle: CSSProperties = { ...pageStyle, color: "var(--color-text-default-on-light)" };
+
+/** The page heading: the test's name, as the section's headline. */
+const PageHeading = ({ name }: { name: string }) => (
+  <div role="heading" aria-level={1}>
+    <Headline size={HeadlineSize.M}>{name}</Headline>
+  </div>
+);
 
 /** A rate's difference from the control and its verdict: text first; a significant verdict also gets a success or warning status. */
 const Verdict = ({ metric, comparison, locale }: { metric: RateMetric; comparison: Comparison; locale: string | undefined }) => {
@@ -277,7 +289,7 @@ export const TestResultsTemplate = (props: TestResultsProps) => {
 
   if (report === undefined) {
     return (
-      <div style={pageStyle}>
+      <div style={rootStyle}>
         {failed ? (
           <LoadFailed subject="testResults" stale={false} inProgress={loading} onRetry={() => void load()} />
         ) : (
@@ -289,7 +301,7 @@ export const TestResultsTemplate = (props: TestResultsProps) => {
 
   if (report.missing) {
     return (
-      <div style={pageStyle}>
+      <div style={rootStyle}>
         <NotificationBarAlert>{text("lucenesuite.client.tests.results.missing")}</NotificationBarAlert>
       </div>
     );
@@ -297,8 +309,9 @@ export const TestResultsTemplate = (props: TestResultsProps) => {
 
   if (report.status === "Draft") {
     return (
-      <div style={pageStyle}>
+      <div style={rootStyle}>
         <Stack spacing={Spacing.M}>
+          <PageHeading name={report.name} />
           <strong>{text("lucenesuite.client.tests.results.draft.title")}</strong>
           <span>{text("lucenesuite.client.tests.results.draft.text")}</span>
           <div>
@@ -321,13 +334,16 @@ export const TestResultsTemplate = (props: TestResultsProps) => {
   const stale = failed;
 
   return (
-    <div ref={measure} style={pageStyle}>
+    <div ref={measure} style={rootStyle}>
       <Stack spacing={Spacing.XL}>
+        <Stack spacing={Spacing.S}>
+          <PageHeading name={report.name} />
+          <span style={lowStyle}>{headerLine(report)}</span>
+        </Stack>
         {failed && <LoadFailed subject="testResults" stale inProgress={loading} onRetry={() => void load()} />}
         {/* The last loaded results stay while a reload failed, faded as in Search reports. */}
         <div style={{ opacity: stale ? STALE_OPACITY : 1 }}>
           <Stack spacing={Spacing.XL}>
-            <span style={lowStyle}>{headerLine(report)}</span>
             <Callout type={CalloutType.QuickTip} placement={CalloutPlacementType.OnDesk}>
               {countedText(report, locale)}
             </Callout>
