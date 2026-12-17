@@ -98,6 +98,16 @@ public sealed partial class AdminLocalizationConventionTests
         ["RuleSectionValidator.cs: \"actions.\""] = "JSON path prefix.",
         ["SearchEditModel.cs: \"hits.\""] = "JSON path prefix.",
         ["SearchListingPage.cs: \"Status\""] = "Column name; its caption comes from the resource.",
+        ["RulePropertiesSample.cs: \"Phrase\""] = "Sample stand-in for a site developer's properties class, whose labels are the developer's own.",
+        ["RulePropertiesSample.cs: \"Text the query must contain.\""] = "Sample stand-in for a site developer's properties class.",
+        ["RulePropertiesSample.cs: \"Minimum results\""] = "Sample stand-in for a site developer's properties class.",
+        ["RulePropertiesSample.cs: \"Match whole words\""] = "Sample stand-in for a site developer's properties class.",
+        ["RulePropertiesSample.cs: \"Channel\""] = "Sample stand-in for a site developer's properties class.",
+        ["RulePropertiesSample.cs: \"Device\""] = "Sample stand-in for a site developer's properties class.",
+        ["RulePropertiesSample.cs: \"any;Any device\\r\\ndesktop;Desktop\\r\\nmobile;Mobile\""] = "Sample stand-in for a site developer's properties class.",
+        ["RulePropertiesSample.cs: \"Notes\""] = "Sample stand-in for a site developer's properties class.",
+        ["RulePropertiesSample.cs: \"Website\""] = "Sample stand-in for a site developer's options provider.",
+        ["RulePropertiesSample.cs: \"Mobile app\""] = "Sample stand-in for a site developer's options provider.",
     };
 
     /// <summary>Whether a literal's text, interpolation holes removed, reads as words: two words, a sentence end, or one capitalized word.</summary>
