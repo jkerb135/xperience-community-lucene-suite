@@ -25,6 +25,7 @@ using XperienceCommunity.Lucene.Suite.Admin.Rules;
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
 using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.IndexSettings;
+using XperienceCommunity.Lucene.Suite.Rules;
 using XperienceCommunity.Lucene.Suite.Search;
 using XperienceCommunity.Lucene.Suite.Stopwords;
 using XperienceCommunity.Lucene.Suite.Suggestions;
@@ -36,6 +37,9 @@ namespace XperienceCommunity.Lucene.Suite.Tests;
 [Collection(DatabaseCollection.Name)]
 public sealed class QueryTesterDatabaseTests
 {
+    // The rule types the query tester names fired rules' actions with; the site's DI registers them.
+    private static readonly RuleTypeRegistry BuiltInRuleTypes = new([typeof(RuleTypeRegistry).Assembly]);
+
     private const string Prefix = "LuceneSuiteQt";
 
     [DatabaseFact]
@@ -201,6 +205,7 @@ public sealed class QueryTesterDatabaseTests
             .AddSingleton(provider)
             .AddSingleton<DefaultLuceneIndexingStrategy>()
             .AddSingleton(new IndexFieldCatalog(new FakeLuceneSearch(searcher), NullLogger<IndexFieldCatalog>.Instance))
+            .AddSingleton(BuiltInRuleTypes)
             .BuildServiceProvider();
         var tester = new QueryTesterPage(
             new SingleIndex(index, typeof(DefaultLuceneIndexingStrategy)),
@@ -282,7 +287,7 @@ public sealed class QueryTesterDatabaseTests
             TypoToleranceFailed = true,
             AppliedCorrections = [new SuiteAppliedCorrection("shoees", "shoes"), new SuiteAppliedCorrection("runnig", "running")],
         };
-        var tester = new QueryTesterPage(new SingleIndex(), new ServiceCollection().BuildServiceProvider(), new FixedResponse(response), null!, null!, null!, null!, null!, null!, null!, null!) { IndexIdentifier = SingleIndex.Id };
+        var tester = new QueryTesterPage(new SingleIndex(), new ServiceCollection().AddSingleton(BuiltInRuleTypes).BuildServiceProvider(), new FixedResponse(response), null!, null!, null!, null!, null!, null!, null!, null!) { IndexIdentifier = SingleIndex.Id };
 
         var result = (await tester.Search(new QueryTesterArguments { Query = "shoees runnig" })).Result;
 
@@ -311,7 +316,7 @@ public sealed class QueryTesterDatabaseTests
         Assert.Equal(((QueryTesterDidYouMean?)null, false), (none.DidYouMean, none.DidYouMeanFailed));
 
         static async Task<QueryTesterResult> Run(SuiteSearchResponse response) =>
-            (await new QueryTesterPage(new SingleIndex(), new ServiceCollection().BuildServiceProvider(), new FixedResponse(response), null!, null!, null!, null!, null!, null!, null!, null!) { IndexIdentifier = SingleIndex.Id }
+            (await new QueryTesterPage(new SingleIndex(), new ServiceCollection().AddSingleton(BuiltInRuleTypes).BuildServiceProvider(), new FixedResponse(response), null!, null!, null!, null!, null!, null!, null!, null!) { IndexIdentifier = SingleIndex.Id }
                 .Search(new QueryTesterArguments { Query = "cofee mug" })).Result;
     }
 
@@ -320,7 +325,7 @@ public sealed class QueryTesterDatabaseTests
     public async Task Language_LimitsTheSearchToTheIndexsSpellingOfIt_AndALanguageTheIndexDoesNotListIsRefused()
     {
         var search = new RecordingSearch();
-        var tester = new QueryTesterPage(new SingleIndex(languages: ["en", "de-DE"]), new ServiceCollection().BuildServiceProvider(), search, null!, null!, null!, null!, null!, null!, null!, null!) { IndexIdentifier = SingleIndex.Id };
+        var tester = new QueryTesterPage(new SingleIndex(languages: ["en", "de-DE"]), new ServiceCollection().AddSingleton(BuiltInRuleTypes).BuildServiceProvider(), search, null!, null!, null!, null!, null!, null!, null!, null!) { IndexIdentifier = SingleIndex.Id };
 
         Assert.Null((await tester.Search(new QueryTesterArguments { Query = "kaffee", LanguageName = "DE-de" })).Result.Error);
         Assert.Equal("de-DE", search.Last?.LanguageName);

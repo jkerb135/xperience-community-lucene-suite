@@ -152,7 +152,7 @@ public sealed class QueryTesterPage(
                 Facets = response.Facets,
                 ElapsedMilliseconds = response.Elapsed.TotalMilliseconds,
                 RulesFailed = response.RulesFailed,
-                FiredRules = FiredRules(response, ruleNames, EditUrl),
+                FiredRules = FiredRules(response, ruleNames, EditUrl, serviceProvider.GetRequiredService<RuleTypeRegistry>()),
                 SkippedRules = SkippedRules(response, ruleNames, EditUrl),
                 SynonymsFailed = response.SynonymsFailed,
                 AppliedSynonyms = AppliedSynonyms(response, ExistingSynonyms(response.AppliedSynonyms, indexName), SynonymEditUrl),
@@ -268,7 +268,11 @@ public sealed class QueryTesterPage(
     }
 
     /// <summary>Fired rules in run order, with their custom data and action summary; a rule missing from <paramref name="rules"/> was deleted since and gets no name, link or summary.</summary>
-    internal static IReadOnlyList<QueryTesterFiredRule> FiredRules(SuiteSearchResponse response, IReadOnlyDictionary<int, (string Name, string? Actions)> rules, Func<int, string> editUrl) =>
+    /// <param name="response">The search's response.</param>
+    /// <param name="rules">The stored rules' names and actions JSON by id.</param>
+    /// <param name="editUrl">The edit page of a rule id.</param>
+    /// <param name="registry">The registered types, which name developers' actions in the summary.</param>
+    internal static IReadOnlyList<QueryTesterFiredRule> FiredRules(SuiteSearchResponse response, IReadOnlyDictionary<int, (string Name, string? Actions)> rules, Func<int, string> editUrl, RuleTypeRegistry registry) =>
         [.. response.FiredRuleIds.Select(id =>
         {
             bool exists = rules.TryGetValue(id, out var rule);
@@ -277,7 +281,7 @@ public sealed class QueryTesterPage(
                 exists ? rule.Name : null,
                 exists ? editUrl(id) : null,
                 response.UserData.FirstOrDefault(data => data.RuleId == id)?.Data,
-                exists ? RuleSummaries.Actions(rule.Actions) : null,
+                exists ? RuleSummaries.Actions(rule.Actions, registry) : null,
                 exists ? RuleSummaries.PrimaryAction(rule.Actions) : null);
         })];
 

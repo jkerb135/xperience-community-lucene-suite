@@ -166,31 +166,43 @@
     <value>Empty query</value>
   </data>
   <data name="lucenesuite.admin.rules.summary.is" xml:space="preserve">
-    <value>is '{0}'</value>
+    <value>Query is '{0}'</value>
   </data>
   <data name="lucenesuite.admin.rules.summary.startswith" xml:space="preserve">
-    <value>starts with '{0}'</value>
+    <value>Query starts with '{0}'</value>
   </data>
   <data name="lucenesuite.admin.rules.summary.endswith" xml:space="preserve">
-    <value>ends with '{0}'</value>
+    <value>Query ends with '{0}'</value>
   </data>
   <data name="lucenesuite.admin.rules.summary.contains" xml:space="preserve">
-    <value>contains '{0}'</value>
+    <value>Query contains '{0}'</value>
   </data>
-  <data name="lucenesuite.admin.rules.summary.anchoring" xml:space="preserve">
-    <value>{0} '{1}'</value>
+  <data name="lucenesuite.admin.rules.summary.facet" xml:space="preserve">
+    <value>Facet {0} is '{1}'</value>
   </data>
-  <data name="lucenesuite.admin.rules.summary.facets.one" xml:space="preserve">
-    <value>{0}, 1 facet</value>
+  <data name="lucenesuite.admin.rules.summary.anyvisitor" xml:space="preserve">
+    <value>Any visitor</value>
   </data>
-  <data name="lucenesuite.admin.rules.summary.facets.other" xml:space="preserve">
-    <value>{0}, {1} facets</value>
+  <data name="lucenesuite.admin.rules.summary.visitor.one" xml:space="preserve">
+    <value>Visitor in '{0}'</value>
   </data>
-  <data name="lucenesuite.admin.rules.summary.contexts.one" xml:space="preserve">
-    <value>{0}, 1 context</value>
+  <data name="lucenesuite.admin.rules.summary.visitor.other" xml:space="preserve">
+    <value>Visitor in '{0}' or {1} more</value>
   </data>
-  <data name="lucenesuite.admin.rules.summary.contexts.other" xml:space="preserve">
-    <value>{0}, {1} contexts</value>
+  <data name="lucenesuite.admin.rules.summary.field" xml:space="preserve">
+    <value>Query matches a {0} value</value>
+  </data>
+  <data name="lucenesuite.admin.rules.summary.unknown" xml:space="preserve">
+    <value>Unknown type '{0}'</value>
+  </data>
+  <data name="lucenesuite.admin.rules.summary.typed" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="lucenesuite.admin.rules.summary.unknown.one" xml:space="preserve">
+    <value>1 unknown action</value>
+  </data>
+  <data name="lucenesuite.admin.rules.summary.unknown.other" xml:space="preserve">
+    <value>{0} unknown actions</value>
   </data>
   <data name="lucenesuite.admin.synonyms.kind.twoway" xml:space="preserve">
     <value>Two-way</value>

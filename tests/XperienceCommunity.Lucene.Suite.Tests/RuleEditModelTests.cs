@@ -24,6 +24,9 @@ public sealed class RuleEditModelTests
     private const string Pin = """{"itemGuid":"11111111-1111-1111-1111-111111111111","position":2}""";
     private const string Hide = "22222222-2222-2222-2222-222222222222";
 
+    // The built-in types and this test assembly's developer types.
+    private static readonly RuleTypeRegistry Types = new([typeof(RuleTypeTests).Assembly, typeof(RuleTypeRegistry).Assembly]);
+
     private static StoredRule Stored(string actions) => new(
         5, "Coffee", null, true, 3, null, null,
         """[{"anchoring":"contains","pattern":"coffee"}]""", actions,
@@ -218,26 +221,40 @@ public sealed class RuleEditModelTests
     public void SectionValidator_ReportsOnlyItsOwnPaths(RuleJsonSection section, string json, string expected) =>
         Assert.Equal(expected, string.Join(",", RuleSectionValidator.Validate(section, json).Select(error => error.Path).Order(StringComparer.Ordinal)));
 
+    // Bug: a condition reads in the listing as something else than it matches (wrong subject, preset, developer type or count), or an unknown type is hidden.
     [Theory]
     [InlineData("[]", "Every search")]
-    [InlineData("""[{"anchoring":"contains","pattern":"coffee"}]""", "contains 'coffee'")]
+    [InlineData("""{"match":"any","groups":[{"match":"all","conditions":[]}]}""", "Every search")]
+    [InlineData("""[{"anchoring":"contains","pattern":"coffee"}]""", "Query contains 'coffee'")]
+    [InlineData("""[{"anchoring":"startsWith","pattern":"coff"}]""", "Query starts with 'coff'")]
     [InlineData("""[{"anchoring":"is","pattern":""},{"contexts":["vip"]}]""", "Empty query +1")]
-    [InlineData("""[{"facets":[{"dimension":"d","value":"v"}],"contexts":["a","b"]}]""", "Any query, 1 facet, 2 contexts")]
+    [InlineData("""[{"facets":[{"dimension":"Brand","value":"Acme"}],"contexts":["a","b"]}]""", "Facet Brand is 'Acme' +1")]
+    [InlineData("""[{}]""", "Any query")]
+    [InlineData("""{"groups":[{"conditions":[{"type":"LuceneSuite.VisitorContext","properties":{"contexts":["VIP","b2b","c"]}}]}]}""", "Visitor in 'VIP' or 2 more")]
+    [InlineData("""{"groups":[{"conditions":[{"type":"LuceneSuite.VisitorContext","properties":{"contexts":["VIP"]}}]}]}""", "Visitor in 'VIP'")]
+    [InlineData("""{"groups":[{"conditions":[{"type":"LuceneSuite.QueryMatchesField","properties":{"field":"Brand"}}]}]}""", "Query matches a Brand value")]
+    [InlineData("""{"groups":[{"conditions":[{"type":"tests.minimumwords"}]},{"conditions":[{"type":"LuceneSuite.QueryText","properties":{"anchoring":"is","pattern":"gouge"}},{"type":"Acme.Cart"}]}]}""", "Minimum words +2")]
+    [InlineData("""{"groups":[{"conditions":[{"type":"Acme.Cart","properties":{"min":5}}]}]}""", "Unknown type 'Acme.Cart'")]
     [InlineData("[{", "Invalid — open to fix")]
-    public void ConditionsSummary(string json, string expected) => Assert.Equal(expected, RuleSummaries.Conditions(json));
+    public void ConditionsSummary(string json, string expected) => Assert.Equal(expected, RuleSummaries.Conditions(json, Types));
 
+    // Bug: an action count, a developer type's name or an unknown action goes missing from the listing, or a rule without actions reads as invalid.
     [Theory]
     [InlineData("{}", "None")]
-    [InlineData($$$"""{"pins":[{{{Pin}}}],"hides":["{{{Hide}}}","{{{Hide}}}"],"boosts":[{"field":"a","value":"b","strength":1}],"userData":{}}""", "1 pin, 2 hides, 1 boost, data")]
+    [InlineData("[]", "None")]
+    [InlineData($$$"""{"pins":[{{{Pin}}}],"hides":["{{{Hide}}}","33333333-3333-3333-3333-333333333333"],"boosts":[{"field":"a","value":"b","strength":1}],"userData":{}}""", "1 pin, 2 hides, 1 boost, data")]
+    [InlineData($$$$"""[{"type":"Tests.Promote"},{"type":"LuceneSuite.Pin","properties":{{{{Pin}}}}},{"type":"Acme.Gone"},{"type":"tests.promote"},{"type":"LuceneSuite.CustomData","properties":{"data":{}}},{"type":"Acme.Other"}]""", "1 pin, data, Promote (2), 2 unknown actions")]
+    [InlineData("""[{"type":"Acme.Gone"}]""", "1 unknown action")]
     [InlineData("{", "Invalid — open to fix")]
     [InlineData("""{"pins":[],"pins":[1]}""", "Invalid — open to fix")]
-    public void ActionsSummary(string json, string expected) => Assert.Equal(expected, RuleSummaries.Actions(json));
+    public void ActionsSummary(string json, string expected) => Assert.Equal(expected, RuleSummaries.Actions(json, Types));
 
     [Theory]
-    [InlineData("""{"pins":[{"itemGuid":"x","position":1}],"boosts":[{"field":"a","value":"b","strength":1}]}""", "pin")]
-    [InlineData("""{"pins":[],"boosts":[{"field":"a","value":"b","strength":1}],"hides":["x"]}""", "boost")]
-    [InlineData("""{"hides":["x"],"userData":{"a":1}}""", "hide")]
+    [InlineData($$$"""{"pins":[{{{Pin}}}],"boosts":[{"field":"a","value":"b","strength":1}]}""", "pin")]
+    [InlineData($$$"""{"pins":[],"boosts":[{"field":"a","value":"b","strength":1}],"hides":["{{{Hide}}}"]}""", "boost")]
+    [InlineData($$$$"""[{"type":"LuceneSuite.Hide","properties":{"itemGuid":"{{{{Hide}}}}"}},{"type":"LuceneSuite.CustomData","properties":{"data":{"a":1}}}]""", "hide")]
     [InlineData("""{"userData":{"a":1}}""", "data")]
+    [InlineData("""[{"type":"Acme.Gone"}]""", null)]
     [InlineData("{}", null)]
     [InlineData("", null)]
     [InlineData("{", null)]

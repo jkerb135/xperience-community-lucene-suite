@@ -9,6 +9,7 @@ using Kentico.Xperience.Lucene.Core.Indexing;
 
 using XperienceCommunity.Lucene.Suite.Admin.Rules;
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
+using XperienceCommunity.Lucene.Suite.Rules;
 using XperienceCommunity.Lucene.Suite.Search;
 
 namespace XperienceCommunity.Lucene.Suite.Tests;
@@ -78,8 +79,11 @@ public class SiteSearchAccessTests
             UserData = [new SuiteRuleUserData(3, JsonDocument.Parse("""{"banner":"x"}""").RootElement)],
         };
 
-        var stored = new Dictionary<int, (string, string?)> { [3] = ("Coffee", """{"pins":[{"itemGuid":"x","position":1},{"itemGuid":"y","position":2}],"boosts":[{"field":"a","value":"b","strength":1}]}""") };
-        var rules = QueryTesterPage.FiredRules(response, stored, id => $"/rules/{id}");
+        var stored = new Dictionary<int, (string, string?)>
+        {
+            [3] = ("Coffee", """{"pins":[{"itemGuid":"11111111-1111-1111-1111-111111111111","position":1},{"itemGuid":"22222222-2222-2222-2222-222222222222","position":2}],"boosts":[{"field":"a","value":"b","strength":1}]}"""),
+        };
+        var rules = QueryTesterPage.FiredRules(response, stored, id => $"/rules/{id}", new RuleTypeRegistry([typeof(RuleTypeRegistry).Assembly]));
 
         Assert.Equal([new QueryTesterFiredRule(9, null, null, null, null, null)], rules.Take(1));
         Assert.Equal((3, "Coffee", "/rules/3", "x"), (rules[1].RuleId, rules[1].Name, rules[1].EditUrl, rules[1].UserData!.Value.GetProperty("banner").GetString()));

@@ -1,134 +1,153 @@
 using System.Text.Json;
-using System.Text.Json.Nodes;
 
 using XperienceCommunity.Lucene.Suite.Admin.Resources;
+using XperienceCommunity.Lucene.Suite.Rules;
 
 namespace XperienceCommunity.Lucene.Suite.Admin.Rules;
 
-/// <summary>One-line summaries of stored rule JSON for the rules listing.</summary>
+/// <summary>One-line summaries of stored rule JSON, in either shape, for the rules listing and the query tester.</summary>
 internal static class RuleSummaries
 {
+    // Each side is read on its own, so a placeholder stands in for the other and for the fields outside the JSON.
+    private static readonly RuleMetadata Placeholder = new(0, "summary", 1, true, null, null);
+    private const string PlaceholderActions = """{"userData":{}}""";
+
     /// <summary>The summary of stored JSON that cannot be read.</summary>
     internal static string Invalid => LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.summary.invalid");
 
-    public static string Conditions(string? json)
+    /// <summary>The conditions in words: the first one's sentence and how many more there are across all groups.</summary>
+    /// <param name="json">The stored conditions JSON.</param>
+    /// <param name="registry">The registered types, which name developers' conditions.</param>
+    /// <returns>"Every search" without conditions, such as "Query is 'coffee' +2" with them, or the invalid text for unreadable JSON.</returns>
+    public static string Conditions(string? json, RuleTypeRegistry registry)
     {
-        if (Parse(string.IsNullOrWhiteSpace(json) ? "[]" : json) is not JsonArray conditions)
+        if (RuleSerializer.Parse(Placeholder, json, PlaceholderActions).Definition is not { } definition)
         {
             return Invalid;
         }
 
+        var stored = JsonSerializer.Deserialize<RuleSerializer.StoredConditions>(RuleSerializer.Write(definition).Conditions, RuleSerializer.Options)!;
+        var conditions = stored.Groups!.SelectMany(group => group!.Conditions!).ToList();
         if (conditions.Count == 0)
         {
             return LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.summary.everysearch");
         }
 
-        string first = Describe(conditions[0] as JsonObject);
+        string first = Describe(conditions[0]!, registry);
         return conditions.Count == 1 ? first : LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.summary.more", first, conditions.Count - 1);
     }
 
-    public static string Actions(string? json)
+    /// <summary>The actions in words: counts of the built-in ones, then developers' types by name, then unregistered ones.</summary>
+    /// <param name="json">The stored actions JSON.</param>
+    /// <param name="registry">The registered types, which name developers' actions.</param>
+    /// <returns>Such as "2 pins, 1 boost, Free shipping banner"; "None" without actions; the invalid text for unreadable JSON.</returns>
+    public static string Actions(string? json, RuleTypeRegistry registry)
     {
-        if (Parse(string.IsNullOrWhiteSpace(json) ? "{}" : json) is not JsonObject actions)
+        var parsed = RuleSerializer.Parse(Placeholder, "[]", json);
+        if (parsed.Definition is not { } definition)
         {
-            return Invalid;
+            return parsed.Errors is [{ Code: var code }] && code == ValidationTexts.NoActions.Code
+                ? LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.summary.none")
+                : Invalid;
         }
 
         var parts = new List<string>();
-        void Count(string property, string one, string other)
+        void Count(int count, string one, string other)
         {
-            if (actions[property] is JsonArray { Count: > 0 } items)
+            if (count > 0)
             {
-                parts.Add(items.Count == 1 ? LuceneSuiteAdminResources.Get(one) : LuceneSuiteAdminResources.Format(other, items.Count));
+                parts.Add(count == 1 ? LuceneSuiteAdminResources.Get(one) : LuceneSuiteAdminResources.Format(other, count));
             }
         }
 
-        Count("pins", "lucenesuite.admin.rules.summary.pins.one", "lucenesuite.admin.rules.summary.pins.other");
-        Count("hides", "lucenesuite.admin.rules.summary.hides.one", "lucenesuite.admin.rules.summary.hides.other");
-        Count("boosts", "lucenesuite.admin.rules.summary.boosts.one", "lucenesuite.admin.rules.summary.boosts.other");
-        if (actions["userData"] is JsonObject)
+        var actions = definition.Actions;
+        Count(actions.Pins.Count, "lucenesuite.admin.rules.summary.pins.one", "lucenesuite.admin.rules.summary.pins.other");
+        Count(actions.Hides.Count, "lucenesuite.admin.rules.summary.hides.one", "lucenesuite.admin.rules.summary.hides.other");
+        Count(actions.Boosts.Count, "lucenesuite.admin.rules.summary.boosts.one", "lucenesuite.admin.rules.summary.boosts.other");
+        if (actions.UserData is not null)
         {
             parts.Add(LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.summary.data"));
         }
 
-        return parts.Count == 0 ? LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.summary.none") : string.Join(", ", parts);
+        var typed = definition.TypedActions.GroupBy(action => registry.Find(RuleTypeKind.Action, action.Type)).ToList();
+        foreach (var group in typed.Where(group => group.Key is not null))
+        {
+            string name = RuleTypes.Name(group.Key!);
+            parts.Add(group.Count() == 1 ? name : LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.summary.typed", name, group.Count()));
+        }
+
+        Count(typed.Where(group => group.Key is null).Sum(group => group.Count()), "lucenesuite.admin.rules.summary.unknown.one", "lucenesuite.admin.rules.summary.unknown.other");
+        return string.Join(", ", parts);
     }
 
-    /// <summary>The action a fired-rule chip shows: "pin", "boost", "hide" or "data", first that applies; null for no actions or invalid JSON, never throws.</summary>
+    /// <summary>The action a fired-rule chip shows: "pin", "boost", "hide" or "data", first that applies; null for no built-in actions or invalid JSON, never throws.</summary>
     public static string? PrimaryAction(string? json)
     {
-        if (string.IsNullOrWhiteSpace(json) || Parse(json) is not JsonObject actions)
+        if (RuleSerializer.Parse(Placeholder, "[]", json).Definition?.Actions is not { } actions)
         {
             return null;
         }
 
-        return actions["pins"] is JsonArray { Count: > 0 } ? "pin"
-            : actions["boosts"] is JsonArray { Count: > 0 } ? "boost"
-            : actions["hides"] is JsonArray { Count: > 0 } ? "hide"
-            : actions["userData"] is JsonObject ? "data"
+        return actions.Pins.Count > 0 ? "pin"
+            : actions.Boosts.Count > 0 ? "boost"
+            : actions.Hides.Count > 0 ? "hide"
+            : actions.UserData is not null ? "data"
             : null;
     }
 
-    private static string Describe(JsonObject? condition)
+    /// <summary>One stored condition in words.</summary>
+    /// <param name="condition">The condition as <see cref="RuleSerializer.Write"/> stores it, its settings already checked.</param>
+    /// <param name="registry">The registered types.</param>
+    /// <returns>Such as "Query is 'coffee'", "Facet Brand is 'Acme'", a developer type's name or "Unknown type 'Acme.Cart'".</returns>
+    private static string Describe(RuleSerializer.StoredEntry condition, RuleTypeRegistry registry)
     {
-        if (condition is null)
+        string type = condition.Type!;
+        if (Is(type, RulePresets.QueryText) && Read<QueryTextConditionProperties>(condition) is var text)
         {
-            return Invalid;
+            return text.Anchoring switch
+            {
+                null => LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.summary.anyquery"),
+                RuleAnchoring.Is when string.IsNullOrEmpty(text.Pattern) => LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.summary.emptyquery"),
+                RuleAnchoring.Is => LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.summary.is", text.Pattern),
+                RuleAnchoring.StartsWith => LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.summary.startswith", text.Pattern),
+                RuleAnchoring.EndsWith => LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.summary.endswith", text.Pattern),
+                _ => LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.summary.contains", text.Pattern),
+            };
         }
 
-        string? anchoring = condition["anchoring"]?.GetValue<string>();
-        string? pattern = condition["pattern"]?.GetValue<string>();
-        string text = anchoring is null || pattern is null
-            ? LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.summary.anyquery")
-            : anchoring == "is" && pattern.Trim().Length == 0
-                ? LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.summary.emptyquery")
-                : Matching(anchoring, pattern);
-
-        int facets = (condition["facets"] as JsonArray)?.Count ?? 0;
-        int contexts = (condition["contexts"] as JsonArray)?.Count ?? 0;
-        if (facets > 0)
+        if (Is(type, RulePresets.Facet) && Read<FacetConditionProperties>(condition) is var facet)
         {
-            text = facets == 1
-                ? LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.summary.facets.one", text)
-                : LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.summary.facets.other", text, facets);
+            return LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.summary.facet", facet.Dimension, facet.Value);
         }
 
-        if (contexts > 0)
+        if (Is(type, RulePresets.VisitorContext) && Read<VisitorContextConditionProperties>(condition).Contexts is var contexts)
         {
-            text = contexts == 1
-                ? LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.summary.contexts.one", text)
-                : LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.summary.contexts.other", text, contexts);
+            return contexts.Count switch
+            {
+                0 => LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.summary.anyvisitor"),
+                1 => LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.summary.visitor.one", contexts[0]),
+                _ => LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.summary.visitor.other", contexts[0], contexts.Count - 1),
+            };
         }
 
-        return text;
+        if (Is(type, RulePresets.QueryMatchesField))
+        {
+            return LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.summary.field", Read<QueryMatchesFieldConditionProperties>(condition).Field);
+        }
+
+        return registry.Find(RuleTypeKind.Condition, type) is { } registration
+            ? RuleTypes.Name(registration)
+            : LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.summary.unknown", type);
     }
 
-    /// <summary>A condition's query test in words, such as "starts with 'coffee'".</summary>
-    /// <param name="anchoring">The stored anchoring; an unknown one is shown as stored.</param>
-    /// <param name="pattern">The stored pattern.</param>
-    /// <returns>The words.</returns>
-    private static string Matching(string anchoring, string pattern) => anchoring switch
-    {
-        "is" => LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.summary.is", pattern),
-        "startsWith" => LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.summary.startswith", pattern),
-        "endsWith" => LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.summary.endswith", pattern),
-        "contains" => LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.summary.contains", pattern),
-        _ => LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.summary.anchoring", anchoring, pattern),
-    };
+    /// <summary>A built-in condition's checked settings.</summary>
+    /// <typeparam name="T">The settings class.</typeparam>
+    /// <param name="condition">The stored condition.</param>
+    /// <returns>The settings; the class's defaults when none are stored.</returns>
+    private static T Read<T>(RuleSerializer.StoredEntry condition)
+        where T : class, new() =>
+        condition.Properties?.Deserialize<T>(RuleSerializer.Options) ?? new T();
 
-    private static JsonNode? Parse(string json)
-    {
-        try
-        {
-            var node = JsonNode.Parse(json);
-
-            // A JsonObject builds its dictionary on first access and throws there on duplicate property names.
-            _ = (node as JsonObject)?.Count;
-            return node;
-        }
-        catch (Exception exception) when (exception is JsonException or ArgumentException)
-        {
-            return null;
-        }
-    }
+    /// <summary>Whether a stored type is the built-in identifier, ignoring case as the registry does.</summary>
+    private static bool Is(string type, string identifier) => string.Equals(type, identifier, StringComparison.OrdinalIgnoreCase);
 }

@@ -6,6 +6,8 @@ using CMS.Membership;
 using Kentico.Xperience.Admin.Base;
 using Kentico.Xperience.Lucene.Core.Indexing;
 
+using Microsoft.Extensions.DependencyInjection;
+
 using XperienceCommunity.Lucene.Suite.Admin;
 using XperienceCommunity.Lucene.Suite.Admin.Resources;
 using XperienceCommunity.Lucene.Suite.Admin.Rules;
@@ -31,7 +33,8 @@ public sealed class RuleListingPage(
     IUIPermissionEvaluator permissionEvaluator,
     IPageLinkGenerator pageLinkGenerator,
     IEventLogService eventLog,
-    TimeProvider clock) : Page<RuleListingClientProperties>
+    TimeProvider clock,
+    IServiceProvider serviceProvider) : Page<RuleListingClientProperties>
 {
     private const string EventSource = "LuceneSuite";
 
@@ -67,6 +70,7 @@ public sealed class RuleListingPage(
         {
             string indexName = IndexName();
             var now = clock.GetUtcNow().UtcDateTime;
+            var registry = serviceProvider.GetRequiredService<RuleTypeRegistry>();
             var slice = RuleListing.Apply(Rows(indexName, null), arguments.Query, status, arguments.Sort, arguments.Descending, arguments.Page, arguments.PageSize, now);
             // Rule JSON only for the visible page.
             var json = slice.Rows.Count == 0
@@ -86,8 +90,8 @@ public sealed class RuleListingPage(
                     Status = RuleListing.Of(row, now).ToString(),
                     ValidFromUtc = RuleListing.Date(row.ValidFromUtc),
                     ValidUntilUtc = RuleListing.Date(row.ValidUntilUtc),
-                    Conditions = RuleSummaries.Conditions(json.GetValueOrDefault(row.Id)?.Conditions),
-                    Actions = RuleSummaries.Actions(json.GetValueOrDefault(row.Id)?.Actions),
+                    Conditions = RuleSummaries.Conditions(json.GetValueOrDefault(row.Id)?.Conditions, registry),
+                    Actions = RuleSummaries.Actions(json.GetValueOrDefault(row.Id)?.Actions, registry),
                     EditPath = QueryTesterPage.RuleEditUrl(pageLinkGenerator, IndexIdentifier, row.Id),
                     Version = RuleEditMapping.VersionOf(row.LastModified),
                 }).ToList(),

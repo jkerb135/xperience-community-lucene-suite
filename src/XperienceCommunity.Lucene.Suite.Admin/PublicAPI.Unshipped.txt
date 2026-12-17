@@ -513,7 +513,6 @@ XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListingPage.Enable(XperienceCo
 XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListingPage.IndexIdentifier.get -> int
 XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListingPage.IndexIdentifier.set -> void
 XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListingPage.List(XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListArguments! arguments) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListResult!>!>!
-XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListingPage.RuleListingPage(Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Rules.RuleInfo!>! rules, Kentico.Xperience.Admin.Base.IUIPermissionEvaluator! permissionEvaluator, Kentico.Xperience.Admin.Base.IPageLinkGenerator! pageLinkGenerator, CMS.Core.IEventLogService! eventLog, System.TimeProvider! clock) -> void
 XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListItem
 XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListItem.Actions.get -> string!
 XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListItem.Actions.set -> void
@@ -1654,3 +1653,4 @@ static XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeListResult.operator !
 static XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeListResult.operator ==(XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeListResult? left, XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeListResult? right) -> bool
 XperienceCommunity.Lucene.Suite.Admin.Rules.RuleEditModel.Actions.get -> string!
 XperienceCommunity.Lucene.Suite.Admin.Rules.RuleEditModel.Actions.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListingPage.RuleListingPage(Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Rules.RuleInfo!>! rules, Kentico.Xperience.Admin.Base.IUIPermissionEvaluator! permissionEvaluator, Kentico.Xperience.Admin.Base.IPageLinkGenerator! pageLinkGenerator, CMS.Core.IEventLogService! eventLog, System.TimeProvider! clock, System.IServiceProvider! serviceProvider) -> void
