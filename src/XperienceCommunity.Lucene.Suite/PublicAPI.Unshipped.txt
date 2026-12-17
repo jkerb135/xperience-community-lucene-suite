@@ -1853,3 +1853,8 @@ XperienceCommunity.Lucene.Suite.AbTesting.TestVariantInfo.TestVariantInfo() -> v
 XperienceCommunity.Lucene.Suite.AbTesting.TestVariantInfo.TestVariantInfo(System.Data.DataRow! dr) -> void
 override XperienceCommunity.Lucene.Suite.AbTesting.TestVariantInfo.DeleteObject() -> void
 override XperienceCommunity.Lucene.Suite.AbTesting.TestVariantInfo.SetObject() -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchOptions.Tests.get -> XperienceCommunity.Lucene.Suite.Search.SuiteTestsOptions!
+XperienceCommunity.Lucene.Suite.Search.SuiteTestsOptions
+XperienceCommunity.Lucene.Suite.Search.SuiteTestsOptions.CookieLevel.get -> int
+XperienceCommunity.Lucene.Suite.Search.SuiteTestsOptions.CookieLevel.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteTestsOptions.SuiteTestsOptions() -> void

@@ -131,6 +131,7 @@ public static class LuceneSuiteServiceCollectionExtensions
         services.TryAddSingleton(TimeProvider.System);
         services.AddHttpContextAccessor();
         services.TryAddSingleton<SearchSessionCookie>();
+        services.TryAddSingleton<SuiteTestAssignment>();
         services.TryAddSingleton<SearchEventQueue>();
         services.TryAddSingleton<SearchStepLedger>();
         services.TryAddSingleton<AnalyticsRequestFilter>();
@@ -153,6 +154,9 @@ public static class LuceneSuiteServiceCollectionExtensions
         services.AddHostedService<AnalyticsRollupJob>();
         services.Configure<CookieLevelOptions>(cookies =>
             cookies.CookieConfigurations[SearchSessionCookie.Name] = new CookieLevel(CookieLevelConstants.VISITOR));
+        // The variant cookie's level is configurable (LuceneSuite:Tests:CookieLevel), so Kentico removes it when a visitor's consent drops below it.
+        services.AddOptions<CookieLevelOptions>().Configure<IOptions<SuiteSearchOptions>>((cookies, suite) =>
+            cookies.CookieConfigurations[SuiteTestAssignment.CookieName] = new CookieLevel(suite.Value.Tests.CookieLevel));
         // Bound by hand rather than BindConfiguration so a container without IConfiguration still works.
         var options = services.AddOptions<SuiteSearchOptions>()
             .Configure<IServiceProvider>((o, provider) => provider.GetService<IConfiguration>()?.GetSection(SuiteSearchOptions.SectionName).Bind(o))

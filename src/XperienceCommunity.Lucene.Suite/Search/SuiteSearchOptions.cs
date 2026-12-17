@@ -1,3 +1,5 @@
+using CMS.Websites;
+
 namespace XperienceCommunity.Lucene.Suite.Search;
 
 /// <summary>Options for suite search; bound from the configuration section <c>LuceneSuite</c>, then the AddLuceneSuite delegate.</summary>
@@ -32,6 +34,20 @@ public sealed class SuiteSearchOptions
 
     /// <summary>Per-index settings storage (<c>LuceneSuite:IndexSettings</c>).</summary>
     public SuiteIndexSettingsOptions IndexSettings { get; } = new();
+
+    /// <summary>A/B test settings (<c>LuceneSuite:Tests</c>).</summary>
+    public SuiteTestsOptions Tests { get; } = new();
+}
+
+/// <summary>A/B test settings (<c>LuceneSuite:Tests</c>).</summary>
+public sealed class SuiteTestsOptions
+{
+    /// <summary>
+    /// Kentico cookie level the variant cookie (<c>lucenesuite.test</c>) is registered at and needs: a visitor whose current cookie level is lower
+    /// is never assigned, searches the control and is excluded from test metrics. A number of <c>CMS.Websites.CookieLevelConstants</c>, such as
+    /// 200 (Visitor) or 1000 (All). Default 200 (Visitor).
+    /// </summary>
+    public int CookieLevel { get; set; } = CookieLevelConstants.VISITOR;
 }
 
 /// <summary>Per-index settings storage (<c>LuceneSuite:IndexSettings</c>).</summary>
