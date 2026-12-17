@@ -372,8 +372,12 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
   const { invalid, validationMessage } = fieldError(props, errors.field.filter((error) => visible(error.path)).map((error) => error.message));
 
   return (
-    <FormItemWrapper label={props.label} labelId={labelId} invalid={invalid} validationMessage={validationMessage} validationMessageId={errorId} editMode={props.editMode}>
+    // The section heading above already reads "Conditions", so the field's label is for screen readers only.
+    <FormItemWrapper invalid={invalid} validationMessage={validationMessage} validationMessageId={errorId} editMode={props.editMode}>
       <div ref={root} role="group" aria-labelledby={labelId} aria-describedby={invalid ? errorId : undefined} onKeyDown={keepEnterInside()}>
+        <span id={labelId} style={visuallyHidden}>
+          {props.label}
+        </span>
         <Stack spacing={Spacing.M}>
           {loadErrors && <NotificationBarAlert>{loadErrors}</NotificationBarAlert>}
           <div role="status" style={visuallyHidden}>
