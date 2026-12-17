@@ -93,7 +93,8 @@ internal static class TestEditMapping
     {
         try
         {
-            if (JsonNode.Parse(json ?? string.Empty) is not JsonArray array)
+            // A duplicate member name is refused while parsing, as malformed JSON, instead of failing later when the object is read.
+            if (JsonNode.Parse(json ?? string.Empty, documentOptions: new JsonDocumentOptions { AllowDuplicateProperties = false }) is not JsonArray array)
             {
                 return (null, [ValidationTexts.MustBeArray.At("variants")]);
             }

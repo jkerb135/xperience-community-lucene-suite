@@ -22,7 +22,8 @@ public sealed class TestEditMappingTests
         Assert.Equal(expected, TestEditMapping.Message(text.At("variants[1]", arguments)));
     }
 
-    // Bug: a test's variants lose a member or their changes on the way through the form, or junk is saved instead of reported.
+    // Bug: a test's variants lose a member or their changes on the way through the form, or junk is saved instead of reported (a duplicate
+    // member name fails the command instead).
     [Fact]
     public void Variants_RoundTripThroughTheForm_AndAnythingButAnArrayOfVariantsIsAnErrorAtVariants()
     {
@@ -36,7 +37,13 @@ public sealed class TestEditMappingTests
 
         Assert.Empty(errors);
         Assert.Equal(variants, parsed);
-        foreach (string json in new[] { "{}", "[1]", "not json", "" })
+        string[] junk =
+        [
+            "{}", "[1]", "not json", "",
+            """[{"key":"control","key":"b","name":"Control","trafficPercent":50}]""",
+            """[{"key":"b","name":"B","trafficPercent":50,"changes":{"rulesOff":[],"rulesOff":[]}}]""",
+        ];
+        foreach (string json in junk)
         {
             var (none, error) = TestEditMapping.Parse(json);
             Assert.Null(none);
