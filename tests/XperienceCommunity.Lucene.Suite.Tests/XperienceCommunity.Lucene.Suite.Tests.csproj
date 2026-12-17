@@ -21,9 +21,10 @@
     <Content Remove="plural-vectors.json" />
     <None Include="plural-vectors.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
-  <!-- Heartwood's own rule condition, action and startup rule, compiled in so the tests run the example's code without loading the site. -->
+  <!-- Heartwood's own rule condition, action, startup rule and ranking method, compiled in so the tests run the example's code without loading the site. -->
   <ItemGroup>
     <Compile Include="..\..\examples\LuceneSuite\Features\Search\Rules\*.cs" Link="Heartwood\Rules\%(Filename)%(Extension)" />
+    <Compile Include="..\..\examples\LuceneSuite\Features\Search\Ranking\*.cs" Link="Heartwood\Ranking\%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\XperienceCommunity.Lucene.Suite\XperienceCommunity.Lucene.Suite.csproj" />

@@ -52,4 +52,10 @@
   <data name="heartwood.rules.featurebrand.strength.explain" xml:space="preserve">
     <value>1 to 100; a higher strength ranks the brand's products further up.</value>
   </data>
+  <data name="heartwood.ranking.titlefirst.name" xml:space="preserve">
+    <value>Titles first</value>
+  </data>
+  <data name="heartwood.ranking.titlefirst.description" xml:space="preserve">
+    <value>Ranks results whose title matches the query above those that match only in their text.</value>
+  </data>
 </root>
