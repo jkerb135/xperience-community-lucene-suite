@@ -1,5 +1,5 @@
 import { hasDeveloperFilters, noDeveloperFilters, toArguments, type DeveloperFilters } from "./filters.ts";
-import type { AppliedSynonym, Correction, DidYouMean, Facet, FacetSelection, FiredRule, RemovedStopword } from "./state";
+import type { AppliedSynonym, Correction, DidYouMean, Facet, FacetSelection, FiredRule, RemovedStopword, SkippedRule } from "./state";
 import { text } from "../text.ts";
 
 /** Shown where contact groups would be picked while Kentico's customer data platform, which replaces contact groups with segments, is on. */
@@ -32,6 +32,8 @@ export interface SearchResult {
   readonly error: string | null;
   readonly rulesFailed: boolean;
   readonly firedRules: FiredRule[];
+  /** Rules the search skipped because a custom condition or action could not be evaluated, in evaluation order. */
+  readonly skippedRules: SkippedRule[];
   readonly synonymsFailed: boolean;
   readonly appliedSynonyms: AppliedSynonym[];
   readonly stopwordsFailed: boolean;

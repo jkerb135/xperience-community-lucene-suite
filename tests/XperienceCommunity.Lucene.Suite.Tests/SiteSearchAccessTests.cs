@@ -87,6 +87,22 @@ public class SiteSearchAccessTests
     }
 
     [Fact]
+    public void QueryTester_ListsSkippedRulesWithTheirReasonCode_WithoutALinkForDeletedRules()
+    {
+        var response = new SuiteSearchResponse([], 0, [], TimeSpan.Zero)
+        {
+            SkippedRules = [new SuiteSkippedRule(5, "Acme.Cart", SuiteRuleSkipReason.InvalidProperties), new SuiteSkippedRule(8, "Acme.Slow", SuiteRuleSkipReason.Timeout)],
+        };
+
+        var stored = new Dictionary<int, (string, string?)> { [5] = ("Cart promo", null) };
+        var skipped = QueryTesterPage.SkippedRules(response, stored, id => $"/rules/{id}");
+
+        Assert.Equal(
+            [new QueryTesterSkippedRule(5, "Cart promo", "/rules/5", "Acme.Cart", "invalidproperties"), new QueryTesterSkippedRule(8, null, null, "Acme.Slow", "timeout")],
+            skipped);
+    }
+
+    [Fact]
     public void QueryTester_ListsAppliedSynonymsInOrder_WithoutALinkForDeletedSynonyms()
     {
         var response = new SuiteSearchResponse([], 0, [], TimeSpan.Zero)

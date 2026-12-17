@@ -1143,6 +1143,24 @@
   <data name="lucenesuite.client.querytester.trace.rules.none" xml:space="preserve">
     <value>No rules fired for this search.</value>
   </data>
+  <data name="lucenesuite.client.querytester.trace.rules.skipped" xml:space="preserve">
+    <value>Skipped rules</value>
+  </data>
+  <data name="lucenesuite.client.querytester.skipped.detail" xml:space="preserve">
+    <value>skipped: {{reason}} ({{type}})</value>
+  </data>
+  <data name="lucenesuite.client.querytester.skipped.unregistered" xml:space="preserve">
+    <value>its condition or action type is not registered</value>
+  </data>
+  <data name="lucenesuite.client.querytester.skipped.invalidproperties" xml:space="preserve">
+    <value>its settings cannot be read, or name a field the index does not have</value>
+  </data>
+  <data name="lucenesuite.client.querytester.skipped.failed" xml:space="preserve">
+    <value>its condition or action failed</value>
+  </data>
+  <data name="lucenesuite.client.querytester.skipped.timeout" xml:space="preserve">
+    <value>the search's time for custom conditions ran out</value>
+  </data>
   <data name="lucenesuite.client.querytester.trace.corrections" xml:space="preserve">
     <value>Corrections</value>
   </data>

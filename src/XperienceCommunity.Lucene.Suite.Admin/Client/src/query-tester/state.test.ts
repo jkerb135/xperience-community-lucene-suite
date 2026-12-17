@@ -12,6 +12,7 @@ import {
   pinningRuleName,
   position,
   scoreRatio,
+  skippedRuleRows,
   toggleSelection,
   visibleValues,
 } from "./state.ts";
@@ -133,6 +134,22 @@ test("fired rules link inside the admin root; a deleted rule shows its id withou
     { ruleId: 9, label: "Rule 9", href: null, userData: null, summary: null, icon: "xp-database" },
   ]);
   assert.equal(adminHref("/site-search/indexes/4/rules/3", "/site-search/indexes/4/query-tester"), "/site-search/indexes/4/rules/3");
+});
+
+test("skipped rules name their reason and type and link inside the admin root; a deleted rule has no link", () => {
+  const rules = [
+    { ruleId: 5, name: "Cart promo", editUrl: "/site-search/indexes/4/rules/5", type: "Acme.Cart", reason: "invalidproperties" as const },
+    { ruleId: 8, name: null, editUrl: null, type: "Acme.Slow", reason: "timeout" as const },
+  ];
+  assert.deepEqual(skippedRuleRows(rules, "/admin/site-search/indexes/4/query-tester"), [
+    {
+      ruleId: 5,
+      label: "Cart promo",
+      href: "/admin/site-search/indexes/4/rules/5",
+      detail: "skipped: its settings cannot be read, or name a field the index does not have (Acme.Cart)",
+    },
+    { ruleId: 8, label: "Rule 8", href: null, detail: "skipped: the search's time for custom conditions ran out (Acme.Slow)" },
+  ]);
 });
 
 test("pinning rule name: the rule's name, a fallback for a deleted rule, null for an organic hit", () => {

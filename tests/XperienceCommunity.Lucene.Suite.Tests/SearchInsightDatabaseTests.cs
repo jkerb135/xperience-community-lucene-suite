@@ -182,6 +182,8 @@ public sealed class SearchInsightDatabaseTests(ITestOutputHelper output)
             rules.Set(Rule("Context only", """[{"anchoring":"is","pattern":"alpha","contexts":["vip"]}]"""));
             rules.Set(Rule("Every search", "[]"));
             rules.Set(Rule("Empty condition", "[{}]"));
+            // Reports have no request to run custom conditions in, so a rule holding one never shows as firing.
+            rules.Set(Rule("Custom condition", """{"match":"any","groups":[{"match":"all","conditions":[{"type":"LuceneSuite.QueryText","properties":{"anchoring":"contains","pattern":"alpha"}},{"type":"Tests.Eval.Flag","properties":{"matches":true}}]}]}"""));
             var disabled = Rule("Off", """[{"anchoring":"is","pattern":"alpha"}]""");
             disabled.Enabled = false;
             rules.Set(disabled);

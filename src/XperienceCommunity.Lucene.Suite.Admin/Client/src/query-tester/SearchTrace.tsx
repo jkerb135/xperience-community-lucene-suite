@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Button, ButtonColor, ButtonSize, Headline, HeadlineSize, NotificationBarWarning, Spacing, Stack } from "@kentico/xperience-admin-components";
 import type { SearchResult } from "./compare";
 import { CorrectionTags, RuleChips, StopwordTags, SynonymTags } from "./ResultParts";
-import { firedRuleRows, stepFailed, stepText, type StepId, type TraceStep } from "./state";
+import { firedRuleRows, skippedRuleRows, stepFailed, stepText, type StepId, type TraceStep } from "./state";
 import { text } from "../text.ts";
 
 const LOW_EMPHASIS = { color: "var(--color-text-low-emphasis)" } as const;
@@ -40,10 +40,10 @@ const stepDetail = (id: StepId): { readonly heading: string; readonly off: strin
 /** The icon of a step that did not run; a step that ran has none, so the states differ by shape and text as well as color. */
 const STATE_ICON = { off: "xp-ban-sign", failed: "xp-exclamation-triangle-inverted", ran: undefined } as const;
 
-/** Fired rules as chips, followed by the custom data of those that return some. */
-const RulesDetail = ({ rules }: { rules: SearchResult["firedRules"] }) => (
+/** Fired rules as chips, followed by the custom data of those that return some, then the rules the search skipped and why. */
+const RulesDetail = ({ rules, skipped }: { rules: SearchResult["firedRules"]; skipped: SearchResult["skippedRules"] }) => (
   <>
-    <RuleChips rules={rules} />
+    {rules.length > 0 && <RuleChips rules={rules} />}
     {firedRuleRows(rules, window.location.pathname)
       .filter((rule) => rule.userData)
       .map((rule) => (
@@ -63,6 +63,18 @@ const RulesDetail = ({ rules }: { rules: SearchResult["firedRules"] }) => (
           {rule.userData}
         </pre>
       ))}
+    {skipped.length > 0 && (
+      <Stack spacing={Spacing.XS}>
+        <span id="search-step-skipped">{text("lucenesuite.client.querytester.trace.rules.skipped")}</span>
+        <ul aria-labelledby="search-step-skipped" style={{ margin: 0, paddingLeft: Spacing.L }}>
+          {skippedRuleRows(skipped, window.location.pathname).map((rule) => (
+            <li key={rule.ruleId}>
+              {rule.href ? <a href={rule.href}>{rule.label}</a> : text("lucenesuite.client.querytester.deleted", { name: rule.label })} {rule.detail}
+            </li>
+          ))}
+        </ul>
+      </Stack>
+    )}
   </>
 );
 
@@ -74,7 +86,7 @@ const stepChanges = (id: StepId, result: SearchResult): ReactNode => {
     case "stopwords":
       return <StopwordTags words={result.removedStopwords} />;
     case "rules":
-      return <RulesDetail rules={result.firedRules} />;
+      return <RulesDetail rules={result.firedRules} skipped={result.skippedRules} />;
     case "corrections":
       return <CorrectionTags corrections={result.appliedCorrections} />;
   }
@@ -123,7 +135,8 @@ export const SearchTrace = ({ result, steps }: { result: SearchResult; steps: re
                 {open.state === "ran" ? text("lucenesuite.client.common.labelcount", { label: detail.heading, number: open.count }) : detail.heading}
               </Headline>
             </div>
-            {open.state === "ran" && open.count > 0 ? (
+            {/* Skipped rules are listed even when no rule fired, so the editor sees why an expected rule did not. */}
+            {open.state === "ran" && (open.count > 0 || (open.id === "rules" && result.skippedRules.length > 0)) ? (
               stepChanges(open.id, result)
             ) : (
               <span style={LOW_EMPHASIS}>{open.state === "off" ? detail.off : open.state === "failed" ? stepFailed(open.id) : detail.none}</span>

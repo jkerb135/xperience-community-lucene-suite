@@ -1561,3 +1561,25 @@ override XperienceCommunity.Lucene.Suite.Admin.UIPages.CuratedSuggestionEditPage
 override XperienceCommunity.Lucene.Suite.Admin.UIPages.CuratedSuggestionEditPageBase.ProcessFormData(XperienceCommunity.Lucene.Suite.Admin.Suggestions.CuratedSuggestionEditModel! model, System.Collections.Generic.ICollection<Kentico.Xperience.Admin.Base.Forms.IFormItem!>! formItems) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse!>!
 XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsClientProperties.SuggestionCreatePath.set -> void
 XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsClientProperties.SuggestionCreatePath.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.SkippedRules.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterSkippedRule!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.SkippedRules.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterSkippedRule
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterSkippedRule.<Clone>$() -> XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterSkippedRule!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterSkippedRule.Deconstruct(out int RuleId, out string? Name, out string? EditUrl, out string! Type, out string! Reason) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterSkippedRule.EditUrl.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterSkippedRule.EditUrl.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterSkippedRule.Equals(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterSkippedRule? other) -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterSkippedRule.Name.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterSkippedRule.Name.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterSkippedRule.QueryTesterSkippedRule(int RuleId, string? Name, string? EditUrl, string! Type, string! Reason) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterSkippedRule.Reason.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterSkippedRule.Reason.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterSkippedRule.RuleId.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterSkippedRule.RuleId.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterSkippedRule.Type.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterSkippedRule.Type.init -> void
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterSkippedRule.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterSkippedRule.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterSkippedRule.ToString() -> string!
+static XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterSkippedRule.operator !=(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterSkippedRule? left, XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterSkippedRule? right) -> bool
+static XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterSkippedRule.operator ==(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterSkippedRule? left, XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterSkippedRule? right) -> bool

@@ -115,6 +115,41 @@ export const firedRuleRows = (rules: readonly FiredRule[], currentPath: string) 
     icon: chipIcon(rule.primaryAction),
   }));
 
+/** Why a search skipped a rule: its custom type is missing, its settings are unreadable, its code failed or ran out of time. */
+export type SkipReason = "unregistered" | "invalidproperties" | "failed" | "timeout";
+
+export interface SkippedRule {
+  readonly ruleId: number;
+  readonly name: string | null;
+  readonly editUrl: string | null;
+  /** Identifier of the condition or action type that caused the skip. */
+  readonly type: string;
+  readonly reason: SkipReason;
+}
+
+/** Why a rule was skipped, as the query tester explains it. */
+export const skipReason = (reason: SkipReason): string => {
+  switch (reason) {
+    case "unregistered":
+      return text("lucenesuite.client.querytester.skipped.unregistered");
+    case "invalidproperties":
+      return text("lucenesuite.client.querytester.skipped.invalidproperties");
+    case "failed":
+      return text("lucenesuite.client.querytester.skipped.failed");
+    case "timeout":
+      return text("lucenesuite.client.querytester.skipped.timeout");
+  }
+};
+
+/** Skipped rules as the query tester lists them, each with its reason and type; a rule deleted since has no name or link. */
+export const skippedRuleRows = (rules: readonly SkippedRule[], currentPath: string) =>
+  rules.map((rule) => ({
+    ruleId: rule.ruleId,
+    label: ruleName(rule, rule.ruleId),
+    href: rule.name !== null && rule.editUrl ? adminHref(rule.editUrl, currentPath) : null,
+    detail: text("lucenesuite.client.querytester.skipped.detail", { reason: skipReason(rule.reason), type: rule.type }),
+  }));
+
 export interface AppliedSynonym {
   readonly synonymId: number;
   readonly term: string;

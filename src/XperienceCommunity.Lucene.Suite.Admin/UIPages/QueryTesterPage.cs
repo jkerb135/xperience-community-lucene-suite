@@ -143,6 +143,8 @@ public sealed class QueryTesterPage(
                 response = searchService.Search(request);
             }
 
+            var ruleNames = RuleNames([.. response.FiredRuleIds, .. response.SkippedRules.Select(skipped => skipped.RuleId)], indexName);
+
             return Task.FromResult(ResponseFrom(new QueryTesterResult
             {
                 Hits = response.Hits,
@@ -150,7 +152,8 @@ public sealed class QueryTesterPage(
                 Facets = response.Facets,
                 ElapsedMilliseconds = response.Elapsed.TotalMilliseconds,
                 RulesFailed = response.RulesFailed,
-                FiredRules = FiredRules(response, RuleNames(response.FiredRuleIds, indexName), EditUrl),
+                FiredRules = FiredRules(response, ruleNames, EditUrl),
+                SkippedRules = SkippedRules(response, ruleNames, EditUrl),
                 SynonymsFailed = response.SynonymsFailed,
                 AppliedSynonyms = AppliedSynonyms(response, ExistingSynonyms(response.AppliedSynonyms, indexName), SynonymEditUrl),
                 StopwordsFailed = response.StopwordsFailed,
@@ -276,6 +279,19 @@ public sealed class QueryTesterPage(
                 response.UserData.FirstOrDefault(data => data.RuleId == id)?.Data,
                 exists ? RuleSummaries.Actions(rule.Actions) : null,
                 exists ? RuleSummaries.PrimaryAction(rule.Actions) : null);
+        })];
+
+    /// <summary>Skipped rules in evaluation order, with the reason as a lower-case code; a rule missing from <paramref name="rules"/> was deleted since and gets no name or link.</summary>
+    internal static IReadOnlyList<QueryTesterSkippedRule> SkippedRules(SuiteSearchResponse response, IReadOnlyDictionary<int, (string Name, string? Actions)> rules, Func<int, string> editUrl) =>
+        [.. response.SkippedRules.Select(skipped =>
+        {
+            bool exists = rules.TryGetValue(skipped.RuleId, out var rule);
+            return new QueryTesterSkippedRule(
+                skipped.RuleId,
+                exists ? rule.Name : null,
+                exists ? editUrl(skipped.RuleId) : null,
+                skipped.Type,
+                skipped.Reason.ToString().ToLowerInvariant());
         })];
 
     /// <summary>Applied synonyms in order; one missing from <paramref name="existing"/> was deleted since and gets no link.</summary>
@@ -517,6 +533,9 @@ public sealed class QueryTesterResult
     /// <summary>Rules that fired, in run order.</summary>
     public IReadOnlyList<QueryTesterFiredRule> FiredRules { get; init; } = [];
 
+    /// <summary>Rules the search skipped because a custom condition or action could not be evaluated, in evaluation order.</summary>
+    public IReadOnlyList<QueryTesterSkippedRule> SkippedRules { get; init; } = [];
+
     /// <summary>True when synonyms could not be applied, so the original text was searched alone.</summary>
     public bool SynonymsFailed { get; init; }
 
@@ -576,3 +595,11 @@ public sealed record QueryTesterAppliedSynonym(int SynonymId, string Term, strin
 /// <param name="Actions">Summary of the rule's actions, e.g. "2 pins, 1 boost"; null when the rule was deleted since.</param>
 /// <param name="PrimaryAction">"pin", "boost", "hide" or "data" (first that applies, in that order); null when the rule was deleted since, has no actions or invalid action JSON.</param>
 public sealed record QueryTesterFiredRule(int RuleId, string? Name, string? EditUrl, JsonElement? UserData, string? Actions, string? PrimaryAction);
+
+/// <summary>A rule a query tester search skipped.</summary>
+/// <param name="RuleId">Rule identifier.</param>
+/// <param name="Name">Display name; null when the rule was deleted since.</param>
+/// <param name="EditUrl">Path of the rule's edit page; null when the rule was deleted since.</param>
+/// <param name="Type">Identifier of the condition or action type that caused the skip.</param>
+/// <param name="Reason"><c>unregistered</c>, <c>invalidproperties</c>, <c>failed</c> or <c>timeout</c>.</param>
+public sealed record QueryTesterSkippedRule(int RuleId, string? Name, string? EditUrl, string Type, string Reason);
