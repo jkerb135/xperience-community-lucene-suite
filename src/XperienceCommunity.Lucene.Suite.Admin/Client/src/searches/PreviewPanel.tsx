@@ -23,6 +23,7 @@ import { debounce } from "../rules/state";
 import { DateBoundInput } from "./DateBoundInput";
 import { HitList, LOW_EMPHASIS, STACKING, TEXT, grid, type HitView } from "./shared";
 import { rangeValue, resultCount, setPreviewValue, type SearchDraftArguments } from "./state";
+import { text } from "../text.ts";
 
 interface PreviewOption {
   readonly value: string;
@@ -50,15 +51,15 @@ interface PreviewResult {
 
 const QUERY_ID = "search-preview-query";
 
-const BOUNDS = [
-  { side: "min", label: "From" },
-  { side: "max", label: "To" },
-] as const;
+/** A range's two bounds, labeled in the admin's language. */
+const bounds = () =>
+  [
+    { side: "min", label: text("lucenesuite.client.filters.from") },
+    { side: "max", label: text("lucenesuite.client.filters.to") },
+  ] as const;
 
 // Module-level so the callback ref is stable: puts focus in the search box once, when the panel content mounts, so typing starts a search.
 const focusQueryOnMount = (element: HTMLElement | null) => element?.querySelector<HTMLInputElement>(`#${QUERY_ID}`)?.focus();
-
-const PREVIEW_FAILED = "Preview failed. The settings were not saved; try again.";
 
 type Values = Readonly<Record<string, readonly string[]>>;
 
@@ -95,21 +96,21 @@ export const PreviewPanel = ({ isVisible, draft, maxQueryLength, languages, onCl
   const [result, setResult] = useState<PreviewResult>();
   const queryInput = useRef<HTMLInputElement>(null);
 
-  const run = async (text: string, next: Values) => {
+  const run = async (searched: string, next: Values) => {
     setLoading(true);
     // Set first, so a filter change while this search runs repeats its query, not the one before.
-    setRan(text);
+    setRan(searched);
     const { latest, value } = await request((abort) =>
       executeRef.current<PreviewResult, SearchDraftArguments & { query: string; values: Values; languageName?: string }>(
         "Preview",
-        { ...draft(), query: text, values: next, ...(languageRef.current.kind === "language" ? { languageName: languageRef.current.name } : {}) },
+        { ...draft(), query: searched, values: next, ...(languageRef.current.kind === "language" ? { languageName: languageRef.current.name } : {}) },
         undefined,
         abort,
       ),
     );
     if (latest) {
       setLoading(false);
-      setResult(value ?? { error: PREVIEW_FAILED, totalHits: 0, hits: [], filters: [] });
+      setResult(value ?? { error: text("lucenesuite.client.searches.preview.failed"), totalHits: 0, hits: [], filters: [] });
     }
   };
 
@@ -162,15 +163,15 @@ export const PreviewPanel = ({ isVisible, draft, maxQueryLength, languages, onCl
           </Select>
         );
       case "range": {
-        const bounds = ranges[item.name] ?? { min: "", max: "" };
-        const setBounds = (next: typeof bounds) => setRanges({ ...ranges, [item.name]: next });
+        const typed = ranges[item.name] ?? { min: "", max: "" };
+        const setBounds = (next: typeof typed) => setRanges({ ...ranges, [item.name]: next });
         const apply = () => {
-          const value = rangeValue(bounds.min, bounds.max);
+          const value = rangeValue(typed.min, typed.max);
           if ((value ?? undefined) !== selected[0]) {
             change(item.name, value === null ? [] : [value]);
           }
         };
-        const pick = (next: typeof bounds) => {
+        const pick = (next: typeof typed) => {
           const value = rangeValue(next.min, next.max);
           setBounds(next);
           setValues(setPreviewValue(values, item.name, value === null ? [] : [value]));
@@ -181,11 +182,11 @@ export const PreviewPanel = ({ isVisible, draft, maxQueryLength, languages, onCl
             <Stack spacing={Spacing.S}>
               <span style={TEXT}>{item.label}</span>
               <div style={grid(STACKING)}>
-                {BOUNDS.map(({ side, label }) =>
+                {bounds().map(({ side, label }) =>
                   item.isDate ? (
-                    <DateBoundInput key={side} id={`search-preview-${item.name}-${side}`} label={label} value={bounds[side]} onChange={(value) => pick({ ...bounds, [side]: value })} />
+                    <DateBoundInput key={side} id={`search-preview-${item.name}-${side}`} label={label} value={typed[side]} onChange={(value) => pick({ ...typed, [side]: value })} />
                   ) : (
-                    <Input key={side} label={label} value={bounds[side]} onChange={(event) => setBounds({ ...bounds, [side]: event.target.value })} onBlur={apply} />
+                    <Input key={side} label={label} value={typed[side]} onChange={(event) => setBounds({ ...typed, [side]: event.target.value })} onBlur={apply} />
                   ),
                 )}
               </div>
@@ -198,11 +199,15 @@ export const PreviewPanel = ({ isVisible, draft, maxQueryLength, languages, onCl
           <div role="group" aria-label={item.label}>
             <Stack spacing={Spacing.S}>
               <span style={TEXT}>{item.label}</span>
-              {options.length === 0 && <span style={LOW_EMPHASIS}>No values in these results.</span>}
+              {options.length === 0 && <span style={LOW_EMPHASIS}>{text("lucenesuite.client.searches.preview.novalues")}</span>}
               {options.map((option) => (
                 <Checkbox
                   key={option.value}
-                  label={option.count === null ? option.label : `${option.label} (${option.count.toLocaleString("en-US")})`}
+                  label={
+                    option.count === null
+                      ? option.label
+                      : text("lucenesuite.client.common.labelcount", { label: option.label, number: option.count.toLocaleString("en-US") })
+                  }
                   checked={selected.includes(option.value)}
                   onChange={(_, checked) =>
                     change(item.name, checked ? [...selected.filter((v) => v !== option.value), option.value] : selected.filter((v) => v !== option.value))
@@ -219,37 +224,37 @@ export const PreviewPanel = ({ isVisible, draft, maxQueryLength, languages, onCl
     <SidePanel
       headline={
         <span role="heading" aria-level={2}>
-          Preview
+          {text("lucenesuite.client.searches.preview")}
         </span>
       }
       size={SidePanelSize.Stackable}
       isVisible={isVisible}
-      tooltips={{ close: "Close" }}
+      tooltips={{ close: text("lucenesuite.client.common.close") }}
       onClose={onClose}
       footer={
         <div style={{ display: "flex", justifyContent: "flex-end", width: "100%" }}>
-          <Button label="Close" color={ButtonColor.Secondary} onClick={onClose} />
+          <Button label={text("lucenesuite.client.common.close")} color={ButtonColor.Secondary} onClick={onClose} />
         </div>
       }
     >
       {isVisible && (
         <div ref={focusQueryOnMount} onKeyDown={keepEnterInside((input) => input.id === QUERY_ID && void run(query, values))}>
           <Stack spacing={Spacing.XL}>
-            <span style={LOW_EMPHASIS}>Runs the unsaved settings against this index. Nothing is saved and no search is recorded.</span>
+            <span style={LOW_EMPHASIS}>{text("lucenesuite.client.searches.preview.intro")}</span>
             {/* Not a <form>: a nested form's submit bubbles to the native edit form and saves the search. Enter runs the search instead. */}
             <div role="search">
               <Stack spacing={Spacing.S}>
                 <Input
                   id={QUERY_ID}
-                  label="Search text"
-                  explanationText="Leave empty to list every document the search covers."
+                  label={text("lucenesuite.client.searches.preview.query")}
+                  explanationText={text("lucenesuite.client.searches.preview.query.explanation")}
                   value={query}
                   inputRef={queryInput}
                   onChange={(event) => setQuery(event.target.value)}
                 />
                 {languages.length > 1 && (
-                  <Select label="Language" explanationText={languageHint()} value={languageValue(language)} onChange={changeLanguage}>
-                    <MenuItem primaryLabel="All languages" value={languageValue(ALL_LANGUAGES)} selected={language.kind === "all"} />
+                  <Select label={text("lucenesuite.client.common.language")} explanationText={languageHint()} value={languageValue(language)} onChange={changeLanguage}>
+                    <MenuItem primaryLabel={text("lucenesuite.client.common.language.all")} value={languageValue(ALL_LANGUAGES)} selected={language.kind === "all"} />
                     {languages.map((choice) => (
                       <MenuItem
                         key={choice.name}
@@ -261,7 +266,13 @@ export const PreviewPanel = ({ isVisible, draft, maxQueryLength, languages, onCl
                   </Select>
                 )}
                 <div>
-                  <Button label="Search" icon="xp-magnifier" color={ButtonColor.Secondary} disabled={loading} onClick={() => void run(query, values)} />
+                  <Button
+                    label={text("lucenesuite.client.items.picker.searchbutton")}
+                    icon="xp-magnifier"
+                    color={ButtonColor.Secondary}
+                    disabled={loading}
+                    onClick={() => void run(query, values)}
+                  />
                 </div>
               </Stack>
             </div>
@@ -270,7 +281,7 @@ export const PreviewPanel = ({ isVisible, draft, maxQueryLength, languages, onCl
               <div role="group" aria-labelledby="search-preview-filters">
                 <Stack spacing={Spacing.L}>
                   <div role="heading" aria-level={3} id="search-preview-filters" style={TEXT}>
-                    <Headline size={HeadlineSize.S}>Filters and sort</Headline>
+                    <Headline size={HeadlineSize.S}>{text("lucenesuite.client.searches.preview.filters")}</Headline>
                   </div>
                   {result.filters.map((item) => (
                     <div key={item.name}>{filter(item)}</div>
@@ -283,13 +294,15 @@ export const PreviewPanel = ({ isVisible, draft, maxQueryLength, languages, onCl
                 <Spinner />
               ) : result && !result.error ? (
                 result.hits.length === 0 ? (
-                  <span role="status" style={LOW_EMPHASIS}>{ran ? `No results for "${ran}" with these settings.` : "No results with these settings."}</span>
+                  <span role="status" style={LOW_EMPHASIS}>
+                    {ran ? text("lucenesuite.client.searches.preview.none.query", { query: ran }) : text("lucenesuite.client.searches.preview.none")}
+                  </span>
                 ) : (
                   <Stack spacing={Spacing.M}>
                     <span role="status" style={LOW_EMPHASIS}>
                       {resultCount(result.totalHits, result.hits.length)}
                     </span>
-                    <HitList hits={result.hits} label="Results" />
+                    <HitList hits={result.hits} label={text("lucenesuite.client.items.picker.results")} />
                   </Stack>
                 )
               ) : null}

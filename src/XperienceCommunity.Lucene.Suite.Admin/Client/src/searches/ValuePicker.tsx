@@ -21,6 +21,7 @@ import { keepEnterInside } from "../rules/shared";
 import { debounce } from "../rules/state";
 import { LOW_EMPHASIS } from "./shared";
 import { pickerLabel, pickerValues, toggleValue, typedValue, valueLimit, type PickerResult } from "./state";
+import { text } from "../text.ts";
 
 /** The FieldValues command's arguments (SearchFieldValuesArguments). */
 interface FieldValuesArguments {
@@ -36,9 +37,6 @@ interface Draft {
   readonly search: string;
   readonly chosen: readonly string[];
 }
-
-const NO_VALUES_HINT = "No documents have this field yet; type a value to use it.";
-const LOAD_ERROR = "The values could not be loaded.";
 
 // Module-level so the callback ref is stable: focuses the search field once, when the panel content mounts.
 const focusInputOnMount = (element: HTMLElement | null) => element?.querySelector("input")?.focus();
@@ -86,18 +84,18 @@ export const ValuePicker = ({ field, fieldLabel, initial, maxValues, maxValueLen
     const run = async () => {
       setResult(undefined);
       const current = draftRef.current;
-      const text = current.search.trim();
+      const searched = current.search.trim();
       const { latest, value } = await request((abort) =>
         executeRef.current<Omit<PickerResult, "search">, FieldValuesArguments>(
           "FieldValues",
           // The typed text first: the server reads only as many values as a condition holds, plus one.
-          { field: current.field, search: text, check: text === "" ? current.chosen : [text, ...current.chosen] },
+          { field: current.field, search: searched, check: searched === "" ? current.chosen : [searched, ...current.chosen] },
           undefined,
           abort,
         ),
       );
       if (latest) {
-        setResult({ ...(value ?? { values: [], missing: [], error: LOAD_ERROR }), search: text });
+        setResult({ ...(value ?? { values: [], missing: [], error: text("lucenesuite.client.searches.values.failed") }), search: searched });
       }
     };
     return { now: run, typing: debounce(run, 300) };
@@ -119,18 +117,18 @@ export const ValuePicker = ({ field, fieldLabel, initial, maxValues, maxValueLen
     <SidePanel
       headline={
         <span role="heading" aria-level={2}>
-          {`Values of ${fieldLabel}`}
+          {text("lucenesuite.client.searches.values.headline", { field: fieldLabel })}
         </span>
       }
       size={SidePanelSize.Stackable}
       isVisible={field !== undefined}
-      tooltips={{ close: "Close" }}
+      tooltips={{ close: text("lucenesuite.client.common.close") }}
       onClose={onClose}
       footer={
         <div style={{ display: "flex", justifyContent: "flex-end", width: "100%" }}>
           <Inline spacingX={Spacing.S}>
-            <Button label="Cancel" color={ButtonColor.Secondary} onClick={onClose} />
-            <Button label={`Apply (${chosen.length})`} color={ButtonColor.Primary} onClick={() => onApply([...chosen])} />
+            <Button label={text("lucenesuite.client.common.cancel")} color={ButtonColor.Secondary} onClick={onClose} />
+            <Button label={text("lucenesuite.client.searches.values.apply", { number: chosen.length })} color={ButtonColor.Primary} onClick={() => onApply([...chosen])} />
           </Inline>
         </div>
       }
@@ -142,8 +140,8 @@ export const ValuePicker = ({ field, fieldLabel, initial, maxValues, maxValueLen
               <div role="search">
                 <Input
                   id={searchId(field)}
-                  label="Search values"
-                  explanationText="Lists the 12 most frequent values; type to search all of them."
+                  label={text("lucenesuite.client.searches.values.search")}
+                  explanationText={text("lucenesuite.client.searches.values.search.explanation", { max: 12 })}
                   value={search}
                   onChange={(event) => {
                     change({ search: event.target.value });
@@ -153,10 +151,10 @@ export const ValuePicker = ({ field, fieldLabel, initial, maxValues, maxValueLen
               </div>
               {/* Always rendered, so screen readers announce a message that appears in it. */}
               <div role="status" style={noValues || typed?.missing ? { marginTop: Spacing.L } : undefined}>
-                {noValues && <span style={LOW_EMPHASIS}>{NO_VALUES_HINT}</span>}
+                {noValues && <span style={LOW_EMPHASIS}>{text("lucenesuite.client.searches.values.none")}</span>}
                 {typed?.missing && (
                   <Callout type={CalloutType.FriendlyWarning} placement={CalloutPlacementType.OnPaper}>
-                    {`No document has the value “${typed.value}” yet. You can use it, but the search shows nothing for it until a document with exactly this value is indexed.`}
+                    {text("lucenesuite.client.searches.values.missing", { value: typed.value })}
                   </Callout>
                 )}
               </div>
@@ -164,7 +162,7 @@ export const ValuePicker = ({ field, fieldLabel, initial, maxValues, maxValueLen
             {typed && (
               <div>
                 <Button
-                  label={`Use “${typed.value}”`}
+                  label={text("lucenesuite.client.searches.values.use", { value: typed.value })}
                   color={ButtonColor.Secondary}
                   disabled={full}
                   onClick={() => {
@@ -180,7 +178,7 @@ export const ValuePicker = ({ field, fieldLabel, initial, maxValues, maxValueLen
             {result?.error && <NotificationBarAlert>{result.error}</NotificationBarAlert>}
             {result === undefined && <Spinner />}
             {result !== undefined && (
-              <div role="group" aria-label="Values">
+              <div role="group" aria-label={text("lucenesuite.client.searches.values")}>
                 <Stack spacing={Spacing.S}>
                   {pickerValues(result, chosen).map((item) => {
                     const checked = chosen.includes(item.value);

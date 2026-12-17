@@ -1,4 +1,5 @@
 import type { RuleError } from "../rules/state.ts";
+import { text } from "../text.ts";
 
 /** A field of the index's document definition as the server offers it to one row component (SearchFieldOption). */
 export interface FieldOption {
@@ -38,17 +39,43 @@ export interface SortRow {
 }
 
 export const filterKinds: ReadonlyArray<{ readonly value: FilterKind; readonly label: string }> = [
-  { value: "values", label: "List of values" },
-  { value: "range", label: "Range" },
-  { value: "yesNo", label: "Yes/no" },
+  {
+    value: "values",
+    get label() {
+      return text("lucenesuite.client.searches.kind.values");
+    },
+  },
+  {
+    value: "range",
+    get label() {
+      return text("lucenesuite.client.searches.kind.range");
+    },
+  },
+  {
+    value: "yesNo",
+    get label() {
+      return text("lucenesuite.client.searches.kind.yesno");
+    },
+  },
 ];
 
 export const sortDirections: ReadonlyArray<{ readonly value: SortDirection; readonly label: string }> = [
-  { value: "ascending", label: "Ascending" },
-  { value: "descending", label: "Descending" },
+  {
+    value: "ascending",
+    get label() {
+      return text("lucenesuite.client.searches.direction.ascending");
+    },
+  },
+  {
+    value: "descending",
+    get label() {
+      return text("lucenesuite.client.searches.direction.descending");
+    },
+  },
 ];
 
-const text = (value: unknown) => (typeof value === "string" ? value : "");
+/** A stored value as text; anything but a string reads as empty. */
+const asString = (value: unknown) => (typeof value === "string" ? value : "");
 const record = (value: unknown): Record<string, unknown> => (value && typeof value === "object" ? (value as Record<string, unknown>) : {});
 const parseArray = (json: string | undefined): unknown[] => {
   try {
@@ -58,13 +85,13 @@ const parseArray = (json: string | undefined): unknown[] => {
     return [];
   }
 };
-const bound = (value: unknown) => (typeof value === "number" ? String(value) : text(value));
+const bound = (value: unknown) => (typeof value === "number" ? String(value) : asString(value));
 const key = (value: unknown) => (typeof value === "string" && value !== "" ? { key: value } : {});
 
 export const parseShowOnly = (json: string | undefined): ShowOnlyRow[] =>
   parseArray(json).map((item) => {
     const row = record(item);
-    return { field: text(row.field), values: (Array.isArray(row.values) ? row.values : []).map(text) };
+    return { field: asString(row.field), values: (Array.isArray(row.values) ? row.values : []).map(asString) };
   });
 
 // Row i serializes to showOnly[i], so server error paths index the rows directly.
@@ -74,7 +101,7 @@ export const parseFilters = (json: string | undefined): FilterRow[] =>
   parseArray(json).map((item) => {
     const row = record(item);
     const kind = filterKinds.some((k) => k.value === row.kind) ? (row.kind as FilterKind) : "";
-    return { ...key(row.key), field: text(row.field), kind, label: text(row.label), min: bound(row.min), max: bound(row.max) };
+    return { ...key(row.key), field: asString(row.field), kind, label: asString(row.label), min: bound(row.min), max: bound(row.max) };
   });
 
 /**
@@ -99,7 +126,7 @@ const numberOrText = (value: string) => (/^-?\d+(\.\d+)?$/.test(value.trim()) ? 
 export const parseSorts = (json: string | undefined): SortRow[] =>
   parseArray(json).map((item) => {
     const row = record(item);
-    return { ...key(row.key), field: text(row.field), direction: row.direction === "descending" ? "descending" : "ascending", label: text(row.label) };
+    return { ...key(row.key), field: asString(row.field), direction: row.direction === "descending" ? "descending" : "ascending", label: asString(row.label) };
   });
 
 export const serializeSorts = (rows: readonly SortRow[]): string =>
@@ -136,10 +163,14 @@ export const focusAfterMove = (index: number, delta: -1 | 1, count: number): { r
 /** Why Add is disabled, or null while another row fits. */
 export const limitReason = (count: number, max: number, reason: (max: number) => string): string | null => (count < max ? null : reason(max));
 
-export const filterLimit = (max: number) => `A search can have up to ${max} filters.`;
-export const sortLimit = (max: number) => `A search can have up to ${max} sort options besides relevance.`;
-export const showOnlyLimit = (max: number) => `Show only can test up to ${max} fields.`;
-export const valueLimit = (max: number) => `A condition can have up to ${max} values.`;
+/** Why Add filter is disabled at the limit. */
+export const filterLimit = (max: number) => text("lucenesuite.client.searches.limit.filters", { max });
+/** Why Add sort option is disabled at the limit. */
+export const sortLimit = (max: number) => text("lucenesuite.client.searches.limit.sorts", { max });
+/** Why Add condition is disabled at the limit. */
+export const showOnlyLimit = (max: number) => text("lucenesuite.client.searches.limit.showonly", { max });
+/** Why no more values can be chosen for a condition. */
+export const valueLimit = (max: number) => text("lucenesuite.client.searches.limit.values", { max });
 
 /** The filter kinds a field supports, in the editor's order. */
 export const kindsOf = (field: FieldOption | undefined) => filterKinds.filter((kind) => field?.kinds.includes(kind.value) ?? false);
@@ -150,18 +181,29 @@ export const defaultKind = (field: FieldOption | undefined): FilterKind | "" => 
   return kinds.length === 1 ? kinds[0].value : "";
 };
 
-const STALE = "Not in the document definition";
-
 /** The fields by display name with the code name as secondary text, plus a stored field the definition no longer has. */
 export const fieldOptions = (fields: readonly FieldOption[], current: string) => [
   ...fields.map((field) => ({ value: field.name, primary: field.displayName, secondary: field.name as string | undefined })),
-  ...(current !== "" && !fields.some((field) => field.name === current) ? [{ value: current, primary: current, secondary: STALE as string | undefined }] : []),
+  ...(current !== "" && !fields.some((field) => field.name === current)
+    ? [{ value: current, primary: current, secondary: text("lucenesuite.client.searches.field.stale") as string | undefined }]
+    : []),
 ];
 
+/** What a row of a search's settings is: a show-only condition, a filter or a sort option. */
+export type RowNoun = "condition" | "filter" | "sort";
+
 /** The heading of a row: "Filter 2: Year"; the field's display name, else its stored name, once one is chosen. */
-export const rowTitle = (noun: string, index: number, field: string, fields: readonly FieldOption[], label = "") => {
+export const rowTitle = (noun: RowNoun, index: number, field: string, fields: readonly FieldOption[], label = "") => {
   const name = label.trim() || fields.find((f) => f.name === field)?.displayName || field;
-  return name ? `${noun} ${index + 1}: ${name}` : `${noun} ${index + 1}`;
+  const number = index + 1;
+  switch (noun) {
+    case "condition":
+      return name ? text("lucenesuite.client.searches.title.condition.named", { number, name }) : text("lucenesuite.client.searches.title.condition", { number });
+    case "filter":
+      return name ? text("lucenesuite.client.searches.title.filter.named", { number, name }) : text("lucenesuite.client.searches.title.filter", { number });
+    case "sort":
+      return name ? text("lucenesuite.client.searches.title.sort.named", { number, name }) : text("lucenesuite.client.searches.title.sort", { number });
+  }
 };
 
 /** The SearchDraftArguments of the commands, from the form's (unsaved) values; `overrides` replaces members such as the editing component's own JSON. */
@@ -227,7 +269,11 @@ export const pickerValues = ({ values, missing }: Pick<PickerResult, "values" | 
 
 /** A listed value's checkbox text: the value with its document count, or marked when no document has it. */
 export const pickerLabel = ({ value, count }: { readonly value: string; readonly count: number | null }) =>
-  count === null ? value : count === 0 ? `${value} (no documents yet)` : `${value} (${count.toLocaleString("en-US")})`;
+  count === null
+    ? value
+    : count === 0
+      ? text("lucenesuite.client.searches.value.nodocuments", { value })
+      : text("lucenesuite.client.common.labelcount", { label: value, number: count.toLocaleString("en-US") });
 
 /**
  * The typed text as a value to use, and whether no document has it. Null while the answer for this text is not loaded, and when the text is
@@ -276,8 +322,10 @@ export const fromIsoDate = (iso: string): Date | null => {
 
 /** How many results Preview found, and how many of them it shows. */
 export const resultCount = (total: number, shown: number) => {
-  const count = `${total.toLocaleString("en-US")} ${total === 1 ? "result" : "results"}`;
-  return total === shown ? count : `${count}; the first ${shown} are shown.`;
+  const results = total.toLocaleString("en-US");
+  return total === shown
+    ? text("lucenesuite.client.searches.results", { count: total, results })
+    : text("lucenesuite.client.searches.results.first", { count: total, results, shown });
 };
 
 /** The messages of the problems in one row (`row` is "filters[2]"), joined; used for the problems no control of the row shows. */
@@ -295,7 +343,15 @@ export const listMessages = (errors: readonly RuleError[]) =>
     .join(" ");
 
 /** A row's name in its buttons' accessible names, unique on the page: "filter 2 (Year)"; "filter 2" until a field is chosen. */
-export const rowName = (noun: string, index: number, field: string, fields: readonly FieldOption[], label = "") => {
+export const rowName = (noun: RowNoun, index: number, field: string, fields: readonly FieldOption[], label = "") => {
   const name = label.trim() || fields.find((f) => f.name === field)?.displayName || field;
-  return name ? `${noun} ${index + 1} (${name})` : `${noun} ${index + 1}`;
+  const number = index + 1;
+  switch (noun) {
+    case "condition":
+      return name ? text("lucenesuite.client.searches.name.condition.named", { number, name }) : text("lucenesuite.client.searches.name.condition", { number });
+    case "filter":
+      return name ? text("lucenesuite.client.searches.name.filter.named", { number, name }) : text("lucenesuite.client.searches.name.filter", { number });
+    case "sort":
+      return name ? text("lucenesuite.client.searches.name.sort.named", { number, name }) : text("lucenesuite.client.searches.name.sort", { number });
+  }
 };

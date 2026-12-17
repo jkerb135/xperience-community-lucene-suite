@@ -1,3 +1,4 @@
+import "../test-english.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { addRow, isSendable, isValidList, moveRow, parseWeights, removeRow, replaceRow, rowErrors, serializeWeights, type WeightRow } from "./weights.ts";

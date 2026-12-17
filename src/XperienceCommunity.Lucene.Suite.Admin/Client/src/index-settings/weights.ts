@@ -1,6 +1,8 @@
 // Field weights as the editor holds them: ordered rows of field name and weight text. The stored value is a JSON object
 // (field → weight) in priority order; the server checks the same rules again on save and on every query tester draft.
 
+import { text } from "../text.ts";
+
 /** One editor row: the field name and the weight as typed. */
 export interface WeightRow {
   readonly field: string;
@@ -104,20 +106,20 @@ export const rowErrors = (rows: readonly WeightRow[], limits: WeightLimits, avai
     const errors: { field?: string; weight?: string } = {};
     const field = row.field;
     if (field.trim() === "") {
-      errors.field = "Choose a field.";
+      errors.field = text("lucenesuite.client.filters.error.field");
     } else if (field.length > limits.maxFieldNameLength) {
-      errors.field = `At most ${limits.maxFieldNameLength} characters.`;
+      errors.field = text("lucenesuite.client.entries.error.length", { max: limits.maxFieldNameLength });
     } else if (seen.has(field.toLowerCase())) {
-      errors.field = `${field} is already in the list.`;
+      errors.field = text("lucenesuite.client.weights.error.duplicate", { field });
     } else if (known.size > 0 && !known.has(field)) {
-      errors.field = `${field} is not a field of this index.`;
+      errors.field = text("lucenesuite.client.weights.error.unknown", { field });
     }
     if (field.trim() !== "") {
       seen.add(field.toLowerCase());
     }
     const weight = toNumber(row.weight);
     if (weight === null || !(weight > 0 && Math.fround(weight) > 0 && weight <= limits.maxWeight)) {
-      errors.weight = `Enter a number greater than 0 and at most ${limits.maxWeight}.`;
+      errors.weight = text("lucenesuite.client.weights.error.weight", { max: limits.maxWeight });
     }
     return errors;
   });

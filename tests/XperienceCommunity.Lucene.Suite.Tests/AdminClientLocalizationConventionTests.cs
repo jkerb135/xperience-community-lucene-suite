@@ -8,8 +8,9 @@ using XperienceCommunity.Lucene.Suite.Admin.Resources;
 namespace XperienceCommunity.Lucene.Suite.Tests;
 
 /// <summary>
-/// The admin client's strings stay whole: the client resource holds exactly the keys the React screens use, none empty, every
-/// counted text has its one and other forms, and every call passes exactly the placeholders and links its text has.
+/// The admin client's strings stay whole: no source writes text an editor reads or hears, the client resource holds exactly the keys the
+/// React screens use, none empty, every counted text has its one and other forms, and every call passes exactly the placeholders and links
+/// its text has.
 /// </summary>
 public sealed partial class AdminClientLocalizationConventionTests
 {
@@ -53,6 +54,78 @@ public sealed partial class AdminClientLocalizationConventionTests
 
         Assert.Empty(problems);
     }
+
+    // Bug: a label, explanation or screen reader name is written in code, so it stays English in every admin language.
+    [Fact]
+    public void NoSource_WritesTextAnEditorReadsOrHears()
+    {
+        var written = Sources().SelectMany(file => WrittenText(file.Text).Where(text => !NotText.ContainsKey(text)).Select(text => $"{file.Name}: {text}"));
+
+        Assert.Empty(written);
+        // An exception no source uses any more would let a later label with the same words pass unnoticed.
+        var literals = Sources().SelectMany(file => StringLiteral().Matches(file.Text).Select(match => match.Groups["text"].Value)).ToHashSet(StringComparer.Ordinal);
+        Assert.All(NotText.Keys, identifier => Assert.Contains(identifier, literals));
+    }
+
+    /// <summary>
+    /// Literals that read like words but are never shown: identifiers the code compares or sends to the server, and names the platform
+    /// defines. Each says why it stays as written.
+    /// </summary>
+    private static readonly Dictionary<string, string> NotText = new(StringComparer.Ordinal)
+    {
+        ["All"] = "a rule status filter value the server reads",
+        ["Active"] = "a rule status the server sends",
+        ["Scheduled"] = "a rule status the server sends",
+        ["Expired"] = "a rule status the server sends",
+        ["Disabled"] = "a rule status the server sends",
+        ["Enable"] = "a bulk command name",
+        ["Disable"] = "a bulk command name",
+        ["Delete"] = "a bulk command name, and the Delete key",
+        ["List"] = "a page command name",
+        ["Search"] = "a page or form component command name",
+        ["Describe"] = "a form component command name",
+        ["Validate"] = "a page command name",
+        ["Preview"] = "a page command name",
+        ["Queries"] = "a page command name",
+        ["Insights"] = "a page command name",
+        ["Report"] = "a page command name",
+        ["And"] = "a condition operator, worded by operatorText",
+        ["Or"] = "a condition operator, worded by operatorText",
+        ["Conditions"] = "a rule section the ValidateSection command checks",
+        ["Boosts"] = "a rule section the ValidateSection command checks",
+        ["Pins"] = "a rule section and form field name",
+        ["Hides"] = "a rule section and form field name",
+        ["Name"] = "a form field name",
+        ["Track"] = "a form field name",
+        ["Filters"] = "a form field name",
+        ["Sorts"] = "a form field name",
+        ["Kind"] = "a form field name",
+        ["Input"] = "a form field name",
+        ["Enabled"] = "a form field name",
+        ["Regression"] = "an insight kind the server sends",
+        ["Searches"] = "a report sort and view id",
+        ["Slowest"] = "a report sort id",
+        ["Conversions"] = "a report sort id",
+        ["Single"] = "a .NET numeric type a developer filter names",
+        ["Double"] = "a .NET numeric type a developer filter names",
+        ["Enter"] = "a keyboard key name",
+        ["Backspace"] = "a keyboard key name",
+        ["Home"] = "a keyboard key name",
+        ["End"] = "a keyboard key name",
+    };
+
+    /// <summary>
+    /// The string literals and JSX text of a source that read like words an editor sees or hears: a capitalized word, two words in a row,
+    /// or a sentence's end. Keys, CSS values and code (a JSX-like span of a type or an expression) are left out; template holes are dropped.
+    /// Symbols, punctuation and units that read the same in every language (#, %, ms, s, p95, p99, →, ·) are not words, so they pass.
+    /// </summary>
+    /// <param name="source">A source text without comments.</param>
+    /// <returns>Each such text, trimmed.</returns>
+    private static IEnumerable<string> WrittenText(string source) =>
+        StringLiteral().Matches(source)
+            .Select(match => TemplateHole().Replace(match.Groups["text"].Value, string.Empty).Trim())
+            .Where(text => Prose().IsMatch(text) && !Css().IsMatch(text) && !text.StartsWith("lucenesuite.", StringComparison.Ordinal))
+            .Concat(JsxText().Matches(source).Select(match => match.Groups[1].Value.Trim()));
 
     /// <summary>Why a call does not fit its key's text, or null when it does.</summary>
     /// <param name="call">A call of the text helper or a Trans element.</param>
@@ -223,6 +296,26 @@ public sealed partial class AdminClientLocalizationConventionTests
     /// <summary>A Trans tag a text wraps around a link or a styled part, as in <c>&lt;settings&gt;</c>, or places one at, as in <c>&lt;source/&gt;</c>.</summary>
     [GeneratedRegex(@"<(\w+)\s*/?>")]
     private static partial Regex Tag();
+
+    /// <summary>A string or template literal; its content is the <c>text</c> group.</summary>
+    [GeneratedRegex(@"""(?<text>(?:[^""\\\n]|\\.)*)""|'(?<text>(?:[^'\\\n]|\\.)*)'|`(?<text>(?:[^`\\]|\\.)*)`")]
+    private static partial Regex StringLiteral();
+
+    /// <summary>A template literal's hole, as in <c>${name}</c>, with one level of nested braces.</summary>
+    [GeneratedRegex(@"\$\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}")]
+    private static partial Regex TemplateHole();
+
+    /// <summary>Text that reads as words: a capitalized word, two words in a row, or a sentence's end.</summary>
+    [GeneratedRegex(@"^[A-Z][a-z]+\b|[A-Za-z]{2,}\s+[A-Za-z]{2,}|[A-Za-z][.!?…]$")]
+    private static partial Regex Prose();
+
+    /// <summary>A CSS value, such as a border or a grid template.</summary>
+    [GeneratedRegex(@"var\(--|minmax\(|\b(?:solid|dashed)\b")]
+    private static partial Regex Css();
+
+    /// <summary>Text between a JSX element's tags; a span holding code characters (a generic type or an expression) is not JSX text.</summary>
+    [GeneratedRegex(@"(?<![=\-])>([^<>{}:()\[\]=;|&?]*[A-Za-z]{2,}[^<>{}:()\[\]=;|&?]*)<")]
+    private static partial Regex JsxText();
 
     /// <summary>The name of an object literal property: shorthand, or before the colon.</summary>
     [GeneratedRegex(@"^([\w$]+)")]

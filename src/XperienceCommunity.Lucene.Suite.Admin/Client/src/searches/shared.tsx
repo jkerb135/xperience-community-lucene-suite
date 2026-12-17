@@ -18,6 +18,7 @@ import { latestRequest } from "../query-tester/state";
 import { RemoveButton, isEditable, useFocusTargets, useTouched } from "../rules/shared";
 import { debounce, type RuleError } from "../rules/state";
 import { draftArguments, errorsAt, focusAfterMove, limitReason, rowOf, type FieldOption, type SearchDraftArguments } from "./state";
+import { text } from "../text.ts";
 
 /** Props the server sends to the row components (SearchRowsClientProperties). */
 export interface SearchRowsProps extends FormComponentProps<string> {
@@ -164,8 +165,8 @@ export const RowBlock = ({
                 size={ButtonSize.S}
                 color={ButtonColor.Quinary}
                 borderless
-                aria-label={`Move ${name} up`}
-                title="Move up"
+                aria-label={text("lucenesuite.client.common.moveup.name", { name })}
+                title={text("lucenesuite.client.common.moveup")}
                 disabled={index === 0}
                 buttonRef={buttonRef(`up-${index}`)}
                 onClick={() => onMove(-1)}
@@ -175,15 +176,15 @@ export const RowBlock = ({
                 size={ButtonSize.S}
                 color={ButtonColor.Quinary}
                 borderless
-                aria-label={`Move ${name} down`}
-                title="Move down"
+                aria-label={text("lucenesuite.client.common.movedown.name", { name })}
+                title={text("lucenesuite.client.common.movedown")}
                 disabled={index === count - 1}
                 buttonRef={buttonRef(`down-${index}`)}
                 onClick={() => onMove(1)}
               />
             </>
           )}
-          <RemoveButton label={`Remove ${name}`} buttonRef={buttonRef(`remove-${index}`)} onClick={onRemove} />
+          <RemoveButton label={text("lucenesuite.client.common.remove.name", { name })} buttonRef={buttonRef(`remove-${index}`)} onClick={onRemove} />
         </div>
       )}
     </div>
@@ -220,9 +221,9 @@ export const AddRow = ({
 };
 
 /** The registration callout of an index without a document definition; the row sections then render empty and read-only. */
-export const UnregisteredCallout = ({ text }: { readonly text: string }) => (
+export const UnregisteredCallout = ({ message }: { readonly message: string }) => (
   <Callout type={CalloutType.QuickTip} placement={CalloutPlacementType.OnPaper}>
-    {text}
+    {message}
   </Callout>
 );
 

@@ -5,13 +5,16 @@ import { partitionErrors, removeAt, replaceAt } from "../rules/state";
 import { DateBoundInput } from "./DateBoundInput";
 import { AddRow, LOW_EMPHASIS, RowBlock, STACKING, UnregisteredCallout, grid, useRowErrors, useRowFocus, useVisibleErrors, type SearchRowsProps }  from "./shared";
 import { defaultKind, fieldOptions, listMessages, rowMessages, filterLimit, kindsOf, moveRow, parseFilters, rowName, rowTitle, serializeFilters, type FilterKind, type FilterRow } from "./state";
+import { text } from "../text.ts";
 
 const CONTROLS = ["field", "kind", "label", "min", "max"] as const;
 
-const BOUNDS = [
-  { side: "min", label: "Lowest", explanation: "Optional. Visitors can't ask for less." },
-  { side: "max", label: "Highest", explanation: "Optional. Visitors can't ask for more." },
-] as const;
+/** A range's two bounds, labeled and explained in the admin's language. */
+const bounds = () =>
+  [
+    { side: "min", label: text("lucenesuite.client.searches.bound.min"), explanation: text("lucenesuite.client.searches.bound.min.explanation") },
+    { side: "max", label: text("lucenesuite.client.searches.bound.max"), explanation: text("lucenesuite.client.searches.bound.max.explanation") },
+  ] as const;
 
 /** Edits the filters visitors get: per row the field, its kind (only the kinds the field supports), a label and a range's bounds. */
 export const SearchFiltersFormComponent = (props: SearchRowsProps) => {
@@ -43,7 +46,7 @@ export const SearchFiltersFormComponent = (props: SearchRowsProps) => {
       <RowBlock
         key={i}
         id={id(`f${i}`)}
-        title={rowTitle("Filter", i, item.field, props.fields, item.label)}
+        title={rowTitle("filter", i, item.field, props.fields, item.label)}
         name={name}
         index={i}
         count={rows.length}
@@ -62,7 +65,7 @@ export const SearchFiltersFormComponent = (props: SearchRowsProps) => {
         <div style={grid(STACKING)}>
           <Select
             id={id(`f${i}-field`)}
-            label="Field"
+            label={text("lucenesuite.client.searches.field")}
             value={item.field}
             readOnly={!editable}
             inputRef={inputRef(`field-${i}`)}
@@ -82,7 +85,7 @@ export const SearchFiltersFormComponent = (props: SearchRowsProps) => {
           </Select>
           <Select
             id={id(`f${i}-kind`)}
-            label="Kind"
+            label={text("lucenesuite.client.searches.kind")}
             value={item.kind}
             readOnly={!editable}
             disabled={item.field === ""}
@@ -99,18 +102,18 @@ export const SearchFiltersFormComponent = (props: SearchRowsProps) => {
           </Select>
           <Input
             id={id(`f${i}-label`)}
-            label="Label"
+            label={text("lucenesuite.client.searches.label")}
             value={item.label}
             readOnly={!editable}
             placeholder={field?.displayName}
-            explanationText={field ? `Leave empty to use "${field.displayName}".` : undefined}
+            explanationText={field ? text("lucenesuite.client.searches.label.explanation", { name: field.displayName }) : undefined}
             {...error(`${path}.label`)}
             onChange={(event) => set(i, { label: event.target.value })}
           />
         </div>
         {item.kind === "range" && (
           <div style={grid(STACKING)}>
-            {BOUNDS.map(({ side, label, explanation }) => {
+            {bounds().map(({ side, label, explanation }) => {
               const bound = { id: id(`f${i}-${side}`), label, value: item[side], readOnly: !editable, explanationText: explanation };
               const problem = error(`${path}.${side}`);
               return field?.isDate ? (
@@ -137,15 +140,15 @@ export const SearchFiltersFormComponent = (props: SearchRowsProps) => {
     <FormItemWrapper invalid={props.invalid} validationMessage={props.validationMessage} editMode={props.editMode}>
       <div role="group" aria-label={props.label} onBlur={leaveGroup("")} onKeyDown={keepEnterInside()}>
         <Stack spacing={Spacing.M}>
-          {props.unregistered && <UnregisteredCallout text={props.unregistered} />}
-          {rows.length === 0 && <span style={LOW_EMPHASIS}>Visitors get no filters.</span>}
+          {props.unregistered && <UnregisteredCallout message={props.unregistered} />}
+          {rows.length === 0 && <span style={LOW_EMPHASIS}>{text("lucenesuite.client.searches.filters.none")}</span>}
           <InlineError id={id("errors")}>
             {visible("") || visible("filters") ? listMessages(unmatched) : ""}
           </InlineError>
           {rows.map(row)}
           {editable && (
             <AddRow
-              label="Add filter"
+              label={text("lucenesuite.client.filters.add")}
               count={rows.length}
               max={props.maxRows}
               reason={filterLimit}

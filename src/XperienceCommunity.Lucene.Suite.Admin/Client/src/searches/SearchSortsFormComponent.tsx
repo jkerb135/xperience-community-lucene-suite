@@ -16,6 +16,7 @@ import {
   type SortDirection,
   type SortRow,
 } from "./state";
+import { text } from "../text.ts";
 
 const CONTROLS = ["field", "direction", "label"] as const;
 
@@ -42,12 +43,12 @@ export const SearchSortsFormComponent = (props: SearchRowsProps) => {
   const row = (item: SortRow, i: number) => {
     const path = `sorts[${i}]`;
     const field = props.fields.find((f) => f.name === item.field);
-    const name = rowName("sort option", i, item.field, props.fields, item.label);
+    const name = rowName("sort", i, item.field, props.fields, item.label);
     return (
       <RowBlock
         key={i}
         id={id(`o${i}`)}
-        title={rowTitle("Sort option", i, item.field, props.fields, item.label)}
+        title={rowTitle("sort", i, item.field, props.fields, item.label)}
         name={name}
         index={i}
         count={rows.length}
@@ -66,7 +67,7 @@ export const SearchSortsFormComponent = (props: SearchRowsProps) => {
         <div style={grid(STACKING)}>
           <Select
             id={id(`o${i}-field`)}
-            label="Field"
+            label={text("lucenesuite.client.searches.field")}
             value={item.field}
             readOnly={!editable}
             inputRef={inputRef(`field-${i}`)}
@@ -82,7 +83,7 @@ export const SearchSortsFormComponent = (props: SearchRowsProps) => {
           </Select>
           <Select
             id={id(`o${i}-direction`)}
-            label="Direction"
+            label={text("lucenesuite.client.filters.direction")}
             value={item.direction}
             readOnly={!editable}
             {...error(`${path}.direction`)}
@@ -97,11 +98,11 @@ export const SearchSortsFormComponent = (props: SearchRowsProps) => {
           </Select>
           <Input
             id={id(`o${i}-label`)}
-            label="Label"
+            label={text("lucenesuite.client.searches.label")}
             value={item.label}
             readOnly={!editable}
             placeholder={field?.displayName}
-            explanationText={field ? `Leave empty to use "${field.displayName}".` : undefined}
+            explanationText={field ? text("lucenesuite.client.searches.label.explanation", { name: field.displayName }) : undefined}
             {...error(`${path}.label`)}
             onChange={(event) => set(i, { label: event.target.value })}
           />
@@ -116,16 +117,16 @@ export const SearchSortsFormComponent = (props: SearchRowsProps) => {
     <FormItemWrapper invalid={props.invalid} validationMessage={props.validationMessage} editMode={props.editMode}>
       <div role="group" aria-label={props.label} onBlur={leaveGroup("")} onKeyDown={keepEnterInside()}>
         <Stack spacing={Spacing.M}>
-          {props.unregistered && <UnregisteredCallout text={props.unregistered} />}
+          {props.unregistered && <UnregisteredCallout message={props.unregistered} />}
           <div style={BLOCK}>
-            <span style={TEXT}>Relevance (default)</span>
+            <span style={TEXT}>{text("lucenesuite.client.searches.sorts.relevance")}</span>
           </div>
-          {shownRows.length === 0 && <span style={LOW_EMPHASIS}>With no other option, visitors get no sort control.</span>}
+          {shownRows.length === 0 && <span style={LOW_EMPHASIS}>{text("lucenesuite.client.searches.sorts.none")}</span>}
           <InlineError id={id("errors")}>{visible("") || visible("sorts") ? listMessages(unmatched) : ""}</InlineError>
           {shownRows.map(row)}
           {editable && (
             <AddRow
-              label="Add sort option"
+              label={text("lucenesuite.client.searches.sorts.add")}
               count={rows.length}
               max={props.maxRows}
               reason={sortLimit}

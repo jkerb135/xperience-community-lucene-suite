@@ -12,6 +12,7 @@ import {
   Spacing,
   Stack,
 } from "@kentico/xperience-admin-components";
+import { text } from "../text.ts";
 
 interface SearchStatusProps extends FormComponentProps<string> {
   /** The shadowed, not-served and unreadable messages, in order (SearchNotice). */
@@ -36,9 +37,18 @@ export const SearchStatusFormComponent = (props: SearchStatusProps) => {
         {props.conflict && (
           <div style={{ marginBottom: Spacing.M }}>
             <NotificationBarAlert
-              actions={<Button label="Reload" aria-label="Reload the search" size={ButtonSize.S} color={ButtonColor.Secondary} buttonRef={reloadButton} onClick={() => setConfirming(true)} />}
+              actions={
+                <Button
+                  label={text("lucenesuite.client.rules.reload")}
+                  aria-label={text("lucenesuite.client.searches.reload.name")}
+                  size={ButtonSize.S}
+                  color={ButtonColor.Secondary}
+                  buttonRef={reloadButton}
+                  onClick={() => setConfirming(true)}
+                />
+              }
             >
-              This search was changed by someone else.
+              {text("lucenesuite.client.searches.conflict")}
             </NotificationBarAlert>
           </div>
         )}
@@ -59,16 +69,16 @@ export const SearchStatusFormComponent = (props: SearchStatusProps) => {
       )}
       <Dialog
         isOpen={confirming}
-        headline="Reload the search?"
-        headerCloseButton={{ tooltipText: "Close" }}
+        headline={text("lucenesuite.client.searches.reload.headline")}
+        headerCloseButton={{ tooltipText: text("lucenesuite.client.common.close") }}
         isDismissable
         shouldReturnFocusAfterClose
         onClose={() => setConfirming(false)}
         onAfterClose={() => reloadButton.current?.focus()}
-        cancelAction={{ label: "Cancel", onClick: () => setConfirming(false) }}
-        confirmAction={{ label: "Reload", onClick: () => window.location.reload() }}
+        cancelAction={{ label: text("lucenesuite.client.common.cancel"), onClick: () => setConfirming(false) }}
+        confirmAction={{ label: text("lucenesuite.client.rules.reload"), onClick: () => window.location.reload() }}
       >
-        Your unsaved changes are lost.
+        {text("lucenesuite.client.rules.reload.text")}
       </Dialog>
     </div>
   );

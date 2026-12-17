@@ -9,6 +9,7 @@ import { PreviewPanel } from "./PreviewPanel";
 import { HitList, LOW_EMPHASIS, type HitView } from "./shared";
 import { draftArguments, type SearchDraftArguments } from "./state";
 import type { LanguageChoice } from "../reports/report";
+import { text } from "../text.ts";
 
 interface SearchSampleProps extends FormComponentProps<string> {
   readonly maxQueryLength: number;
@@ -22,8 +23,6 @@ interface SampleResult {
   /** Why there are no documents although nothing failed. */
   readonly note: string | null;
 }
-
-const SAMPLE_FAILED = "The sample could not be loaded.";
 
 /**
  * Display only, in Results: the Preview button with its side panel, then the first 3 documents that match Show only as result cards with the form's
@@ -48,7 +47,7 @@ export const SearchSampleFormComponent = (props: SearchSampleProps) => {
     const run = async (args: SearchDraftArguments) => {
       const { latest, value } = await request((abort) => executeRef.current<SampleResult, SearchDraftArguments>("SampleDocuments", args, undefined, abort));
       if (latest) {
-        setSample(value ?? { hits: [], error: SAMPLE_FAILED, note: null });
+        setSample(value ?? { hits: [], error: text("lucenesuite.client.searches.sample.failed"), note: null });
       }
     };
     return { now: run, later: debounce(run, 400) };
@@ -74,8 +73,14 @@ export const SearchSampleFormComponent = (props: SearchSampleProps) => {
     <div onKeyDown={keepEnterInside()}>
       <Stack spacing={Spacing.L}>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: Spacing.M }}>
-          <Button label="Preview" icon="xp-eye" color={ButtonColor.Secondary} buttonRef={previewButton} onClick={() => setPreviewing(true)} />
-          <span style={LOW_EMPHASIS}>Try the unsaved settings with a search text and filters.</span>
+          <Button
+            label={text("lucenesuite.client.searches.preview")}
+            icon="xp-eye"
+            color={ButtonColor.Secondary}
+            buttonRef={previewButton}
+            onClick={() => setPreviewing(true)}
+          />
+          <span style={LOW_EMPHASIS}>{text("lucenesuite.client.searches.preview.hint")}</span>
         </div>
         <FormItemWrapper label={props.label} editMode={props.editMode}>
           <div aria-live="polite">
@@ -84,9 +89,9 @@ export const SearchSampleFormComponent = (props: SearchSampleProps) => {
             ) : sample.error ? (
               <NotificationBarAlert>{sample.error}</NotificationBarAlert>
             ) : sample.hits.length === 0 ? (
-              <span style={LOW_EMPHASIS}>{sample.note ?? "This index has no documents yet."}</span>
+              <span style={LOW_EMPHASIS}>{sample.note ?? text("lucenesuite.client.searches.sample.empty")}</span>
             ) : (
-              <HitList hits={sample.hits} label={props.label ?? "Sample results"} />
+              <HitList hits={sample.hits} label={props.label ?? text("lucenesuite.client.searches.sample")} />
             )}
           </div>
         </FormItemWrapper>

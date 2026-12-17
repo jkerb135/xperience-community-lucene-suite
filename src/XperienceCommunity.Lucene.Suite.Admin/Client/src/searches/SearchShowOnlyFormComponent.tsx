@@ -6,6 +6,7 @@ import { removeAt, replaceAt } from "../rules/state";
 import { AddRow, LOW_EMPHASIS, RowBlock, TEXT, UnregisteredCallout, grid, useRowErrors, useRowFocus, useVisibleErrors, type SearchRowsProps }  from "./shared";
 import { fieldOptions, listMessages, parseShowOnly, rowMessages, rowName, rowTitle, serializeShowOnly, showOnlyLimit, type ShowOnlyRow } from "./state";
 import { ValuePicker } from "./ValuePicker";
+import { text } from "../text.ts";
 
 /** Edits a search's show-only rows ({Field} is any of {values}; rows joined by AND), with values picked from the index. */
 export const SearchShowOnlyFormComponent = (props: SearchRowsProps) => {
@@ -37,7 +38,7 @@ export const SearchShowOnlyFormComponent = (props: SearchRowsProps) => {
       <RowBlock
         key={i}
         id={id(`s${i}`)}
-        title={rowTitle("Condition", i, item.field, props.fields)}
+        title={rowTitle("condition", i, item.field, props.fields)}
         name={name}
         index={i}
         count={rows.length}
@@ -52,7 +53,7 @@ export const SearchShowOnlyFormComponent = (props: SearchRowsProps) => {
         <div style={grid("minmax(0,1fr) minmax(0,2fr)")}>
           <Select
             id={id(`s${i}-field`)}
-            label="Field"
+            label={text("lucenesuite.client.searches.field")}
             value={item.field}
             readOnly={!editable}
             inputRef={inputRef(`field-${i}`)}
@@ -71,9 +72,12 @@ export const SearchShowOnlyFormComponent = (props: SearchRowsProps) => {
             ))}
           </Select>
           <Stack spacing={Spacing.S}>
-            <span style={TEXT}>is any of</span>
+            <span style={TEXT}>{text("lucenesuite.client.searches.showonly.anyof")}</span>
             {item.values.length > 0 ? (
-              <ul aria-label={`Values of ${name}`} style={{ display: "flex", flexWrap: "wrap", gap: Spacing.S, listStyle: "none", margin: 0, padding: 0 }}>
+              <ul
+                aria-label={text("lucenesuite.client.searches.showonly.values.name", { name })}
+                style={{ display: "flex", flexWrap: "wrap", gap: Spacing.S, listStyle: "none", margin: 0, padding: 0 }}
+              >
                 {item.values.map((value, j) => (
                   <li key={`${value}-${j}`}>
                     <Tag
@@ -85,13 +89,13 @@ export const SearchShowOnlyFormComponent = (props: SearchRowsProps) => {
                 ))}
               </ul>
             ) : (
-              <span style={LOW_EMPHASIS}>No values chosen.</span>
+              <span style={LOW_EMPHASIS}>{text("lucenesuite.client.searches.showonly.novalues")}</span>
             )}
             {editable && (
               <div>
                 <Button
-                  label="Choose values"
-                  aria-label={`Choose values for ${name}`}
+                  label={text("lucenesuite.client.searches.showonly.choose")}
+                  aria-label={text("lucenesuite.client.searches.showonly.choose.name", { name })}
                   size={ButtonSize.S}
                   color={ButtonColor.Secondary}
                   disabled={item.field === ""}
@@ -117,14 +121,14 @@ export const SearchShowOnlyFormComponent = (props: SearchRowsProps) => {
     <FormItemWrapper invalid={props.invalid} validationMessage={props.validationMessage} editMode={props.editMode}>
       <div role="group" aria-label={props.label} onBlur={leaveGroup("")} onKeyDown={keepEnterInside()}>
         <Stack spacing={Spacing.M}>
-          {props.unregistered && <UnregisteredCallout text={props.unregistered} />}
-          {rows.length === 0 && <span style={LOW_EMPHASIS}>All documents in this index.</span>}
-          {rows.length > 1 && <span style={LOW_EMPHASIS}>A document must match every condition.</span>}
+          {props.unregistered && <UnregisteredCallout message={props.unregistered} />}
+          {rows.length === 0 && <span style={LOW_EMPHASIS}>{text("lucenesuite.client.searches.showonly.none")}</span>}
+          {rows.length > 1 && <span style={LOW_EMPHASIS}>{text("lucenesuite.client.searches.showonly.every")}</span>}
           <InlineError id={id("errors")}>{visible("") || visible("showOnly") ? listMessages(errors) : ""}</InlineError>
           {rows.map(row)}
           {editable && (
             <AddRow
-              label="Add condition"
+              label={text("lucenesuite.client.rules.condition.add")}
               count={rows.length}
               max={props.maxRows}
               reason={showOnlyLimit}

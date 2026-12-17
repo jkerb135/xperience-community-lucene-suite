@@ -1,3 +1,4 @@
+import "../test-english.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -184,7 +185,7 @@ test("Preview values drop an empty selection and write a range as min..max with 
 // Bug: a show-only condition and a filter on the same field both have a button named "Remove Type".
 test("row names stay unique across the row kinds and rows on one field", () => {
   const fields = [topic];
-  const names = [rowName("condition", 0, "Topic", fields), rowName("filter", 0, "Topic", fields), rowName("filter", 1, "Topic", fields), rowName("sort option", 0, "Topic", fields)];
+  const names = [rowName("condition", 0, "Topic", fields), rowName("filter", 0, "Topic", fields), rowName("filter", 1, "Topic", fields), rowName("sort", 0, "Topic", fields)];
   assert.equal(new Set(names).size, names.length);
   assert.equal(rowName("filter", 0, "Topic", fields, "Subject"), "filter 1 (Subject)");
   assert.equal(rowName("filter", 2, "", fields), "filter 3");

@@ -18,6 +18,7 @@ import { ROW_ACTION_STYLE, RemoveButton, isEditable, useFocusTargets, useTouched
 import { clear as clearHandoff, peek } from "../reports/handoff";
 import { openTarget } from "../reports/QueryTable";
 import { addRow, isSendable, moveRow, parseWeights, removeRow, replaceRow, rowErrors, serializeWeights, type WeightLimits, type WeightRow } from "./weights";
+import { text } from "../text.ts";
 
 /** Props the server sends to the field weights component (FieldWeightsClientProperties). */
 export interface FieldWeightsFormComponentProps extends FormComponentProps<string> {
@@ -104,8 +105,14 @@ export const FieldWeightsFormComponent = (props: FieldWeightsFormComponentProps)
     focus(`move-${delta < 0 ? "up" : "down"}-${index + delta}`);
   };
 
-  const fieldName = (row: WeightRow, index: number) => row.field || `row ${index + 1}`;
-  const tryReason = rows.length === 0 ? "Add a field to try these weights." : !props.testerPath ? "The query tester is not available." : "Fix the rows above to try these weights.";
+  const fieldName = (row: WeightRow, index: number) => row.field || text("lucenesuite.client.weights.row.name", { number: index + 1 });
+  const tryReason =
+    rows.length === 0
+      ? text("lucenesuite.client.weights.try.empty")
+      : !props.testerPath
+        ? text("lucenesuite.client.weights.try.notester")
+        : text("lucenesuite.client.weights.try.invalid");
+  const limit = text("lucenesuite.client.weights.limit", { max: props.maxFields });
 
   return (
     <FormItemWrapper
@@ -113,7 +120,7 @@ export const FieldWeightsFormComponent = (props: FieldWeightsFormComponentProps)
       labelId={labelId}
       explanationText={props.explanationText}
       invalid={invalid}
-      validationMessage={props.validationMessage || (tooMany ? `At most ${props.maxFields} fields.` : undefined)}
+      validationMessage={props.validationMessage || (tooMany ? limit : undefined)}
       validationMessageId={errorId}
       editMode={props.editMode}
     >
@@ -121,19 +128,19 @@ export const FieldWeightsFormComponent = (props: FieldWeightsFormComponentProps)
         <Stack spacing={Spacing.M}>
           {available.length === 0 && (
             <Callout type={CalloutType.FriendlyWarning} placement={CalloutPlacementType.OnPaper}>
-              The index has no searchable fields yet (empty or rebuilding). Rebuild it before choosing fields.
+              {text("lucenesuite.client.weights.nofields")}
             </Callout>
           )}
           {unreadable && (
             <Callout
               type={CalloutType.FriendlyWarning}
               placement={CalloutPlacementType.OnPaper}
-              actionButton={editable ? <Button label="Clear the list" color={ButtonColor.Secondary} onClick={clearList} /> : undefined}
+              actionButton={editable ? <Button label={text("lucenesuite.client.weights.clear")} color={ButtonColor.Secondary} onClick={clearList} /> : undefined}
             >
-              {`The saved field weights can't be read, so search uses the site defaults.${editable ? " Saving is refused until you add a field or clear the list." : ""}`}
+              {editable ? text("lucenesuite.client.weights.unreadable.editable") : text("lucenesuite.client.weights.unreadable")}
             </Callout>
           )}
-          {rows.length === 0 && !unreadable && <span style={LOW_EMPHASIS}>No field weights saved. Search uses the site defaults.</span>}
+          {rows.length === 0 && !unreadable && <span style={LOW_EMPHASIS}>{text("lucenesuite.client.weights.none")}</span>}
           {rows.map((row, index) => {
             const rowError = errors[index];
             const shown = visible(`row-${index}`);
@@ -146,7 +153,7 @@ export const FieldWeightsFormComponent = (props: FieldWeightsFormComponentProps)
                 style={{ display: "grid", gridTemplateColumns: "minmax(0,6fr) minmax(0,2fr) auto auto auto", gap: Spacing.L, alignItems: "start" }}
               >
                 <Select
-                  label={`Field ${index + 1}`}
+                  label={text("lucenesuite.client.filters.field", { number: index + 1 })}
                   value={row.field}
                   disabled={!editable}
                   invalid={shown && rowError.field !== undefined}
@@ -155,11 +162,15 @@ export const FieldWeightsFormComponent = (props: FieldWeightsFormComponentProps)
                   onChange={(value) => update(replaceRow(rows, index, { ...row, field: value ?? "" }))}
                 >
                   {options.map((field) => (
-                    <MenuItem key={field} value={field} primaryLabel={available.includes(field) ? field : `${field} (not in index)`} />
+                    <MenuItem
+                      key={field}
+                      value={field}
+                      primaryLabel={available.includes(field) ? field : text("lucenesuite.client.weights.notinindex", { field })}
+                    />
                   ))}
                 </Select>
                 <Input
-                  label={`Weight for ${fieldName(row, index)}`}
+                  label={text("lucenesuite.client.weights.weight", { name: fieldName(row, index) })}
                   type="number"
                   value={row.weight}
                   readOnly={!editable}
@@ -175,8 +186,8 @@ export const FieldWeightsFormComponent = (props: FieldWeightsFormComponentProps)
                         size={ButtonSize.S}
                         color={ButtonColor.Tertiary}
                         borderless
-                        aria-label={`Move ${fieldName(row, index)} up`}
-                        title="Move up"
+                        aria-label={text("lucenesuite.client.common.moveup.name", { name: fieldName(row, index) })}
+                        title={text("lucenesuite.client.common.moveup")}
                         disabled={index === 0}
                         buttonRef={ref(`move-up-${index}`) as React.RefObject<HTMLButtonElement>}
                         onClick={() => move(index, -1)}
@@ -188,15 +199,19 @@ export const FieldWeightsFormComponent = (props: FieldWeightsFormComponentProps)
                         size={ButtonSize.S}
                         color={ButtonColor.Tertiary}
                         borderless
-                        aria-label={`Move ${fieldName(row, index)} down`}
-                        title="Move down"
+                        aria-label={text("lucenesuite.client.common.movedown.name", { name: fieldName(row, index) })}
+                        title={text("lucenesuite.client.common.movedown")}
                         disabled={index === rows.length - 1}
                         buttonRef={ref(`move-down-${index}`) as React.RefObject<HTMLButtonElement>}
                         onClick={() => move(index, 1)}
                       />
                     </div>
                     <div style={ROW_ACTION_STYLE}>
-                      <RemoveButton label={`Remove ${fieldName(row, index)}`} buttonRef={ref(`remove-${index}`) as React.RefObject<HTMLButtonElement>} onClick={() => remove(index)} />
+                      <RemoveButton
+                        label={text("lucenesuite.client.common.remove.name", { name: fieldName(row, index) })}
+                        buttonRef={ref(`remove-${index}`) as React.RefObject<HTMLButtonElement>}
+                        onClick={() => remove(index)}
+                      />
                     </div>
                   </>
                 ) : (
@@ -212,19 +227,19 @@ export const FieldWeightsFormComponent = (props: FieldWeightsFormComponentProps)
           {editable && (
             <div style={{ display: "flex", alignItems: "center", gap: Spacing.M }}>
               <Button
-                label="Add field"
+                label={text("lucenesuite.client.weights.add")}
                 icon="xp-plus"
                 color={ButtonColor.Secondary}
                 disabled={rows.length >= props.maxFields}
                 buttonRef={ref("add") as React.RefObject<HTMLButtonElement>}
                 onClick={add}
               />
-              {rows.length >= props.maxFields && <span style={LOW_EMPHASIS}>{`At most ${props.maxFields} fields.`}</span>}
+              {rows.length >= props.maxFields && <span style={LOW_EMPHASIS}>{limit}</span>}
             </div>
           )}
           <div style={{ display: "flex", alignItems: "center", gap: Spacing.M }}>
             <Button
-              label="Try in query tester"
+              label={text("lucenesuite.client.weights.try")}
               icon="xp-magnifier"
               color={ButtonColor.Tertiary}
               disabled={!sendable}

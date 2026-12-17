@@ -3,6 +3,7 @@ import { DateTimeInput, FormItemWrapper, Spacing, Stack } from "@kentico/xperien
 import { InlineError } from "../rules/shared";
 import { LOW_EMPHASIS } from "./shared";
 import { fromIsoDate, toIsoDate } from "./state";
+import { text } from "../text.ts";
 
 interface DateBoundInputProps {
   /** Unique on the page; the texts' ids derive from it. */
@@ -18,8 +19,6 @@ interface DateBoundInputProps {
   /** Receives the picked ISO date, or "" when the date is cleared or loses its day, month or year. */
   readonly onChange: (value: string) => void;
 }
-
-const REMOVED = "The date was incomplete, so it was removed.";
 
 /** How much of a picker's day, month and year is filled in; a read-only picker, which has no editable parts, counts as "empty". */
 const filled = (group: HTMLElement | null): "empty" | "incomplete" | "complete" => {
@@ -136,7 +135,9 @@ export const DateBoundInput = ({ id, label, value, readOnly, explanationText, va
               {explanationText}
             </span>
           )}
-          <InlineError id={`${id}-error`}>{validationMessage ?? (removed && value === "" ? REMOVED : undefined)}</InlineError>
+          <InlineError id={`${id}-error`}>
+            {validationMessage ?? (removed && value === "" ? text("lucenesuite.client.searches.date.removed") : undefined)}
+          </InlineError>
         </Stack>
       </FormItemWrapper>
     </div>

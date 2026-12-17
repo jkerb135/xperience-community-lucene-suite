@@ -2133,4 +2133,286 @@
   <data name="lucenesuite.client.items.picker.results" xml:space="preserve">
     <value>Results</value>
   </data>
+  <data name="lucenesuite.client.common.moveup" xml:space="preserve">
+    <value>Move up</value>
+  </data>
+  <data name="lucenesuite.client.common.moveup.name" xml:space="preserve">
+    <value>Move {{name}} up</value>
+  </data>
+  <data name="lucenesuite.client.common.movedown" xml:space="preserve">
+    <value>Move down</value>
+  </data>
+  <data name="lucenesuite.client.common.movedown.name" xml:space="preserve">
+    <value>Move {{name}} down</value>
+  </data>
+  <data name="lucenesuite.client.common.remove.name" xml:space="preserve">
+    <value>Remove {{name}}</value>
+  </data>
+  <data name="lucenesuite.client.searches.kind" xml:space="preserve">
+    <value>Kind</value>
+  </data>
+  <data name="lucenesuite.client.searches.kind.values" xml:space="preserve">
+    <value>List of values</value>
+  </data>
+  <data name="lucenesuite.client.searches.kind.range" xml:space="preserve">
+    <value>Range</value>
+  </data>
+  <data name="lucenesuite.client.searches.kind.yesno" xml:space="preserve">
+    <value>Yes/no</value>
+  </data>
+  <data name="lucenesuite.client.searches.direction.ascending" xml:space="preserve">
+    <value>Ascending</value>
+  </data>
+  <data name="lucenesuite.client.searches.direction.descending" xml:space="preserve">
+    <value>Descending</value>
+  </data>
+  <data name="lucenesuite.client.searches.limit.filters" xml:space="preserve">
+    <value>A search can have up to {{max}} filters.</value>
+  </data>
+  <data name="lucenesuite.client.searches.limit.sorts" xml:space="preserve">
+    <value>A search can have up to {{max}} sort options besides relevance.</value>
+  </data>
+  <data name="lucenesuite.client.searches.limit.showonly" xml:space="preserve">
+    <value>Show only can test up to {{max}} fields.</value>
+  </data>
+  <data name="lucenesuite.client.searches.limit.values" xml:space="preserve">
+    <value>A condition can have up to {{max}} values.</value>
+  </data>
+  <data name="lucenesuite.client.searches.field" xml:space="preserve">
+    <value>Field</value>
+  </data>
+  <data name="lucenesuite.client.searches.field.stale" xml:space="preserve">
+    <value>Not in the document definition</value>
+  </data>
+  <data name="lucenesuite.client.searches.title.condition" xml:space="preserve">
+    <value>Condition {{number}}</value>
+  </data>
+  <data name="lucenesuite.client.searches.title.condition.named" xml:space="preserve">
+    <value>Condition {{number}}: {{name}}</value>
+  </data>
+  <data name="lucenesuite.client.searches.title.filter" xml:space="preserve">
+    <value>Filter {{number}}</value>
+  </data>
+  <data name="lucenesuite.client.searches.title.filter.named" xml:space="preserve">
+    <value>Filter {{number}}: {{name}}</value>
+  </data>
+  <data name="lucenesuite.client.searches.title.sort" xml:space="preserve">
+    <value>Sort option {{number}}</value>
+  </data>
+  <data name="lucenesuite.client.searches.title.sort.named" xml:space="preserve">
+    <value>Sort option {{number}}: {{name}}</value>
+  </data>
+  <data name="lucenesuite.client.searches.name.condition" xml:space="preserve">
+    <value>condition {{number}}</value>
+  </data>
+  <data name="lucenesuite.client.searches.name.condition.named" xml:space="preserve">
+    <value>condition {{number}} ({{name}})</value>
+  </data>
+  <data name="lucenesuite.client.searches.name.filter" xml:space="preserve">
+    <value>filter {{number}}</value>
+  </data>
+  <data name="lucenesuite.client.searches.name.filter.named" xml:space="preserve">
+    <value>filter {{number}} ({{name}})</value>
+  </data>
+  <data name="lucenesuite.client.searches.name.sort" xml:space="preserve">
+    <value>sort option {{number}}</value>
+  </data>
+  <data name="lucenesuite.client.searches.name.sort.named" xml:space="preserve">
+    <value>sort option {{number}} ({{name}})</value>
+  </data>
+  <data name="lucenesuite.client.searches.value.nodocuments" xml:space="preserve">
+    <value>{{value}} (no documents yet)</value>
+  </data>
+  <data name="lucenesuite.client.searches.results_one" xml:space="preserve">
+    <value>{{results}} result</value>
+  </data>
+  <data name="lucenesuite.client.searches.results_other" xml:space="preserve">
+    <value>{{results}} results</value>
+  </data>
+  <data name="lucenesuite.client.searches.results.first_one" xml:space="preserve">
+    <value>{{results}} result; the first {{shown}} are shown.</value>
+  </data>
+  <data name="lucenesuite.client.searches.results.first_other" xml:space="preserve">
+    <value>{{results}} results; the first {{shown}} are shown.</value>
+  </data>
+  <data name="lucenesuite.client.searches.bound.min" xml:space="preserve">
+    <value>Lowest</value>
+  </data>
+  <data name="lucenesuite.client.searches.bound.min.explanation" xml:space="preserve">
+    <value>Optional. Visitors can't ask for less.</value>
+  </data>
+  <data name="lucenesuite.client.searches.bound.max" xml:space="preserve">
+    <value>Highest</value>
+  </data>
+  <data name="lucenesuite.client.searches.bound.max.explanation" xml:space="preserve">
+    <value>Optional. Visitors can't ask for more.</value>
+  </data>
+  <data name="lucenesuite.client.searches.label" xml:space="preserve">
+    <value>Label</value>
+  </data>
+  <data name="lucenesuite.client.searches.label.explanation" xml:space="preserve">
+    <value>Leave empty to use "{{name}}".</value>
+  </data>
+  <data name="lucenesuite.client.searches.filters.none" xml:space="preserve">
+    <value>Visitors get no filters.</value>
+  </data>
+  <data name="lucenesuite.client.searches.showonly.anyof" xml:space="preserve">
+    <value>is any of</value>
+  </data>
+  <data name="lucenesuite.client.searches.showonly.values.name" xml:space="preserve">
+    <value>Values of {{name}}</value>
+  </data>
+  <data name="lucenesuite.client.searches.showonly.novalues" xml:space="preserve">
+    <value>No values chosen.</value>
+  </data>
+  <data name="lucenesuite.client.searches.showonly.choose" xml:space="preserve">
+    <value>Choose values</value>
+  </data>
+  <data name="lucenesuite.client.searches.showonly.choose.name" xml:space="preserve">
+    <value>Choose values for {{name}}</value>
+  </data>
+  <data name="lucenesuite.client.searches.showonly.none" xml:space="preserve">
+    <value>All documents in this index.</value>
+  </data>
+  <data name="lucenesuite.client.searches.showonly.every" xml:space="preserve">
+    <value>A document must match every condition.</value>
+  </data>
+  <data name="lucenesuite.client.searches.sorts.relevance" xml:space="preserve">
+    <value>Relevance (default)</value>
+  </data>
+  <data name="lucenesuite.client.searches.sorts.none" xml:space="preserve">
+    <value>With no other option, visitors get no sort control.</value>
+  </data>
+  <data name="lucenesuite.client.searches.sorts.add" xml:space="preserve">
+    <value>Add sort option</value>
+  </data>
+  <data name="lucenesuite.client.searches.date.removed" xml:space="preserve">
+    <value>The date was incomplete, so it was removed.</value>
+  </data>
+  <data name="lucenesuite.client.searches.sample" xml:space="preserve">
+    <value>Sample results</value>
+  </data>
+  <data name="lucenesuite.client.searches.sample.failed" xml:space="preserve">
+    <value>The sample could not be loaded.</value>
+  </data>
+  <data name="lucenesuite.client.searches.sample.empty" xml:space="preserve">
+    <value>This index has no documents yet.</value>
+  </data>
+  <data name="lucenesuite.client.searches.preview" xml:space="preserve">
+    <value>Preview</value>
+  </data>
+  <data name="lucenesuite.client.searches.preview.hint" xml:space="preserve">
+    <value>Try the unsaved settings with a search text and filters.</value>
+  </data>
+  <data name="lucenesuite.client.searches.preview.failed" xml:space="preserve">
+    <value>Preview failed. The settings were not saved; try again.</value>
+  </data>
+  <data name="lucenesuite.client.searches.preview.novalues" xml:space="preserve">
+    <value>No values in these results.</value>
+  </data>
+  <data name="lucenesuite.client.searches.preview.intro" xml:space="preserve">
+    <value>Runs the unsaved settings against this index. Nothing is saved and no search is recorded.</value>
+  </data>
+  <data name="lucenesuite.client.searches.preview.query" xml:space="preserve">
+    <value>Search text</value>
+  </data>
+  <data name="lucenesuite.client.searches.preview.query.explanation" xml:space="preserve">
+    <value>Leave empty to list every document the search covers.</value>
+  </data>
+  <data name="lucenesuite.client.searches.preview.filters" xml:space="preserve">
+    <value>Filters and sort</value>
+  </data>
+  <data name="lucenesuite.client.searches.preview.none" xml:space="preserve">
+    <value>No results with these settings.</value>
+  </data>
+  <data name="lucenesuite.client.searches.preview.none.query" xml:space="preserve">
+    <value>No results for "{{query}}" with these settings.</value>
+  </data>
+  <data name="lucenesuite.client.searches.reload.name" xml:space="preserve">
+    <value>Reload the search</value>
+  </data>
+  <data name="lucenesuite.client.searches.reload.headline" xml:space="preserve">
+    <value>Reload the search?</value>
+  </data>
+  <data name="lucenesuite.client.searches.conflict" xml:space="preserve">
+    <value>This search was changed by someone else.</value>
+  </data>
+  <data name="lucenesuite.client.searches.values" xml:space="preserve">
+    <value>Values</value>
+  </data>
+  <data name="lucenesuite.client.searches.values.failed" xml:space="preserve">
+    <value>The values could not be loaded.</value>
+  </data>
+  <data name="lucenesuite.client.searches.values.headline" xml:space="preserve">
+    <value>Values of {{field}}</value>
+  </data>
+  <data name="lucenesuite.client.searches.values.apply" xml:space="preserve">
+    <value>Apply ({{number}})</value>
+  </data>
+  <data name="lucenesuite.client.searches.values.search" xml:space="preserve">
+    <value>Search values</value>
+  </data>
+  <data name="lucenesuite.client.searches.values.search.explanation" xml:space="preserve">
+    <value>Lists the {{max}} most frequent values; type to search all of them.</value>
+  </data>
+  <data name="lucenesuite.client.searches.values.none" xml:space="preserve">
+    <value>No documents have this field yet; type a value to use it.</value>
+  </data>
+  <data name="lucenesuite.client.searches.values.missing" xml:space="preserve">
+    <value>No document has the value “{{value}}” yet. You can use it, but the search shows nothing for it until a document with exactly this value is indexed.</value>
+  </data>
+  <data name="lucenesuite.client.searches.values.use" xml:space="preserve">
+    <value>Use “{{value}}”</value>
+  </data>
+  <data name="lucenesuite.client.weights.add" xml:space="preserve">
+    <value>Add field</value>
+  </data>
+  <data name="lucenesuite.client.weights.try" xml:space="preserve">
+    <value>Try in query tester</value>
+  </data>
+  <data name="lucenesuite.client.weights.try.empty" xml:space="preserve">
+    <value>Add a field to try these weights.</value>
+  </data>
+  <data name="lucenesuite.client.weights.try.notester" xml:space="preserve">
+    <value>The query tester is not available.</value>
+  </data>
+  <data name="lucenesuite.client.weights.try.invalid" xml:space="preserve">
+    <value>Fix the rows above to try these weights.</value>
+  </data>
+  <data name="lucenesuite.client.weights.limit" xml:space="preserve">
+    <value>At most {{max}} fields.</value>
+  </data>
+  <data name="lucenesuite.client.weights.nofields" xml:space="preserve">
+    <value>The index has no searchable fields yet (empty or rebuilding). Rebuild it before choosing fields.</value>
+  </data>
+  <data name="lucenesuite.client.weights.clear" xml:space="preserve">
+    <value>Clear the list</value>
+  </data>
+  <data name="lucenesuite.client.weights.unreadable" xml:space="preserve">
+    <value>The saved field weights can't be read, so search uses the site defaults.</value>
+  </data>
+  <data name="lucenesuite.client.weights.unreadable.editable" xml:space="preserve">
+    <value>The saved field weights can't be read, so search uses the site defaults. Saving is refused until you add a field or clear the list.</value>
+  </data>
+  <data name="lucenesuite.client.weights.none" xml:space="preserve">
+    <value>No field weights saved. Search uses the site defaults.</value>
+  </data>
+  <data name="lucenesuite.client.weights.notinindex" xml:space="preserve">
+    <value>{{field}} (not in index)</value>
+  </data>
+  <data name="lucenesuite.client.weights.weight" xml:space="preserve">
+    <value>Weight for {{name}}</value>
+  </data>
+  <data name="lucenesuite.client.weights.row.name" xml:space="preserve">
+    <value>row {{number}}</value>
+  </data>
+  <data name="lucenesuite.client.weights.error.duplicate" xml:space="preserve">
+    <value>{{field}} is already in the list.</value>
+  </data>
+  <data name="lucenesuite.client.weights.error.unknown" xml:space="preserve">
+    <value>{{field}} is not a field of this index.</value>
+  </data>
+  <data name="lucenesuite.client.weights.error.weight" xml:space="preserve">
+    <value>Enter a number greater than 0 and at most {{max}}.</value>
+  </data>
 </root>
