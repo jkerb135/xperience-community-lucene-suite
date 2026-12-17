@@ -45,6 +45,7 @@ public sealed class QueryTesterPage(
     IInfoProvider<ContactGroupInfo> contactGroups,
     IAuthenticatedUserAccessor userAccessor,
     IApplicationPermissionEvaluator applicationPermissionEvaluator,
+    IUIPermissionEvaluator permissionEvaluator,
     IPageLinkGenerator pageLinkGenerator) : Page<QueryTesterClientProperties>
 {
     // Mirror SearchExecutor's limits so the pager never requests a rejected window.
@@ -71,7 +72,7 @@ public sealed class QueryTesterPage(
         Task.FromResult(SearchTuningSectionPage.Validate(indexManager, IndexIdentifier));
 
     /// <inheritdoc />
-    public override Task<QueryTesterClientProperties> ConfigureTemplateProperties(QueryTesterClientProperties properties)
+    public override async Task<QueryTesterClientProperties> ConfigureTemplateProperties(QueryTesterClientProperties properties)
     {
         var index = GetIndex();
         var strategy = (ILuceneIndexingStrategy)serviceProvider.GetRequiredService(index.LuceneIndexingStrategyType);
@@ -90,8 +91,13 @@ public sealed class QueryTesterPage(
         properties.IndexFields = fields.Fields;
         properties.FieldsReadable = fields.Readable;
         properties.MaxFilters = SearchExecutor.MaxFilters;
-        properties.IndexSettingsPath = pageLinkGenerator.GetPath<IndexSettingsEditPage>(new PageParameterValues { { typeof(SearchTuningSectionPage), IndexIdentifier } });
-        return Task.FromResult(properties);
+        var section = new PageParameterValues { { typeof(SearchTuningSectionPage), IndexIdentifier } };
+        properties.IndexSettingsPath = pageLinkGenerator.GetPath<IndexSettingsEditPage>(section);
+        properties.CanManageRules = (await permissionEvaluator.Evaluate(SiteSearchPermissions.MANAGE_RULES)).Succeeded;
+        properties.CanManageSynonyms = (await permissionEvaluator.Evaluate(SiteSearchPermissions.MANAGE_SYNONYMS)).Succeeded;
+        properties.RuleCreatePath = pageLinkGenerator.GetPath<RuleCreatePage>(section);
+        properties.SynonymCreatePath = pageLinkGenerator.GetPath<SynonymCreatePage>(section);
+        return properties;
     }
 
     /// <summary>
@@ -387,6 +393,18 @@ public sealed class QueryTesterClientProperties : TemplateClientProperties
 
     /// <summary>Admin path of the index's Index settings page, linked from the draft comparison warning and the typo tolerance preview hint.</summary>
     public string? IndexSettingsPath { get; set; }
+
+    /// <summary>Whether the user may create rules (Site search → Manage rules); only enables the buttons, the target page enforces it.</summary>
+    public bool CanManageRules { get; set; }
+
+    /// <summary>Whether the user may create synonyms (Site search → Manage synonyms); only enables the button, the target page enforces it.</summary>
+    public bool CanManageSynonyms { get; set; }
+
+    /// <summary>Admin-root-relative path of this index's Create rule page.</summary>
+    public string RuleCreatePath { get; set; } = string.Empty;
+
+    /// <summary>Admin-root-relative path of this index's Create synonym page.</summary>
+    public string SynonymCreatePath { get; set; } = string.Empty;
 
     /// <summary>Whether typo tolerance is on for the index (Index settings, else appsettings) when the page loaded; the starting state of the tester's switch.</summary>
     public bool TypoToleranceEnabled { get; set; }

@@ -371,7 +371,7 @@ public sealed class IndexSettingsSearchTests
             .AddSingleton(factory)
             .AddSingleton(new IndexFieldCatalog(new FakeLuceneSearch(searcher), NullLogger<IndexFieldCatalog>.Instance))
             .BuildServiceProvider();
-        return new QueryTesterPage(new SingleIndex(), services, search, null!, null!, null!, null!, null!, null!, null!) { IndexIdentifier = SingleIndex.Id };
+        return new QueryTesterPage(new SingleIndex(), services, search, null!, null!, null!, null!, null!, null!, null!, null!) { IndexIdentifier = SingleIndex.Id };
     }
 
     private static Guid[] Hits(IndexSettingsProvider provider, SuiteSearchOptions options, string query) =>

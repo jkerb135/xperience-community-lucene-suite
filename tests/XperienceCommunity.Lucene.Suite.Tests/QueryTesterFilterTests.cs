@@ -138,7 +138,7 @@ public sealed class QueryTesterFilterTests
     }
 
     private static QueryTesterPage Tester(ISuiteSearchService search) =>
-        new(new SingleIndex(), new ServiceCollection().BuildServiceProvider(), search, null!, null!, null!, null!, null!, null!, null!) { IndexIdentifier = SingleIndex.Id };
+        new(new SingleIndex(), new ServiceCollection().BuildServiceProvider(), search, null!, null!, null!, null!, null!, null!, null!, null!) { IndexIdentifier = SingleIndex.Id };
 
     private static IndexSearcher Build()
     {

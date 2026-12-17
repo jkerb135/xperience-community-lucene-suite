@@ -20,6 +20,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Lucene.Suite.Activities;
+using XperienceCommunity.Lucene.Suite.Admin;
 using XperienceCommunity.Lucene.Suite.Admin.Rules;
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
 using XperienceCommunity.Lucene.Suite.Analytics;
@@ -211,6 +212,7 @@ public sealed class QueryTesterDatabaseTests
             null!,
             null!,
             null!,
+            new RulesOnly(),
             services.GetRequiredService<IPageLinkGenerator>())
         { IndexIdentifier = SingleIndex.Id };
         void SettingsCleanup()
@@ -233,6 +235,9 @@ public sealed class QueryTesterDatabaseTests
             Assert.Contains("Title", properties.IndexFields);
             Assert.True(properties.FieldsReadable);
             Assert.Equal(20, properties.MaxFilters);
+
+            // Each button follows its own permission.
+            Assert.Equal((true, false), (properties.CanManageRules, properties.CanManageSynonyms));
 
             // Saved off: forcing on is a preview that finds the misspelled document; off and absent search without corrections.
             var forced = await Run(true);
@@ -277,7 +282,7 @@ public sealed class QueryTesterDatabaseTests
             TypoToleranceFailed = true,
             AppliedCorrections = [new SuiteAppliedCorrection("shoees", "shoes"), new SuiteAppliedCorrection("runnig", "running")],
         };
-        var tester = new QueryTesterPage(new SingleIndex(), new ServiceCollection().BuildServiceProvider(), new FixedResponse(response), null!, null!, null!, null!, null!, null!, null!) { IndexIdentifier = SingleIndex.Id };
+        var tester = new QueryTesterPage(new SingleIndex(), new ServiceCollection().BuildServiceProvider(), new FixedResponse(response), null!, null!, null!, null!, null!, null!, null!, null!) { IndexIdentifier = SingleIndex.Id };
 
         var result = (await tester.Search(new QueryTesterArguments { Query = "shoees runnig" })).Result;
 
@@ -306,7 +311,7 @@ public sealed class QueryTesterDatabaseTests
         Assert.Equal(((QueryTesterDidYouMean?)null, false), (none.DidYouMean, none.DidYouMeanFailed));
 
         static async Task<QueryTesterResult> Run(SuiteSearchResponse response) =>
-            (await new QueryTesterPage(new SingleIndex(), new ServiceCollection().BuildServiceProvider(), new FixedResponse(response), null!, null!, null!, null!, null!, null!, null!) { IndexIdentifier = SingleIndex.Id }
+            (await new QueryTesterPage(new SingleIndex(), new ServiceCollection().BuildServiceProvider(), new FixedResponse(response), null!, null!, null!, null!, null!, null!, null!, null!) { IndexIdentifier = SingleIndex.Id }
                 .Search(new QueryTesterArguments { Query = "cofee mug" })).Result;
     }
 
@@ -348,6 +353,13 @@ public sealed class QueryTesterDatabaseTests
         ContactGroupIsRecipientList = recipientList,
         ContactGroupEnabled = true,
     };
+
+    /// <summary>Grants Manage rules and denies every other permission.</summary>
+    private sealed class RulesOnly : IUIPermissionEvaluator
+    {
+        public Task<UIPermissionEvaluationResult> Evaluate(string permission) =>
+            Task.FromResult(new UIPermissionEvaluationResult(permission == SiteSearchPermissions.MANAGE_RULES));
+    }
 
     private static void Cleanup() => Execute($"DELETE FROM OM_ContactGroup WHERE ContactGroupName LIKE '{Prefix}%'");
 }
