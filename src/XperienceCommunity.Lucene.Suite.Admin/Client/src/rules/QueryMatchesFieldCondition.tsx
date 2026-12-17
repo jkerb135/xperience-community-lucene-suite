@@ -1,13 +1,7 @@
 import { Input, MenuItem, Select } from "@kentico/xperience-admin-components";
-import type { EntryControlProps } from "./conditions";
+import { fieldControl, type EntryControlProps, type IndexFieldsResult } from "./conditions";
 import { grid } from "./shared";
 import { text } from "../text.ts";
-
-/** The rule edit pages' IndexFields command answer. */
-export interface IndexFieldsResult {
-  readonly fields: string[];
-  readonly readable: boolean;
-}
 
 /**
  * The "query matches a field" condition's control: the field, picked from the index's fields (a stored field the index no longer holds stays
@@ -16,12 +10,12 @@ export interface IndexFieldsResult {
  */
 export const QueryMatchesFieldCondition = ({ properties, onChange, editable, id, error, touch, fields: result }: EntryControlProps & { readonly fields: IndexFieldsResult | null | undefined }) => {
   const field = typeof properties.field === "string" ? properties.field : "";
-  const loading = result === undefined;
+  const control = fieldControl(result);
+  const loading = control === "loading";
   /** Saves the settings with `value` as the field. */
   const set = (value: string) => onChange({ ...properties, field: value });
 
-  // An index never built (or emptied) lists no fields either; the editor then types the name.
-  if (!loading && !(result?.readable && result.fields.length > 0)) {
+  if (control === "input") {
     return (
       <div style={grid("minmax(0,1fr) minmax(0,1fr)")}>
         <Input

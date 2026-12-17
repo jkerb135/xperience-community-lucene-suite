@@ -42,11 +42,12 @@ import {
   type ConditionGroup as Group,
   type ConditionsModel,
   type EntryControlProps,
+  type IndexFieldsResult,
 } from "./conditions";
 import { DeveloperCondition } from "./DeveloperCondition";
 import { FacetCondition, type FacetValuesResult } from "./FacetCondition";
 import { MatchSelect } from "./MatchSelect";
-import { QueryMatchesFieldCondition, type IndexFieldsResult } from "./QueryMatchesFieldCondition";
+import { QueryMatchesFieldCondition } from "./QueryMatchesFieldCondition";
 import { QueryTextCondition } from "./QueryTextCondition";
 import { findType, type RuleType } from "./ruleTypes";
 import { InlineError, RemoveButton, fieldError, isEditable, keepEnterInside, usePageCommand, useServerErrors, useTouched, type RuleJsonFormComponentProps } from "./shared";

@@ -179,6 +179,20 @@ export const anchoringOptions = (): ReadonlyArray<{ readonly value: string; read
   { value: "contains", label: text("lucenesuite.client.rules.anchoring.contains") },
 ];
 
+/** The rule edit pages' IndexFields command answer. */
+export interface IndexFieldsResult {
+  readonly fields: string[];
+  readonly readable: boolean;
+}
+
+/**
+ * How the "query matches a field" condition asks for its field: a disabled select while the index's fields load, a select of them once
+ * listed, and a text input when the index lists none (never built, or emptied) or could not be read.
+ * @param result The IndexFields answer: undefined while loading, null when the command failed.
+ */
+export const fieldControl = (result: IndexFieldsResult | null | undefined): "loading" | "select" | "input" =>
+  result === undefined ? "loading" : result?.readable && Array.isArray(result.fields) && result.fields.length > 0 ? "select" : "input";
+
 /**
  * The path of a condition's setting below the condition, as server errors name it.
  * @param field The setting's path below the settings, such as "pattern" or "contexts[1]".

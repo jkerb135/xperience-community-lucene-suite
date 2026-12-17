@@ -6,6 +6,7 @@ import {
   PRESET,
   addCondition,
   addGroup,
+  fieldControl,
   newCondition,
   parseConditions,
   partitionConditionErrors,
@@ -88,4 +89,14 @@ test("a developer's edited field is saved under its stored camel-case name, and 
   const settings = withEdits({ minimumResults: 1, currency: { code: "EUR" } }, { MinimumResults: 3, URLValue: "x", ID: 7 });
 
   assert.deepEqual(settings, { minimumResults: 3, currency: { code: "EUR" }, urlValue: "x", id: 7 });
+});
+
+// Bug: an index that lists no fields, or a failed or malformed answer, shows an empty drop-down nobody can pick from.
+test("the field is picked from the index's fields only when it lists some; otherwise it is typed", () => {
+  assert.equal(fieldControl(undefined), "loading");
+  assert.equal(fieldControl({ readable: true, fields: ["Brand", "Title"] }), "select");
+  assert.equal(fieldControl({ readable: true, fields: [] }), "input");
+  assert.equal(fieldControl({ readable: false, fields: [] }), "input");
+  assert.equal(fieldControl(null), "input");
+  assert.equal(fieldControl({ readable: true } as never), "input");
 });
