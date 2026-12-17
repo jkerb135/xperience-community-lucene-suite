@@ -21,6 +21,7 @@ using XperienceCommunity.Lucene.Suite.Admin.Rules;
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
 using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.IndexSettings;
+using XperienceCommunity.Lucene.Suite.Ranking;
 using XperienceCommunity.Lucene.Suite.Search;
 
 using static XperienceCommunity.Lucene.Suite.Tests.DatabaseTestHost;
@@ -363,6 +364,41 @@ public sealed class IndexSettingsEditDatabaseTests
         }
     }
 
+    // Bug: the ranking method is dropped or overwrites the other settings, an unregistered method is stored, or standard is stored as text.
+    [DatabaseFact]
+    public async Task RankingMethod_SavesARegisteredMethod_KeepsTheOtherSettings_RefusesAnUnregisteredOne_AndStandardClearsIt()
+    {
+        var (rows, links) = Install();
+        Cleanup();
+        try
+        {
+            rows.Set(new IndexSettingsInfo { IndexName = Index, IndexSettingsGuid = Guid.NewGuid(), SynonymWeight = 0.5, TypoEnabled = true });
+            var form = LoadedModel(Page(rows, links, Fields()));
+            form.RankingMethod = "Tests.Summary";
+
+            Assert.IsType<NavigateResponse>(await Save(Page(rows, links, Fields()), form));
+            var row = Assert.Single(Rows(rows));
+            Assert.Equal(("Tests.Summary", (double?)0.5, (bool?)true), (row.RankingMethod, row.SynonymWeight, row.TypoEnabled));
+
+            var reopened = LoadedModel(Page(rows, links, Fields()));
+            Assert.Equal("Tests.Summary", reopened.RankingMethod);
+            reopened.RankingMethod = "Gone.Method";
+            var items = Items(reopened);
+            var refused = (ICommandResponse<FormSubmissionResult>)await Process(Page(rows, links, Fields()), reopened, items);
+            Assert.Equal(FormSubmissionStatus.ValidationFailure, refused.Result.Status);
+            Assert.Contains("Gone.Method", string.Join(" ", ServerErrors(items, nameof(IndexSettingsEditModel.RankingMethod))), StringComparison.Ordinal);
+            Assert.Equal("Tests.Summary", Assert.Single(Rows(rows)).RankingMethod);
+
+            reopened.RankingMethod = string.Empty;
+            Assert.IsType<NavigateResponse>(await Save(Page(rows, links, Fields()), reopened));
+            Assert.Null(Assert.Single(Rows(rows)).RankingMethod);
+        }
+        finally
+        {
+            Cleanup();
+        }
+    }
+
     [DatabaseFact]
     public async Task SavingOtherSettings_KeepsTheTypoValuesAsLoaded()
     {
@@ -480,6 +516,7 @@ public sealed class IndexSettingsEditDatabaseTests
     {
         var services = new ServiceCollection()
             .AddSingleton(new IndexFieldCatalog(new FakeLuceneSearch(searcher), logger ?? NullLogger<IndexFieldCatalog>.Instance))
+            .AddSingleton(new RankingMethodRegistry([typeof(TestVariantSearchTests).Assembly, typeof(RankingMethodRegistry).Assembly]))
             .BuildServiceProvider();
         return new IndexSettingsEditPage(
             null!,
@@ -526,6 +563,7 @@ public sealed class IndexSettingsEditDatabaseTests
         Named(new NumberInputComponent(Localization()), nameof(IndexSettingsEditModel.TypoMinWordLength), model.TypoMinWordLength),
         Named(new NumberInputComponent(Localization()), nameof(IndexSettingsEditModel.TypoTwoEditMinLength), model.TypoTwoEditMinLength),
         Named(new DecimalNumberInputComponent(Localization()), nameof(IndexSettingsEditModel.TypoWeight), model.TypoWeight),
+        Named(new RankingMethodFormComponent(), nameof(IndexSettingsEditModel.RankingMethod), model.RankingMethod),
         Named(new RuleHiddenFormComponent(), nameof(IndexSettingsEditModel.LoadedVersion), model.LoadedVersion),
     ];
 

@@ -17,6 +17,7 @@ using XperienceCommunity.Lucene.Suite.Admin.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Admin.Resources;
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
 using XperienceCommunity.Lucene.Suite.IndexSettings;
+using XperienceCommunity.Lucene.Suite.Ranking;
 using XperienceCommunity.Lucene.Suite.Rules;
 using XperienceCommunity.Lucene.Suite.Search;
 
@@ -139,6 +140,17 @@ public sealed class IndexSettingsEditPage(
             component.TesterPath = pageLinkGenerator.GetPath<QueryTesterPage>(new PageParameterValues { { typeof(SearchTuningSectionPage), IndexIdentifier } });
         }
 
+        // A stored method that is no longer registered is shown with its error on open; searches use the standard ranking meanwhile.
+        var registry = serviceProvider.GetRequiredService<RankingMethodRegistry>();
+        string? storedMethod = Model.RankingMethod;
+        foreach (var component in items.OfType<RankingMethodFormComponent>())
+        {
+            component.Methods = RankingMethodOption.Of(registry);
+            component.Error = string.IsNullOrEmpty(storedMethod) || IndexSettingsSerializer.CheckRankingMethod(storedMethod, IsRankingMethod) is not { } error
+                ? null
+                : LuceneSuiteAdminResources.Message(error);
+        }
+
         return items;
     }
 
@@ -198,7 +210,7 @@ public sealed class IndexSettingsEditPage(
             return await Failure(formItems, ConcurrencyMessage);
         }
 
-        var errors = IndexSettingsEditMapping.Validate(model, stored, Catalog(), options.Value.Typos);
+        var errors = IndexSettingsEditMapping.Validate(model, stored, Catalog(), options.Value.Typos, IsRankingMethod);
         if (errors.Count > 0)
         {
             return await Failure(formItems, ShowUnderFields(formItems, model, errors));
@@ -253,6 +265,11 @@ public sealed class IndexSettingsEditPage(
 
         return string.Join(" ", [InvalidMessage, .. unplaced]);
     }
+
+    /// <summary>Whether a ranking method identifier is registered.</summary>
+    /// <param name="identifier">The identifier.</param>
+    /// <returns>True when a method has it, ignoring case.</returns>
+    private bool IsRankingMethod(string identifier) => serviceProvider.GetRequiredService<RankingMethodRegistry>().Find(identifier) is not null;
 
     /// <summary>The section's index name, or empty when it does not exist.</summary>
     /// <returns>The name.</returns>

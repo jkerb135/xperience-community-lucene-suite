@@ -51,6 +51,10 @@ public sealed class IndexSettingsEditModel
     [DecimalNumberInputComponent(Label = "{$lucenesuite.admin.settings.field.rulemaxboostfactor$}", Order = 21)]
     public decimal? RuleMaxBoostFactor { get; set; }
 
+    /// <summary>Identifier of the ranking method every search of the index uses; empty for the standard ranking. The page sets the registered methods.</summary>
+    [RankingMethodComponent(Label = "{$lucenesuite.admin.settings.field.rankingmethod$}", ExplanationText = "{$lucenesuite.admin.settings.field.rankingmethod.explanation$}", Order = 22)]
+    public string? RankingMethod { get; set; }
+
     /// <summary>Most suggestions returned when the caller does not ask for a number; empty uses the appsettings default.</summary>
     [NumberInputComponent(Label = "{$lucenesuite.admin.settings.field.suggestionmaxresults$}", Order = 31)]
     public int? SuggestionMaxResults { get; set; }
@@ -101,6 +105,9 @@ internal sealed record StoredIndexSettings(
     double? TypoWeight,
     DateTime? LastModified)
 {
+    /// <summary>Stored ranking method identifier; null uses the standard ranking.</summary>
+    public string? RankingMethod { get; init; }
+
     /// <summary>An index without a row: every setting unset.</summary>
     public static StoredIndexSettings None { get; } = new(null, null, null, null, null, null, null, null, null, null, null, null, null);
 
@@ -122,7 +129,10 @@ internal sealed record StoredIndexSettings(
             row.TypoMinWordLength,
             row.TypoTwoEditMinLength,
             row.TypoWeight,
-            row.LastModified);
+            row.LastModified)
+        {
+            RankingMethod = row.RankingMethod,
+        };
 
     /// <summary>Writes these values to a row (in memory; the caller saves it). Null values store NULL.</summary>
     /// <param name="row">The row to update.</param>
@@ -140,6 +150,7 @@ internal sealed record StoredIndexSettings(
         row.TypoMinWordLength = TypoMinWordLength;
         row.TypoTwoEditMinLength = TypoTwoEditMinLength;
         row.TypoWeight = TypoWeight;
+        row.RankingMethod = RankingMethod;
     }
 }
 
@@ -193,6 +204,7 @@ internal static class IndexSettingsEditMapping
         TypoMinWordLength = stored.TypoMinWordLength,
         TypoTwoEditMinLength = stored.TypoTwoEditMinLength,
         TypoWeight = ToDecimal(stored.TypoWeight),
+        RankingMethod = stored.RankingMethod,
         LoadedVersion = VersionOf(stored),
     };
 
@@ -205,8 +217,14 @@ internal static class IndexSettingsEditMapping
     /// <param name="stored">The settings as they are now.</param>
     /// <param name="catalog">The index's fields.</param>
     /// <param name="typoDefaults">Appsettings typo defaults, which stand in for an empty typo length when the pair is checked.</param>
+    /// <param name="isRankingMethod">Whether a ranking method identifier is registered; null checks only its length.</param>
     /// <returns>Every error, each with the serializer path of its setting; empty when the edit can be saved.</returns>
-    public static IReadOnlyList<RuleError> Validate(IndexSettingsEditModel model, StoredIndexSettings stored, IndexFieldCatalogResult catalog, SuiteTyposOptions typoDefaults)
+    public static IReadOnlyList<RuleError> Validate(
+        IndexSettingsEditModel model,
+        StoredIndexSettings stored,
+        IndexFieldCatalogResult catalog,
+        SuiteTyposOptions typoDefaults,
+        Func<string, bool>? isRankingMethod = null)
     {
         var errors = new List<RuleError>();
         if (!IsCleared(model.FieldWeights))
@@ -242,6 +260,7 @@ internal static class IndexSettingsEditMapping
         Add(model.TypoEnabled is TypoDefault or TypoOn or TypoOff ? null : new RuleError(TypoEnabledPath, TypoEnabledMessage));
         errors.AddRange(TypoLengthErrors(model.TypoMinWordLength, model.TypoTwoEditMinLength, typoDefaults));
         Add(model.TypoWeight is { } typoWeight ? IndexSettingsSerializer.CheckTypoWeight((double)typoWeight) : null);
+        Add(string.IsNullOrEmpty(model.RankingMethod) ? null : IndexSettingsSerializer.CheckRankingMethod(model.RankingMethod, isRankingMethod));
         return errors;
     }
 
@@ -336,7 +355,10 @@ internal static class IndexSettingsEditMapping
             model.TypoMinWordLength,
             model.TypoTwoEditMinLength,
             (double?)model.TypoWeight,
-            null);
+            null)
+        {
+            RankingMethod = string.IsNullOrEmpty(model.RankingMethod) ? null : model.RankingMethod,
+        };
     }
 
     /// <summary>The form field that shows the errors of a serializer path.</summary>
@@ -358,6 +380,7 @@ internal static class IndexSettingsEditMapping
         IndexSettingsSerializer.TypoMinWordLengthPath => nameof(IndexSettingsEditModel.TypoMinWordLength),
         IndexSettingsSerializer.TypoTwoEditMinLengthPath => nameof(IndexSettingsEditModel.TypoTwoEditMinLength),
         IndexSettingsSerializer.TypoWeightPath => nameof(IndexSettingsEditModel.TypoWeight),
+        IndexSettingsSerializer.RankingMethodPath => nameof(IndexSettingsEditModel.RankingMethod),
         _ => null,
     };
 
