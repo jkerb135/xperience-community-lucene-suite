@@ -97,6 +97,31 @@ Every search response says what the tuning did. `RuleOutputView.From` in `Featur
 
 Custom data that is not a JSON object with a non-blank string `banner` is skipped.
 
+## A rule built from code
+
+Heartwood adds a rule condition and a rule action of its own, and creates one rule with them from code. Both live in `Features/Search/Rules/`, each class beside its settings class; their names, descriptions and settings labels are in `Resources/HeartwoodAdminResources.resx`.
+
+| Type | Identifier | Settings | What it does |
+|---|---|---|---|
+| Condition **Seasonal sale** (`SeasonalSaleCondition`) | `Heartwood.SeasonalSale` | **From month** and **To month**, 1 to 12; **Sale name**, required | Matches while the current month (UTC, from `TimeProvider`) is in the range. A range whose last month comes before its first runs over the new year: 12 to 2 matches in December, January and February |
+| Action **Feature a brand** (`FeatureBrandAction`) | `Heartwood.FeatureBrand` | **Brand**, a drop-down of the five brands (`BrandOptions`); **Strength**, 1 to 100 | Boosts the products whose `Brand` field is the chosen brand, like a built-in boost |
+
+Each is registered with an assembly attribute at the top of its file:
+
+```csharp
+[assembly: RegisterRuleCondition<SeasonalSaleCondition>(SeasonalSaleCondition.Identifier, "{$heartwood.rules.seasonalsale.name$}",
+    Description = "{$heartwood.rules.seasonalsale.description$}", IconName = Icons.Calendar)]
+```
+
+On startup, `WinterSaleRuleSeeder` creates the rule **Winter workshop sale: feature Ironbark** through `ISuiteRuleService` when no rule has its fixed GUID: *Seasonal sale* from 12 to 2 and query text contains `chisel`, both required, with the action *Feature a brand* Ironbark Tool Co. at strength 40. It only creates the rule. An editor's later changes stay, and a deleted rule comes back on the next start. The rule is data in the database, not part of the repository.
+
+| Where | Do | What you see |
+|---|---|---|
+| Admin › **Site search** › **Heartwood** › **Rules** | Find *Winter workshop sale: feature Ironbark* | Conditions *Query contains 'chisel' +1*, actions *Feature a brand* |
+| The rule | Open it | Under **Conditions**, one group that needs all of them: a *Query text* card with *contains* `chisel`, then a *Seasonal sale* card with **From month** 12, **To month** 2 and **Sale name** *Winter workshop sale* (a group stores the built-in conditions first); under **Actions**, a *Feature a brand* card with **Brand** *Ironbark Tool Co.* and **Strength** 40. A month of 13 or an empty sale name is refused at its field on **Save** |
+| **Query tester** | `chisel`, from December to February | **Rules: 1**, with the chip *Winter workshop sale: feature Ironbark* · *Feature a brand*. Turn off the rules under **Search steps** to see the Ironbark 1" Oval Skew's score fall back |
+| `/search?q=chisel` | Search, from December to February | The Ironbark 1" Oval Skew ranks higher than without the rule; nothing on the page says a rule moved it. From March to November the rule does not fire |
+
 ## Hiding future articles
 
 `HeartwoodSearchService` (`Features/Search/Setup/HeartwoodSearchService.cs`) overrides two [service hooks](custom-search-code#customize-the-suites-search):
