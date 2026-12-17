@@ -164,11 +164,11 @@
     },
     "steps": [
       {
-        "waitFor": "form [data-testid=\"Ranking\"]"
+        "waitFor": "form [data-testid=\"Searched fields\"]"
       }
     ],
     "clip": {
-      "selector": "form [data-testid=\"Ranking\"]",
+      "selector": "form [data-testid=\"Searched fields\"]",
       "padding": 16
     },
     "redact": [

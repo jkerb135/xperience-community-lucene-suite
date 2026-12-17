@@ -50,7 +50,7 @@ Typed text and query texts are compared lower-cased, with whitespace collapsed a
 
 Each group is ordered by searches, then text. Texts that differ only in punctuation are one suggestion, shown as their most searched form.
 
-How many suggestions are shown, and how many characters a visitor types before they appear, are set per index with **Suggestion max results** and **Suggestion min input length** ([Index settings › Suggestions](index-settings#suggestions)).
+How many suggestions are shown, and how many characters a visitor types before they appear, are set per index with **Suggestions shown** and **Start suggesting after (characters)** ([Index settings › Suggestions and Did you mean](index-settings#suggestions-and-did-you-mean)).
 
 ## Blocklist
 
@@ -163,16 +163,16 @@ A developer styles the line in the site's stylesheet.
 
 ### Where suggestions come from
 
-A search gets a suggestion when it has text and found fewer results than the index's [**Did you mean below**](#setting-when-suggestions-appear) value; unless it was changed, that means only searches with no results. Two sources are tried, in this order:
+A search gets a suggestion when it has text and found fewer results than the index's [**Offer Did you mean below (results)**](#setting-when-suggestions-appear) value; unless it was changed, that means only searches with no results. Two sources are tried, in this order:
 
 1. **Popular searches.** A past search from the same list the autocomplete draws on (see [Which queries are suggested](#which-queries-are-suggested)) is offered when it is a close spelling of what the visitor typed:
-   - it has the same number of words, or one word more or fewer because of a missing or extra space: one typed word can match two words of the past search (`coldbrew` matches `cold brew`), or two typed words one word (`note book` matches `notebook`). Each of the two parts must be at least as long as the index's [**Minimum word length**](index-settings#typo-tolerance), the two typed words must be separated only by spaces, and only one such split or join is allowed;
-   - each word is the same as the visitor's, or a misspelling of it within the index's typo limits: words shorter than the **Minimum word length** must match exactly, longer words may differ by 1 edit, and words of at least [**Two-edit minimum length**](index-settings#typo-tolerance) characters by 2 edits (an edit is a letter added, removed or changed, or two neighboring letters swapped);
+   - it has the same number of words, or one word more or fewer because of a missing or extra space: one typed word can match two words of the past search (`coldbrew` matches `cold brew`), or two typed words one word (`note book` matches `notebook`). Each of the two parts must be at least as long as the index's [**Words this long get one typo**](index-settings#typo-tolerance), the two typed words must be separated only by spaces, and only one such split or join is allowed;
+   - each word is the same as the visitor's, or a misspelling of it within the index's typo limits: words shorter than the **Words this long get one typo** must match exactly, longer words may differ by 1 edit, and words of at least [**Words this long get two typos**](index-settings#typo-tolerance) characters by 2 edits (an edit is a letter added, removed or changed, or two neighboring letters swapped);
    - at least one word is different.
 
    Words are compared as in autocomplete: lower-cased, with punctuation at the ends of words ignored. When several past searches qualify, the most searched one wins, then the first in alphabetical order. It is shown as visitors most often typed it.
 2. **Index terms.** Otherwise, each misspelled word is replaced by the closest word the index holds in its searched fields, chosen the way [typo tolerance](rules-and-synonyms#typo-tolerance) chooses corrections. The rest of the visitor's text stays exactly as typed: the other words, their order, punctuation and spacing (`the espreso` becomes `the espresso`). The corrected word is shown as the index stores it, in lower case.
-   - **A missing or extra space is fixed too.** Two typed words are joined when together they are a word of the index and at least one of them is not (`espr esso` becomes `espresso`). A word that is not in the index and has no close spelling is split in two when both parts are words of the index (`frenchpress` becomes `french press`). Each part must be at least as long as the **Minimum word length**, so `web site` is not joined while that is 4, the default. Words separated by punctuation or a stopword are never joined. One split or join per suggestion; the other words can still be corrected.
+   - **A missing or extra space is fixed too.** Two typed words are joined when together they are a word of the index and at least one of them is not (`espr esso` becomes `espresso`). A word that is not in the index and has no close spelling is split in two when both parts are words of the index (`frenchpress` becomes `french press`). Each part must be at least as long as the **Words this long get one typo**, so `web site` is not joined while that is 4, the default. Words separated by punctuation or a stopword are never joined. One split or join per suggestion; the other words can still be corrected.
    - **Stopwords are never changed.** Words removed by the index's [stopword sets](rules-and-synonyms#stopwords) stay as typed.
    - **Only fields that keep words as typed are used.** A field that stores words in a shortened form (`run` for `running`) is skipped, so visitors never see the shortened form. An index whose searched fields all do that gets popular-search suggestions only. Which fields do is decided in the site's code.
 
@@ -180,7 +180,7 @@ A search gets a suggestion when it has text and found fewer results than the ind
 
 Both sources use the index's typo limits even when typo tolerance is off for the index. Neither source ever offers a [blocked](#blocklist) text.
 
-**Typo tolerance comes first.** On an index with typo tolerance on, results found through corrected words count. When typo tolerance already brought the results up to the **Did you mean below** value, there is no suggestion.
+**Typo tolerance comes first.** On an index with typo tolerance on, results found through corrected words count. When typo tolerance already brought the results up to the **Offer Did you mean below (results)** value, there is no suggestion.
 
 **Suggestions are measured.** A search records the suggestion it showed, and a click on the suggestion is linked back to that search. The reports show per query how often a suggestion was shown, followed and found results; see [How a click is measured](#how-a-click-is-measured).
 
@@ -215,10 +215,10 @@ A developer builds the suggestion link with the id of the search that showed it,
 
 ### Setting when suggestions appear
 
-![The Suggestions category of the Index settings page, with the fields Suggestion max results, Suggestion min input length and Did you mean below, each with its explanation text]({{ "/assets/images/did-you-mean/index-settings-field.png" | relative_url }})
+![The Suggestions and Did you mean category of the Index settings page, with the fields Suggestions shown, Start suggesting after (characters) and Offer Did you mean below (results), each with its explanation text]({{ "/assets/images/did-you-mean/index-settings-field.png" | relative_url }})
 
 1. Open **Site search → Indexes → (index) → Index settings**.
-2. In the **Suggestions** category, enter a whole number in **Did you mean below** ([allowed values](index-settings#suggestions)):
+2. In the **Suggestions and Did you mean** category, enter a whole number in **Offer Did you mean below (results)** ([allowed values](index-settings#suggestions-and-did-you-mean)):
    - **1** offers a suggestion only for searches with no results;
    - a higher number also covers searches with few results: **5** offers one for searches with 0 to 4 results;
    - **0** turns Did you mean off for the index;
@@ -245,7 +245,7 @@ Open **Site search → Indexes → (index) → Query tester** and search for a m
 
 ![Query tester Compare mode for "espreso": the Baseline and Tuned columns both show Total hits 0 and "Did you mean espresso? from index terms"]({{ "/assets/images/did-you-mean/query-tester-compare.png" | relative_url }})
 
-The tester uses the index's saved **Did you mean below** value, so a search with at least that many results shows no line. The **Typo tolerance** switch changes the result count, and with it whether a suggestion appears.
+The tester uses the index's saved **Offer Did you mean below (results)** value, so a search with at least that many results shows no line. The **Typo tolerance** switch changes the result count, and with it whether a suggestion appears.
 
 ### What suggestions can reveal
 
@@ -261,7 +261,7 @@ The permission needed and the editor's rules are in [Blocking suggestions in the
 
 ### Configuration scenarios
 
-The examples use **Did you mean below** = 1 (the default) unless the row says otherwise.
+The examples use **Offer Did you mean below (results)** = 1 (the default) unless the row says otherwise.
 
 | Scenario | What the visitor sees | Query tester |
 |---|---|---|
@@ -269,12 +269,12 @@ The examples use **Did you mean below** = 1 (the default) unless the row says ot
 | No close popular search, but the index holds the word: `espreso` | "Did you mean espresso?" | "Did you mean espresso? from index terms" |
 | A missing space: `coldbrew` | "Did you mean cold brew?" | "Did you mean cold brew? from index terms" |
 | An extra space: `Ethi opia` | "Did you mean ethiopia?" | "Did you mean ethiopia? from index terms" |
-| An extra space in a short word: `web site` | No join, because `web` is shorter than **Minimum word length** | No join |
+| An extra space in a short word: `web site` | No join, because `web` is shorter than **Words this long get one typo** | No join |
 | The suggestion finds no more results than the visitor's text | No line (or the index-terms suggestion, if it finds more) | Same as the visitor |
 | Nothing close in either source: `tanzanya` | Only "0 results for “tanzanya”" | No line |
 | The suggestion is blocked | The blocked text is never offered. Another qualifying text may be offered instead, or nothing. | Same as the visitor |
-| **Did you mean below** = 0 | No line, for any search | No line |
-| **Did you mean below** raised to 5 | Searches with 0 to 4 results get a suggestion; searches with 5 or more results get none | Same as the visitor |
+| **Offer Did you mean below (results)** = 0 | No line, for any search | No line |
+| **Offer Did you mean below (results)** raised to 5 | Searches with 0 to 4 results get a suggestion; searches with 5 or more results get none | Same as the visitor |
 | Typo tolerance is on and already found results for the misspelling | No line, because the results reached the threshold | No line while the **Typo tolerance** switch is on |
 | The index's searched fields store words only in a shortened form | Only suggestions from popular searches | Never "from index terms" |
 

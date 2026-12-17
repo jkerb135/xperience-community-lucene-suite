@@ -522,7 +522,7 @@ The list is cached for 1 hour. If it cannot be read, the page shows none. `/sear
 | `PageSize` | `Features/Search/Setup/HeartwoodSearchRegistration.cs`, in `AddLuceneSuiteWidgets` and in the `Store` declaration | 12 | Twelve results per page: whole rows of the result grid. The `Store` declaration sets it for the four server-rendered interfaces and `/api/search`; the site-wide option covers the endpoints that set none, such as the sections page's products (`/api/search/shop`) |
 | `SearchOnEmptyQuery` | not set | `false` | `/search` without text shows "Search the shop and the journal" rather than every document; browsing everything is `/search/filters` |
 | `LuceneSuite:Suggestions:MinSearches`, `WindowDays` | `appsettings.json` | 10, 60 days | [Suggestion privacy](configuration#suggestion-privacy): a query is suggested only after 10 searches in 60 days |
-| Did you mean below | Admin › Site search › Heartwood › Index settings (in CI) | 3 | A search with fewer than 3 results gets a correction, not only one with none |
+| Offer Did you mean below (results) | Admin › Site search › Heartwood › Index settings (in CI) | 3 | A search with fewer than 3 results gets a correction, not only one with none |
 | `FacetValuesPerDimension` | not set | 10 | No Heartwood facet has more than 6 values, so the default shows them all |
 | `LuceneSuite:Analytics:Job:RollupInterval` | `appsettings.Development.json` | 5 minutes | A finished day reaches [Search reports](search-reports) within 5 minutes of becoming complete instead of 15. A day is complete at 02:05 UTC the next day ([When a day appears](search-reports#days-and-ranges)), so a demo search shows the next day |
 | `LuceneSuite:Analytics:Insights:MinSearches` | `appsettings.json` | 10 | A small store: a query needs 10 searches in the range, not 20, before [Search insights](insights) judge it |
@@ -532,7 +532,7 @@ The list is cached for 1 hour. If it cannot be read, the page shows none. `/sear
 
 ## Did you mean
 
-A search with fewer than 3 results (the index's **Did you mean below** setting) offers a correction from index words, and from past searches once the site has search history.
+A search with fewer than 3 results (the index's **Offer Did you mean below (results)** setting) offers a correction from index words, and from past searches once the site has search history.
 
 | Try | What you see |
 |---|---|

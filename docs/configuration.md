@@ -72,22 +72,22 @@ Marketers edit the row in the admin. What each setting does to the results, the 
 | Appsettings default | Saved column | Field in the admin |
 |---|---|---|
 | `LuceneSuite:SearchFields:{index}` | `FieldWeights` (JSON object, field → weight, in list order) | **Field weights** |
-| `LuceneSuite:Synonyms:Weight` | `SynonymWeight` | **Synonym weight** |
-| `LuceneSuite:Synonyms:MaxExpansions` | `SynonymMaxExpansions` | **Synonym max expansions** |
-| `LuceneSuite:Rules:MaxBoostFactor` | `RuleMaxBoostFactor` | **Rule max boost factor** |
-| `LuceneSuite:FacetValuesPerDimension` | `FacetValuesPerDimension` | **Facet values per dimension** |
-| `LuceneSuite:Suggestions:MaxResults` | `SuggestionMaxResults` | **Suggestion max results** |
-| `LuceneSuite:Suggestions:MinInputLength` | `SuggestionMinInputLength` | **Suggestion min input length** |
-| `LuceneSuite:Suggestions:DidYouMeanBelow` | `SuggestionDidYouMeanBelow` | **Did you mean below** |
+| `LuceneSuite:Synonyms:Weight` | `SynonymWeight` | **Synonym match strength** |
+| `LuceneSuite:Synonyms:MaxExpansions` | `SynonymMaxExpansions` | **Most synonym variants per search** |
+| `LuceneSuite:Rules:MaxBoostFactor` | `RuleMaxBoostFactor` | **Strongest rule boost** |
+| `LuceneSuite:FacetValuesPerDimension` | `FacetValuesPerDimension` | **Values per filter** |
+| `LuceneSuite:Suggestions:MaxResults` | `SuggestionMaxResults` | **Suggestions shown** |
+| `LuceneSuite:Suggestions:MinInputLength` | `SuggestionMinInputLength` | **Start suggesting after (characters)** |
+| `LuceneSuite:Suggestions:DidYouMeanBelow` | `SuggestionDidYouMeanBelow` | **Offer Did you mean below (results)** |
 | `LuceneSuite:Typos:Enabled` | `TypoEnabled` (NULL for **Site default**) | **Typo tolerance** |
-| `LuceneSuite:Typos:MinWordLength` | `TypoMinWordLength` | **Minimum word length** |
-| `LuceneSuite:Typos:TwoEditMinLength` | `TypoTwoEditMinLength` | **Two-edit minimum length** |
-| `LuceneSuite:Typos:Weight` | `TypoWeight` | **Correction weight** |
+| `LuceneSuite:Typos:MinWordLength` | `TypoMinWordLength` | **Words this long get one typo** |
+| `LuceneSuite:Typos:TwoEditMinLength` | `TypoTwoEditMinLength` | **Words this long get two typos** |
+| `LuceneSuite:Typos:Weight` | `TypoWeight` | **Typo match strength** |
 
-- **Saved values have the ranges of the admin page** ([Index settings](index-settings#ranking)), whether they come from the admin, code or a CI/CD restore. In the `FieldWeights` JSON, names are also non-blank, at most 200 characters and unique ignoring case.
+- **Saved values have the ranges of the admin page** ([Index settings](index-settings)), whether they come from the admin, code or a CI/CD restore. In the `FieldWeights` JSON, names are also non-blank, at most 200 characters and unique ignoring case.
 - **Saved field weights replace the appsettings list** for that index; they are not merged. A field that is only in `LuceneSuite:SearchFields` is not searched while the index has saved field weights. An index with saved field weights needs no `SearchFields` entry.
 - **Invalid saved values fall back one at a time.** A value outside its range, or field weights that cannot be read, uses the appsettings value for that setting only; a warning naming the index and the setting (never the value) is logged at most once a minute per index.
-- **The typo pair is checked together.** `TypoTwoEditMinLength` must be at least the minimum word length in force. When the saved pair conflicts, the saved two-edit length falls back first, then the saved minimum if it still conflicts with the default two-edit length. The editor refuses such a pair, counting an empty field as its appsettings value: a minimum word length of 10 with an empty two-edit field (default 8) needs a two-edit minimum length of 10 or more with it.
+- **The typo pair is checked together.** `TypoTwoEditMinLength` must be at least the minimum word length in force. When the saved pair conflicts, the saved two-edit length falls back first, then the saved minimum if it still conflicts with the default two-edit length. The editor refuses such a pair, counting an empty field as its appsettings value: **Words this long get one typo** at 10 with an empty **Words this long get two typos** (default 8) needs 10 or more in the second field.
 - **Fail-open.** When the settings cannot be read (for example, a database error), searches, suggestions and insights use the appsettings values, and a warning is logged at most once a minute.
 - **Custom query factory.** The field weights are applied by the default `ISearchQueryFactory`. When the host registers its own, before or after `AddLuceneSuite`, that one is used (the Suite adds its default only when none is registered, and the last registration wins), and it decides which fields are searched; the other settings still apply.
 - Every create, update and delete of a settings row writes an event-log entry (source `LuceneSuite`, codes `INDEX_SETTINGS_CREATE` / `_UPDATE` / `_DELETE`) naming the index and each saved value.

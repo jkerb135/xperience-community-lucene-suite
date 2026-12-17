@@ -98,7 +98,7 @@ The box follows the WAI-ARIA 1.2 combobox pattern:
 
 ## Did you mean
 
-A search with text that finds fewer results than the index's **Did you mean below** threshold gets at most one corrected query. Which searches get one and where it comes from is described in [Query suggestions › Did you mean](suggestions#did-you-mean). The threshold is set per index ([Per-index settings](configuration#per-index-settings)) with a site default ([Suggestions](configuration#suggestions)).
+A search with text that finds fewer results than the index's **Offer Did you mean below (results)** threshold gets at most one corrected query. Which searches get one and where it comes from is described in [Query suggestions › Did you mean](suggestions#did-you-mean). The threshold is set per index ([Per-index settings](configuration#per-index-settings)) with a site default ([Suggestions](configuration#suggestions)).
 
 ### The results line
 
@@ -316,7 +316,7 @@ Task<IReadOnlyList<string>> SuggestAsync(string indexName, string? input, int? m
 
 - **An unknown index** returns an empty list. The name is checked against the Kentico Lucene indexes before anything is queried or cached.
 - **Null input, or input longer than `ISuiteSuggestions.MaxInputLength` (100 characters) or shorter than the index's minimum input length,** returns an empty list.
-- **`maxResults`** outside 1–`ISuiteSuggestions.MaxResultsLimit` (20) throws `ArgumentOutOfRangeException`; null uses the index's **Suggestion max results**, else `LuceneSuite:Suggestions:MaxResults`.
+- **`maxResults`** outside 1–`ISuiteSuggestions.MaxResultsLimit` (20) throws `ArgumentOutOfRangeException`; null uses the index's **Suggestions shown**, else `LuceneSuite:Suggestions:MaxResults`.
 
 Use it to map your own endpoint, or to render suggestions on the server:
 

@@ -128,7 +128,7 @@ How text is compared:
 
 Facet dimensions, facet values and contexts are compared exactly (case-sensitive).
 
-In the editor, **Add facet** adds a Facet and Value pair. **Facet** lists the index's facet dimensions; **Value** lists the dimension's values with their document counts, as an empty search with rules and synonyms off reports them (the top values, as many as the index's [**Facet values per dimension**](index-settings#results) setting allows). Choose **Other value…** to type a value that is not listed. A stored dimension or value the index no longer reports is kept and marked *not in the index*. For an index without facets, or when the values cannot be loaded, you type the dimension and value.
+In the editor, **Add facet** adds a Facet and Value pair. **Facet** lists the index's facet dimensions; **Value** lists the dimension's values with their document counts, as an empty search with rules and synonyms off reports them (the top values, as many as the index's [**Values per filter**](index-settings#filters) setting allows). Choose **Other value…** to type a value that is not listed. A stored dimension or value the index no longer reports is kept and marked *not in the index*. For an index without facets, or when the values cannot be loaded, you type the dimension and value.
 
 #### Visitor contexts
 
@@ -167,9 +167,9 @@ Hidden items are removed from results, totals and facet counts. A hide beats any
 
 #### Boosts and buries
 
-Each boost is a **Field**, a **Value** and a **Strength** from −100 to 100, not 0. A document matches when that index field holds the exact value, or the value's words as a phrase. Its score is multiplied by the index's [**Rule max boost factor**](index-settings#ranking) raised to Strength/100:
+Each boost is a **Field**, a **Value** and a **Strength** from −100 to 100, not 0. A document matches when that index field holds the exact value, or the value's words as a phrase. Its score is multiplied by the index's [**Strongest rule boost**](index-settings#ranking) raised to Strength/100:
 
-| Strength | Factor with the default max boost factor 10 |
+| Strength | Factor with the default **Strongest rule boost** of 10 |
 |---|---|
 | 100 | × 10 |
 | 50 | × 3.16 |
@@ -268,8 +268,8 @@ The Suite looks for runs of 1–5 consecutive query words that equal a synonym t
 
 - **Comparison:** words are compared lower-cased, with punctuation trimmed from the start and end of each word. Accents are not folded.
 - **One substitution per variant, no chaining:** `Laptop bag` does not also search `notebook case`.
-- **Variant count:** variants that equal the query or an earlier variant are dropped. At most as many are built as the index's [**Synonym max expansions**](index-settings#ranking) setting allows, in query word order.
-- **Building variants:** each variant is searched the same way as the query, with its score weighted by the index's [**Synonym weight**](index-settings#ranking).
+- **Variant count:** variants that equal the query or an earlier variant are dropped. At most as many are built as the index's [**Most synonym variants per search**](index-settings#synonyms) setting allows, in query word order.
+- **Building variants:** each variant is searched the same way as the query, with its score weighted by the index's [**Synonym match strength**](index-settings#synonyms).
 - **Scoring:** a document scores by its best-matching variant, so a document that matches both the query and a synonym is not counted twice. Exact matches of what the visitor typed rank higher by default.
 - **Browse:** synonyms never apply to the empty (browse) query.
 
@@ -335,9 +335,9 @@ Typo tolerance makes a misspelled word find what the visitor meant: `runnig shoe
 
 When it is on, every search with text also searches **one corrected variant**: each misspelled word is replaced by the closest term the index holds in its searched fields (the field weights of the index), and the other words stay as typed. Corrections come from the index's own terms, so they follow the content without any list to maintain.
 
-- **Exact first:** the corrected variant is searched the same way as the query, with its score weighted by the index's **Correction weight**. A document scores by its best-matching variant (the text, a synonym variant or the corrected variant), never the sum, so a document matching what the visitor typed ranks above one found only through a correction.
-- **Which words are corrected:** a word that is found as typed in any searched field is never changed. A word is also left alone when it is shorter than the index's **Minimum word length**, longer than 40 characters, contains a digit (`x200`), or is one the index splits into several words (`e-mail`) or ignores.
-- **How far:** a word is corrected within 1 edit (a letter added, removed, changed, or two neighboring letters swapped). A word of at least **Two-edit minimum length** characters is corrected within 2 edits, but only when it has no 1-edit candidate.
+- **Exact first:** the corrected variant is searched the same way as the query, with its score weighted by the index's **Typo match strength**. A document scores by its best-matching variant (the text, a synonym variant or the corrected variant), never the sum, so a document matching what the visitor typed ranks above one found only through a correction.
+- **Which words are corrected:** a word that is found as typed in any searched field is never changed. A word is also left alone when it is shorter than the index's **Words this long get one typo**, longer than 40 characters, contains a digit (`x200`), or is one the index splits into several words (`e-mail`) or ignores.
+- **How far:** a word is corrected within 1 edit (a letter added, removed, changed, or two neighboring letters swapped). A word of at least **Words this long get two typos** characters is corrected within 2 edits, but only when it has no 1-edit candidate.
 - **Which term:** among the terms within reach, the one in the most documents wins, then the one with fewer edits, then the first in alphabetical order. Terms that contain a digit (SKUs, codes, ID fragments) are never chosen. Unless a developer set the index up differently, capital letters make no difference: `SHOEES` is corrected like `shoees`.
 - **Shortened words:** the correction is the term as stored in the index. Some indexes store words in a shortened form, so it may be `shoe` for `shoes`; the search still matches.
 - **Long searches and large indexes:** at most 10 misspelled words are looked up per search, and only a limited number of similar terms is compared for each, so on a very large index a better correction can be missed.
@@ -381,8 +381,9 @@ Filling in **Developer filters** needs the index's field names and types.
 
 The **Compare** switch shows a **Baseline** and a **Tuned** column side by side. It is also where **Try in query tester** of the Index settings page compares unsaved field weights with the saved ones ([Change the field weights](index-settings#change-the-field-weights)). Both run the same query and filters and show the first 20 results. Each column keeps its own settings:
 
-- **Apply rules**, **Apply synonyms** and **Apply stopwords**: off in Baseline and on in Tuned when you open Compare. A column that removed stopwords lists them under **Stopwords removed (n)**, linked to their sets.
-- **Typo tolerance**: off in Baseline; in Tuned it starts as the index has it set. A column that corrected words lists them under **Corrections (n)**.
+- **Draft field weights** (Tuned, only after **Try in query tester**): searches with the unsaved field weights. All other settings then start the same in both columns, as a visitor's search uses them, so the weights are the only difference.
+- **Apply rules**, **Apply synonyms** and **Apply stopwords**: off in Baseline and on in Tuned when you open Compare without unsaved field weights. A column that removed stopwords lists them under **Stopwords removed (n)**, linked to their sets.
+- **Typo tolerance**: off in Baseline when you open Compare without unsaved field weights; in Tuned it starts as the index has it set. A column that corrected words lists them under **Corrections (n)**.
 - **Simulated contexts** (visitor contexts): type one in **Add a context** and press Enter, or, for users who can view Kentico's Contact groups application, pick groups with **Contact groups…**. Contexts are sent as the site would send them; contact-group membership is not checked.
 
 Tuned has a **Moved** column: an arrow and the number of places a document moved up or down compared with Baseline, **—** when unchanged, or **New** when Baseline did not return it. **Not in this column (n)** lists the Baseline documents Tuned did not return. If a column's search fails, change one of its settings to try again.
