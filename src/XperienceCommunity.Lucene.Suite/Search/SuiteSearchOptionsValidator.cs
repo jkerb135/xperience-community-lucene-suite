@@ -1,3 +1,5 @@
+using CMS.Websites;
+
 using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Lucene.Suite.Analytics.Rollup;
@@ -200,6 +202,15 @@ internal sealed class SuiteSearchOptionsValidator : IValidateOptions<SuiteSearch
         Range(s.MaxResults, 1, 20, nameof(s.MaxResults));
         Range(s.CacheMinutes, 0, 1440, nameof(s.CacheMinutes));
         Range(s.DidYouMeanBelow, IndexSettingsLimits.MinSuggestionDidYouMeanBelow, IndexSettingsLimits.MaxSuggestionDidYouMeanBelow, nameof(s.DidYouMeanBelow));
+
+        // The variant cookie is registered at this level, so it must be a level visitors can consent to; None would mean no consent at all.
+        int[] cookieLevels = [CookieLevelConstants.SYSTEM, CookieLevelConstants.ESSENTIAL, CookieLevelConstants.EDITOR, CookieLevelConstants.VISITOR, CookieLevelConstants.ALL];
+        if (!cookieLevels.Contains(options.Tests.CookieLevel))
+        {
+            failures.Add($"{SuiteSearchOptions.SectionName}:Tests:{nameof(options.Tests.CookieLevel)} must be one of {CookieLevelConstants.SYSTEM} (System), "
+                + $"{CookieLevelConstants.ESSENTIAL} (Essential), {CookieLevelConstants.EDITOR} (Editor), {CookieLevelConstants.VISITOR} (Visitor) or "
+                + $"{CookieLevelConstants.ALL} (All) (was {options.Tests.CookieLevel}).");
+        }
 
         return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
     }

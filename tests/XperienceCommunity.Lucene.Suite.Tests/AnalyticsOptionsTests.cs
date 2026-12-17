@@ -197,6 +197,28 @@ public sealed class AnalyticsOptionsTests
         Assert.Contains(error.Failures, failure => failure.StartsWith("LuceneSuite:IndexSettings:CacheMinutes ", StringComparison.Ordinal));
     }
 
+    // Bug: any number is accepted as the variant cookie's level, so a typo registers the cookie at a level no visitor consents to, or at None.
+    [Theory]
+    [InlineData("-1000")]
+    [InlineData("150")]
+    [InlineData("1001")]
+    public void InvalidTestCookieLevel_FailsNamingTheSettingAndTheAllowedLevels(string value)
+    {
+        var error = Assert.Throws<OptionsValidationException>(() => Resolve(new() { ["LuceneSuite:Tests:CookieLevel"] = value }));
+
+        Assert.Contains(error.Failures, failure => failure.StartsWith("LuceneSuite:Tests:CookieLevel must be one of ", StringComparison.Ordinal)
+            && failure.Contains("200 (Visitor)", StringComparison.Ordinal) && failure.Contains("1000 (All)", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(CMS.Websites.CookieLevelConstants.SYSTEM)]
+    [InlineData(CMS.Websites.CookieLevelConstants.ESSENTIAL)]
+    [InlineData(CMS.Websites.CookieLevelConstants.EDITOR)]
+    [InlineData(CMS.Websites.CookieLevelConstants.VISITOR)]
+    [InlineData(CMS.Websites.CookieLevelConstants.ALL)]
+    public void EveryConsentableCookieLevel_IsAcceptedForTests(int level) =>
+        Assert.Equal(level, Resolve(new() { ["LuceneSuite:Tests:CookieLevel"] = level.ToString(System.Globalization.CultureInfo.InvariantCulture) }).Tests.CookieLevel);
+
     [Fact]
     public void TypoDefaults_AreOff_Valid_AndBindFromTheTyposSection()
     {
