@@ -381,7 +381,7 @@ public class SuiteSearchService : ISuiteSearchService
 
         if (executor.TypeAheadFailure is { } typeAheadFailure && typeAheadLogThrottle.ShouldLog())
         {
-            logger.LogWarning(typeAheadFailure, "Lucene Suite could not analyze the last word for a type-ahead prefix on index {Index}; searching without the prefix (further failures suppressed for a minute).", request.IndexName);
+            LogWithoutText(typeAheadFailure, "Lucene Suite could not analyze the last word for a type-ahead prefix on index {Index}; searching without the prefix (further failures suppressed for a minute).", request.IndexName);
         }
 
         if (executor.BoostsTruncated)
@@ -412,7 +412,7 @@ public class SuiteSearchService : ISuiteSearchService
     /// <param name="context">The search to rank, with the standard query.</param>
     /// <param name="cancellationToken">Canceled when the HTTP request is aborted.</param>
     /// <param name="failed">Set when the method is not registered, throws or returns null.</param>
-    /// <returns>The method's query, or the standard query after a failure (logged without the query text at most once a minute).</returns>
+    /// <returns>The method's query, or the standard query after a failure (logged with the exception's type only, at most once a minute).</returns>
     private Query Rank(string identifier, bool fromTest, RankingContext context, CancellationToken cancellationToken, ref bool failed)
     {
         try
@@ -428,13 +428,14 @@ public class SuiteSearchService : ISuiteSearchService
             failed = true;
             if (rankingLogThrottle.ShouldLog())
             {
+                // The method's own exception message may quote the visitor's text, so only its type is logged.
                 if (fromTest)
                 {
-                    logger.LogWarning(exception, "Lucene Suite could not rank a search on index {Index} with the A/B test ranking method {Method}; it ran with the standard ranking and does not count toward the test (further failures suppressed for a minute).", context.IndexName, identifier);
+                    logger.LogWarning("Lucene Suite could not rank a search on index {Index} with the A/B test ranking method {Method} ({ExceptionType}); it ran with the standard ranking and does not count toward the test (further failures suppressed for a minute).", context.IndexName, identifier, exception.GetType().FullName);
                 }
                 else
                 {
-                    logger.LogWarning(exception, "Lucene Suite could not rank a search on index {Index} with the index's ranking method {Method}; it ran with the standard ranking (further failures suppressed for a minute).", context.IndexName, identifier);
+                    logger.LogWarning("Lucene Suite could not rank a search on index {Index} with the index's ranking method {Method} ({ExceptionType}); it ran with the standard ranking (further failures suppressed for a minute).", context.IndexName, identifier, exception.GetType().FullName);
                 }
             }
 
@@ -488,7 +489,7 @@ public class SuiteSearchService : ISuiteSearchService
     {
         if (stopwordLogThrottle.ShouldLog())
         {
-            logger.LogWarning(exception, message, index);
+            LogWithoutText(exception, message, index);
         }
     }
 
@@ -500,7 +501,7 @@ public class SuiteSearchService : ISuiteSearchService
     {
         if (typoLogThrottle.ShouldLog())
         {
-            logger.LogWarning(exception, message, index);
+            LogWithoutText(exception, message, index);
         }
     }
 
@@ -512,7 +513,7 @@ public class SuiteSearchService : ISuiteSearchService
     {
         if (didYouMeanLogThrottle.ShouldLog())
         {
-            logger.LogWarning(exception, message, index);
+            LogWithoutText(exception, message, index);
         }
     }
 
@@ -540,7 +541,7 @@ public class SuiteSearchService : ISuiteSearchService
         {
             if (testLogThrottle.ShouldLog())
             {
-                logger.LogWarning(exception, "Lucene Suite could not resolve the A/B test variant for index {Index}; searching without a test (further failures suppressed for a minute).", indexName);
+                LogWithoutText(exception, "Lucene Suite could not resolve the A/B test variant for index {Index}; searching without a test (further failures suppressed for a minute).", indexName);
             }
 
             return null;
@@ -551,7 +552,7 @@ public class SuiteSearchService : ISuiteSearchService
     {
         if (synonymLogThrottle.ShouldLog())
         {
-            logger.LogWarning(exception, message, index);
+            LogWithoutText(exception, message, index);
         }
     }
 
@@ -590,7 +591,26 @@ public class SuiteSearchService : ISuiteSearchService
     {
         if (logThrottle.ShouldLog())
         {
-            logger.LogWarning(exception, message, index);
+            LogWithoutText(exception, message, index);
+        }
+    }
+
+    /// <summary>
+    /// Logs a search failure as a warning naming the index and the exception's type; never the exception's message or stack trace, which can
+    /// quote the visitor's text.
+    /// </summary>
+    /// <param name="exception">The failure, or null when there is none.</param>
+    /// <param name="message">Log message template with an <c>{Index}</c> placeholder.</param>
+    /// <param name="index">Index searched.</param>
+    private void LogWithoutText(Exception? exception, string message, string index)
+    {
+        if (exception is null)
+        {
+            logger.LogWarning(message, index);
+        }
+        else
+        {
+            logger.LogWarning(message + " Exception: {ExceptionType}.", index, exception.GetType().FullName);
         }
     }
 }

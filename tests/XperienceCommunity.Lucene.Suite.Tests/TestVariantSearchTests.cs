@@ -65,7 +65,7 @@ public sealed class TestVariantSearchTests
     }
 
     // Bug: a broken or removed ranking method fails the visitor's search, or its standard-ranked results are counted as the variant's,
-    // or the warning writes the visitor's text to the log.
+    // or the warning writes the visitor's text to the log, in its message or in the method's exception (whose message quotes the text).
     [Theory]
     [InlineData("Tests.Throwing")]
     [InlineData("Acme.Removed")]
@@ -80,7 +80,9 @@ public sealed class TestVariantSearchTests
         Assert.Equal((false, true), (response.TestVariant!.Included, response.TestRankingFailed));
         var warning = Assert.Single(logger.Entries, entry => entry.Level == LogLevel.Warning).Message;
         Assert.Contains(method, warning);
+        Assert.Contains(nameof(InvalidOperationException), warning);
         Assert.DoesNotContain("espresso", warning);
+        Assert.Empty(logger.Exceptions);
     }
 
     // Bug: the index's ranking method is ignored, is lost when a variant changes only settings, or wins over the variant's own method.
@@ -134,10 +136,11 @@ public sealed class TestVariantSearchTests
             new TermQuery(new Term("Summary", context.Query.ToLowerInvariant()));
     }
 
-    /// <summary>Always fails.</summary>
+    /// <summary>Always fails, quoting the visitor's text as a query parser's error does.</summary>
     public sealed class ThrowingRanking : RankingMethod
     {
-        public override Query Rank(RankingContext context, CancellationToken cancellationToken) => throw new InvalidOperationException("model offline");
+        public override Query Rank(RankingContext context, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException($"Cannot parse '{context.Query}': model offline");
     }
 
     /// <summary>A ranking method registration attribute for a dynamic assembly.</summary>
