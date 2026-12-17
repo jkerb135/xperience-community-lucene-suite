@@ -148,6 +148,7 @@ public class AdminRegistrationTests
             Assert.Equal(SystemPermissions.VIEW, Command(page, nameof(RuleEditPageBase.RuleStatus)));
             Assert.Equal(SystemPermissions.VIEW, Command(page, nameof(RuleEditPageBase.RuleTypes)));
             Assert.Equal(SystemPermissions.VIEW, Command(page, nameof(RuleEditPageBase.RuleEntryForm)));
+            Assert.Equal(SystemPermissions.VIEW, Command(page, nameof(RuleEditPageBase.IndexFields)));
         }
 
         static string? Command(Type page, string method) =>

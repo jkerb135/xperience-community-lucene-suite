@@ -234,7 +234,7 @@ XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationResult.Errors.get 
 XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationResult.Errors.init -> void
 XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationResult.RuleJsonValidationResult(System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Rules.RuleError!>! Errors) -> void
 XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationRule
-XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationRule.RuleJsonValidationRule() -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationRule.RuleJsonValidationRule(System.IServiceProvider! services) -> void
 XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationRuleAttribute
 XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationRuleAttribute.RuleJsonValidationRuleAttribute(XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonSection section) -> void
 XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationRuleAttribute.Section.get -> XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonSection
@@ -480,7 +480,7 @@ XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleEditPageBase
 XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleEditPageBase.IndexIdentifier.get -> int
 XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleEditPageBase.IndexIdentifier.set -> void
 XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleEditPageBase.RuleStatus(XperienceCommunity.Lucene.Suite.Admin.Rules.RuleStatusArguments! arguments) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.Rules.RuleStatusResult!>!>!
-XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleEditPageBase.ValidateSection(XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationArguments! arguments) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationResult!>!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleEditPageBase.ValidateSection(XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationArguments! arguments, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationResult!>!>!
 XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListArguments
 XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListArguments.Descending.get -> bool
 XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListArguments.Descending.set -> void
@@ -1654,3 +1654,18 @@ static XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeListResult.operator =
 XperienceCommunity.Lucene.Suite.Admin.Rules.RuleEditModel.Actions.get -> string!
 XperienceCommunity.Lucene.Suite.Admin.Rules.RuleEditModel.Actions.set -> void
 XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListingPage.RuleListingPage(Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Rules.RuleInfo!>! rules, Kentico.Xperience.Admin.Base.IUIPermissionEvaluator! permissionEvaluator, Kentico.Xperience.Admin.Base.IPageLinkGenerator! pageLinkGenerator, CMS.Core.IEventLogService! eventLog, System.TimeProvider! clock, System.IServiceProvider! serviceProvider) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleEditPageBase.IndexFields() -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.Rules.RuleIndexFieldsResult!>!>!
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleIndexFieldsResult
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleIndexFieldsResult.Fields.get -> System.Collections.Generic.IReadOnlyList<string!>!
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleIndexFieldsResult.Fields.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleIndexFieldsResult.Readable.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleIndexFieldsResult.Readable.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleIndexFieldsResult.RuleIndexFieldsResult(System.Collections.Generic.IReadOnlyList<string!>! Fields, bool Readable) -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleIndexFieldsResult.Deconstruct(out System.Collections.Generic.IReadOnlyList<string!>! Fields, out bool Readable) -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleIndexFieldsResult.<Clone>$() -> XperienceCommunity.Lucene.Suite.Admin.Rules.RuleIndexFieldsResult!
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleIndexFieldsResult.Equals(XperienceCommunity.Lucene.Suite.Admin.Rules.RuleIndexFieldsResult? other) -> bool
+override XperienceCommunity.Lucene.Suite.Admin.Rules.RuleIndexFieldsResult.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Admin.Rules.RuleIndexFieldsResult.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Admin.Rules.RuleIndexFieldsResult.ToString() -> string!
+static XperienceCommunity.Lucene.Suite.Admin.Rules.RuleIndexFieldsResult.operator !=(XperienceCommunity.Lucene.Suite.Admin.Rules.RuleIndexFieldsResult? left, XperienceCommunity.Lucene.Suite.Admin.Rules.RuleIndexFieldsResult? right) -> bool
+static XperienceCommunity.Lucene.Suite.Admin.Rules.RuleIndexFieldsResult.operator ==(XperienceCommunity.Lucene.Suite.Admin.Rules.RuleIndexFieldsResult? left, XperienceCommunity.Lucene.Suite.Admin.Rules.RuleIndexFieldsResult? right) -> bool

@@ -12,6 +12,7 @@ using XperienceCommunity.Lucene.Suite.Admin;
 using XperienceCommunity.Lucene.Suite.Admin.Resources;
 using XperienceCommunity.Lucene.Suite.Admin.Rules;
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
+using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Rules;
 
 [assembly: UIPage(
@@ -150,9 +151,14 @@ public abstract class RuleEditPageBase(
     [PageCommand(Permission = SiteSearchPermissions.MANAGE_RULES)]
     public override Task<ICommandResponse<FormChangeResult>> Change(FormChangeCommandArguments args) => base.Change(args);
 
-    /// <summary>Validates one editor field's JSON with the server rules; changes nothing. A page command, unlike a form component command, doesn't put Save in progress.</summary>
+    /// <summary>
+    /// Validates one editor field's JSON with the checks a save runs, developers' condition settings included; changes nothing. A page command,
+    /// unlike a form component command, doesn't put Save in progress.
+    /// </summary>
+    /// <param name="arguments">The field's section and JSON.</param>
+    /// <param name="cancellationToken">Cancels the form engine's work.</param>
     [PageCommand(Permission = SiteSearchPermissions.MANAGE_RULES)]
-    public Task<ICommandResponse<RuleJsonValidationResult>> ValidateSection(RuleJsonValidationArguments arguments)
+    public async Task<ICommandResponse<RuleJsonValidationResult>> ValidateSection(RuleJsonValidationArguments arguments, CancellationToken cancellationToken)
     {
         RuleJsonSection? section = arguments.Section switch
         {
@@ -163,9 +169,9 @@ public abstract class RuleEditPageBase(
             _ => null,
         };
         IReadOnlyList<RuleError> errors = section is { } known
-            ? RuleSectionValidator.Validate(known, arguments.Value)
+            ? await RuleSectionValidator.ValidateWithSettings(known, arguments.Value, serviceProvider, cancellationToken)
             : [new RuleError("section", UnknownSectionMessage)];
-        return Task.FromResult(ResponseFrom(new RuleJsonValidationResult(LuceneSuiteAdminResources.Localized(errors))));
+        return ResponseFrom(new RuleJsonValidationResult(LuceneSuiteAdminResources.Localized(errors)));
     }
 
     /// <summary>The status of the form's current (unsaved) Enabled and validity values, now; display only, so read-only viewers get it too.</summary>
@@ -191,6 +197,17 @@ public abstract class RuleEditPageBase(
     [PageCommand(Permission = SiteSearchPermissions.MANAGE_RULES)]
     public async Task<ICommandResponse<RuleEntryValidationResult>> RuleEntryValidate(RuleEntryValidateArguments arguments, CancellationToken cancellationToken) =>
         ResponseFrom(await Rules.RuleTypes.Validate(Registry, PropertiesForm, arguments, cancellationToken));
+
+    /// <summary>The fields the section's index holds, for the "query matches a field" condition; display only, so read-only viewers get them too.</summary>
+    /// <returns>The field names, ordinal-sorted, and whether the index could be read; none for a missing index.</returns>
+    [PageCommand(Permission = SystemPermissions.VIEW)]
+    public Task<ICommandResponse<RuleIndexFieldsResult>> IndexFields()
+    {
+        var catalog = indexManager.GetIndex(IndexIdentifier) is { } index
+            ? serviceProvider.GetRequiredService<IndexFieldCatalog>().Read(index)
+            : new IndexFieldCatalogResult([], false);
+        return Task.FromResult(ResponseFrom(new RuleIndexFieldsResult(catalog.Fields, catalog.Readable)));
+    }
 
     /// <inheritdoc />
     protected override async Task<ICommandResponse> ProcessFormData(RuleEditModel model, ICollection<IFormItem> formItems)

@@ -8,6 +8,8 @@ using Kentico.Xperience.Admin.Base;
 using Kentico.Xperience.Admin.Base.Forms;
 using Kentico.Xperience.Lucene.Core.Indexing;
 
+using Lucene.Net.Search;
+
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -16,6 +18,7 @@ using XperienceCommunity.Lucene.Suite.Admin.Rules;
 using XperienceCommunity.Lucene.Suite.Admin.Synonyms;
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
 using XperienceCommunity.Lucene.Suite.Analytics;
+using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Rules;
 using XperienceCommunity.Lucene.Suite.Synonyms;
 
@@ -122,6 +125,41 @@ public sealed class EditPageSaveDatabaseTests
         };
 
         static ICollection<IFormItem> Items() => [Named(new RuleStatusFormComponent(), nameof(RuleEditModel.Status), null)];
+    }
+
+    // Bug: a developer's setting that breaks its form rules passes the conditions check the editor runs while editing and on save, so the editor
+    // cannot show it on its condition; or the check reports it under another path.
+    [DatabaseFact]
+    public async Task ConditionsCheck_ReportsADevelopersSettingError_AtItsConditionsPath()
+    {
+        await LeaveTestContext();
+        var page = new RuleCreatePage(null!, null!, new OneIndex(), null!, null!, null!, new WithRuleTypes(KenticoServices.Value)) { IndexIdentifier = IndexId };
+        string Conditions(int minimum) => $$$"""{"match":"any","groups":[{"match":"all","conditions":[{"type":"LuceneSuite.QueryText","properties":{"anchoring":"is","pattern":"x"}},{"type":"Tests.Editor.Sample","properties":{"phrase":"chuck","minimumResults":{{{minimum}}}}}]}]}""";
+
+        var refused = await page.ValidateSection(new RuleJsonValidationArguments { Section = "Conditions", Value = Conditions(0) }, CancellationToken.None);
+        var passed = await page.ValidateSection(new RuleJsonValidationArguments { Section = "Conditions", Value = Conditions(2) }, CancellationToken.None);
+
+        Assert.Equal("groups[0].conditions[1].properties.minimumResults", Assert.Single(refused.Result.Errors).Path);
+        Assert.Empty(passed.Result.Errors);
+    }
+
+    // Bug: the "query matches a field" condition offers fields of another index, or an unreadable index looks like one without fields.
+    [DatabaseFact]
+    public async Task IndexFieldsCommand_ListsThePagesIndexFields_AndSaysWhenTheIndexCannotBeRead()
+    {
+        var readable = await Page(TestIndexes.Searcher(("Title", "espresso"), ("Brand", "acme"))).IndexFields();
+        var unreadable = await Page(searcher: null).IndexFields();
+
+        Assert.Equal(["Brand", "Title"], readable.Result.Fields);
+        Assert.True(readable.Result.Readable);
+        Assert.Empty(unreadable.Result.Fields);
+        Assert.False(unreadable.Result.Readable);
+
+        static RuleCreatePage Page(IndexSearcher? searcher) =>
+            new(null!, null!, new OneIndex(), null!, null!, null!, new ServiceCollection()
+                .AddSingleton(new IndexFieldCatalog(new FakeLuceneSearch(searcher), NullLogger<IndexFieldCatalog>.Instance))
+                .BuildServiceProvider())
+            { IndexIdentifier = IndexId };
     }
 
     // The column must hold server-local time: Kentico's CI/CD and date input read it so, and would shift a UTC value.

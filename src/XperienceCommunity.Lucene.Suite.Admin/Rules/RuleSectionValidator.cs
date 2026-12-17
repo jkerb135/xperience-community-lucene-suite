@@ -1,6 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
+using Microsoft.Extensions.DependencyInjection;
+
 using XperienceCommunity.Lucene.Suite.Admin.Resources;
 using XperienceCommunity.Lucene.Suite.Rules;
 
@@ -66,6 +68,24 @@ internal static class RuleSectionValidator
             default:
                 throw new ArgumentOutOfRangeException(nameof(section), section, null);
         }
+    }
+
+    /// <summary>
+    /// The section's errors as a save finds them: the checks of <see cref="Validate(RuleJsonSection, string?)"/>, and for conditions that pass
+    /// them, each developer's condition's settings checked with its type's form rules.
+    /// </summary>
+    /// <param name="section">The section the JSON holds.</param>
+    /// <param name="json">The section's JSON.</param>
+    /// <param name="services">Resolves the registered rule types and Kentico's form engine.</param>
+    /// <param name="cancellationToken">Cancels the form engine's work.</param>
+    /// <returns>The errors, each at its path; empty when the JSON passes.</returns>
+    public static async Task<IReadOnlyList<RuleError>> ValidateWithSettings(RuleJsonSection section, string? json, IServiceProvider services, CancellationToken cancellationToken)
+    {
+        var errors = Validate(section, json);
+        return section != RuleJsonSection.Conditions || errors.Count > 0 || string.IsNullOrWhiteSpace(json)
+            ? errors
+            : await RuleEditMapping.CheckSettings(
+                json, "[]", services.GetRequiredService<RuleTypeRegistry>(), ActivatorUtilities.CreateInstance<RulePropertiesForm>(services), cancellationToken);
     }
 
     /// <summary>Errors of one action list.</summary>

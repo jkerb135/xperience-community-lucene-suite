@@ -338,7 +338,7 @@ public sealed class RuleEditModelTests
         // The commands need no page state; the Kentico base constructor would need its IoC container.
         var page = (RuleCreatePage)RuntimeHelpers.GetUninitializedObject(typeof(RuleCreatePage));
 
-        var result = await page.ValidateSection(new RuleJsonValidationArguments { Section = section, Value = json });
+        var result = await page.ValidateSection(new RuleJsonValidationArguments { Section = section, Value = json }, CancellationToken.None);
 
         Assert.Contains(result.Result.Errors, error => error.Path.StartsWith(pathPrefix, StringComparison.Ordinal));
         if (pathPrefix == "section")

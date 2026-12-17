@@ -132,6 +132,11 @@ public sealed class RuleFacetValuesResult
     public string? Error { get; init; }
 }
 
+/// <summary>Result of the rule edit pages' IndexFields command.</summary>
+/// <param name="Fields">The index's field names, ordinal-sorted; empty for an empty, unreadable or missing index.</param>
+/// <param name="Readable">False when the index could not be read, so the editor asks for the field name instead.</param>
+public sealed record RuleIndexFieldsResult(IReadOnlyList<string> Fields, bool Readable);
+
 /// <summary>Display-only status of the edited rule, worked out on the server like the rules listing; never stored.</summary>
 [ComponentAttribute(typeof(RuleStatusComponentAttribute))]
 public sealed class RuleStatusFormComponent : FormComponent<RuleStatusClientProperties, string>
@@ -239,9 +244,13 @@ public sealed class RuleStatusComponentAttribute : FormComponentAttribute;
 /// <summary>Client properties of the server-only rules below.</summary>
 public sealed class ServerValidatedClientProperties : ValidationRuleClientProperties;
 
-/// <summary>Validates one section of the rule JSON with <see cref="RuleSerializer"/> on the server.</summary>
+/// <summary>
+/// Validates one section of the rule JSON with <see cref="RuleSerializer"/> on the server; conditions also get developers' settings checked with
+/// their types' form rules, so a save with such an error marks the conditions field and the editor shows the error on its condition.
+/// </summary>
+/// <param name="services">Resolves the registered rule types and Kentico's form engine.</param>
 [ValidationRuleAttribute(typeof(RuleJsonValidationRuleAttribute))]
-public sealed class RuleJsonValidationRule : ValidationRule<RuleJsonValidationRuleProperties, ServerValidatedClientProperties, string>
+public sealed class RuleJsonValidationRule(IServiceProvider services) : ValidationRule<RuleJsonValidationRuleProperties, ServerValidatedClientProperties, string>
 {
     /// <summary>A client rule that always passes: these rules are evaluated on the server only.</summary>
     internal const string ServerOnlyClientRule = "@xperience-community/lucene-suite/ServerValidatedValidationRule";
@@ -250,12 +259,12 @@ public sealed class RuleJsonValidationRule : ValidationRule<RuleJsonValidationRu
     public override string ClientRuleName => ServerOnlyClientRule;
 
     /// <inheritdoc />
-    public override Task<ValidationResult> Validate(string value, IFormFieldValueProvider formFieldValueProvider)
+    public override async Task<ValidationResult> Validate(string value, IFormFieldValueProvider formFieldValueProvider)
     {
-        var errors = RuleSectionValidator.Validate(Properties.Section, value);
-        return errors.Count == 0
+        var errors = await RuleSectionValidator.ValidateWithSettings(Properties.Section, value, services, CancellationToken.None);
+        return await (errors.Count == 0
             ? ValidationResult.SuccessResult()
-            : ValidationResult.FailResult(Message(Properties.Section, errors));
+            : ValidationResult.FailResult(Message(Properties.Section, errors)));
     }
 
     // The structured components show each error on its control; the field-level message only summarizes.
