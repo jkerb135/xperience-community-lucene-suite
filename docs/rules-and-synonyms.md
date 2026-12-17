@@ -68,6 +68,8 @@ Without **Manage synonyms, stopwords and suggestions** you see the entries, the 
 
 Each status shows as its name with its own icon, here and on the rule form.
 
+A rule that the index's running [A/B test](ab-tests) turns off or on for a variant has an *In test: (test)* tag after its name. Select the tag to open the test's results. The rule's own status doesn't change: the test turns it off or on only for that variant's visitors.
+
 - **Search by name** keeps the rules whose name contains the text, not case-sensitive.
 - The status buttons (**All**, **Active**, **Scheduled**, **Expired**, **Disabled**) filter by status. Each shows how many of the searched rules have that status.
 - Click the **Name** or **Priority** header to sort. The default is priority, lowest first; ties are broken by rule id.
@@ -113,6 +115,8 @@ The form has three sections: **General** (Name to Valid until), **Conditions** a
 A rule needs at least one action. Enabled and validity are checked on every search, so a scheduled rule starts and stops on time without a cache clear.
 
 Without **Manage rules**, the rule opens read-only: every condition and action shows its values, and there are no **Add** or remove buttons.
+
+When the index's running [A/B test](ab-tests) changes the rule, a note under **Status**, before the status line, says what it does, one line per variant, for example *Variant B of "Gouge banner off" turns this rule off for its visitors while the test runs.* or *… turns this rule on for its visitors while the test runs.* You can still edit and save the rule. Disabling a rule the test turns off, or enabling one it turns on, removes that difference between the variant and the control, and the test's results then warn about it ([A/B tests › Read the results](ab-tests#read-the-results)).
 
 #### Dates and time zones
 
@@ -565,6 +569,8 @@ The **Compare** view shows a **Baseline** and a **Tuned** column side by side. I
 Each column shows its **Total hits** and **Elapsed** time. When both columns have their results, a line above them sums up the difference per item, for example *Tuned changed 7 of the top 20 · 2 new · 1 dropped · top 3 unchanged*: the items that moved or are new, the items Baseline did not return, the Baseline items Tuned did not return, and whether the first three are in the same order. An item with several language documents counts once. When the lists match, the line reads *No changes in the top 20*.
 
 Tuned has a **Moved** column: an arrow and the number of places a document moved up or down compared with Baseline, **—** when unchanged, or **New** when Baseline did not return it. **Not in this column (n)** lists the Baseline documents Tuned did not return. If a column's search fails, change one of its settings to try again.
+
+With an A/B test variant chosen in **Test variant**, the columns are named **Control** and after the variant, such as *Variant B: Titles first*, and the summary line names the variant instead of Tuned ([A/B tests › Check a variant in the query tester](ab-tests#check-a-variant-in-the-query-tester)).
 
 ### Related pages
 

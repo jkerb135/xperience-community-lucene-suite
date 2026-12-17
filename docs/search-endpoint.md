@@ -348,6 +348,34 @@ Each recorded search carries the endpoint's name: its `WithName` name, else its 
 
 Results can differ by contact group and preview state, so every response, tracked or not, sends `Cache-Control: no-store` and refuses output cache storage.
 
+## The A/B test variant cookie
+
+While an index runs an [A/B test](ab-tests), each visitor searches with one of its variants, kept in the `lucenesuite.test` cookie. The search page and every search endpoint use it the same way, and so does `ISuiteSearchService` in your own code, unless the request sets `TrackAnalytics` to `false` ([Custom search code](custom-search-code)).
+
+A visitor in two running tests, on two indexes, has one cookie with two entries:
+
+```text
+lucenesuite.test=5d3c1c8e2f6a4b7e9c0d1e2f3a4b5c6d.b~0a1b2c3d4e5f60718293a4b5c6d7e8f9.control
+```
+
+| Part | Value |
+|---|---|
+| Entry | `<test GUID as 32 hex digits>.<variant key>`, one per running test, joined by `~`. The variant keys are `control`, `b`, `c` and `d`. |
+| Entries | At most 8. A visitor who already holds 8 running tests is not given a variant for another one. |
+| Lifetime | 90 days from the last time the cookie was written |
+| Attributes | `HttpOnly`, `SameSite=Lax`, `Path=/`, and `Secure` when the request is HTTPS. Browser scripts can't read it. |
+
+**When it is set.** The first tracked search ([Tracking](#tracking)) on an index with a running test gives the visitor a variant at random, each as likely as its traffic percent, and writes the cookie. Later searches read the variant from the cookie, so the visitor keeps it while the test runs. Several searches in one request (a page with widgets, a search and its suggestions) share one variant, and the cookie is written once. A variant is given only when:
+
+- the visitor's Kentico cookie level is at least `LuceneSuite:Tests:CookieLevel` (200, *Visitor*, by default; [Configuration › A/B tests](configuration#ab-tests));
+- the response has not started yet, so the cookie can still be sent.
+
+**Untracked searches never assign.** A search that is not tracked neither reads nor writes the cookie: it searches with the control and is not counted. That covers every case in [Tracking](#tracking) where nothing is recorded, such as cross-site requests (a headless front end on another domain), bots and prefetches, Kentico preview, endpoints with `Track` off, type-ahead requests without `sid`, and requests with `Lucene-Suite-Record: off`. A visitor whose cookie holds variant B therefore gets the control in those searches, including the sections of a page that send `Lucene-Suite-Record: off` ([JavaScript search › Several sections on one page](javascript#several-sections-on-one-page)). The admin's query tester never assigns either.
+
+**When it ends.** When a test stops, its entry is dropped the next time the cookie is written, and a search on an index without a running test deletes the cookie when none of its entries belongs to a running test. Below the configured cookie level Kentico removes the cookie itself, because the Suite registers it at that level, so a visitor who withdraws consent is no longer tracked by it.
+
+**What it holds.** Only test GUIDs and variant keys: no search text, no session id and no contact. Counted searches record their test and variant (`SearchEventInfo.TestGuid` and `VariantKey`) in the Suite's own tables, next to the search text they already hold ([Configuration › Where search text is stored](configuration#where-search-text-is-stored)); nothing leaves the site.
+
 ## Endpoint options
 
 Set them in the third argument; they apply to that endpoint only:

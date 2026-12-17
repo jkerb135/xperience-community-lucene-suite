@@ -20,6 +20,7 @@ Every setting of the Suite, with its default, allowed range and effect.
     "Stopwords": { "CacheMinutes": 60 },
     "Typos": { "Enabled": false, "MinWordLength": 4, "TwoEditMinLength": 8, "Weight": 0.5, "MaxCandidatesPerWord": 50 },
     "IndexSettings": { "CacheMinutes": 60 },
+    "Tests": { "CookieLevel": 200 },
     "Suggestions": { "WindowDays": 90, "MinSearches": 5 },
     "Analytics": {
       "Enabled": true,
@@ -41,7 +42,7 @@ Every setting of the Suite, with its default, allowed range and effect.
   ```
 
 - **Time spans** use the .NET format: `"00:00:30"` (30 s), `"2.00:00:00"` (2 days).
-- **Per-index defaults.** Twelve tuning settings can also be saved per index in the database (module class `LuceneSuite.IndexSettings`, one row per index). For each setting, a valid saved value wins; otherwise the appsettings value below is used. See [Per-index settings](#per-index-settings).
+- **Per-index defaults.** Twelve tuning settings, and the index's ranking method, can also be saved per index in the database (module class `LuceneSuite.IndexSettings`, one row per index). For each of the twelve settings, a valid saved value wins; otherwise the appsettings value below is used. See [Per-index settings](#per-index-settings).
 - **Widgets settings** (`SuiteWidgetsOptions`) are **not** read from configuration. Set them in the `AddLuceneSuiteWidgets(options => …)` delegate. They are validated on start too.
 
 ## Search
@@ -83,6 +84,7 @@ Marketers edit the row in the admin. What each setting does to the results, the 
 | `LuceneSuite:Typos:MinWordLength` | `TypoMinWordLength` | **Words this long get one typo** |
 | `LuceneSuite:Typos:TwoEditMinLength` | `TypoTwoEditMinLength` | **Words this long get two typos** |
 | `LuceneSuite:Typos:Weight` | `TypoWeight` | **Typo match strength** |
+| none: the standard ranking | `RankingMethod` (a [ranking method](ranking-methods) identifier; NULL for the standard ranking) | **Ranking method** |
 
 - **Saved values have the ranges of the admin page** ([Index settings](index-settings)), whether they come from the admin, code or a CI/CD restore. In the `FieldWeights` JSON, names are also non-blank, at most 200 characters and unique ignoring case.
 - **Saved field weights replace the appsettings list** for that index; they are not merged. A field that is only in `LuceneSuite:SearchFields` is not searched while the index has saved field weights. An index with saved field weights needs no `SearchFields` entry.
@@ -90,6 +92,7 @@ Marketers edit the row in the admin. What each setting does to the results, the 
 - **The typo pair is checked together.** `TypoTwoEditMinLength` must be at least the minimum word length in force. When the saved pair conflicts, the saved two-edit length falls back first, then the saved minimum if it still conflicts with the default two-edit length. The editor refuses such a pair, counting an empty field as its appsettings value: **Words this long get one typo** at 10 with an empty **Words this long get two typos** (default 8) needs 10 or more in the second field.
 - **Fail-open.** When the settings cannot be read (for example, a database error), searches, suggestions and insights use the appsettings values, and a warning is logged at most once a minute.
 - **Custom query factory.** The field weights are applied by the default `ISearchQueryFactory`. When the host registers its own, before or after `AddLuceneSuite`, that one is used (the Suite adds its default only when none is registered, and the last registration wins), and it decides which fields are searched; the other settings still apply.
+- **The ranking method has no appsettings default.** An empty `RankingMethod` uses the standard ranking. A saved identifier that is not registered also searches with the standard ranking, with a warning ([Ranking methods › Failures fall back to the standard ranking](ranking-methods#failures-fall-back-to-the-standard-ranking)). Applying an A/B test variant writes the variant's settings and ranking method into this row ([A/B tests › Apply a variant](ab-tests#apply-a-variant)).
 - Every create, update and delete of a settings row writes an event-log entry (source `LuceneSuite`, codes `INDEX_SETTINGS_CREATE` / `_UPDATE` / `_DELETE`) naming the index and each saved value.
 
 | Key | Default | Range | Meaning |
@@ -166,6 +169,38 @@ Blocklist and curated suggestion changes do not wait for `CacheMinutes`: the blo
 ### Suggestion privacy
 
 Every suggestion is a query that many searches typed, with emails and long numbers already replaced at capture. Personal text that is typed repeatedly (a name, an address fragment, a short ID) can still pass the thresholds and be shown to every visitor. To lower that risk: raise `Suggestions:MinSearches` or `Analytics:Surfacing:MinSearches` / `MinDistinctDays`, shorten `WindowDays`, or leave the index out of `SuggestionIndexes`. Marketers can also block the text in the admin ([Blocking suggestions in the admin](suggestions#blocking-suggestions-in-the-admin)).
+
+## A/B tests
+
+Which visitors an [A/B test](ab-tests) splits and counts depends on the Kentico cookie level they allowed. How the variant cookie works is described in [Search endpoint › The A/B test variant cookie](search-endpoint#the-ab-test-variant-cookie).
+
+| Key | Default | Range | Meaning |
+|---|---|---|---|
+| `LuceneSuite:Tests:CookieLevel` | 200 (*Visitor*) | -100 (*System*), 0 (*Essential*), 100 (*Editor*), 200 (*Visitor*) or 1000 (*All*) | The Kentico cookie level the variant cookie `lucenesuite.test` is registered at and needs. A visitor whose current cookie level is lower is never given a variant: they search with the control and aren't counted. The admin's Start dialog and Results page name the level. |
+
+To give variants only to visitors who allowed all cookies, set it in `appsettings.json`:
+
+```json
+{
+  "LuceneSuite": {
+    "Tests": { "CookieLevel": 1000 }
+  }
+}
+```
+
+or in code, with Kentico's constants (namespace `CMS.Websites`):
+
+```csharp
+builder.Services.AddLuceneSuite(options => options.Tests.CookieLevel = CookieLevelConstants.ALL);
+```
+
+**What you see when it worked:** the **Start test** dialog says *Visitors who haven't allowed cookies at the All level or higher get the control and aren't counted.*
+
+A level below *Visitor* gives variants to visitors who have not consented to visitor cookies; whether that is allowed depends on your consent policy. Any other number, Kentico's *None* (-1000) included, stops the application at startup with:
+
+```
+LuceneSuite:Tests:CookieLevel must be one of -100 (System), 0 (Essential), 100 (Editor), 200 (Visitor) or 1000 (All) (was -1000).
+```
 
 ## Analytics
 
@@ -279,10 +314,10 @@ How the components and endpoints use these options is described in [Widgets](wid
 
 ## Moving tuning between environments
 
-A Continuous Deployment repository that includes every object type (an empty `<IncludedObjectTypes>` in a v1 `repository.config`, or `<IncludeAll />` in v2) also carries the search tuning of the instance it was stored from. Deploy it to production and the tuning made in development comes with it. With `<RestoreMode>` set to `CreateUpdate` or `Full`, the restore overwrites the rules, synonyms, stopword sets, blocked suggestions, curated suggestions, index settings and searches that marketers edited in production.
+A Continuous Deployment repository that includes every object type (an empty `<IncludedObjectTypes>` in a v1 `repository.config`, or `<IncludeAll />` in v2) also carries the search tuning of the instance it was stored from. Deploy it to production and the tuning made in development comes with it. With `<RestoreMode>` set to `CreateUpdate` or `Full`, the restore overwrites the rules, synonyms, stopword sets, blocked suggestions, curated suggestions, index settings, searches and A/B tests that marketers edited in production.
 {: .warning }
 
-Kentico's Continuous Integration and Continuous Deployment (CI/CD) serialize these seven Suite object types:
+Kentico's Continuous Integration and Continuous Deployment (CI/CD) serialize these nine Suite object types:
 
 | Object type | What it holds |
 |---|---|
@@ -293,15 +328,19 @@ Kentico's Continuous Integration and Continuous Deployment (CI/CD) serialize the
 | `lucenesuite.blockedsuggestion` | [Blocked suggestions](suggestions#blocklist) |
 | `lucenesuite.curatedsuggestion` | [Suggestions added for an index](suggestions#suggestions-you-add), with their order |
 | `lucenesuite.searchdefinition` | [Searches](searches) set up in the admin |
+| `lucenesuite.test` | [A/B tests](ab-tests), with their status, start and end |
+| `lucenesuite.testvariant` | The variants of A/B tests: name, traffic and changes |
 
-**Analytics never serialize.** Raw searches, raw interactions and the daily rollups (`lucenesuite.searchevent`, `lucenesuite.searchinteraction`, `lucenesuite.searchdaily`, `lucenesuite.itemdaily`) have CI/CD turned off. Each environment keeps its own search history, reports and suggestions.
+**Analytics never serialize.** Raw searches, raw interactions and the daily rollups (`lucenesuite.searchevent`, `lucenesuite.searchinteraction`, `lucenesuite.searchdaily`, `lucenesuite.itemdaily`, and the A/B test counts `lucenesuite.testdaily`) have CI/CD turned off. Each environment keeps its own search history, reports, suggestions and test results.
+
+**Tests travel with their status.** A test that runs in the environment the repository was stored from also runs on the target after a restore that writes it, and splits the target's visitors; its results there start from nothing.
 
 ### Keep production tuning out of deployments
 
-When marketers tune search in production, exclude the seven types from the Continuous Deployment repository:
+When marketers tune search in production, exclude the nine types from the Continuous Deployment repository:
 
 1. Open the `repository.config` file in the root of the CD repository folder (for SaaS deployments, `$CDRepository/repository.config`).
-2. List the seven types in `<ExcludedObjectTypes>`, next to the elements already in the file:
+2. List the nine types in `<ExcludedObjectTypes>`, next to the elements already in the file:
 
    ```xml
    <ExcludedObjectTypes>
@@ -312,6 +351,8 @@ When marketers tune search in production, exclude the seven types from the Conti
      <ObjectType>lucenesuite.blockedsuggestion</ObjectType>
      <ObjectType>lucenesuite.curatedsuggestion</ObjectType>
      <ObjectType>lucenesuite.searchdefinition</ObjectType>
+     <ObjectType>lucenesuite.test</ObjectType>
+     <ObjectType>lucenesuite.testvariant</ObjectType>
    </ExcludedObjectTypes>
    ```
 
@@ -321,15 +362,15 @@ When marketers tune search in production, exclude the seven types from the Conti
    dotnet run --no-build -- --kxp-cd-store --repository-path "<CD repository folder>"
    ```
 
-**What you see when it worked:** the CD repository folder has no `lucenesuite.rule`, `lucenesuite.synonym`, `lucenesuite.stopwordset`, `lucenesuite.indexsettings`, `lucenesuite.blockedsuggestion`, `lucenesuite.curatedsuggestion` or `lucenesuite.searchdefinition` folders, and a restore leaves the target's tuning as it was.
+**What you see when it worked:** the CD repository folder has no `lucenesuite.rule`, `lucenesuite.synonym`, `lucenesuite.stopwordset`, `lucenesuite.indexsettings`, `lucenesuite.blockedsuggestion`, `lucenesuite.curatedsuggestion`, `lucenesuite.searchdefinition`, `lucenesuite.test` or `lucenesuite.testvariant` folders, and a restore leaves the target's tuning as it was.
 
 The element names and the store command are Kentico's: [Kentico: Configure CI/CD repositories](https://docs.kentico.com/documentation/developers-and-admins/ci-cd/configure-ci-cd-repositories) and [Kentico: Continuous Deployment](https://docs.kentico.com/documentation/developers-and-admins/ci-cd/continuous-deployment).
 
 ### What each restore mode does to tuning
 
-When the seven types stay in the CD repository, the repository's `<RestoreMode>` decides what happens to the target's tuning:
+When the nine types stay in the CD repository, the repository's `<RestoreMode>` decides what happens to the target's tuning:
 
-| `RestoreMode` | Effect on the target's rules, synonyms, stopword sets, blocked suggestions, curated suggestions, index settings and searches |
+| `RestoreMode` | Effect on the target's rules, synonyms, stopword sets, blocked suggestions, curated suggestions, index settings, searches and A/B tests |
 |---|---|
 | `Create` | Adds tuning objects that the target does not have. Never changes or deletes existing ones, so edits made on the target stay. Kentico's default for a newly generated CD configuration file. |
 | `CreateUpdate` | Adds new objects and overwrites existing ones with the repository's version. Edits made on the target are lost; nothing is deleted. |
@@ -339,7 +380,7 @@ When the seven types stay in the CD repository, the repository's `<RestoreMode>`
 
 ### Continuous Integration in development
 
-Continuous Integration is for development environments: with CI on, every change to the seven types in the admin is written to the CI repository folder (`App_Data/CIRepository` by default), so developers share tuning through source control like any other object. Tuning that existed before CI started tracking these types is not in the repository until you store it: run `dotnet run --no-build --kxp-ci-store` once in the project's root directory ([Kentico: Continuous Integration](https://docs.kentico.com/documentation/developers-and-admins/ci-cd/continuous-integration)).
+Continuous Integration is for development environments: with CI on, every change to the nine types in the admin is written to the CI repository folder (`App_Data/CIRepository` by default), so developers share tuning through source control like any other object. Tuning that existed before CI started tracking these types is not in the repository until you store it: run `dotnet run --no-build --kxp-ci-store` once in the project's root directory ([Kentico: Continuous Integration](https://docs.kentico.com/documentation/developers-and-admins/ci-cd/continuous-integration)).
 
 ## Read-only deployments
 

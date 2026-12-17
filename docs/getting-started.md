@@ -301,9 +301,10 @@ A search box on another page works the same way: `action="/search"` sends it to 
 
 ## What happens on first start
 
-- **Database objects are installed automatically.** On application start the Suite creates or upgrades its module, its classes (rules, synonyms, stopword sets, blocked suggestions, curated suggestions, index settings, searches, raw search events, raw interactions, and the daily query and item rollups) and three disabled custom activity types ([not created](activities#customer-data-platform-preview) when Kentico's customer data platform is enabled). This runs under a farm-wide SQL lock, so several instances may start at once. The installed schema version is 18.
+- **Database objects are installed automatically.** On application start the Suite creates or upgrades its module, its classes (rules, synonyms, stopword sets, blocked suggestions, curated suggestions, index settings, searches, A/B tests and their variants, raw search events, raw interactions, and the daily query, item and A/B test rollups) and three disabled custom activity types ([not created](activities#customer-data-platform-preview) when Kentico's customer data platform is enabled). This runs under a farm-wide SQL lock, so several instances may start at once. The installed schema version is 22.
 - **Two background services start** once Kentico has initialized the application: the event writer, which bulk-inserts captured searches, and the rollup job, which builds the daily table every 15 minutes and applies retention. Kentico restarts them after an unexpected failure and stops them in read-only mode ([Configuration › Read-only deployments](configuration#read-only-deployments)).
 - **A session cookie is registered.** `lucenesuite.session` is a random id, set only when the Kentico cookie level is *Visitor* or higher. See [Analytics client contract](analytics-client-contract) §4.
+- **A variant cookie is registered.** `lucenesuite.test` keeps a visitor's [A/B test](ab-tests) variants, set only while a test runs and the Kentico cookie level reaches `LuceneSuite:Tests:CookieLevel` (*Visitor* by default). See [Search endpoint › The A/B test variant cookie](search-endpoint#the-ab-test-variant-cookie).
 
 ## Configuration overview
 
@@ -330,6 +331,7 @@ A **Site search** application in the *Digital marketing* category:
 
 - **Indexes**: the Kentico Lucene indexes. Each opens a **Search tuning** section with:
   - **Search reports**: KPIs, trends and query tables; see [Search reports](search-reports).
+  - **A/B tests**: tests that compare changes to the index's search on real visitors; see [A/B tests](ab-tests).
   - **Query tester**: runs searches through `ISuiteSearchService` without recording analytics. You can search as a chosen visitor, switch rules, synonyms, stopwords and typo tolerance on or off, see what each of them did to the search, and compare two settings side by side. Unsaved field weights sent from Index settings can be compared with the saved ones.
   - **Rules**, **Synonyms** and **Stopwords**: see [Rules and synonyms](rules-and-synonyms).
   - **Suggestions** and **Blocked suggestions**: see [Query suggestions](suggestions#managing-suggestions-in-the-admin).
@@ -346,10 +348,11 @@ Permissions, assignable per role in **Roles**:
 | Manage synonyms, stopwords and suggestions | `LuceneSuite.ManageSynonyms` | Create, edit and delete synonyms and stopword sets; add, order and delete suggestions; block and unblock suggestions |
 | Manage index settings | `LuceneSuite.ManageIndexSettings` | Save an index's Index settings (field weights and tuning values) |
 | Manage searches | `LuceneSuite.ManageSearches` | Create, edit and delete [searches](searches) |
+| Manage A/B tests | `LuceneSuite.ManageTests` | Create, edit, start, stop and delete [A/B tests](ab-tests), and apply a variant |
 
 The example store's [Search editor role](example-store-scenarios#search-editor-role) grants **View**, **Manage rules** and **Manage synonyms, stopwords and suggestions**.
 
-A role holds only the permissions granted to it: **Manage rules** or **Manage synonyms, stopwords and suggestions** do not include **Manage index settings** or **Manage searches**. Grant those in **Roles** to the roles that should change index settings or searches.
+A role holds only the permissions granted to it: **Manage rules** or **Manage synonyms, stopwords and suggestions** do not include **Manage index settings**, **Manage searches** or **Manage A/B tests**. Grant those in **Roles** to the roles that should change index settings, searches or tests. Applying an A/B test variant can need more than **Manage A/B tests**: [A/B tests › Open the tests](ab-tests#open-the-tests).
 
 ## Next steps
 

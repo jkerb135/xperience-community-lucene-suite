@@ -108,8 +108,17 @@ The two lengths also limit the spellings [Did you mean](suggestions#where-sugges
 | Setting | Default | Allowed values |
 |---|---|---|
 | **Strongest rule boost** | 10 | Greater than 1 and at most 1000 |
+| **Ranking method** | **Standard ranking** | **Standard ranking**, or a ranking method your developers registered |
 
 **Strongest rule boost** is how much a [rule's boost](rules-and-synonyms#boosts-and-buries) of 100 multiplies a document's score; a boost of −100 divides by it. Raise it to make every boost and bury of the index stronger, lower it to make them gentler.
+
+**Ranking method** is how the index orders its results. **Standard ranking** scores them with the field weights, synonyms, typo tolerance and rule boosts on this page. The other choices are the ranking methods your developers registered, each with its description in the list. Compare a method with the standard ranking on real visitors in an [A/B test](ab-tests) before you choose it here; applying a test's variant that uses a ranking method sets this field for you ([A/B tests › Apply a variant](ab-tests#apply-a-variant)). **Reset to site defaults** sets it back to **Standard ranking**.
+
+When the chosen method is no longer registered on the site, the list shows it as *(identifier) (not registered)* with *(identifier) is not registered with RegisterRankingMethod.* under it, searches use the standard ranking meanwhile, and the page can't be saved until you choose another method.
+
+Adding a ranking method to the list needs code.
+[Ask a developer to register a ranking method](ranking-methods#register-the-method)
+{: .developer }
 
 ## Suggestions and Did you mean
 
@@ -163,4 +172,5 @@ Problems in the field weights show under their row as soon as you leave it. A re
 - [Rules and synonyms](rules-and-synonyms)
 - [Query suggestions](suggestions)
 - [Searches](searches)
+- [A/B tests](ab-tests)
 - [Configuration › Per-index settings](configuration#per-index-settings)
