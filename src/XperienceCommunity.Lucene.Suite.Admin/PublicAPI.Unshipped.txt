@@ -1513,3 +1513,13 @@ override XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchLanguageChoice.GetH
 override XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchLanguageChoice.ToString() -> string!
 static XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchLanguageChoice.operator !=(XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchLanguageChoice? left, XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchLanguageChoice? right) -> bool
 static XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchLanguageChoice.operator ==(XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchLanguageChoice? left, XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchLanguageChoice? right) -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.CuratedSuggestionListingPage
+XperienceCommunity.Lucene.Suite.Admin.UIPages.CuratedSuggestionListingPage.CuratedSuggestionListingPage(Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Suggestions.CuratedSuggestionInfo!>! suggestions, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Suggestions.BlockedSuggestionInfo!>! blocklist, CMS.DataEngine.IInfoProvider<CMS.ContentEngine.ContentLanguageInfo!>! languages, Kentico.Xperience.Admin.Base.IUIPermissionEvaluator! permissionEvaluator) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.CuratedSuggestionListingPage.IndexIdentifier.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.CuratedSuggestionListingPage.IndexIdentifier.set -> void
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.CuratedSuggestionListingPage.ValidatePage() -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.PageValidationResult!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.CuratedSuggestionListingPage.ConfigurePage() -> System.Threading.Tasks.Task!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.CuratedSuggestionListingPage.MoveToTop(int id) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<Kentico.Xperience.Admin.Base.RowActionResult!>!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.CuratedSuggestionListingPage.MoveDown(int id) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<Kentico.Xperience.Admin.Base.RowActionResult!>!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.CuratedSuggestionListingPage.MoveUp(int id) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<Kentico.Xperience.Admin.Base.RowActionResult!>!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.CuratedSuggestionListingPage.Delete(int id) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<Kentico.Xperience.Admin.Base.RowActionResult!>!>!

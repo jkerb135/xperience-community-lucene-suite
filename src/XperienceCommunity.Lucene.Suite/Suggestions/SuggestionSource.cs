@@ -129,7 +129,7 @@ internal class SuggestionSource(
             (cacheSettings, token) =>
             {
                 cacheSettings.CacheDependency = CacheHelper.GetCacheDependency($"{BlockedSuggestionInfo.OBJECT_TYPE}|all");
-                return LoadBlocks(indexName, token);
+                return LoadBlocks(blocklist, indexName, token);
             },
             new CacheSettings(settings.CacheMinutes, "lucenesuite", "blockedsuggestions", cacheKey),
             cancellationToken);
@@ -256,7 +256,12 @@ internal class SuggestionSource(
             .Select(row => new CuratedRow(row.Text, row.Enabled, row.SortOrder)));
     }
 
-    private async Task<IReadOnlyCollection<SuggestionBlock>> LoadBlocks(string indexName, CancellationToken cancellationToken)
+    /// <summary>Reads an index's blocklist from the database, uncached; suggestions and the admin's checks read the same list.</summary>
+    /// <param name="blocklist">Kentico provider of blocked suggestions.</param>
+    /// <param name="indexName">The index.</param>
+    /// <param name="cancellationToken">Cancels the database read.</param>
+    /// <returns>The entries with a match key; an entry without one blocks nothing.</returns>
+    internal static async Task<IReadOnlyCollection<SuggestionBlock>> LoadBlocks(IInfoProvider<BlockedSuggestionInfo> blocklist, string indexName, CancellationToken cancellationToken)
     {
         var rows = await blocklist.Get()
             .WhereEquals(nameof(BlockedSuggestionInfo.IndexName), indexName)

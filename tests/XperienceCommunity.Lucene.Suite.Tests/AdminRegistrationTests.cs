@@ -69,6 +69,7 @@ public class AdminRegistrationTests
         Assert.Equal(typeof(SearchTuningSectionPage), parents[typeof(SearchReportsPage)]);
         Assert.Equal(typeof(SearchTuningSectionPage), parents[typeof(BlockedSuggestionListingPage)]);
         Assert.Equal(typeof(BlockedSuggestionListingPage), parents[typeof(BlockedSuggestionCreatePage)]);
+        Assert.Equal(typeof(SearchTuningSectionPage), parents[typeof(CuratedSuggestionListingPage)]);
         Assert.Equal(typeof(SearchTuningSectionPage), parents[typeof(StopwordSetListingPage)]);
         Assert.Equal(typeof(StopwordSetListingPage), parents[typeof(StopwordSetCreatePage)]);
         Assert.Equal(typeof(StopwordSetListingPage), parents[typeof(StopwordSetEditPage)]);
@@ -76,7 +77,7 @@ public class AdminRegistrationTests
         Assert.Equal(typeof(SearchTuningSectionPage), parents[typeof(SearchListingPage)]);
         Assert.Equal(typeof(SearchListingPage), parents[typeof(SearchCreatePage)]);
         Assert.Equal(typeof(SearchListingPage), parents[typeof(SearchEditPage)]);
-        Assert.Equal(19, parents.Count);
+        Assert.Equal(20, parents.Count);
     }
 
     [Fact]
@@ -182,6 +183,34 @@ public class AdminRegistrationTests
             Assert.Equal(manageSynonyms, Command(page, nameof(SynonymEditPageBase.Submit)));
             Assert.Equal(manageSynonyms, Command(page, nameof(SynonymEditPageBase.Change)));
             Assert.Equal(manageSynonyms, Command(page, nameof(SynonymEditPageBase.ValidateTerms)));
+        }
+
+        static string? Command(Type page, string method) =>
+            page.GetMethods().Single(m => m.Name == method && m.GetCustomAttribute<PageCommandAttribute>() is not null).GetCustomAttribute<PageCommandAttribute>()!.Permission;
+    }
+
+    [Fact]
+    public void CuratedSuggestionPages_AreRegisteredWithNativeTemplates_DirectlyAboveBlockedSuggestions()
+    {
+        var listing = Assert.Single(Pages, p => p.Type == typeof(CuratedSuggestionListingPage));
+        Assert.Equal(("suggestions", "Suggestions", TemplateNames.LISTING, Icons.LightBulb), (listing.Slug, listing.Name, listing.TemplateName, listing.Icon));
+
+        // Nothing in the section's menu sits between Suggestions and Blocked suggestions.
+        int blocked = Assert.Single(Pages, p => p.Type == typeof(BlockedSuggestionListingPage)).Order;
+        Assert.True(listing.Order < blocked);
+        Assert.DoesNotContain(Pages, p => p.ParentType == typeof(SearchTuningSectionPage) && p.Order > listing.Order && p.Order < blocked);
+    }
+
+    [Fact]
+    public void CuratedSuggestionChanges_RequireManageSynonyms_AndViewingNeedsOnlyView()
+    {
+        // Literal, not the constant: role grants are stored under this name.
+        const string manageSynonyms = "LuceneSuite.ManageSynonyms";
+
+        Assert.Equal(SystemPermissions.VIEW, typeof(CuratedSuggestionListingPage).GetCustomAttribute<UIEvaluatePermissionAttribute>()?.Permission);
+        foreach (string command in new[] { nameof(CuratedSuggestionListingPage.MoveToTop), nameof(CuratedSuggestionListingPage.MoveUp), nameof(CuratedSuggestionListingPage.MoveDown), nameof(CuratedSuggestionListingPage.Delete) })
+        {
+            Assert.Equal(manageSynonyms, Command(typeof(CuratedSuggestionListingPage), command));
         }
 
         static string? Command(Type page, string method) =>
