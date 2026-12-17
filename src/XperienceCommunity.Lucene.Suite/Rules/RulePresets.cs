@@ -1,0 +1,192 @@
+using System.Text.Json;
+
+using XperienceCommunity.Lucene.Suite.Rules;
+
+[assembly: RegisterRuleCondition<QueryTextCondition>(RulePresets.QueryText, "Query text", Description = "The query is, starts with, ends with or contains words.")]
+[assembly: RegisterRuleCondition<FacetCondition>(RulePresets.Facet, "Facet value", Description = "A facet value is applied.")]
+[assembly: RegisterRuleCondition<VisitorContextCondition>(RulePresets.VisitorContext, "Visitor context", Description = "The visitor has one of the contexts, for example a contact group.")]
+[assembly: RegisterRuleCondition<QueryMatchesFieldCondition>(RulePresets.QueryMatchesField, "Query matches a field value", Description = "The query equals a value stored in a field, for example a brand name.")]
+[assembly: RegisterRuleAction<PinAction>(RulePresets.Pin, "Pin", Description = "Places an item at a fixed position.")]
+[assembly: RegisterRuleAction<HideAction>(RulePresets.Hide, "Hide", Description = "Removes an item from the results.")]
+[assembly: RegisterRuleAction<BoostAction>(RulePresets.Boost, "Boost", Description = "Raises or lowers documents whose field has a value.")]
+[assembly: RegisterRuleAction<CustomDataAction>(RulePresets.CustomData, "Custom data", Description = "Returns a JSON object with the results.")]
+
+namespace XperienceCommunity.Lucene.Suite.Rules;
+
+/// <summary>Identifiers of the built-in conditions and actions, which the rule engine evaluates itself.</summary>
+internal static class RulePresets
+{
+    /// <summary>The query text condition.</summary>
+    public const string QueryText = "LuceneSuite.QueryText";
+
+    /// <summary>The applied facet value condition.</summary>
+    public const string Facet = "LuceneSuite.Facet";
+
+    /// <summary>The visitor context condition.</summary>
+    public const string VisitorContext = "LuceneSuite.VisitorContext";
+
+    /// <summary>The query-matches-a-field-value condition.</summary>
+    public const string QueryMatchesField = "LuceneSuite.QueryMatchesField";
+
+    /// <summary>The pin action.</summary>
+    public const string Pin = "LuceneSuite.Pin";
+
+    /// <summary>The hide action.</summary>
+    public const string Hide = "LuceneSuite.Hide";
+
+    /// <summary>The boost action.</summary>
+    public const string Boost = "LuceneSuite.Boost";
+
+    /// <summary>The custom data action.</summary>
+    public const string CustomData = "LuceneSuite.CustomData";
+
+    /// <summary>The error a built-in condition or action throws when called like a custom one.</summary>
+    /// <returns>The exception to throw.</returns>
+    public static NotSupportedException EvaluatedByEngine() => new("Built-in rule conditions and actions are evaluated by the rule engine itself.");
+}
+
+/// <summary>Settings of the built-in query text condition: the query is, starts with, ends with or contains the pattern's words.</summary>
+public sealed class QueryTextConditionProperties : IRuleConditionProperties
+{
+    /// <summary>How the pattern is compared with the query; null together with a null pattern matches any query.</summary>
+    public RuleAnchoring? Anchoring { get; set; }
+
+    /// <summary>The words to compare, normalized when stored; empty with <see cref="RuleAnchoring.Is"/> is the empty (browse) query.</summary>
+    public string? Pattern { get; set; }
+}
+
+/// <summary>Settings of the built-in facet value condition: the facet value is applied.</summary>
+public sealed class FacetConditionProperties : IRuleConditionProperties
+{
+    /// <summary>The facet dimension, compared ordinally.</summary>
+    public string Dimension { get; set; } = string.Empty;
+
+    /// <summary>The facet value, compared ordinally.</summary>
+    public string Value { get; set; } = string.Empty;
+}
+
+/// <summary>Settings of the built-in visitor context condition: the visitor has at least one of the contexts.</summary>
+public sealed class VisitorContextConditionProperties : IRuleConditionProperties
+{
+    /// <summary>Context names, for example contact group code names; empty matches any visitor.</summary>
+    public IReadOnlyList<string> Contexts { get; set; } = [];
+}
+
+/// <summary>Settings of the built-in condition that matches when the normalized query equals a value stored in a field.</summary>
+public sealed class QueryMatchesFieldConditionProperties : IRuleConditionProperties
+{
+    /// <summary>The index field whose stored values the query is compared with, for example a brand field.</summary>
+    public string Field { get; set; } = string.Empty;
+}
+
+/// <summary>Settings of the built-in pin action: places an item at a fixed position.</summary>
+public sealed class PinActionProperties : IRuleActionProperties
+{
+    /// <summary>The pinned content item.</summary>
+    public Guid ItemGuid { get; set; }
+
+    /// <summary>The 1-based position, at most 300.</summary>
+    public int Position { get; set; }
+
+    /// <summary>Whether the item must still match the applied facets to be shown.</summary>
+    public bool RespectFilters { get; set; } = true;
+}
+
+/// <summary>Settings of the built-in hide action: removes an item from the results.</summary>
+public sealed class HideActionProperties : IRuleActionProperties
+{
+    /// <summary>The hidden content item.</summary>
+    public Guid ItemGuid { get; set; }
+}
+
+/// <summary>Settings of the built-in boost action: raises or lowers documents whose field has the value.</summary>
+public sealed class BoostActionProperties : IRuleActionProperties
+{
+    /// <summary>The index field name.</summary>
+    public string Field { get; set; } = string.Empty;
+
+    /// <summary>The field value.</summary>
+    public string Value { get; set; } = string.Empty;
+
+    /// <summary>−100 to 100, not 0; a negative strength buries the documents.</summary>
+    public int Strength { get; set; }
+}
+
+/// <summary>Settings of the built-in custom data action: a JSON object returned with the results.</summary>
+public sealed class CustomDataActionProperties : IRuleActionProperties
+{
+    /// <summary>The JSON object, at most 1 KB.</summary>
+    public JsonElement? Data { get; set; }
+}
+
+/// <summary>The built-in query text condition; the rule engine evaluates it.</summary>
+internal sealed class QueryTextCondition : RuleCondition<QueryTextConditionProperties>
+{
+    /// <inheritdoc />
+    /// <exception cref="NotSupportedException">Always.</exception>
+    public override ValueTask<bool> Evaluate(QueryTextConditionProperties properties, RuleConditionContext context, CancellationToken cancellationToken) =>
+        throw RulePresets.EvaluatedByEngine();
+}
+
+/// <summary>The built-in facet value condition; the rule engine evaluates it.</summary>
+internal sealed class FacetCondition : RuleCondition<FacetConditionProperties>
+{
+    /// <inheritdoc />
+    /// <exception cref="NotSupportedException">Always.</exception>
+    public override ValueTask<bool> Evaluate(FacetConditionProperties properties, RuleConditionContext context, CancellationToken cancellationToken) =>
+        throw RulePresets.EvaluatedByEngine();
+}
+
+/// <summary>The built-in visitor context condition; the rule engine evaluates it.</summary>
+internal sealed class VisitorContextCondition : RuleCondition<VisitorContextConditionProperties>
+{
+    /// <inheritdoc />
+    /// <exception cref="NotSupportedException">Always.</exception>
+    public override ValueTask<bool> Evaluate(VisitorContextConditionProperties properties, RuleConditionContext context, CancellationToken cancellationToken) =>
+        throw RulePresets.EvaluatedByEngine();
+}
+
+/// <summary>The built-in query-matches-a-field-value condition; the rule engine evaluates it.</summary>
+internal sealed class QueryMatchesFieldCondition : RuleCondition<QueryMatchesFieldConditionProperties>
+{
+    /// <inheritdoc />
+    /// <exception cref="NotSupportedException">Always.</exception>
+    public override ValueTask<bool> Evaluate(QueryMatchesFieldConditionProperties properties, RuleConditionContext context, CancellationToken cancellationToken) =>
+        throw RulePresets.EvaluatedByEngine();
+}
+
+/// <summary>The built-in pin action; the rule engine applies it.</summary>
+internal sealed class PinAction : RuleAction<PinActionProperties>
+{
+    /// <inheritdoc />
+    /// <exception cref="NotSupportedException">Always.</exception>
+    public override ValueTask Apply(PinActionProperties properties, RuleActionContext context, RuleActionBuilder actions, CancellationToken cancellationToken) =>
+        throw RulePresets.EvaluatedByEngine();
+}
+
+/// <summary>The built-in hide action; the rule engine applies it.</summary>
+internal sealed class HideAction : RuleAction<HideActionProperties>
+{
+    /// <inheritdoc />
+    /// <exception cref="NotSupportedException">Always.</exception>
+    public override ValueTask Apply(HideActionProperties properties, RuleActionContext context, RuleActionBuilder actions, CancellationToken cancellationToken) =>
+        throw RulePresets.EvaluatedByEngine();
+}
+
+/// <summary>The built-in boost action; the rule engine applies it.</summary>
+internal sealed class BoostAction : RuleAction<BoostActionProperties>
+{
+    /// <inheritdoc />
+    /// <exception cref="NotSupportedException">Always.</exception>
+    public override ValueTask Apply(BoostActionProperties properties, RuleActionContext context, RuleActionBuilder actions, CancellationToken cancellationToken) =>
+        throw RulePresets.EvaluatedByEngine();
+}
+
+/// <summary>The built-in custom data action; the rule engine applies it.</summary>
+internal sealed class CustomDataAction : RuleAction<CustomDataActionProperties>
+{
+    /// <inheritdoc />
+    /// <exception cref="NotSupportedException">Always.</exception>
+    public override ValueTask Apply(CustomDataActionProperties properties, RuleActionContext context, RuleActionBuilder actions, CancellationToken cancellationToken) =>
+        throw RulePresets.EvaluatedByEngine();
+}

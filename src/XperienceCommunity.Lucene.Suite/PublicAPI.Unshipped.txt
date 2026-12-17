@@ -1610,3 +1610,52 @@ XperienceCommunity.Lucene.Suite.Rules.RegisterRuleConditionAttribute<TCondition>
 XperienceCommunity.Lucene.Suite.Rules.RegisterRuleConditionAttribute<TCondition>.IconName.set -> void
 XperienceCommunity.Lucene.Suite.Rules.RegisterRuleConditionAttribute<TCondition>.Identifier.get -> string!
 XperienceCommunity.Lucene.Suite.Rules.RegisterRuleConditionAttribute<TCondition>.RegisterRuleConditionAttribute(string! identifier, string! displayName) -> void
+XperienceCommunity.Lucene.Suite.Rules.BoostActionProperties
+XperienceCommunity.Lucene.Suite.Rules.BoostActionProperties.BoostActionProperties() -> void
+XperienceCommunity.Lucene.Suite.Rules.BoostActionProperties.Field.get -> string!
+XperienceCommunity.Lucene.Suite.Rules.BoostActionProperties.Field.set -> void
+XperienceCommunity.Lucene.Suite.Rules.BoostActionProperties.Strength.get -> int
+XperienceCommunity.Lucene.Suite.Rules.BoostActionProperties.Strength.set -> void
+XperienceCommunity.Lucene.Suite.Rules.BoostActionProperties.Value.get -> string!
+XperienceCommunity.Lucene.Suite.Rules.BoostActionProperties.Value.set -> void
+XperienceCommunity.Lucene.Suite.Rules.CustomDataActionProperties
+XperienceCommunity.Lucene.Suite.Rules.CustomDataActionProperties.CustomDataActionProperties() -> void
+XperienceCommunity.Lucene.Suite.Rules.CustomDataActionProperties.Data.get -> System.Text.Json.JsonElement?
+XperienceCommunity.Lucene.Suite.Rules.CustomDataActionProperties.Data.set -> void
+XperienceCommunity.Lucene.Suite.Rules.FacetConditionProperties
+XperienceCommunity.Lucene.Suite.Rules.FacetConditionProperties.Dimension.get -> string!
+XperienceCommunity.Lucene.Suite.Rules.FacetConditionProperties.Dimension.set -> void
+XperienceCommunity.Lucene.Suite.Rules.FacetConditionProperties.FacetConditionProperties() -> void
+XperienceCommunity.Lucene.Suite.Rules.FacetConditionProperties.Value.get -> string!
+XperienceCommunity.Lucene.Suite.Rules.FacetConditionProperties.Value.set -> void
+XperienceCommunity.Lucene.Suite.Rules.HideActionProperties
+XperienceCommunity.Lucene.Suite.Rules.HideActionProperties.HideActionProperties() -> void
+XperienceCommunity.Lucene.Suite.Rules.HideActionProperties.ItemGuid.get -> System.Guid
+XperienceCommunity.Lucene.Suite.Rules.HideActionProperties.ItemGuid.set -> void
+XperienceCommunity.Lucene.Suite.Rules.PinActionProperties
+XperienceCommunity.Lucene.Suite.Rules.PinActionProperties.ItemGuid.get -> System.Guid
+XperienceCommunity.Lucene.Suite.Rules.PinActionProperties.ItemGuid.set -> void
+XperienceCommunity.Lucene.Suite.Rules.PinActionProperties.PinActionProperties() -> void
+XperienceCommunity.Lucene.Suite.Rules.PinActionProperties.Position.get -> int
+XperienceCommunity.Lucene.Suite.Rules.PinActionProperties.Position.set -> void
+XperienceCommunity.Lucene.Suite.Rules.PinActionProperties.RespectFilters.get -> bool
+XperienceCommunity.Lucene.Suite.Rules.PinActionProperties.RespectFilters.set -> void
+XperienceCommunity.Lucene.Suite.Rules.QueryMatchesFieldConditionProperties
+XperienceCommunity.Lucene.Suite.Rules.QueryMatchesFieldConditionProperties.Field.get -> string!
+XperienceCommunity.Lucene.Suite.Rules.QueryMatchesFieldConditionProperties.Field.set -> void
+XperienceCommunity.Lucene.Suite.Rules.QueryMatchesFieldConditionProperties.QueryMatchesFieldConditionProperties() -> void
+XperienceCommunity.Lucene.Suite.Rules.QueryTextConditionProperties
+XperienceCommunity.Lucene.Suite.Rules.QueryTextConditionProperties.Anchoring.get -> XperienceCommunity.Lucene.Suite.Rules.RuleAnchoring?
+XperienceCommunity.Lucene.Suite.Rules.QueryTextConditionProperties.Anchoring.set -> void
+XperienceCommunity.Lucene.Suite.Rules.QueryTextConditionProperties.Pattern.get -> string?
+XperienceCommunity.Lucene.Suite.Rules.QueryTextConditionProperties.Pattern.set -> void
+XperienceCommunity.Lucene.Suite.Rules.QueryTextConditionProperties.QueryTextConditionProperties() -> void
+XperienceCommunity.Lucene.Suite.Rules.RuleAnchoring
+XperienceCommunity.Lucene.Suite.Rules.RuleAnchoring.Contains = 3 -> XperienceCommunity.Lucene.Suite.Rules.RuleAnchoring
+XperienceCommunity.Lucene.Suite.Rules.RuleAnchoring.EndsWith = 2 -> XperienceCommunity.Lucene.Suite.Rules.RuleAnchoring
+XperienceCommunity.Lucene.Suite.Rules.RuleAnchoring.Is = 0 -> XperienceCommunity.Lucene.Suite.Rules.RuleAnchoring
+XperienceCommunity.Lucene.Suite.Rules.RuleAnchoring.StartsWith = 1 -> XperienceCommunity.Lucene.Suite.Rules.RuleAnchoring
+XperienceCommunity.Lucene.Suite.Rules.VisitorContextConditionProperties
+XperienceCommunity.Lucene.Suite.Rules.VisitorContextConditionProperties.Contexts.get -> System.Collections.Generic.IReadOnlyList<string!>!
+XperienceCommunity.Lucene.Suite.Rules.VisitorContextConditionProperties.Contexts.set -> void
+XperienceCommunity.Lucene.Suite.Rules.VisitorContextConditionProperties.VisitorContextConditionProperties() -> void

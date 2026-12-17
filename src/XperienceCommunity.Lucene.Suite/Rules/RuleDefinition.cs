@@ -43,7 +43,7 @@ internal sealed record RuleQueryCondition(RuleAnchoring? Anchoring, string? Patt
 internal sealed record RuleFacet(string Dimension, string Value);
 
 /// <summary>How a pattern is compared with the query, on whole words.</summary>
-internal enum RuleAnchoring
+public enum RuleAnchoring
 {
     /// <summary>Same word sequence.</summary>
     Is,

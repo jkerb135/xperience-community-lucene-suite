@@ -127,6 +127,18 @@ public sealed class RuleTypeTests
         Assert.DoesNotContain("Action Acme.Same", error);
     }
 
+    [Theory]
+    [InlineData(RuleTypeKind.Condition, "LuceneSuite.QueryText", typeof(QueryTextConditionProperties))]
+    [InlineData(RuleTypeKind.Condition, "LuceneSuite.Facet", typeof(FacetConditionProperties))]
+    [InlineData(RuleTypeKind.Condition, "LuceneSuite.VisitorContext", typeof(VisitorContextConditionProperties))]
+    [InlineData(RuleTypeKind.Condition, "LuceneSuite.QueryMatchesField", typeof(QueryMatchesFieldConditionProperties))]
+    [InlineData(RuleTypeKind.Action, "LuceneSuite.Pin", typeof(PinActionProperties))]
+    [InlineData(RuleTypeKind.Action, "LuceneSuite.Hide", typeof(HideActionProperties))]
+    [InlineData(RuleTypeKind.Action, "LuceneSuite.Boost", typeof(BoostActionProperties))]
+    [InlineData(RuleTypeKind.Action, "LuceneSuite.CustomData", typeof(CustomDataActionProperties))]
+    public void Registry_FindsThePresets_InTheSuitesOwnAssembly(object kind, string identifier, Type propertiesType) =>
+        Assert.Equal(propertiesType, new RuleTypeRegistry([typeof(RuleTypeRegistry).Assembly]).Find((RuleTypeKind)kind, identifier)?.PropertiesType);
+
     [Fact]
     public async Task Registry_CreatesAConditionWithItsConstructorDependencyFromDI()
     {
