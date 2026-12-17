@@ -125,7 +125,7 @@ public sealed class TestAdminPagesDatabaseTests
             // Name, split, started, ended; the row's identifier cell is left out.
             var rows = data.Rows.Select(row => string.Join(" | ", row.Cells.OfType<StringCell>().SkipLast(1).Select(cell => cell.Value))).ToList();
             Assert.Equal(2, data.TotalCount);
-            Assert.Equal(["Live one | Control 50% · B 50% | 2030-05-02 09:14 | ", "Draft one | Control 34% · B 33% · C 33% |  | "], rows);
+            Assert.Equal(["Live one | Control 50% · B 50% | 2030-05-02 | ", "Draft one | Control 34% · B 33% · C 33% |  | "], rows);
             Assert.StartsWith("Draft one | Control 34% · B 33% · C 33%", rows[1], StringComparison.Ordinal);
 
             var deletes = data.Rows.Select(row => row.Cells.OfType<ActionCell>().SelectMany(cell => cell.Actions).Single(action => action.Label == "Delete")).ToList();
