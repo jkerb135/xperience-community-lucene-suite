@@ -25,8 +25,8 @@ internal class IndexSettingsProvider(
     TimeProvider timeProvider,
     ILogger<IndexSettingsProvider> logger)
 {
-    // Static so the draft follows the async flow, not the provider instance; each flow (request, task) sees only the drafts it set itself.
-    private static readonly AsyncLocal<DraftSettings?> Draft = new();
+    // Static so the override follows the async flow, not the provider instance; each flow (request, task) sees only the overrides it set itself.
+    private static readonly AsyncLocal<SettingsOverride?> Override = new();
 
     private readonly ConcurrentDictionary<string, LogThrottle> invalidThrottles = new(StringComparer.OrdinalIgnoreCase);
     private readonly LogThrottle failureThrottle = new(timeProvider, TimeSpan.FromMinutes(1));
@@ -35,12 +35,12 @@ internal class IndexSettingsProvider(
     /// <param name="indexName">Index whose settings are resolved (case-insensitive).</param>
     /// <returns>
     /// The merged settings; exactly the appsettings values when the index has no row. Invalid saved values are logged at most once a minute per index.
-    /// Inside a <see cref="UseDraft"/> scope for this index, the field weights and the typo tolerance switch are the draft's where it sets them.
+    /// Inside a <see cref="UseOverride"/> scope for this index, the scope's override is applied to them.
     /// </returns>
     /// <exception cref="Exception">Database or cache failures propagate; use <see cref="GetOrDefaults"/> on request paths.</exception>
     public virtual EffectiveIndexSettings Get(string indexName) =>
-        // The draft is applied to the cached value on the way out, so the cache only ever holds saved settings.
-        WithDraft(indexName, cache.Load(
+        // The override is applied to the cached value on the way out, so the cache only ever holds saved settings.
+        WithOverride(indexName, cache.Load(
             settings =>
             {
                 settings.CacheDependency = CacheHelper.GetCacheDependency($"{IndexSettingsInfo.OBJECT_TYPE}|all");
@@ -49,24 +49,38 @@ internal class IndexSettingsProvider(
             new CacheSettings(options.Value.IndexSettings.CacheMinutes, "lucenesuite", "indexsettings", indexName.ToLowerInvariant())));
 
     /// <summary>
-    /// Makes the current async flow read unsaved settings for <paramref name="indexName"/> until the scope is disposed, so one search can try them:
-    /// <paramref name="weights"/> as the field weights and <paramref name="typoEnabled"/> as whether typo tolerance is on, each only when given.
-    /// Every other setting stays as saved or defaulted. Other indexes and other flows are unaffected, and the cache is never written.
+    /// The query tester's draft: a <see cref="UseOverride"/> scope with <paramref name="weights"/> as the field weights and <paramref name="typoEnabled"/>
+    /// as whether typo tolerance is on, each only when given. Every other setting stays as saved or defaulted.
     /// </summary>
     /// <param name="indexName">Index the draft applies to (case-insensitive).</param>
     /// <param name="weights">Draft fields and weights, highest priority first, or null to keep the saved ones; not validated here.</param>
     /// <param name="typoEnabled">Forces typo tolerance on or off, or null to keep the saved state.</param>
     /// <returns>A scope whose disposal restores what the flow read before (an enclosing draft, or the saved settings).</returns>
-    internal static IDisposable UseDraft(string indexName, IReadOnlyList<KeyValuePair<string, float>>? weights = null, bool? typoEnabled = null)
+    internal static IDisposable UseDraft(string indexName, IReadOnlyList<KeyValuePair<string, float>>? weights = null, bool? typoEnabled = null) =>
+        UseOverride(indexName, settings => settings with
+        {
+            FieldWeights = weights ?? settings.FieldWeights,
+            Typos = typoEnabled is { } enabled ? settings.Typos with { Enabled = enabled } : settings.Typos,
+        });
+
+    /// <summary>
+    /// Makes the current async flow read <paramref name="apply"/>'s result instead of the effective settings of <paramref name="indexName"/> until the
+    /// scope is disposed, so one search runs with other settings (an A/B test variant's, a query tester draft). The scope replaces an enclosing one.
+    /// Other indexes and other flows are unaffected, and the cache is never written.
+    /// </summary>
+    /// <param name="indexName">Index the override applies to (case-insensitive).</param>
+    /// <param name="apply">Returns the settings to use given the saved (or default) ones; must not throw.</param>
+    /// <returns>A scope whose disposal restores what the flow read before (an enclosing override, or the saved settings).</returns>
+    internal static IDisposable UseOverride(string indexName, Func<EffectiveIndexSettings, EffectiveIndexSettings> apply)
     {
-        var previous = Draft.Value;
-        Draft.Value = new DraftSettings(indexName, weights, typoEnabled);
-        return new DraftScope(previous);
+        var previous = Override.Value;
+        Override.Value = new SettingsOverride(indexName, apply);
+        return new OverrideScope(previous);
     }
 
     /// <summary>Returns the effective settings of <paramref name="indexName"/>, or the appsettings defaults when they cannot be read, so a settings failure never fails a search or suggestion.</summary>
     /// <param name="indexName">Index whose settings are resolved.</param>
-    /// <returns>The effective settings, or <see cref="EffectiveIndexSettings.Defaults"/> after a failure (logged as a warning at most once a minute); either way with the flow's draft for this index, if any.</returns>
+    /// <returns>The effective settings, or <see cref="EffectiveIndexSettings.Defaults"/> after a failure (logged as a warning at most once a minute); either way with the flow's override for this index, if any.</returns>
     public EffectiveIndexSettings GetOrDefaults(string indexName)
     {
         try
@@ -80,22 +94,16 @@ internal class IndexSettingsProvider(
                 logger.LogWarning(exception, "Lucene Suite could not read index settings for {Index}; using appsettings defaults (further failures suppressed for a minute).", indexName);
             }
 
-            return WithDraft(indexName, EffectiveIndexSettings.Defaults(options.Value, indexName));
+            return WithOverride(indexName, EffectiveIndexSettings.Defaults(options.Value, indexName));
         }
     }
 
-    /// <summary>Applies the current flow's draft to <paramref name="settings"/> when it targets <paramref name="indexName"/>: its field weights and typo tolerance switch, each when set.</summary>
+    /// <summary>Applies the current flow's override to <paramref name="settings"/> when it targets <paramref name="indexName"/>.</summary>
     /// <param name="indexName">Index the settings belong to.</param>
     /// <param name="settings">Saved (or default) effective settings.</param>
-    /// <returns>A copy with the draft's values, or <paramref name="settings"/> unchanged when no draft applies.</returns>
-    private static EffectiveIndexSettings WithDraft(string indexName, EffectiveIndexSettings settings) =>
-        Draft.Value is { } draft && string.Equals(draft.IndexName, indexName, StringComparison.OrdinalIgnoreCase)
-            ? settings with
-            {
-                FieldWeights = draft.Weights ?? settings.FieldWeights,
-                Typos = draft.TypoEnabled is { } enabled ? settings.Typos with { Enabled = enabled } : settings.Typos,
-            }
-            : settings;
+    /// <returns>The overridden settings, or <paramref name="settings"/> unchanged when no override applies.</returns>
+    private static EffectiveIndexSettings WithOverride(string indexName, EffectiveIndexSettings settings) =>
+        Override.Value is { } current && string.Equals(current.IndexName, indexName, StringComparison.OrdinalIgnoreCase) ? current.Apply(settings) : settings;
 
     /// <summary>Merges a saved row over the appsettings defaults, one setting at a time.</summary>
     /// <param name="row">The index's saved row, or null when it has none.</param>
@@ -240,24 +248,23 @@ internal class IndexSettingsProvider(
         return settings;
     }
 
-    /// <summary>Unsaved settings one async flow reads for one index.</summary>
-    /// <param name="IndexName">Index the draft applies to.</param>
-    /// <param name="Weights">Draft fields and weights, highest priority first; null keeps the saved ones.</param>
-    /// <param name="TypoEnabled">Forced typo tolerance state; null keeps the saved one.</param>
-    private sealed record DraftSettings(string IndexName, IReadOnlyList<KeyValuePair<string, float>>? Weights, bool? TypoEnabled);
+    /// <summary>Settings one async flow reads for one index instead of the saved ones.</summary>
+    /// <param name="IndexName">Index the override applies to.</param>
+    /// <param name="Apply">Returns the settings to use given the saved (or default) ones.</param>
+    private sealed record SettingsOverride(string IndexName, Func<EffectiveIndexSettings, EffectiveIndexSettings> Apply);
 
-    /// <summary>Restores the flow's previous draft when disposed; disposing twice has no further effect.</summary>
-    /// <param name="previous">The draft in force before the scope began, or null.</param>
-    private sealed class DraftScope(DraftSettings? previous) : IDisposable
+    /// <summary>Restores the flow's previous override when disposed; disposing twice has no further effect.</summary>
+    /// <param name="previous">The override in force before the scope began, or null.</param>
+    private sealed class OverrideScope(SettingsOverride? previous) : IDisposable
     {
         private bool disposed;
 
-        /// <summary>Restores the previous draft (or none) for the current flow.</summary>
+        /// <summary>Restores the previous override (or none) for the current flow.</summary>
         public void Dispose()
         {
             if (!disposed)
             {
-                Draft.Value = previous;
+                Override.Value = previous;
                 disposed = true;
             }
         }

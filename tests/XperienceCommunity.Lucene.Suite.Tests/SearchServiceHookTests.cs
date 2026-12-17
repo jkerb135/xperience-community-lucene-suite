@@ -196,7 +196,10 @@ public sealed class SearchServiceHookTests
     [Fact]
     public void SearchOnATestedIndex_CarriesTheVisitorsVariant_AndOutsideARequestTheExcludedControl()
     {
-        var test = new TestDefinition(Guid.NewGuid(), Index, [new("control", "Current", 50), new("b", "New", 50)]);
+        var test = new TestDefinition(Guid.NewGuid(), Index, [new("control", "Current", 50), new("b", "New", 50)])
+        {
+            VariantChanges = new Dictionary<string, TestVariantChanges> { ["b"] = TestVariantChanges.Parse("""{"settings":{"synonymWeight":0.2}}""", "changes").Changes! },
+        };
         var accessor = new HttpContextAccessor();
         var service = Service([], register: services => services.AddSingleton(
             new SuiteTestAssignment(new FixedTests(test), accessor, Microsoft.Extensions.Options.Options.Create(new SuiteSearchOptions()), TimeProvider.System)));
@@ -213,7 +216,7 @@ public sealed class SearchServiceHookTests
         {
             accessor.HttpContext.Request.Headers.Cookie = $"{SuiteTestAssignment.CookieName}={test.TestGuid:N}.b";
 
-            Assert.Equal(new SuiteTestVariant(test.TestGuid, "b", Included: true), service.Search(tracked).TestVariant);
+            Assert.Equal(new SuiteTestVariant(test.TestGuid, "b", Included: true) { Changes = test.ChangesOf("b") }, service.Search(tracked).TestVariant);
         }
         finally
         {

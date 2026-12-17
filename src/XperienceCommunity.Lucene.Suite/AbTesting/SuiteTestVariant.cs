@@ -7,4 +7,8 @@ namespace XperienceCommunity.Lucene.Suite.AbTesting;
 /// True when the visitor holds this variant through the variant cookie and counts in the test's metrics; false for a visitor searching the
 /// control without an assignment (no consent for the cookie, no HTTP request, or a cookie held by another running test).
 /// </param>
-internal sealed record SuiteTestVariant(Guid TestGuid, string VariantKey, bool Included);
+internal sealed record SuiteTestVariant(Guid TestGuid, string VariantKey, bool Included)
+{
+    /// <summary>What the variant changes in the search; none for the control.</summary>
+    public TestVariantChanges Changes { get; init; } = TestVariantChanges.None;
+}

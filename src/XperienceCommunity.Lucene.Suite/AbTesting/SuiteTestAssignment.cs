@@ -107,7 +107,7 @@ internal sealed class SuiteTestAssignment(
         if (entries.FirstOrDefault(entry => entry.TestGuid == test.TestGuid) is { Key: { } heldKey }
             && test.Variants.Any(variant => variant.Key == heldKey))
         {
-            return new(test.TestGuid, heldKey, Included: true);
+            return new(test.TestGuid, heldKey, Included: true) { Changes = test.ChangesOf(heldKey) };
         }
 
         // Each test owns only its own entry; entries of tests that stopped, or of variants they no longer have, are dropped on the rewrite.
@@ -133,7 +133,7 @@ internal sealed class SuiteTestAssignment(
             SameSite = SameSiteMode.Lax,
             Path = "/",
         });
-        return new(test.TestGuid, key, Included: true);
+        return new(test.TestGuid, key, Included: true) { Changes = test.ChangesOf(key) };
     }
 
     /// <summary>Picks a variant key at random, each variant as likely as its traffic percent (they add up to 100).</summary>

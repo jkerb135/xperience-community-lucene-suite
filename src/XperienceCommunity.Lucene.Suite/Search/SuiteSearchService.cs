@@ -153,7 +153,7 @@ public class SuiteSearchService : ISuiteSearchService
         // draw or write the variant cookie.
         var testVariant = ResolveTestVariant(request.IndexName, request.TrackAnalytics);
 
-        var response = SearchWithRules(request, executor => facetsConfig is not null
+        var response = SearchWithRules(request, testVariant, executor => facetsConfig is not null
             ? searchService.UseSearcherWithDrillSideways(index, (searcher, drillSideways) =>
                 executor.Search(request, index.LuceneAnalyzer, searcher, drillSideways, facetsConfig))
             : searchService.UseSearcher(index, searcher =>
@@ -161,7 +161,7 @@ public class SuiteSearchService : ISuiteSearchService
 
         var mapped = OnSearched(request, response)
             ?? throw new InvalidOperationException("OnSearched returned null; return the response.");
-        return mapped with { Elapsed = stopwatch.Elapsed, LanguageName = request.LanguageName, TestVariant = testVariant };
+        return mapped with { Elapsed = stopwatch.Elapsed, LanguageName = request.LanguageName, TestVariant = response.TestVariant };
     }
 
     /// <summary>
@@ -202,8 +202,23 @@ public class SuiteSearchService : ISuiteSearchService
     /// a failure of any falls back to a plain run.
     /// </summary>
     /// <remarks>Request errors (<see cref="ArgumentException"/>) are not rule or synonym failures and still reach the caller.</remarks>
-    internal SuiteSearchResponse SearchWithRules(SuiteSearchRequest request, Func<SearchExecutor, SuiteSearchResponse> run)
+    internal SuiteSearchResponse SearchWithRules(SuiteSearchRequest request, Func<SearchExecutor, SuiteSearchResponse> run) => SearchWithRules(request, null, run);
+
+    /// <summary>
+    /// Runs the search like <see cref="SearchWithRules(SuiteSearchRequest, Func{SearchExecutor, SuiteSearchResponse})"/> with an A/B test variant's
+    /// changes applied: its index settings over the index's for the whole search.
+    /// </summary>
+    /// <param name="request">The search to run.</param>
+    /// <param name="testVariant">The variant searched, or null when the index runs no test.</param>
+    /// <param name="run">Runs the executor against the index.</param>
+    /// <returns>The response, carrying the variant searched.</returns>
+    internal SuiteSearchResponse SearchWithRules(SuiteSearchRequest request, SuiteTestVariant? testVariant, Func<SearchExecutor, SuiteSearchResponse> run)
     {
+        // The variant's settings are validated when the test is read; any value that no longer fits the index's (a typo length pair) keeps the index's.
+        using var variantSettings = testVariant?.Changes.Settings is { } changed
+            ? IndexSettingsProvider.UseOverride(request.IndexName, index => IndexSettingsProvider.Merge(changed, index).Settings)
+            : null;
+
         // Read once per request; a read failure falls back to the appsettings defaults.
         var settings = indexSettings.GetOrDefaults(request.IndexName);
         bool synonymsFailed = false;
@@ -369,6 +384,7 @@ public class SuiteSearchService : ISuiteSearchService
             StopwordsFailed = stopwordsFailed,
             TypoToleranceFailed = typoFailed,
             DidYouMeanFailed = didYouMeanFailed,
+            TestVariant = testVariant,
         };
     }
 
