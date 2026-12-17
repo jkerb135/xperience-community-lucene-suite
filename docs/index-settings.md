@@ -59,7 +59,7 @@ A developer sets the site defaults, which apply to every index that has no value
 1. Open **Index settings**. If you changed other settings on the page, save them first: only the field weights come back from the query tester.
 2. Select **Add field**, choose the field in the new row's **Field** list, and type its **Weight**. A new row starts at 1. To start from the site's fields, add each field the text under the list names.
 3. Use **Move up** and **Move down** to put the title field first, and **Remove** (the red bin) to take a field out of the list.
-4. Select **Try in query tester**. When the browser asks whether to leave the page with unsaved changes, confirm: your new weights are passed on. The [query tester](rules-and-synonyms#testing-in-the-admin) opens with **Compare** on and the message *Comparing unsaved field weights. Nothing is saved until you save Index settings.*
+4. Select **Try in query tester**. When the browser asks whether to leave the page with unsaved changes, confirm: your new weights are passed on. The [query tester](rules-and-synonyms#testing-in-the-admin) opens in the **Compare** view with the message *Comparing unsaved field weights*.
 5. Type a search visitors really use and press Enter. Both columns show their first 20 results:
    - **Baseline** uses the saved field weights.
    - **Tuned** uses your new ones, while its **Draft field weights** switch is on.

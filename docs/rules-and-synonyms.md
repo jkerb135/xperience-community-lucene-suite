@@ -180,7 +180,7 @@ Boost **index fields**, not facets: a facet dimension matches only if the indexi
 
 #### Custom data
 
-The JSON object is returned to the site unchanged, so the site can show a banner, a redirect hint or anything else when a rule fires, for example the text of a banner about free shipping. Custom data has a fixed format that the site's code reads, so get the exact text to paste from your developers. The query tester shows it under the fired rules.
+The JSON object is returned to the site unchanged, so the site can show a banner, a redirect hint or anything else when a rule fires, for example the text of a banner about free shipping. Custom data has a fixed format that the site's code reads, so get the exact text to paste from your developers. The query tester shows it in its **Rules** step, under the fired rules.
 
 Saving custom data in the admin does not change the page by itself: the results page shows it only when the site's code reads it and renders it.
 
@@ -273,7 +273,7 @@ The Suite looks for runs of 1–5 consecutive query words that equal a synonym t
 - **Scoring:** a document scores by its best-matching variant, so a document that matches both the query and a synonym is not counted twice. Exact matches of what the visitor typed rank higher by default.
 - **Browse:** synonyms never apply to the empty (browse) query.
 
-The query tester lists each variant under **Synonyms applied**, as `term → replacement`.
+The query tester lists each variant in its **Synonyms** step, as `term → replacement`.
 
 ## Stopwords
 
@@ -327,7 +327,7 @@ If someone else saved the set after you opened it, your save is refused with **T
 
 ### Removed words
 
-The query tester lists the words removed from the visitor's text under **Stopwords removed**, as typed. Words removed only from synonym variants are not listed. To see the full text searched, turn **Apply stopwords** off in the query tester.
+The query tester lists the words removed from the visitor's text in its **Stopwords** step, as typed. Words removed only from synonym variants are not listed. To see the full text searched, turn **Apply stopwords** off in the query tester.
 
 ## Typo tolerance
 
@@ -344,7 +344,7 @@ When it is on, every search with text also searches **one corrected variant**: e
 - **What is not changed:** rule conditions, analytics, activities and suggestions all see the text as typed. The browse (empty) query is never corrected.
 - **Effect on analytics:** typo matches count in the hit total and in facet counts. With typo tolerance on, fewer searches find nothing, so fewer are recorded as "no results" in the search reports and insights; keep this in mind when comparing periods before and after turning it on.
 
-The query tester's **Corrections** section lists each correction as "typed → corrected", and its **Typo tolerance** switch previews the search with typo tolerance on or off without saving anything. While the index has it off, turning the switch on shows *Previewing typo tolerance. It is off for this index; turn it on in Index settings.*, and the preview uses the index's saved lengths and weight.
+The query tester's **Corrections** step lists each correction as "typed → corrected", and its **Apply typo tolerance** switch previews the search with typo tolerance on or off without saving anything. While the index has it off, turning the switch on shows *Previewing typo tolerance. It is off for this index; turn it on in Index settings.*, and the preview uses the index's saved lengths and weight.
 
 ## Caching and failures
 
@@ -356,20 +356,39 @@ The query tester's **Corrections** section lists each correction as "typed → c
 
 **Site search → Indexes → (index) → Query tester** runs searches the way the site does, without recording analytics. Type a query and press Enter; an empty query lists all documents. On a faceted index, **Filter** applies facet values.
 
-A summary card above the results shows:
+**Visitor** shows who the search runs as: *Anonymous*, or the contexts you chose. To search as someone else, select **Change**, then:
 
-- **Total hits** and **Elapsed** (milliseconds);
-- the **Did you mean** line, when the search has a correction ([Did you mean in the query tester](suggestions#did-you-mean-in-the-query-tester));
-- **Fired rules (n)**: one chip per rule with an icon for what it mainly does (pin, boost, hide or custom data, the first that applies), its name and a summary of its actions such as `2 pins, 1 boost`. The chip opens the rule. Custom data is shown below the chips as JSON. A rule deleted since is shown as *(deleted)*, without a link.
-- **Synonyms applied (n)**: one tag per variant, `term → replacement`, that opens the synonym.
-- **Stopwords removed (n)**: one tag per word removed from the query, as typed. The tag opens the enabled set that removed the word (the first by name when several contain it); a word whose set was deleted or disabled since is shown without a link.
-- **Corrections (n)**, while **Typo tolerance** is on: one tag per corrected word, `typed → corrected`.
+- type a context in **Add a context** and press Enter; or
+- for users who can view Kentico's Contact groups application, tick groups under **Contact groups**. **Filter contact groups** narrows the list by name.
 
-The results table has the columns **#** (position), **Title**, the index's other searched fields that have a value on the page, **Score** and **Item GUID**. A pinned hit has a **Pinned #n** tag before its title; its tooltip names the rule. The bar next to each score is relative to the top score on the page. Click a row to see every stored field. Show 10, 25 or 50 rows per page.
+Select **Apply**, and the search runs again as that visitor, in both the **Results** and the **Compare** view. Contexts are sent as the site would send them; contact-group membership is not checked. Remove one with its ×.
+
+**Results** and **Compare** switch between the two views. Switching keeps the query, the filters, the visitor and every setting.
+
+### Results
+
+A summary card above the results shows **Total hits** and **Elapsed** (milliseconds), and then what each step of the search did, in the order the steps ran. Select a step to open its details; selecting another one closes it.
+
+| Step | The number counts | Details |
+|---|---|---|
+| **Synonyms** | Variants added to the search | **Synonyms applied**: one tag per variant, `term → replacement`, that opens the synonym |
+| **Stopwords** | Words removed from the query | **Stopwords removed**: one tag per word, as typed. The tag opens the enabled set that removed the word (the first by name when several contain it); a word whose set was deleted or disabled since is shown without a link |
+| **Rules** | Rules that fired | **Fired rules**: one chip per rule with an icon for what it mainly does (pin, boost, hide or custom data, the first that applies), its name and a summary of its actions such as `2 pins, 1 boost`. The chip opens the rule. Custom data is shown below the chips as JSON. A rule deleted since is shown as *(deleted)*, without a link |
+| **Corrections** | Words corrected by typo tolerance | **Corrections**: one tag per corrected word, `typed → corrected` |
+
+Each step shows one of three things:
+
+- **a number**: the step ran. **0** means it changed nothing in this search;
+- **off**: its switch under **Search steps** is off, so the search ran without it;
+- **failed**: the step could not be applied, so the search ran without it. A warning below the steps says what was searched instead.
+
+When the search has a correction, the **Did you mean** line follows the steps ([Did you mean in the query tester](suggestions#did-you-mean-in-the-query-tester)).
+
+The results table has the columns **#** (position), **Title**, the index's other searched fields that have a value on the page, and **Score**. A pinned hit has a **Pinned #n** tag before its title; its tooltip names the rule. The bar next to each score is relative to the top score on the page. Select a title, or anywhere in its row, to see the item's GUID and every stored field. Show 10, 25 or 50 rows per page.
 
 If a search fails, **Search failed** offers **Try again**, which repeats the same search; the previous results stay on screen.
 
-Use the **Apply rules**, **Apply synonyms**, **Apply stopwords** and **Typo tolerance** switches to see the results without each of them. **Typo tolerance** starts as the index has it set; the other three start on.
+Use the **Search steps** switches, **Apply rules**, **Apply synonyms**, **Apply stopwords** and **Apply typo tolerance**, to see the results without each of them. **Apply typo tolerance** starts as the index has it set; the other three start on.
 
 If your site's code narrows or orders its searches, for example to show only in-stock products or only what members may see, results here can differ from the site's. **Developer filters** adds those filters and that order to the tester's searches, in both Results and Compare.
 
@@ -379,12 +398,14 @@ Filling in **Developer filters** needs the index's field names and types.
 [Ask a developer to reproduce the site's filters](custom-search-code#reproduce-in-the-query-tester).
 {: .developer }
 
-The **Compare** switch shows a **Baseline** and a **Tuned** column side by side. It is also where **Try in query tester** of the Index settings page compares unsaved field weights with the saved ones ([Change the field weights](index-settings#change-the-field-weights)). Both run the same query and filters and show the first 20 results. Each column keeps its own settings:
+### Compare
+
+The **Compare** view shows a **Baseline** and a **Tuned** column side by side. It is also where **Try in query tester** of the Index settings page compares unsaved field weights with the saved ones ([Change the field weights](index-settings#change-the-field-weights)). Both run the same query and filters and show the first 20 results. Each column keeps its own settings:
 
 - **Draft field weights** (Tuned, only after **Try in query tester**): searches with the unsaved field weights. All other settings then start the same in both columns, as a visitor's search uses them, so the weights are the only difference.
 - **Apply rules**, **Apply synonyms** and **Apply stopwords**: off in Baseline and on in Tuned when you open Compare without unsaved field weights. A column that removed stopwords lists them under **Stopwords removed (n)**, linked to their sets.
-- **Typo tolerance**: off in Baseline when you open Compare without unsaved field weights; in Tuned it starts as the index has it set. A column that corrected words lists them under **Corrections (n)**.
-- **Simulated contexts** (visitor contexts): type one in **Add a context** and press Enter, or, for users who can view Kentico's Contact groups application, pick groups with **Contact groups…**. Contexts are sent as the site would send them; contact-group membership is not checked.
+- **Apply typo tolerance**: off in Baseline when you open Compare without unsaved field weights; in Tuned it starts as the index has it set. A column that corrected words lists them under **Corrections (n)**.
+- **The visitor**: both columns search as the **Visitor** chosen at the top, shown as **Shared visitor**. To give one column its own, select **Change** in that column; its row then reads *Baseline's own visitor* or *Tuned's own visitor*, and later changes at the top no longer affect it. **Use the shared visitor** goes back.
 
 Tuned has a **Moved** column: an arrow and the number of places a document moved up or down compared with Baseline, **—** when unchanged, or **New** when Baseline did not return it. **Not in this column (n)** lists the Baseline documents Tuned did not return. If a column's search fails, change one of its settings to try again.
 

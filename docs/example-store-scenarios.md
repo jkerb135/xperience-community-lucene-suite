@@ -466,7 +466,7 @@ The rule *Returning searchers: sharpening guide* (priority 5, so it runs before 
 |---|---|
 | `/search/mvc?q=gouge` as a visitor outside the group | The *Free sharpening with every gouge* banner |
 | `/search/mvc?q=gouge` after searching once in this browser, once the group is recalculated | The *Back again? Our sharpening guide keeps your gouges keen.* banner |
-| **Query tester** → **Compare**, query `gouge`, **Apply rules** on in both columns, **Contact groups…** → *Heartwood searchers* in Tuned | Tuned's **Fired rules** adds *Returning searchers: sharpening guide · 1 pin, data*; Baseline's does not |
+| **Query tester** → **Compare**, query `gouge`, **Apply rules** on in both columns; in Tuned, **Change** → tick *Heartwood searchers* → **Apply** | Tuned's **Fired rules** adds *Returning searchers: sharpening guide · 1 pin, data*; Baseline's does not |
 
 The jig article is the first result for `gouge` either way, so the banner is what tells a member from a visitor.
 
@@ -498,7 +498,7 @@ Sign in to `/admin` and open **Site search** → **Heartwood**. Each row is one 
 | **Search reports** → **Fix these first** | Read the card, then **Show all insights** | Findings grouped as *No results*, *Results not clicked* and *Got worse*, from the example's search history; `steay`, `stedy`, `stady` and `seady` are misspellings of `steady` ([Insights](insights)) |
 | **Search reports** → any finding or query row | **Create rule for "…"** | A new rule with condition *Is* and the query, not saved until **Save** |
 | **Search reports** → **Top clicked items** | **Pin "Steady Rest" in a new rule** | A new rule with *Steady Rest* in **Pinned items** at position 1 and no conditions, not saved until **Save** |
-| **Query tester** | `gogue bowel`, then turn on **Typo tolerance** | Off: 0 results and *Did you mean gouge bowl?*. On: 11 results, **Corrections (2)** `gogue → gouge`, `bowel → bowl`, and a note that typo tolerance is off for this index ([Typo tolerance](rules-and-synonyms#typo-tolerance)) |
+| **Query tester** | `gogue bowel`, then turn on **Apply typo tolerance** | Off: 0 results and *Did you mean gouge bowl?*. On: 11 results, and the **Corrections: 2** step lists `gogue → gouge`, `bowel → bowl`, and a note that typo tolerance is off for this index ([Typo tolerance](rules-and-synonyms#typo-tolerance)) |
 | **Query tester** → **Developer filters** | `bowl`; **Add filter**: field `Price`, condition *between*, type *Double*, from `0` to `50`; **Apply** | 11 results become 1: *Maple Bowl Blank 10"* |
 | **Query tester** → **Compare** | See [Returning searchers](#returning-searchers) | The context changes which rules fire |
 

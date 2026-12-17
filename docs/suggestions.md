@@ -233,7 +233,7 @@ A developer can change the site default for every index.
 
 ### Did you mean in the query tester
 
-Open **Site search → Indexes → (index) → Query tester** and search for a misspelled query. The summary card shows the line under **Total hits**: "Did you mean *suggestion*?", followed by where it came from, **from popular searches** or **from index terms**.
+Open **Site search → Indexes → (index) → Query tester** and search for a misspelled query. The summary card shows the line under the search steps: "Did you mean *suggestion*?", followed by where it came from, **from popular searches** or **from index terms**.
 
 ![Query tester summary card for "bleachd": Total hits 0, then "Did you mean bleached? from popular searches"]({{ "/assets/images/did-you-mean/query-tester-single.png" | relative_url }})
 
@@ -245,7 +245,7 @@ Open **Site search → Indexes → (index) → Query tester** and search for a m
 
 ![Query tester Compare mode for "espreso": the Baseline and Tuned columns both show Total hits 0 and "Did you mean espresso? from index terms"]({{ "/assets/images/did-you-mean/query-tester-compare.png" | relative_url }})
 
-The tester uses the index's saved **Offer Did you mean below (results)** value, so a search with at least that many results shows no line. The **Typo tolerance** switch changes the result count, and with it whether a suggestion appears.
+The tester uses the index's saved **Offer Did you mean below (results)** value, so a search with at least that many results shows no line. The **Apply typo tolerance** switch changes the result count, and with it whether a suggestion appears.
 
 ### What suggestions can reveal
 
@@ -275,7 +275,7 @@ The examples use **Offer Did you mean below (results)** = 1 (the default) unless
 | The suggestion is blocked | The blocked text is never offered. Another qualifying text may be offered instead, or nothing. | Same as the visitor |
 | **Offer Did you mean below (results)** = 0 | No line, for any search | No line |
 | **Offer Did you mean below (results)** raised to 5 | Searches with 0 to 4 results get a suggestion; searches with 5 or more results get none | Same as the visitor |
-| Typo tolerance is on and already found results for the misspelling | No line, because the results reached the threshold | No line while the **Typo tolerance** switch is on |
+| Typo tolerance is on and already found results for the misspelling | No line, because the results reached the threshold | No line while the **Apply typo tolerance** switch is on |
 | The index's searched fields store words only in a shortened form | Only suggestions from popular searches | Never "from index terms" |
 
 ### Related pages
