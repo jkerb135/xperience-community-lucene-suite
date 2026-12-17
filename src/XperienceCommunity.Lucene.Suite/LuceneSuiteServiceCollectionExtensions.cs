@@ -161,7 +161,7 @@ public static class LuceneSuiteServiceCollectionExtensions
         services.AddHostedService<AnalyticsRollupJob>();
         services.Configure<CookieLevelOptions>(cookies =>
             cookies.CookieConfigurations[SearchSessionCookie.Name] = new CookieLevel(CookieLevelConstants.VISITOR));
-        // The variant cookie's level is configurable (LuceneSuite:Tests:CookieLevel), so Kentico removes it when a visitor's consent drops below it.
+        // The variant cookie is registered at its configurable level (LuceneSuite:Tests:CookieLevel); below it the Suite ignores the cookie and never writes or renews it.
         services.AddOptions<CookieLevelOptions>().Configure<IOptions<SuiteSearchOptions>>((cookies, suite) =>
             cookies.CookieConfigurations[SuiteTestAssignment.CookieName] = new CookieLevel(suite.Value.Tests.CookieLevel));
         // Bound by hand rather than BindConfiguration so a container without IConfiguration still works.

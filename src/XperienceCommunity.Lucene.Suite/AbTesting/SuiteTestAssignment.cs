@@ -199,7 +199,7 @@ internal sealed class SuiteTestAssignment(
     /// <param name="context">The current request.</param>
     /// <returns>False when the level is lower or Kentico's cookie level provider is not registered.</returns>
     private bool CookieAllowed(HttpContext context) =>
-        // Below the configured level Kentico removes the cookie itself, so a visitor who withdrew consent is not tracked by an old one.
+        // Below the configured level the cookie is ignored and never written or renewed, so a visitor who withdrew consent is not tracked by an old one.
         context.RequestServices?.GetService<ICurrentCookieLevelProvider>() is { } cookieLevel
         && cookieLevel.GetCurrentCookieLevel() >= options.Value.Tests.CookieLevel;
 
