@@ -23,8 +23,9 @@ namespace XperienceCommunity.Lucene.Suite.Rules;
 /// <param name="languageName">The searched language, or null for every language.</param>
 /// <param name="outcome">What the engine resolved; its unevaluated rules are the ones finished here.</param>
 /// <param name="registry">The registered conditions and actions.</param>
-/// <param name="requestServices">The current request's services, or null outside a request.</param>
-/// <param name="scopeFactory">Creates a scope for the custom types when there is no request; the scope is disposed when evaluation ends.</param>
+/// <param name="scopeFactory">
+/// Creates the scope the custom types are resolved from, also inside a request; it is disposed when evaluation and every call it served have ended.
+/// </param>
 /// <param name="budget">Total time the search's custom conditions and actions may take.</param>
 /// <param name="timeProvider">The clock the budget runs on.</param>
 /// <param name="requestAborted">Canceled when the request is aborted; cancels the custom conditions and actions.</param>
@@ -43,7 +44,6 @@ internal sealed class RuleEvaluator(
     string? languageName,
     RuleOutcome outcome,
     RuleTypeRegistry registry,
-    IServiceProvider? requestServices,
     IServiceScopeFactory scopeFactory,
     TimeSpan budget,
     TimeProvider timeProvider,
@@ -397,15 +397,13 @@ internal sealed class RuleEvaluator(
         {
             token.ThrowIfCancellationRequested();
 
-            // Created here, on the search thread, so evaluation's end sees the scope any call may use.
-            if (requestServices is null)
-            {
-                scope ??= scopeFactory.CreateAsyncScope();
-            }
+            // Created here, on the search thread, so evaluation's end sees the scope any call may use. It is the evaluator's own, never the
+            // request's, so a call abandoned at the budget never uses services the request has already disposed.
+            scope ??= scopeFactory.CreateAsyncScope();
 
             // The call starts off the search thread, so waiting on the token stops at the budget even when the code (its construction included)
-            // blocks synchronously or ignores the token; the abandoned call keeps running, and a scope created for the search is disposed only
-            // after it ends.
+            // blocks synchronously or ignores the token; the abandoned call keeps running, and the search's scope is disposed only after it
+            // ends.
             var call = Task.Run(() => run(token).AsTask(), token);
             started.Add(call);
             return await call.WaitAsync(token);
@@ -470,7 +468,7 @@ internal sealed class RuleEvaluator(
         return linked.Token;
     }
 
-    /// <summary>The search's instance of a registered condition or action, created on first use from the request's services or the search's scope.</summary>
+    /// <summary>The search's instance of a registered condition or action, created on first use from the search's scope.</summary>
     /// <param name="registration">The registration.</param>
     /// <returns>The instance.</returns>
     /// <exception cref="InvalidOperationException">When a constructor dependency is not registered.</exception>
@@ -478,7 +476,7 @@ internal sealed class RuleEvaluator(
     {
         if (!instances.TryGetValue(registration.Type, out var instance))
         {
-            var services = requestServices ?? scope!.Value.ServiceProvider;
+            var services = scope!.Value.ServiceProvider;
             instance = registration.Create(services);
             instances[registration.Type] = instance;
         }

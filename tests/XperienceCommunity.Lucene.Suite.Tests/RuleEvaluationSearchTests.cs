@@ -140,18 +140,21 @@ public sealed class RuleEvaluationSearchTests
         Assert.DoesNotContain("secret", warning, StringComparison.OrdinalIgnoreCase);
     }
 
-    // Bug: custom conditions are created from the root provider, so they cannot use the request's scoped services.
+    // Bug: inside a request, a call abandoned at the budget resumes on the request's scoped services after the request disposed them.
     [Fact]
-    public void CustomCondition_GetsScopedServicesFromTheRequest()
+    public async Task InARequest_ACallAbandonedAtTheBudget_KeepsItsScopedServicesAfterTheRequestEnds()
     {
-        var setup = new Setup();
-        using var request = setup.Services.CreateScope();
-        request.ServiceProvider.GetRequiredService<ScopedMarker>().FromRequest = true;
+        var setup = new Setup { Budget = TimeSpan.FromMilliseconds(50) };
+        var gate = setup.Services.GetRequiredService<Gate>();
+        var request = setup.Services.CreateScope();
         setup.Accessor.HttpContext = new DefaultHttpContext { RequestServices = request.ServiceProvider };
 
-        var response = Search(setup, Rule(1, Group("""{"type":"Tests.Eval.Scoped"}"""), Pin(Grinder, 1)));
+        var response = Search(setup, Rule(1, Group("""{"type":"Tests.Eval.Resumes"}"""), Pin(Grinder, 1)));
+        request.Dispose();
+        gate.Release.SetResult();
 
-        Assert.Equal([1], response.FiredRuleIds);
+        Assert.Equal([new SuiteSkippedRule(1, "Tests.Eval.Resumes", SuiteRuleSkipReason.Timeout)], response.SkippedRules);
+        Assert.False(await gate.Resumed.Task.WaitAsync(TimeSpan.FromSeconds(10)));
     }
 
     // Bug: outside a request the scope created for custom conditions is never disposed, leaking its scoped services.
@@ -162,7 +165,7 @@ public sealed class RuleEvaluationSearchTests
 
         var response = Search(setup, Rule(1, Group("""{"type":"Tests.Eval.Scoped"}"""), Pin(Grinder, 1)));
 
-        Assert.Empty(response.FiredRuleIds);
+        Assert.Equal([1], response.FiredRuleIds);
         Assert.Equal(1, setup.Services.GetRequiredService<DisposalLog>().Count);
     }
 
@@ -426,12 +429,10 @@ public sealed class RuleEvaluationSearchTests
         public TaskCompletionSource<bool> Resumed { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 
-    /// <summary>A scoped service that knows whether the test's request scope created it.</summary>
+    /// <summary>A scoped service that counts its disposals.</summary>
     /// <param name="log">Counts disposals.</param>
     public sealed class ScopedMarker(DisposalLog log) : IDisposable
     {
-        public bool FromRequest { get; set; }
-
         public bool IsDisposed { get; private set; }
 
         public void Dispose()
@@ -520,11 +521,11 @@ public sealed class RuleEvaluationSearchTests
         public override ValueTask<bool> Evaluate(RuleConditionContext context, CancellationToken cancellationToken) => ValueTask.FromResult(true);
     }
 
-    /// <summary>Matches when its scoped service came from the test's request.</summary>
+    /// <summary>Matches while its scoped service is not disposed.</summary>
     /// <param name="marker">The scoped service.</param>
     public sealed class ScopedCondition(ScopedMarker marker) : RuleCondition
     {
-        public override ValueTask<bool> Evaluate(RuleConditionContext context, CancellationToken cancellationToken) => ValueTask.FromResult(marker.FromRequest);
+        public override ValueTask<bool> Evaluate(RuleConditionContext context, CancellationToken cancellationToken) => ValueTask.FromResult(!marker.IsDisposed);
     }
 
     /// <summary>Settings of <see cref="EffectsAction"/>: each set effect is recorded <see cref="Repeat"/> times.</summary>

@@ -259,7 +259,6 @@ public class SuiteSearchService : ISuiteSearchService
                         request.LanguageName,
                         outcome,
                         serviceProvider.GetRequiredService<RuleTypeRegistry>(),
-                        httpContextAccessor.HttpContext?.RequestServices,
                         serviceProvider.GetRequiredService<IServiceScopeFactory>(),
                         serviceProvider.GetRequiredService<IOptions<SuiteSearchOptions>>().Value.Rules.CustomConditionBudget,
                         timeProvider,
