@@ -2,6 +2,7 @@ import { useId, useMemo } from "react";
 import { FormItemWrapper, Input, Spacing, Stack } from "@kentico/xperience-admin-components";
 import { AddButton, ROW_ACTION_STYLE, RemoveButton, fieldError, isEditable, keepEnterInside, useFocusTargets, useServerErrors, useTouched, type RuleJsonFormComponentProps } from "./shared";
 import { boostAlias, boostControlPaths, emptyBoost, limitText, parseBoosts, partitionErrors, removeAt, replaceAt, serializeBoosts, type BoostRow } from "./state";
+import { text } from "../text.ts";
 
 /** Edits a rule's boosts as rows of field, value and strength; each error shows on its input. */
 export const RuleBoostsFormComponent = (props: RuleJsonFormComponentProps) => {
@@ -46,7 +47,7 @@ export const RuleBoostsFormComponent = (props: RuleJsonFormComponentProps) => {
   return (
     <FormItemWrapper
       label={props.label}
-      explanationText="Strength −100 to 100 (not 0). Positive values boost matching results; negative values bury them."
+      explanationText={text("lucenesuite.client.rules.boosts.explanation")}
       labelId={labelId}
       invalid={invalid}
       validationMessage={validationMessage}
@@ -57,12 +58,16 @@ export const RuleBoostsFormComponent = (props: RuleJsonFormComponentProps) => {
         <Stack spacing={Spacing.M}>
           {rows.map((_, index) => (
             <div key={index} style={{ display: "grid", gridTemplateColumns: "minmax(0,4fr) minmax(0,4fr) minmax(0,2fr) auto", gap: Spacing.L, alignItems: "start" }}>
-              {field(index, "field", "Field")}
-              {field(index, "value", "Value")}
-              {field(index, "strength", "Strength", { type: "number", min: -100, max: 100 })}
+              {field(index, "field", text("lucenesuite.client.rules.boosts.field"))}
+              {field(index, "value", text("lucenesuite.client.rules.facet.value"))}
+              {field(index, "strength", text("lucenesuite.client.rules.boosts.strength"), { type: "number", min: -100, max: 100 })}
               {editable ? (
                 <div style={ROW_ACTION_STYLE}>
-                  <RemoveButton label={`Remove boost ${index + 1}`} buttonRef={ref(`remove-${index}`) as React.RefObject<HTMLButtonElement>} onClick={() => remove(index)} />
+                  <RemoveButton
+                    label={text("lucenesuite.client.rules.boosts.remove", { number: index + 1 })}
+                    buttonRef={ref(`remove-${index}`) as React.RefObject<HTMLButtonElement>}
+                    onClick={() => remove(index)}
+                  />
                 </div>
               ) : (
                 <span />
@@ -72,8 +77,8 @@ export const RuleBoostsFormComponent = (props: RuleJsonFormComponentProps) => {
           {editable && (
             <AddButton
               id={`${props.name}-boosts-limit`}
-              label="Add boost"
-              limit={limitText(rows.length, props.maxBoosts, "A rule", "boosts")}
+              label={text("lucenesuite.client.rules.boosts.add")}
+              limit={limitText(rows.length, props.maxBoosts, "boosts")}
               buttonRef={ref("add") as React.RefObject<HTMLButtonElement>}
               onClick={add}
             />

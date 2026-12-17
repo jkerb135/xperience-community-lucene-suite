@@ -18,6 +18,7 @@ import {
 import { latestRequest } from "../query-tester/state";
 import { keepEnterInside } from "./shared";
 import { pickerRow, sameGuid, toggleItem, type RuleItem } from "./state";
+import { text } from "../text.ts";
 
 interface ItemsResult {
   readonly items: RuleItem[];
@@ -55,7 +56,7 @@ export const useItemTitles = (props: FormComponentProps<string>, guids: readonly
         return;
       }
       if (!value || value.error) {
-        setError(value?.error ?? "Item titles could not be loaded.");
+        setError(value?.error ?? text("lucenesuite.client.items.titles.failed"));
         return;
       }
       setError(undefined);
@@ -113,16 +114,16 @@ export const ItemPicker = ({ componentProps, isVisible, headline, added, exclude
   propsRef.current = componentProps;
 
   const search = useCallback(
-    async (text: string) => {
+    async (searched: string) => {
       setLoading(true);
       const { latest, value } = await request((abort) =>
-        executeCommand<ItemsResult, { query: string }>(propsRef.current, "Search", { query: text }, undefined, abort),
+        executeCommand<ItemsResult, { query: string }>(propsRef.current, "Search", { query: searched }, undefined, abort),
       );
       if (!latest) {
         return;
       }
       setLoading(false);
-      setError(value ? (value.error ?? undefined) : "Search failed. Try again.");
+      setError(value ? (value.error ?? undefined) : text("lucenesuite.client.items.picker.failed"));
       setResults(value?.items ?? []);
     },
     [executeCommand, request],
@@ -156,13 +157,18 @@ export const ItemPicker = ({ componentProps, isVisible, headline, added, exclude
       }
       size={SidePanelSize.Stackable}
       isVisible={isVisible}
-      tooltips={{ close: "Close" }}
+      tooltips={{ close: text("lucenesuite.client.common.close") }}
       onClose={onClose}
       footer={
         <div style={{ display: "flex", justifyContent: "flex-end", width: "100%" }}>
           <Inline spacingX={Spacing.S}>
-            <Button label="Cancel" color={ButtonColor.Secondary} onClick={onClose} />
-            <Button label={`Add selected (${count})`} color={ButtonColor.Primary} disabled={count === 0} onClick={() => onAdd(chosen)} />
+            <Button label={text("lucenesuite.client.common.cancel")} color={ButtonColor.Secondary} onClick={onClose} />
+            <Button
+              label={text("lucenesuite.client.items.picker.add", { number: count })}
+              color={ButtonColor.Primary}
+              disabled={count === 0}
+              onClick={() => onAdd(chosen)}
+            />
           </Inline>
         </div>
       }
@@ -175,13 +181,19 @@ export const ItemPicker = ({ componentProps, isVisible, headline, added, exclude
               <Stack spacing={Spacing.S}>
                 <Input
                   id={queryId}
-                  label="Search this index"
-                  explanationText="Press Enter to search. Shows the first 20 results."
+                  label={text("lucenesuite.client.items.picker.search")}
+                  explanationText={text("lucenesuite.client.items.picker.search.explanation", { max: 20 })}
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
                 />
                 <div>
-                  <Button label="Search" icon="xp-magnifier" color={ButtonColor.Secondary} disabled={loading} onClick={() => void search(query)} />
+                  <Button
+                    label={text("lucenesuite.client.items.picker.searchbutton")}
+                    icon="xp-magnifier"
+                    color={ButtonColor.Secondary}
+                    disabled={loading}
+                    onClick={() => void search(query)}
+                  />
                 </div>
               </Stack>
             </div>
@@ -190,11 +202,11 @@ export const ItemPicker = ({ componentProps, isVisible, headline, added, exclude
               <Spinner />
             ) : results && results.length === 0 && !error ? (
               <div role="status">
-                <Headline size={HeadlineSize.S}>No results</Headline>
-                <span style={{ color: "var(--color-text-low-emphasis)" }}>Try a different search.</span>
+                <Headline size={HeadlineSize.S}>{text("lucenesuite.client.items.picker.none")}</Headline>
+                <span style={{ color: "var(--color-text-low-emphasis)" }}>{text("lucenesuite.client.items.picker.none.text")}</span>
               </div>
             ) : (
-              <div role="group" aria-label="Results">
+              <div role="group" aria-label={text("lucenesuite.client.items.picker.results")}>
                 <Stack spacing={Spacing.S}>
                   {(results ?? []).map((item) => {
                     const row = pickerRow(item.itemGuid, selected, added, excluded, excludedNote);

@@ -1,6 +1,7 @@
 import type { FormComponentProps } from "@kentico/xperience-admin-base";
 import { fieldValue } from "../rules/state";
 import { ChipEditor } from "../synonyms/ChipEditor";
+import { text } from "../text.ts";
 
 /** Props the server sends to the words component (StopwordWordsClientProperties). */
 export interface StopwordWordsFormComponentProps extends FormComponentProps<string> {
@@ -23,7 +24,9 @@ export const StopwordWordsFormComponent = (props: StopwordWordsFormComponentProp
       validateCommand="ValidateWords"
       noun="word"
       splitOnSpaces
-      explanationText={unreadable ? `${props.explanationText ?? ""} Stored words that could not be read: ${unreadable}`.trim() : undefined}
+      explanationText={
+        unreadable ? text("lucenesuite.client.stopwords.unreadable", { explanation: props.explanationText ?? "", words: unreadable }).trim() : undefined
+      }
     />
   );
 };

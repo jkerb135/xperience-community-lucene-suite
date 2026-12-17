@@ -8,6 +8,7 @@ import { isEditable, keepEnterInside, useTouched } from "../rules/shared";
 import { debounce, removeAt, type RuleError } from "../rules/state";
 import { ChipList, focusEntry } from "./ChipList";
 import { ChipTextMode } from "./ChipTextMode";
+import { text } from "../text.ts";
 import {
   addEach,
   addPasted,
@@ -103,13 +104,13 @@ const useAnnouncer = () => {
   const [message, setMessage] = useState("");
   // A no-break space toggles on every announcement, so the same text twice in a row is still read.
   const toggle = useRef(false);
-  const announce = (text: string) => {
+  const announce = (said: string) => {
     toggle.current = !toggle.current;
-    setMessage(toggle.current ? text : `${text} `);
+    setMessage(toggle.current ? said : `${said} `);
   };
   const announceRef = useRef(announce);
   announceRef.current = announce;
-  const announceLater = useMemo(() => debounce((text: string) => announceRef.current(text), 400), []);
+  const announceLater = useMemo(() => debounce((said: string) => announceRef.current(said), 400), []);
   return { message, announce, announceLater };
 };
 
@@ -148,7 +149,7 @@ export const ChipEditor = (props: ChipEditorProps) => {
   const errorId = useId();
   const { visible, leaveGroup } = useTouched(field);
   const { message: announcement, announce, announceLater } = useAnnouncer();
-  const [text, setText] = useState("");
+  const [typed, setTyped] = useState("");
   const [inputError, setInputError] = useState<string>();
   const [filter, setFilter] = useState("");
   // What the last change dropped or cleared; shown after the count until the next change.
@@ -185,15 +186,19 @@ export const ChipEditor = (props: ChipEditorProps) => {
     if (cleared) {
       setFilter("");
     }
-    const nextNotice = cleared ? `The filter was cleared to show the new ${plural}.` : undefined;
+    const nextNotice = cleared
+      ? noun === "word"
+        ? text("lucenesuite.client.entries.filtercleared.word")
+        : text("lucenesuite.client.entries.filtercleared.term")
+      : undefined;
     setNotice(nextNotice);
     announce(statusOf(next, next.length, nextNotice));
   };
 
   /** Adds the Add field's text, as Enter, the Add button and leaving the field do. */
   const commit = () => {
-    const result = commitPending(terms, text, props.maxTerms, props.maxLength, noun);
-    setText(result.text);
+    const result = commitPending(terms, typed, props.maxTerms, props.maxLength, noun);
+    setTyped(result.text);
     setInputError(result.error);
     if (result.terms.length !== terms.length) {
       update(result.terms);
@@ -211,9 +216,9 @@ export const ChipEditor = (props: ChipEditorProps) => {
     }
     event.preventDefault();
     // The paste replaces the selection, so typed text around it becomes part of the list.
-    const combined = text.slice(0, input.selectionStart ?? text.length) + pasted + text.slice(input.selectionEnd ?? text.length);
+    const combined = typed.slice(0, input.selectionStart ?? typed.length) + pasted + typed.slice(input.selectionEnd ?? typed.length);
     const result = addPasted(terms, combined, pasteOptions);
-    setText("");
+    setTyped("");
     setInputError(pasteMessage(result, noun));
     if (result.added > 0) {
       update(result.terms);
@@ -288,7 +293,7 @@ export const ChipEditor = (props: ChipEditorProps) => {
   /** Enter in the Add field adds (and never saves the form); Backspace in the empty Add field goes to the last entry. */
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     keepEnter(event);
-    if (event.key === "Backspace" && event.target === addInput.current && text === "" && shown.length > 0) {
+    if (event.key === "Backspace" && event.target === addInput.current && typed === "" && shown.length > 0) {
       event.preventDefault();
       focusEntry(list.current, shown.length - 1);
     }
@@ -328,26 +333,32 @@ export const ChipEditor = (props: ChipEditorProps) => {
             <div style={{ display: "flex", alignItems: "flex-start", gap: Spacing.M }}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <Input
-                  label={`Add a ${noun}`}
-                  value={text}
+                  label={noun === "word" ? text("lucenesuite.client.entries.add.word") : text("lucenesuite.client.entries.add.term")}
+                  value={typed}
                   inputRef={addInput}
                   invalid={inputError !== undefined}
                   validationMessage={inputError}
                   onChange={(event) => {
-                    setText(event.target.value);
+                    setTyped(event.target.value);
                     setInputError(undefined);
                   }}
                   onBlur={commit}
                 />
               </div>
               <div style={BESIDE_LABELED_INPUT}>
-                <Button label="Add" icon="xp-plus" color={ButtonColor.Secondary} disabled={!text.trim() || terms.length >= props.maxTerms} onClick={commit} />
+                <Button
+                  label={text("lucenesuite.client.entries.add")}
+                  icon="xp-plus"
+                  color={ButtonColor.Secondary}
+                  disabled={!typed.trim() || terms.length >= props.maxTerms}
+                  onClick={commit}
+                />
               </div>
             </div>
           )}
           <span style={{ color: "var(--color-text-low-emphasis)" }}>{statusOf(terms, shown.length, notice)}</span>
           {textMode ? (
-            <ChipTextMode noun={noun} text={draft} error={draftError} onChange={changeDraft} onBack={() => closeText(true)} textAreaRef={textArea} />
+            <ChipTextMode noun={noun} value={draft} error={draftError} onChange={changeDraft} onBack={() => closeText(true)} textAreaRef={textArea} />
           ) : (
             <>
               {(filtering || editable) && (
@@ -355,7 +366,7 @@ export const ChipEditor = (props: ChipEditorProps) => {
                   {filtering && (
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <Input
-                        label={`Filter ${plural}`}
+                        label={noun === "word" ? text("lucenesuite.client.entries.filter.word") : text("lucenesuite.client.entries.filter.term")}
                         value={filter}
                         onChange={(event) => {
                           setFilter(event.target.value);
@@ -366,15 +377,27 @@ export const ChipEditor = (props: ChipEditorProps) => {
                   )}
                   {editable && (
                     <div style={filtering ? BESIDE_LABELED_INPUT : undefined}>
-                      <Button label="Edit as text" icon="xp-l-text" color={ButtonColor.Tertiary} buttonRef={editAsText} onClick={openText} />
+                      <Button
+                        label={text("lucenesuite.client.entries.editastext")}
+                        icon="xp-l-text"
+                        color={ButtonColor.Tertiary}
+                        buttonRef={editAsText}
+                        onClick={openText}
+                      />
                     </div>
                   )}
                 </div>
               )}
               {terms.length === 0 ? (
-                <span style={{ color: "var(--color-text-low-emphasis)" }}>{`No ${plural} yet.`}</span>
+                <span style={{ color: "var(--color-text-low-emphasis)" }}>
+                  {noun === "word" ? text("lucenesuite.client.entries.empty.word") : text("lucenesuite.client.entries.empty.term")}
+                </span>
               ) : shown.length === 0 ? (
-                <span style={{ color: "var(--color-text-low-emphasis)" }}>{`No ${plural} match "${filter.trim()}".`}</span>
+                <span style={{ color: "var(--color-text-low-emphasis)" }}>
+                  {noun === "word"
+                    ? text("lucenesuite.client.entries.nomatch.word", { filter: filter.trim() })
+                    : text("lucenesuite.client.entries.nomatch.term", { filter: filter.trim() })}
+                </span>
               ) : (
                 <ChipList
                   shown={shown}

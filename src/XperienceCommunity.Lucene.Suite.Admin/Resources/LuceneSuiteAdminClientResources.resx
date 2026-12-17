@@ -1533,4 +1533,604 @@
   <data name="lucenesuite.client.compare.status.both_other" xml:space="preserve">
     <value>Baseline {{baseline}}, Tuned {{tuned}} results</value>
   </data>
+  <data name="lucenesuite.client.entries.error.empty.term" xml:space="preserve">
+    <value>Type a term to add.</value>
+  </data>
+  <data name="lucenesuite.client.entries.error.empty.word" xml:space="preserve">
+    <value>Type a word to add.</value>
+  </data>
+  <data name="lucenesuite.client.entries.error.invalid.term" xml:space="preserve">
+    <value>A term needs a letter or digit.</value>
+  </data>
+  <data name="lucenesuite.client.entries.error.invalid.word" xml:space="preserve">
+    <value>A word needs a letter or digit.</value>
+  </data>
+  <data name="lucenesuite.client.entries.error.length" xml:space="preserve">
+    <value>At most {{max}} characters.</value>
+  </data>
+  <data name="lucenesuite.client.entries.error.duplicate.term" xml:space="preserve">
+    <value>"{{entry}}" is already a term.</value>
+  </data>
+  <data name="lucenesuite.client.entries.error.duplicate.word" xml:space="preserve">
+    <value>"{{entry}}" is already a word.</value>
+  </data>
+  <data name="lucenesuite.client.entries.error.limit.term" xml:space="preserve">
+    <value>At most {{max}} terms.</value>
+  </data>
+  <data name="lucenesuite.client.entries.error.limit.word" xml:space="preserve">
+    <value>At most {{max}} words.</value>
+  </data>
+  <data name="lucenesuite.client.entries.duplicates.term_one" xml:space="preserve">
+    <value>{{count}} duplicate term</value>
+  </data>
+  <data name="lucenesuite.client.entries.duplicates.term_other" xml:space="preserve">
+    <value>{{count}} duplicate terms</value>
+  </data>
+  <data name="lucenesuite.client.entries.duplicates.word_one" xml:space="preserve">
+    <value>{{count}} duplicate word</value>
+  </data>
+  <data name="lucenesuite.client.entries.duplicates.word_other" xml:space="preserve">
+    <value>{{count}} duplicate words</value>
+  </data>
+  <data name="lucenesuite.client.entries.blanklines_one" xml:space="preserve">
+    <value>{{count}} blank line</value>
+  </data>
+  <data name="lucenesuite.client.entries.blanklines_other" xml:space="preserve">
+    <value>{{count}} blank lines</value>
+  </data>
+  <data name="lucenesuite.client.entries.skipped" xml:space="preserve">
+    <value>Skipped {{duplicates}}.</value>
+  </data>
+  <data name="lucenesuite.client.entries.removed" xml:space="preserve">
+    <value>Removed {{items}}.</value>
+  </data>
+  <data name="lucenesuite.client.entries.removed.both" xml:space="preserve">
+    <value>Removed {{duplicates}} and {{blanks}}.</value>
+  </data>
+  <data name="lucenesuite.client.entries.line" xml:space="preserve">
+    <value>Line {{line}}: {{error}}</value>
+  </data>
+  <data name="lucenesuite.client.entries.count.term_one" xml:space="preserve">
+    <value>{{total}} term</value>
+  </data>
+  <data name="lucenesuite.client.entries.count.term_other" xml:space="preserve">
+    <value>{{total}} terms</value>
+  </data>
+  <data name="lucenesuite.client.entries.count.word_one" xml:space="preserve">
+    <value>{{total}} word</value>
+  </data>
+  <data name="lucenesuite.client.entries.count.word_other" xml:space="preserve">
+    <value>{{total}} words</value>
+  </data>
+  <data name="lucenesuite.client.entries.countof.term_one" xml:space="preserve">
+    <value>{{shown}} of {{total}} term</value>
+  </data>
+  <data name="lucenesuite.client.entries.countof.term_other" xml:space="preserve">
+    <value>{{shown}} of {{total}} terms</value>
+  </data>
+  <data name="lucenesuite.client.entries.countof.word_one" xml:space="preserve">
+    <value>{{shown}} of {{total}} word</value>
+  </data>
+  <data name="lucenesuite.client.entries.countof.word_other" xml:space="preserve">
+    <value>{{shown}} of {{total}} words</value>
+  </data>
+  <data name="lucenesuite.client.entries.filtercleared.term" xml:space="preserve">
+    <value>The filter was cleared to show the new terms.</value>
+  </data>
+  <data name="lucenesuite.client.entries.filtercleared.word" xml:space="preserve">
+    <value>The filter was cleared to show the new words.</value>
+  </data>
+  <data name="lucenesuite.client.entries.add.term" xml:space="preserve">
+    <value>Add a term</value>
+  </data>
+  <data name="lucenesuite.client.entries.add.word" xml:space="preserve">
+    <value>Add a word</value>
+  </data>
+  <data name="lucenesuite.client.entries.add" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="lucenesuite.client.entries.filter.term" xml:space="preserve">
+    <value>Filter terms</value>
+  </data>
+  <data name="lucenesuite.client.entries.filter.word" xml:space="preserve">
+    <value>Filter words</value>
+  </data>
+  <data name="lucenesuite.client.entries.editastext" xml:space="preserve">
+    <value>Edit as text</value>
+  </data>
+  <data name="lucenesuite.client.entries.empty.term" xml:space="preserve">
+    <value>No terms yet.</value>
+  </data>
+  <data name="lucenesuite.client.entries.empty.word" xml:space="preserve">
+    <value>No words yet.</value>
+  </data>
+  <data name="lucenesuite.client.entries.nomatch.term" xml:space="preserve">
+    <value>No terms match "{{filter}}".</value>
+  </data>
+  <data name="lucenesuite.client.entries.nomatch.word" xml:space="preserve">
+    <value>No words match "{{filter}}".</value>
+  </data>
+  <data name="lucenesuite.client.entries.list.term" xml:space="preserve">
+    <value>Terms</value>
+  </data>
+  <data name="lucenesuite.client.entries.list.word" xml:space="preserve">
+    <value>Words</value>
+  </data>
+  <data name="lucenesuite.client.entries.keys.term" xml:space="preserve">
+    <value>Left and Right arrow keys move between terms. Delete removes the term.</value>
+  </data>
+  <data name="lucenesuite.client.entries.keys.word" xml:space="preserve">
+    <value>Left and Right arrow keys move between words. Delete removes the word.</value>
+  </data>
+  <data name="lucenesuite.client.entries.textmode.term" xml:space="preserve">
+    <value>Terms, one per line</value>
+  </data>
+  <data name="lucenesuite.client.entries.textmode.word" xml:space="preserve">
+    <value>Words, one per line</value>
+  </data>
+  <data name="lucenesuite.client.entries.backtolist" xml:space="preserve">
+    <value>Back to the list</value>
+  </data>
+  <data name="lucenesuite.client.synonyms.numberwords" xml:space="preserve">
+    <value>zero,one,two,three,four,five,six,seven,eight,nine,ten,eleven,twelve,thirteen,fourteen,fifteen,sixteen,seventeen,eighteen,nineteen,twenty</value>
+  </data>
+  <data name="lucenesuite.client.synonyms.termlist.more" xml:space="preserve">
+    <value>{{terms}} and {{more}} more</value>
+  </data>
+  <data name="lucenesuite.client.synonyms.sentence.missing.both" xml:space="preserve">
+    <value>Enter the input term and add at least one term.</value>
+  </data>
+  <data name="lucenesuite.client.synonyms.sentence.missing.input" xml:space="preserve">
+    <value>Enter the input term.</value>
+  </data>
+  <data name="lucenesuite.client.synonyms.sentence.missing.terms" xml:space="preserve">
+    <value>Add at least one term.</value>
+  </data>
+  <data name="lucenesuite.client.synonyms.sentence.oneway" xml:space="preserve">
+    <value>Searching {{input}} also finds {{terms}}.</value>
+  </data>
+  <data name="lucenesuite.client.synonyms.sentence.missing.two" xml:space="preserve">
+    <value>Add at least two terms.</value>
+  </data>
+  <data name="lucenesuite.client.synonyms.sentence.missing.one" xml:space="preserve">
+    <value>Add one more term.</value>
+  </data>
+  <data name="lucenesuite.client.synonyms.sentence.both" xml:space="preserve">
+    <value>Searching any of {{terms}} finds both.</value>
+  </data>
+  <data name="lucenesuite.client.synonyms.sentence.all" xml:space="preserve">
+    <value>Searching any of {{terms}} finds all {{number}}.</value>
+  </data>
+  <data name="lucenesuite.client.stopwords.unreadable" xml:space="preserve">
+    <value>{{explanation}} Stored words that could not be read: {{words}}</value>
+  </data>
+  <data name="lucenesuite.client.rules.heading" xml:space="preserve">
+    <value>Rules</value>
+  </data>
+  <data name="lucenesuite.client.rules.loadfailed" xml:space="preserve">
+    <value>The rules could not be loaded. Check the connection and try again.</value>
+  </data>
+  <data name="lucenesuite.client.rules.status.all" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="lucenesuite.client.rules.status.active" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="lucenesuite.client.rules.status.scheduled" xml:space="preserve">
+    <value>Scheduled</value>
+  </data>
+  <data name="lucenesuite.client.rules.status.expired" xml:space="preserve">
+    <value>Expired</value>
+  </data>
+  <data name="lucenesuite.client.rules.status.disabled" xml:space="preserve">
+    <value>Disabled</value>
+  </data>
+  <data name="lucenesuite.client.rules.status.count" xml:space="preserve">
+    <value>{{status}} {{number}}</value>
+  </data>
+  <data name="lucenesuite.client.rules.column.name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="lucenesuite.client.rules.column.priority" xml:space="preserve">
+    <value>Priority</value>
+  </data>
+  <data name="lucenesuite.client.rules.column.status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="lucenesuite.client.rules.column.validfrom" xml:space="preserve">
+    <value>Valid from (UTC)</value>
+  </data>
+  <data name="lucenesuite.client.rules.column.validuntil" xml:space="preserve">
+    <value>Valid until (UTC)</value>
+  </data>
+  <data name="lucenesuite.client.rules.column.conditions" xml:space="preserve">
+    <value>Conditions</value>
+  </data>
+  <data name="lucenesuite.client.rules.edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="lucenesuite.client.rules.edit.name" xml:space="preserve">
+    <value>Edit rule "{{name}}"</value>
+  </data>
+  <data name="lucenesuite.client.rules.delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="lucenesuite.client.rules.delete.name" xml:space="preserve">
+    <value>Delete rule "{{name}}"</value>
+  </data>
+  <data name="lucenesuite.client.rules.delete.more" xml:space="preserve">
+    <value>and {{more}} more</value>
+  </data>
+  <data name="lucenesuite.client.rules.search" xml:space="preserve">
+    <value>Search rules</value>
+  </data>
+  <data name="lucenesuite.client.rules.search.placeholder" xml:space="preserve">
+    <value>Search by name</value>
+  </data>
+  <data name="lucenesuite.client.rules.perpage" xml:space="preserve">
+    <value>Rules per page</value>
+  </data>
+  <data name="lucenesuite.client.rules.bulk" xml:space="preserve">
+    <value>Bulk actions</value>
+  </data>
+  <data name="lucenesuite.client.rules.allmatching" xml:space="preserve">
+    <value>All matching rules are selected.</value>
+  </data>
+  <data name="lucenesuite.client.rules.selectall" xml:space="preserve">
+    <value>Select all {{total}} matching</value>
+  </data>
+  <data name="lucenesuite.client.rules.enable" xml:space="preserve">
+    <value>Enable</value>
+  </data>
+  <data name="lucenesuite.client.rules.disable" xml:space="preserve">
+    <value>Disable</value>
+  </data>
+  <data name="lucenesuite.client.rules.priority" xml:space="preserve">
+    <value>Change priority</value>
+  </data>
+  <data name="lucenesuite.client.rules.clearselection" xml:space="preserve">
+    <value>Clear selection</value>
+  </data>
+  <data name="lucenesuite.client.rules.nomatch" xml:space="preserve">
+    <value>No rules match</value>
+  </data>
+  <data name="lucenesuite.client.rules.nomatch.text" xml:space="preserve">
+    <value>Try a different search or status.</value>
+  </data>
+  <data name="lucenesuite.client.rules.empty" xml:space="preserve">
+    <value>No rules yet</value>
+  </data>
+  <data name="lucenesuite.client.rules.empty.manage" xml:space="preserve">
+    <value>Rules pin, boost or hide results for matching searches. Start from a query in &lt;reports&gt;Search reports&lt;/reports&gt;, or create one here.</value>
+  </data>
+  <data name="lucenesuite.client.rules.empty.view" xml:space="preserve">
+    <value>Rules pin, boost or hide results for matching searches. &lt;reports&gt;Search reports&lt;/reports&gt; shows the searches that could use one.</value>
+  </data>
+  <data name="lucenesuite.client.rules.selectrow" xml:space="preserve">
+    <value>Select rule</value>
+  </data>
+  <data name="lucenesuite.client.rules.selectpage" xml:space="preserve">
+    <value>Select all rules on this page</value>
+  </data>
+  <data name="lucenesuite.client.rules.selected_one" xml:space="preserve">
+    <value>{{rules}} rule selected</value>
+  </data>
+  <data name="lucenesuite.client.rules.selected_other" xml:space="preserve">
+    <value>{{rules}} rules selected</value>
+  </data>
+  <data name="lucenesuite.client.rules.done_one" xml:space="preserve">
+    <value>{{rules}} rule done.</value>
+  </data>
+  <data name="lucenesuite.client.rules.done_other" xml:space="preserve">
+    <value>{{rules}} rules done.</value>
+  </data>
+  <data name="lucenesuite.client.rules.dialog.delete_one" xml:space="preserve">
+    <value>Delete {{rules}} rule?</value>
+  </data>
+  <data name="lucenesuite.client.rules.dialog.delete_other" xml:space="preserve">
+    <value>Delete {{rules}} rules?</value>
+  </data>
+  <data name="lucenesuite.client.rules.dialog.disable_one" xml:space="preserve">
+    <value>Disable {{rules}} rule?</value>
+  </data>
+  <data name="lucenesuite.client.rules.dialog.disable_other" xml:space="preserve">
+    <value>Disable {{rules}} rules?</value>
+  </data>
+  <data name="lucenesuite.client.rules.dialog.priority_one" xml:space="preserve">
+    <value>Change priority of {{rules}} rule</value>
+  </data>
+  <data name="lucenesuite.client.rules.dialog.priority_other" xml:space="preserve">
+    <value>Change priority of {{rules}} rules</value>
+  </data>
+  <data name="lucenesuite.client.rules.dialog.delete.text_one" xml:space="preserve">
+    <value>The rule will be permanently deleted. Searches stop using it immediately.</value>
+  </data>
+  <data name="lucenesuite.client.rules.dialog.delete.text_other" xml:space="preserve">
+    <value>These rules will be permanently deleted. Searches stop using them immediately.</value>
+  </data>
+  <data name="lucenesuite.client.rules.dialog.disable.text" xml:space="preserve">
+    <value>Disabled rules stay in the list but stop affecting searches. You can enable them again at any time.</value>
+  </data>
+  <data name="lucenesuite.client.rules.priority.mode" xml:space="preserve">
+    <value>Change</value>
+  </data>
+  <data name="lucenesuite.client.rules.priority.shift" xml:space="preserve">
+    <value>Shift by</value>
+  </data>
+  <data name="lucenesuite.client.rules.priority.shift.caption" xml:space="preserve">
+    <value>Adds the value to each rule's priority. Use a negative number to move rules earlier.</value>
+  </data>
+  <data name="lucenesuite.client.rules.priority.set" xml:space="preserve">
+    <value>Set to</value>
+  </data>
+  <data name="lucenesuite.client.rules.priority.set.caption" xml:space="preserve">
+    <value>Gives every selected rule the same priority.</value>
+  </data>
+  <data name="lucenesuite.client.rules.priority.explanation" xml:space="preserve">
+    <value>Lower numbers run first.</value>
+  </data>
+  <data name="lucenesuite.client.rules.priority.error.set" xml:space="preserve">
+    <value>Enter a whole number of 1 or more.</value>
+  </data>
+  <data name="lucenesuite.client.rules.priority.error.shift" xml:space="preserve">
+    <value>Enter a whole number.</value>
+  </data>
+  <data name="lucenesuite.client.rules.partial.enable_one" xml:space="preserve">
+    <value>{{rules}} rule could not be enabled: {{reason}}. Reload and try again.</value>
+  </data>
+  <data name="lucenesuite.client.rules.partial.enable_other" xml:space="preserve">
+    <value>{{rules}} rules could not be enabled: {{reason}}. Reload and try again.</value>
+  </data>
+  <data name="lucenesuite.client.rules.partial.disable_one" xml:space="preserve">
+    <value>{{rules}} rule could not be disabled: {{reason}}. Reload and try again.</value>
+  </data>
+  <data name="lucenesuite.client.rules.partial.disable_other" xml:space="preserve">
+    <value>{{rules}} rules could not be disabled: {{reason}}. Reload and try again.</value>
+  </data>
+  <data name="lucenesuite.client.rules.partial.delete_one" xml:space="preserve">
+    <value>{{rules}} rule could not be deleted: {{reason}}. Reload and try again.</value>
+  </data>
+  <data name="lucenesuite.client.rules.partial.delete_other" xml:space="preserve">
+    <value>{{rules}} rules could not be deleted: {{reason}}. Reload and try again.</value>
+  </data>
+  <data name="lucenesuite.client.rules.partial.priority_one" xml:space="preserve">
+    <value>{{rules}} rule could not be changed: {{reason}}. Reload and try again.</value>
+  </data>
+  <data name="lucenesuite.client.rules.partial.priority_other" xml:space="preserve">
+    <value>{{rules}} rules could not be changed: {{reason}}. Reload and try again.</value>
+  </data>
+  <data name="lucenesuite.client.rules.transport.enable" xml:space="preserve">
+    <value>The rules could not be enabled. Check the connection and try again.</value>
+  </data>
+  <data name="lucenesuite.client.rules.transport.disable" xml:space="preserve">
+    <value>The rules could not be disabled. Check the connection and try again.</value>
+  </data>
+  <data name="lucenesuite.client.rules.transport.delete" xml:space="preserve">
+    <value>The rules could not be deleted. Check the connection and try again.</value>
+  </data>
+  <data name="lucenesuite.client.rules.transport.priority" xml:space="preserve">
+    <value>The rules could not be changed. Check the connection and try again.</value>
+  </data>
+  <data name="lucenesuite.client.common.loading" xml:space="preserve">
+    <value>Loading…</value>
+  </data>
+  <data name="lucenesuite.client.rules.anchoring.any" xml:space="preserve">
+    <value>Any query</value>
+  </data>
+  <data name="lucenesuite.client.rules.anchoring.is" xml:space="preserve">
+    <value>Is</value>
+  </data>
+  <data name="lucenesuite.client.rules.anchoring.startswith" xml:space="preserve">
+    <value>Starts with</value>
+  </data>
+  <data name="lucenesuite.client.rules.anchoring.endswith" xml:space="preserve">
+    <value>Ends with</value>
+  </data>
+  <data name="lucenesuite.client.rules.anchoring.contains" xml:space="preserve">
+    <value>Contains</value>
+  </data>
+  <data name="lucenesuite.client.rules.limit.conditions" xml:space="preserve">
+    <value>A rule can have up to {{max}} conditions.</value>
+  </data>
+  <data name="lucenesuite.client.rules.limit.facets" xml:space="preserve">
+    <value>A condition can have up to {{max}} facets.</value>
+  </data>
+  <data name="lucenesuite.client.rules.limit.contexts" xml:space="preserve">
+    <value>A condition can have up to {{max}} visitor contexts.</value>
+  </data>
+  <data name="lucenesuite.client.rules.limit.boosts" xml:space="preserve">
+    <value>A rule can have up to {{max}} boosts.</value>
+  </data>
+  <data name="lucenesuite.client.rules.limit.pins" xml:space="preserve">
+    <value>A rule can have up to {{max}} pinned items.</value>
+  </data>
+  <data name="lucenesuite.client.rules.limit.hides" xml:space="preserve">
+    <value>A rule can have up to {{max}} hidden items.</value>
+  </data>
+  <data name="lucenesuite.client.rules.operator.and" xml:space="preserve">
+    <value>And</value>
+  </data>
+  <data name="lucenesuite.client.rules.operator.or" xml:space="preserve">
+    <value>Or</value>
+  </data>
+  <data name="lucenesuite.client.rules.noconditions" xml:space="preserve">
+    <value>No conditions: this rule applies to every search.</value>
+  </data>
+  <data name="lucenesuite.client.rules.context.group" xml:space="preserve">
+    <value>Contact group</value>
+  </data>
+  <data name="lucenesuite.client.rules.context.custom.option" xml:space="preserve">
+    <value>Custom context…</value>
+  </data>
+  <data name="lucenesuite.client.rules.facet.stale" xml:space="preserve">
+    <value>not in the index</value>
+  </data>
+  <data name="lucenesuite.client.rules.facet.other" xml:space="preserve">
+    <value>Other value…</value>
+  </data>
+  <data name="lucenesuite.client.rules.context.help" xml:space="preserve">
+    <value>For example a contact group code name. Letters, digits, '_', '.' and '-'.</value>
+  </data>
+  <data name="lucenesuite.client.rules.facets.failed" xml:space="preserve">
+    <value>Facet values could not be loaded.</value>
+  </data>
+  <data name="lucenesuite.client.rules.groups.failed" xml:space="preserve">
+    <value>Contact groups could not be loaded. Type contexts instead.</value>
+  </data>
+  <data name="lucenesuite.client.rules.facet" xml:space="preserve">
+    <value>Facet</value>
+  </data>
+  <data name="lucenesuite.client.rules.facet.value" xml:space="preserve">
+    <value>Value</value>
+  </data>
+  <data name="lucenesuite.client.rules.facet.typed" xml:space="preserve">
+    <value>Facet value</value>
+  </data>
+  <data name="lucenesuite.client.rules.facet.remove" xml:space="preserve">
+    <value>Remove facet {{facet}} of condition {{condition}}</value>
+  </data>
+  <data name="lucenesuite.client.rules.facet.add" xml:space="preserve">
+    <value>Add facet</value>
+  </data>
+  <data name="lucenesuite.client.rules.context" xml:space="preserve">
+    <value>Visitor context</value>
+  </data>
+  <data name="lucenesuite.client.rules.context.truncated" xml:space="preserve">
+    <value>Only the first {{max}} contact groups are listed.</value>
+  </data>
+  <data name="lucenesuite.client.rules.context.custom" xml:space="preserve">
+    <value>Custom context</value>
+  </data>
+  <data name="lucenesuite.client.rules.context.remove" xml:space="preserve">
+    <value>Remove context {{context}} of condition {{condition}}</value>
+  </data>
+  <data name="lucenesuite.client.rules.context.add" xml:space="preserve">
+    <value>Add context</value>
+  </data>
+  <data name="lucenesuite.client.rules.condition" xml:space="preserve">
+    <value>Condition {{number}}</value>
+  </data>
+  <data name="lucenesuite.client.rules.condition.remove" xml:space="preserve">
+    <value>Remove condition {{number}}</value>
+  </data>
+  <data name="lucenesuite.client.rules.condition.error" xml:space="preserve">
+    <value>Condition {{number}}: {{error}}</value>
+  </data>
+  <data name="lucenesuite.client.rules.condition.add" xml:space="preserve">
+    <value>Add condition</value>
+  </data>
+  <data name="lucenesuite.client.rules.pattern" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="lucenesuite.client.rules.pattern.is" xml:space="preserve">
+    <value>Leave empty to match the empty (browse) query.</value>
+  </data>
+  <data name="lucenesuite.client.rules.pattern.words" xml:space="preserve">
+    <value>Whole words, not case-sensitive.</value>
+  </data>
+  <data name="lucenesuite.client.rules.boosts.explanation" xml:space="preserve">
+    <value>Strength −100 to 100 (not 0). Positive values boost matching results; negative values bury them.</value>
+  </data>
+  <data name="lucenesuite.client.rules.boosts.field" xml:space="preserve">
+    <value>Field</value>
+  </data>
+  <data name="lucenesuite.client.rules.boosts.strength" xml:space="preserve">
+    <value>Strength</value>
+  </data>
+  <data name="lucenesuite.client.rules.boosts.remove" xml:space="preserve">
+    <value>Remove boost {{number}}</value>
+  </data>
+  <data name="lucenesuite.client.rules.boosts.add" xml:space="preserve">
+    <value>Add boost</value>
+  </data>
+  <data name="lucenesuite.client.rules.hides.explanation" xml:space="preserve">
+    <value>Hidden items never show in results when the rule fires.</value>
+  </data>
+  <data name="lucenesuite.client.rules.hides.add" xml:space="preserve">
+    <value>Hide items</value>
+  </data>
+  <data name="lucenesuite.client.rules.hides.picker" xml:space="preserve">
+    <value>Choose items to hide</value>
+  </data>
+  <data name="lucenesuite.client.rules.hides.pinned" xml:space="preserve">
+    <value>Pinned by this rule</value>
+  </data>
+  <data name="lucenesuite.client.rules.pins.explanation" xml:space="preserve">
+    <value>Pinned items show at fixed positions (1 is first) when the rule fires.</value>
+  </data>
+  <data name="lucenesuite.client.rules.pins.position" xml:space="preserve">
+    <value>Position</value>
+  </data>
+  <data name="lucenesuite.client.rules.pins.position.name" xml:space="preserve">
+    <value>Position of {{item}}</value>
+  </data>
+  <data name="lucenesuite.client.rules.pins.notinindex" xml:space="preserve">
+    <value>Not in this index</value>
+  </data>
+  <data name="lucenesuite.client.rules.pins.remove" xml:space="preserve">
+    <value>Remove pin {{number}}</value>
+  </data>
+  <data name="lucenesuite.client.rules.pins.add" xml:space="preserve">
+    <value>Pin items</value>
+  </data>
+  <data name="lucenesuite.client.rules.pins.picker" xml:space="preserve">
+    <value>Choose items to pin</value>
+  </data>
+  <data name="lucenesuite.client.rules.pins.hidden" xml:space="preserve">
+    <value>Hidden by this rule</value>
+  </data>
+  <data name="lucenesuite.client.rules.reload" xml:space="preserve">
+    <value>Reload</value>
+  </data>
+  <data name="lucenesuite.client.rules.reload.name" xml:space="preserve">
+    <value>Reload the rule</value>
+  </data>
+  <data name="lucenesuite.client.rules.reload.headline" xml:space="preserve">
+    <value>Reload the rule?</value>
+  </data>
+  <data name="lucenesuite.client.rules.reload.text" xml:space="preserve">
+    <value>Your unsaved changes are lost.</value>
+  </data>
+  <data name="lucenesuite.client.rules.conflict" xml:space="preserve">
+    <value>This rule was changed by someone else.</value>
+  </data>
+  <data name="lucenesuite.client.rules.status.failed" xml:space="preserve">
+    <value>The status could not be worked out.</value>
+  </data>
+  <data name="lucenesuite.client.items.unknown" xml:space="preserve">
+    <value>Unknown item</value>
+  </data>
+  <data name="lucenesuite.client.items.notinindex" xml:space="preserve">
+    <value>{{item}} (not in this index)</value>
+  </data>
+  <data name="lucenesuite.client.items.titles.failed" xml:space="preserve">
+    <value>Item titles could not be loaded.</value>
+  </data>
+  <data name="lucenesuite.client.items.picker.added" xml:space="preserve">
+    <value>Already added</value>
+  </data>
+  <data name="lucenesuite.client.items.picker.failed" xml:space="preserve">
+    <value>Search failed. Try again.</value>
+  </data>
+  <data name="lucenesuite.client.items.picker.add" xml:space="preserve">
+    <value>Add selected ({{number}})</value>
+  </data>
+  <data name="lucenesuite.client.items.picker.search" xml:space="preserve">
+    <value>Search this index</value>
+  </data>
+  <data name="lucenesuite.client.items.picker.search.explanation" xml:space="preserve">
+    <value>Press Enter to search. Shows the first {{max}} results.</value>
+  </data>
+  <data name="lucenesuite.client.items.picker.searchbutton" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="lucenesuite.client.items.picker.none" xml:space="preserve">
+    <value>No results</value>
+  </data>
+  <data name="lucenesuite.client.items.picker.none.text" xml:space="preserve">
+    <value>Try a different search.</value>
+  </data>
+  <data name="lucenesuite.client.items.picker.results" xml:space="preserve">
+    <value>Results</value>
+  </data>
 </root>

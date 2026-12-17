@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent
 import { Colors, Spacing, Tag } from "@kentico/xperience-admin-components";
 import { visuallyHidden } from "../reports/dashboard";
 import { listKeyAction, type ChipNoun, type ShownEntry } from "./state";
+import { text } from "../text.ts";
 
 /** Props of {@link ChipList}. */
 export interface ChipListProps {
@@ -91,12 +92,11 @@ export const ChipList = ({ shown, noun, editable, flagged, onRemove, onEmptied, 
     }
   };
 
-  const plural = noun === "term" ? "Terms" : "Words";
   return (
     <>
       <ul
         ref={listRef}
-        aria-label={plural}
+        aria-label={noun === "word" ? text("lucenesuite.client.entries.list.word") : text("lucenesuite.client.entries.list.term")}
         onKeyDown={editable ? onKeyDown : undefined}
         // A click or Tab onto an entry makes it the list's tab stop.
         onFocus={(event) => {
@@ -119,7 +119,11 @@ export const ChipList = ({ shown, noun, editable, flagged, onRemove, onEmptied, 
           </li>
         ))}
       </ul>
-      {editable && <span id={hintId} style={visuallyHidden}>{`Left and Right arrow keys move between ${noun}s. Delete removes the ${noun}.`}</span>}
+      {editable && (
+        <span id={hintId} style={visuallyHidden}>
+          {noun === "word" ? text("lucenesuite.client.entries.keys.word") : text("lucenesuite.client.entries.keys.term")}
+        </span>
+      )}
     </>
   );
 };

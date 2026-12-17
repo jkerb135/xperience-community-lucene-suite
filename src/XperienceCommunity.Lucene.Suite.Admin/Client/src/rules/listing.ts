@@ -113,8 +113,6 @@ export const selectionFrom = (ids: readonly unknown[], rows: readonly RuleListIt
 
 const format = (n: number) => n.toLocaleString("en-US");
 
-export const rulesText = (n: number) => (n === 1 ? "1 rule" : `${format(n)} rules`);
-
 /** What a paged list holds, as its range text counts it. */
 export type RangeNoun = "rules" | "queries" | "items" | "documents";
 
@@ -142,7 +140,25 @@ export const pageRange = (page: number, pageSize: number, total: number) => ({
   to: Math.min(page * pageSize, total),
 });
 
-export const statusLabel = (status: StatusFilter, count: number | undefined) => (count === undefined ? status : `${status} ${format(count)}`);
+/** A status filter's name as the admin shows it; the status values themselves are the identifiers the server reads. */
+export const statusName = (status: StatusFilter): string => {
+  switch (status) {
+    case "All":
+      return text("lucenesuite.client.rules.status.all");
+    case "Active":
+      return text("lucenesuite.client.rules.status.active");
+    case "Scheduled":
+      return text("lucenesuite.client.rules.status.scheduled");
+    case "Expired":
+      return text("lucenesuite.client.rules.status.expired");
+    case "Disabled":
+      return text("lucenesuite.client.rules.status.disabled");
+  }
+};
+
+/** A status filter's button text: its name, then the number of rules in it once known. */
+export const statusLabel = (status: StatusFilter, count: number | undefined) =>
+  count === undefined ? statusName(status) : text("lucenesuite.client.rules.status.count", { status: statusName(status), number: format(count) });
 
 export const statusCounts = (counts: RuleListResult["counts"] | undefined): StatusCounts | undefined =>
   counts && { All: counts.all, Active: counts.active, Scheduled: counts.scheduled, Expired: counts.expired, Disabled: counts.disabled };
@@ -150,7 +166,7 @@ export const statusCounts = (counts: RuleListResult["counts"] | undefined): Stat
 /** Up to three names, then "and {n} more" for the rest of `total`. */
 export const deleteDialogNames = (names: readonly string[], total: number): string[] => {
   const shown = names.slice(0, Math.min(3, total));
-  return total > shown.length ? [...shown, `and ${format(total - shown.length)} more`] : shown;
+  return total > shown.length ? [...shown, text("lucenesuite.client.rules.delete.more", { more: format(total - shown.length) })] : shown;
 };
 
 /** The command target: the filter itself when every matching rule is selected (the server checks the count), else the rules. */
@@ -175,13 +191,56 @@ export const parsePriority = (text: string, mode: PriorityMode): number | null =
   return value < INT_MIN || value > INT_MAX || (mode === "set" && value < 1) ? null : value;
 };
 
-const VERBS: Record<BulkAction, string> = { Enable: "enabled", Disable: "disabled", Delete: "deleted", ChangePriority: "changed" };
-
 /** "1 rule could not be disabled: it was changed by someone else. Reload and try again." */
-export const partialFailureText = (action: BulkAction, failed: readonly BulkFailure[]) =>
-  failed.length === 0 ? null : `${rulesText(failed.length)} could not be ${VERBS[action]}: ${failed[0].reason}. Reload and try again.`;
+export const partialFailureText = (action: BulkAction, failed: readonly BulkFailure[]) => {
+  if (failed.length === 0) {
+    return null;
+  }
+  const [count, rules, reason] = [failed.length, format(failed.length), failed[0].reason];
+  switch (action) {
+    case "Enable":
+      return text("lucenesuite.client.rules.partial.enable", { count, rules, reason });
+    case "Disable":
+      return text("lucenesuite.client.rules.partial.disable", { count, rules, reason });
+    case "Delete":
+      return text("lucenesuite.client.rules.partial.delete", { count, rules, reason });
+    case "ChangePriority":
+      return text("lucenesuite.client.rules.partial.priority", { count, rules, reason });
+  }
+};
 
-export const transportFailureText = (action: BulkAction) => `The rules could not be ${VERBS[action]}. Check the connection and try again.`;
+/** Why a bulk change could not reach the server, so nothing is known to have changed. */
+export const transportFailureText = (action: BulkAction) => {
+  switch (action) {
+    case "Enable":
+      return text("lucenesuite.client.rules.transport.enable");
+    case "Disable":
+      return text("lucenesuite.client.rules.transport.disable");
+    case "Delete":
+      return text("lucenesuite.client.rules.transport.delete");
+    case "ChangePriority":
+      return text("lucenesuite.client.rules.transport.priority");
+  }
+};
+
+/** "12 rules selected", the bulk bar's count. */
+export const selectedText = (count: number) => text("lucenesuite.client.rules.selected", { count, rules: format(count) });
+
+/** "12 rules done.", announced after a bulk change. */
+export const doneText = (count: number) => text("lucenesuite.client.rules.done", { count, rules: format(count) });
+
+/** The heading of a bulk change's dialog, naming how many rules it changes. */
+export const dialogHeadline = (kind: "Delete" | "Disable" | "ChangePriority", count: number) => {
+  const rules = format(count);
+  switch (kind) {
+    case "Delete":
+      return text("lucenesuite.client.rules.dialog.delete", { count, rules });
+    case "Disable":
+      return text("lucenesuite.client.rules.dialog.disable", { count, rules });
+    case "ChangePriority":
+      return text("lucenesuite.client.rules.dialog.priority", { count, rules });
+  }
+};
 
 // The view (never the selection) per index, in sessionStorage: admin URLs cannot carry state.
 type SavedView = Pick<ViewState, "query" | "status" | "sort" | "descending" | "page" | "pageSize">;

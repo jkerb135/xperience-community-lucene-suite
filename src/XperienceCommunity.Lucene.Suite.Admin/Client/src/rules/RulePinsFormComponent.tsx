@@ -28,6 +28,7 @@ import {
   serializePins,
   type PinRow,
 } from "./state";
+import { text } from "../text.ts";
 
 /** Props the server sends to the pins and hides components (RuleItemsClientProperties). */
 export interface RuleItemsFormComponentProps extends FormComponentProps<string> {
@@ -37,7 +38,8 @@ export interface RuleItemsFormComponentProps extends FormComponentProps<string> 
 }
 
 /** A stored item's title; null is an item no longer in this index, undefined one still loading. */
-export const itemLabel = (item: { readonly title: string } | null | undefined) => item?.title ?? (item === null ? "Unknown item" : "Loading…");
+export const itemLabel = (item: { readonly title: string } | null | undefined) =>
+  item?.title ?? (item === null ? text("lucenesuite.client.items.unknown") : text("lucenesuite.client.common.loading"));
 
 /** Lines text up with an input that has a label above it: below the label (26 px), as tall as the input box. */
 const BESIDE_INPUT = { display: "flex", alignItems: "center", gap: Spacing.M, minHeight: Spacing.XXXL, marginTop: `calc(${Spacing.XL} + ${Spacing.XXS})` } as const;
@@ -76,7 +78,12 @@ export const RulePinsFormComponent = (props: RuleItemsFormComponentProps) => {
   };
   // npm Input takes no aria-label; the row's position input is named after its item.
   useEffect(() => {
-    rows.forEach((row, index) => (ref(`position-${index}`).current as HTMLInputElement | null)?.setAttribute("aria-label", `Position of ${itemLabel(title(row.itemGuid))}`));
+    rows.forEach((row, index) =>
+      (ref(`position-${index}`).current as HTMLInputElement | null)?.setAttribute(
+        "aria-label",
+        text("lucenesuite.client.rules.pins.position.name", { item: itemLabel(title(row.itemGuid)) }),
+      ),
+    );
   });
   // An item's own errors have no control to sit on, so they show under the field, named after the item.
   const itemErrors = rows.flatMap((row, index) => {
@@ -93,7 +100,7 @@ export const RulePinsFormComponent = (props: RuleItemsFormComponentProps) => {
   return (
     <FormItemWrapper
       label={props.label}
-      explanationText="Pinned items show at fixed positions (1 is first) when the rule fires."
+      explanationText={text("lucenesuite.client.rules.pins.explanation")}
       labelId={labelId}
       invalid={invalid}
       validationMessage={validationMessage}
@@ -129,12 +136,12 @@ export const RulePinsFormComponent = (props: RuleItemsFormComponentProps) => {
                   >
                     {itemLabel(item)}
                   </span>
-                  {item === null ? <Tag label="Not in this index" /> : item?.contentType && <Tag label={item.contentType} />}
+                  {item === null ? <Tag label={text("lucenesuite.client.rules.pins.notinindex")} /> : item?.contentType && <Tag label={item.contentType} />}
                 </div>
                 <div style={{ width: "120px", flexShrink: 0 }}>
                   <Input
                     id={`${props.name}-pin-${index}-position`}
-                    label="Position"
+                    label={text("lucenesuite.client.rules.pins.position")}
                     type="number"
                     min={1}
                     max={props.maxPosition}
@@ -149,7 +156,11 @@ export const RulePinsFormComponent = (props: RuleItemsFormComponentProps) => {
                 </div>
                 {editable && (
                   <div style={BESIDE_INPUT}>
-                    <RemoveButton label={`Remove pin ${index + 1}`} buttonRef={ref(`remove-${index}`) as React.RefObject<HTMLButtonElement>} onClick={() => remove(index)} />
+                    <RemoveButton
+                      label={text("lucenesuite.client.rules.pins.remove", { number: index + 1 })}
+                      buttonRef={ref(`remove-${index}`) as React.RefObject<HTMLButtonElement>}
+                      onClick={() => remove(index)}
+                    />
                   </div>
                 )}
               </div>
@@ -158,8 +169,8 @@ export const RulePinsFormComponent = (props: RuleItemsFormComponentProps) => {
           {editable && (
             <AddButton
               id={`${props.name}-pins-limit`}
-              label="Pin items"
-              limit={limitText(rows.length, props.maxPins, "A rule", "pinned items")}
+              label={text("lucenesuite.client.rules.pins.add")}
+              limit={limitText(rows.length, props.maxPins, "pins")}
               buttonRef={ref("add") as React.RefObject<HTMLButtonElement>}
               onClick={() => setPicking(true)}
             />
@@ -170,10 +181,10 @@ export const RulePinsFormComponent = (props: RuleItemsFormComponentProps) => {
         <ItemPicker
           componentProps={props}
           isVisible={picking}
-          headline="Choose items to pin"
+          headline={text("lucenesuite.client.rules.pins.picker")}
           added={new Set(rows.map((row) => sameGuid(row.itemGuid)))}
           excluded={hidden}
-          excludedNote="Hidden by this rule"
+          excludedNote={text("lucenesuite.client.rules.pins.hidden")}
           onAdd={(items) => {
             remember(items);
             update(addPins(rows, items.map((item) => item.itemGuid)));

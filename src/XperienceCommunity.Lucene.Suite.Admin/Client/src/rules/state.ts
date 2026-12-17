@@ -1,5 +1,6 @@
 import { contextLabel, type ContactGroup } from "../query-tester/compare.ts";
 import type { Facet } from "../query-tester/state.ts";
+import { text } from "../text.ts";
 
 export type Anchoring = "any" | "is" | "startsWith" | "endsWith" | "contains";
 
@@ -27,17 +28,43 @@ export interface RuleError {
 }
 
 export const anchoringOptions: ReadonlyArray<{ readonly value: Anchoring; readonly label: string }> = [
-  { value: "any", label: "Any query" },
-  { value: "is", label: "Is" },
-  { value: "startsWith", label: "Starts with" },
-  { value: "endsWith", label: "Ends with" },
-  { value: "contains", label: "Contains" },
+  {
+    value: "any",
+    get label() {
+      return text("lucenesuite.client.rules.anchoring.any");
+    },
+  },
+  {
+    value: "is",
+    get label() {
+      return text("lucenesuite.client.rules.anchoring.is");
+    },
+  },
+  {
+    value: "startsWith",
+    get label() {
+      return text("lucenesuite.client.rules.anchoring.startswith");
+    },
+  },
+  {
+    value: "endsWith",
+    get label() {
+      return text("lucenesuite.client.rules.anchoring.endswith");
+    },
+  },
+  {
+    value: "contains",
+    get label() {
+      return text("lucenesuite.client.rules.anchoring.contains");
+    },
+  },
 ];
 
 export const emptyCondition: ConditionRow = { anchoring: "contains", pattern: "", facets: [], contexts: [] };
 export const emptyBoost: BoostRow = { field: "", value: "", strength: "10" };
 
-const text = (value: unknown) => (typeof value === "string" ? value : "");
+/** A stored value as text; anything but a string reads as empty. */
+const asString = (value: unknown) => (typeof value === "string" ? value : "");
 const parseArray = (json: string | undefined): unknown[] => {
   try {
     const parsed: unknown = JSON.parse(json?.trim() ? json : "[]");
@@ -54,9 +81,9 @@ export const parseConditions = (json: string | undefined): ConditionRow[] =>
     const anchoring = anchoringOptions.some((o) => o.value === condition.anchoring) ? (condition.anchoring as Anchoring) : "any";
     return {
       anchoring: typeof condition.pattern === "string" ? anchoring : "any",
-      pattern: text(condition.pattern),
-      facets: (Array.isArray(condition.facets) ? condition.facets : []).map((f) => ({ dimension: text(record(f).dimension), value: text(record(f).value) })),
-      contexts: (Array.isArray(condition.contexts) ? condition.contexts : []).map(text),
+      pattern: asString(condition.pattern),
+      facets: (Array.isArray(condition.facets) ? condition.facets : []).map((f) => ({ dimension: asString(record(f).dimension), value: asString(record(f).value) })),
+      contexts: (Array.isArray(condition.contexts) ? condition.contexts : []).map(asString),
     };
   });
 
@@ -73,7 +100,7 @@ export const serializeConditions = (rows: readonly ConditionRow[]): string =>
 export const parseBoosts = (json: string | undefined): BoostRow[] =>
   parseArray(json).map((item) => {
     const boost = record(item);
-    return { field: text(boost.field), value: text(boost.value), strength: boost.strength === undefined ? "" : String(boost.strength) };
+    return { field: asString(boost.field), value: asString(boost.value), strength: boost.strength === undefined ? "" : String(boost.strength) };
   });
 
 // A non-integer strength is sent as typed, so the server reports it on the strength control.
@@ -123,15 +150,35 @@ export const replaceAt = <T>(items: readonly T[], index: number, item: T): T[] =
 export const removeAt = <T>(items: readonly T[], index: number): T[] => items.filter((_, i) => i !== index);
 export const canAdd = (count: number, limit: number) => count < limit;
 
+/** What an "Add …" button adds, and to what: a rule's conditions, a condition's facets, and so on. */
+export type LimitedList = "conditions" | "facets" | "contexts" | "boosts" | "pins" | "hides";
+
 /**
  * Why an "Add …" button is disabled: null below the limit, else a sentence such as "A rule can have up to 25 conditions."
  * @param count How many there are now.
  * @param limit The most the server accepts.
- * @param owner What holds them, such as "A rule".
- * @param items What is limited, in the plural.
+ * @param list What is limited.
  */
-export const limitText = (count: number, limit: number, owner: string, items: string): string | null =>
-  canAdd(count, limit) ? null : `${owner} can have up to ${limit.toLocaleString("en-US")} ${items}.`;
+export const limitText = (count: number, limit: number, list: LimitedList): string | null => {
+  if (canAdd(count, limit)) {
+    return null;
+  }
+  const max = limit.toLocaleString("en-US");
+  switch (list) {
+    case "conditions":
+      return text("lucenesuite.client.rules.limit.conditions", { max });
+    case "facets":
+      return text("lucenesuite.client.rules.limit.facets", { max });
+    case "contexts":
+      return text("lucenesuite.client.rules.limit.contexts", { max });
+    case "boosts":
+      return text("lucenesuite.client.rules.limit.boosts", { max });
+    case "pins":
+      return text("lucenesuite.client.rules.limit.pins", { max });
+    case "hides":
+      return text("lucenesuite.client.rules.limit.hides", { max });
+  }
+};
 
 /** The word shown before a part of a condition; null where no part comes before it. */
 export type ConditionOperator = "And" | "Or" | null;
@@ -151,9 +198,13 @@ export const conditionOperators = (row: ConditionRow): { readonly facets: Condit
   };
 };
 
+/** The word the operator line shows for an operator, in the admin's language. */
+export const operatorText = (operator: "And" | "Or") =>
+  operator === "And" ? text("lucenesuite.client.rules.operator.and") : text("lucenesuite.client.rules.operator.or");
+
 /** A rule without conditions fires on every search (RuleEngine), so the Conditions section warns while the list is empty; saving stays allowed. */
 export const conditionsWarning = (rows: readonly ConditionRow[]): string | null =>
-  rows.length === 0 ? "No conditions: this rule applies to every search." : null;
+  rows.length === 0 ? text("lucenesuite.client.rules.noconditions") : null;
 
 /** Calls `run` after `delayMs` of quiet; a newer call cancels the pending one. */
 export const debounce = <A extends unknown[]>(run: (...args: A) => void, delayMs: number) => {
@@ -183,7 +234,7 @@ export const sameGuid = (guid: string) => guid.toLowerCase();
 export const parsePins = (json: string | undefined): PinRow[] =>
   parseArray(json).map((item) => {
     const pin = record(item);
-    return { itemGuid: text(pin.itemGuid), position: pin.position === undefined ? "" : String(pin.position) };
+    return { itemGuid: asString(pin.itemGuid), position: pin.position === undefined ? "" : String(pin.position) };
   });
 
 // Like boosts, a non-integer position is sent as typed so the server reports it on the position control.
@@ -195,7 +246,7 @@ export const serializePins = (rows: readonly PinRow[]): string =>
     })),
   );
 
-export const parseHides = (json: string | undefined): string[] => parseArray(json).map(text);
+export const parseHides = (json: string | undefined): string[] => parseArray(json).map(asString);
 export const serializeHides = (guids: readonly string[]): string => JSON.stringify(guids);
 
 /** The `count` lowest positions from 1 that are not taken. */
@@ -234,7 +285,7 @@ export const addHides = (hides: readonly string[], guids: readonly string[]): st
 export const pickerRow = (guid: string, selected: ReadonlySet<string>, added: ReadonlySet<string>, excluded: ReadonlySet<string>, excludedNote: string) => {
   const key = sameGuid(guid);
   if (added.has(key)) {
-    return { checked: true, disabled: true, note: "Already added" };
+    return { checked: true, disabled: true, note: text("lucenesuite.client.items.picker.added") };
   }
   if (excluded.has(key)) {
     return { checked: false, disabled: true, note: excludedNote };
@@ -296,8 +347,8 @@ export const contextFromSelect = (selected: string | undefined, current: string,
     : { value: selected ?? "", typed: false };
 
 export const contextOptions = (groups: readonly ContactGroup[]) => [
-  ...groups.map((group) => ({ value: group.name, primary: contextLabel(group.name, groups), secondary: "Contact group" })),
-  { value: TYPED, primary: "Custom context…", secondary: undefined },
+  ...groups.map((group) => ({ value: group.name, primary: contextLabel(group.name, groups), secondary: text("lucenesuite.client.rules.context.group") })),
+  { value: TYPED, primary: text("lucenesuite.client.rules.context.custom.option"), secondary: undefined },
 ];
 
 const listed = (dimension: string, value: string, facets: readonly Facet[] | undefined) =>
@@ -314,13 +365,14 @@ export const facetSelectValue = (dimension: string, value: string, facets: reado
 export const facetFromSelect = (selected: string | undefined, dimension: string, current: string, facets: readonly Facet[]) =>
   selected === TYPED ? { value: listed(dimension, current, facets) ? "" : current, typed: true } : { value: selected ?? "", typed: false };
 
-const STALE = "not in the index";
+/** The note on a stored facet or value the index no longer reports. */
+const stale = () => text("lucenesuite.client.rules.facet.stale");
 
 /** The index's dimensions, plus a stored one it no longer reports. `facets` undefined (still loading) labels nothing as stale. */
 export const dimensionOptions = (dimension: string, facets: readonly Facet[] | undefined) => [
   ...(facets ?? []).map((facet) => ({ value: facet.dimension, primary: facet.dimension, secondary: undefined as string | undefined })),
   ...(dimension !== "" && !facets?.some((facet) => facet.dimension === dimension)
-    ? [{ value: dimension, primary: dimension, secondary: facets ? STALE : undefined }]
+    ? [{ value: dimension, primary: dimension, secondary: facets ? stale() : undefined }]
     : []),
 ];
 
@@ -331,8 +383,8 @@ export const facetValueOptions = (dimension: string, value: string, facets: read
     primary: v.label,
     secondary: v.count.toLocaleString("en-US") as string | undefined,
   })),
-  ...(!typed && value !== "" && !listed(dimension, value, facets) ? [{ value, primary: value, secondary: facets ? STALE : undefined }] : []),
-  { value: TYPED, primary: "Other value…", secondary: undefined },
+  ...(!typed && value !== "" && !listed(dimension, value, facets) ? [{ value, primary: value, secondary: facets ? stale() : undefined }] : []),
+  { value: TYPED, primary: text("lucenesuite.client.rules.facet.other"), secondary: undefined },
 ];
 
 /** The Status command's arguments from the form's values: a picked Date as its instant, a server string untouched (the server knows its time zone). */

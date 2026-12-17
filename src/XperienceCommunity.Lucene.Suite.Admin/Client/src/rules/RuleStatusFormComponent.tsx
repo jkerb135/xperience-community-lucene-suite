@@ -5,6 +5,7 @@ import { latestRequest } from "../query-tester/state";
 import type { RuleStatus } from "./listing";
 import { StatusText } from "./RuleListingTemplate";
 import { statusArguments } from "./state";
+import { text } from "../text.ts";
 
 interface StatusResult {
   readonly status: RuleStatus;
@@ -33,7 +34,7 @@ export const RuleStatusFormComponent = (props: RuleStatusFormComponentProps) => 
   const reloadButton = useRef<HTMLButtonElement>(null);
 
   // Button has no aria-label prop; the visible "Reload" alone does not say what is reloaded.
-  useEffect(() => reloadButton.current?.setAttribute("aria-label", "Reload the rule"), [props.conflict]);
+  useEffect(() => reloadButton.current?.setAttribute("aria-label", text("lucenesuite.client.rules.reload.name")), [props.conflict]);
 
   useEffect(() => {
     void (async () => {
@@ -53,32 +54,38 @@ export const RuleStatusFormComponent = (props: RuleStatusFormComponentProps) => 
           <div style={{ marginBottom: Spacing.S }}>
             <NotificationBarAlert
               actions={
-                <Button label="Reload" size={ButtonSize.S} color={ButtonColor.Secondary} buttonRef={reloadButton} onClick={() => setConfirming(true)} />
+                <Button
+                  label={text("lucenesuite.client.rules.reload")}
+                  size={ButtonSize.S}
+                  color={ButtonColor.Secondary}
+                  buttonRef={reloadButton}
+                  onClick={() => setConfirming(true)}
+                />
               }
             >
-              This rule was changed by someone else.
+              {text("lucenesuite.client.rules.conflict")}
             </NotificationBarAlert>
           </div>
         )}
       </div>
       <Dialog
         isOpen={confirming}
-        headline="Reload the rule?"
-        headerCloseButton={{ tooltipText: "Close" }}
+        headline={text("lucenesuite.client.rules.reload.headline")}
+        headerCloseButton={{ tooltipText: text("lucenesuite.client.common.close") }}
         isDismissable
         shouldReturnFocusAfterClose
         onClose={() => setConfirming(false)}
         onAfterClose={() => reloadButton.current?.focus()}
-        cancelAction={{ label: "Cancel", onClick: () => setConfirming(false) }}
-        confirmAction={{ label: "Reload", onClick: () => window.location.reload() }}
+        cancelAction={{ label: text("lucenesuite.client.common.cancel"), onClick: () => setConfirming(false) }}
+        confirmAction={{ label: text("lucenesuite.client.rules.reload"), onClick: () => window.location.reload() }}
       >
-        Your unsaved changes are lost.
+        {text("lucenesuite.client.rules.reload.text")}
       </Dialog>
       <div role="status" style={{ display: "flex", alignItems: "center", gap: Spacing.S, color: "var(--color-text-low-emphasis)" }}>
         {result === undefined ? (
           <Spinner />
         ) : result === null ? (
-          "The status could not be worked out."
+          text("lucenesuite.client.rules.status.failed")
         ) : (
           <>
             <StatusText status={result.status} />

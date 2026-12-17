@@ -1,4 +1,5 @@
 import type { RuleError } from "../rules/state";
+import { text } from "../text.ts";
 
 const letterOrDigit = /[\p{L}\p{Nd}]/u;
 
@@ -53,22 +54,29 @@ type AddFailure = { error: string; reason: "empty" | "invalid" | "duplicate" | "
  * @param noun Wording of the messages.
  * @returns The new entries, or the error and its reason.
  */
-const tryAdd = (terms: readonly string[], text: string, maxTerms: number, maxLength: number, noun: ChipNoun): { terms: string[] } | AddFailure => {
-  const term = text.trim().replace(/\s+/g, " ");
+const tryAdd = (terms: readonly string[], typed: string, maxTerms: number, maxLength: number, noun: ChipNoun): { terms: string[] } | AddFailure => {
+  const term = typed.trim().replace(/\s+/g, " ");
+  const word = noun === "word";
   if (!term) {
-    return { error: `Type a ${noun} to add.`, reason: "empty" };
+    return { error: word ? text("lucenesuite.client.entries.error.empty.word") : text("lucenesuite.client.entries.error.empty.term"), reason: "empty" };
   }
   if (!letterOrDigit.test(term)) {
-    return { error: `A ${noun} needs a letter or digit.`, reason: "invalid" };
+    return { error: word ? text("lucenesuite.client.entries.error.invalid.word") : text("lucenesuite.client.entries.error.invalid.term"), reason: "invalid" };
   }
   if (term.length > maxLength) {
-    return { error: `At most ${maxLength} characters.`, reason: "invalid" };
+    return { error: text("lucenesuite.client.entries.error.length", { max: maxLength }), reason: "invalid" };
   }
   if (terms.some((existing) => matchKey(existing) === matchKey(term))) {
-    return { error: `"${term}" is already a ${noun}.`, reason: "duplicate" };
+    return {
+      error: word ? text("lucenesuite.client.entries.error.duplicate.word", { entry: term }) : text("lucenesuite.client.entries.error.duplicate.term", { entry: term }),
+      reason: "duplicate",
+    };
   }
   if (terms.length >= maxTerms) {
-    return { error: `At most ${maxTerms} ${noun}s.`, reason: "limit" };
+    return {
+      error: word ? text("lucenesuite.client.entries.error.limit.word", { max: maxTerms }) : text("lucenesuite.client.entries.error.limit.term", { max: maxTerms }),
+      reason: "limit",
+    };
   }
   return { terms: [...terms, term] };
 };
@@ -158,9 +166,13 @@ export const pasteMessage = (result: { skippedDuplicates: number; error?: string
   const skipped =
     result.skippedDuplicates === 0
       ? undefined
-      : `Skipped ${result.skippedDuplicates} duplicate ${result.skippedDuplicates === 1 ? noun : `${noun}s`}.`;
+      : text("lucenesuite.client.entries.skipped", { duplicates: duplicatesText(result.skippedDuplicates, noun) });
   return [result.error, skipped].filter((part) => part !== undefined).join(" ") || undefined;
 };
+
+/** "1 duplicate term", "2 duplicate words": a count of duplicates inside a sentence. */
+const duplicatesText = (count: number, noun: ChipNoun) =>
+  noun === "word" ? text("lucenesuite.client.entries.duplicates.word", { count }) : text("lucenesuite.client.entries.duplicates.term", { count });
 
 /**
  * What to do with the Add input's text when the marketer presses Enter, clicks Add or leaves the input:
@@ -246,8 +258,14 @@ export const hiddenByFilter = (added: readonly string[], query: string) => added
  * @param shown Entries shown; the same as `count` when nothing is filtered.
  */
 export const countText = (count: number, noun: ChipNoun, shown = count) => {
-  const total = `${count.toLocaleString("en-US")} ${count === 1 ? noun : `${noun}s`}`;
-  return shown === count ? total : `${shown.toLocaleString("en-US")} of ${total}`;
+  const total = count.toLocaleString("en-US");
+  if (shown === count) {
+    return noun === "word" ? text("lucenesuite.client.entries.count.word", { count, total }) : text("lucenesuite.client.entries.count.term", { count, total });
+  }
+  const filtered = shown.toLocaleString("en-US");
+  return noun === "word"
+    ? text("lucenesuite.client.entries.countof.word", { count, shown: filtered, total })
+    : text("lucenesuite.client.entries.countof.term", { count, shown: filtered, total });
 };
 
 /** The entries as the text mode shows them: one per line. */
@@ -269,13 +287,13 @@ export type TextParse =
 /**
  * Reads the text mode's text: one entry per line, or, with `splitOnSpaces` (stopwords), every word of a line, split like a paste.
  * Blank lines and duplicates (by match key) are dropped and counted; trailing blank lines are not counted.
- * @param text The text.
+ * @param value The text.
  * @param options Limits, splitting and wording.
  * @returns The entries, or the first line holding an invalid entry or going over the limit.
  */
-export const parseText = (text: string, options: PasteOptions): TextParse => {
+export const parseText = (value: string, options: PasteOptions): TextParse => {
   const noun = options.noun ?? "term";
-  const trimmed = text.replace(/\s+$/, "");
+  const trimmed = value.replace(/\s+$/, "");
   const lines = trimmed === "" ? [] : trimmed.split(/\r?\n/);
   const partsOf = (line: string) => (options.splitOnSpaces ? line.split(/[,\s]+/) : [line]).filter((part) => part.trim() !== "");
   let terms: string[] = [];
@@ -293,7 +311,12 @@ export const parseText = (text: string, options: PasteOptions): TextParse => {
       } else if (result.reason === "duplicate") {
         duplicates++;
       } else {
-        return { ok: false, error: `Line ${i + 1}: ${result.error}`, line: i + 1, entries: lines.flatMap(partsOf).map((entry) => entry.trim().replace(/\s+/g, " ")) };
+        return {
+          ok: false,
+          error: text("lucenesuite.client.entries.line", { line: i + 1, error: result.error }),
+          line: i + 1,
+          entries: lines.flatMap(partsOf).map((entry) => entry.trim().replace(/\s+/g, " ")),
+        };
       }
     }
   }
@@ -305,11 +328,14 @@ export const parseText = (text: string, options: PasteOptions): TextParse => {
  * @returns "Removed 2 duplicate words and 1 blank line.", or undefined when nothing was dropped.
  */
 export const droppedMessage = (duplicates: number, blankLines: number, noun: ChipNoun) => {
-  const parts = [
-    duplicates === 0 ? undefined : `${duplicates} duplicate ${duplicates === 1 ? noun : `${noun}s`}`,
-    blankLines === 0 ? undefined : `${blankLines} blank ${blankLines === 1 ? "line" : "lines"}`,
-  ].filter((part) => part !== undefined);
-  return parts.length === 0 ? undefined : `Removed ${parts.join(" and ")}.`;
+  const blanks = text("lucenesuite.client.entries.blanklines", { count: blankLines });
+  return duplicates === 0
+    ? blankLines === 0
+      ? undefined
+      : text("lucenesuite.client.entries.removed", { items: blanks })
+    : blankLines === 0
+      ? text("lucenesuite.client.entries.removed", { items: duplicatesText(duplicates, noun) })
+      : text("lucenesuite.client.entries.removed.both", { duplicates: duplicatesText(duplicates, noun), blanks });
 };
 
 /** Stored kind of a one-way synonym (SynonymSerializer.OneWay). */
@@ -318,12 +344,16 @@ export const ONE_WAY = "oneWay";
 /** Entries named in a sentence before "and N more". */
 const NAMED_TERMS = 5;
 
-/** Numbers spelled out in sentences, up to the most terms a synonym holds. */
-const NUMBER_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"];
+/** A number spelled out in a sentence, up to the most terms a synonym holds; above that, the digits. */
+const numberWord = (count: number) =>
+  // One resource string lists the words from zero up, separated by commas, so a translation keeps them in one place.
+  text("lucenesuite.client.synonyms.numberwords").split(",")[count]?.trim() || String(count);
 
 /** "sofa, couch, settee", or the first five and "and N more". */
 const termList = (terms: readonly string[]) =>
-  terms.length > NAMED_TERMS ? `${terms.slice(0, NAMED_TERMS).join(", ")} and ${terms.length - NAMED_TERMS} more` : terms.join(", ");
+  terms.length > NAMED_TERMS
+    ? text("lucenesuite.client.synonyms.termlist.more", { terms: terms.slice(0, NAMED_TERMS).join(", "), more: terms.length - NAMED_TERMS })
+    : terms.join(", ");
 
 /**
  * What a search does with a synonym, in one sentence; or, while it has fewer entries than its kind needs, what is missing.
@@ -336,18 +366,21 @@ export const synonymSentence = (kind: string | undefined, input: string | undefi
   if (kind === ONE_WAY) {
     const from = input?.trim() ?? "";
     if (from === "" && terms.length === 0) {
-      return "Enter the input term and add at least one term.";
+      return text("lucenesuite.client.synonyms.sentence.missing.both");
     }
     if (from === "") {
-      return "Enter the input term.";
+      return text("lucenesuite.client.synonyms.sentence.missing.input");
     }
-    return terms.length === 0 ? "Add at least one term." : `Searching ${from} also finds ${termList(terms)}.`;
+    return terms.length === 0
+      ? text("lucenesuite.client.synonyms.sentence.missing.terms")
+      : text("lucenesuite.client.synonyms.sentence.oneway", { input: from, terms: termList(terms) });
   }
   if (terms.length < 2) {
-    return terms.length === 0 ? "Add at least two terms." : "Add one more term.";
+    return terms.length === 0 ? text("lucenesuite.client.synonyms.sentence.missing.two") : text("lucenesuite.client.synonyms.sentence.missing.one");
   }
-  const all = terms.length === 2 ? "both" : `all ${NUMBER_WORDS[terms.length] ?? terms.length}`;
-  return `Searching any of ${termList(terms)} finds ${all}.`;
+  return terms.length === 2
+    ? text("lucenesuite.client.synonyms.sentence.both", { terms: termList(terms) })
+    : text("lucenesuite.client.synonyms.sentence.all", { terms: termList(terms), number: numberWord(terms.length) });
 };
 
 /**

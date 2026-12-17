@@ -1,3 +1,4 @@
+import "../test-english.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -310,6 +311,6 @@ test("conditionOperators puts And before every facet and the contexts and Or bet
 });
 
 test("limitText explains the disabled Add button only at the limit", () => {
-  assert.equal(limitText(24, 25, "A rule", "conditions"), null);
-  assert.equal(limitText(25, 25, "A rule", "conditions"), "A rule can have up to 25 conditions.");
+  assert.equal(limitText(24, 25, "conditions"), null);
+  assert.equal(limitText(25, 25, "conditions"), "A rule can have up to 25 conditions.");
 });

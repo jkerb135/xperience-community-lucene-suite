@@ -1,3 +1,4 @@
+import "../test-english.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { addTerm, commitPending, focusAfterRemove, matchKey, parseTerms, serializeTerms, termErrors } from "./state.ts";

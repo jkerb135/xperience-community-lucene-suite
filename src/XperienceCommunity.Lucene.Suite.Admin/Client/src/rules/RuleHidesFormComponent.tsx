@@ -5,6 +5,7 @@ import { ItemPicker, useItemTitles } from "./ItemPicker";
 import { itemLabel, type RuleItemsFormComponentProps } from "./RulePinsFormComponent";
 import { AddButton, fieldError, isEditable, useFocusTargets, useServerErrors, useTouched } from "./shared";
 import { addHides, fieldValue, hideControlPaths, limitText, parseHides, parsePins, partitionErrors, removeAt, sameGuid, serializeHides } from "./state";
+import { text } from "../text.ts";
 
 /**
  * Edits a rule's hidden items as removable tags; Hide items opens the item picker. An item's errors show under the field, named
@@ -54,7 +55,7 @@ export const RuleHidesFormComponent = (props: RuleItemsFormComponentProps) => {
   return (
     <FormItemWrapper
       label={props.label}
-      explanationText="Hidden items never show in results when the rule fires."
+      explanationText={text("lucenesuite.client.rules.hides.explanation")}
       labelId={labelId}
       invalid={invalid}
       validationMessage={validationMessage}
@@ -71,7 +72,7 @@ export const RuleHidesFormComponent = (props: RuleItemsFormComponentProps) => {
                 return (
                   <Tag
                     key={`${guid}-${index}`}
-                    label={item === null ? `${itemLabel(item)} (not in this index)` : itemLabel(item)}
+                    label={item === null ? text("lucenesuite.client.items.notinindex", { item: itemLabel(item) }) : itemLabel(item)}
                     tooltipText={guid}
                     readOnly={!editable}
                     onRemoveClick={editable ? () => remove(index) : undefined}
@@ -83,8 +84,8 @@ export const RuleHidesFormComponent = (props: RuleItemsFormComponentProps) => {
           {editable && (
             <AddButton
               id={`${props.name}-hides-limit`}
-              label="Hide items"
-              limit={limitText(hides.length, props.maxHides, "A rule", "hidden items")}
+              label={text("lucenesuite.client.rules.hides.add")}
+              limit={limitText(hides.length, props.maxHides, "hides")}
               buttonRef={ref("add") as React.RefObject<HTMLButtonElement>}
               onClick={() => setPicking(true)}
             />
@@ -95,10 +96,10 @@ export const RuleHidesFormComponent = (props: RuleItemsFormComponentProps) => {
         <ItemPicker
           componentProps={props}
           isVisible={picking}
-          headline="Choose items to hide"
+          headline={text("lucenesuite.client.rules.hides.picker")}
           added={new Set(hides.map(sameGuid))}
           excluded={pinned}
-          excludedNote="Pinned by this rule"
+          excludedNote={text("lucenesuite.client.rules.hides.pinned")}
           onAdd={(items) => {
             remember(items);
             update(addHides(hides, items.map((item) => item.itemGuid)));

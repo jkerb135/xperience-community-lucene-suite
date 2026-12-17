@@ -47,6 +47,8 @@ import { adminHref, latestRequest } from "../query-tester/state.ts";
 import { visuallyHidden } from "../reports/dashboard.tsx";
 import { indexFromPath } from "../reports/handoff.ts";
 import { TextLink } from "../reports/patterns.tsx";
+import { Trans } from "react-i18next";
+import { text } from "../text.ts";
 import {
   PAGE_SIZES,
   STATUSES,
@@ -57,7 +59,10 @@ import {
   parsePriority,
   partialFailureText,
   rangeText,
-  rulesText,
+  dialogHeadline,
+  doneText,
+  selectedText,
+  statusName,
   saveView,
   selectedCount,
   selectionFrom,
@@ -84,7 +89,6 @@ export interface RuleListingTemplateProps {
 
 const TEXT = "var(--color-text-default-on-light)";
 const LOW = "var(--color-text-low-emphasis)";
-const LOAD_ERROR = "The rules could not be loaded. Check the connection and try again.";
 
 const column = (name: string, caption: string, maxWidth: number, minWidth: number, sortable = false, component = false): TableColumn => ({
   name,
@@ -97,14 +101,15 @@ const column = (name: string, caption: string, maxWidth: number, minWidth: numbe
   searchable: false,
 });
 
-const COLUMNS = [
-  column("name", "Name", 40, 14, true, true),
-  column("priority", "Priority", 12, 8, true),
-  column("status", "Status", 14, 12, false, true),
-  column("validFrom", "Valid from (UTC)", 18, 17),
-  column("validUntil", "Valid until (UTC)", 18, 17),
-  column("conditions", "Conditions", 30, 12),
-  column("actions", "Actions", 22, 9),
+/** The listing's columns, captioned in the admin's language. */
+const columns = () => [
+  column("name", text("lucenesuite.client.rules.column.name"), 40, 14, true, true),
+  column("priority", text("lucenesuite.client.rules.column.priority"), 12, 8, true),
+  column("status", text("lucenesuite.client.rules.column.status"), 14, 12, false, true),
+  column("validFrom", text("lucenesuite.client.rules.column.validfrom"), 18, 17),
+  column("validUntil", text("lucenesuite.client.rules.column.validuntil"), 18, 17),
+  column("conditions", text("lucenesuite.client.rules.column.conditions"), 30, 12),
+  column("actions", text("lucenesuite.client.common.actions"), 22, 9),
   // npm Table shows the column name for an empty caption; native listings leave the row-action header blank.
   column("rowActions", "\u00a0", 9, 7, false, true),
 ];
@@ -113,23 +118,45 @@ const COLUMNS = [
 const DATES_MIN_WIDTH = 1100;
 const DATE_COLUMNS = new Set(["validFrom", "validUntil"]);
 
-const text = (value: string, columnName: string): StringCell => ({ type: CellType.String, value, columnName, tooltipText: value || undefined });
+const cell = (value: string, columnName: string): StringCell => ({ type: CellType.String, value, columnName, tooltipText: value || undefined });
 
 /** A rule's status as Kentico's simple status: the status name with an icon, colored by severity. Shared with the rule edit page. */
 export const StatusText = ({ status }: { readonly status: RuleStatus }) => {
   switch (status) {
     case "Active":
-      return <SimpleStatusSuccess content={{ label: status, iconName: "xp-check-circle" }} />;
+      return <SimpleStatusSuccess content={{ label: statusName(status), iconName: "xp-check-circle" }} />;
     case "Scheduled":
-      return <SimpleStatusWarning content={{ label: status, iconName: "xp-clock" }} />;
+      return <SimpleStatusWarning content={{ label: statusName(status), iconName: "xp-clock" }} />;
     case "Expired":
-      return <SimpleStatusError content={{ label: status }} />;
+      return <SimpleStatusError content={{ label: statusName(status) }} />;
     case "Disabled":
-      return <SimpleStatusDefault content={{ label: status, iconName: "xp-minus-circle" }} />;
+      return <SimpleStatusDefault content={{ label: statusName(status), iconName: "xp-minus-circle" }} />;
   }
 };
 
 const editHref = (row: RuleListItem) => adminHref(row.editPath, window.location.pathname);
+
+/**
+ * A text link to another admin page, whose words are its children; a plain click navigates inside the admin router.
+ * @param path The admin path of the page.
+ */
+const RouterTextLink = ({ path, children }: { readonly path: string; readonly children?: ReactNode }) => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  return (
+    <span
+      onClickCapture={(event) => {
+        if (isPlainClick(event)) {
+          event.preventDefault();
+          // The router's pathname is relative to its basename, so adminHref yields a path the router can resolve.
+          navigate(adminHref(path, location.pathname));
+        }
+      }}
+    >
+      <TextLink href={adminHref(path, window.location.pathname)}>{children}</TextLink>
+    </span>
+  );
+};
 
 interface RowHandlers {
   readonly remove: (row: RuleListItem) => void;
@@ -146,8 +173,8 @@ const RowActions = ({ row, canManage, handlers }: { readonly row: RuleListItem; 
       size={ButtonSize.S}
       color={ButtonColor.Quinary}
       borderless
-      aria-label={`Edit rule "${row.name}"`}
-      title="Edit"
+      aria-label={text("lucenesuite.client.rules.edit.name", { name: row.name })}
+      title={text("lucenesuite.client.rules.edit")}
       onClick={() => handlers.current.edit(row)}
     />
     {canManage && (
@@ -157,8 +184,8 @@ const RowActions = ({ row, canManage, handlers }: { readonly row: RuleListItem; 
         color={ButtonColor.Quinary}
         borderless
         destructive
-        aria-label={`Delete rule "${row.name}"`}
-        title="Delete"
+        aria-label={text("lucenesuite.client.rules.delete.name", { name: row.name })}
+        title={text("lucenesuite.client.rules.delete")}
         onClick={() => handlers.current.remove(row)}
       />
     )}
@@ -190,14 +217,14 @@ const ConfirmDialog = (props: ConfirmProps) => (
   <Dialog
     isOpen={props.isOpen}
     headline={props.headline}
-    headerCloseButton={{ tooltipText: "Close" }}
+    headerCloseButton={{ tooltipText: text("lucenesuite.client.common.close") }}
     isDismissable={!props.busy}
     shouldReturnFocusAfterClose={props.returnFocus}
     onAfterOpen={props.onAfterOpen}
     onClose={props.onClose}
     actionInProgress={props.busy}
     notificationBar={props.error ? <NotificationBarAlert>{props.error}</NotificationBarAlert> : undefined}
-    cancelAction={{ label: "Cancel", onClick: props.onClose, disabled: props.busy }}
+    cancelAction={{ label: text("lucenesuite.client.common.cancel"), onClick: props.onClose, disabled: props.busy }}
     confirmAction={{ label: props.confirmLabel, destructive: props.destructive, inProgress: props.busy, disabled: props.disabled, onClick: props.onConfirm }}
   >
     <div style={{ color: TEXT }}>{props.children}</div>
@@ -233,8 +260,8 @@ export const RuleListingTemplate = ({ canManage, createPath, reportsPath }: Rule
   const searchRef = useRef<HTMLInputElement>(null);
   const pageSizeRef = useRef<HTMLInputElement>(null);
   const firstRadioRef = useRef<HTMLInputElement>(null);
-  useAriaLabel(searchRef, "Search rules");
-  useAriaLabel(pageSizeRef, "Rules per page");
+  useAriaLabel(searchRef, text("lucenesuite.client.rules.search"));
+  useAriaLabel(pageSizeRef, text("lucenesuite.client.rules.perpage"));
 
   const { query, status, sort, descending, page, pageSize } = view;
   const load = useCallback(async () => {
@@ -248,7 +275,7 @@ export const RuleListingTemplate = ({ canManage, createPath, reportsPath }: Rule
     setLoading(false);
     if (value === undefined || value.error) {
       // The last loaded rows stay on screen.
-      setLoadError(value?.error ?? LOAD_ERROR);
+      setLoadError(value?.error ?? text("lucenesuite.client.rules.loadfailed"));
       return;
     }
     setLoadError(undefined);
@@ -294,7 +321,7 @@ export const RuleListingTemplate = ({ canManage, createPath, reportsPath }: Rule
   }, []);
   // npm 31.9.1 Table ignores TableColumn.visible, so hidden columns (and their cells) are left out.
   const shown = useCallback((name: string) => showDates || !DATE_COLUMNS.has(name), [showDates]);
-  const columns = useMemo(() => COLUMNS.filter((c) => shown(c.name)), [shown]);
+  const shownColumns = useMemo(() => columns().filter((c) => shown(c.name)), [shown]);
 
   const handlers = useRef<RowHandlers>({ remove: () => undefined, edit: () => undefined });
   const navigate = useNavigate();
@@ -332,12 +359,12 @@ export const RuleListingTemplate = ({ canManage, createPath, reportsPath }: Rule
               </div>
             ),
           } satisfies ComponentCell,
-          text(String(row.priority), "priority"),
+          cell(String(row.priority), "priority"),
           { type: CellType.Component, columnName: "status", component: () => <StatusText status={row.status} /> } satisfies ComponentCell,
-          text(row.validFromUtc, "validFrom"),
-          text(row.validUntilUtc, "validUntil"),
-          text(row.conditions, "conditions"),
-          text(row.actions, "actions"),
+          cell(row.validFromUtc, "validFrom"),
+          cell(row.validUntilUtc, "validUntil"),
+          cell(row.conditions, "conditions"),
+          cell(row.actions, "actions"),
           {
             type: CellType.Component,
             columnName: "rowActions",
@@ -382,7 +409,7 @@ export const RuleListingTemplate = ({ canManage, createPath, reportsPath }: Rule
     const failure = value.error ?? partialFailureText(action, value.failed);
     setNotice(failure ? { kind: value.error ? "alert" : "warning", text: failure } : undefined);
     // The success toast comes from the command response; this repeats it for screen readers.
-    setAnnouncement(failure ?? (value.succeeded > 0 ? `${rulesText(value.succeeded)} done.` : ""));
+    setAnnouncement(failure ?? (value.succeeded > 0 ? doneText(value.succeeded) : ""));
     setReturnToOpener(false);
     setDialog(undefined);
     dispatch({ type: "clearSelection" });
@@ -415,8 +442,10 @@ export const RuleListingTemplate = ({ canManage, createPath, reportsPath }: Rule
     </span>
   );
   const createButton = (color: ButtonColor) =>
-    inRouter(createPath, <LinkButton label="Create rule" icon="xp-plus" color={color} href={adminHref(createPath, window.location.pathname)} />);
-  const reportsLink = inRouter(reportsPath, <TextLink href={adminHref(reportsPath, window.location.pathname)}>Search reports</TextLink>);
+    inRouter(
+      createPath,
+      <LinkButton label={text("lucenesuite.client.queries.action.rule")} icon="xp-plus" color={color} href={adminHref(createPath, window.location.pathname)} />,
+    );
 
   // Child pages (rule edit, create) render in place of the listing through the placeholder's routes.
   return (
@@ -425,12 +454,14 @@ export const RuleListingTemplate = ({ canManage, createPath, reportsPath }: Rule
         <Stack spacing={Spacing.XL}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: Spacing.L }}>
             <div role="heading" aria-level={1}>
-              <Headline size={HeadlineSize.M}>Rules</Headline>
+              <Headline size={HeadlineSize.M}>{text("lucenesuite.client.rules.heading")}</Headline>
             </div>
             {canManage && createButton(ButtonColor.Primary)}
           </div>
           {loadError && (
-            <NotificationBarAlert actions={<Button label="Retry" size={ButtonSize.S} color={ButtonColor.Secondary} onClick={() => setReload((n) => n + 1)} />}>
+            <NotificationBarAlert
+              actions={<Button label={text("lucenesuite.client.common.retry")} size={ButtonSize.S} color={ButtonColor.Secondary} onClick={() => setReload((n) => n + 1)} />}
+            >
               {loadError}
             </NotificationBarAlert>
           )}
@@ -439,12 +470,12 @@ export const RuleListingTemplate = ({ canManage, createPath, reportsPath }: Rule
           {/* The bulk bar takes the toolbar's place (same minimum height), so selecting a row never shifts the table. */}
           <div style={canManage && count > 0 ? { position: "sticky", top: Spacing.S, zIndex: 5 } : undefined}>
             <div aria-live="polite" style={visuallyHidden}>
-              {announcement || (canManage && count > 0 ? `${rulesText(count)} selected` : "")}
+              {announcement || (canManage && count > 0 ? selectedText(count) : "")}
             </div>
             {canManage && count > 0 ? (
               <div
                 role="region"
-                aria-label="Bulk actions"
+                aria-label={text("lucenesuite.client.rules.bulk")}
                 style={{
                   minHeight: Spacing.XXXXL,
                   boxSizing: "border-box",
@@ -457,16 +488,16 @@ export const RuleListingTemplate = ({ canManage, createPath, reportsPath }: Rule
                   background: "var(--color-background-selected)",
                 }}
               >
-                <span style={{ fontWeight: 700, color: TEXT }}>{`${rulesText(count)} selected`}</span>
+                <span style={{ fontWeight: 700, color: TEXT }}>{selectedText(count)}</span>
                 {view.allMatching ? (
-                  <span style={{ color: LOW }}>All matching rules are selected.</span>
+                  <span style={{ color: LOW }}>{text("lucenesuite.client.rules.allmatching")}</span>
                 ) : (
                   pageAllSelected &&
                   total > pageRows.length && (
                     <Button
                       size={ButtonSize.S}
                       color={ButtonColor.Tertiary}
-                      label={`Select all ${total.toLocaleString("en-US")} matching`}
+                      label={text("lucenesuite.client.rules.selectall", { total: total.toLocaleString("en-US") })}
                       onClick={() => {
                         setAnnouncement("");
                         dispatch({ type: "selectAllMatching" });
@@ -475,16 +506,46 @@ export const RuleListingTemplate = ({ canManage, createPath, reportsPath }: Rule
                   )
                 )}
                 <div style={{ marginLeft: "auto", display: "flex", flexWrap: "wrap", gap: Spacing.S }}>
-                  <Button size={ButtonSize.S} color={ButtonColor.Secondary} icon="xp-check-circle" label="Enable" inProgress={busy && !dialog} disabled={busy} onClick={() => void run("Enable")} />
-                  <Button size={ButtonSize.S} color={ButtonColor.Secondary} icon="xp-minus-circle" label="Disable" disabled={busy} onClick={() => openDialog("Disable")} />
-                  <Button size={ButtonSize.S} color={ButtonColor.Secondary} icon="xp-arrows-v" label="Change priority" disabled={busy} onClick={() => openDialog("ChangePriority")} />
-                  <Button size={ButtonSize.S} color={ButtonColor.Secondary} destructive icon="xp-bin" label="Delete" disabled={busy} onClick={() => openDialog("Delete")} />
+                  <Button
+                    size={ButtonSize.S}
+                    color={ButtonColor.Secondary}
+                    icon="xp-check-circle"
+                    label={text("lucenesuite.client.rules.enable")}
+                    inProgress={busy && !dialog}
+                    disabled={busy}
+                    onClick={() => void run("Enable")}
+                  />
+                  <Button
+                    size={ButtonSize.S}
+                    color={ButtonColor.Secondary}
+                    icon="xp-minus-circle"
+                    label={text("lucenesuite.client.rules.disable")}
+                    disabled={busy}
+                    onClick={() => openDialog("Disable")}
+                  />
+                  <Button
+                    size={ButtonSize.S}
+                    color={ButtonColor.Secondary}
+                    icon="xp-arrows-v"
+                    label={text("lucenesuite.client.rules.priority")}
+                    disabled={busy}
+                    onClick={() => openDialog("ChangePriority")}
+                  />
+                  <Button
+                    size={ButtonSize.S}
+                    color={ButtonColor.Secondary}
+                    destructive
+                    icon="xp-bin"
+                    label={text("lucenesuite.client.rules.delete")}
+                    disabled={busy}
+                    onClick={() => openDialog("Delete")}
+                  />
                   <Button
                     size={ButtonSize.S}
                     color={ButtonColor.Quinary}
                     icon="xp-times"
-                    aria-label="Clear selection"
-                    title="Clear selection"
+                    aria-label={text("lucenesuite.client.rules.clearselection")}
+                    title={text("lucenesuite.client.rules.clearselection")}
                     onClick={() => dispatch({ type: "clearSelection" })}
                   />
                 </div>
@@ -494,7 +555,7 @@ export const RuleListingTemplate = ({ canManage, createPath, reportsPath }: Rule
               <div role="search" style={{ width: "320px" }}>
                 <Input
                   inputRef={searchRef}
-                  placeholder="Search by name"
+                  placeholder={text("lucenesuite.client.rules.search.placeholder")}
                   actionElement={<Icon name="xp-magnifier" />}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
@@ -518,30 +579,33 @@ export const RuleListingTemplate = ({ canManage, createPath, reportsPath }: Rule
               <Callout
                 type={CalloutType.QuickTip}
                 placement={CalloutPlacementType.OnDesk}
-                headline="No rules match"
-                actionButton={<Button label="Clear filters" color={ButtonColor.Secondary} onClick={clearFilters} />}
+                headline={text("lucenesuite.client.rules.nomatch")}
+                actionButton={<Button label={text("lucenesuite.client.querytester.clearfilters")} color={ButtonColor.Secondary} onClick={clearFilters} />}
               >
-                Try a different search or status.
+                {text("lucenesuite.client.rules.nomatch.text")}
               </Callout>
             ) : (
               <Callout
                 type={CalloutType.QuickTip}
                 placement={CalloutPlacementType.OnDesk}
-                headline="No rules yet"
+                headline={text("lucenesuite.client.rules.empty")}
                 actionButton={canManage ? createButton(ButtonColor.Secondary) : undefined}
               >
-                Rules pin, boost or hide results for matching searches.{" "}
-                {canManage ? <>Start from a query in {reportsLink}, or create one here.</> : <>{reportsLink} shows the searches that could use one.</>}
+                {canManage ? (
+                  <Trans i18nKey="lucenesuite.client.rules.empty.manage" components={{ reports: <RouterTextLink path={reportsPath} /> }} />
+                ) : (
+                  <Trans i18nKey="lucenesuite.client.rules.empty.view" components={{ reports: <RouterTextLink path={reportsPath} /> }} />
+                )}
               </Callout>
             )
           ) : (
             <div ref={tableBox}>
               <Table
-                columns={columns}
+                columns={shownColumns}
                 rows={rows}
                 selectable={canManage}
-                selectRowLabel="Select rule"
-                selectAllRowsLabel="Select all rules on this page"
+                selectRowLabel={text("lucenesuite.client.rules.selectrow")}
+                selectAllRowsLabel={text("lucenesuite.client.rules.selectpage")}
                 preselectedRows={selectedIds}
                 onSelectedItemsChange={(ids) => {
                   setAnnouncement("");
@@ -558,7 +622,7 @@ export const RuleListingTemplate = ({ canManage, createPath, reportsPath }: Rule
                   <div style={{ width: "140px" }}>
                     <Select inputRef={pageSizeRef} value={String(pageSize)} onChange={(value) => dispatch({ type: "pageSize", pageSize: Number(value) })}>
                       {PAGE_SIZES.map((size) => (
-                        <MenuItem key={size} primaryLabel={`${size} per page`} value={String(size)} selected={size === pageSize} />
+                        <MenuItem key={size} primaryLabel={text("lucenesuite.client.common.perpage", { count: size })} value={String(size)} selected={size === pageSize} />
                       ))}
                     </Select>
                   </div>
@@ -570,8 +634,8 @@ export const RuleListingTemplate = ({ canManage, createPath, reportsPath }: Rule
         </Stack>
         <ConfirmDialog
           isOpen={dialog === "Delete"}
-          headline={`Delete ${rulesText(count)}?`}
-          confirmLabel="Delete"
+          headline={dialogHeadline("Delete", count)}
+          confirmLabel={text("lucenesuite.client.rules.delete")}
           destructive
           busy={busy}
           error={dialogError}
@@ -581,7 +645,7 @@ export const RuleListingTemplate = ({ canManage, createPath, reportsPath }: Rule
         >
           <Stack spacing={Spacing.M}>
             <span>
-              {count === 1 ? "The rule will be permanently deleted. Searches stop using it immediately." : "These rules will be permanently deleted. Searches stop using them immediately."}
+              {text("lucenesuite.client.rules.dialog.delete.text", { count })}
             </span>
             <ul style={{ margin: 0, paddingLeft: Spacing.L, color: LOW }}>
               {deleteNames.map((name, i) => (
@@ -592,20 +656,20 @@ export const RuleListingTemplate = ({ canManage, createPath, reportsPath }: Rule
         </ConfirmDialog>
         <ConfirmDialog
           isOpen={dialog === "Disable"}
-          headline={`Disable ${rulesText(count)}?`}
-          confirmLabel="Disable"
+          headline={dialogHeadline("Disable", count)}
+          confirmLabel={text("lucenesuite.client.rules.disable")}
           busy={busy}
           error={dialogError}
           returnFocus={returnToOpener}
           onConfirm={() => void run("Disable")}
           onClose={closeDialog}
         >
-          Disabled rules stay in the list but stop affecting searches. You can enable them again at any time.
+          {text("lucenesuite.client.rules.dialog.disable.text")}
         </ConfirmDialog>
         <ConfirmDialog
           isOpen={dialog === "ChangePriority"}
-          headline={`Change priority of ${rulesText(count)}`}
-          confirmLabel="Apply"
+          headline={dialogHeadline("ChangePriority", count)}
+          confirmLabel={text("lucenesuite.client.common.apply")}
           disabled={priorityValue === null}
           busy={busy}
           error={dialogError}
@@ -615,23 +679,32 @@ export const RuleListingTemplate = ({ canManage, createPath, reportsPath }: Rule
           onClose={closeDialog}
         >
           <Stack spacing={Spacing.L}>
-            <RadioGroup name="rule-priority-mode" label="Change" value={priorityMode} onChange={(value) => setPriorityMode(value as PriorityMode)}>
-              <RadioButton value="shift" inputRef={firstRadioRef} caption="Adds the value to each rule's priority. Use a negative number to move rules earlier.">
-                Shift by
+            <RadioGroup
+              name="rule-priority-mode"
+              label={text("lucenesuite.client.rules.priority.mode")}
+              value={priorityMode}
+              onChange={(value) => setPriorityMode(value as PriorityMode)}
+            >
+              <RadioButton value="shift" inputRef={firstRadioRef} caption={text("lucenesuite.client.rules.priority.shift.caption")}>
+                {text("lucenesuite.client.rules.priority.shift")}
               </RadioButton>
-              <RadioButton value="set" caption="Gives every selected rule the same priority.">
-                Set to
+              <RadioButton value="set" caption={text("lucenesuite.client.rules.priority.set.caption")}>
+                {text("lucenesuite.client.rules.priority.set")}
               </RadioButton>
             </RadioGroup>
             <div style={{ maxWidth: "200px" }}>
               <Input
                 type="number"
-                label={priorityMode === "set" ? "Priority" : "Shift by"}
+                label={priorityMode === "set" ? text("lucenesuite.client.rules.column.priority") : text("lucenesuite.client.rules.priority.shift")}
                 value={priorityText}
-                explanationText="Lower numbers run first."
+                explanationText={text("lucenesuite.client.rules.priority.explanation")}
                 invalid={priorityText !== "" && priorityValue === null}
                 validationMessage={
-                  priorityText !== "" && priorityValue === null ? (priorityMode === "set" ? "Enter a whole number of 1 or more." : "Enter a whole number.") : undefined
+                  priorityText !== "" && priorityValue === null
+                    ? priorityMode === "set"
+                      ? text("lucenesuite.client.rules.priority.error.set")
+                      : text("lucenesuite.client.rules.priority.error.shift")
+                    : undefined
                 }
                 onChange={(e) => setPriorityText(e.target.value)}
               />

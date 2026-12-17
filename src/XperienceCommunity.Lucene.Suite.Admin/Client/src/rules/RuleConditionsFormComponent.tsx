@@ -36,6 +36,7 @@ import {
   facetSelectValue,
   facetValueOptions,
   limitText,
+  operatorText,
   parseConditions,
   partitionErrors,
   removeAt,
@@ -45,10 +46,10 @@ import {
   type ConditionOperator,
   type ConditionRow,
 } from "./state";
+import { text } from "../text.ts";
 
-const CONTEXT_HELP = "For example a contact group code name. Letters, digits, '_', '.' and '-'.";
-const GROUPS_ERROR = "Contact groups could not be loaded. Type contexts instead.";
-const FACETS_ERROR = "Facet values could not be loaded.";
+/** The help under a typed visitor context. */
+const contextHelp = () => text("lucenesuite.client.rules.context.help");
 
 const grid = (columns: string): CSSProperties => ({ display: "grid", gridTemplateColumns: columns, gap: Spacing.L, alignItems: "start" });
 const ROW = "minmax(0,5fr) minmax(0,5fr) auto";
@@ -104,7 +105,7 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
   const pickGroups = groups.length > 0;
   const facets = facetsResult && !facetsResult.error ? facetsResult.facets : undefined;
   const pickFacets = facetsResult === undefined || (facets !== undefined && facets.length > 0);
-  const facetsError = facetsResult === null ? FACETS_ERROR : facetsResult?.error;
+  const facetsError = facetsResult === null ? text("lucenesuite.client.rules.facets.failed") : facetsResult?.error;
   // Rows where the user chose "Custom context…" / "Other value…" (keys "x{i}-{j}" / "f{i}-{j}"); UI state only.
   const [typed, setTyped] = useState<ReadonlySet<string>>(new Set());
   const setTypedKey = (key: string, on: boolean) =>
@@ -163,11 +164,11 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
     const dimension = pickFacets ? (
       <Select
         id={id(`c${i}-f${j}-dimension`)}
-        label="Facet"
+        label={text("lucenesuite.client.rules.facet")}
         value={facet.dimension}
         readOnly={!editable}
         disabled={loading}
-        explanationText={loading ? "Loading…" : undefined}
+        explanationText={loading ? text("lucenesuite.client.common.loading") : undefined}
         inputRef={inputRef(`facet-${i}-${j}`)}
         {...error(dimensionPath)}
         onChange={(selected) => {
@@ -185,7 +186,7 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
     ) : (
       <Input
         id={id(`c${i}-f${j}-dimension`)}
-        label="Facet"
+        label={text("lucenesuite.client.rules.facet")}
         value={facet.dimension}
         readOnly={!editable}
         inputRef={inputRef(`facet-${i}-${j}`)}
@@ -207,16 +208,16 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
     );
     const selectValue = facetSelectValue(facet.dimension, facet.value, facets ?? [], isTyped);
     const value = !pickFacets ? (
-      valueInput("Value")
+      valueInput(text("lucenesuite.client.rules.facet.value"))
     ) : (
       <Stack spacing={Spacing.S}>
         <Select
           id={id(`c${i}-f${j}-value-choice`)}
-          label="Value"
+          label={text("lucenesuite.client.rules.facet.value")}
           value={selectValue}
           readOnly={!editable}
           disabled={loading || facet.dimension === ""}
-          explanationText={loading ? "Loading…" : undefined}
+          explanationText={loading ? text("lucenesuite.client.common.loading") : undefined}
           {...(facetChoice(facet.dimension, facet.value, facets ?? [], isTyped) === "other" ? { onBlur: leave(valuePath) } : error(valuePath))}
           onChange={(selected) => {
             touch(valuePath);
@@ -234,7 +235,7 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
             <MenuItem key={option.value} primaryLabel={option.primary} secondaryLabel={option.secondary} value={option.value} selected={option.value === selectValue} />
           ))}
         </Select>
-        {selectValue === TYPED && valueInput("Facet value")}
+        {selectValue === TYPED && valueInput(text("lucenesuite.client.rules.facet.typed"))}
       </Stack>
     );
 
@@ -245,7 +246,7 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
         {editable ? (
           <div style={ROW_ACTION_STYLE}>
             <RemoveButton
-              label={`Remove facet ${j + 1} of condition ${i + 1}`}
+              label={text("lucenesuite.client.rules.facet.remove", { facet: j + 1, condition: i + 1 })}
               buttonRef={buttonRef(`remove-facet-${i}-${j}`)}
               onClick={() => {
                 set(i, { facets: removeAt(row.facets, j) });
@@ -283,19 +284,25 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
 
     let controls;
     if (!loading && !pickGroups) {
-      const help = typedContextHelp(groupsResult, CONTEXT_HELP);
-      controls = <div style={{ gridColumn: "span 2" }}>{input("Visitor context", help, `context-${i}-${j}`)}</div>;
+      const help = typedContextHelp(groupsResult, contextHelp());
+      controls = <div style={{ gridColumn: "span 2" }}>{input(text("lucenesuite.client.rules.context"), help, `context-${i}-${j}`)}</div>;
     } else {
       const selectValue = contextSelectValue(context, groups, typed.has(key));
       controls = (
         <>
           <Select
             id={id(`c${i}-x${j}-choice`)}
-            label="Visitor context"
+            label={text("lucenesuite.client.rules.context")}
             value={selectValue}
             readOnly={!editable}
             disabled={loading}
-            explanationText={loading ? "Loading…" : groupsResult?.truncated ? "Only the first 500 contact groups are listed." : undefined}
+            explanationText={
+              loading
+                ? text("lucenesuite.client.common.loading")
+                : groupsResult?.truncated
+                  ? text("lucenesuite.client.rules.context.truncated", { max: 500 })
+                  : undefined
+            }
             inputRef={inputRef(`context-${i}-${j}`)}
             {...(!loading && choice === "custom" ? { onBlur: leave(path) } : error(path))}
             onChange={(selected) => {
@@ -318,7 +325,7 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
               ))
             )}
           </Select>
-          {!loading && choice === "custom" ? input("Custom context", CONTEXT_HELP, `context-input-${i}-${j}`) : <span />}
+          {!loading && choice === "custom" ? input(text("lucenesuite.client.rules.context.custom"), contextHelp(), `context-input-${i}-${j}`) : <span />}
         </>
       );
     }
@@ -329,7 +336,7 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
         {editable ? (
           <div style={ROW_ACTION_STYLE}>
             <RemoveButton
-              label={`Remove context ${j + 1} of condition ${i + 1}`}
+              label={text("lucenesuite.client.rules.context.remove", { context: j + 1, condition: i + 1 })}
               buttonRef={buttonRef(`remove-context-${i}-${j}`)}
               onClick={() => {
                 set(i, { contexts: removeAt(row.contexts, j) });
@@ -348,7 +355,7 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
   /** A facet or context row with the operator that joins it to the parts before it; screen readers read the operator in place. */
   const withOperator = (key: string, operator: ConditionOperator, part: JSX.Element) => (
     <div key={key}>
-      {operator && <ConditionOperatorLine operator={operator} />}
+      {operator && <ConditionOperatorLine operator={operatorText(operator)} />}
       {part}
     </div>
   );
@@ -366,15 +373,21 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
       >
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: Spacing.S, marginBottom: Spacing.L }}>
           <div role="heading" aria-level={3} id={id(`c${i}-title`)}>
-            <Headline size={HeadlineSize.S}>{`Condition ${i + 1}`}</Headline>
+            <Headline size={HeadlineSize.S}>{text("lucenesuite.client.rules.condition", { number: i + 1 })}</Headline>
           </div>
-          {editable && <RemoveButton label={`Remove condition ${i + 1}`} buttonRef={buttonRef(`remove-condition-${i}`)} onClick={() => removeCondition(i)} />}
+          {editable && (
+            <RemoveButton
+              label={text("lucenesuite.client.rules.condition.remove", { number: i + 1 })}
+              buttonRef={buttonRef(`remove-condition-${i}`)}
+              onClick={() => removeCondition(i)}
+            />
+          )}
         </div>
         <Stack spacing={Spacing.L}>
           <div style={grid("minmax(0,1fr) minmax(0,2fr)")}>
             <Select
               id={id(`c${i}-anchoring`)}
-              label="Query"
+              label={text("lucenesuite.client.querytester.query")}
               value={row.anchoring}
               readOnly={!editable}
               {...error(`${path}.anchoring`)}
@@ -390,10 +403,10 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
             {row.anchoring !== "any" ? (
               <Input
                 id={id(`c${i}-pattern`)}
-                label="Text"
+                label={text("lucenesuite.client.rules.pattern")}
                 value={row.pattern}
                 readOnly={!editable}
-                explanationText={row.anchoring === "is" ? "Leave empty to match the empty (browse) query." : "Whole words, not case-sensitive."}
+                explanationText={row.anchoring === "is" ? text("lucenesuite.client.rules.pattern.is") : text("lucenesuite.client.rules.pattern.words")}
                 inputRef={inputRef(`pattern-${i}`)}
                 {...error(`${path}.pattern`)}
                 onChange={(event) => set(i, { pattern: event.target.value })}
@@ -410,8 +423,8 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
             <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: Spacing.M }}>
               <AddButton
                 id={id(`c${i}-facets-limit`)}
-                label="Add facet"
-                limit={limitText(row.facets.length, props.maxFacets, "A condition", "facets")}
+                label={text("lucenesuite.client.rules.facet.add")}
+                limit={limitText(row.facets.length, props.maxFacets, "facets")}
                 buttonRef={buttonRef(`add-facet-${i}`)}
                 onClick={() => {
                   set(i, { facets: [...row.facets, { dimension: "", value: "" }] });
@@ -420,8 +433,8 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
               />
               <AddButton
                 id={id(`c${i}-contexts-limit`)}
-                label="Add context"
-                limit={limitText(row.contexts.length, props.maxContexts, "A condition", "visitor contexts")}
+                label={text("lucenesuite.client.rules.context.add")}
+                limit={limitText(row.contexts.length, props.maxContexts, "contexts")}
                 buttonRef={buttonRef(`add-context-${i}`)}
                 onClick={() => {
                   set(i, { contexts: [...row.contexts, ""] });
@@ -435,11 +448,13 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
     );
   };
 
-  const loadErrors = [groupsResult === null ? GROUPS_ERROR : undefined, facetsError ?? undefined].filter(Boolean).join(" ");
+  const loadErrors = [groupsResult === null ? text("lucenesuite.client.rules.groups.failed") : undefined, facetsError ?? undefined].filter(Boolean).join(" ");
   const warning = conditionsWarning(rows);
   // Errors no single control owns: a condition's list of facets or contexts, and the field's own (such as too many conditions).
   const listErrors = rows.flatMap((_, i) =>
-    [`conditions[${i}].facets`, `conditions[${i}].contexts`].filter((p) => visible(p) && byPath.has(p)).map((p) => `Condition ${i + 1}: ${byPath.get(p)}`),
+    [`conditions[${i}].facets`, `conditions[${i}].contexts`]
+      .filter((p) => visible(p) && byPath.has(p))
+      .map((p) => text("lucenesuite.client.rules.condition.error", { number: i + 1, error: byPath.get(p) })),
   );
   const { invalid, validationMessage } = fieldError(props, [...(visible("") ? unmatched.map((e) => e.message) : []), ...listErrors]);
 
@@ -458,12 +473,12 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
           {/* The 31.9.1 bar has no live region of its own; this one stays mounted so the warning is announced when it appears. */}
           <div role="status">{warning && <NotificationBarWarning>{warning}</NotificationBarWarning>}</div>
           {/* The rule fires when any condition matches, so "Or" stands between them. */}
-          {rows.flatMap((row, i) => (i > 0 ? [<ConditionOperatorLine key={`or-${i}`} operator="Or" />, condition(row, i)] : [condition(row, i)]))}
+          {rows.flatMap((row, i) => (i > 0 ? [<ConditionOperatorLine key={`or-${i}`} operator={operatorText("Or")} />, condition(row, i)] : [condition(row, i)]))}
           {editable && (
             <AddButton
               id={id("conditions-limit")}
-              label="Add condition"
-              limit={limitText(rows.length, props.maxConditions, "A rule", "conditions")}
+              label={text("lucenesuite.client.rules.condition.add")}
+              limit={limitText(rows.length, props.maxConditions, "conditions")}
               buttonRef={buttonRef("add-condition")}
               onClick={addCondition}
             />
