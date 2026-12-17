@@ -179,14 +179,13 @@ export const ChipEditor = (props: ChipEditorProps) => {
   };
 
   /** Stores new entries, clears a filter that would hide the added ones, and announces the new count once. */
-  const update = (next: readonly string[], message?: string) => {
+  const update = (next: readonly string[]) => {
     field.onChange?.(serializeTerms(next));
-    const added = next.filter((term) => !terms.includes(term));
-    const cleared = hiddenByFilter(added, filter);
+    const cleared = hiddenByFilter(next.filter((term) => !terms.includes(term)), filter);
     if (cleared) {
       setFilter("");
     }
-    const nextNotice = [message, cleared ? "The filter was cleared to show the new entries." : undefined].filter((part) => part !== undefined).join(" ") || undefined;
+    const nextNotice = cleared ? `The filter was cleared to show the new ${plural}.` : undefined;
     setNotice(nextNotice);
     announce(statusOf(next, next.length, nextNotice));
   };
