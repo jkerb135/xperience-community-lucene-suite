@@ -19,7 +19,7 @@ import {
   Stack,
 } from "@kentico/xperience-admin-components";
 import { typedContextHelp } from "../query-tester/compare";
-import type { ContactGroupsState } from "../query-tester/ContextPicker";
+import type { ContactGroupsState } from "../query-tester/ContextsPanel";
 import type { Facet } from "../query-tester/state";
 import { clear, peek } from "../reports/handoff";
 import { InlineError, ROW_ACTION_STYLE, RemoveButton, isEditable, keepEnterInside, useFocusTargets, useServerErrors, useTouched, type RuleJsonFormComponentProps } from "./shared";

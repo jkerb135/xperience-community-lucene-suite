@@ -47,6 +47,9 @@ import {
 } from "./state";
 import { defaultSides, searchArguments, type Hit, type SearchResult, type SearchSteps } from "./compare";
 import { CompareView } from "./CompareView";
+import type { ContactGroupsState, ContextChoices } from "./ContextsPanel";
+import { ViewToggle, type View } from "./ViewToggle";
+import { VisitorRow } from "./VisitorRow";
 import { DeveloperFiltersPanel } from "./DeveloperFiltersPanel";
 import {
   hasDeveloperFilters,
@@ -102,6 +105,12 @@ interface SearchArgs {
 }
 
 const collapsedFacetValues = 5;
+const STEP_SWITCHES: readonly { readonly step: keyof SearchSteps; readonly label: string }[] = [
+  { step: "applyRules", label: "Apply rules" },
+  { step: "applySynonyms", label: "Apply synonyms" },
+  { step: "applyStopwords", label: "Apply stopwords" },
+  { step: "applyTypoTolerance", label: "Apply typo tolerance" },
+];
 const PAGE_SIZES = [10, 25, 50];
 
 const GuidText = ({ guid }: { guid: string | null }) => (
@@ -158,13 +167,15 @@ export const QueryTesterTemplate = ({
   const [inProgress, setInProgress] = useState(false);
   const [expandedFacets, setExpandedFacets] = useState<Record<string, boolean>>({});
   const [detail, setDetail] = useState<OpenDetail>();
-  const [compare, setCompare] = useState(handedDraft !== null);
+  const [view, setView] = useState<View>(handedDraft !== null ? "compare" : "results");
+  const compare = view === "compare";
+  const [groups, setGroups] = useState<ContactGroupsState | null>();
   const [draft, setDraft] = useState<FacetSelection>();
   // The refs let search() read the latest switches and contexts without a stale closure.
   const [steps, setSteps] = useState<SearchSteps>({ applyRules: true, applySynonyms: true, applyStopwords: true, applyTypoTolerance: typoToleranceEnabled });
   const stepsRef = useRef(steps);
   // Contexts of the visitor both views search as; a Compare column can set its own.
-  const [contexts] = useState<readonly string[]>([]);
+  const [contexts, setContexts] = useState<readonly string[]>([]);
   const contextsRef = useRef(contexts);
   // Compare's column settings live here, so they survive a switch to Results and back.
   // A handed-over draft starts on for Tuned, unless the host's query factory would ignore it.
@@ -278,6 +289,25 @@ export const QueryTesterTemplate = ({
     void search(submittedQuery, page, selection, pageSize);
   };
 
+  /** Sets the visitor both views search as and searches again from page 1, since other rules can apply. */
+  const changeContexts = (next: readonly string[]) => {
+    contextsRef.current = next;
+    setContexts(next);
+    void search(submittedQuery, 1, selection, pageSize);
+  };
+
+  /** Loads the site's contact groups for the contexts panels; a failure leaves null, which the panel reports. */
+  const loadGroups = () => {
+    void (async () => {
+      setGroups(undefined);
+      try {
+        setGroups((await executeCommand<ContactGroupsState, void>("ContactGroups")) ?? null);
+      } catch {
+        setGroups(null);
+      }
+    })();
+  };
+
   // Re-runs the last request as sent (query, page, size, filters) with the current switches.
   const retry = () => {
     const last = lastSearch.current;
@@ -347,6 +377,7 @@ export const QueryTesterTemplate = ({
   const facets = isFaceted ? mergeSelectedIntoFacets(result?.facets ?? [], selection) : [];
   const applied = Object.entries(selection).flatMap(([dimension, labels]) => labels.map((label) => ({ dimension, label })));
   const anyFilters = applied.length > 0 || hasDeveloperFilters(developer);
+  const contextChoices: ContextChoices = { groups, onLoadGroups: loadGroups, maxContexts, maxContextLength };
   const noHits = result !== undefined && !result.error && result.totalHits === 0 && !inProgress && !failed;
 
   return (
@@ -412,6 +443,7 @@ export const QueryTesterTemplate = ({
             onClick={openDeveloperFilters}
           />
         </div>
+        <VisitorRow id="visitor" caption="Visitor" subject="the visitor" contexts={contexts} choices={contextChoices} onChange={changeContexts} />
         {anyFilters && (
           <Inline spacingX={Spacing.S} spacingY={Spacing.S}>
             <div style={{ display: "flex", alignItems: "center", height: "100%", color: "var(--color-text-low-emphasis)", whiteSpace: "nowrap" }}>
@@ -454,22 +486,27 @@ export const QueryTesterTemplate = ({
             )}
           </Inline>
         )}
-        <Inline spacingX={Spacing.L} spacingY={Spacing.S}>
-          <Switch label="Compare" size={SwitchSize.M} value={compare} onChange={setCompare} />
-          {!compare && <Switch label="Apply rules" size={SwitchSize.M} value={steps.applyRules} onChange={(value) => toggleStep("applyRules", value)} />}
-          {!compare && <Switch label="Apply synonyms" size={SwitchSize.M} value={steps.applySynonyms} onChange={(value) => toggleStep("applySynonyms", value)} />}
-          {!compare && <Switch label="Apply stopwords" size={SwitchSize.M} value={steps.applyStopwords} onChange={(value) => toggleStep("applyStopwords", value)} />}
-          {!compare && <Switch label="Typo tolerance" size={SwitchSize.M} value={steps.applyTypoTolerance} onChange={(value) => toggleStep("applyTypoTolerance", value)} />}
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: `${Spacing.S} ${Spacing.XL}` }}>
+          <ViewToggle view={view} onChange={setView} />
+          {!compare && (
+            <div role="group" aria-labelledby="search-steps" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: `${Spacing.S} ${Spacing.L}` }}>
+              <span id="search-steps" style={{ color: "var(--color-text-default-on-light)" }}>
+                Search steps
+              </span>
+              {STEP_SWITCHES.map(({ step, label }) => (
+                <Switch key={step} label={label} size={SwitchSize.M} value={steps[step]} onChange={(value) => toggleStep(step, value)} />
+              ))}
+            </div>
+          )}
           {!compare && inProgress && hits.length > 0 && <Spinner />}
-        </Inline>
+        </div>
         {compare ? (
           <CompareView
             query={submittedQuery}
             selection={selection}
             developer={developer}
             titleField={firstField}
-            maxContexts={maxContexts}
-            maxContextLength={maxContextLength}
+            contextChoices={contextChoices}
             onOpenHit={(hit, rules, returnTo) => setDetail({ hit, firedRules: rules, returnTo })}
             onRunSuggestion={runSuggestion}
             draft={handedDraft}

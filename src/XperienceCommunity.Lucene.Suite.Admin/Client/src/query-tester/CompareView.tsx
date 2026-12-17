@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { usePageCommandProvider } from "@kentico/xperience-admin-base";
 import {
   Button,
@@ -25,7 +25,8 @@ import {
   type TableRow,
 } from "@kentico/xperience-admin-components";
 import type { DeveloperFilters } from "./filters";
-import { ContextPicker, type ContactGroupsState } from "./ContextPicker";
+import type { ContextChoices } from "./ContextsPanel";
+import { VisitorRow } from "./VisitorRow";
 import { columnArguments, markerLabel, missingFrom, rankChanges, type Hit, type RankChange, type SearchResult, type SideSettings, type Sides } from "./compare";
 import { didYouMeanLine, latestRequest, pinningRuleName, scoreRatio, type FacetSelection, type FiredRule } from "./state";
 import { CorrectionTags, DidYouMeanLine, RuleChips, StopwordTags, SynonymTags, TitleCell, cell, column as tableColumn, componentCell } from "./ResultParts";
@@ -44,8 +45,7 @@ interface CompareViewProps {
   /** The shared developer filters and sort, sent by both columns. */
   readonly developer: DeveloperFilters;
   readonly titleField: string | undefined;
-  readonly maxContexts: number;
-  readonly maxContextLength: number;
+  readonly contextChoices: ContextChoices;
   readonly onOpenHit: (hit: Hit, firedRules: readonly FiredRule[], returnTo: HTMLElement) => void;
   /** Runs a column's "Did you mean" suggestion as the shared query. */
   readonly onRunSuggestion: (text: string) => void;
@@ -151,8 +151,7 @@ export const CompareView = ({
   selection,
   developer,
   titleField,
-  maxContexts,
-  maxContextLength,
+  contextChoices,
   onOpenHit,
   onRunSuggestion,
   draft,
@@ -162,8 +161,6 @@ export const CompareView = ({
   onSidesChange,
   sharedContexts,
 }: CompareViewProps) => {
-  const { executeCommand } = usePageCommandProvider();
-  const [groups, setGroups] = useState<ContactGroupsState | null>();
   const baselineSearch = useColumnSearch(query, selection, sides.baseline, sharedContexts, draft, developer);
   const tunedSearch = useColumnSearch(query, selection, sides.tuned, sharedContexts, draft, developer);
   // What each column shows; a rejection is reported from the latest result while these stay visible.
@@ -172,20 +169,6 @@ export const CompareView = ({
   // Table rows cannot take focus, so the details panel returns focus to the column's table.
   const baselineTable = useRef<HTMLDivElement>(null);
   const tunedTable = useRef<HTMLDivElement>(null);
-
-  const loadGroups = useCallback(() => {
-    void (async () => {
-      try {
-        setGroups(undefined);
-        setGroups((await executeCommand<ContactGroupsState, void>("ContactGroups")) ?? null);
-      } catch {
-        setGroups(null);
-      }
-    })();
-  }, [executeCommand]);
-
-  // Loaded once so both columns can label contact-group chips and know whether the picker is allowed.
-  useEffect(loadGroups, [loadGroups]);
 
   const baselineRows = useMemo(() => {
     const hits = hitsOf(baseline.result);
@@ -284,21 +267,21 @@ export const CompareView = ({
                 onChange={(value) => update({ applyStopwords: value })}
               />
               <Switch
-                label="Typo tolerance"
+                label="Apply typo tolerance"
                 size={SwitchSize.M}
                 value={settings.applyTypoTolerance}
                 onChange={(value) => update({ applyTypoTolerance: value })}
               />
             </Inline>
-            <ContextPicker
+            <VisitorRow
               id={`compare-${key}`}
-              columnName={name}
+              caption={settings.contexts === null ? "Shared visitor" : `${name}'s own visitor`}
+              subject={`the visitor for ${name}`}
               contexts={settings.contexts ?? sharedContexts}
+              removable={settings.contexts !== null}
+              choices={contextChoices}
               onChange={(contexts) => update({ contexts })}
-              groups={groups}
-              onLoadGroups={loadGroups}
-              maxContexts={maxContexts}
-              maxContextLength={maxContextLength}
+              onUseShared={settings.contexts === null ? undefined : () => update({ contexts: null })}
             />
             {result?.rulesFailed && (
               <NotificationBarWarning>Rules could not be applied — these results are unruled.</NotificationBarWarning>
@@ -379,7 +362,7 @@ export const CompareView = ({
   return (
     <Stack spacing={Spacing.XL}>
       <span style={{ color: "var(--color-text-low-emphasis)" }}>
-        {`Each column runs the same query with its own settings. Arrows show how far Tuned moved each document compared with Baseline. Both columns show the first ${ComparePageSize} results. Contexts are sent as the site would send them; contact-group membership is not checked.`}
+        {`Each column runs the same query with its own settings. Arrows show how far Tuned moved each document compared with Baseline. Both columns show the first ${ComparePageSize} results and search as the visitor above, unless a column has its own.`}
       </span>
       {draft !== null && (
         <NotificationBarWarning
