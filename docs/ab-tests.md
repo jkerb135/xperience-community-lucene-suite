@@ -14,7 +14,7 @@ Use a test for a change that affects many searches at once, such as new field we
 
 Open **Site search → Indexes → (index) → A/B tests**.
 
-![The A/B tests listing with a New test button, a search box and three tests: Gouge banner off, Applied: B, 2026-12-17 to 2026-12-17; Demo: titles first, Stopped, 2026-11-26 to 2026-12-10; Titles first, Draft, with no dates. Each row has an Edit action, and the Draft also a Delete action](assets/images/admin/ab-tests-listing.png)
+![The A/B tests listing with a New test button, a search box and two tests: Demo: titles first, Stopped, 2026-11-26 to 2026-12-10, with an Edit action; Titles first, Draft, with no dates, with Edit and Delete actions](assets/images/admin/ab-tests-listing.png)
 
 The listing shows the index's tests with their **Name**, **Status**, **Variants** (the traffic split, such as *Control 50% · B 50%*) and **Dates (UTC)**: *2026-11-26 to 2026-12-10* for a test that ended, *Since 2026-12-01* for a running test, and nothing for a Draft. The newest start comes first, Drafts last. **Search** keeps the tests whose name contains the text, 25 per page.
 
