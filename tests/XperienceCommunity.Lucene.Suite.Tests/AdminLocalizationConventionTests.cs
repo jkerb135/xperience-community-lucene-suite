@@ -8,6 +8,7 @@ using CMS.Base;
 using CMS.Localization;
 
 using XperienceCommunity.Lucene.Suite.Admin.Resources;
+using XperienceCommunity.Lucene.Suite.Ranking;
 using XperienceCommunity.Lucene.Suite.Rules;
 
 namespace XperienceCommunity.Lucene.Suite.Tests;
@@ -206,10 +207,15 @@ internal static partial class AdminText
             .Cast<DictionaryEntry>()
             .ToDictionary(entry => (string)entry.Key, entry => (string)entry.Value!, StringComparer.Ordinal);
 
-    /// <summary>Keys the admin builds or the core writes rather than the admin's code: one per failure reason of the validators, and the built-in rule types' names and descriptions.</summary>
+    /// <summary>
+    /// Keys the admin builds or the core writes rather than the admin's code: one per failure reason of the validators, and the built-in rule
+    /// types' and ranking methods' names and descriptions.
+    /// </summary>
     internal static IEnumerable<string> Generated => Reasons.Select(reason => LuceneSuiteAdminResources.ValidationPrefix + reason.Code)
         .Concat(new RuleTypeRegistry([typeof(RuleTypeRegistry).Assembly]).Registrations
             .SelectMany(registration => new[] { registration.DisplayName, registration.Description })
+            .Concat(new RankingMethodRegistry([typeof(RankingMethodRegistry).Assembly]).Registrations
+                .SelectMany(registration => new[] { registration.DisplayName, registration.Description }))
             .SelectMany(text => Expression().Matches(text ?? string.Empty).Select(match => match.Groups[1].Value)));
 
     /// <summary>Every failure reason the validators report.</summary>

@@ -1,3 +1,6 @@
+using System.Reflection;
+using System.Reflection.Emit;
+
 using Kentico.Xperience.Lucene.Core;
 
 using Lucene.Net.Analysis;
@@ -8,13 +11,19 @@ using Lucene.Net.Search;
 using Lucene.Net.Store;
 using Lucene.Net.Util;
 
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Lucene.Suite.AbTesting;
 using XperienceCommunity.Lucene.Suite.IndexSettings;
+using XperienceCommunity.Lucene.Suite.Ranking;
 using XperienceCommunity.Lucene.Suite.Rules;
 using XperienceCommunity.Lucene.Suite.Search;
+
+[assembly: XperienceCommunity.Lucene.Suite.Ranking.RegisterRankingMethod<XperienceCommunity.Lucene.Suite.Tests.TestVariantSearchTests.SummaryRanking>("Tests.Summary", "Summary only")]
+[assembly: XperienceCommunity.Lucene.Suite.Ranking.RegisterRankingMethod<XperienceCommunity.Lucene.Suite.Tests.TestVariantSearchTests.ThrowingRanking>("Tests.Throwing", "Throwing")]
 
 namespace XperienceCommunity.Lucene.Suite.Tests;
 
@@ -41,6 +50,75 @@ public sealed class TestVariantSearchTests
         Assert.Equal([Machine], Hits(service, "espresso", null));
     }
 
+    // Bug: the variant's ranking method is never called, gets the wrong search, or replaces the control's ranking too.
+    [Fact]
+    public void RegisteredRankingMethod_RanksTheVariantsSearch_AndTheControlKeepsTheStandardRanking()
+    {
+        var service = Service();
+
+        var ranked = Run(service, "espresso", Variant("""{"rankingMethod":"tests.summary"}"""));
+
+        Assert.Equal([Grinder], ranked.Hits.Select(hit => hit.ItemGuid!.Value));
+        Assert.True(ranked.TestVariant!.Included);
+        Assert.Equal([Machine], Hits(service, "espresso", Control()));
+        Assert.Equal([Machine], Hits(service, "espresso", Variant("""{"rankingMethod":"LuceneSuite.Standard"}""")));
+    }
+
+    // Bug: a broken or removed ranking method fails the visitor's search, or its standard-ranked results are counted as the variant's,
+    // or the warning writes the visitor's text to the log.
+    [Theory]
+    [InlineData("Tests.Throwing")]
+    [InlineData("Acme.Removed")]
+    public void FailingOrUnregisteredRankingMethod_SearchesWithTheStandardRanking_ExcludedAndWarnedWithoutTheText(string method)
+    {
+        var logger = new RecordingLogger<SuiteSearchService>();
+        var service = Service(logger: logger);
+
+        var response = Run(service, "espresso", Variant($$"""{"rankingMethod":"{{method}}"}"""));
+
+        Assert.Equal([Machine], response.Hits.Select(hit => hit.ItemGuid!.Value));
+        Assert.False(response.TestVariant!.Included);
+        var warning = Assert.Single(logger.Entries, entry => entry.Level == LogLevel.Warning).Message;
+        Assert.Contains(method, warning);
+        Assert.DoesNotContain("espresso", warning);
+    }
+
+    // Bug: two methods share an identifier and one silently wins, or an abstract or empty registration fails only on a visitor's search.
+    [Fact]
+    public void RankingRegistry_ListsEveryRegistrationMistake_InOneException()
+    {
+        var assembly = AssemblyBuilder.DefineDynamicAssembly(new AssemblyName("RankingRegistrations"), AssemblyBuilderAccess.Run);
+        assembly.SetCustomAttribute(Registration<SummaryRanking>("Acme.Same"));
+        assembly.SetCustomAttribute(Registration<ThrowingRanking>("acme.same"));
+        assembly.SetCustomAttribute(Registration<RankingMethod>("Acme.Abstract"));
+        assembly.SetCustomAttribute(Registration<SummaryRanking>(" "));
+
+        var error = Assert.Throws<InvalidOperationException>(() => new RankingMethodRegistry([assembly])).Message;
+
+        // Attributes come back in no set order, so either registration may be the one reported.
+        Assert.Contains("Ranking method acme.same: registered for both", error, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains($"Ranking method Acme.Abstract: {typeof(RankingMethod).FullName} is abstract.", error);
+        Assert.Contains($"Ranking method {typeof(SummaryRanking).FullName}: the identifier is empty.", error);
+    }
+
+    /// <summary>Scores only the query's words in the Summary field; public so a dynamic assembly may register it.</summary>
+    public sealed class SummaryRanking : RankingMethod
+    {
+        public override Query Rank(RankingContext context, CancellationToken cancellationToken) =>
+            new TermQuery(new Term("Summary", context.Query.ToLowerInvariant()));
+    }
+
+    /// <summary>Always fails.</summary>
+    public sealed class ThrowingRanking : RankingMethod
+    {
+        public override Query Rank(RankingContext context, CancellationToken cancellationToken) => throw new InvalidOperationException("model offline");
+    }
+
+    /// <summary>A ranking method registration attribute for a dynamic assembly.</summary>
+    private static CustomAttributeBuilder Registration<T>(string identifier)
+        where T : RankingMethod =>
+        new(typeof(RegisterRankingMethodAttribute<T>).GetConstructor([typeof(string), typeof(string)])!, [identifier, "Name"]);
+
     /// <summary>A visitor in the test's control.</summary>
     private static SuiteTestVariant Control() => new(Test, TestValidator.Control, Included: true);
 
@@ -59,16 +137,21 @@ public sealed class TestVariantSearchTests
         return service.SearchWithRules(request, variant, executor => executor.Search(request, Analyzer, BuildIndex()));
     }
 
-    /// <summary>A search service over the appsettings-only settings (Title and Content searched) and the given rules.</summary>
-    private static SuiteSearchService Service(IReadOnlyList<RuleDefinition>? rules = null)
+    /// <summary>
+    /// A search service over the appsettings-only settings (Title and Content searched), the given rules and this assembly's ranking methods.
+    /// </summary>
+    private static SuiteSearchService Service(IReadOnlyList<RuleDefinition>? rules = null, ILogger<SuiteSearchService>? logger = null)
     {
+        var services = new ServiceCollection()
+            .AddSingleton(new RankingMethodRegistry([typeof(TestVariantSearchTests).Assembly, typeof(RankingMethodRegistry).Assembly]))
+            .BuildServiceProvider();
         var options = new SuiteSearchOptions();
         options.SearchFields[Index] = new() { ["Title"] = 1f, ["Content"] = 1f };
         var provider = new IndexSettingsProvider(null!, new SavedSettingsCache(options), Options.Create(options), TimeProvider.System, NullLogger<IndexSettingsProvider>.Instance);
         return new(
             null!,
             null!,
-            null!,
+            services,
             new DefaultSearchQueryFactory(Options.Create(options), provider),
             provider,
             new FixedRules(rules ?? []),
@@ -77,7 +160,7 @@ public sealed class TestVariantSearchTests
             FixedSuggestionLists.None,
             new Microsoft.AspNetCore.Http.HttpContextAccessor(),
             TimeProvider.System,
-            NullLogger<SuiteSearchService>.Instance);
+            logger ?? NullLogger<SuiteSearchService>.Instance);
     }
 
     /// <summary>Three documents: "espresso" is in the machine's title and the grinder's summary; "decaf" only in the decaf's content.</summary>

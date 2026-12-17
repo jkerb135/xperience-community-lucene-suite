@@ -38,6 +38,10 @@ namespace XperienceCommunity.Lucene.Suite.Search;
 /// Finishes <paramref name="outcome"/> against the searched index's reader and analyzer, and the documents the search may return (null for all),
 /// when rules hold custom conditions or actions, or null when the outcome is final.
 /// </param>
+/// <param name="rank">
+/// Replaces the scored query with an A/B test variant's ranking method's, given the scored query, the request, the analyzer and the index reader;
+/// null keeps the standard ranking. Runs before <paramref name="buildQuery"/>.
+/// </param>
 internal sealed class SearchExecutor(
     ISearchQueryFactory queryFactory,
     EffectiveIndexSettings settings,
@@ -47,7 +51,8 @@ internal sealed class SearchExecutor(
     Func<SuggestionLists>? didYouMeanLists = null,
     StopwordSet? stopwords = null,
     Func<Query, SuiteSearchRequest, Query>? buildQuery = null,
-    Func<IndexReader, Analyzer, Query?, RuleOutcome>? finishRules = null)
+    Func<IndexReader, Analyzer, Query?, RuleOutcome>? finishRules = null,
+    Func<Query, SuiteSearchRequest, Analyzer, IndexReader, Query>? rank = null)
 {
     internal const int MaxPageSize = 100;
     internal const int MaxResultWindow = 1000;
@@ -210,7 +215,7 @@ internal sealed class SearchExecutor(
 
         Prepare(request, analyzer, searcher.IndexReader);
         Correct(request, analyzer, searcher.IndexReader);
-        var query = CreateQuery(request, analyzer);
+        var query = CreateQuery(request, analyzer, searcher.IndexReader);
         var topDocs = request.Sort is { } sort
             ? searcher.Search(query, null, FetchCount(request), sort, doDocScores: true, doMaxScore: false)
             : searcher.Search(query, FetchCount(request));
@@ -223,7 +228,7 @@ internal sealed class SearchExecutor(
 
         Prepare(request, analyzer, searcher.IndexReader);
         Correct(request, analyzer, searcher.IndexReader);
-        var drillDown = DrillDown(facetsConfig, CreateQuery(request, analyzer), request);
+        var drillDown = DrillDown(facetsConfig, CreateQuery(request, analyzer, searcher.IndexReader), request);
         var result = request.Sort is { } sort
             ? drillSideways.Search(drillDown, null, null, FetchCount(request), sort, doDocScores: true, doMaxScore: false)
             : drillSideways.Search(drillDown, FetchCount(request));
@@ -457,10 +462,13 @@ internal sealed class SearchExecutor(
     private TermsFilter PinnedFilter() =>
         new(Pins.Select(pin => new Term(BaseDocumentProperties.ITEM_GUID, pin.ItemGuid.ToString())).ToList());
 
-    // Order: scored query → hook → pins join → hides → filters → access. Everything after the hook is applied to its result,
+    // Order: scored query → ranking method → hook → pins join → hides → filters → access. Everything after the hook is applied to its result,
     // so a custom query changes scores but cannot drop pins, show hidden items or widen past the filters and access filter.
-    private Query CreateQuery(SuiteSearchRequest request, Analyzer analyzer) =>
-        Restricted(Restricted(WithPinsAndHides(Hooked(CreateRankedQuery(request, analyzer), request)), restrict), access);
+    private Query CreateQuery(SuiteSearchRequest request, Analyzer analyzer, IndexReader reader)
+    {
+        var ranked = CreateRankedQuery(request, analyzer);
+        return Restricted(Restricted(WithPinsAndHides(Hooked(rank is null ? ranked : rank(ranked, request, analyzer, reader), request)), restrict), access);
+    }
 
     /// <summary>Runs the query hook on <paramref name="ranked"/>, recording in <see cref="HookFailure"/> anything it throws before rethrowing.</summary>
     /// <param name="ranked">The scored query.</param>

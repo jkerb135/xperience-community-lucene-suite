@@ -21,6 +21,7 @@ using XperienceCommunity.Lucene.Suite.ContentTypes;
 using XperienceCommunity.Lucene.Suite.Documents;
 using XperienceCommunity.Lucene.Suite.Filters;
 using XperienceCommunity.Lucene.Suite.IndexSettings;
+using XperienceCommunity.Lucene.Suite.Ranking;
 using XperienceCommunity.Lucene.Suite.Rules;
 using XperienceCommunity.Lucene.Suite.Search;
 using XperienceCommunity.Lucene.Suite.Searches;
@@ -124,6 +125,9 @@ public static class LuceneSuiteServiceCollectionExtensions
         // Rule conditions and actions registered with [assembly: RegisterRuleCondition<T>] or RegisterRuleAction<T>, plus the Suite's own.
         services.TryAddSingleton(_ => new RuleTypeRegistry(
             CMS.Core.AssemblyDiscoveryHelper.GetAssemblies(discoverableOnly: true).Append(typeof(RuleTypeRegistry).Assembly)));
+        // Ranking methods registered with [assembly: RegisterRankingMethod<T>], plus the Suite's standard ranking.
+        services.TryAddSingleton(_ => new RankingMethodRegistry(
+            CMS.Core.AssemblyDiscoveryHelper.GetAssemblies(discoverableOnly: true).Append(typeof(RankingMethodRegistry).Assembly)));
         services.TryAddSingleton<ISuiteRuleService, SuiteRuleService>();
         // Content type to reusable field schema, from the generated classes; scanned on the first ForSchema bind or schema projector.
         services.TryAddSingleton<ReusableSchemaMap>();

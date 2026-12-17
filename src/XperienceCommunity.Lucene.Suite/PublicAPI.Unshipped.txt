@@ -1858,3 +1858,21 @@ XperienceCommunity.Lucene.Suite.Search.SuiteTestsOptions
 XperienceCommunity.Lucene.Suite.Search.SuiteTestsOptions.CookieLevel.get -> int
 XperienceCommunity.Lucene.Suite.Search.SuiteTestsOptions.CookieLevel.set -> void
 XperienceCommunity.Lucene.Suite.Search.SuiteTestsOptions.SuiteTestsOptions() -> void
+XperienceCommunity.Lucene.Suite.Ranking.RankingContext
+XperienceCommunity.Lucene.Suite.Ranking.RankingContext.Analyzer.get -> Lucene.Net.Analysis.Analyzer!
+XperienceCommunity.Lucene.Suite.Ranking.RankingContext.DefaultQuery.get -> Lucene.Net.Search.Query!
+XperienceCommunity.Lucene.Suite.Ranking.RankingContext.FieldWeights.get -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<string!, float>>!
+XperienceCommunity.Lucene.Suite.Ranking.RankingContext.IndexName.get -> string!
+XperienceCommunity.Lucene.Suite.Ranking.RankingContext.Query.get -> string!
+XperienceCommunity.Lucene.Suite.Ranking.RankingContext.Reader.get -> Lucene.Net.Index.IndexReader!
+XperienceCommunity.Lucene.Suite.Ranking.RankingMethod
+XperienceCommunity.Lucene.Suite.Ranking.RankingMethod.RankingMethod() -> void
+abstract XperienceCommunity.Lucene.Suite.Ranking.RankingMethod.Rank(XperienceCommunity.Lucene.Suite.Ranking.RankingContext! context, System.Threading.CancellationToken cancellationToken) -> Lucene.Net.Search.Query!
+XperienceCommunity.Lucene.Suite.Ranking.RegisterRankingMethodAttribute<TMethod>
+XperienceCommunity.Lucene.Suite.Ranking.RegisterRankingMethodAttribute<TMethod>.Description.get -> string?
+XperienceCommunity.Lucene.Suite.Ranking.RegisterRankingMethodAttribute<TMethod>.Description.set -> void
+XperienceCommunity.Lucene.Suite.Ranking.RegisterRankingMethodAttribute<TMethod>.DisplayName.get -> string!
+XperienceCommunity.Lucene.Suite.Ranking.RegisterRankingMethodAttribute<TMethod>.IconName.get -> string?
+XperienceCommunity.Lucene.Suite.Ranking.RegisterRankingMethodAttribute<TMethod>.IconName.set -> void
+XperienceCommunity.Lucene.Suite.Ranking.RegisterRankingMethodAttribute<TMethod>.Identifier.get -> string!
+XperienceCommunity.Lucene.Suite.Ranking.RegisterRankingMethodAttribute<TMethod>.RegisterRankingMethodAttribute(string! identifier, string! displayName) -> void

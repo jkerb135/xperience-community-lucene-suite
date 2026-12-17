@@ -1362,6 +1362,12 @@
   <data name="lucenesuite.admin.rules.entry.unreadable" xml:space="preserve">
     <value>The saved settings do not fit this type.</value>
   </data>
+  <data name="lucenesuite.ranking.standard.name" xml:space="preserve">
+    <value>Standard ranking</value>
+  </data>
+  <data name="lucenesuite.ranking.standard.description" xml:space="preserve">
+    <value>Scores results with the index's field weights, synonyms, typo tolerance and rule boosts, as searches outside a test do.</value>
+  </data>
   <data name="lucenesuite.rules.type.querytext.name" xml:space="preserve">
     <value>Query text</value>
   </data>

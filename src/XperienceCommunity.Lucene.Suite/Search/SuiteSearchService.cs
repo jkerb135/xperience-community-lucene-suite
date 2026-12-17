@@ -15,6 +15,7 @@ using Microsoft.Extensions.Options;
 using XperienceCommunity.Lucene.Suite.AbTesting;
 using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.IndexSettings;
+using XperienceCommunity.Lucene.Suite.Ranking;
 using XperienceCommunity.Lucene.Suite.Rules;
 using XperienceCommunity.Lucene.Suite.Stopwords;
 using XperienceCommunity.Lucene.Suite.Suggestions;
@@ -54,6 +55,7 @@ public class SuiteSearchService : ISuiteSearchService
     private readonly LogThrottle skippedRuleLogThrottle;
     private readonly LogThrottle abandonedLogThrottle;
     private readonly LogThrottle testLogThrottle;
+    private readonly LogThrottle rankingLogThrottle;
 
     /// <summary>Creates the service from the Suite's registered services; a subclass passes on the instance it receives.</summary>
     /// <param name="dependencies">The Suite's services, resolved from dependency injection.</param>
@@ -101,6 +103,7 @@ public class SuiteSearchService : ISuiteSearchService
         skippedRuleLogThrottle = new(timeProvider, TimeSpan.FromMinutes(1));
         abandonedLogThrottle = new(timeProvider, TimeSpan.FromMinutes(1));
         testLogThrottle = new(timeProvider, TimeSpan.FromMinutes(1));
+        rankingLogThrottle = new(timeProvider, TimeSpan.FromMinutes(1));
     }
 
     /// <summary>
@@ -206,12 +209,14 @@ public class SuiteSearchService : ISuiteSearchService
 
     /// <summary>
     /// Runs the search like <see cref="SearchWithRules(SuiteSearchRequest, Func{SearchExecutor, SuiteSearchResponse})"/> with an A/B test variant's
-    /// changes applied: its index settings over the index's for the whole search.
+    /// changes applied: its index settings over the index's for the whole search, and its ranking method.
     /// </summary>
     /// <param name="request">The search to run.</param>
     /// <param name="testVariant">The variant searched, or null when the index runs no test.</param>
     /// <param name="run">Runs the executor against the index.</param>
-    /// <returns>The response, carrying the variant searched.</returns>
+    /// <returns>
+    /// The response, carrying the variant searched; excluded from the test's metrics when its ranking method failed and the standard ranking ran instead.
+    /// </returns>
     internal SuiteSearchResponse SearchWithRules(SuiteSearchRequest request, SuiteTestVariant? testVariant, Func<SearchExecutor, SuiteSearchResponse> run)
     {
         // The variant's settings are validated when the test is read; any value that no longer fits the index's (a typo length pair) keeps the index's.
@@ -320,7 +325,14 @@ public class SuiteSearchService : ISuiteSearchService
 
         // Rules above saw request.Query as typed; only the Lucene text query uses the stopword-free text.
         // A Did-you-mean correction is counted with the stopwords a search for it would remove: none when this request opts out or they failed.
-        var executor = new SearchExecutor(queryFactory, settings, outcome, expansion, stopwordsApplied ? searchText : null, DidYouMeanLists, stopwordsFailed ? null : stopwords, BuildQuery, finishRules);
+        // A ranking method that fails is replaced by the standard ranking for this search, which then never counts toward the variant.
+        bool rankingFailed = false;
+        Func<Query, SuiteSearchRequest, Analyzer, IndexReader, Query>? rank = testVariant?.Changes.RankingMethod is { } method
+            && !string.Equals(method, StandardRankingMethod.Identifier, StringComparison.OrdinalIgnoreCase)
+                ? (ranked, searched, analyzer, reader) => Rank(method, new RankingContext(searched.IndexName, searched.Query, ranked, settings.FieldWeights, analyzer, reader), requestAborted, ref rankingFailed)
+                : null;
+
+        var executor = new SearchExecutor(queryFactory, settings, outcome, expansion, stopwordsApplied ? searchText : null, DidYouMeanLists, stopwordsFailed ? null : stopwords, BuildQuery, finishRules, rank);
         var rewriting = executor;
         bool typoFailed = false;
         SuiteSearchResponse response;
@@ -341,7 +353,8 @@ public class SuiteSearchService : ISuiteSearchService
             removedStopwords = [];
 
             // The plain run searches the typed text alone, so it builds no typo variant either.
-            executor = new SearchExecutor(queryFactory, settings with { Typos = settings.Typos with { Enabled = false } }, didYouMeanLists: DidYouMeanLists, buildQuery: BuildQuery);
+            // The variant's ranking still applies, so the variant's search stays the variant's.
+            executor = new SearchExecutor(queryFactory, settings with { Typos = settings.Typos with { Enabled = false } }, didYouMeanLists: DidYouMeanLists, buildQuery: BuildQuery, rank: rank);
             response = run(executor);
         }
 
@@ -384,8 +397,36 @@ public class SuiteSearchService : ISuiteSearchService
             StopwordsFailed = stopwordsFailed,
             TypoToleranceFailed = typoFailed,
             DidYouMeanFailed = didYouMeanFailed,
-            TestVariant = testVariant,
+            TestVariant = rankingFailed ? testVariant! with { Included = false } : testVariant,
         };
+    }
+
+    /// <summary>Ranks a search with a registered ranking method, created through dependency injection for this search.</summary>
+    /// <param name="identifier">The variant's ranking method.</param>
+    /// <param name="context">The search to rank, with the standard query.</param>
+    /// <param name="cancellationToken">Canceled when the HTTP request is aborted.</param>
+    /// <param name="failed">Set when the method is not registered, throws or returns null.</param>
+    /// <returns>The method's query, or the standard query after a failure (logged without the query text at most once a minute).</returns>
+    private Query Rank(string identifier, RankingContext context, CancellationToken cancellationToken, ref bool failed)
+    {
+        try
+        {
+            var registration = serviceProvider.GetRequiredService<RankingMethodRegistry>().Find(identifier)
+                ?? throw new InvalidOperationException($"No ranking method is registered as {identifier}.");
+            using var scope = serviceProvider.GetRequiredService<IServiceScopeFactory>().CreateScope();
+            return registration.Create(scope.ServiceProvider).Rank(context, cancellationToken)
+                ?? throw new InvalidOperationException($"Ranking method {identifier} returned null.");
+        }
+        catch (Exception exception)
+        {
+            failed = true;
+            if (rankingLogThrottle.ShouldLog())
+            {
+                logger.LogWarning(exception, "Lucene Suite could not rank a search on index {Index} with the A/B test ranking method {Method}; it ran with the standard ranking and does not count toward the test (further failures suppressed for a minute).", context.IndexName, identifier);
+            }
+
+            return context.DefaultQuery;
+        }
     }
 
     /// <summary>Removes stopwords from each synonym variant and drops variants that no longer differ.</summary>
