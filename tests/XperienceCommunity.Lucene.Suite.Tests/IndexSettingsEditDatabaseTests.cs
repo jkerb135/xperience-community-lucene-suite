@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Text.Json;
 
 using CMS.DataEngine;
 using CMS.Helpers;
@@ -158,6 +159,41 @@ public sealed class IndexSettingsEditDatabaseTests
             var late = (ICommandResponse<FormSubmissionResult>)await Save(Page(rows, links, Fields()), new IndexSettingsEditModel { SynonymWeight = 0.9m, LoadedVersion = empty });
             Assert.Equal(IndexSettingsEditPage.ConcurrencyMessage, Messages(late));
             Assert.Equal(0.5, Assert.Single(Rows(rows)).SynonymWeight);
+        }
+        finally
+        {
+            Cleanup();
+        }
+    }
+
+    [DatabaseFact]
+    public async Task Reset_ClearsEveryStoredSetting_AndSearchUsesTheSiteDefaults_ButNotOverSomeoneElsesSave()
+    {
+        var (rows, links) = Install();
+        var provider = new IndexSettingsProvider(rows, KenticoServices.Value.GetRequiredService<IProgressiveCache>(), Options.Create(AppsettingsOptions()), TimeProvider.System, NullLogger<IndexSettingsProvider>.Instance);
+        Cleanup();
+        try
+        {
+            var full = new StoredIndexSettings("""{"Summary":5}""", 0.5, 4, 25.5, 15, 5, 3, 0, true, 5, 9, 0.25, null);
+            var row = new IndexSettingsInfo { IndexName = Index, IndexSettingsGuid = Guid.NewGuid() };
+            full.CopyTo(row);
+            rows.Set(row);
+            string? stale = LoadedModel(Page(rows, links, Fields())).LoadedVersion;
+            Execute($"UPDATE LuceneSuite_IndexSettings SET LastModified = DATEADD(second, 1, LastModified) WHERE IndexName = '{Index}'");
+
+            var refused = await Reset(Page(rows, links, Fields()), stale);
+
+            Assert.IsNotType<NavigateResponse>(refused);
+            Assert.Equal(IndexSettingsEditPage.ConcurrencyMessage, Messages(refused));
+            Assert.Equal(full, StoredIndexSettings.From(Assert.Single(Rows(rows))) with { LastModified = null });
+
+            // Read before the reset, so the cached settings must be cleared too.
+            Assert.Equal(5, provider.Get(Index).SuggestionMaxResults);
+            var reset = Assert.IsType<NavigateResponse>(await Reset(Page(rows, links, Fields()), LoadedModel(Page(rows, links, Fields())).LoadedVersion));
+
+            Assert.Equal((SettingsPath(links), true), (reset.NavigationUrl, reset.RefetchAll));
+            Assert.Equal(StoredIndexSettings.None, StoredIndexSettings.From(Assert.Single(Rows(rows))) with { LastModified = null });
+            SettingsAssert.Same(EffectiveIndexSettings.Defaults(AppsettingsOptions(), Index), provider.Get(Index));
         }
         finally
         {
@@ -467,6 +503,13 @@ public sealed class IndexSettingsEditDatabaseTests
     }
 
     private static Task<ICommandResponse> Save(IndexSettingsEditPage page, IndexSettingsEditModel model) => Process(page, model, Items(model));
+
+    // What the Reset to site defaults button posts: the open form's values, with the version it loaded.
+    private static Task<ICommandResponse> Reset(IndexSettingsEditPage page, string? loadedVersion) =>
+        page.ResetToSiteDefaults(new FormSubmissionCommandArguments
+        {
+            Data = new() { [nameof(IndexSettingsEditModel.LoadedVersion)] = JsonSerializer.SerializeToElement(loadedVersion) },
+        });
 
     // The components Kentico binds the posted values into; validation errors are attached to them.
     private static ICollection<IFormItem> Items(IndexSettingsEditModel model) =>

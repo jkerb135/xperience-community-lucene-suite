@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 
 using CMS.DataEngine;
 using CMS.Membership;
@@ -71,7 +72,7 @@ public sealed class IndexSettingsEditPage(
     public override Task<PageValidationResult> ValidatePage() =>
         Task.FromResult(SearchTuningSectionPage.Validate(indexManager, IndexIdentifier));
 
-    /// <summary>Makes the form read-only, without a Save button, for users who may not manage index settings.</summary>
+    /// <summary>Adds Reset to site defaults, or makes the form read-only, without a Save button, for users who may not manage index settings.</summary>
     /// <returns>A task completing when the page is configured.</returns>
     public override async Task ConfigurePage()
     {
@@ -79,6 +80,26 @@ public sealed class IndexSettingsEditPage(
         {
             PageConfiguration.EditMode = FormEditMode.ReadOnly;
             PageConfiguration.SubmitConfiguration.Visible = false;
+        }
+        else
+        {
+            PageConfiguration.AdditionalActions.Add(new ButtonEditTemplateActionComponent(ActionType.Command)
+            {
+                Label = "Reset to site defaults",
+                Parameter = nameof(ResetToSiteDefaults),
+                ButtonColor = ButtonColor.Secondary,
+                SubmitFormData = true,
+
+                // Without this, Kentico would ask about unsaved changes when the page reloads after the reset.
+                ResetAllDataChanges = true,
+                ConfirmationDialog = new ConfirmationDialog
+                {
+                    Title = "Reset to site defaults?",
+                    Detail = "This clears every setting of this index, including the field weights and any change you have not saved. Searches use the site defaults from then on. You can't undo this.",
+                    Button = "Reset to site defaults",
+                    Destructive = true,
+                },
+            });
         }
 
         await base.ConfigurePage();
@@ -132,6 +153,33 @@ public sealed class IndexSettingsEditPage(
     [PageCommand(Permission = SiteSearchPermissions.MANAGE_INDEX_SETTINGS)]
     public override Task<ICommandResponse<FormChangeResult>> Change(FormChangeCommandArguments args) => base.Change(args);
 
+    /// <summary>Clears every stored setting of the index, so its searches use the site defaults.</summary>
+    /// <param name="args">The form as open in the browser; only the version it loaded is read.</param>
+    /// <returns>
+    /// A navigation to this page, or only an error message, with nothing written, when someone else saved since the form loaded.
+    /// An index without stored settings writes nothing.
+    /// </returns>
+    [PageCommand(Permission = SiteSearchPermissions.MANAGE_INDEX_SETTINGS)]
+    public Task<ICommandResponse> ResetToSiteDefaults(FormSubmissionCommandArguments args)
+    {
+        var row = FindRow();
+        string? loadedVersion = args.Data.TryGetValue(nameof(IndexSettingsEditModel.LoadedVersion), out var version) && version.ValueKind == JsonValueKind.String
+            ? version.GetString()
+            : null;
+        if (IndexSettingsEditMapping.IsStale(loadedVersion, StoredIndexSettings.From(row)))
+        {
+            return Task.FromResult(Response().AddErrorMessage(ConcurrencyMessage));
+        }
+
+        if (row is not null)
+        {
+            StoredIndexSettings.None.CopyTo(row);
+            rows.Set(row);
+        }
+
+        return Task.FromResult(Reload("Index settings reset to the site defaults."));
+    }
+
     /// <summary>Stores the settings after the concurrency and validation checks, then reloads the page.</summary>
     /// <param name="model">Bound form values.</param>
     /// <param name="formItems">Form items; refused fields get their error and are returned to the client.</param>
@@ -167,9 +215,16 @@ public sealed class IndexSettingsEditPage(
             return await Failure(formItems, ConcurrencyMessage);
         }
 
-        // Kentico's client ignores the items of a successful submit, so the page reloads (refetched at the same URL) to get the new version token.
+        return Reload("Index settings saved.");
+    }
+
+    /// <summary>Reloads this page with a success message. Kentico's client ignores the items of a successful submit, so only a refetch at the same URL gives the form its new values and version token.</summary>
+    /// <param name="message">Success message shown to the user.</param>
+    /// <returns>The navigation response.</returns>
+    private ICommandResponse Reload(string message)
+    {
         string url = pageLinkGenerator.GetPath<IndexSettingsEditPage>(new PageParameterValues { { typeof(SearchTuningSectionPage), IndexIdentifier } });
-        return NavigateTo(url, refetchAllTemplates: true).AddSuccessMessage("Index settings saved.");
+        return NavigateTo(url, refetchAllTemplates: true).AddSuccessMessage(message);
     }
 
     /// <summary>Puts each error under the form field that shows its setting: field weight errors joined into one message naming the row, the others on their own field.</summary>

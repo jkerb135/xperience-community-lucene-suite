@@ -281,6 +281,7 @@ public class AdminRegistrationTests
         Assert.Equal(SystemPermissions.VIEW, typeof(IndexSettingsEditPage).GetCustomAttribute<UIEvaluatePermissionAttribute>()?.Permission);
         Assert.Equal(manageIndexSettings, Command(typeof(IndexSettingsEditPage), nameof(IndexSettingsEditPage.Submit)));
         Assert.Equal(manageIndexSettings, Command(typeof(IndexSettingsEditPage), nameof(IndexSettingsEditPage.Change)));
+        Assert.Equal(manageIndexSettings, Command(typeof(IndexSettingsEditPage), nameof(IndexSettingsEditPage.ResetToSiteDefaults)));
 
         // Rule and synonym managers gain nothing here, and the new permission gates nothing else.
         var users = AdminAssembly.GetTypes()
@@ -289,7 +290,7 @@ public class AdminRegistrationTests
                 .Select(method => $"{type.Name}.{method.Name}")
                 .Concat(type.GetCustomAttribute<UIEvaluatePermissionAttribute>()?.Permission == manageIndexSettings ? [type.Name] : []))
             .Order(StringComparer.Ordinal);
-        Assert.Equal(["IndexSettingsEditPage.Change", "IndexSettingsEditPage.Submit"], users);
+        Assert.Equal(["IndexSettingsEditPage.Change", "IndexSettingsEditPage.ResetToSiteDefaults", "IndexSettingsEditPage.Submit"], users);
 
         static string? Command(Type page, string method) =>
             page.GetMethods().Single(m => m.Name == method && m.GetCustomAttribute<PageCommandAttribute>() is not null).GetCustomAttribute<PageCommandAttribute>()!.Permission;
