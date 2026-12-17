@@ -131,6 +131,32 @@ public sealed class SuiteTestAdminDatabaseTests
         }
     }
 
+    // Bug: a save that changes only a Draft's variants keeps the test's version, so a second editor's save or start with the version they
+    // loaded before it still wins and overwrites or starts the other editor's variants.
+    [DatabaseFact]
+    public void SavingOnlyTheVariants_ChangesTheVersion_SoAnOlderVersionIsStale()
+    {
+        var (admin, _, _) = Admin();
+        Cleanup();
+        try
+        {
+            var created = admin.Save(new TestEdit(null, Index, "Same", "Notes", [V("control", 50), V("b", 50)]), null).Test!;
+            string loaded = created.Version;
+
+            var saved = admin.Save(Edit(created, "Same", [V("control", 50), V("b", 50, """{"settings":{"synonymWeight":0.4}}""")]) with { Description = "Notes" }, loaded);
+
+            Assert.Equal(TestAdminOutcome.Done, saved.Outcome);
+            Assert.NotEqual(loaded, saved.Test!.Version);
+            Assert.Equal(saved.Test.Version, Read(created.TestID).Version);
+            Assert.Equal(TestAdminOutcome.Stale, admin.Save(Edit(created, "Same", [V("control", 60), V("b", 40)]) with { Description = "Notes" }, loaded).Outcome);
+            Assert.Equal(TestAdminOutcome.Stale, admin.Start(created.TestID, loaded).Outcome);
+        }
+        finally
+        {
+            Cleanup();
+        }
+    }
+
     // Bug: the editor's own serialization of unchanged variants (member order, spacing, number format, GUID case, rule order) blocks renaming a
     // running test, or a real change to its variants slips through as a rename.
     [DatabaseFact]
