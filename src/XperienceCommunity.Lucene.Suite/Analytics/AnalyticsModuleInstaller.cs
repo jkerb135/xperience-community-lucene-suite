@@ -4,6 +4,7 @@ using System.Globalization;
 using CMS.Activities;
 using CMS.DataEngine;
 using CMS.FormEngine;
+using CMS.Helpers;
 using CMS.Modules;
 
 using Microsoft.Data.SqlClient;
@@ -38,7 +39,7 @@ internal sealed class AnalyticsModuleInstaller(
     internal const string WatermarkKeyName = "LuceneSuiteRollupWatermark";
 
     /// <summary>Schema version this build installs; bump it and add a migration step when the schema changes.</summary>
-    internal const int Version = 18;
+    internal const int Version = 19;
 
     internal const string ReceivedIndexName = "IX_LuceneSuite_SearchEvent_ReceivedUtc_SearchId";
 
@@ -61,6 +62,9 @@ internal sealed class AnalyticsModuleInstaller(
     internal const string LegacyItemDailyKeyIndexName = "IX_LuceneSuite_ItemDaily_Day_IndexName_ItemGuid";
 
     internal const string RuleIndexName = "IX_LuceneSuite_Rule_IndexName";
+
+    /// <summary>The unique key on the rule GUID, so concurrent creates with one GUID store one rule.</summary>
+    internal const string RuleGuidIndexName = "IX_LuceneSuite_Rule_RuleGuid";
     internal const string SynonymIndexName = "IX_LuceneSuite_Synonym_IndexName";
     internal const string BlockedSuggestionIndexName = "IX_LuceneSuite_BlockedSuggestion_IndexName";
     internal const string StopwordSetIndexName = "IX_LuceneSuite_StopwordSet_IndexName";
@@ -215,6 +219,11 @@ internal sealed class AnalyticsModuleInstaller(
             nameof(CuratedSuggestionInfo.IndexName),
             nameof(CuratedSuggestionInfo.LanguageName),
             nameof(CuratedSuggestionInfo.MatchKey));
+
+        // Version 19: one rule per GUID. Rows stored twice by concurrent creates before the key existed are removed first, keeping the
+        // rule saved first, or the unique key could not be created.
+        RemoveDuplicateRules();
+        CreateAscendingIndex(RuleGuidIndexName, RuleInfo.CLASS_NAME, true, nameof(RuleInfo.RuleGuid));
 
         if (installed < Version)
         {
@@ -435,6 +444,24 @@ internal sealed class AnalyticsModuleInstaller(
     /// <param name="className">Class whose table holds the index.</param>
     private static void DropIndexIfExists(string indexName, string className) =>
         ConnectionHelper.ExecuteNonQuery($"DROP INDEX IF EXISTS [{indexName}] ON [{className.Replace('.', '_')}]", null, QueryTypeEnum.SQLQuery);
+
+    /// <summary>
+    /// Deletes every rule whose GUID an earlier rule (lower ID) already has, logs how many were deleted and, when any were, clears the cached
+    /// rules.
+    /// </summary>
+    private void RemoveDuplicateRules()
+    {
+        string table = RuleInfo.CLASS_NAME.Replace('.', '_');
+        int removed = ConnectionHelper.ExecuteNonQuery(
+            $"DELETE r FROM [{table}] r WHERE EXISTS (SELECT 1 FROM [{table}] k WHERE k.[RuleGuid] = r.[RuleGuid] AND k.[RuleID] < r.[RuleID])",
+            null,
+            QueryTypeEnum.SQLQuery);
+        if (removed > 0)
+        {
+            logger.LogWarning("Lucene Suite removed {Count} rules that repeated an earlier rule's GUID; the rule saved first of each GUID was kept.", removed);
+            CacheHelper.TouchKey($"{RuleInfo.OBJECT_TYPE}|all");
+        }
+    }
 
     private static void AcquireLock(SqlConnection connection, SqlTransaction transaction)
     {

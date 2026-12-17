@@ -377,7 +377,7 @@ builder.Services.AddHostedService<WinterSaleRuleSeeder>();
 ```
 
 - **Once per GUID:** the fixed `Guid` makes the seeding idempotent. `GetAsync` finds the rule after the first start, so a marketer's later edits stay. A deleted rule is created again on the next start.
-- **The GUID is kept:** `CreateAsync` saves the rule under the `Guid` you set, or a new one when it is `Guid.Empty`. A GUID another rule already has is refused with `rule.guidtaken`.
+- **The GUID is kept:** `CreateAsync` saves the rule under the `Guid` you set, or a new one when it is `Guid.Empty`. A GUID another rule already has is refused with `rule.guidtaken`, also when several instances of a web farm create it at the same time: the database keeps one rule per GUID.
 - **Never fail startup:** the seeder logs a refused or failed save and lets the site start.
 
 **What you see when it worked:** the log says *Created the rule Winter workshop sale: feature Ironbark.* on the first start, and the rule is in **Site search → Indexes → Heartwood → Rules**.

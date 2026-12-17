@@ -4,6 +4,8 @@ using CMS.DataEngine;
 
 using Kentico.Xperience.Lucene.Core.Indexing;
 
+using Microsoft.Data.SqlClient;
+
 namespace XperienceCommunity.Lucene.Suite.Rules;
 
 /// <summary>
@@ -54,9 +56,20 @@ internal sealed class SuiteRuleService(IInfoProvider<RuleInfo> rules, ILuceneInd
             errors.Add(Map(ValidationTexts.RuleGuidTaken.At("guid")));
         }
 
-        return errors.Count > 0
-            ? new SuiteRuleResult(null, errors)
-            : await Save(new RuleInfo { RuleGuid = rule.Guid == Guid.Empty ? Guid.NewGuid() : rule.Guid }, rule, definition!, cancellationToken);
+        if (errors.Count > 0)
+        {
+            return new SuiteRuleResult(null, errors);
+        }
+
+        try
+        {
+            return await Save(new RuleInfo { RuleGuid = rule.Guid == Guid.Empty ? Guid.NewGuid() : rule.Guid }, rule, definition!, cancellationToken);
+        }
+        catch (Exception exception) when (IsDuplicateKey(exception))
+        {
+            // A concurrent create stored the GUID between the check above and this insert; the database's unique key refused the second.
+            return new SuiteRuleResult(null, [Map(ValidationTexts.RuleGuidTaken.At("guid"))]);
+        }
     }
 
     /// <inheritdoc />
@@ -106,6 +119,22 @@ internal sealed class SuiteRuleService(IInfoProvider<RuleInfo> rules, ILuceneInd
     /// <returns>The row, or null when none has the GUID.</returns>
     private async Task<RuleInfo?> Find(Guid guid, CancellationToken cancellationToken) =>
         (await rules.Get().WhereEquals(nameof(RuleInfo.RuleGuid), guid).TopN(1).GetEnumerableTypedResultAsync(cancellationToken: cancellationToken)).FirstOrDefault();
+
+    /// <summary>Whether an exception, or one it wraps, is SQL Server refusing a row that repeats a unique key.</summary>
+    /// <param name="exception">The exception.</param>
+    /// <returns>True for a duplicate key (errors 2601 and 2627).</returns>
+    private static bool IsDuplicateKey(Exception? exception)
+    {
+        for (; exception is not null; exception = exception.InnerException)
+        {
+            if (exception is SqlException { Number: 2601 or 2627 })
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     /// <summary>Converts the error of a shared check to one with a path into <see cref="SuiteRule"/>.</summary>
     /// <param name="error">The error; metadata paths become the rule's member names, condition and action paths are the model's already.</param>

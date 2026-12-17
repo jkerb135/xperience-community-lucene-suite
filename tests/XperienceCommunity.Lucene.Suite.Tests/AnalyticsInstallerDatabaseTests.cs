@@ -1169,6 +1169,39 @@ public sealed class AnalyticsInstallerDatabaseTests
         VALUES (NEWID(), 'upgrade-test', {languageName ?? "NULL"}, 'Kept', 'kept', 1, 1, SYSUTCDATETIME());
         """;
 
+    // Bug: a version 18 database holding one GUID twice keeps both rules (or the unique key fails to install and the start fails), the rule
+    // kept is not the one saved first, or nobody is told that rules were removed.
+    [DatabaseFact]
+    public void Version18DatabaseWithADuplicateRuleGuid_UpgradesToVersion19_KeepingTheFirstRule_AndRefusingAnotherDuplicate()
+    {
+        var services = KenticoServices.Value;
+        CreateInstaller(services).Install();
+        Assert.True(AnalyticsModuleInstaller.Version >= 19);
+        Execute(
+            $"""
+            DELETE FROM LuceneSuite_Rule WHERE IndexName = 'upgrade-test';
+            DROP INDEX IF EXISTS [{AnalyticsModuleInstaller.RuleGuidIndexName}] ON [LuceneSuite_Rule];
+            """);
+        SetInstalledVersion(18);
+        var guid = Guid.NewGuid();
+        string insert =
+            $$"""
+            INSERT INTO LuceneSuite_Rule (RuleGuid, IndexName, DisplayName, Enabled, Priority, Conditions, Actions, LastModified)
+            VALUES ('{{guid}}', 'upgrade-test', 'Copy', 1, 1, '[]', '{"hides":[]}', SYSUTCDATETIME());
+            """;
+        Execute(insert + insert + insert);
+        int first = Scalar($"SELECT MIN(RuleID) FROM LuceneSuite_Rule WHERE RuleGuid = '{guid}'");
+        var logger = new RecordingLogger();
+
+        CreateInstaller(services, logger).Install();
+
+        Assert.Equal(first, Scalar($"SELECT MIN(RuleID) FROM LuceneSuite_Rule WHERE RuleGuid = '{guid}'"));
+        Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM LuceneSuite_Rule WHERE RuleGuid = '{guid}'"));
+        Assert.Contains(logger.Entries, entry => entry.Level == LogLevel.Warning && entry.Message.Contains("removed 2 rules", StringComparison.Ordinal));
+        Assert.Throws<SqlException>(() => Execute(insert));
+        Execute("DELETE FROM LuceneSuite_Rule WHERE IndexName = 'upgrade-test'");
+    }
+
     [DatabaseFact]
     public void NewerInstalledVersion_LogsWarning_AndChangesNothing()
     {

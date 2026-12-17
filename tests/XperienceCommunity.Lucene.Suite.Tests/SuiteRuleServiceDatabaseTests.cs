@@ -198,6 +198,36 @@ public sealed class SuiteRuleServiceDatabaseTests
         }
     }
 
+    // Bug: two creates with one GUID at once (web-farm instances seeding at their first start) both pass the GUID check and store the rule twice.
+    [DatabaseFact]
+    public async Task ConcurrentCreates_WithOneGuid_StoreOneRule_AndTheOtherIsRefused()
+    {
+        var (service, _) = Install();
+        await LeaveTestContext();
+        Cleanup();
+        try
+        {
+            var rule = new SuiteRule
+            {
+                Guid = Guid.NewGuid(),
+                IndexName = Index,
+                Name = "Seeded",
+                Groups = [new SuiteRuleGroup { Conditions = [SuiteRuleCondition.QueryText(RuleAnchoring.Is, "coffee")] }],
+                Actions = [SuiteRuleAction.Hide(Machine)],
+            };
+
+            var results = await Task.WhenAll(Task.Run(() => service.CreateAsync(rule)), Task.Run(() => service.CreateAsync(rule)));
+
+            Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM LuceneSuite_Rule WHERE RuleGuid = '{rule.Guid}'"));
+            Assert.Single(results, result => result.Succeeded);
+            Assert.Equal([("guid", "rule.guidtaken")], results.Single(result => !result.Succeeded).Errors.Select(error => (error.Path, error.Code)));
+        }
+        finally
+        {
+            Cleanup();
+        }
+    }
+
     // Bug: a developer's update drops (or rewrites) a condition of a package that is no longer installed.
     [DatabaseFact]
     public async Task Get_KeepsAnEntryWhoseTypeIsNoLongerRegistered_AndUpdateWritesItBackUnchanged()
