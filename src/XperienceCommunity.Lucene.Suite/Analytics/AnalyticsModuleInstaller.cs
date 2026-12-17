@@ -221,7 +221,7 @@ internal sealed class AnalyticsModuleInstaller(
             nameof(CuratedSuggestionInfo.MatchKey));
 
         // Version 19: one rule per GUID. Rows stored twice by concurrent creates before the key existed are removed first, keeping the
-        // rule saved first, or the unique key could not be created.
+        // most recently edited, or the unique key could not be created.
         RemoveDuplicateRules();
         CreateAscendingIndex(RuleGuidIndexName, RuleInfo.CLASS_NAME, true, nameof(RuleInfo.RuleGuid));
 
@@ -446,19 +446,27 @@ internal sealed class AnalyticsModuleInstaller(
         ConnectionHelper.ExecuteNonQuery($"DROP INDEX IF EXISTS [{indexName}] ON [{className.Replace('.', '_')}]", null, QueryTypeEnum.SQLQuery);
 
     /// <summary>
-    /// Deletes every rule whose GUID an earlier rule (lower ID) already has, logs how many were deleted and, when any were, clears the cached
-    /// rules.
+    /// Deletes every rule whose GUID another rule has too, keeping the most recently modified of each GUID (on a tie, the highest ID); logs the
+    /// deleted rules' IDs and GUIDs and, when any were deleted, clears the cached rules.
     /// </summary>
     private void RemoveDuplicateRules()
     {
         string table = RuleInfo.CLASS_NAME.Replace('.', '_');
-        int removed = ConnectionHelper.ExecuteNonQuery(
-            $"DELETE r FROM [{table}] r WHERE EXISTS (SELECT 1 FROM [{table}] k WHERE k.[RuleGuid] = r.[RuleGuid] AND k.[RuleID] < r.[RuleID])",
+        var deleted = ConnectionHelper.ExecuteQuery(
+            $"""
+            DELETE r OUTPUT deleted.[RuleID], deleted.[RuleGuid] FROM [{table}] r
+            WHERE EXISTS (SELECT 1 FROM [{table}] k WHERE k.[RuleGuid] = r.[RuleGuid]
+                AND (k.[LastModified] > r.[LastModified] OR (k.[LastModified] = r.[LastModified] AND k.[RuleID] > r.[RuleID])))
+            """,
             null,
-            QueryTypeEnum.SQLQuery);
-        if (removed > 0)
+            QueryTypeEnum.SQLQuery).Tables[0].Rows.Cast<DataRow>().ToList();
+        if (deleted.Count > 0)
         {
-            logger.LogWarning("Lucene Suite removed {Count} rules that repeated an earlier rule's GUID; the rule saved first of each GUID was kept.", removed);
+            // IDs and GUIDs only: a rule's name and content are the editors' text.
+            logger.LogWarning(
+                "Lucene Suite removed {Count} rules that repeated another rule's GUID, keeping the most recently modified of each: {Removed}.",
+                deleted.Count,
+                string.Join(", ", deleted.Select(row => $"{row["RuleID"]} ({row["RuleGuid"]})")));
             CacheHelper.TouchKey($"{RuleInfo.OBJECT_TYPE}|all");
         }
     }

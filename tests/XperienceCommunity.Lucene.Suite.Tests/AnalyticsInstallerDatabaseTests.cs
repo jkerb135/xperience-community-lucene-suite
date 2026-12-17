@@ -1170,9 +1170,9 @@ public sealed class AnalyticsInstallerDatabaseTests
         """;
 
     // Bug: a version 18 database holding one GUID twice keeps both rules (or the unique key fails to install and the start fails), the rule
-    // kept is not the one saved first, or nobody is told that rules were removed.
+    // kept is not the latest edit, or nobody is told which rules were removed.
     [DatabaseFact]
-    public void Version18DatabaseWithADuplicateRuleGuid_UpgradesToVersion19_KeepingTheFirstRule_AndRefusingAnotherDuplicate()
+    public void Version18DatabaseWithADuplicateRuleGuid_UpgradesToVersion19_KeepingTheLatestEdit_AndRefusingAnotherDuplicate()
     {
         var services = KenticoServices.Value;
         CreateInstaller(services).Install();
@@ -1184,21 +1184,25 @@ public sealed class AnalyticsInstallerDatabaseTests
             """);
         SetInstalledVersion(18);
         var guid = Guid.NewGuid();
-        string insert =
+        string Insert(string name, string lastModified) =>
             $$"""
             INSERT INTO LuceneSuite_Rule (RuleGuid, IndexName, DisplayName, Enabled, Priority, Conditions, Actions, LastModified)
-            VALUES ('{{guid}}', 'upgrade-test', 'Copy', 1, 1, '[]', '{"hides":[]}', SYSUTCDATETIME());
+            VALUES ('{{guid}}', 'upgrade-test', '{{name}}', 1, 1, '[]', '{"hides":[]}', '{{lastModified}}');
             """;
-        Execute(insert + insert + insert);
-        int first = Scalar($"SELECT MIN(RuleID) FROM LuceneSuite_Rule WHERE RuleGuid = '{guid}'");
+
+        // The second row is the latest edit; the third was saved last but edited before it.
+        Execute(Insert("Old", "2026-01-01") + Insert("Edited", "2026-03-01") + Insert("Stale", "2026-02-01"));
+        int[] ids = [.. Strings($"SELECT CAST(RuleID AS nvarchar(20)) FROM LuceneSuite_Rule WHERE RuleGuid = '{guid}' ORDER BY RuleID").Select(int.Parse)];
         var logger = new RecordingLogger();
 
         CreateInstaller(services, logger).Install();
 
-        Assert.Equal(first, Scalar($"SELECT MIN(RuleID) FROM LuceneSuite_Rule WHERE RuleGuid = '{guid}'"));
-        Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM LuceneSuite_Rule WHERE RuleGuid = '{guid}'"));
-        Assert.Contains(logger.Entries, entry => entry.Level == LogLevel.Warning && entry.Message.Contains("removed 2 rules", StringComparison.Ordinal));
-        Assert.Throws<SqlException>(() => Execute(insert));
+        Assert.Equal(ids[1], Scalar($"SELECT RuleID FROM LuceneSuite_Rule WHERE RuleGuid = '{guid}'"));
+        var warning = Assert.Single(logger.Entries, entry => entry.Level == LogLevel.Warning && entry.Message.Contains("removed 2 rules", StringComparison.Ordinal)).Message;
+        Assert.Contains($"{ids[0]} ({guid})", warning, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains($"{ids[2]} ({guid})", warning, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Stale", warning, StringComparison.Ordinal);
+        Assert.Throws<SqlException>(() => Execute(Insert("Again", "2026-04-01")));
         Execute("DELETE FROM LuceneSuite_Rule WHERE IndexName = 'upgrade-test'");
     }
 
