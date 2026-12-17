@@ -351,7 +351,8 @@ export const RuleListingTemplate = ({ canManage, createPath, reportsPath }: Rule
             columnName: "name",
             component: () => (
               <div style={{ display: "flex", alignItems: "center", gap: Spacing.S, minWidth: 0 }}>
-                <div title={row.name} style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                {/* The name keeps its room; when the cell is too narrow for both, the tag gives way first. */}
+                <div title={row.name} style={{ flex: "0 1 auto", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   <span
                     onClickCapture={(event) => {
                       if (isPlainClick(event)) {
@@ -363,7 +364,11 @@ export const RuleListingTemplate = ({ canManage, createPath, reportsPath }: Rule
                     <Link href={editHref(row)} text={row.name} />
                   </span>
                 </div>
-                {row.inTest && <Tag label={text("lucenesuite.client.rules.intest", { name: row.inTest })} onClick={() => handlers.current.test(row)} />}
+                {row.inTest && (
+                  <div style={{ flex: "0 1000 auto", minWidth: Spacing.XXXXL, overflow: "hidden" }}>
+                    <Tag label={text("lucenesuite.client.rules.intest", { name: row.inTest })} onClick={() => handlers.current.test(row)} />
+                  </div>
+                )}
               </div>
             ),
           } satisfies ComponentCell,
