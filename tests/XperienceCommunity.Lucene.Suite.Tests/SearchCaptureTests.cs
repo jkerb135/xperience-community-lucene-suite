@@ -1,6 +1,8 @@
 using CMS.Helpers;
 using CMS.Websites;
 
+using Kentico.Xperience.Lucene.Core.Indexing;
+
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.DependencyInjection;
@@ -576,6 +578,44 @@ public sealed class SearchCaptureTests
         Assert.Equal(included ? (test, "b") : (null, null), (e.TestGuid, e.VariantKey));
     }
 
+    // Bug: a search during an index rebuild (possibly against a partial index) counts toward a variant; a search on a published index does
+    // not; or a storage read failure drops every variant.
+    [Theory]
+    [InlineData("published", true)]
+    [InlineData("rebuilding", false)]
+    [InlineData("unreadable", true)]
+    public void SearchDuringARebuild_RecordsNoVariant(string storage, bool recorded)
+    {
+        var test = Guid.NewGuid();
+        var generations = storage switch
+        {
+            "published" => new FakeStorage(new(1, true), new(2, true)),
+            "rebuilding" => new FakeStorage(new(2, true), new(3, false)),
+            _ => null,
+        };
+        var harness = new Harness(testVariant: new SuiteTestVariant(test, "b", Included: true), storage: generations);
+
+        harness.Search(Request());
+
+        Assert.Equal(recorded ? test : null, Assert.Single(harness.Drain()).TestGuid);
+    }
+
+    // Bug: the rebuild state is read once and kept, so a finished rebuild excludes the index's searches for good.
+    [Fact]
+    public void FinishedRebuild_CountsAgain_AfterTheShortCache()
+    {
+        var storage = new FakeStorage(new(2, true), new(3, false));
+        var harness = new Harness(testVariant: new SuiteTestVariant(Guid.NewGuid(), "b", Included: true), storage: storage);
+        harness.Search(Request());
+
+        storage.Generations = [new(3, true)];
+        harness.Search(Request());
+        harness.Clock.Now += IndexRebuildSignal.CacheFor;
+        harness.Search(Request());
+
+        Assert.Equal([false, false, true], harness.Drain().Select(e => e.TestGuid.HasValue));
+    }
+
     private static SuiteSearchRequest Request() => new() { IndexName = "products", Query = "coffee" };
 
     private sealed class Harness
@@ -592,7 +632,8 @@ public sealed class SearchCaptureTests
             Exception? innerFailure = null,
             SuiteDidYouMean? didYouMean = null,
             string? searchedLanguage = null,
-            SuiteTestVariant? testVariant = null)
+            SuiteTestVariant? testVariant = null,
+            FakeStorage? storage = null)
         {
             var time = Clock;
             var options = Microsoft.Extensions.Options.Options.Create(new SuiteSearchOptions());
@@ -607,7 +648,10 @@ public sealed class SearchCaptureTests
                 new KnownIndexes("products"), Queue, Cookie, new AnalyticsRequestFilter(Accessor, options), activityLogger, new SearchStepLedger(options, time),
                 time, NullLogger<SearchEventRecorder>.Instance);
             service = new SearchCaptureService(
-                new FakeInner(indexDocumentCount, innerFailure, didYouMean, searchedLanguage, testVariant), recorder, time, NullLogger<SearchCaptureService>.Instance);
+                new FakeInner(indexDocumentCount, innerFailure, didYouMean, searchedLanguage, testVariant),
+                recorder,
+                new IndexRebuildSignal(storage is null ? new KnownIndexes("products") : new StoredIndexes(storage), time),
+                time, NullLogger<SearchCaptureService>.Instance);
         }
 
         public SuiteSearchOptions Options { get; }
@@ -664,6 +708,52 @@ public sealed class SearchCaptureTests
                     LanguageName = searchedLanguage,
                     TestVariant = testVariant,
                 };
+    }
+
+    /// <summary>Index storage holding the given generations (number, published); they can be replaced as a rebuild publishes.</summary>
+    private sealed class FakeStorage(params (int Generation, bool Published)[] generations) : ILuceneIndexStorageStrategy
+    {
+        public (int Generation, bool Published)[] Generations { get; set; } = generations;
+
+        public IEnumerable<IndexStorageModel> GetExistingIndices(string indexStoragePath) =>
+            Generations.Select(g => new IndexStorageModel($"{indexStoragePath}/{g.Generation}", string.Empty, g.Generation, g.Published));
+
+        public string FormatPath(string indexRoot, int generation, bool isPublished) => $"{indexRoot}/{generation}";
+
+        public string FormatTaxonomyPath(string indexRoot, int generation, bool isPublished) => string.Empty;
+
+        public void PublishIndex(IndexStorageModel storage) => throw new NotSupportedException();
+
+        public bool ScheduleRemoval(IndexStorageModel storage) => throw new NotSupportedException();
+
+        public bool PerformCleanup(string indexStoragePath) => throw new NotSupportedException();
+
+        public Task<bool> DeleteIndex(string indexStoragePath) => throw new NotSupportedException();
+    }
+
+    /// <summary>Resolves "products" to an index kept in <paramref name="storage"/>.</summary>
+    private sealed class StoredIndexes(FakeStorage storage) : ILuceneIndexManager
+    {
+        public LuceneIndex? GetIndex(string indexName)
+        {
+            if (indexName != "products")
+            {
+                return null;
+            }
+
+            var index = TestIndexes.Named(indexName);
+            typeof(LuceneIndex).GetField("<StorageContext>k__BackingField", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+                .SetValue(index, new IndexStorageContext(storage, "products", new IndexRetentionPolicy(0)));
+            return index;
+        }
+
+        public LuceneIndex? GetIndex(int identifier) => throw new NotSupportedException();
+
+        public IEnumerable<LuceneIndex> GetAllIndices() => throw new NotSupportedException();
+
+        public LuceneIndex GetRequiredIndex(string indexName) => throw new NotSupportedException();
+
+        public void AddIndex(LuceneIndexModel indexConfiguration) => throw new NotSupportedException();
     }
 
     private sealed class FixedCookieLevelProvider(int level) : ICurrentCookieLevelProvider

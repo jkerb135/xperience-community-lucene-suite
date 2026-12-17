@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
+using XperienceCommunity.Lucene.Suite.AbTesting;
 using XperienceCommunity.Lucene.Suite.Search;
 using XperienceCommunity.Lucene.Suite.Suggestions;
 
@@ -10,6 +11,7 @@ namespace XperienceCommunity.Lucene.Suite.Analytics;
 internal sealed class SearchCaptureService(
     ISuiteSearchService inner,
     SearchEventRecorder recorder,
+    IndexRebuildSignal rebuildSignal,
     TimeProvider timeProvider,
     ILogger<SearchCaptureService> logger) : ISuiteSearchService
 {
@@ -98,7 +100,8 @@ internal sealed class SearchCaptureService(
             serverMinted: minted,
             state: SearchStepLedger.Fingerprint(request),
             // Only a visitor's own assignment counts; the variant always comes from this server's resolution, never from the caller.
-            testVariant: response.TestVariant is { Included: true } variant ? variant : null).Sequence;
+            // A search during an index rebuild may see a partial index, so it counts toward no variant.
+            testVariant: response.TestVariant is { Included: true } variant && !rebuildSignal.IsRebuilding(request.IndexName, response.IndexDocumentCount) ? variant : null).Sequence;
     }
 
     /// <summary>Maps a suggestion source to its stored <see cref="SearchEventInfo.DidYouMeanSource"/> value.</summary>

@@ -310,7 +310,7 @@ public sealed class SearchActivityLoggerTests
             var filter = new AnalyticsRequestFilter(Accessor, options);
             Queue = new SearchEventQueue(options, ReadOnly.Writable);
             Recorder = new SearchEventRecorder(new KnownIndexes("products"), Queue, cookie, filter, activityLogger, new SearchStepLedger(options, TimeProvider.System), TimeProvider.System, NullLogger<SearchEventRecorder>.Instance);
-            search = new SearchCaptureService(new FakeInner(totalHits, indexDocumentCount), Recorder, TimeProvider.System, NullLogger<SearchCaptureService>.Instance);
+            search = new SearchCaptureService(new FakeInner(totalHits, indexDocumentCount), Recorder, new XperienceCommunity.Lucene.Suite.AbTesting.IndexRebuildSignal(new KnownIndexes("products"), TimeProvider.System), TimeProvider.System, NullLogger<SearchCaptureService>.Instance);
             Interactions = new SearchInteractionLogger(Queue, cookie, filter, activityLogger, TimeProvider.System, NullLogger<SearchInteractionLogger>.Instance);
         }
 
