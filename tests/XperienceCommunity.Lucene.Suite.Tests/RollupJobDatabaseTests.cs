@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
+using XperienceCommunity.Lucene.Suite.AbTesting;
 using XperienceCommunity.Lucene.Suite.Activities;
 using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.Analytics.Rollup;
@@ -88,6 +89,40 @@ public sealed class RollupJobDatabaseTests
                 && kpis.Sum(kpi => kpi.DidYouMeanHelpedSearches) > 0
                 && kpis.Any(kpi => kpi.DidYouMeanText is not null),
             "the traffic shows, accepts and helps with Did you mean");
+    }
+
+    // Bug: variant rows are not stored, a second rollup of the day duplicates or changes them, the variant columns change SearchDaily, or a
+    // deleted test leaves its counts behind.
+    [DatabaseFact]
+    public void RollingADayTwice_StoresTheSameTestDailyRows_LeavesSearchDailyUnchanged_AndDeletingTheTestRemovesThem()
+    {
+        RollupDb.Reset();
+        var test = Guid.NewGuid();
+        var plain = SyntheticTraffic.Generate(11, [March1], RollupDb.Index);
+        // Each search id belongs to one variant, as one visitor's search does.
+        var traffic = plain with
+        {
+            Searches = [.. plain.Searches.Select(row => row with { TestGuid = test, VariantKey = row.SearchId.GetHashCode() % 2 == 0 ? "control" : "b" })],
+        };
+        RollupDb.Insert(traffic);
+        var store = RollupDb.Store();
+        var settings = RollupSettings.From(new SuiteAnalyticsOptions());
+
+        store.Replace(March1, store.Compute(March1, settings));
+        var first = RollupDb.Tests();
+        store.Replace(March1, store.Compute(March1, settings));
+
+        Assert.Equal(2, first.Count);
+        Assert.Equal(first, RollupDb.Tests());
+        Assert.Equal(RollupDb.Format(traffic.Expected(March1, settings).Tests), first);
+        Assert.Equal(RollupDb.Format(plain.Expected(March1, settings).Kpis), RollupDb.Daily());
+
+        var tests = KenticoServices.Value.GetRequiredService<IInfoProvider<TestInfo>>();
+        var info = new TestInfo { TestGuid = test, IndexName = RollupDb.Index, DisplayName = "Rollup test", Status = TestInfo.StatusDraft, LastModified = DateTime.UtcNow };
+        tests.Set(info);
+        tests.Delete(info);
+
+        Assert.Empty(RollupDb.Tests());
     }
 
     [DatabaseFact]
@@ -401,6 +436,7 @@ internal static class RollupDb
         Execute(
             $"""
             DELETE FROM LuceneSuite_SearchEvent; DELETE FROM LuceneSuite_SearchInteraction; DELETE FROM LuceneSuite_SearchDaily; DELETE FROM LuceneSuite_ItemDaily;
+            DELETE FROM LuceneSuite_TestDaily;
             UPDATE CMS_SettingsKey SET KeyValue = '' WHERE KeyName = '{AnalyticsModuleInstaller.WatermarkKeyName}';
             """);
     }
@@ -413,6 +449,7 @@ internal static class RollupDb
             services.GetRequiredService<IInfoProvider<SearchInteractionInfo>>(),
             services.GetRequiredService<IInfoProvider<SearchDailyInfo>>(),
             services.GetRequiredService<IInfoProvider<ItemDailyInfo>>(),
+            services.GetRequiredService<IInfoProvider<TestDailyInfo>>(),
             services.GetRequiredService<IInfoProvider<SettingsKeyInfo>>());
     }
 
@@ -424,6 +461,7 @@ internal static class RollupDb
             services.GetRequiredService<IInfoProvider<SearchInteractionInfo>>(),
             services.GetRequiredService<IInfoProvider<SearchDailyInfo>>(),
             services.GetRequiredService<IInfoProvider<ItemDailyInfo>>(),
+            services.GetRequiredService<IInfoProvider<TestDailyInfo>>(),
             logger ?? NullLogger<AnalyticsRetention>.Instance);
     }
 
@@ -458,6 +496,23 @@ internal static class RollupDb
             rows.Add(Row(DateOnly.FromDateTime(reader.GetDateTime(0)), reader.GetString(1), reader.IsDBNull(2) ? null : reader.GetString(2), values, reader.IsDBNull(3) ? null : reader.GetString(3)));
         }
 
+        rows.Sort(StringComparer.Ordinal);
+        return rows;
+    }
+
+    /// <summary>All TestDaily rows as "day|test|variant|index|counts…", ordered.</summary>
+    public static List<string> Tests()
+    {
+        var rows = KenticoServices.Value.GetRequiredService<IInfoProvider<TestDailyInfo>>().Get().ToList()
+            .Select(row => new TestKpi(
+                DateOnly.FromDateTime(row.Day), row.TestGuid, row.VariantKey, row.IndexName, row.Searches, row.ZeroResultSearches, row.ClickedSearches,
+                row.Clicks, row.ClickPositionSum, row.ConvertedSearches, row.Conversions, row.SessionCount));
+        return Format(rows);
+    }
+
+    public static List<string> Format(IEnumerable<TestKpi> tests)
+    {
+        var rows = tests.Select(test => $"{test.Day:yyyy-MM-dd}|{test.TestGuid}|{test.VariantKey}|{test.IndexName}|{test.Searches},{test.ZeroResultSearches},{test.ClickedSearches},{test.Clicks},{test.ClickPositionSum},{test.ConvertedSearches},{test.Conversions},{test.SessionCount}").ToList();
         rows.Sort(StringComparer.Ordinal);
         return rows;
     }
@@ -529,6 +584,8 @@ internal static class RollupDb
         DidYouMeanOf = row.DidYouMeanOf,
         Endpoint = row.Endpoint,
         LanguageName = row.LanguageName,
+        TestGuid = row.TestGuid,
+        VariantKey = row.VariantKey,
     };
 
     private static SearchInteractionInfo ToInfo(RawInteractionRow row) => new()

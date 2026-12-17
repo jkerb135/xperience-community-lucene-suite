@@ -5,6 +5,7 @@ using CMS.DataEngine;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
+using XperienceCommunity.Lucene.Suite.AbTesting;
 using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.Analytics.Rollup;
 using XperienceCommunity.Lucene.Suite.Search;
@@ -70,10 +71,15 @@ public sealed class RetentionDatabaseTests
             new[] { "2029-09-30", "2029-10-01", "2029-10-01", "2029-10-02", "2029-10-03" }
                 .Select((day, i) => DailyRollupStore.ToInfo(new ItemKpi(DateOnly.Parse(day, CultureInfo.InvariantCulture), RollupDb.Index, new Guid(i + 1, 0, 0, new byte[8]), 1, 1, 0))));
 
+        KenticoServices.Value.GetRequiredService<IInfoProvider<TestDailyInfo>>().BulkInsert(
+            new[] { "2029-10-01", "2029-10-02" }
+                .Select(day => DailyRollupStore.ToInfo(new TestKpi(DateOnly.Parse(day, CultureInfo.InvariantCulture), Guid.NewGuid(), "b", RollupDb.Index, 1, 0, 0, 0, 0, 0, 0, 1))));
+
         RollupDb.Retention().Run(Now, null, options);
 
         Assert.Equal(["2029-10-02"], RollupDb.Daily().Select(row => row.Split('|')[0]));
         Assert.Equal(["2029-10-02", "2029-10-03"], RollupDb.Items().Select(row => row.Split('|')[0]));
+        Assert.Equal(["2029-10-02"], RollupDb.Tests().Select(row => row.Split('|')[0]));
     }
 
     [DatabaseFact]

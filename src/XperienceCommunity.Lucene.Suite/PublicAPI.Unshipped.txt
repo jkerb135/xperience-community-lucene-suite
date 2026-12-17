@@ -1880,3 +1880,35 @@ virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.TestGuid.get -
 virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.TestGuid.set -> void
 virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.VariantKey.get -> string?
 virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.VariantKey.set -> void
+XperienceCommunity.Lucene.Suite.AbTesting.TestDailyInfo
+XperienceCommunity.Lucene.Suite.AbTesting.TestDailyInfo.TestDailyInfo() -> void
+XperienceCommunity.Lucene.Suite.AbTesting.TestDailyInfo.TestDailyInfo(System.Data.DataRow! dr) -> void
+const XperienceCommunity.Lucene.Suite.AbTesting.TestDailyInfo.CLASS_NAME = "LuceneSuite.TestDaily" -> string!
+const XperienceCommunity.Lucene.Suite.AbTesting.TestDailyInfo.OBJECT_TYPE = "lucenesuite.testdaily" -> string!
+static readonly XperienceCommunity.Lucene.Suite.AbTesting.TestDailyInfo.TYPEINFO -> CMS.DataEngine.ObjectTypeInfo!
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestDailyInfo.ClickPositionSum.get -> long
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestDailyInfo.ClickPositionSum.set -> void
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestDailyInfo.ClickedSearches.get -> int
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestDailyInfo.ClickedSearches.set -> void
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestDailyInfo.Clicks.get -> int
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestDailyInfo.Clicks.set -> void
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestDailyInfo.Conversions.get -> int
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestDailyInfo.Conversions.set -> void
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestDailyInfo.ConvertedSearches.get -> int
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestDailyInfo.ConvertedSearches.set -> void
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestDailyInfo.Day.get -> System.DateTime
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestDailyInfo.Day.set -> void
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestDailyInfo.IndexName.get -> string!
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestDailyInfo.IndexName.set -> void
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestDailyInfo.Searches.get -> int
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestDailyInfo.Searches.set -> void
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestDailyInfo.SessionCount.get -> int
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestDailyInfo.SessionCount.set -> void
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestDailyInfo.TestDailyID.get -> int
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestDailyInfo.TestDailyID.set -> void
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestDailyInfo.TestGuid.get -> System.Guid
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestDailyInfo.TestGuid.set -> void
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestDailyInfo.VariantKey.get -> string!
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestDailyInfo.VariantKey.set -> void
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestDailyInfo.ZeroResultSearches.get -> int
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestDailyInfo.ZeroResultSearches.set -> void

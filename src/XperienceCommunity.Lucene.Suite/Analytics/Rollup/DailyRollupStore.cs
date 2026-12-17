@@ -2,6 +2,8 @@ using System.Globalization;
 
 using CMS.DataEngine;
 
+using XperienceCommunity.Lucene.Suite.AbTesting;
+
 namespace XperienceCommunity.Lucene.Suite.Analytics.Rollup;
 
 /// <summary>Loads a day's raw rows per the engine input contract and replaces the day's <see cref="SearchDailyInfo"/> and <see cref="ItemDailyInfo"/> rows together with the watermark.</summary>
@@ -10,6 +12,7 @@ internal sealed class DailyRollupStore(
     IInfoProvider<SearchInteractionInfo> interactions,
     IInfoProvider<SearchDailyInfo> daily,
     IInfoProvider<ItemDailyInfo> itemDaily,
+    IInfoProvider<TestDailyInfo> testDaily,
     IInfoProvider<SettingsKeyInfo> settingsKeys)
 {
     private const string DayFormat = "yyyy-MM-dd";
@@ -21,7 +24,7 @@ internal sealed class DailyRollupStore(
         nameof(SearchEventInfo.QueryText), nameof(SearchEventInfo.Page), nameof(SearchEventInfo.PageSize),
         nameof(SearchEventInfo.ResultCount), nameof(SearchEventInfo.LatencyMs), nameof(SearchEventInfo.IsSubmit),
         nameof(SearchEventInfo.DidYouMeanText), nameof(SearchEventInfo.DidYouMeanSource), nameof(SearchEventInfo.DidYouMeanOf),
-        nameof(SearchEventInfo.Endpoint), nameof(SearchEventInfo.LanguageName),
+        nameof(SearchEventInfo.Endpoint), nameof(SearchEventInfo.LanguageName), nameof(SearchEventInfo.TestGuid), nameof(SearchEventInfo.VariantKey),
     ];
 
     private static readonly string[] InteractionColumns =
@@ -134,12 +137,16 @@ internal sealed class DailyRollupStore(
             .ToList();
     }
 
-    /// <summary>In one transaction: deletes the day's query rows (including "(other)") and item rows, advances the watermark to the day and inserts <paramref name="rollup"/>.</summary>
+    /// <summary>
+    /// In one transaction: deletes the day's query rows (including "(other)"), item rows and test variant rows, advances the watermark to the day
+    /// and inserts <paramref name="rollup"/>.
+    /// </summary>
     public void Replace(DateOnly day, DailyRollup rollup)
     {
         using var scope = new CMSTransactionScope();
         daily.BulkDelete(new WhereCondition().WhereEquals(nameof(SearchDailyInfo.Day), RollupScheduler.Midnight(day)));
         itemDaily.BulkDelete(new WhereCondition().WhereEquals(nameof(ItemDailyInfo.Day), RollupScheduler.Midnight(day)));
+        testDaily.BulkDelete(new WhereCondition().WhereEquals(nameof(TestDailyInfo.Day), RollupScheduler.Midnight(day)));
         WriteWatermark(day);
         if (rollup.Kpis.Count > 0)
         {
@@ -149,6 +156,11 @@ internal sealed class DailyRollupStore(
         if (rollup.Items.Count > 0)
         {
             itemDaily.BulkInsert(rollup.Items.Select(ToInfo));
+        }
+
+        if (rollup.Tests.Count > 0)
+        {
+            testDaily.BulkInsert(rollup.Tests.Select(ToInfo));
         }
 
         scope.Commit();
@@ -201,7 +213,7 @@ internal sealed class DailyRollupStore(
 
     private static RawSearchRow ToRow(SearchEventInfo e) =>
         new(e.SearchEventID, e.SearchId, e.Sequence, e.SessionId, e.ReceivedUtc, e.IndexName, e.QueryText, e.Page, e.PageSize, e.ResultCount, e.LatencyMs, e.IsSubmit,
-            e.DidYouMeanText, e.DidYouMeanSource, e.DidYouMeanOf, e.Endpoint, e.LanguageName);
+            e.DidYouMeanText, e.DidYouMeanSource, e.DidYouMeanOf, e.Endpoint, e.LanguageName, e.TestGuid, e.VariantKey);
 
     private static RawInteractionRow ToRow(SearchInteractionInfo i) =>
         new(i.SearchInteractionID, i.SearchId, i.Sequence, i.ItemGuid, i.Position, i.Type, i.EventId, i.ReceivedUtc);
@@ -240,6 +252,23 @@ internal sealed class DailyRollupStore(
 
         return info;
     }
+
+    /// <summary>Maps an engine test variant KPI onto a new <see cref="TestDailyInfo"/>.</summary>
+    internal static TestDailyInfo ToInfo(TestKpi test) => new()
+    {
+        Day = RollupScheduler.Midnight(test.Day),
+        TestGuid = test.TestGuid,
+        VariantKey = test.VariantKey,
+        IndexName = test.IndexName,
+        Searches = test.Searches,
+        ZeroResultSearches = test.ZeroResultSearches,
+        ClickedSearches = test.ClickedSearches,
+        Clicks = test.Clicks,
+        ClickPositionSum = test.ClickPositionSum,
+        ConvertedSearches = test.ConvertedSearches,
+        Conversions = test.Conversions,
+        SessionCount = test.SessionCount,
+    };
 
     /// <summary>Maps an engine item KPI onto a new <see cref="ItemDailyInfo"/>.</summary>
     internal static ItemDailyInfo ToInfo(ItemKpi item) => new()

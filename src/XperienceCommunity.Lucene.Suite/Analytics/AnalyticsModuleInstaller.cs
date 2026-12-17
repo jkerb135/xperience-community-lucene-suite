@@ -77,6 +77,7 @@ internal sealed class AnalyticsModuleInstaller(
     /// <summary>Unique filtered key: one running test per index.</summary>
     internal const string RunningTestIndexName = "IX_LuceneSuite_Test_IndexName_Running";
     internal const string TestVariantKeyIndexName = "IX_LuceneSuite_TestVariant_TestID_VariantKey";
+    internal const string TestDailyKeyIndexName = "IX_LuceneSuite_TestDaily_Day_TestGuid_VariantKey";
 
     private const string LockResource = "LuceneSuite.Install";
     private const int LockTimeoutMs = 120_000;
@@ -239,7 +240,10 @@ internal sealed class AnalyticsModuleInstaller(
         EnsureClass(resource, TestVariantInfo.TYPEINFO, "Lucene Suite A/B test variant", TestVariantForm());
         CreateAscendingIndex(TestVariantKeyIndexName, TestVariantInfo.CLASS_NAME, true, nameof(TestVariantInfo.TestID), nameof(TestVariantInfo.VariantKey));
 
-        // Version 21: nullable TestGuid and VariantKey columns, added to an older SearchEvent class by its step above.
+        // Version 21: nullable TestGuid and VariantKey columns, added to an older SearchEvent class by its step above, and the daily counts per
+        // test variant.
+        EnsureClass(resource, TestDailyInfo.TYPEINFO, "Lucene Suite A/B test daily KPIs", TestDailyForm());
+        CreateAscendingIndex(TestDailyKeyIndexName, TestDailyInfo.CLASS_NAME, true, nameof(TestDailyInfo.Day), nameof(TestDailyInfo.TestGuid), nameof(TestDailyInfo.VariantKey));
 
         if (installed < Version)
         {
@@ -454,6 +458,26 @@ internal sealed class AnalyticsModuleInstaller(
 
     /// <summary>Declared columns of the A/B test class.</summary>
     /// <returns>A form definition with every column; only missing columns are added to an existing class.</returns>
+    /// <summary>Declared columns of the daily counts per A/B test variant; every column is required.</summary>
+    /// <returns>The form definition.</returns>
+    internal static FormInfo TestDailyForm()
+    {
+        var form = FormHelper.GetBasicFormDefinition(nameof(TestDailyInfo.TestDailyID));
+        Add(form, nameof(TestDailyInfo.Day), FieldDataType.Date);
+        Add(form, nameof(TestDailyInfo.TestGuid), FieldDataType.Guid);
+        Add(form, nameof(TestDailyInfo.VariantKey), FieldDataType.Text, TestVariantInfo.VariantKeyMaxLength);
+        Add(form, nameof(TestDailyInfo.IndexName), FieldDataType.Text, SearchEventInfo.IndexNameMaxLength);
+        Add(form, nameof(TestDailyInfo.Searches), FieldDataType.Integer);
+        Add(form, nameof(TestDailyInfo.ZeroResultSearches), FieldDataType.Integer);
+        Add(form, nameof(TestDailyInfo.ClickedSearches), FieldDataType.Integer);
+        Add(form, nameof(TestDailyInfo.Clicks), FieldDataType.Integer);
+        Add(form, nameof(TestDailyInfo.ClickPositionSum), FieldDataType.LongInteger);
+        Add(form, nameof(TestDailyInfo.ConvertedSearches), FieldDataType.Integer);
+        Add(form, nameof(TestDailyInfo.Conversions), FieldDataType.Integer);
+        Add(form, nameof(TestDailyInfo.SessionCount), FieldDataType.Integer);
+        return form;
+    }
+
     internal static FormInfo TestForm()
     {
         var form = FormHelper.GetBasicFormDefinition(nameof(TestInfo.TestID));

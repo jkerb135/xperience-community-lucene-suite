@@ -6,6 +6,7 @@ using CMS.DataEngine;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
+using XperienceCommunity.Lucene.Suite.AbTesting;
 using XperienceCommunity.Lucene.Suite.Analytics;
 
 [assembly: AssemblyDiscoverable]
@@ -28,6 +29,11 @@ internal sealed class AnalyticsModule : Module
         base.OnInit(parameters);
         services = parameters.Services;
         SuiteChangeLog.Register(parameters.Services);
+
+        // A test's daily counts refer to it by GUID only, so they are deleted with it.
+        TestInfo.TYPEINFO.Events.Delete.After += (_, e) =>
+            parameters.Services.GetRequiredService<IInfoProvider<TestDailyInfo>>()
+                .BulkDelete(new WhereCondition().WhereEquals(nameof(TestDailyInfo.TestGuid), ((TestInfo)e.Object).TestGuid));
         ApplicationEvents.Initialized.Execute += (_, _) => Install();
     }
 

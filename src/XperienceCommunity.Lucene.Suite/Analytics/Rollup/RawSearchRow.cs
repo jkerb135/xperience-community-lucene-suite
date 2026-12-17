@@ -7,6 +7,7 @@ namespace XperienceCommunity.Lucene.Suite.Analytics.Rollup;
 /// <see cref="ResultCount"/> and <see cref="LatencyMs"/> are null when the recording caller did not know them.
 /// <see cref="Endpoint"/> is the search endpoint that answered the row; null for page searches.
 /// <see cref="LanguageName"/> is the content language the row's search was limited to; null when it searched every language.
+/// <see cref="TestGuid"/> and <see cref="VariantKey"/> are the A/B test variant the row counts toward; null when none.
 /// </remarks>
 internal sealed record RawSearchRow(
     int Id,
@@ -25,4 +26,6 @@ internal sealed record RawSearchRow(
     int? DidYouMeanSource = null,
     Guid? DidYouMeanOf = null,
     string? Endpoint = null,
-    string? LanguageName = null);
+    string? LanguageName = null,
+    Guid? TestGuid = null,
+    string? VariantKey = null);

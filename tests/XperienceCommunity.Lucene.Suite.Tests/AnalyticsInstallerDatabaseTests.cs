@@ -1256,9 +1256,63 @@ public sealed class AnalyticsInstallerDatabaseTests
         Execute("DELETE v FROM LuceneSuite_TestVariant v JOIN LuceneSuite_Test t ON t.TestID = v.TestID WHERE t.IndexName LIKE 'upgrade-test%'; DELETE FROM LuceneSuite_Test WHERE IndexName LIKE 'upgrade-test%'");
     }
 
-    /// <summary>The keys of the version 20 test classes, which every upgrade from an older version creates.</summary>
+    /// <summary>The keys of the version 20 and 21 test classes, which every upgrade from an older version creates.</summary>
     private static readonly string[] TestKeys =
-        [AnalyticsModuleInstaller.TestGuidIndexName, AnalyticsModuleInstaller.RunningTestIndexName, AnalyticsModuleInstaller.TestVariantKeyIndexName];
+        [AnalyticsModuleInstaller.TestGuidIndexName, AnalyticsModuleInstaller.RunningTestIndexName, AnalyticsModuleInstaller.TestVariantKeyIndexName, AnalyticsModuleInstaller.TestDailyKeyIndexName];
+
+    // Bug: a version 20 database keeps searches without the variant columns (every capture fails), gets them as required columns (every search
+    // outside a test fails), loses its search rows, gets no TestDaily table, or lets one day count a variant twice.
+    [DatabaseFact]
+    public void Version20Database_UpgradesToVersion21_AddingNullableVariantColumns_AndTestDaily()
+    {
+        var services = KenticoServices.Value;
+        CreateInstaller(services).Install();
+        Assert.True(AnalyticsModuleInstaller.Version >= 21);
+        string[] kept = [SearchEventInfo.CLASS_NAME, SearchInteractionInfo.CLASS_NAME, SearchDailyInfo.CLASS_NAME, RuleInfo.CLASS_NAME, SynonymInfo.CLASS_NAME, BlockedSuggestionInfo.CLASS_NAME, ItemDailyInfo.CLASS_NAME, StopwordSetInfo.CLASS_NAME, IndexSettingsInfo.CLASS_NAME, SearchDefinitionInfo.CLASS_NAME, CuratedSuggestionInfo.CLASS_NAME, TestInfo.CLASS_NAME, TestVariantInfo.CLASS_NAME];
+        RemoveSuiteObjects(keep: kept);
+        foreach (string column in new[] { nameof(SearchEventInfo.TestGuid), nameof(SearchEventInfo.VariantKey) })
+        {
+            var form = new FormInfo(ClassDefinition(SearchEventInfo.CLASS_NAME));
+            form.RemoveFormField(column);
+            Execute($"ALTER TABLE [LuceneSuite_SearchEvent] DROP COLUMN [{column}];");
+            using var connection = Open();
+            using var command = new SqlCommand("UPDATE CMS_Class SET ClassFormDefinition = @definition WHERE ClassName = @className", connection);
+            command.Parameters.AddWithValue("@definition", form.GetXmlDefinition());
+            command.Parameters.AddWithValue("@className", SearchEventInfo.CLASS_NAME);
+            command.ExecuteNonQuery();
+        }
+
+        ClassStructureInfo.Remove(SearchEventInfo.CLASS_NAME, false);
+        ProviderHelper.ClearHashtables(DataClassInfo.OBJECT_TYPE, false);
+        SetInstalledVersion(20);
+        Execute(
+            """
+            DELETE FROM LuceneSuite_SearchEvent WHERE IndexName = 'upgrade-test';
+            INSERT INTO LuceneSuite_SearchEvent (SearchId, Sequence, ReceivedUtc, IndexName, QueryText, Page, PageSize, FacetFilterCount, ResultCount, LatencyMs, IsSubmit, Origin)
+            VALUES (NEWID(), 1, SYSUTCDATETIME(), 'upgrade-test', 'kept', 1, 10, 0, 7, 31, 0, 1);
+            """);
+
+        CreateInstaller(services).Install();
+        CreateInstaller(services).Install();
+
+        AssertInstalledOnce();
+        Assert.Equal(1, Scalar("SELECT COUNT(*) FROM LuceneSuite_SearchEvent WHERE IndexName = 'upgrade-test' AND QueryText = 'kept' AND TestGuid IS NULL AND VariantKey IS NULL"));
+        Assert.Equal(
+            ["TestGuid:uniqueidentifier:1", "VariantKey:nvarchar:1"],
+            Columns("LuceneSuite_SearchEvent").Where(column => column.StartsWith("TestGuid:", StringComparison.Ordinal) || column.StartsWith("VariantKey:", StringComparison.Ordinal)));
+        Assert.Equal(
+            "ClickPositionSum:bigint:0,ClickedSearches:int:0,Clicks:int:0,Conversions:int:0,ConvertedSearches:int:0,Day:date:0,IndexName:nvarchar:0,Searches:int:0,SessionCount:int:0,TestDailyID:int:0,TestGuid:uniqueidentifier:0,VariantKey:nvarchar:0,ZeroResultSearches:int:0",
+            string.Join(',', Columns("LuceneSuite_TestDaily")));
+
+        string Day(string variant) =>
+            $"""
+            INSERT INTO LuceneSuite_TestDaily (Day, TestGuid, VariantKey, IndexName, Searches, ZeroResultSearches, ClickedSearches, Clicks, ClickPositionSum, ConvertedSearches, Conversions, SessionCount)
+            VALUES ('2030-01-01', '11111111-1111-1111-1111-111111111111', '{variant}', 'upgrade-test', 1, 0, 0, 0, 0, 0, 0, 1);
+            """;
+        Execute(Day("control") + Day("b"));
+        Assert.Throws<SqlException>(() => Execute(Day("b")));
+        Execute("DELETE FROM LuceneSuite_SearchEvent WHERE IndexName = 'upgrade-test'; DELETE FROM LuceneSuite_TestDaily WHERE IndexName = 'upgrade-test';");
+    }
 
     /// <summary>The columns of a table as name:type:nullable, ordered by name.</summary>
     private static List<string> Columns(string table) => Strings(
@@ -1311,7 +1365,7 @@ public sealed class AnalyticsInstallerDatabaseTests
     // Raw SQL because Kentico refuses to delete a class whose Info type is compiled in; the caches are cleared afterwards.
     private static void RemoveSuiteObjects(string[] keep)
     {
-        string[] all = [TestVariantInfo.CLASS_NAME, TestInfo.CLASS_NAME, CuratedSuggestionInfo.CLASS_NAME, SearchDefinitionInfo.CLASS_NAME, IndexSettingsInfo.CLASS_NAME, StopwordSetInfo.CLASS_NAME, ItemDailyInfo.CLASS_NAME, BlockedSuggestionInfo.CLASS_NAME, SynonymInfo.CLASS_NAME, RuleInfo.CLASS_NAME, SearchDailyInfo.CLASS_NAME, SearchInteractionInfo.CLASS_NAME, SearchEventInfo.CLASS_NAME];
+        string[] all = [TestDailyInfo.CLASS_NAME, TestVariantInfo.CLASS_NAME, TestInfo.CLASS_NAME, CuratedSuggestionInfo.CLASS_NAME, SearchDefinitionInfo.CLASS_NAME, IndexSettingsInfo.CLASS_NAME, StopwordSetInfo.CLASS_NAME, ItemDailyInfo.CLASS_NAME, BlockedSuggestionInfo.CLASS_NAME, SynonymInfo.CLASS_NAME, RuleInfo.CLASS_NAME, SearchDailyInfo.CLASS_NAME, SearchInteractionInfo.CLASS_NAME, SearchEventInfo.CLASS_NAME];
         foreach (string className in all.Except(keep))
         {
             Execute($"DROP TABLE IF EXISTS [{className.Replace('.', '_')}]; DELETE FROM CMS_Class WHERE ClassName = '{className}';");

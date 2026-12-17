@@ -567,6 +567,44 @@ public sealed class RollupEngineTests
         int? rowId = null) =>
         new(rowId ?? NextId(), searchId, sequence, session, receivedUtc, Index, query, page, pageSize, results, latency, submit);
 
+    // Bug: variant counts drift from the query KPIs' rules (a duplicate click or one outside the attribution window counted, a session
+    // counted per search), searches outside the test are counted, or counts land on the wrong variant.
+    [Fact]
+    public void TestVariants_AreCountedPerVariant_WithTheQueryKpisRules()
+    {
+        var test = Guid.NewGuid();
+        var (s1, s2, s3) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var (c1, c2, b1, b2, outside) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var duplicate = Guid.NewGuid();
+        RawSearchRow In(string variant, RawSearchRow row) => row with { TestGuid = test, VariantKey = variant };
+        RawSearchRow[] searches =
+        [
+            In("control", Row(c1, 1, 0, "mug", session: s1)),
+            In("control", Row(c2, 1, 5, "teapot", results: 0, session: s1)),
+            In("b", Row(b1, 1, 10, "mug", session: s2)),
+            In("b", Row(b2, 1, 15, "cup", results: 5, session: s3)),
+            Row(outside, 1, 20, "mug", session: s1),
+        ];
+        RawInteractionRow[] interactions =
+        [
+            Click(c1, 1, 30, 2, eventId: duplicate),
+            Click(c1, 1, 40, 3, eventId: duplicate),
+            Conversion(c1, 1, 50),
+            Click(b1, 1, 60, 1),
+            Click(b1, 1, 10 + Defaults.AttributionWindow.TotalSeconds + 60, 4),
+            Click(outside, 1, 70, 1),
+        ];
+
+        var tests = RollAll(searches, interactions).Tests;
+
+        Assert.Equal(
+            [
+                new TestKpi(Day, test, "b", Index, 2, 0, 1, 1, 1, 0, 0, 2),
+                new TestKpi(Day, test, "control", Index, 2, 1, 1, 1, 2, 1, 1, 1),
+            ],
+            tests);
+    }
+
     private static RawSearchRow Row(
         Guid searchId,
         int sequence,

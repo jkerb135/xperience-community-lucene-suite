@@ -82,7 +82,44 @@ internal static class RollupEngine
             .Select(item => new ItemKpi(
                 day, item.Key.IndexName, item.Key.ItemGuid, item.Value.ClickedSearches, item.Value.ClickPositionSum, item.Value.Conversions, item.Key.Endpoint, item.Key.LanguageName))
             .ToList();
-        return new DailyRollup(kpis, itemKpis);
+        return new DailyRollup(kpis, itemKpis) { Tests = TestKpis(day, owned) };
+    }
+
+    /// <summary>
+    /// Sums the day's logical searches per A/B test variant, counted exactly as the query KPIs count them. A logical search counts toward the
+    /// variant of its first row, and not at all when that row counts toward none.
+    /// </summary>
+    /// <param name="day">The rolled UTC day.</param>
+    /// <param name="owned">The day's logical searches with their attributed clicks and conversions.</param>
+    /// <returns>One KPI per (test, variant), ordered by test and variant.</returns>
+    private static List<TestKpi> TestKpis(DateOnly day, List<Tally> owned) =>
+        owned
+            .Where(tally => tally.Search.First is { TestGuid: not null, VariantKey: not null })
+            .GroupBy(tally => (TestGuid: tally.Search.First.TestGuid!.Value, VariantKey: tally.Search.First.VariantKey!))
+            .OrderBy(group => group.Key.TestGuid)
+            .ThenBy(group => group.Key.VariantKey, StringComparer.Ordinal)
+            .Select(group => new TestKpi(
+                day,
+                group.Key.TestGuid,
+                group.Key.VariantKey,
+                group.First().Search.First.IndexName,
+                group.Count(),
+                group.Count(tally => IsZeroResult(tally)),
+                group.Count(tally => tally.ClickedItems.Count > 0),
+                group.Sum(tally => tally.ClickedItems.Count),
+                group.Sum(tally => tally.ClickPositionSum),
+                group.Count(tally => tally.Conversions > 0),
+                group.Sum(tally => tally.Conversions),
+                group.SelectMany(tally => tally.Search.Rows).Where(row => row.SessionId.HasValue).Select(row => row.SessionId!.Value).Distinct().Count()))
+            .ToList();
+
+    /// <summary>Whether every row of a logical search with its counted text found nothing; rows with an unknown count never do.</summary>
+    /// <param name="tally">The logical search.</param>
+    /// <returns>True for a search without results.</returns>
+    private static bool IsZeroResult(Tally tally)
+    {
+        string counted = tally.CountedText;
+        return tally.Search.Rows.Where(row => row.QueryText == counted).All(row => row.ResultCount == 0);
     }
 
     /// <summary>Deduplicates rows per (SearchId, Sequence) and splits each SearchId into logical searches.</summary>
@@ -230,7 +267,7 @@ internal static class RollupEngine
                 buckets[DailyKpi.LatencyBucket(latency)]++;
             }
 
-            zeroResult += countedRows.TrueForAll(row => row.ResultCount == 0) ? 1 : 0;
+            zeroResult += IsZeroResult(tally) ? 1 : 0;
             submitted += tally.Search.Rows.Any(row => row.IsSubmit) ? 1 : 0;
             sessions.UnionWith(tally.Search.Rows.Where(row => row.SessionId.HasValue).Select(row => row.SessionId!.Value));
             didYouMean.Add(countedRows, acceptances);
