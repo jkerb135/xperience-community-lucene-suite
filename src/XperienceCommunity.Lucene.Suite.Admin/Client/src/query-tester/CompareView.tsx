@@ -197,6 +197,21 @@ const useColumnSearch = (
 /** The result a column shows: the latest, or the last good one while the latest is a rejection. */
 const shownResult = (search: ReturnType<typeof useColumnSearch>) => (search.result?.error ? search.lastGood : search.result);
 
+/**
+ * A column's name: Baseline and Tuned, or with a test variant chosen, the control and the variant ("Variant B: Titles first").
+ * @param variant The chosen test variant, or null.
+ * @param baselineSide True for the left (Baseline) column.
+ * @returns The name shown in the column's heading and in the summary.
+ */
+const columnName = (variant: CompareViewProps["variant"], baselineSide: boolean): string =>
+  variant
+    ? baselineSide || variant.key === CONTROL
+      ? keyLabel(CONTROL)
+      : text("lucenesuite.client.querytester.variant.heading", { key: keyLabel(variant.key), name: variant.name })
+    : baselineSide
+      ? text("lucenesuite.client.compare.baseline")
+      : text("lucenesuite.client.compare.tuned");
+
 /** The Compare view: the shared query searched with two sets of settings, Baseline and Tuned, side by side. */
 export const CompareView = ({
   query,
@@ -289,13 +304,7 @@ export const CompareView = ({
       <Card
         headline={
           <span role="heading" aria-level={2} id={headingId}>
-            {variant
-              ? baselineSide || variant.key === CONTROL
-                ? keyLabel(CONTROL)
-                : text("lucenesuite.client.querytester.variant.heading", { key: keyLabel(variant.key), name: variant.name })
-              : baselineSide
-                ? text("lucenesuite.client.compare.baseline")
-                : text("lucenesuite.client.compare.tuned")}
+            {columnName(variant, baselineSide)}
           </span>
         }
       >
@@ -439,7 +448,9 @@ export const CompareView = ({
   // Only two current, successful answers are summarized: none while a column loads, failed or was rejected.
   const answered = (search: ReturnType<typeof useColumnSearch>) => !search.loading && search.result !== undefined && !search.result.error;
   const summary =
-    answered(baselineSearch) && answered(tunedSearch) ? compareSummary(baselineSearch.result!.hits, tunedSearch.result!.hits, rows) : null;
+    answered(baselineSearch) && answered(tunedSearch)
+      ? compareSummary(baselineSearch.result!.hits, tunedSearch.result!.hits, rows, columnName(variant, false))
+      : null;
 
   return (
     <Stack spacing={Spacing.XL}>
@@ -448,7 +459,7 @@ export const CompareView = ({
         {loading ? "" : compareStatus(total(baselineSearch), total(tunedSearch), locale)}
       </div>
       <span style={{ color: "var(--color-text-low-emphasis)" }}>
-        {text("lucenesuite.client.compare.intro", { rows })}
+        {variant ? text("lucenesuite.client.compare.intro.variant", { rows }) : text("lucenesuite.client.compare.intro", { rows })}
       </span>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: Spacing.L }}>
         <span style={{ color: "var(--color-text-default-on-light)", fontWeight: 600 }}>{summary}</span>

@@ -1515,6 +1515,9 @@
   <data name="lucenesuite.client.compare.intro" xml:space="preserve">
     <value>Each column runs the same query with its own settings. Arrows show how far Tuned moved each document compared with Baseline. Both columns show the first {{rows}} results and search as the visitor above, unless a column has its own.</value>
   </data>
+  <data name="lucenesuite.client.compare.intro.variant" xml:space="preserve">
+    <value>Each column runs the same query with its own settings. Arrows show how far the variant moved each document compared with the control. Both columns show the first {{rows}} results and search as the visitor above, unless a column has its own.</value>
+  </data>
   <data name="lucenesuite.client.compare.rows" xml:space="preserve">
     <value>Rows per column</value>
   </data>
@@ -1537,7 +1540,7 @@
     <value>No changes in the top {{rows}}</value>
   </data>
   <data name="lucenesuite.client.compare.summary.changed" xml:space="preserve">
-    <value>Tuned changed {{changed}} of the top {{rows}}</value>
+    <value>{{column}} changed {{changed}} of the top {{rows}}</value>
   </data>
   <data name="lucenesuite.client.compare.summary.new" xml:space="preserve">
     <value>{{added}} new</value>

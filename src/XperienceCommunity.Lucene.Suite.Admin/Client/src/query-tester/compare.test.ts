@@ -184,6 +184,8 @@ test("the compare summary counts moved, new and dropped items and checks the top
   assert.equal(compareSummary(hits("a", "b", "c", "d", "e"), hits("a", "b", "c", "e"), 10), "Tuned changed 1 of the top 10 · 1 dropped · top 3 unchanged");
   assert.equal(compareSummary(hits("a", "b"), hits("a", "b"), 20), "No changes in the top 20");
   assert.equal(compareSummary([], [], 20), "No changes in the top 20");
+  // With a test variant chosen, the summary names the variant's column instead of Tuned.
+  assert.equal(compareSummary(hits("a", "b"), hits("b", "a"), 20, "Variant B: Titles first"), "Variant B: Titles first changed 2 of the top 20 · top 3 changed");
 });
 
 test("the compare summary counts each item once and leaves out hits without an ItemGuid", () => {

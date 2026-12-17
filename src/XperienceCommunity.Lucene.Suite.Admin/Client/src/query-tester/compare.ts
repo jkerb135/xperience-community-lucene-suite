@@ -237,9 +237,15 @@ const SUMMARY_TOP = 3;
  * count once and hits without an ItemGuid are left out: how many items changed position or are new, how many are new,
  * how many Baseline items Tuned dropped, and whether the first three are unchanged.
  * @param rows How many results each column shows, named in the text ("the top 20").
+ * @param column The name of the right column, which made the changes: "Tuned", or a test variant's name.
  * @returns E.g. "Tuned changed 7 of the top 20 · 2 new · 1 dropped · top 3 unchanged"; zero new or dropped counts are left out.
  */
-export const compareSummary = (baseline: readonly ComparableHit[], tuned: readonly ComparableHit[], rows: number): string => {
+export const compareSummary = (
+  baseline: readonly ComparableHit[],
+  tuned: readonly ComparableHit[],
+  rows: number,
+  column: string = text("lucenesuite.client.compare.tuned"),
+): string => {
   const before = ranks(baseline);
   const after = ranks(tuned);
   const added = [...after.keys()].filter((key) => !before.has(key)).length;
@@ -250,7 +256,7 @@ export const compareSummary = (baseline: readonly ComparableHit[], tuned: readon
   }
   const top = (rank: Map<string, number>) => [...rank.keys()].slice(0, SUMMARY_TOP).join("\n");
   return [
-    text("lucenesuite.client.compare.summary.changed", { changed, rows }),
+    text("lucenesuite.client.compare.summary.changed", { column, changed, rows }),
     ...(added > 0 ? [text("lucenesuite.client.compare.summary.new", { added })] : []),
     ...(dropped > 0 ? [text("lucenesuite.client.compare.summary.dropped", { dropped })] : []),
     top(before) === top(after)
