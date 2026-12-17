@@ -39,6 +39,9 @@ public class SearchEventInfo : AbstractInfo<SearchEventInfo, IInfoProvider<Searc
     /// <summary>Maximum length of <see cref="Endpoint"/>.</summary>
     public const int EndpointMaxLength = 100;
 
+    /// <summary>Maximum length of <see cref="LanguageName"/>, as of a Kentico content language's code name.</summary>
+    public const int LanguageNameMaxLength = 200;
+
     /// <summary><see cref="DidYouMeanSource"/> of a suggestion taken from popular past searches.</summary>
     public const int DidYouMeanSourcePopularSearch = 1;
 
@@ -132,6 +135,14 @@ public class SearchEventInfo : AbstractInfo<SearchEventInfo, IInfoProvider<Searc
     {
         get => GetValue(nameof(Endpoint)) as string;
         set => SetValue(nameof(Endpoint), value);
+    }
+
+    /// <summary>Code name of the content language the search was limited to; null when it searched every language or was recorded before languages were.</summary>
+    [DatabaseField]
+    public virtual string? LanguageName
+    {
+        get => GetValue(nameof(LanguageName)) as string;
+        set => SetValue(nameof(LanguageName), value);
     }
 
     /// <summary>Normalized, PII-scrubbed query text.</summary>

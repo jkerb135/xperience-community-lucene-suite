@@ -11,7 +11,7 @@ using XperienceCommunity.Lucene.Suite.Analytics;
 
 namespace XperienceCommunity.Lucene.Suite.Analytics;
 
-/// <summary>Daily popularity of one indexed item on one index: one row per (UTC day, index, endpoint, item), counted by the same rollup pass as <see cref="SearchDailyInfo"/>.</summary>
+/// <summary>Daily popularity of one indexed item on one index: one row per (UTC day, index, endpoint, language, item), counted by the same rollup pass as <see cref="SearchDailyInfo"/>.</summary>
 public class ItemDailyInfo : AbstractInfo<ItemDailyInfo, IInfoProvider<ItemDailyInfo>>
 {
     /// <summary>Object type identifier.</summary>
@@ -83,6 +83,14 @@ public class ItemDailyInfo : AbstractInfo<ItemDailyInfo, IInfoProvider<ItemDaily
     {
         get => GetValue(nameof(Endpoint)) as string;
         set => SetValue(nameof(Endpoint), value);
+    }
+
+    /// <summary>Content language of the logical searches the clicks and conversions belong to; null when not limited or rolled up before languages were recorded.</summary>
+    [DatabaseField]
+    public virtual string? LanguageName
+    {
+        get => GetValue(nameof(LanguageName)) as string;
+        set => SetValue(nameof(LanguageName), value);
     }
 
     /// <summary>ItemGuid of the indexed item, as clicked or converted on.</summary>

@@ -38,15 +38,21 @@ internal sealed class AnalyticsModuleInstaller(
     internal const string WatermarkKeyName = "LuceneSuiteRollupWatermark";
 
     /// <summary>Schema version this build installs; bump it and add a migration step when the schema changes.</summary>
-    internal const int Version = 16;
+    internal const int Version = 17;
 
     internal const string ReceivedIndexName = "IX_LuceneSuite_SearchEvent_ReceivedUtc_SearchId";
 
     internal const string InteractionReceivedIndexName = "IX_LuceneSuite_SearchInteraction_ReceivedUtc_SearchId";
 
-    internal const string DailyKeyIndexName = "IX_LuceneSuite_SearchDaily_Day_IndexName_Endpoint_QueryText";
+    internal const string DailyKeyIndexName = "IX_LuceneSuite_SearchDaily_Day_IndexName_Endpoint_LanguageName_QueryText";
 
-    internal const string ItemDailyKeyIndexName = "IX_LuceneSuite_ItemDaily_Day_IndexName_Endpoint_ItemGuid";
+    internal const string ItemDailyKeyIndexName = "IX_LuceneSuite_ItemDaily_Day_IndexName_Endpoint_LanguageName_ItemGuid";
+
+    /// <summary>The SearchDaily unique key of versions 15 and 16, without the language; dropped when found.</summary>
+    internal const string EndpointDailyKeyIndexName = "IX_LuceneSuite_SearchDaily_Day_IndexName_Endpoint_QueryText";
+
+    /// <summary>The ItemDaily unique key of versions 15 and 16, without the language; dropped when found.</summary>
+    internal const string EndpointItemDailyKeyIndexName = "IX_LuceneSuite_ItemDaily_Day_IndexName_Endpoint_ItemGuid";
 
     /// <summary>The SearchDaily unique key before version 15, without the endpoint; dropped when found.</summary>
     internal const string LegacyDailyKeyIndexName = "IX_LuceneSuite_SearchDaily_Day_IndexName_QueryText";
@@ -100,10 +106,12 @@ internal sealed class AnalyticsModuleInstaller(
         EnsureClass(resource, SearchInteractionInfo.TYPEINFO, "Lucene Suite search interaction", SearchInteractionForm());
         EnsureReceivedIndex(InteractionReceivedIndexName, SearchInteractionInfo.CLASS_NAME);
 
-        // Version 3: daily KPIs. Since version 15 the unique key includes the endpoint; this step runs on every start,
-        // so it must create the current key and drop the old one, or the old key would come back and reject a second source's row.
+        // Version 3: daily KPIs. Since version 15 the unique key includes the endpoint and since version 17 the language; this step runs on
+        // every start, so it must create the current key and drop the older ones, or an old key would come back and reject a second source's
+        // or language's row.
         EnsureClass(resource, SearchDailyInfo.TYPEINFO, "Lucene Suite search daily KPIs", SearchDailyForm());
         DropIndexIfExists(LegacyDailyKeyIndexName, SearchDailyInfo.CLASS_NAME);
+        DropIndexIfExists(EndpointDailyKeyIndexName, SearchDailyInfo.CLASS_NAME);
         CreateAscendingIndex(
             DailyKeyIndexName,
             SearchDailyInfo.CLASS_NAME,
@@ -111,6 +119,7 @@ internal sealed class AnalyticsModuleInstaller(
             nameof(SearchDailyInfo.Day),
             nameof(SearchDailyInfo.IndexName),
             nameof(SearchDailyInfo.Endpoint),
+            nameof(SearchDailyInfo.LanguageName),
             nameof(SearchDailyInfo.QueryText));
         EnsureWatermarkKey();
 
@@ -153,9 +162,10 @@ internal sealed class AnalyticsModuleInstaller(
                 "A visitor clicked a site search result. Title: the result and its position; value: the search text with emails and long numbers removed. Logged only for contacts tracked with consent.");
         }
 
-        // Version 8: per-item daily popularity; the key gained the endpoint in version 15, as for SearchDaily above.
+        // Version 8: per-item daily popularity; the key gained the endpoint in version 15 and the language in version 17, as for SearchDaily above.
         EnsureClass(resource, ItemDailyInfo.TYPEINFO, "Lucene Suite item daily popularity", ItemDailyForm());
         DropIndexIfExists(LegacyItemDailyKeyIndexName, ItemDailyInfo.CLASS_NAME);
+        DropIndexIfExists(EndpointItemDailyKeyIndexName, ItemDailyInfo.CLASS_NAME);
         CreateAscendingIndex(
             ItemDailyKeyIndexName,
             ItemDailyInfo.CLASS_NAME,
@@ -163,6 +173,7 @@ internal sealed class AnalyticsModuleInstaller(
             nameof(ItemDailyInfo.Day),
             nameof(ItemDailyInfo.IndexName),
             nameof(ItemDailyInfo.Endpoint),
+            nameof(ItemDailyInfo.LanguageName),
             nameof(ItemDailyInfo.ItemGuid));
 
         // Version 9: stopword sets.
@@ -189,6 +200,9 @@ internal sealed class AnalyticsModuleInstaller(
         // default, so two names that differ only in case cannot both be saved.
         EnsureClass(resource, SearchDefinitionInfo.TYPEINFO, "Lucene Suite search definition", SearchDefinitionForm());
         CreateAscendingIndex(SearchDefinitionIndexName, SearchDefinitionInfo.CLASS_NAME, true, nameof(SearchDefinitionInfo.SearchName));
+
+        // Version 17: nullable LanguageName columns (NULL = not limited to a language), added to older SearchEvent, SearchDaily and ItemDaily
+        // classes by their steps above, which also replace the daily unique keys with ones that include the language.
 
         if (installed < Version)
         {
@@ -218,6 +232,7 @@ internal sealed class AnalyticsModuleInstaller(
         Add(form, nameof(SearchEventInfo.DidYouMeanSource), FieldDataType.Integer, allowEmpty: true);
         Add(form, nameof(SearchEventInfo.DidYouMeanOf), FieldDataType.Guid, allowEmpty: true);
         Add(form, nameof(SearchEventInfo.Endpoint), FieldDataType.Text, SearchEventInfo.EndpointMaxLength, allowEmpty: true);
+        Add(form, nameof(SearchEventInfo.LanguageName), FieldDataType.Text, SearchEventInfo.LanguageNameMaxLength, allowEmpty: true);
         return form;
     }
 
@@ -268,6 +283,9 @@ internal sealed class AnalyticsModuleInstaller(
         // Nullable: page searches and rows rolled up before version 15 have no endpoint.
         Add(form, nameof(SearchDailyInfo.Endpoint), FieldDataType.Text, SearchEventInfo.EndpointMaxLength, allowEmpty: true);
 
+        // Nullable: searches not limited to a language and rows rolled up before version 17 have none.
+        Add(form, nameof(SearchDailyInfo.LanguageName), FieldDataType.Text, SearchEventInfo.LanguageNameMaxLength, allowEmpty: true);
+
         return form;
     }
 
@@ -281,6 +299,7 @@ internal sealed class AnalyticsModuleInstaller(
         Add(form, nameof(ItemDailyInfo.ClickPositionSum), FieldDataType.LongInteger);
         Add(form, nameof(ItemDailyInfo.Conversions), FieldDataType.Integer);
         Add(form, nameof(ItemDailyInfo.Endpoint), FieldDataType.Text, SearchEventInfo.EndpointMaxLength, allowEmpty: true);
+        Add(form, nameof(ItemDailyInfo.LanguageName), FieldDataType.Text, SearchEventInfo.LanguageNameMaxLength, allowEmpty: true);
         return form;
     }
 

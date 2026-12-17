@@ -363,7 +363,7 @@ public sealed class AnalyticsInstallerDatabaseTests
                 WHERE c.object_id = OBJECT_ID('LuceneSuite_ItemDaily') AND c.is_nullable = 0 ORDER BY c.name
                 """)));
         Assert.Equal(
-            "Day,IndexName,Endpoint,ItemGuid",
+            "Day,IndexName,Endpoint,LanguageName,ItemGuid",
             string.Join(',', Strings(
                 $"""
                 SELECT c.name FROM sys.indexes i JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
@@ -891,27 +891,7 @@ public sealed class AnalyticsInstallerDatabaseTests
         Assert.True(AnalyticsModuleInstaller.Version >= 15);
 
         // Put the three classes back in their version 14 shape: no Endpoint column or field, and the daily keys without it.
-        foreach (var (className, newKey, legacyKey, keyColumns) in EndpointKeys)
-        {
-            string table = className.Replace('.', '_');
-            var form = new FormInfo(ClassDefinition(className));
-            form.RemoveFormField(nameof(SearchEventInfo.Endpoint));
-            Execute(
-                (newKey is null ? string.Empty : $"DROP INDEX [{newKey}] ON [{table}];") +
-                $"ALTER TABLE [{table}] DROP COLUMN Endpoint;" +
-                (legacyKey is null ? string.Empty : $"CREATE UNIQUE INDEX [{legacyKey}] ON [{table}] ({keyColumns});"));
-            using (var connection = Open())
-            using (var command = new SqlCommand("UPDATE CMS_Class SET ClassFormDefinition = @definition WHERE ClassName = @className", connection))
-            {
-                command.Parameters.AddWithValue("@definition", form.GetXmlDefinition());
-                command.Parameters.AddWithValue("@className", className);
-                command.ExecuteNonQuery();
-            }
-
-            ClassStructureInfo.Remove(className, false);
-        }
-
-        ProviderHelper.ClearHashtables(DataClassInfo.OBJECT_TYPE, false);
+        RemoveColumnAndRestoreKeys(nameof(SearchEventInfo.Endpoint), "Day, IndexName, QueryText", "Day, IndexName, ItemGuid", AnalyticsModuleInstaller.LegacyDailyKeyIndexName, AnalyticsModuleInstaller.LegacyItemDailyKeyIndexName);
         SetInstalledVersion(14);
         Execute(
             $"""
@@ -959,28 +939,133 @@ public sealed class AnalyticsInstallerDatabaseTests
             """);
     }
 
-    /// <summary>Per class with an Endpoint column: its current unique key, its key before version 15 and that key's columns (null when the class has no key).</summary>
-    private static readonly (string ClassName, string? Key, string? LegacyKey, string? LegacyColumns)[] EndpointKeys =
-    [
-        (SearchEventInfo.CLASS_NAME, null, null, null),
-        (SearchDailyInfo.CLASS_NAME, AnalyticsModuleInstaller.DailyKeyIndexName, AnalyticsModuleInstaller.LegacyDailyKeyIndexName, "Day, IndexName, QueryText"),
-        (ItemDailyInfo.CLASS_NAME, AnalyticsModuleInstaller.ItemDailyKeyIndexName, AnalyticsModuleInstaller.LegacyItemDailyKeyIndexName, "Day, IndexName, ItemGuid"),
-    ];
+    [DatabaseFact]
+    public void Version16DatabaseWithRows_UpgradesToVersion17_AddingNullableLanguages_AndReplacingTheDailyKeys()
+    {
+        var services = KenticoServices.Value;
+        CreateInstaller(services).Install();
+        Assert.True(AnalyticsModuleInstaller.Version >= 17);
 
-    /// <summary>An INSERT of one 'upgrade-test' SearchDaily row; <paramref name="endpoint"/> is a SQL literal, or null to leave the column out.</summary>
-    private static string DailyInsert(string? endpoint) =>
+        // Put the three classes back in their version 16 shape: no LanguageName column or field, and the daily keys with the endpoint but no language.
+        RemoveColumnAndRestoreKeys(
+            nameof(SearchEventInfo.LanguageName),
+            "Day, IndexName, Endpoint, QueryText",
+            "Day, IndexName, Endpoint, ItemGuid",
+            AnalyticsModuleInstaller.EndpointDailyKeyIndexName,
+            AnalyticsModuleInstaller.EndpointItemDailyKeyIndexName);
+        SetInstalledVersion(16);
+        Execute(
+            $"""
+            DELETE FROM LuceneSuite_SearchEvent WHERE IndexName = 'upgrade-test';
+            DELETE FROM LuceneSuite_SearchDaily WHERE IndexName = 'upgrade-test';
+            DELETE FROM LuceneSuite_ItemDaily WHERE IndexName = 'upgrade-test';
+            INSERT INTO LuceneSuite_SearchEvent (SearchId, Sequence, ReceivedUtc, IndexName, QueryText, Page, PageSize, FacetFilterCount, ResultCount, LatencyMs, IsSubmit, Origin, Endpoint)
+            VALUES (NEWID(), 1, SYSUTCDATETIME(), 'upgrade-test', 'kept', 1, 10, 0, 7, 31, 0, 1, '/api/store');
+            {DailyInsert(null)}
+            {DailyInsert("'/api/store'")}
+            {ItemInsert(null)}
+            {ItemInsert("'/api/store'")}
+            """);
+
+        CreateInstaller(services).Install();
+        CreateInstaller(services).Install();
+
+        AssertInstalledOnce();
+        Assert.Equal(0, Scalar(
+            $"""
+            SELECT COUNT(*) FROM sys.indexes
+            WHERE name IN ('{AnalyticsModuleInstaller.EndpointDailyKeyIndexName}', '{AnalyticsModuleInstaller.EndpointItemDailyKeyIndexName}')
+            """));
+        Assert.Equal(
+            ["LuceneSuite_ItemDaily:nvarchar:400:1", "LuceneSuite_SearchDaily:nvarchar:400:1", "LuceneSuite_SearchEvent:nvarchar:400:1"],
+            Strings(
+                """
+                SELECT OBJECT_NAME(c.object_id) + ':' + t.name + ':' + CAST(c.max_length AS nvarchar(10)) + ':' + CAST(c.is_nullable AS nvarchar(1))
+                FROM sys.columns c JOIN sys.types t ON t.user_type_id = c.user_type_id
+                WHERE c.name = 'LanguageName' AND c.object_id IN (OBJECT_ID('LuceneSuite_SearchEvent'), OBJECT_ID('LuceneSuite_SearchDaily'), OBJECT_ID('LuceneSuite_ItemDaily'))
+                ORDER BY 1
+                """));
+        // Every row is kept, with its endpoint and without a language.
+        Assert.Equal(1, Scalar("SELECT COUNT(*) FROM LuceneSuite_SearchEvent WHERE IndexName = 'upgrade-test' AND Endpoint = '/api/store' AND LanguageName IS NULL"));
+        foreach (string table in new[] { "LuceneSuite_SearchDaily", "LuceneSuite_ItemDaily" })
+        {
+            Assert.Equal(2, Scalar($"SELECT COUNT(*) FROM {table} WHERE IndexName = 'upgrade-test' AND LanguageName IS NULL"));
+        }
+
+        // The same day, index, source and query or item in a second language is no longer a duplicate key; in the same language it still is.
+        Execute(DailyInsert("'/api/store'", "'de'") + ItemInsert("'/api/store'", "'de'"));
+        Assert.Equal(3, Scalar("SELECT COUNT(*) FROM LuceneSuite_SearchDaily WHERE IndexName = 'upgrade-test'"));
+        Assert.Equal(3, Scalar("SELECT COUNT(*) FROM LuceneSuite_ItemDaily WHERE IndexName = 'upgrade-test'"));
+        Assert.Throws<SqlException>(() => Execute(DailyInsert("'/api/store'", "'DE'")));
+        Execute(
+            """
+            DELETE FROM LuceneSuite_SearchEvent WHERE IndexName = 'upgrade-test';
+            DELETE FROM LuceneSuite_SearchDaily WHERE IndexName = 'upgrade-test';
+            DELETE FROM LuceneSuite_ItemDaily WHERE IndexName = 'upgrade-test';
+            """);
+    }
+
+    /// <summary>
+    /// Drops <paramref name="column"/> from the SearchEvent, SearchDaily and ItemDaily tables and class definitions, and replaces the current daily
+    /// unique keys with the older keys given, as an installation from before the column was added had them.
+    /// </summary>
+    /// <param name="column">The column to remove.</param>
+    /// <param name="dailyColumns">The older SearchDaily key's columns.</param>
+    /// <param name="itemColumns">The older ItemDaily key's columns.</param>
+    /// <param name="dailyKey">The older SearchDaily key's name.</param>
+    /// <param name="itemKey">The older ItemDaily key's name.</param>
+    private static void RemoveColumnAndRestoreKeys(string column, string dailyColumns, string itemColumns, string dailyKey, string itemKey)
+    {
+        foreach (var (className, newKey, oldKey, keyColumns) in new (string, string?, string?, string?)[]
+        {
+            (SearchEventInfo.CLASS_NAME, null, null, null),
+            (SearchDailyInfo.CLASS_NAME, AnalyticsModuleInstaller.DailyKeyIndexName, dailyKey, dailyColumns),
+            (ItemDailyInfo.CLASS_NAME, AnalyticsModuleInstaller.ItemDailyKeyIndexName, itemKey, itemColumns),
+        })
+        {
+            string table = className.Replace('.', '_');
+            var form = new FormInfo(ClassDefinition(className));
+            form.RemoveFormField(column);
+            Execute(
+                (newKey is null ? string.Empty : $"DROP INDEX [{newKey}] ON [{table}];") +
+                $"ALTER TABLE [{table}] DROP COLUMN [{column}];" +
+                (oldKey is null ? string.Empty : $"CREATE UNIQUE INDEX [{oldKey}] ON [{table}] ({keyColumns});"));
+            using (var connection = Open())
+            using (var command = new SqlCommand("UPDATE CMS_Class SET ClassFormDefinition = @definition WHERE ClassName = @className", connection))
+            {
+                command.Parameters.AddWithValue("@definition", form.GetXmlDefinition());
+                command.Parameters.AddWithValue("@className", className);
+                command.ExecuteNonQuery();
+            }
+
+            ClassStructureInfo.Remove(className, false);
+        }
+
+        ProviderHelper.ClearHashtables(DataClassInfo.OBJECT_TYPE, false);
+    }
+
+    /// <summary>An INSERT of one 'upgrade-test' SearchDaily row; <paramref name="endpoint"/> and <paramref name="languageName"/> are SQL literals, or null to leave the column out.</summary>
+    private static string DailyInsert(string? endpoint, string? languageName = null) =>
         $"""
         INSERT INTO LuceneSuite_SearchDaily (Day, IndexName, QueryText, Searches, ZeroResultSearches, SubmittedSearches, ClickedSearches, Clicks, ClickPositionSum, ConvertedSearches, Conversions, SessionCount,
-            LatencyBucket0, LatencyBucket1, LatencyBucket2, LatencyBucket3, LatencyBucket4, LatencyBucket5, LatencyBucket6, LatencyBucket7, LatencyBucket8, LatencyBucket9{(endpoint is null ? "" : ", Endpoint")})
-        VALUES ('2026-12-01', 'upgrade-test', 'kept', 5, 1, 2, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0{(endpoint is null ? "" : ", " + endpoint)});
+            LatencyBucket0, LatencyBucket1, LatencyBucket2, LatencyBucket3, LatencyBucket4, LatencyBucket5, LatencyBucket6, LatencyBucket7, LatencyBucket8, LatencyBucket9{Columns(endpoint, languageName)})
+        VALUES ('2026-12-01', 'upgrade-test', 'kept', 5, 1, 2, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0{Values(endpoint, languageName)});
         """;
 
-    /// <summary>An INSERT of one 'upgrade-test' ItemDaily row; <paramref name="endpoint"/> is a SQL literal, or null to leave the column out.</summary>
-    private static string ItemInsert(string? endpoint) =>
+    /// <summary>An INSERT of one 'upgrade-test' ItemDaily row; <paramref name="endpoint"/> and <paramref name="languageName"/> are SQL literals, or null to leave the column out.</summary>
+    private static string ItemInsert(string? endpoint, string? languageName = null) =>
         $"""
-        INSERT INTO LuceneSuite_ItemDaily (Day, IndexName, ItemGuid, ClickedSearches, ClickPositionSum, Conversions{(endpoint is null ? "" : ", Endpoint")})
-        VALUES ('2026-12-01', 'upgrade-test', '00000000-0000-0000-0000-000000000001', 1, 1, 0{(endpoint is null ? "" : ", " + endpoint)});
+        INSERT INTO LuceneSuite_ItemDaily (Day, IndexName, ItemGuid, ClickedSearches, ClickPositionSum, Conversions{Columns(endpoint, languageName)})
+        VALUES ('2026-12-01', 'upgrade-test', '00000000-0000-0000-0000-000000000001', 1, 1, 0{Values(endpoint, languageName)});
         """;
+
+    /// <summary>The column list tail naming the given optional columns.</summary>
+    private static string Columns(string? endpoint, string? languageName) =>
+        (endpoint is null ? "" : ", Endpoint") + (languageName is null ? "" : ", LanguageName");
+
+    /// <summary>The value list tail holding the given optional literals.</summary>
+    private static string Values(string? endpoint, string? languageName) =>
+        (endpoint is null ? "" : ", " + endpoint) + (languageName is null ? "" : ", " + languageName);
 
     private static readonly string[] HitAndLatencyColumns = [nameof(SearchEventInfo.ResultCount), nameof(SearchEventInfo.LatencyMs)];
 
@@ -1131,11 +1216,11 @@ public sealed class AnalyticsInstallerDatabaseTests
         {
             (SearchEventInfo.CLASS_NAME, AnalyticsModuleInstaller.ReceivedIndexName, 2, 0),
             (SearchInteractionInfo.CLASS_NAME, AnalyticsModuleInstaller.InteractionReceivedIndexName, 2, 0),
-            (SearchDailyInfo.CLASS_NAME, AnalyticsModuleInstaller.DailyKeyIndexName, 4, 1),
+            (SearchDailyInfo.CLASS_NAME, AnalyticsModuleInstaller.DailyKeyIndexName, 5, 1),
             (RuleInfo.CLASS_NAME, AnalyticsModuleInstaller.RuleIndexName, 1, 0),
             (SynonymInfo.CLASS_NAME, AnalyticsModuleInstaller.SynonymIndexName, 1, 0),
             (BlockedSuggestionInfo.CLASS_NAME, AnalyticsModuleInstaller.BlockedSuggestionIndexName, 1, 0),
-            (ItemDailyInfo.CLASS_NAME, AnalyticsModuleInstaller.ItemDailyKeyIndexName, 4, 1),
+            (ItemDailyInfo.CLASS_NAME, AnalyticsModuleInstaller.ItemDailyKeyIndexName, 5, 1),
             (StopwordSetInfo.CLASS_NAME, AnalyticsModuleInstaller.StopwordSetIndexName, 1, 0),
             (IndexSettingsInfo.CLASS_NAME, AnalyticsModuleInstaller.IndexSettingsIndexName, 1, 1),
             (SearchDefinitionInfo.CLASS_NAME, AnalyticsModuleInstaller.SearchDefinitionIndexName, 1, 1),

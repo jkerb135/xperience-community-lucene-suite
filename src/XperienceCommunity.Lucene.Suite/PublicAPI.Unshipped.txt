@@ -1503,3 +1503,10 @@ virtual XperienceCommunity.Lucene.Suite.Searches.SearchDefinitionInfo.SearchName
 virtual XperienceCommunity.Lucene.Suite.Searches.SearchDefinitionInfo.SearchName.set -> void
 XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.LanguageName.get -> string?
 XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.LanguageName.init -> void
+const XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.LanguageNameMaxLength = 200 -> int
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.LanguageName.get -> string?
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.LanguageName.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.LanguageName.get -> string?
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.LanguageName.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.ItemDailyInfo.LanguageName.get -> string?
+virtual XperienceCommunity.Lucene.Suite.Analytics.ItemDailyInfo.LanguageName.set -> void

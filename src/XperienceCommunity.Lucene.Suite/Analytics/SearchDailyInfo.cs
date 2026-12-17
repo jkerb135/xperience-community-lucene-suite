@@ -11,7 +11,7 @@ using XperienceCommunity.Lucene.Suite.Analytics;
 
 namespace XperienceCommunity.Lucene.Suite.Analytics;
 
-/// <summary>Daily KPIs of one query on one index: one row per (UTC day, index, endpoint, counted query text).</summary>
+/// <summary>Daily KPIs of one query on one index: one row per (UTC day, index, endpoint, language, counted query text).</summary>
 public class SearchDailyInfo : AbstractInfo<SearchDailyInfo, IInfoProvider<SearchDailyInfo>>
 {
     /// <summary>Object type identifier.</summary>
@@ -86,6 +86,14 @@ public class SearchDailyInfo : AbstractInfo<SearchDailyInfo, IInfoProvider<Searc
     {
         get => GetValue(nameof(Endpoint)) as string;
         set => SetValue(nameof(Endpoint), value);
+    }
+
+    /// <summary>Content language the logical searches were limited to, as recorded on their first row; null when not limited or rolled up before languages were recorded.</summary>
+    [DatabaseField]
+    public virtual string? LanguageName
+    {
+        get => GetValue(nameof(LanguageName)) as string;
+        set => SetValue(nameof(LanguageName), value);
     }
 
     /// <summary>Counted query text; '' is the browse (match-all) bucket.</summary>
