@@ -124,6 +124,44 @@ public sealed class RuleSerializerTests
         Assert.Equal(("Acme.Promote", """{"brand":"Hart"}"""), (Assert.Single(rule.TypedActions).Type, rule.TypedActions[0].Properties?.GetRawText()));
     }
 
+    [Fact]
+    public void Write_ProducesTheGroupedShape_AndParseReadsItBackUnchanged()
+    {
+        const string conditions = """
+            {"match":"all","groups":[
+              {"match":"any","conditions":[
+                {"type":"LuceneSuite.QueryText","properties":{"anchoring":"startsWith","pattern":"Hart"}},
+                {"type":"LuceneSuite.QueryMatchesField","properties":{"field":"Brand"}}]},
+              {"match":"all","conditions":[
+                {"type":"LuceneSuite.Facet","properties":{"dimension":"Type","value":"Product"}},
+                {"type":"LuceneSuite.VisitorContext","properties":{"contexts":["vip","b2b"]}},
+                {"type":"Acme.CartValue","properties":{"min":50}},
+                {"type":"Acme.Weekend"}]}]}
+            """;
+        const string actions = """
+            [{"type":"LuceneSuite.Pin","properties":{"itemGuid":"11111111-1111-1111-1111-111111111111","position":2,"respectFilters":false}},
+             {"type":"LuceneSuite.Hide","properties":{"itemGuid":"22222222-2222-2222-2222-222222222222"}},
+             {"type":"LuceneSuite.Boost","properties":{"field":"Brand","value":"Hart","strength":40}},
+             {"type":"LuceneSuite.CustomData","properties":{"data":{"banner":"hart"}}},
+             {"type":"Acme.Promote","properties":{"brand":"Hart"}}]
+            """;
+
+        var written = RuleSerializer.Write(RuleSerializer.Parse(Metadata, conditions, actions).Definition!);
+
+        Assert.Equal(
+            """{"match":"all","groups":[{"match":"any","conditions":[{"type":"LuceneSuite.QueryText","properties":{"anchoring":"startsWith","pattern":"hart"}},"""
+            + """{"type":"LuceneSuite.QueryMatchesField","properties":{"field":"Brand"}}]},{"match":"all","conditions":["""
+            + """{"type":"LuceneSuite.Facet","properties":{"dimension":"Type","value":"Product"}},{"type":"LuceneSuite.VisitorContext","properties":{"contexts":["vip","b2b"]}},"""
+            + """{"type":"Acme.CartValue","properties":{"min":50}},{"type":"Acme.Weekend"}]}]}""",
+            written.Conditions);
+        Assert.Equal(
+            $$$"""[{"type":"LuceneSuite.Pin","properties":{"itemGuid":"{{{G1}}}","position":2,"respectFilters":false}},"""
+            + $$$"""{"type":"LuceneSuite.Hide","properties":{"itemGuid":"{{{G2}}}"}},{"type":"LuceneSuite.Boost","properties":{"field":"Brand","value":"Hart","strength":40}},"""
+            + """{"type":"LuceneSuite.CustomData","properties":{"data":{"banner":"hart"}}},{"type":"Acme.Promote","properties":{"brand":"Hart"}}]""",
+            written.Actions);
+        Assert.Equal(written, RuleSerializer.Write(RuleSerializer.Parse(Metadata, written.Conditions, written.Actions).Definition!));
+    }
+
     [Theory]
     [MemberData(nameof(InvalidGroupedJson))]
     public void InvalidGroupedJson_ReportsThePathAndCode(string conditions, string actions, string expectedPath, string? expectedCode)

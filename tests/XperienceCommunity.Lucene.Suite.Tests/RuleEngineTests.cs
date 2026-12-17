@@ -109,6 +109,43 @@ public sealed class RuleEngineTests
         Assert.Equal([1, 2], outcome.UnevaluatedRuleIds);
     }
 
+    [Theory]
+    [InlineData("""[{"anchoring":"is","pattern":"coffee grinder"}]""")]
+    [InlineData("""[{"anchoring":"is","pattern":""}]""")]
+    [InlineData("""[{"anchoring":"startsWith","pattern":"coffee"}]""")]
+    [InlineData("""[{"anchoring":"startsWith","pattern":"coffee grinder"}]""")]
+    [InlineData("""[{"anchoring":"endsWith","pattern":"grinder"}]""")]
+    [InlineData("""[{"anchoring":"contains","pattern":"coffee grinder"}]""")]
+    [InlineData("""[{"anchoring":"contains","pattern":"grinder"}]""")]
+    [InlineData("""[{"anchoring":"contains","pattern":"1234567890"}]""")]
+    [InlineData("""[{"facets":[{"dimension":"type","value":"Article"},{"dimension":"brand","value":"Acme"}]}]""")]
+    [InlineData("""[{"contexts":["vip","b2b"]}]""")]
+    [InlineData("""[{"anchoring":"is","pattern":"tea"},{"anchoring":"is","pattern":"coffee"}]""")]
+    [InlineData("""[{"anchoring":"startsWith","pattern":"coffee","facets":[{"dimension":"type","value":"Article"}],"contexts":["vip","b2b"]},{"anchoring":"is","pattern":"tea"}]""")]
+    [InlineData("""[{}]""")]
+    [InlineData("[]")]
+    public void StoredWithoutGroups_AndWrittenWithGroups_FireOnTheSameSearches(string conditions)
+    {
+        var metadata = new RuleMetadata(1, Index, 1, true, null, null);
+        var stored = RuleSerializer.Parse(metadata, conditions, """{"hides":["aaaaaaaa-0000-0000-0000-000000000000"]}""").Definition!;
+        var written = RuleSerializer.Write(stored);
+        var grouped = RuleSerializer.Parse(metadata, written.Conditions, written.Actions).Definition!;
+
+        string?[] queries =
+        [
+            "  Coffee   GRINDER ", "coffee grinder beans", "", null, "coffee", "best coffee", "coffee grinder", "grinder coffee", "best coffee grinder deals",
+            "coffee best grinder", "coffee grinders", "SKU 1234567890", "tea", "water",
+        ];
+        Dictionary<string, IReadOnlyList<string>>[] facets = [[], new() { ["type"] = ["Blog", "Article"], ["brand"] = ["Acme"] }, new() { ["type"] = ["Article"] }];
+        string[][] contexts = [[], ["b2b"], ["guest"], ["vip"]];
+
+        Assert.StartsWith("{", written.Conditions, StringComparison.Ordinal);
+        foreach (var input in queries.SelectMany(query => facets.SelectMany(facet => contexts.Select(context => Input(query, facet, context)))))
+        {
+            Assert.Equal(Fired(RuleEngine.Evaluate([stored], input)), Fired(RuleEngine.Evaluate([grouped], input)));
+        }
+    }
+
     [Fact]
     public void ValidityWindow_IsFromInclusive_UntilExclusive()
     {

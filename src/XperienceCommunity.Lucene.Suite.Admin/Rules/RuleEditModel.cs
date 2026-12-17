@@ -200,11 +200,13 @@ internal static class RuleEditMapping
         return RuleSerializer.Parse(metadata, model.Conditions, actions);
     }
 
-    /// <summary>The row's new values: the edited fields, with the normalized JSON of the validated definition in the shape the editor reads.</summary>
-    /// <exception cref="InvalidOperationException">When the definition cannot be written in the editor's shape.</exception>
+    /// <summary>
+    /// The row's new values: the edited fields, with the normalized JSON of the validated definition in the shape the editor reads, or in the
+    /// grouped shape when that one cannot express the rule.
+    /// </summary>
     public static StoredRule Apply(RuleEditModel model, RuleDefinition definition, StoredRule stored)
     {
-        var (conditions, actions) = RuleSerializer.WriteLegacy(definition)!.Value;
+        var (conditions, actions) = RuleSerializer.WriteLegacy(definition) ?? RuleSerializer.Write(definition);
         return stored with
         {
             DisplayName = model.DisplayName.Trim(),

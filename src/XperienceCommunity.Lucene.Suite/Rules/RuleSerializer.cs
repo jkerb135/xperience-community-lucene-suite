@@ -76,6 +76,32 @@ internal static partial class RuleSerializer
     }
 
     /// <summary>
+    /// Writes a rule in the grouped shape: conditions as <c>{ "match", "groups": [ { "match", "conditions": [ { "type", "properties" } ] } ] }</c>
+    /// and actions as <c>[ { "type", "properties" } ]</c>. Built-in conditions and actions are written as their preset types; typed entries
+    /// are written as stored.
+    /// </summary>
+    /// <param name="definition">The rule.</param>
+    /// <returns>The conditions and actions JSON, which <see cref="Parse"/> reads back to the same rule.</returns>
+    /// <exception cref="ArgumentException">When a group matched with Any holds a built-in condition of more than one part, which the shape cannot express.</exception>
+    public static (string Conditions, string Actions) Write(RuleDefinition definition)
+    {
+        var actions = definition.Actions;
+        List<StoredEntry?> entries =
+        [
+            .. actions.Pins.Select(pin => Entry(RulePresets.Pin,
+                new PinActionProperties { ItemGuid = pin.ItemGuid, Position = pin.Position, RespectFilters = pin.RespectFilters ?? actions.PinsRespectFilters })),
+            .. actions.Hides.Select(item => Entry(RulePresets.Hide, new HideActionProperties { ItemGuid = item })),
+            .. actions.Boosts.Select(boost => Entry(RulePresets.Boost, new BoostActionProperties { Field = boost.Field, Value = boost.Value, Strength = boost.Strength })),
+            .. actions.UserData is { } data ? [Entry(RulePresets.CustomData, new CustomDataActionProperties { Data = data })] : Array.Empty<StoredEntry>(),
+            .. definition.TypedActions.Select(Entry),
+        ];
+
+        var groups = definition.Groups.Select(group =>
+            new StoredGroup(group.Match, [.. group.Conditions.SelectMany(condition => Entries(condition, group.Match)), .. group.Typed.Select(Entry)]));
+        return (JsonSerializer.Serialize(new StoredConditions(definition.Match, [.. groups]), Options), JsonSerializer.Serialize(entries, Options));
+    }
+
+    /// <summary>
     /// Writes a rule in the shape without groups, which the rule editor reads: a conditions array of which any must match and an actions object.
     /// </summary>
     /// <param name="definition">The rule.</param>
@@ -97,6 +123,44 @@ internal static partial class RuleSerializer
     /// <summary>Trims, collapses whitespace and lower-cases invariantly; no PII placeholders, unlike the analytics scrubber.</summary>
     internal static string NormalizeText(string? text) =>
         string.IsNullOrWhiteSpace(text) ? string.Empty : Whitespace().Replace(text.Trim(), " ").ToLowerInvariant();
+
+    /// <summary>The preset entries of a built-in condition: one per part, all of which must match.</summary>
+    /// <param name="condition">The condition.</param>
+    /// <param name="match">How its group combines conditions.</param>
+    /// <exception cref="ArgumentException">When the condition has more than one part and <paramref name="match"/> is Any.</exception>
+    private static List<StoredEntry> Entries(RuleQueryCondition condition, RuleMatch match)
+    {
+        var entries = new List<StoredEntry>();
+        if (condition.Anchoring is not null || condition.Pattern is not null)
+        {
+            entries.Add(Entry(RulePresets.QueryText, new QueryTextConditionProperties { Anchoring = condition.Anchoring, Pattern = condition.Pattern }));
+        }
+
+        entries.AddRange(condition.Facets.Select(facet => Entry(RulePresets.Facet, new FacetConditionProperties { Dimension = facet.Dimension, Value = facet.Value })));
+        if (condition.Contexts.Count > 0)
+        {
+            entries.Add(Entry(RulePresets.VisitorContext, new VisitorContextConditionProperties { Contexts = condition.Contexts }));
+        }
+
+        // A condition that asks for nothing matches every search, as a query text condition without a pattern does.
+        if (entries.Count == 0)
+        {
+            entries.Add(Entry(RulePresets.QueryText, new QueryTextConditionProperties()));
+        }
+
+        if (entries.Count > 1 && match == RuleMatch.Any)
+        {
+            throw new ArgumentException("A group matched with Any cannot hold a condition of more than one part.", nameof(condition));
+        }
+
+        return entries;
+    }
+
+    /// <summary>A stored entry of a built-in type with its settings.</summary>
+    private static StoredEntry Entry<T>(string type, T properties) => new(type, JsonSerializer.SerializeToElement(properties, Options));
+
+    /// <summary>A stored entry of a typed condition or action, as it was stored.</summary>
+    private static StoredEntry Entry(RuleTypedEntry typed) => new(typed.Type, typed.Properties);
 
     /// <summary>Whether the JSON's first non-whitespace character is <paramref name="first"/>.</summary>
     private static bool StartsWith(string? json, char first) => json?.TrimStart() is [var c, ..] && c == first;

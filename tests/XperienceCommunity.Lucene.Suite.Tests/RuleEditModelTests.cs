@@ -103,6 +103,20 @@ public sealed class RuleEditModelTests
     }
 
     [Fact]
+    public void Apply_StoresTheGroupedShape_WhenTheShapeWithoutGroupsCannotExpressTheRule()
+    {
+        var stored = Stored($$"""{"pins":[{{Pin}}]}""");
+        var model = RuleEditMapping.FromRule(stored);
+        model.Conditions = """{"match":"all","groups":[{"conditions":[{"type":"Acme.CartValue"}]}]}""";
+
+        var result = RuleEditMapping.Validate(model, stored, "articles");
+        var saved = RuleEditMapping.Apply(model, result.Definition!, stored);
+
+        Assert.Contains("\"type\":\"Acme.CartValue\"", saved.Conditions);
+        Assert.Contains("\"type\":\"LuceneSuite.Pin\"", saved.Actions);
+    }
+
+    [Fact]
     public void Validate_ReportsErrorsByPath_IncludingNoActions()
     {
         var stored = Stored("{}");
