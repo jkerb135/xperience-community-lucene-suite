@@ -250,9 +250,16 @@ export const rateDelta = (current: number | null | undefined, previous: number |
   if (current == null || previous == null) {
     return noPrevious();
   }
-  const points = (current - previous) * 100;
-  return vsPrevious(signed(round1(points), text("lucenesuite.client.reports.delta.points", { points: oneDecimal(points, locale) })));
+  return vsPrevious(pointsText((current - previous) * 100, locale));
 };
+
+/** A signed difference in percentage points with one decimal, as in "+2.1 pp"; a dash when there is none. */
+export const pointsText = (points: number | null | undefined, locale: string | undefined): string =>
+  points == null ? DASH : signed(round1(points), text("lucenesuite.client.reports.delta.points", { points: oneDecimal(points, locale) }));
+
+/** A signed difference in positions with one decimal, as in "−0.3"; a dash when there is none. */
+export const positionsText = (change: number | null | undefined, locale: string | undefined): string =>
+  change == null ? DASH : signed(round1(change), oneDecimal(change, locale));
 
 /** Average click position: absolute change in positions. */
 export const positionDelta = (current: number | null | undefined, previous: number | null | undefined, partial: boolean, locale: string | undefined): string => {
@@ -262,8 +269,7 @@ export const positionDelta = (current: number | null | undefined, previous: numb
   if (current == null || previous == null) {
     return noPrevious();
   }
-  const change = current - previous;
-  return vsPrevious(signed(round1(change), oneDecimal(change, locale)));
+  return vsPrevious(positionsText(current - previous, locale));
 };
 
 const round1 = (value: number) => Math.round(value * 10) / 10;
@@ -698,6 +704,7 @@ const LOAD_FAILED = {
   noResultQueries: ["lucenesuite.client.reports.loadfailed.noresultqueries", "lucenesuite.client.reports.loadfailed.noresultqueries.stale"],
   findings: ["lucenesuite.client.reports.loadfailed.findings", "lucenesuite.client.reports.loadfailed.findings.stale"],
   clickedItems: ["lucenesuite.client.reports.loadfailed.clickeditems", "lucenesuite.client.reports.loadfailed.clickeditems.stale"],
+  testResults: ["lucenesuite.client.tests.results.loadfailed", "lucenesuite.client.tests.results.loadfailed.stale"],
 } as const;
 
 /** A part of the reports that can fail to load on its own. */

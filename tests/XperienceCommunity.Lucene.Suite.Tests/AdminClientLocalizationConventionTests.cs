@@ -108,6 +108,8 @@ public sealed partial class AdminClientLocalizationConventionTests
         ["StopTest"] = "a page command name",
         ["ValidateTest"] = "a page command name",
         ["SearchRules"] = "a page command name",
+        ["Load"] = "a page command name",
+        ["Apply"] = "a page command name",
         ["Regression"] = "an insight kind the server sends",
         ["Searches"] = "a report sort and view id",
         ["Slowest"] = "a report sort id",

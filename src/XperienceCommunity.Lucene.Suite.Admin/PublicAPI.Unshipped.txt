@@ -1805,7 +1805,6 @@ XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsPage.IndexIdentifier.ge
 XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsPage.IndexIdentifier.set -> void
 XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsPage.TestId.get -> int
 XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsPage.TestId.set -> void
-XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsPage.TestResultsPage(Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.AbTesting.TestInfo!>! tests) -> void
 XperienceCommunity.Lucene.Suite.Admin.UIPages.TestRuleSearchArguments
 XperienceCommunity.Lucene.Suite.Admin.UIPages.TestRuleSearchArguments.Enabled.get -> bool
 XperienceCommunity.Lucene.Suite.Admin.UIPages.TestRuleSearchArguments.Enabled.set -> void
@@ -1859,3 +1858,100 @@ static XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestSettingOption.operato
 static XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestSettingOption.operator ==(XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestSettingOption? left, XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestSettingOption? right) -> bool
 static XperienceCommunity.Lucene.Suite.Admin.IndexSettings.RankingMethodOption.operator !=(XperienceCommunity.Lucene.Suite.Admin.IndexSettings.RankingMethodOption? left, XperienceCommunity.Lucene.Suite.Admin.IndexSettings.RankingMethodOption? right) -> bool
 static XperienceCommunity.Lucene.Suite.Admin.IndexSettings.RankingMethodOption.operator ==(XperienceCommunity.Lucene.Suite.Admin.IndexSettings.RankingMethodOption? left, XperienceCommunity.Lucene.Suite.Admin.IndexSettings.RankingMethodOption? right) -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestApplyArguments
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestApplyArguments.TestApplyArguments() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestApplyArguments.VariantKey.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestApplyArguments.VariantKey.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestApplyArguments.Version.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestApplyArguments.Version.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsClientProperties
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsClientProperties.CanManageIndexSettings.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsClientProperties.CanManageIndexSettings.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsClientProperties.CanManageRules.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsClientProperties.CanManageRules.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsClientProperties.CanManageTests.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsClientProperties.CanManageTests.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsClientProperties.IndexName.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsClientProperties.IndexName.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsClientProperties.SettingsPath.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsClientProperties.SettingsPath.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsClientProperties.TestResultsClientProperties() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsComparison
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsComparison.DifferencePoints.get -> double?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsComparison.DifferencePoints.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsComparison.TestResultsComparison() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsComparison.Verdict.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsComparison.Verdict.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsPage.Apply(XperienceCommunity.Lucene.Suite.Admin.UIPages.TestApplyArguments! arguments) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsPage.Load() -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsReport!>!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsPage.StopTest(XperienceCommunity.Lucene.Suite.Admin.UIPages.TestVersionArguments! arguments) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsPage.TestResultsPage(Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.AbTesting.TestInfo!>! tests, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.AbTesting.TestVariantInfo!>! variants, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Rules.RuleInfo!>! rules, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.AbTesting.TestDailyInfo!>! testDays, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo!>! searchDays, Kentico.Xperience.Admin.Base.IUIPermissionEvaluator! permissionEvaluator, Kentico.Xperience.Admin.Base.IPageLinkGenerator! pageLinkGenerator, Microsoft.Extensions.Options.IOptions<XperienceCommunity.Lucene.Suite.Search.SuiteSearchOptions!>! options, System.TimeProvider! clock, System.IServiceProvider! serviceProvider) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsReport
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsReport.AppliedKey.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsReport.AppliedKey.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsReport.AppliedName.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsReport.AppliedName.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsReport.CookieLevel.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsReport.CookieLevel.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsReport.Counted.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsReport.Counted.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsReport.CountsUpTo.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsReport.CountsUpTo.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsReport.Days.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsReport.Days.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsReport.EndDay.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsReport.EndDay.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsReport.FullDays.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsReport.FullDays.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsReport.MinFullDays.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsReport.MinFullDays.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsReport.MinSearches.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsReport.MinSearches.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsReport.Missing.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsReport.Missing.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsReport.StartDay.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsReport.StartDay.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsReport.Status.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsReport.Status.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsReport.TestResultsReport() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsReport.Total.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsReport.Total.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsReport.Variants.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsVariant!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsReport.Variants.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsReport.Version.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsReport.Version.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsReport.Warnings.get -> System.Collections.Generic.IReadOnlyList<string!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsReport.Warnings.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsVariant
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsVariant.AverageClickPosition.get -> double?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsVariant.AverageClickPosition.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsVariant.Changes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsVariant.Changes.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsVariant.ChangesRules.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsVariant.ChangesRules.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsVariant.ChangesSettings.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsVariant.ChangesSettings.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsVariant.ClickThrough.get -> XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsComparison?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsVariant.ClickThrough.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsVariant.ClickThroughRate.get -> double?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsVariant.ClickThroughRate.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsVariant.Conversion.get -> XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsComparison?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsVariant.Conversion.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsVariant.ConversionRate.get -> double?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsVariant.ConversionRate.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsVariant.Key.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsVariant.Key.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsVariant.Name.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsVariant.Name.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsVariant.NoResult.get -> XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsComparison?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsVariant.NoResult.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsVariant.NoResultRate.get -> double?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsVariant.NoResultRate.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsVariant.Searches.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsVariant.Searches.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsVariant.SessionDays.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsVariant.SessionDays.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsVariant.TestResultsVariant() -> void
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsPage.ConfigureTemplateProperties(XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsClientProperties! properties) -> System.Threading.Tasks.Task<XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsClientProperties!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsReport.Name.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsReport.Name.set -> void

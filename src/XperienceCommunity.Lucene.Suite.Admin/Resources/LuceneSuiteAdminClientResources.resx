@@ -2649,6 +2649,183 @@
   <data name="lucenesuite.client.tests.stop.text" xml:space="preserve">
     <value>Visitors stop being split, and everyone gets the index as it is now. No variant is applied. The results stay, and you can still apply a variant from them.</value>
   </data>
+  <data name="lucenesuite.client.tests.results.header.running_one" xml:space="preserve">
+    <value>Running since {{start}} (UTC) · {{count}} day</value>
+  </data>
+  <data name="lucenesuite.client.tests.results.header.running_other" xml:space="preserve">
+    <value>Running since {{start}} (UTC) · {{count}} days</value>
+  </data>
+  <data name="lucenesuite.client.tests.results.header.stopped" xml:space="preserve">
+    <value>Ran {{start}} to {{end}} (UTC) · Stopped on {{end}} without applying a variant.</value>
+  </data>
+  <data name="lucenesuite.client.tests.results.header.applied" xml:space="preserve">
+    <value>Ran {{start}} to {{end}} (UTC) · Applied variant {{key}} "{{name}}" on {{end}}.</value>
+  </data>
+  <data name="lucenesuite.client.tests.results.counted" xml:space="preserve">
+    <value>Counted {{counted}} of {{total}} searches on this index since the test started ({{share}}). Only visitors with this test's variant cookie are counted. Visitors who haven't allowed cookies at the {{level}} level or higher get the control and aren't counted, and neither are searches from apps on other domains, searches made while the index was being rebuilt, or searches where a variant's ranking method failed.</value>
+  </data>
+  <data name="lucenesuite.client.tests.results.loading" xml:space="preserve">
+    <value>Loading the results</value>
+  </data>
+  <data name="lucenesuite.client.tests.results.loadfailed" xml:space="preserve">
+    <value>The results could not be loaded.</value>
+  </data>
+  <data name="lucenesuite.client.tests.results.loadfailed.stale" xml:space="preserve">
+    <value>The results could not be loaded. The last loaded results are shown.</value>
+  </data>
+  <data name="lucenesuite.client.tests.results.missing" xml:space="preserve">
+    <value>This test no longer exists on this index.</value>
+  </data>
+  <data name="lucenesuite.client.tests.results.draft.title" xml:space="preserve">
+    <value>This test hasn't started.</value>
+  </data>
+  <data name="lucenesuite.client.tests.results.draft.text" xml:space="preserve">
+    <value>Results appear here the day after it starts.</value>
+  </data>
+  <data name="lucenesuite.client.tests.results.opensettings" xml:space="preserve">
+    <value>Open settings</value>
+  </data>
+  <data name="lucenesuite.client.tests.results.nocounts" xml:space="preserve">
+    <value>No searches counted yet. A day's searches are added after it ends, between 02:05 and 02:20 UTC with the default settings.</value>
+  </data>
+  <data name="lucenesuite.client.tests.results.countsupto" xml:space="preserve">
+    <value>Counts up to {{day}} (UTC). A day's searches are added after it ends, between 02:05 and 02:20 UTC with the default settings.</value>
+  </data>
+  <data name="lucenesuite.client.tests.results.sample.title" xml:space="preserve">
+    <value>Enough data to compare?</value>
+  </data>
+  <data name="lucenesuite.client.tests.results.sample.searches" xml:space="preserve">
+    <value>{{searches}} of {{min}} searches</value>
+  </data>
+  <data name="lucenesuite.client.tests.results.sample.enough" xml:space="preserve">
+    <value>Enough searches</value>
+  </data>
+  <data name="lucenesuite.client.tests.results.sample.days" xml:space="preserve">
+    <value>{{days}} of {{min}} full days</value>
+  </data>
+  <data name="lucenesuite.client.tests.results.sample.daysreached" xml:space="preserve">
+    <value>{{min}} full days reached</value>
+  </data>
+  <data name="lucenesuite.client.tests.results.sample.text" xml:space="preserve">
+    <value>A difference is only called significant once the control and the variant each have {{searches}} searches and the test has run {{days}} full days (UTC). Until then, differences can be chance.</value>
+  </data>
+  <data name="lucenesuite.client.tests.results.compare.title" xml:space="preserve">
+    <value>Variants compared with the control</value>
+  </data>
+  <data name="lucenesuite.client.tests.results.metric" xml:space="preserve">
+    <value>Metric</value>
+  </data>
+  <data name="lucenesuite.client.tests.results.metric.searches" xml:space="preserve">
+    <value>Searches</value>
+  </data>
+  <data name="lucenesuite.client.tests.results.metric.sessiondays" xml:space="preserve">
+    <value>Session-days</value>
+  </data>
+  <data name="lucenesuite.client.tests.results.metric.clickthrough" xml:space="preserve">
+    <value>Click-through rate</value>
+  </data>
+  <data name="lucenesuite.client.tests.results.metric.clickthrough.explain" xml:space="preserve">
+    <value>Share of searches with at least one result click.</value>
+  </data>
+  <data name="lucenesuite.client.tests.results.metric.noresult" xml:space="preserve">
+    <value>No-result rate</value>
+  </data>
+  <data name="lucenesuite.client.tests.results.metric.noresult.explain" xml:space="preserve">
+    <value>Share of searches that found nothing. Lower is better.</value>
+  </data>
+  <data name="lucenesuite.client.tests.results.metric.conversion" xml:space="preserve">
+    <value>Conversion rate</value>
+  </data>
+  <data name="lucenesuite.client.tests.results.metric.conversion.explain" xml:space="preserve">
+    <value>Share of searches followed by a conversion.</value>
+  </data>
+  <data name="lucenesuite.client.tests.results.metric.position" xml:space="preserve">
+    <value>Avg. click position</value>
+  </data>
+  <data name="lucenesuite.client.tests.results.metric.position.explain" xml:space="preserve">
+    <value>Average position of clicked results. Lower means visitors click nearer the top. Not tested for significance, because it averages positions instead of counting searches.</value>
+  </data>
+  <data name="lucenesuite.client.tests.results.nottested" xml:space="preserve">
+    <value>Not tested</value>
+  </data>
+  <data name="lucenesuite.client.tests.results.verdict.notenoughdata" xml:space="preserve">
+    <value>Not enough data yet</value>
+  </data>
+  <data name="lucenesuite.client.tests.results.verdict.fewclicks" xml:space="preserve">
+    <value>Too few clicks to compare</value>
+  </data>
+  <data name="lucenesuite.client.tests.results.verdict.fewconversions" xml:space="preserve">
+    <value>Too few conversions to compare</value>
+  </data>
+  <data name="lucenesuite.client.tests.results.verdict.fewnoresults" xml:space="preserve">
+    <value>Too few no-result searches to compare</value>
+  </data>
+  <data name="lucenesuite.client.tests.results.verdict.notsignificant" xml:space="preserve">
+    <value>No significant difference</value>
+  </data>
+  <data name="lucenesuite.client.tests.results.verdict.higher" xml:space="preserve">
+    <value>Significantly higher</value>
+  </data>
+  <data name="lucenesuite.client.tests.results.verdict.lower" xml:space="preserve">
+    <value>Significantly lower</value>
+  </data>
+  <data name="lucenesuite.client.tests.results.note" xml:space="preserve">
+    <value>Significant means a difference this large would happen by chance less than 5 times in 100 if the variants searched equally well. It doesn't make a variant better on every measure. Checking often and stopping at the first significant result makes a false result more likely.</value>
+  </data>
+  <data name="lucenesuite.client.tests.results.note.adjusted" xml:space="preserve">
+    <value>Significant means a difference this large would happen by chance less than 5 times in 100 if the variants searched equally well, adjusted for comparing {{count}} variants with the control. It doesn't make a variant better on every measure. Checking often and stopping at the first significant result makes a false result more likely.</value>
+  </data>
+  <data name="lucenesuite.client.tests.results.variant" xml:space="preserve">
+    <value>Variant {{key}} "{{name}}"</value>
+  </data>
+  <data name="lucenesuite.client.tests.results.variant.removed" xml:space="preserve">
+    <value>Variant {{key}} (removed)</value>
+  </data>
+  <data name="lucenesuite.client.tests.results.end.title" xml:space="preserve">
+    <value>End the test</value>
+  </data>
+  <data name="lucenesuite.client.tests.results.end.text" xml:space="preserve">
+    <value>Applying copies a variant's changes to this index for every visitor and ends the test. Nothing is applied automatically.</value>
+  </data>
+  <data name="lucenesuite.client.tests.results.apply" xml:space="preserve">
+    <value>Apply variant {{key}} "{{name}}"</value>
+  </data>
+  <data name="lucenesuite.client.tests.apply.headline" xml:space="preserve">
+    <value>Apply variant {{key}} "{{name}}" to {{index}}?</value>
+  </data>
+  <data name="lucenesuite.client.tests.apply.belowsample" xml:space="preserve">
+    <value>The test hasn't reached the minimum sample, so no difference has been tested yet.</value>
+  </data>
+  <data name="lucenesuite.client.tests.apply.notsignificant" xml:space="preserve">
+    <value>None of variant {{key}}'s differences from the control is significant.</value>
+  </data>
+  <data name="lucenesuite.client.tests.apply.changes" xml:space="preserve">
+    <value>These changes are made to the index:</value>
+  </data>
+  <data name="lucenesuite.client.tests.apply.nochanges" xml:space="preserve">
+    <value>None: this variant changes nothing on the index.</value>
+  </data>
+  <data name="lucenesuite.client.tests.apply.ends" xml:space="preserve">
+    <value>The test ends and is marked Applied. Every visitor then searches with these changes.</value>
+  </data>
+  <data name="lucenesuite.client.tests.apply.confirm" xml:space="preserve">
+    <value>Apply variant {{key}}</value>
+  </data>
+  <data name="lucenesuite.client.tests.apply.failed" xml:space="preserve">
+    <value>Variant {{key}} could not be applied, and nothing was changed. Try again.</value>
+  </data>
+  <data name="lucenesuite.client.tests.requires" xml:space="preserve">
+    <value>Requires Site search → {{permissions}}</value>
+  </data>
+  <data name="lucenesuite.client.tests.permission.managetests" xml:space="preserve">
+    <value>Manage A/B tests</value>
+  </data>
+  <data name="lucenesuite.client.tests.permission.manageindexsettings" xml:space="preserve">
+    <value>Manage index settings</value>
+  </data>
+  <data name="lucenesuite.client.tests.permission.managerules" xml:space="preserve">
+    <value>Manage rules</value>
+  </data>
   <data name="lucenesuite.client.tests.traffic" xml:space="preserve">
     <value>Traffic (%)</value>
   </data>

@@ -20,12 +20,12 @@ import {
   Stack,
   Switch,
   SwitchSize,
-  Tooltip,
 } from "@kentico/xperience-admin-components";
 import { FieldWeightsFormComponent } from "../index-settings/FieldWeightsFormComponent";
 import { RankingMethodSelect, type RankingMethodOption } from "../index-settings/RankingMethodFormComponent";
 import { visuallyHidden } from "../reports/dashboard";
 import { openTarget } from "../reports/QueryTable";
+import { TooltipButton } from "./TooltipButton";
 import {
   AddButton,
   InlineError,
@@ -93,48 +93,6 @@ interface TestVariantsProps extends FormComponentProps<string> {
   readonly testId?: number | null;
   readonly testerPath?: string | null;
 }
-
-/**
- * A button with the kit's tooltip. A disabled button's reason is also visually hidden text the button names as its description, so a keyboard
- * or screen reader user gets it too.
- * @param tooltip The tooltip, which is the reason while disabled.
- * @param reasonId Id of the hidden reason.
- */
-const TooltipButton = ({
-  tooltip,
-  reasonId,
-  disabled,
-  buttonRef,
-  children,
-}: {
-  readonly tooltip: string;
-  readonly reasonId: string;
-  readonly disabled: boolean;
-  readonly buttonRef: React.RefObject<HTMLButtonElement>;
-  readonly children: React.ReactElement;
-}) => {
-  // Button takes no aria-describedby prop; it is set on the native button.
-  useEffect(() => {
-    if (disabled) {
-      buttonRef.current?.setAttribute("aria-describedby", reasonId);
-    } else {
-      buttonRef.current?.removeAttribute("aria-describedby");
-    }
-  }, [buttonRef, disabled, reasonId]);
-  return (
-    <>
-      {/* A disabled button gets no pointer events, so the tooltip hangs on a wrapper. */}
-      <Tooltip tooltipText={tooltip}>
-        <span style={{ display: "inline-flex" }}>{children}</span>
-      </Tooltip>
-      {disabled && (
-        <span id={reasonId} style={visuallyHidden}>
-          {tooltip}
-        </span>
-      )}
-    </>
-  );
-};
 
 /**
  * The variants a test compares: the split line with Split evenly, one fieldset per variant (name, traffic and, for B–D, ranking method, index

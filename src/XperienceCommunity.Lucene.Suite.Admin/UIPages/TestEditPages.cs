@@ -436,14 +436,11 @@ public abstract class TestEditPageBase(
     /// <returns>The settings, in the Index settings page's order.</returns>
     internal static IReadOnlyList<TestSettingOption> SettingOptions(EffectiveIndexSettings settings)
     {
-        static string Number(double value) => value.ToString("0.###", CultureInfo.CurrentCulture);
         static string Label(string key) => LuceneSuiteAdminResources.Get(key);
         return
         [
-            new(IndexSettingsSerializer.FieldWeightsPath, Label("lucenesuite.admin.settings.field.fieldweights"), "weights", null, null, false,
-                string.Join(", ", settings.FieldWeights.Select(weight => $"{weight.Key} {Number(weight.Value)}"))),
-            new(IndexSettingsEditMapping.TypoEnabledPath, Label("lucenesuite.admin.settings.field.typoenabled"), "switch", null, null, false,
-                Label(settings.Typos.Enabled ? "lucenesuite.admin.settings.field.typoenabled.on" : "lucenesuite.admin.settings.field.typoenabled.off")),
+            new(IndexSettingsSerializer.FieldWeightsPath, Label("lucenesuite.admin.settings.field.fieldweights"), "weights", null, null, false, WeightsText(settings.FieldWeights)),
+            new(IndexSettingsEditMapping.TypoEnabledPath, Label("lucenesuite.admin.settings.field.typoenabled"), "switch", null, null, false, OnOff(settings.Typos.Enabled)),
             new(IndexSettingsSerializer.TypoMinWordLengthPath, Label("lucenesuite.admin.settings.field.typominwordlength"), "number",
                 IndexSettingsLimits.MinTypoMinWordLength, IndexSettingsLimits.MaxTypoMinWordLength, false, Number(settings.Typos.MinWordLength)),
             new(IndexSettingsSerializer.TypoTwoEditMinLengthPath, Label("lucenesuite.admin.settings.field.typotwoeditminlength"), "number",
@@ -464,6 +461,22 @@ public abstract class TestEditPageBase(
                 IndexSettingsLimits.MinFacetValuesPerDimension, IndexSettingsLimits.MaxFacetValuesPerDimension, false, Number(settings.FacetValuesPerDimension)),
         ];
     }
+
+    /// <summary>A setting's number as the variant editor and the Apply dialog show it: up to three decimals, in the editor's culture.</summary>
+    /// <param name="value">The number.</param>
+    /// <returns>The text.</returns>
+    internal static string Number(double value) => value.ToString("0.###", CultureInfo.CurrentCulture);
+
+    /// <summary>Field weights as one line: "title 2, body 1".</summary>
+    /// <param name="weights">The weights, in order.</param>
+    /// <returns>The text.</returns>
+    internal static string WeightsText(IEnumerable<KeyValuePair<string, float>> weights) => string.Join(", ", weights.Select(weight => $"{weight.Key} {Number(weight.Value)}"));
+
+    /// <summary>Typo tolerance's state as the Index settings page words it.</summary>
+    /// <param name="enabled">Whether it is on.</param>
+    /// <returns>"On" or "Off".</returns>
+    internal static string OnOff(bool enabled) =>
+        LuceneSuiteAdminResources.Get(enabled ? "lucenesuite.admin.settings.field.typoenabled.on" : "lucenesuite.admin.settings.field.typoenabled.off");
 
     /// <summary>A stored Draft's or running test's problems with the index's current rules and ranking methods; an ended test is not checked.</summary>
     /// <param name="test">The test.</param>

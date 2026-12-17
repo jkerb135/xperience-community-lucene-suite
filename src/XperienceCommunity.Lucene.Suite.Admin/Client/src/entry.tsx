@@ -17,3 +17,4 @@ export { SearchSampleFormComponent } from "./searches/SearchSampleFormComponent"
 export { RankingMethodFormComponent } from "./index-settings/RankingMethodFormComponent";
 export { TestStatusFormComponent } from "./tests/TestStatusFormComponent";
 export { TestVariantsFormComponent } from "./tests/TestVariantsFormComponent";
+export { TestResultsTemplate } from "./tests/TestResultsTemplate";

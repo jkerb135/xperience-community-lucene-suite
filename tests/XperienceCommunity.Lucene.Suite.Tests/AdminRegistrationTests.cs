@@ -381,7 +381,7 @@ public class AdminRegistrationTests
         Assert.True(listing.Order < Assert.Single(Pages, p => p.Type == typeof(QueryTesterPage)).Order);
         Assert.Equal(("create", TemplateNames.EDIT), Shape(typeof(TestCreatePage)));
         Assert.Equal((PageParameterConstants.PARAMETERIZED_SLUG, TemplateNames.SECTION_LAYOUT), Shape(typeof(TestSectionPage)));
-        Assert.Equal(("results", TemplateNames.OVERVIEW), Shape(typeof(TestResultsPage)));
+        Assert.Equal(("results", "@xperience-community/lucene-suite/TestResults"), Shape(typeof(TestResultsPage)));
         Assert.Equal(("settings", TemplateNames.EDIT), Shape(typeof(TestSettingsPage)));
         Assert.True(Assert.Single(Pages, p => p.Type == typeof(TestResultsPage)).Order < Assert.Single(Pages, p => p.Type == typeof(TestSettingsPage)).Order);
 
@@ -409,7 +409,9 @@ public class AdminRegistrationTests
             ["StopTest"] = manageTests,
             ["ValidateTest"] = manageTests,
             ["SearchRules"] = manageTests,
+            ["Apply"] = manageTests,
             ["LoadData"] = SystemPermissions.VIEW,
+            ["Load"] = SystemPermissions.VIEW,
         };
 
         Assert.Equal(manageTests, typeof(TestCreatePage).GetCustomAttribute<UIEvaluatePermissionAttribute>()?.Permission);

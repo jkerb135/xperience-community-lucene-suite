@@ -15,7 +15,9 @@ using XperienceCommunity.Lucene.Suite.AbTesting;
 using XperienceCommunity.Lucene.Suite.Activities;
 using XperienceCommunity.Lucene.Suite.Admin.AbTesting;
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
+using XperienceCommunity.Lucene.Suite.Admin;
 using XperienceCommunity.Lucene.Suite.Analytics;
+using XperienceCommunity.Lucene.Suite.Analytics.Rollup;
 using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Ranking;
 using XperienceCommunity.Lucene.Suite.Rules;
@@ -28,7 +30,7 @@ using NoEventLog = XperienceCommunity.Lucene.Suite.Tests.SearchAdminTests.NoEven
 
 namespace XperienceCommunity.Lucene.Suite.Tests;
 
-/// <summary>Drives the A/B tests admin pages' listing, save, start, stop and delete paths, and the rule marks, against the database.</summary>
+/// <summary>Drives the A/B tests admin pages' listing, save, start, stop, delete, results and apply paths, and the rule marks, against the database.</summary>
 [Collection(DatabaseCollection.Name)]
 public sealed class TestAdminPagesDatabaseTests
 {
@@ -170,6 +172,165 @@ public sealed class TestAdminPagesDatabaseTests
         }
     }
 
+    // Bug: a verdict shows below the minimum sample, a significant direction is lost, the counted share reads another index's or day's searches,
+    // or a rule or ranking method that drifted since the start goes unmentioned.
+    [DatabaseFact]
+    public async Task Results_ReportEachVariantAgainstTheControl_WithHonestVerdictsTheCountedShareAndTheDriftWarnings()
+    {
+        var (services, links) = Install();
+        Cleanup();
+        try
+        {
+            var rules = services.GetRequiredService<IInfoProvider<RuleInfo>>();
+            var deleted = Rule(rules, "Gone soon", true);
+            var nowOff = Rule(rules, "Now off", true);
+            var stillOn = Rule(rules, "Still on", true);
+            var promo = Rule(rules, "Promo", false);
+            Settings(services, 0.8);
+            await Save(Create(services, links), Form("Drift", Variants(("control", 50, null), ("b", 50, $$"""{"settings":{"synonymWeight":0.4},"rulesOff":["{{deleted.RuleGuid}}","{{nowOff.RuleGuid}}","{{stillOn.RuleGuid}}"],"rulesOn":["{{promo.RuleGuid}}"]}"""))));
+            int id = Scalar($"SELECT TestID FROM LuceneSuite_Test WHERE IndexName = '{Index}'");
+            await Settings(services, links, id).StartTest(new TestVersionArguments { Version = LoadedModel(Settings(services, links, id)).LoadedVersion });
+
+            // What changed on the site since the start: a method the variant names is unregistered, a rule deleted, one disabled and one enabled for everyone.
+            Execute($$"""UPDATE LuceneSuite_TestVariant SET Changes = '{"settings":{"synonymWeight":0.4},"rankingMethod":"Tests.Missing","rulesOff":["{{deleted.RuleGuid}}","{{nowOff.RuleGuid}}","{{stillOn.RuleGuid}}"],"rulesOn":["{{promo.RuleGuid}}"]}' WHERE TestID = {{id}} AND VariantKey = 'b'""");
+            rules.Delete(deleted);
+            nowOff.Enabled = false;
+            rules.Set(nowOff);
+            promo.Enabled = true;
+            rules.Set(promo);
+
+            var testGuid = services.GetRequiredService<IInfoProvider<TestInfo>>().Get().WhereEquals(nameof(TestInfo.TestID), id).First().TestGuid;
+            var started = DateOnly.FromDateTime(Now.UtcDateTime);
+            services.GetRequiredService<IInfoProvider<TestDailyInfo>>().BulkInsert(new[]
+            {
+                new TestKpi(started.AddDays(1), testGuid, "control", Index, 2000, 20, 200, 220, 440, 5, 5, 1500),
+                new TestKpi(started.AddDays(1), testGuid, "b", Index, 2000, 20, 300, 320, 480, 5, 5, 1400),
+            }.Select(DailyRollupStore.ToInfo));
+            services.GetRequiredService<IInfoProvider<SearchDailyInfo>>().BulkInsert(new[]
+            {
+                SearchDay(started.AddDays(-1), 999),
+                SearchDay(started, 1000),
+                SearchDay(started.AddDays(1), 5000),
+            });
+
+            var early = (await Results(services, links, id, Now.AddDays(3)).Load()).Result;
+            Assert.Equal(
+                ("Running", "2030-05-02", 3, 2, "2030-05-03", 4000, 6000),
+                (early.Status, early.StartDay, early.Days, early.FullDays, early.CountsUpTo, early.Counted, early.Total));
+            Assert.All(early.Variants.Skip(1), variant => Assert.Equal(
+                ["notEnoughData", "notEnoughData", "notEnoughData"],
+                new[] { variant.ClickThrough!.Verdict, variant.NoResult!.Verdict, variant.Conversion!.Verdict }));
+
+            var report = (await Results(services, links, id, Now.AddDays(10)).Load()).Result;
+            var b = report.Variants.Single(variant => variant.Key == "b");
+            Assert.Equal(["control", "b"], report.Variants.Select(variant => variant.Key));
+            Assert.Null(report.Variants[0].ClickThrough);
+            Assert.Equal((0.15, 5.0), (b.ClickThroughRate, Math.Round(b.ClickThrough!.DifferencePoints!.Value, 6)));
+            Assert.Equal(["higher", "notSignificant", "tooFewEvents"], new[] { b.ClickThrough.Verdict, b.NoResult!.Verdict, b.Conversion!.Verdict });
+            Assert.Equal(
+                [
+                    "Variant B's ranking method \"Tests.Missing\" is not registered on the site. Its searches use the standard ranking and aren't counted.",
+                    "A rule that variant B changes was deleted.",
+                    "Rule \"Now off\", which variant B turns off, is now disabled for everyone, so B and the control no longer differ in it.",
+                    "Rule \"Promo\", which variant B turns on, is now enabled for everyone, so B and the control no longer differ in it.",
+                ],
+                report.Warnings);
+            Assert.Equal(
+                [
+                    "Synonym match strength: 0.8 → 0.4",
+                    "Ranking method: Standard ranking → Tests.Missing",
+                    "Turn off rule \"Now off\"",
+                    "Turn off rule \"Still on\"",
+                    "Turn on rule \"Promo\" for every visitor",
+                    "1 rule it changes no longer exists and is skipped.",
+                ],
+                b.Changes);
+            Assert.Equal((true, true), (b.ChangesSettings, b.ChangesRules));
+        }
+        finally
+        {
+            Cleanup();
+        }
+    }
+
+    // Bug: Apply skips a permission its changes need, writes something its dialog didn't list, or reports success over someone else's end.
+    [DatabaseFact]
+    public async Task Apply_MakesExactlyTheListedChanges_AfterCheckingThePermissionEachChangeNeeds()
+    {
+        var (services, links) = Install();
+        Cleanup();
+        try
+        {
+            var rules = services.GetRequiredService<IInfoProvider<RuleInfo>>();
+            var seasonal = Rule(rules, "Seasonal", true);
+            Settings(services, 0.8);
+            await Save(Create(services, links), Form("Apply me", Variants(("control", 50, null), ("b", 50, $$"""{"settings":{"synonymWeight":0.4},"rulesOff":["{{seasonal.RuleGuid}}"]}"""))));
+            int id = Scalar($"SELECT TestID FROM LuceneSuite_Test WHERE IndexName = '{Index}'");
+            await Settings(services, links, id).StartTest(new TestVersionArguments { Version = LoadedModel(Settings(services, links, id)).LoadedVersion });
+
+            var loaded = (await Results(services, links, id, Now.AddDays(1)).Load()).Result;
+            Assert.Equal(["Synonym match strength: 0.8 → 0.4", "Turn off rule \"Seasonal\""], loaded.Variants.Single(variant => variant.Key == "b").Changes);
+
+            var forbidden = await Results(services, links, id, Now.AddDays(1), SiteSearchPermissions.MANAGE_RULES).Apply(new TestApplyArguments { VariantKey = "b", Version = loaded.Version });
+            Assert.Equal("You don't have the permissions this variant's changes need. Nothing was applied.", Messages(forbidden));
+
+            var stale = (ICommandResponse<TestCommandResult>)await Results(services, links, id, Now.AddDays(1)).Apply(new TestApplyArguments { VariantKey = "b", Version = "stale" });
+            Assert.Equal(("Someone else already ended this test. Reload to see it.", true), (stale.Result.Alert, stale.Result.Reload));
+            Assert.Equal((1, "Running"), (Scalar($"SELECT CAST(Enabled AS int) FROM LuceneSuite_Rule WHERE RuleID = {seasonal.RuleID}"), Status(id)));
+
+            var applied = Assert.IsType<NavigateResponse>(await Results(services, links, id, Now.AddDays(1)).Apply(new TestApplyArguments { VariantKey = "b", Version = loaded.Version }));
+            Assert.Equal(
+                (ResultsPath(links, id), true, "Variant B applied. The index now searches with its changes, and the test has ended."),
+                (applied.NavigationUrl, applied.RefetchAll, Messages(applied)));
+            Assert.Equal((0, "Applied"), (Scalar($"SELECT CAST(Enabled AS int) FROM LuceneSuite_Rule WHERE RuleID = {seasonal.RuleID}"), Status(id)));
+            Assert.Equal(40, Scalar($"SELECT CAST(ROUND(SynonymWeight * 100, 0) AS int) FROM LuceneSuite_IndexSettings WHERE IndexName = '{Index}'"));
+
+            var ended = (await Results(services, links, id, Now.AddDays(2)).Load()).Result;
+            Assert.Equal(("Applied", "b"), (ended.Status, ended.AppliedKey));
+            Assert.All(ended.Variants, variant => Assert.Empty(variant.Changes));
+        }
+        finally
+        {
+            Cleanup();
+        }
+    }
+
+    private static RuleInfo Rule(IInfoProvider<RuleInfo> rules, string name, bool enabled)
+    {
+        var rule = new RuleInfo { RuleGuid = Guid.NewGuid(), IndexName = Index, DisplayName = name, Enabled = enabled, Priority = 1, Conditions = "[]", Actions = "[]" };
+        rules.Set(rule);
+        return rule;
+    }
+
+    private static void Settings(ServiceProvider services, double synonymWeight)
+    {
+        services.GetRequiredService<IInfoProvider<IndexSettingsInfo>>().Set(new IndexSettingsInfo { IndexName = Index, IndexSettingsGuid = IndexSettingsInfo.GuidFor(Index), SynonymWeight = synonymWeight });
+        CacheHelper.TouchKey($"{IndexSettingsInfo.OBJECT_TYPE}|all");
+    }
+
+    private static SearchDailyInfo SearchDay(DateOnly day, int searches) =>
+        DailyRollupStore.ToInfo(new DailyKpi(day, Index, "query", searches, 0, 0, 0, 0, 0, 0, 0, 0, new int[10]));
+
+    private static string Status(int id) => KenticoServices.Value.GetRequiredService<IInfoProvider<TestInfo>>().Get().WhereEquals(nameof(TestInfo.TestID), id).First().Status;
+
+    private static TestResultsPage Results(ServiceProvider services, IPageLinkGenerator links, int id, DateTimeOffset now, params string[] denied) =>
+        new(
+            new IndexById(),
+            Tests(services),
+            services.GetRequiredService<IInfoProvider<TestVariantInfo>>(),
+            services.GetRequiredService<IInfoProvider<RuleInfo>>(),
+            services.GetRequiredService<IInfoProvider<TestDailyInfo>>(),
+            services.GetRequiredService<IInfoProvider<SearchDailyInfo>>(),
+            new Denying(denied),
+            links,
+            Options.Create(new SuiteSearchOptions()),
+            new ManualClock(now),
+            services)
+        {
+            IndexIdentifier = SearchAdminTests.IndexId,
+            TestId = id,
+        };
+
     private static string Variants(params (string Key, int Percent, string? Changes)[] variants) =>
         TestEditMapping.Serialize([.. variants.Select(variant => new TestVariantDefinition(variant.Key, variant.Key, variant.Percent, variant.Changes))]);
 
@@ -225,6 +386,13 @@ public sealed class TestAdminPagesDatabaseTests
             .AddSingleton(kentico.GetRequiredService<IInfoProvider<TestInfo>>())
             .AddSingleton(kentico.GetRequiredService<IInfoProvider<TestVariantInfo>>())
             .AddSingleton(kentico.GetRequiredService<IInfoProvider<RuleInfo>>())
+            .AddSingleton(kentico.GetRequiredService<IInfoProvider<TestDailyInfo>>())
+            .AddSingleton(kentico.GetRequiredService<IInfoProvider<SearchDailyInfo>>())
+            .AddSingleton(kentico.GetRequiredService<IInfoProvider<IndexSettingsInfo>>())
+            .AddSingleton(new TestResultsReader(
+                kentico.GetRequiredService<IInfoProvider<TestDailyInfo>>(),
+                kentico.GetRequiredService<IInfoProvider<TestInfo>>(),
+                kentico.GetRequiredService<IInfoProvider<TestVariantInfo>>()))
             .AddSingleton(registry)
             .AddSingleton(new RuleTypeRegistry([typeof(RuleTypeRegistry).Assembly]))
             .AddSingleton<ISuiteTestAdmin>(new SuiteTestAdmin(
@@ -263,11 +431,20 @@ public sealed class TestAdminPagesDatabaseTests
                 DELETE FROM LuceneSuite_Test WHERE IndexName = '{Index}';
             END
             IF OBJECT_ID('LuceneSuite_Rule') IS NOT NULL DELETE FROM LuceneSuite_Rule WHERE IndexName = '{Index}';
+            IF OBJECT_ID('LuceneSuite_TestDaily') IS NOT NULL DELETE FROM LuceneSuite_TestDaily WHERE IndexName = '{Index}';
+            IF OBJECT_ID('LuceneSuite_SearchDaily') IS NOT NULL DELETE FROM LuceneSuite_SearchDaily WHERE IndexName = '{Index}';
+            IF OBJECT_ID('LuceneSuite_IndexSettings') IS NOT NULL DELETE FROM LuceneSuite_IndexSettings WHERE IndexName = '{Index}';
             """);
-        foreach (string objectType in new[] { TestInfo.OBJECT_TYPE, TestVariantInfo.OBJECT_TYPE, RuleInfo.OBJECT_TYPE })
+        foreach (string objectType in new[] { TestInfo.OBJECT_TYPE, TestVariantInfo.OBJECT_TYPE, RuleInfo.OBJECT_TYPE, IndexSettingsInfo.OBJECT_TYPE })
         {
             CacheHelper.TouchKey($"{objectType}|all");
         }
+    }
+
+    /// <summary>Grants every permission but the denied ones.</summary>
+    private sealed class Denying(string[] denied) : IUIPermissionEvaluator
+    {
+        public Task<UIPermissionEvaluationResult> Evaluate(string permission) => Task.FromResult(new UIPermissionEvaluationResult(!denied.Contains(permission)));
     }
 
     /// <summary>Grants every permission.</summary>

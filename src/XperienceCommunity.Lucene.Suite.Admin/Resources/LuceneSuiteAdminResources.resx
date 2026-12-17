@@ -1551,6 +1551,45 @@
   <data name="lucenesuite.admin.tests.stop.ended" xml:space="preserve">
     <value>Someone else already ended this test. Reload to see it.</value>
   </data>
+  <data name="lucenesuite.admin.tests.applied" xml:space="preserve">
+    <value>Variant {0} applied. The index now searches with its changes, and the test has ended.</value>
+  </data>
+  <data name="lucenesuite.admin.tests.applied.skipped.one" xml:space="preserve">
+    <value>Variant {0} applied. 1 rule it changed no longer exists and was skipped.</value>
+  </data>
+  <data name="lucenesuite.admin.tests.applied.skipped.other" xml:space="preserve">
+    <value>Variant {0} applied. {1} rules it changed no longer exist and were skipped.</value>
+  </data>
+  <data name="lucenesuite.admin.tests.apply.forbidden" xml:space="preserve">
+    <value>You don't have the permissions this variant's changes need. Nothing was applied.</value>
+  </data>
+  <data name="lucenesuite.admin.tests.apply.setting" xml:space="preserve">
+    <value>{0}: {1} → {2}</value>
+  </data>
+  <data name="lucenesuite.admin.tests.apply.ruleoff" xml:space="preserve">
+    <value>Turn off rule "{0}"</value>
+  </data>
+  <data name="lucenesuite.admin.tests.apply.ruleon" xml:space="preserve">
+    <value>Turn on rule "{0}" for every visitor</value>
+  </data>
+  <data name="lucenesuite.admin.tests.apply.deleted.one" xml:space="preserve">
+    <value>1 rule it changes no longer exists and is skipped.</value>
+  </data>
+  <data name="lucenesuite.admin.tests.apply.deleted.other" xml:space="preserve">
+    <value>{0} rules it changes no longer exist and are skipped.</value>
+  </data>
+  <data name="lucenesuite.admin.tests.results.warning.ranking" xml:space="preserve">
+    <value>Variant {0}'s ranking method "{1}" is not registered on the site. Its searches use the standard ranking and aren't counted.</value>
+  </data>
+  <data name="lucenesuite.admin.tests.results.warning.nowdisabled" xml:space="preserve">
+    <value>Rule "{0}", which variant {1} turns off, is now disabled for everyone, so {1} and the control no longer differ in it.</value>
+  </data>
+  <data name="lucenesuite.admin.tests.results.warning.nowenabled" xml:space="preserve">
+    <value>Rule "{0}", which variant {1} turns on, is now enabled for everyone, so {1} and the control no longer differ in it.</value>
+  </data>
+  <data name="lucenesuite.admin.tests.results.warning.deleted" xml:space="preserve">
+    <value>A rule that variant {0} changes was deleted.</value>
+  </data>
   <data name="lucenesuite.admin.tests.start.anotherrunning" xml:space="preserve">
     <value>"{0}" is already running on this index. Only one test can run on an index at a time; stop it before starting this one.</value>
   </data>
