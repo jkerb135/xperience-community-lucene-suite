@@ -2436,4 +2436,7 @@
   <data name="lucenesuite.client.weights.error.weight" xml:space="preserve">
     <value>Enter a number greater than 0 and at most {{max}}.</value>
   </data>
+  <data name="lucenesuite.client.rules.typemenu.filter" xml:space="preserve">
+    <value>Find a type</value>
+  </data>
 </root>
