@@ -149,7 +149,9 @@ public class SuiteSearchService : ISuiteSearchService
             ?? throw new ArgumentException($"Lucene index '{request.IndexName}' does not exist.", nameof(request));
         var strategy = (ILuceneIndexingStrategy)serviceProvider.GetRequiredService(index.LuceneIndexingStrategyType);
         var facetsConfig = strategy.FacetsConfigFactory();
-        var testVariant = ResolveTestVariant(request.IndexName);
+        // Searches that are not recorded (admin tools, previews, probes) are not the visitor's own: they run as the excluded control and never
+        // draw or write the variant cookie.
+        var testVariant = ResolveTestVariant(request.IndexName, request.TrackAnalytics);
 
         var response = SearchWithRules(request, executor => facetsConfig is not null
             ? searchService.UseSearcherWithDrillSideways(index, (searcher, drillSideways) =>
@@ -449,12 +451,13 @@ public class SuiteSearchService : ISuiteSearchService
     /// assignment service is not registered, or the tests cannot be loaded (logged at most once a minute; the search goes on without a test).
     /// </summary>
     /// <param name="indexName">The searched index.</param>
+    /// <param name="assign">Whether the visitor may be assigned (and the cookie read or written); false yields the excluded control.</param>
     /// <returns>The variant, or null.</returns>
-    private SuiteTestVariant? ResolveTestVariant(string indexName)
+    private SuiteTestVariant? ResolveTestVariant(string indexName, bool assign)
     {
         try
         {
-            return serviceProvider.GetService<SuiteTestAssignment>()?.Resolve(indexName);
+            return serviceProvider.GetService<SuiteTestAssignment>()?.Resolve(indexName, assign);
         }
         catch (Exception exception)
         {

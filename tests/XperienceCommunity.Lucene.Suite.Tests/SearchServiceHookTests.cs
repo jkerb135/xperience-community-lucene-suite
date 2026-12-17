@@ -201,8 +201,9 @@ public sealed class SearchServiceHookTests
         var service = Service([], register: services => services.AddSingleton(
             new SuiteTestAssignment(new FixedTests(test), accessor, Microsoft.Extensions.Options.Options.Create(new SuiteSearchOptions()), TimeProvider.System)));
 
-        Assert.Equal(new SuiteTestVariant(test.TestGuid, "control", Included: false), service.Search(Request("product")).TestVariant);
-        Assert.Null(Service([]).Search(Request("product")).TestVariant);
+        var tracked = Request("product") with { TrackAnalytics = true };
+        Assert.Equal(new SuiteTestVariant(test.TestGuid, "control", Included: false), service.Search(tracked).TestVariant);
+        Assert.Null(Service([]).Search(tracked).TestVariant);
 
         accessor.HttpContext = new DefaultHttpContext
         {
@@ -212,7 +213,40 @@ public sealed class SearchServiceHookTests
         {
             accessor.HttpContext.Request.Headers.Cookie = $"{SuiteTestAssignment.CookieName}={test.TestGuid:N}.b";
 
-            Assert.Equal(new SuiteTestVariant(test.TestGuid, "b", Included: true), service.Search(Request("product")).TestVariant);
+            Assert.Equal(new SuiteTestVariant(test.TestGuid, "b", Included: true), service.Search(tracked).TestVariant);
+        }
+        finally
+        {
+            accessor.HttpContext = null;
+        }
+    }
+
+    // Bug: the query tester or a rule preview (TrackAnalytics=false) assigns the editor and writes the variant cookie on the admin origin, or
+    // reads the editor's cookie and reports a variant the visitor-facing search would not count.
+    [Fact]
+    public void UntrackedSearch_NeverAssigns_AndRunsAsTheExcludedControl()
+    {
+        var test = new TestDefinition(Guid.NewGuid(), Index, [new("control", "Current", 50), new("b", "New", 50)]);
+        var accessor = new HttpContextAccessor();
+        int draws = 0;
+        var service = Service([], register: services => services.AddSingleton(
+            new SuiteTestAssignment(new FixedTests(test), accessor, Microsoft.Extensions.Options.Options.Create(new SuiteSearchOptions()), TimeProvider.System)
+            {
+                NextInt = max => ++draws * 0,
+            }));
+        accessor.HttpContext = new DefaultHttpContext
+        {
+            RequestServices = new ServiceCollection().AddSingleton<CMS.Helpers.ICurrentCookieLevelProvider>(new FixedCookieLevel(CookieLevelConstants.ALL)).BuildServiceProvider(),
+        };
+        try
+        {
+            accessor.HttpContext.Request.Headers.Cookie = $"{SuiteTestAssignment.CookieName}={Guid.NewGuid():N}.b";
+
+            var variant = service.Search(Request("product") with { TrackAnalytics = false }).TestVariant;
+
+            Assert.Equal(new SuiteTestVariant(test.TestGuid, "control", Included: false), variant);
+            Assert.Equal(0, draws);
+            Assert.False(accessor.HttpContext.Response.Headers.ContainsKey("Set-Cookie"));
         }
         finally
         {
