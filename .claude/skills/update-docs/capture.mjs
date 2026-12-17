@@ -13,7 +13,7 @@
 //   descendants (so an open suggestion list that overflows its search box is in the shot), grown by padding CSS pixels on each side
 //   (0 by default). descendants: false keeps the element's own box, for a container whose content scrolls inside it.
 // - redact: selectors whose matched elements are painted over with an opaque box before the capture.
-// - steps, in order: { "click": sel }, { "type": sel, "text": "..." }, { "waitFor": sel }, { "scrollTo": sel }.
+// - steps, in order: { "click": sel }, { "type": sel, "text": "..." }, { "submit": form sel }, { "waitFor": sel }, { "scrollTo": sel }.
 // A shot fails when the page it would show answered with an HTTP status of 400 or more, also after a step loaded another page.
 // Steps never click a consent, cookie or tracking control: shots run as a new visitor who has not consented, and a visible
 // banner is reported, not dismissed. All shots share one throwaway profile, so localStorage carries from one shot to the next.
@@ -315,11 +315,13 @@ async function requireGoodStatus(cdp, session) {
  * Throws when the step's selector is not found, or the step has no known action.
  */
 async function runStep(cdp, session, step) {
-  const selector = step.click ?? step.type ?? step.waitFor ?? step.scrollTo;
+  const selector = step.click ?? step.type ?? step.submit ?? step.waitFor ?? step.scrollTo;
   if (!selector) throw new Error(`unknown step ${JSON.stringify(step)}`);
   if (!(await waitForSelector(cdp, session, selector))) throw new Error(`selector not found: ${selector}`);
   const element = `document.querySelector(${JSON.stringify(selector)})`;
   if (step.click) await evaluate(cdp, session, `${element}.click()`);
+  // Submits the form as Enter in one of its fields would, for search boxes that have no search button.
+  else if (step.submit) await evaluate(cdp, session, `${element}.requestSubmit()`);
   else if (step.scrollTo) await evaluate(cdp, session, `${element}.scrollIntoView({ block: "start" })`);
   else if (step.type) {
     await evaluate(cdp, session, `${element}.focus()`);

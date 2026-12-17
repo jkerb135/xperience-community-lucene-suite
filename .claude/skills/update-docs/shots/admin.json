@@ -263,5 +263,98 @@
       "[data-testid=\"account-panel\"]"
     ],
     "scale": 0.75
+  },
+  {
+    "name": "query-tester-single",
+    "url": "http://heartwood.localhost:41413/admin/site-search/indexes/2/query-tester",
+    "path": "docs/assets/images/did-you-mean/query-tester-single.png",
+    "viewport": "desktop",
+    "steps": [
+      {
+        "waitFor": "button[id*=\"-title-\"]"
+      },
+      {
+        "type": "form[role=\"search\"] input",
+        "text": "bowll"
+      },
+      {
+        "submit": "form[role=\"search\"]"
+      },
+      {
+        "waitFor": "[aria-busy=\"false\"]"
+      }
+    ],
+    "clip": {
+      "selector": "[aria-busy=\"false\"]",
+      "padding": 8
+    },
+    "redact": [
+      "[data-testid=\"account-panel\"]"
+    ],
+    "scale": 0.75
+  },
+  {
+    "name": "query-tester-split",
+    "url": "http://heartwood.localhost:41413/admin/site-search/indexes/2/query-tester",
+    "path": "docs/assets/images/did-you-mean/query-tester-split.png",
+    "viewport": "desktop",
+    "steps": [
+      {
+        "waitFor": "button[id*=\"-title-\"]"
+      },
+      {
+        "type": "form[role=\"search\"] input",
+        "text": "bowlgouge"
+      },
+      {
+        "submit": "form[role=\"search\"]"
+      },
+      {
+        "waitFor": "[aria-busy=\"false\"]"
+      }
+    ],
+    "clip": {
+      "selector": "[aria-busy=\"false\"]",
+      "padding": 8
+    },
+    "redact": [
+      "[data-testid=\"account-panel\"]"
+    ],
+    "scale": 0.75
+  },
+  {
+    "name": "query-tester-compare",
+    "url": "http://heartwood.localhost:41413/admin/site-search/indexes/2/query-tester",
+    "path": "docs/assets/images/did-you-mean/query-tester-compare.png",
+    "viewport": {
+      "width": 1440,
+      "height": 1600
+    },
+    "steps": [
+      {
+        "waitFor": "button[id*=\"-title-\"]"
+      },
+      {
+        "type": "form[role=\"search\"] input",
+        "text": "turnning"
+      },
+      {
+        "submit": "form[role=\"search\"]"
+      },
+      {
+        "click": "[aria-label=\"View\"] button[aria-pressed=\"false\"]"
+      },
+      {
+        "waitFor": "[aria-busy=\"false\"]"
+      }
+    ],
+    "clip": {
+      "selector": "[aria-busy=\"false\"]",
+      "padding": 8
+    },
+    "redact": [
+      "[data-testid=\"account-panel\"]"
+    ],
+    "scale": 0.75
   }
 ]

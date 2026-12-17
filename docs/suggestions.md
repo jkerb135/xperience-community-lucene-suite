@@ -235,15 +235,15 @@ A developer can change the site default for every index.
 
 Open **Site search → Indexes → (index) → Query tester** and search for a misspelled query. The summary card shows the line under the search steps: "Did you mean *suggestion*?", followed by where it came from, **from popular searches** or **from index terms**. When nothing matches, the line is in the **No documents match** box below the card instead, with the other next steps ([Testing in the admin](rules-and-synonyms#results)).
 
-![Query tester summary card for "bleachd": Total hits 0, then "Did you mean bleached? from popular searches"]({{ "/assets/images/did-you-mean/query-tester-single.png" | relative_url }})
+![Query tester for "bowll": Total hits 0, and the No documents match box with "Did you mean bowl? from popular searches", Add synonym and Turn on typo tolerance]({{ "/assets/images/did-you-mean/query-tester-single.png" | relative_url }})
 
-![Query tester summary card for "frenchpress": Total hits 0, then "Did you mean french press? from index terms"]({{ "/assets/images/did-you-mean/query-tester-split.png" | relative_url }})
+![Query tester for "bowlgouge": Total hits 0, and the No documents match box with "Did you mean bowl gouge? from index terms"]({{ "/assets/images/did-you-mean/query-tester-split.png" | relative_url }})
 
 - **Click the suggestion** to put it in the query box and search it. Focus moves to the query box.
 - **Compare** shows the line in each column, worked out with that column's settings. Clicking a column's suggestion runs it as the query of both columns.
 - **"Did you mean could not be computed."** is shown as a warning when the suggestion failed; the results are still correct.
 
-![Query tester Compare mode for "espreso": the Baseline and Tuned columns both show Total hits 0 and "Did you mean espresso? from index terms"]({{ "/assets/images/did-you-mean/query-tester-compare.png" | relative_url }})
+![Query tester Compare for "turnning": the Baseline and Tuned columns both show Total hits 0 and "Did you mean turning? from popular searches"]({{ "/assets/images/did-you-mean/query-tester-compare.png" | relative_url }})
 
 The tester uses the index's saved **Offer Did you mean below (results)** value, so a search with at least that many results shows no line. The **Apply typo tolerance** switch changes the result count, and with it whether a suggestion appears.
 
