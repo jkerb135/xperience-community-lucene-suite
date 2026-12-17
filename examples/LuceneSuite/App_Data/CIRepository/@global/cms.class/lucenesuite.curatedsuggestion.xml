@@ -1,0 +1,27 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.class>
+  <ClassDisplayName>Lucene Suite curated suggestion</ClassDisplayName>
+  <ClassFormDefinition>
+    <form>
+      <field column="CuratedSuggestionID" columntype="integer" enabled="true" guid="48f743b6-b18f-417a-b6b8-3bd997ecd3d9" isPK="true" />
+      <field column="CuratedSuggestionGuid" columntype="guid" enabled="true" guid="07f00c8b-3ed6-4a22-84f2-60e1ba37df99" visible="true" />
+      <field column="IndexName" columnsize="200" columntype="text" enabled="true" guid="1a4eebcb-6344-4e1c-bb43-05f9bc6404cc" visible="true" />
+      <field allowempty="true" column="LanguageName" columnsize="200" columntype="text" enabled="true" guid="9a351b40-441a-4f07-ada6-dc6d0ba7300b" visible="true" />
+      <field column="Text" columnsize="100" columntype="text" enabled="true" guid="d10a1909-b32e-4167-9f51-620ec4a97101" visible="true" />
+      <field column="MatchKey" columnsize="100" columntype="text" enabled="true" guid="b1bf4b0b-fbc7-4003-b4eb-f4f3817e3978" visible="true" />
+      <field column="Enabled" columntype="boolean" enabled="true" guid="a4d0cbe5-8578-4204-adc9-eb41157a1253" visible="true" />
+      <field column="SortOrder" columntype="integer" enabled="true" guid="fe65f3bf-41d2-4065-9e5d-accc8982996f" visible="true" />
+      <field column="LastModified" columntype="datetime" enabled="true" guid="6ac4c7c2-be27-4bd9-838e-384de869d29e" visible="true" />
+    </form>
+  </ClassFormDefinition>
+  <ClassGUID>4b75354d-0e83-451b-b1d5-efbf21702195</ClassGUID>
+  <ClassHasUnmanagedDbSchema>False</ClassHasUnmanagedDbSchema>
+  <ClassName>LuceneSuite.CuratedSuggestion</ClassName>
+  <ClassResourceID>
+    <CodeName>LuceneSuite</CodeName>
+    <GUID>e4cbdacb-978c-40d9-b36c-10523621f1e7</GUID>
+    <ObjectType>cms.resource</ObjectType>
+  </ClassResourceID>
+  <ClassTableName>LuceneSuite_CuratedSuggestion</ClassTableName>
+  <ClassType>Other</ClassType>
+</cms.class>

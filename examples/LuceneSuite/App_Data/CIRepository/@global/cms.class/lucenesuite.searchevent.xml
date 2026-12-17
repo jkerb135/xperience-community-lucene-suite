@@ -21,6 +21,7 @@
       <field allowempty="true" column="DidYouMeanSource" columntype="integer" enabled="true" guid="06bd33c2-7dee-40b0-a462-82e23fe4b5c2" visible="true" />
       <field allowempty="true" column="DidYouMeanOf" columntype="guid" enabled="true" guid="0c9e26c7-f206-4133-95e9-1448daee7588" visible="true" />
       <field allowempty="true" column="Endpoint" columnsize="100" columntype="text" enabled="true" guid="e0f6b567-eddc-48ce-9e69-53570a9c05bd" visible="true" />
+      <field allowempty="true" column="LanguageName" columnsize="200" columntype="text" enabled="true" guid="3538337a-14a1-4a5a-9b5b-939715bb0de3" visible="true" />
     </form>
   </ClassFormDefinition>
   <ClassGUID>0387fc7a-b263-4bc7-9786-466708cbbebb</ClassGUID>

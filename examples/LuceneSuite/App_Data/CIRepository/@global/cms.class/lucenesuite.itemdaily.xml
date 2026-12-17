@@ -11,6 +11,7 @@
       <field column="ClickPositionSum" columntype="longinteger" enabled="true" guid="0ade965f-b885-4f9d-8fec-bb8829ced2d9" visible="true" />
       <field column="Conversions" columntype="integer" enabled="true" guid="52ff7e27-924c-4b7d-9803-de5907968dad" visible="true" />
       <field allowempty="true" column="Endpoint" columnsize="100" columntype="text" enabled="true" guid="9ea695e6-3289-4af3-8bc6-1662d39686bb" visible="true" />
+      <field allowempty="true" column="LanguageName" columnsize="200" columntype="text" enabled="true" guid="6f7e7f6d-5dc3-4d34-a1b9-4df1dd542e77" visible="true" />
     </form>
   </ClassFormDefinition>
   <ClassGUID>a61cfa1b-0dc4-4d80-a337-d5f30484e647</ClassGUID>
