@@ -46,6 +46,10 @@ public sealed class RuleProviderDatabaseTests
             infos.Set(Rule(OtherIndex, priority: 1));
 
             Assert.Equal([first.RuleID, second.RuleID], Ids(provider.GetRules(Index)));
+
+            // A/B test variants turn rules on and off by GUID.
+            Assert.NotEqual(Guid.Empty, first.RuleGuid);
+            Assert.Equal(first.RuleGuid, provider.GetRules(Index).Single(rule => rule.Id == first.RuleID).Guid);
             Assert.Equal([first.RuleID, second.RuleID], Ids(provider.GetRules("PROVIDER-TEST")));
 
             first.Priority = 5;

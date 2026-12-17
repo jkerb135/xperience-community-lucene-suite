@@ -277,7 +277,9 @@ public class SuiteSearchService : ISuiteSearchService
         {
             try
             {
-                var rules = ruleProvider.GetRules(request.IndexName);
+                // A variant may turn rules off, or turn disabled rules on for its visitors only; the control searches with the rules as they are.
+                var changes = testVariant?.Changes ?? TestVariantChanges.None;
+                var rules = RuleEngine.ForVariant(ruleProvider.GetRules(request.IndexName), changes.RulesOff, changes.RulesOn);
                 var input = new RuleInput(
                     request.IndexName,
                     request.Query,

@@ -50,6 +50,9 @@ internal sealed record RuleDefinition(
             [.. conditions.Select(condition => new RuleGroup(RuleMatch.All, [condition], []))], actions, [])
     {
     }
+
+    /// <summary>The rule's GUID, which A/B test variants refer to; empty for a rule not read from the database (an unsaved preview).</summary>
+    public Guid Guid { get; init; }
 }
 
 /// <summary>Whether any or all parts must match.</summary>

@@ -56,6 +56,19 @@ internal sealed record FiredRule(RuleDefinition Rule, RuleActions Actions, IRead
 /// <summary>Pure, deterministic rule matching and conflict resolution: no I/O, no clock.</summary>
 internal static class RuleEngine
 {
+    /// <summary>
+    /// The rules an A/B test variant searches with: without the rules it turns off, and with the disabled rules it turns on enabled. Their
+    /// validity windows, priorities and conditions still apply. The given list (the cached rules) is not changed.
+    /// </summary>
+    /// <param name="rules">The index's rules.</param>
+    /// <param name="off">GUIDs of the rules the variant turns off.</param>
+    /// <param name="on">GUIDs of the disabled rules the variant turns on.</param>
+    /// <returns>The variant's rules; <paramref name="rules"/> itself when the variant changes none.</returns>
+    public static IReadOnlyList<RuleDefinition> ForVariant(IReadOnlyList<RuleDefinition> rules, IReadOnlyList<Guid> off, IReadOnlyList<Guid> on) =>
+        off.Count == 0 && on.Count == 0
+            ? rules
+            : [.. rules.Where(rule => !off.Contains(rule.Guid)).Select(rule => on.Contains(rule.Guid) && !rule.Enabled ? rule with { Enabled = true } : rule)];
+
     /// <summary>Returns the rules that fire for <paramref name="input"/> and their resolved outcome.</summary>
     public static RuleOutcome Evaluate(IEnumerable<RuleDefinition> rules, RuleInput input)
     {

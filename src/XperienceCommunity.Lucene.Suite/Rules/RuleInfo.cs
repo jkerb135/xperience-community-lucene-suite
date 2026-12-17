@@ -163,6 +163,9 @@ public class RuleInfo : AbstractInfo<RuleInfo, IInfoProvider<RuleInfo>>
     }
 
     /// <summary>Parses this row; invalid stored JSON yields errors, never an exception.</summary>
-    internal RuleParseResult ToDefinition() =>
-        RuleSerializer.Parse(new RuleMetadata(RuleID, IndexName, Priority, Enabled, ValidFromUtc, ValidUntilUtc), Conditions, Actions);
+    internal RuleParseResult ToDefinition()
+    {
+        var result = RuleSerializer.Parse(new RuleMetadata(RuleID, IndexName, Priority, Enabled, ValidFromUtc, ValidUntilUtc), Conditions, Actions);
+        return result.Definition is { } definition ? result with { Definition = definition with { Guid = RuleGuid } } : result;
+    }
 }
