@@ -18,6 +18,7 @@ import { typedContextHelp } from "../query-tester/compare";
 import type { ContactGroupsState } from "../query-tester/ContextsPanel";
 import type { Facet } from "../query-tester/state";
 import { clear, peek } from "../reports/handoff";
+import { PropertiesPreview, propertiesPreviewEnabled } from "./PropertiesPreview";
 import { AddButton, ROW_ACTION_STYLE, RemoveButton, fieldError, isEditable, keepEnterInside, useFocusTargets, useServerErrors, useTouched, type RuleJsonFormComponentProps } from "./shared";
 import {
   TYPED,
@@ -458,6 +459,7 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
       .map((p) => text("lucenesuite.client.rules.condition.error", { number: i + 1, error: byPath.get(p) })),
   );
   const { invalid, validationMessage } = fieldError(props, [...(visible("") ? unmatched.map((e) => e.message) : []), ...listErrors]);
+  const previewEnabled = useMemo(propertiesPreviewEnabled, []);
 
   return (
     <FormItemWrapper
@@ -484,6 +486,7 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
               onClick={addCondition}
             />
           )}
+          {previewEnabled && <PropertiesPreview editable={editable} idPrefix={id("preview")} />}
         </Stack>
       </div>
     </FormItemWrapper>

@@ -2043,6 +2043,9 @@
   <data name="lucenesuite.client.rules.boosts.add" xml:space="preserve">
     <value>Add boost</value>
   </data>
+  <data name="lucenesuite.client.rules.properties.preview" xml:space="preserve">
+    <value>Properties preview</value>
+  </data>
   <data name="lucenesuite.client.rules.properties.unsupported" xml:space="preserve">
     <value>This field cannot be edited here. Its saved value is kept.</value>
   </data>
