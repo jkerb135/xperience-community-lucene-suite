@@ -177,6 +177,28 @@
     "scale": 0.75
   },
   {
+    "name": "index-settings-suggestions",
+    "url": "http://heartwood.localhost:41413/admin/site-search/indexes/2/settings",
+    "path": "docs/assets/images/did-you-mean/index-settings-field.png",
+    "viewport": {
+      "width": 1440,
+      "height": 2600
+    },
+    "steps": [
+      {
+        "waitFor": "form [data-testid=\"Suggestions and Did you mean\"]"
+      }
+    ],
+    "clip": {
+      "selector": "form [data-testid=\"Suggestions and Did you mean\"]",
+      "padding": 16
+    },
+    "redact": [
+      "[data-testid=\"account-panel\"]"
+    ],
+    "scale": 0.75
+  },
+  {
     "name": "search-reports-overview",
     "url": "http://heartwood.localhost:41413/admin/site-search/indexes/2/reports",
     "path": "docs/assets/images/admin/search-reports-overview.png",
