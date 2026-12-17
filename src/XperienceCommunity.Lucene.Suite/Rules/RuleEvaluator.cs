@@ -50,6 +50,7 @@ internal sealed class RuleEvaluator(
 
     private readonly string query = RuleSerializer.NormalizeText(input.Query);
     private readonly Dictionary<Type, object> instances = [];
+    private readonly List<Task> started = [];
     private CancellationTokenSource? timeout;
     private CancellationTokenSource? linked;
     private AsyncServiceScope? scope;
@@ -181,7 +182,16 @@ internal sealed class RuleEvaluator(
             timeout?.Dispose();
             if (scope is { } created)
             {
-                await created.DisposeAsync();
+                // A call abandoned at the budget may still use the scope's services, so the scope outlives every call it served.
+                Task[] running = [.. started.Where(task => !task.IsCompleted)];
+                if (running.Length == 0)
+                {
+                    await created.DisposeAsync();
+                }
+                else
+                {
+                    _ = DisposeAfterAsync(created, running);
+                }
             }
         }
 
@@ -368,8 +378,11 @@ internal sealed class RuleEvaluator(
         {
             token.ThrowIfCancellationRequested();
 
-            // Waiting on the token too stops at the budget even when the code ignores the token; the abandoned call keeps running unobserved.
-            return await run(token).AsTask().WaitAsync(token);
+            // Waiting on the token too stops at the budget even when the code ignores the token; the abandoned call keeps running, and a scope
+            // created for the search is disposed only after it ends.
+            var call = run(token).AsTask();
+            started.Add(call);
+            return await call.WaitAsync(token);
         }
         catch (Exception) when (token.IsCancellationRequested)
         {
@@ -392,6 +405,31 @@ internal sealed class RuleEvaluator(
             await run(token);
             return true;
         });
+
+    /// <summary>Disposes a scope the evaluator created once the calls abandoned at the budget have finished; logs nothing.</summary>
+    /// <param name="scope">The scope.</param>
+    /// <param name="running">The abandoned calls.</param>
+    /// <returns>A task that never faults.</returns>
+    private static async Task DisposeAfterAsync(AsyncServiceScope scope, Task[] running)
+    {
+        try
+        {
+            await Task.WhenAll(running).ConfigureAwait(false);
+        }
+        catch (Exception)
+        {
+            // The calls' failures were already reported as skipped rules.
+        }
+
+        try
+        {
+            await scope.DisposeAsync().ConfigureAwait(false);
+        }
+        catch (Exception)
+        {
+            // Nobody waits for this disposal, so a failing scoped service has no one to report to.
+        }
+    }
 
     /// <summary>The token of the search's budget, linked to the request; the budget starts when the first custom code runs.</summary>
     /// <returns>The token.</returns>

@@ -23,6 +23,7 @@ using XperienceCommunity.Lucene.Suite.Tests;
 [assembly: RegisterRuleCondition<RuleEvaluationSearchTests.TokenIgnoringCondition>("Tests.Eval.IgnoresToken", "Ignores the token")]
 [assembly: RegisterRuleCondition<RuleEvaluationSearchTests.RequestCancelingCondition>("Tests.Eval.CancelsRequest", "Cancels the request")]
 [assembly: RegisterRuleCondition<RuleEvaluationSearchTests.ScopedCondition>("Tests.Eval.Scoped", "Scoped")]
+[assembly: RegisterRuleCondition<RuleEvaluationSearchTests.ResumingCondition>("Tests.Eval.Resumes", "Resumes after the search")]
 [assembly: RegisterRuleAction<RuleEvaluationSearchTests.EffectsAction>("Tests.Eval.Effects", "Effects")]
 
 namespace XperienceCommunity.Lucene.Suite.Tests;
@@ -142,6 +143,24 @@ public sealed class RuleEvaluationSearchTests
 
         Assert.Empty(response.FiredRuleIds);
         Assert.Equal(1, setup.Services.GetRequiredService<DisposalLog>().Count);
+    }
+
+    // Bug: the scope created for custom conditions is disposed while a call abandoned at the budget still runs, so it resumes on dead services.
+    [Fact]
+    public async Task WithoutARequest_TheScopeOutlivesACallAbandonedAtTheBudget()
+    {
+        var setup = new Setup { Budget = TimeSpan.FromMilliseconds(50) };
+        var gate = setup.Services.GetRequiredService<Gate>();
+        var log = setup.Services.GetRequiredService<DisposalLog>();
+
+        var response = Search(setup, Rule(1, Group("""{"type":"Tests.Eval.Resumes"}"""), Pin(Grinder, 1)));
+        int disposedAfterSearch = log.Count;
+        gate.Release.SetResult();
+
+        Assert.Equal([new SuiteSkippedRule(1, "Tests.Eval.Resumes", SuiteRuleSkipReason.Timeout)], response.SkippedRules);
+        Assert.Equal(0, disposedAfterSearch);
+        Assert.False(await gate.Resumed.Task.WaitAsync(TimeSpan.FromSeconds(10)));
+        await log.Disposed.Task.WaitAsync(TimeSpan.FromSeconds(10));
     }
 
     // Bug: what a custom action records is applied differently from (or not at all like) the same built-in action.
@@ -305,6 +324,7 @@ public sealed class RuleEvaluationSearchTests
             .AddSingleton(Options.Create(Configured(Budget)))
             .AddSingleton<RequestAbort>()
             .AddSingleton<DisposalLog>()
+            .AddSingleton<Gate>()
             .AddScoped<ScopedMarker>()
             .BuildServiceProvider();
 
@@ -346,6 +366,16 @@ public sealed class RuleEvaluationSearchTests
     public sealed class DisposalLog
     {
         public int Count { get; set; }
+
+        public TaskCompletionSource Disposed { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    }
+
+    /// <summary>Holds a condition past the search, then reports whether its scoped service was disposed when it resumed.</summary>
+    public sealed class Gate
+    {
+        public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public TaskCompletionSource<bool> Resumed { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 
     /// <summary>A scoped service that knows whether the test's request scope created it.</summary>
@@ -354,7 +384,14 @@ public sealed class RuleEvaluationSearchTests
     {
         public bool FromRequest { get; set; }
 
-        public void Dispose() => log.Count++;
+        public bool IsDisposed { get; private set; }
+
+        public void Dispose()
+        {
+            IsDisposed = true;
+            log.Count++;
+            log.Disposed.TrySetResult();
+        }
     }
 
     /// <summary>Settings of <see cref="FlagCondition"/>.</summary>
@@ -402,6 +439,19 @@ public sealed class RuleEvaluationSearchTests
         {
             await abort.Source.CancelAsync();
             await Task.Delay(Timeout.Infinite, cancellationToken);
+            return true;
+        }
+    }
+
+    /// <summary>Ignores its token and waits for the test's gate, then reports whether its scoped service is disposed.</summary>
+    /// <param name="marker">The scoped service.</param>
+    /// <param name="gate">The test's gate.</param>
+    public sealed class ResumingCondition(ScopedMarker marker, Gate gate) : RuleCondition
+    {
+        public override async ValueTask<bool> Evaluate(RuleConditionContext context, CancellationToken cancellationToken)
+        {
+            await gate.Release.Task;
+            gate.Resumed.SetResult(marker.IsDisposed);
             return true;
         }
     }
