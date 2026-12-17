@@ -205,7 +205,7 @@ A mistake in the registrations stops the Suite from reading any of them. The fir
 - an identifier is registered for two classes;
 - a class is registered twice.
 
-**What you see when it worked:** in a rule, **Add condition** (or **Add action**) lists your type after the built-in ones, with its icon, name and description. Your types are sorted by name.
+**What you see when it worked:** in a rule, **Add condition** (or **Add action**) lists your type after the built-in ones, with its icon, name and description. Your types are sorted by name. [Rules › Conditions](rules-and-synonyms#conditions) and [Rules › Actions](rules-and-synonyms#actions) show both menus with Heartwood's *Seasonal sale* and *Feature a brand*.
 
 ### Name the types in the admin's language
 

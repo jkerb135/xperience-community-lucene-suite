@@ -141,6 +141,8 @@ To build the conditions:
 3. Choose **any** or **all** in the sentences at the top of the section and of each group.
 4. To remove a condition, select the bin on its card. Removing the last condition of a group removes the group; the bin beside a group's sentence removes the whole group.
 
+![The Add condition menu open under a group: Query text, Facet value, Visitor context and Query matches a field value, each with its icon and a line that explains it, then below a divider the developers' Seasonal sale condition, "Matches searches made during a sale's months, in UTC."](assets/images/admin/rule-editor-condition-menu.png)
+
 The type menu lists the built-in conditions first, then the ones your developers added, each with its icon, name and a line that explains it. With more than 12 condition types, **Find a type** above the list keeps the types whose name contains the text.
 
 A rule with **no** conditions fires on every search of the index. While there are none, the form shows the warning **No conditions: this rule applies to every search.** It is only a warning: the rule can still be saved without conditions, for example to pin an item on every search.
@@ -213,7 +215,7 @@ The type comes back when a developer registers it again under the same identifie
 
 ### Actions
 
-![The Actions section: a Pin card with Maple Burl Cap at position 1 and Walnut Oil Finish at position 2, a Boost card with a Field, Value and Strength row, and the Add action menu open with Pin, Hide, Boost and Custom data, each with a line that explains it](assets/images/admin/rule-editor-actions.png)
+![The Add action menu open above its button: Pin, Hide, Boost and Custom data, each with its icon and a line that explains it, then below a divider the developers' Feature a brand action, "Raises one of the store's brands in the results."](assets/images/admin/rule-editor-action-menu.png)
 
 Select **Add action** and pick an action type. The menu lists the built-in actions first, then the ones your developers added:
 
@@ -224,6 +226,8 @@ Select **Add action** and pick an action type. The menu lists the built-in actio
 | **Boost** | Adds a Field, Value and Strength row to the **Boost** card ([Boosts and buries](#boosts-and-buries)) |
 | **Custom data** | Adds the **Custom data** card ([Custom data](#custom-data)). A rule has one; while it has it, the menu shows *Already added*. |
 | Your developers' types | Adds a card with the fields the developers gave the type ([Actions your developers add](#actions-your-developers-add)) |
+
+![The Actions section of a rule with two cards: a Pin card holding the article "Sharpening a bowl gouge on a jig" at position 1 with "Pinned items must match the applied filters" checked, and a Custom data card with a banner text in its JSON, then Add action below them](assets/images/admin/rule-editor-action-cards.png)
 
 All pins of a rule share one **Pin** card, all hides one **Hide** card and all boosts one **Boost** card. The bin at the top of a card removes everything on it. While a rule has no actions, the section says *No actions: the rule changes nothing when it fires.*, and **Save** is refused with *Add at least one action.*
 
