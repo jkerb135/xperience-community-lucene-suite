@@ -121,15 +121,17 @@ public sealed class TestListingPage(
     /// <param name="summary">The variants and applied key of a test, by its identifier.</param>
     internal static void ConfigureColumns(IList<ColumnConfiguration> columns, Func<int, TestRowSummary> summary)
     {
-        // Formatters return plain strings; the native listing renders them as text, never as markup.
+        // Formatters return plain strings; the native listing renders them as text, never as markup. Widths are in grid units (8 px): the
+        // status and the dates are sized to show in full, the name takes the space left, and the variants may truncate.
         columns
-            .AddColumn(nameof(TestInfo.DisplayName), LuceneSuiteAdminResources.Get("lucenesuite.admin.common.name"), searchable: true, maxWidth: 30)
+            .AddColumn(nameof(TestInfo.DisplayName), LuceneSuiteAdminResources.Get("lucenesuite.admin.common.name"), searchable: true, minWidth: 12, maxWidth: 60)
             .AddComponentColumn(
                 nameof(TestInfo.Status),
                 NamedComponentCellComponentNames.SIMPLE_STATUS_COMPONENT,
                 LuceneSuiteAdminResources.Get("lucenesuite.admin.common.status"),
                 sortable: false,
-                maxWidth: 15,
+                minWidth: 14,
+                maxWidth: 16,
                 modelRetriever: (value, row) => StatusCell(value as string, row[nameof(TestInfo.TestID)] is int id ? summary(id).AppliedKey : null));
         columns.Add(new ColumnConfiguration
         {
@@ -137,16 +139,21 @@ public sealed class TestListingPage(
             Caption = LuceneSuiteAdminResources.Get("lucenesuite.admin.tests.column.variants"),
             Visible = true,
             MinWidth = 8,
-            MaxWidth = 25,
+            MaxWidth = 20,
             LoadedExternally = true,
             Sorting = new SortingConfiguration { Sortable = false },
             Formatter = (_, row) => row[nameof(TestInfo.TestID)] is int id ? SplitText(summary(id).Variants) : string.Empty,
         });
         columns
             // The columns hold server-local time; the listing shows UTC, as its captions say.
-            .AddColumn(nameof(TestInfo.StartedUtc), LuceneSuiteAdminResources.Get("lucenesuite.admin.tests.column.started"), defaultSortDirection: SortTypeEnum.Desc, formatter: (value, _) => Utc(ServerTime.ToUtc(value as DateTime?)))
-            .AddColumn(nameof(TestInfo.StoppedUtc), LuceneSuiteAdminResources.Get("lucenesuite.admin.tests.column.ended"), formatter: (value, _) => Utc(ServerTime.ToUtc(value as DateTime?)));
+            .AddColumn(nameof(TestInfo.StartedUtc), LuceneSuiteAdminResources.Get("lucenesuite.admin.tests.column.started"), minWidth: DateWidth, maxWidth: DateWidth, defaultSortDirection: SortTypeEnum.Desc, formatter: (value, _) => Utc(ServerTime.ToUtc(value as DateTime?)))
+            .AddColumn(nameof(TestInfo.StoppedUtc), LuceneSuiteAdminResources.Get("lucenesuite.admin.tests.column.ended"), minWidth: DateWidth, maxWidth: DateWidth, formatter: (value, _) => Utc(ServerTime.ToUtc(value as DateTime?)));
     }
+
+    /// <summary>
+    /// The width of a date column in grid units: "2026-12-17 14:05", and the "Started (UTC)" caption with its sort arrow, without truncation.
+    /// </summary>
+    private const int DateWidth = 18;
 
     /// <summary>The status cell: Draft and Stopped in the default color, Running and Applied as success; Applied names the applied variant.</summary>
     /// <param name="status">The stored status.</param>
