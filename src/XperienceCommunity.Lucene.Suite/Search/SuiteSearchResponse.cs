@@ -1,5 +1,6 @@
 using System.Text.Json;
 
+using XperienceCommunity.Lucene.Suite.AbTesting;
 using XperienceCommunity.Lucene.Suite.Suggestions;
 
 namespace XperienceCommunity.Lucene.Suite.Search;
@@ -76,6 +77,12 @@ public sealed record SuiteSearchResponse(
 
     // Null when unknown (a replaced inner service); 0 means the index is empty or rebuilding.
     internal int? IndexDocumentCount { get; init; }
+
+    /// <summary>
+    /// The visitor's variant of the searched index's running A/B test, for the query tester and analytics; null when the index has no running
+    /// test. Never rendered to visitors.
+    /// </summary>
+    internal SuiteTestVariant? TestVariant { get; init; }
 }
 
 /// <summary>A synonym substitution used by a search.</summary>

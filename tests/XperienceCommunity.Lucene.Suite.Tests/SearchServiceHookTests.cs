@@ -1,3 +1,5 @@
+using CMS.Websites;
+
 using Kentico.Xperience.Lucene.Core;
 using Kentico.Xperience.Lucene.Core.Indexing;
 
@@ -15,6 +17,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
+using XperienceCommunity.Lucene.Suite.AbTesting;
 using XperienceCommunity.Lucene.Suite.Rules;
 using XperienceCommunity.Lucene.Suite.Search;
 
@@ -188,6 +191,35 @@ public sealed class SearchServiceHookTests
         Assert.Throws<FormatException>(() => service.Search(Request("product")));
     }
 
+    // Bug: a search on a tested index does not carry the visitor's variant, so it can be neither applied nor recorded, or a search outside a
+    // request (a background job) is counted in the test.
+    [Fact]
+    public void SearchOnATestedIndex_CarriesTheVisitorsVariant_AndOutsideARequestTheExcludedControl()
+    {
+        var test = new TestDefinition(Guid.NewGuid(), Index, [new("control", "Current", 50), new("b", "New", 50)]);
+        var accessor = new HttpContextAccessor();
+        var service = Service([], register: services => services.AddSingleton(
+            new SuiteTestAssignment(new FixedTests(test), accessor, Microsoft.Extensions.Options.Options.Create(new SuiteSearchOptions()), TimeProvider.System)));
+
+        Assert.Equal(new SuiteTestVariant(test.TestGuid, "control", Included: false), service.Search(Request("product")).TestVariant);
+        Assert.Null(Service([]).Search(Request("product")).TestVariant);
+
+        accessor.HttpContext = new DefaultHttpContext
+        {
+            RequestServices = new ServiceCollection().AddSingleton<CMS.Helpers.ICurrentCookieLevelProvider>(new FixedCookieLevel(CookieLevelConstants.VISITOR)).BuildServiceProvider(),
+        };
+        try
+        {
+            accessor.HttpContext.Request.Headers.Cookie = $"{SuiteTestAssignment.CookieName}={test.TestGuid:N}.b";
+
+            Assert.Equal(new SuiteTestVariant(test.TestGuid, "b", Included: true), service.Search(Request("product")).TestVariant);
+        }
+        finally
+        {
+            accessor.HttpContext = null;
+        }
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -218,10 +250,12 @@ public sealed class SearchServiceHookTests
 
     private static TermQuery Kind(string kind) => new(new Term("Kind", kind));
 
-    private static HookedSearch Service(RuleDefinition[] rules, ISearchQueryFactory? factory = null, ILogger<SuiteSearchService>? logger = null)
+    private static HookedSearch Service(RuleDefinition[] rules, ISearchQueryFactory? factory = null, ILogger<SuiteSearchService>? logger = null, Action<IServiceCollection>? register = null)
     {
         var options = Options();
-        var provider = new ServiceCollection().AddSingleton<DefaultLuceneIndexingStrategy>().BuildServiceProvider();
+        var services = new ServiceCollection().AddSingleton<DefaultLuceneIndexingStrategy>();
+        register?.Invoke(services);
+        var provider = services.BuildServiceProvider();
         return new HookedSearch(new SuiteSearchServiceDependencies(
             new OneIndex(TestIndexes.Named(Index, typeof(DefaultLuceneIndexingStrategy), Analyzer)),
             new CountingSearch(Searcher),

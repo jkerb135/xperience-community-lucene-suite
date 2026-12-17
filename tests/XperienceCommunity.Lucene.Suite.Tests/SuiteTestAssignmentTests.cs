@@ -238,21 +238,6 @@ public sealed partial class SuiteTestAssignmentTests
     [GeneratedRegex(@"\A[0-9a-f]{32}\.(control|b|c|d)\z")]
     private static partial Regex CookieValue();
 
-    private sealed class FixedTests(params TestDefinition[] tests)
-        : TestProvider(null!, null!, null!, TimeProvider.System, NullLogger<TestProvider>.Instance)
-    {
-        public override IReadOnlyList<TestDefinition> GetRunning() => tests;
-    }
-
-    private sealed class FixedCookieLevel(int level) : ICurrentCookieLevelProvider
-    {
-        public int GetCurrentCookieLevel() => level;
-
-        public int GetDefaultCookieLevel() => level;
-
-        public void SetCurrentCookieLevel(int cookieLevel) => throw new NotSupportedException();
-    }
-
     private sealed class FixedTime(DateTimeOffset now) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => now;
@@ -262,4 +247,21 @@ public sealed partial class SuiteTestAssignmentTests
     {
         public override bool HasStarted => true;
     }
+}
+
+/// <summary>Running tests fixed by a test, instead of read from the database.</summary>
+internal sealed class FixedTests(params TestDefinition[] tests)
+    : TestProvider(null!, null!, null!, TimeProvider.System, NullLogger<TestProvider>.Instance)
+{
+    public override IReadOnlyList<TestDefinition> GetRunning() => tests;
+}
+
+/// <summary>A visitor's Kentico cookie level fixed by a test.</summary>
+internal sealed class FixedCookieLevel(int level) : ICurrentCookieLevelProvider
+{
+    public int GetCurrentCookieLevel() => level;
+
+    public int GetDefaultCookieLevel() => level;
+
+    public void SetCurrentCookieLevel(int cookieLevel) => throw new NotSupportedException();
 }

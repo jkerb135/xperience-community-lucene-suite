@@ -12,6 +12,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
+using XperienceCommunity.Lucene.Suite.AbTesting;
 using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Rules;
@@ -52,6 +53,7 @@ public class SuiteSearchService : ISuiteSearchService
     private readonly LogThrottle typeAheadLogThrottle;
     private readonly LogThrottle skippedRuleLogThrottle;
     private readonly LogThrottle abandonedLogThrottle;
+    private readonly LogThrottle testLogThrottle;
 
     /// <summary>Creates the service from the Suite's registered services; a subclass passes on the instance it receives.</summary>
     /// <param name="dependencies">The Suite's services, resolved from dependency injection.</param>
@@ -98,6 +100,7 @@ public class SuiteSearchService : ISuiteSearchService
         typeAheadLogThrottle = new(timeProvider, TimeSpan.FromMinutes(1));
         skippedRuleLogThrottle = new(timeProvider, TimeSpan.FromMinutes(1));
         abandonedLogThrottle = new(timeProvider, TimeSpan.FromMinutes(1));
+        testLogThrottle = new(timeProvider, TimeSpan.FromMinutes(1));
     }
 
     /// <summary>
@@ -146,6 +149,7 @@ public class SuiteSearchService : ISuiteSearchService
             ?? throw new ArgumentException($"Lucene index '{request.IndexName}' does not exist.", nameof(request));
         var strategy = (ILuceneIndexingStrategy)serviceProvider.GetRequiredService(index.LuceneIndexingStrategyType);
         var facetsConfig = strategy.FacetsConfigFactory();
+        var testVariant = ResolveTestVariant(request.IndexName);
 
         var response = SearchWithRules(request, executor => facetsConfig is not null
             ? searchService.UseSearcherWithDrillSideways(index, (searcher, drillSideways) =>
@@ -155,7 +159,7 @@ public class SuiteSearchService : ISuiteSearchService
 
         var mapped = OnSearched(request, response)
             ?? throw new InvalidOperationException("OnSearched returned null; return the response.");
-        return mapped with { Elapsed = stopwatch.Elapsed, LanguageName = request.LanguageName };
+        return mapped with { Elapsed = stopwatch.Elapsed, LanguageName = request.LanguageName, TestVariant = testVariant };
     }
 
     /// <summary>
@@ -437,6 +441,29 @@ public class SuiteSearchService : ISuiteSearchService
         if (didYouMeanLogThrottle.ShouldLog())
         {
             logger.LogWarning(exception, message, index);
+        }
+    }
+
+    /// <summary>
+    /// The visitor's variant of the index's running A/B test, resolved once per request; null when the index has no running test, the
+    /// assignment service is not registered, or the tests cannot be loaded (logged at most once a minute; the search goes on without a test).
+    /// </summary>
+    /// <param name="indexName">The searched index.</param>
+    /// <returns>The variant, or null.</returns>
+    private SuiteTestVariant? ResolveTestVariant(string indexName)
+    {
+        try
+        {
+            return serviceProvider.GetService<SuiteTestAssignment>()?.Resolve(indexName);
+        }
+        catch (Exception exception)
+        {
+            if (testLogThrottle.ShouldLog())
+            {
+                logger.LogWarning(exception, "Lucene Suite could not resolve the A/B test variant for index {Index}; searching without a test (further failures suppressed for a minute).", indexName);
+            }
+
+            return null;
         }
     }
 
