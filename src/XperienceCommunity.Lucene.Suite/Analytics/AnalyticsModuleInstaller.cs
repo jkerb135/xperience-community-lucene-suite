@@ -10,6 +10,7 @@ using CMS.Modules;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Logging;
 
+using XperienceCommunity.Lucene.Suite.AbTesting;
 using XperienceCommunity.Lucene.Suite.Activities;
 using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Rules;
@@ -39,7 +40,7 @@ internal sealed class AnalyticsModuleInstaller(
     internal const string WatermarkKeyName = "LuceneSuiteRollupWatermark";
 
     /// <summary>Schema version this build installs; bump it and add a migration step when the schema changes.</summary>
-    internal const int Version = 19;
+    internal const int Version = 20;
 
     internal const string ReceivedIndexName = "IX_LuceneSuite_SearchEvent_ReceivedUtc_SearchId";
 
@@ -71,6 +72,11 @@ internal sealed class AnalyticsModuleInstaller(
     internal const string IndexSettingsIndexName = "IX_LuceneSuite_IndexSettings_IndexName";
     internal const string SearchDefinitionIndexName = "IX_LuceneSuite_SearchDefinition_SearchName";
     internal const string CuratedSuggestionIndexName = "IX_LuceneSuite_CuratedSuggestion_IndexName_LanguageName_MatchKey";
+    internal const string TestGuidIndexName = "IX_LuceneSuite_Test_TestGuid";
+
+    /// <summary>Unique filtered key: one running test per index.</summary>
+    internal const string RunningTestIndexName = "IX_LuceneSuite_Test_IndexName_Running";
+    internal const string TestVariantKeyIndexName = "IX_LuceneSuite_TestVariant_TestID_VariantKey";
 
     private const string LockResource = "LuceneSuite.Install";
     private const int LockTimeoutMs = 120_000;
@@ -224,6 +230,14 @@ internal sealed class AnalyticsModuleInstaller(
         // most recently edited, or the unique key could not be created.
         RemoveDuplicateRules();
         CreateAscendingIndex(RuleGuidIndexName, RuleInfo.CLASS_NAME, true, nameof(RuleInfo.RuleGuid));
+
+        // Version 20: A/B tests and their variants. The filtered unique key lets the database, not only the code, refuse a second running
+        // test on one index, even from two instances starting tests at once.
+        EnsureClass(resource, TestInfo.TYPEINFO, "Lucene Suite A/B test", TestForm());
+        CreateAscendingIndex(TestGuidIndexName, TestInfo.CLASS_NAME, true, nameof(TestInfo.TestGuid));
+        CreateRunningTestIndex();
+        EnsureClass(resource, TestVariantInfo.TYPEINFO, "Lucene Suite A/B test variant", TestVariantForm());
+        CreateAscendingIndex(TestVariantKeyIndexName, TestVariantInfo.CLASS_NAME, true, nameof(TestVariantInfo.TestID), nameof(TestVariantInfo.VariantKey));
 
         if (installed < Version)
         {
@@ -430,6 +444,49 @@ internal sealed class AnalyticsModuleInstaller(
         Add(form, nameof(RuleInfo.Actions), FieldDataType.LongText);
         Add(form, nameof(RuleInfo.LastModified), FieldDataType.DateTime);
         return form;
+    }
+
+    /// <summary>Declared columns of the A/B test class.</summary>
+    /// <returns>A form definition with every column; only missing columns are added to an existing class.</returns>
+    internal static FormInfo TestForm()
+    {
+        var form = FormHelper.GetBasicFormDefinition(nameof(TestInfo.TestID));
+        Add(form, nameof(TestInfo.TestGuid), FieldDataType.Guid);
+        Add(form, nameof(TestInfo.IndexName), FieldDataType.Text, RuleLimits.IndexNameLength);
+        Add(form, nameof(TestInfo.DisplayName), FieldDataType.Text, TestInfo.DisplayNameMaxLength);
+        Add(form, nameof(TestInfo.Description), FieldDataType.LongText, allowEmpty: true);
+        Add(form, nameof(TestInfo.Status), FieldDataType.Text, TestInfo.StatusMaxLength);
+        Add(form, nameof(TestInfo.StartedUtc), FieldDataType.DateTime, allowEmpty: true);
+        Add(form, nameof(TestInfo.StoppedUtc), FieldDataType.DateTime, allowEmpty: true);
+        Add(form, nameof(TestInfo.LastModified), FieldDataType.DateTime);
+        return form;
+    }
+
+    /// <summary>Declared columns of the A/B test variant class; only the changes allow NULL, meaning the variant changes nothing.</summary>
+    /// <returns>A form definition with every column; only missing columns are added to an existing class.</returns>
+    internal static FormInfo TestVariantForm()
+    {
+        var form = FormHelper.GetBasicFormDefinition(nameof(TestVariantInfo.VariantID));
+        Add(form, nameof(TestVariantInfo.TestID), FieldDataType.Integer);
+        Add(form, nameof(TestVariantInfo.VariantKey), FieldDataType.Text, TestVariantInfo.VariantKeyMaxLength);
+        Add(form, nameof(TestVariantInfo.DisplayName), FieldDataType.Text, TestVariantInfo.DisplayNameMaxLength);
+        Add(form, nameof(TestVariantInfo.TrafficPercent), FieldDataType.Integer);
+        Add(form, nameof(TestVariantInfo.Changes), FieldDataType.LongText, allowEmpty: true);
+        Add(form, nameof(TestVariantInfo.LastModified), FieldDataType.DateTime);
+        return form;
+    }
+
+    /// <summary>Creates the unique key on the index name of running tests when it is missing; Kentico's index API cannot filter rows.</summary>
+    private static void CreateRunningTestIndex()
+    {
+        string table = TestInfo.CLASS_NAME.Replace('.', '_');
+        ConnectionHelper.ExecuteNonQuery(
+            $"""
+            IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'{RunningTestIndexName}' AND object_id = OBJECT_ID(N'[{table}]'))
+                CREATE UNIQUE INDEX [{RunningTestIndexName}] ON [{table}] ([{nameof(TestInfo.IndexName)}]) WHERE [{nameof(TestInfo.Status)}] = N'{TestInfo.StatusRunning}'
+            """,
+            null,
+            QueryTypeEnum.SQLQuery);
     }
 
     private static void EnsureReceivedIndex(string indexName, string className) =>

@@ -1803,3 +1803,53 @@ static XperienceCommunity.Lucene.Suite.Rules.SuiteRuleGroup.operator !=(Xperienc
 static XperienceCommunity.Lucene.Suite.Rules.SuiteRuleGroup.operator ==(XperienceCommunity.Lucene.Suite.Rules.SuiteRuleGroup? left, XperienceCommunity.Lucene.Suite.Rules.SuiteRuleGroup? right) -> bool
 static XperienceCommunity.Lucene.Suite.Rules.SuiteRuleResult.operator !=(XperienceCommunity.Lucene.Suite.Rules.SuiteRuleResult? left, XperienceCommunity.Lucene.Suite.Rules.SuiteRuleResult? right) -> bool
 static XperienceCommunity.Lucene.Suite.Rules.SuiteRuleResult.operator ==(XperienceCommunity.Lucene.Suite.Rules.SuiteRuleResult? left, XperienceCommunity.Lucene.Suite.Rules.SuiteRuleResult? right) -> bool
+const XperienceCommunity.Lucene.Suite.AbTesting.TestInfo.CLASS_NAME = "LuceneSuite.Test" -> string!
+const XperienceCommunity.Lucene.Suite.AbTesting.TestInfo.DisplayNameMaxLength = 200 -> int
+const XperienceCommunity.Lucene.Suite.AbTesting.TestInfo.OBJECT_TYPE = "lucenesuite.test" -> string!
+static readonly XperienceCommunity.Lucene.Suite.AbTesting.TestInfo.TYPEINFO -> CMS.DataEngine.ObjectTypeInfo!
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestInfo.Description.get -> string?
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestInfo.Description.set -> void
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestInfo.DisplayName.get -> string!
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestInfo.DisplayName.set -> void
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestInfo.IndexName.get -> string!
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestInfo.IndexName.set -> void
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestInfo.LastModified.get -> System.DateTime
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestInfo.LastModified.set -> void
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestInfo.StartedUtc.get -> System.DateTime?
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestInfo.StartedUtc.set -> void
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestInfo.Status.get -> string!
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestInfo.Status.set -> void
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestInfo.StoppedUtc.get -> System.DateTime?
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestInfo.StoppedUtc.set -> void
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestInfo.TestGuid.get -> System.Guid
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestInfo.TestGuid.set -> void
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestInfo.TestID.get -> int
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestInfo.TestID.set -> void
+XperienceCommunity.Lucene.Suite.AbTesting.TestInfo
+XperienceCommunity.Lucene.Suite.AbTesting.TestInfo.TestInfo() -> void
+XperienceCommunity.Lucene.Suite.AbTesting.TestInfo.TestInfo(System.Data.DataRow! dr) -> void
+override XperienceCommunity.Lucene.Suite.AbTesting.TestInfo.DeleteObject() -> void
+override XperienceCommunity.Lucene.Suite.AbTesting.TestInfo.SetObject() -> void
+const XperienceCommunity.Lucene.Suite.AbTesting.TestVariantInfo.CLASS_NAME = "LuceneSuite.TestVariant" -> string!
+const XperienceCommunity.Lucene.Suite.AbTesting.TestVariantInfo.DisplayNameMaxLength = 100 -> int
+const XperienceCommunity.Lucene.Suite.AbTesting.TestVariantInfo.OBJECT_TYPE = "lucenesuite.testvariant" -> string!
+static readonly XperienceCommunity.Lucene.Suite.AbTesting.TestVariantInfo.TYPEINFO -> CMS.DataEngine.ObjectTypeInfo!
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestVariantInfo.Changes.get -> string?
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestVariantInfo.Changes.set -> void
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestVariantInfo.DisplayName.get -> string!
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestVariantInfo.DisplayName.set -> void
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestVariantInfo.LastModified.get -> System.DateTime
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestVariantInfo.LastModified.set -> void
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestVariantInfo.TestID.get -> int
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestVariantInfo.TestID.set -> void
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestVariantInfo.TrafficPercent.get -> int
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestVariantInfo.TrafficPercent.set -> void
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestVariantInfo.VariantID.get -> int
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestVariantInfo.VariantID.set -> void
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestVariantInfo.VariantKey.get -> string!
+virtual XperienceCommunity.Lucene.Suite.AbTesting.TestVariantInfo.VariantKey.set -> void
+XperienceCommunity.Lucene.Suite.AbTesting.TestVariantInfo
+XperienceCommunity.Lucene.Suite.AbTesting.TestVariantInfo.TestVariantInfo() -> void
+XperienceCommunity.Lucene.Suite.AbTesting.TestVariantInfo.TestVariantInfo(System.Data.DataRow! dr) -> void
+override XperienceCommunity.Lucene.Suite.AbTesting.TestVariantInfo.DeleteObject() -> void
+override XperienceCommunity.Lucene.Suite.AbTesting.TestVariantInfo.SetObject() -> void

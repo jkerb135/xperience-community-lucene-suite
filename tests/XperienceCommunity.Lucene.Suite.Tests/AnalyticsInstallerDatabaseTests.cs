@@ -16,6 +16,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
+using XperienceCommunity.Lucene.Suite.AbTesting;
 using XperienceCommunity.Lucene.Suite.Activities;
 using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.IndexSettings;
@@ -391,7 +392,7 @@ public sealed class AnalyticsInstallerDatabaseTests
         AssertInstalledOnce();
         Assert.Equal(definitions, kept.Select(ClassDefinition).ToArray());
         Assert.Equal(
-            indexes.Append(AnalyticsModuleInstaller.StopwordSetIndexName).Append(AnalyticsModuleInstaller.IndexSettingsIndexName).Append(AnalyticsModuleInstaller.SearchDefinitionIndexName).Append(AnalyticsModuleInstaller.CuratedSuggestionIndexName).Order(StringComparer.Ordinal),
+            indexes.Append(AnalyticsModuleInstaller.StopwordSetIndexName).Append(AnalyticsModuleInstaller.IndexSettingsIndexName).Append(AnalyticsModuleInstaller.SearchDefinitionIndexName).Append(AnalyticsModuleInstaller.CuratedSuggestionIndexName).Concat(TestKeys).Order(StringComparer.Ordinal),
             Strings("SELECT name FROM sys.indexes WHERE name LIKE 'IX[_]LuceneSuite[_]%'").Order(StringComparer.Ordinal));
         Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_Class WHERE ClassName = '{StopwordSetInfo.CLASS_NAME}' AND ClassDisplayName = 'Lucene Suite stopword set'"));
         Assert.Equal(
@@ -423,7 +424,7 @@ public sealed class AnalyticsInstallerDatabaseTests
         AssertInstalledOnce();
         Assert.Equal(definitions, kept.Select(ClassDefinition).ToArray());
         Assert.Equal(
-            indexes.Append(AnalyticsModuleInstaller.IndexSettingsIndexName).Append(AnalyticsModuleInstaller.SearchDefinitionIndexName).Append(AnalyticsModuleInstaller.CuratedSuggestionIndexName).Order(StringComparer.Ordinal),
+            indexes.Append(AnalyticsModuleInstaller.IndexSettingsIndexName).Append(AnalyticsModuleInstaller.SearchDefinitionIndexName).Append(AnalyticsModuleInstaller.CuratedSuggestionIndexName).Concat(TestKeys).Order(StringComparer.Ordinal),
             Strings("SELECT name FROM sys.indexes WHERE name LIKE 'IX[_]LuceneSuite[_]%'").Order(StringComparer.Ordinal));
         Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_Class WHERE ClassName = '{IndexSettingsInfo.CLASS_NAME}' AND ClassDisplayName = 'Lucene Suite index settings'"));
         Assert.Equal(
@@ -1206,6 +1207,66 @@ public sealed class AnalyticsInstallerDatabaseTests
         Execute("DELETE FROM LuceneSuite_Rule WHERE IndexName = 'upgrade-test'");
     }
 
+    // Bug: a version 19 database gets no test tables, or the database lets two tests run on one index at once (two instances starting tests,
+    // or a CI/CD restore), or lets a test hold one variant key twice.
+    [DatabaseFact]
+    public void Version19Database_UpgradesToVersion20_CreatingTests_AndRefusingASecondRunningTestOnAnIndex()
+    {
+        var services = KenticoServices.Value;
+        CreateInstaller(services).Install();
+        Assert.True(AnalyticsModuleInstaller.Version >= 20);
+        string[] kept = [SearchEventInfo.CLASS_NAME, SearchInteractionInfo.CLASS_NAME, SearchDailyInfo.CLASS_NAME, RuleInfo.CLASS_NAME, SynonymInfo.CLASS_NAME, BlockedSuggestionInfo.CLASS_NAME, ItemDailyInfo.CLASS_NAME, StopwordSetInfo.CLASS_NAME, IndexSettingsInfo.CLASS_NAME, SearchDefinitionInfo.CLASS_NAME, CuratedSuggestionInfo.CLASS_NAME];
+        RemoveSuiteObjects(keep: kept);
+        SetInstalledVersion(19);
+        string[] definitions = kept.Select(ClassDefinition).ToArray();
+
+        CreateInstaller(services).Install();
+        CreateInstaller(services).Install();
+
+        AssertInstalledOnce();
+        Assert.Equal(definitions, kept.Select(ClassDefinition).ToArray());
+        Assert.Equal(
+            "Description:nvarchar:1,DisplayName:nvarchar:0,IndexName:nvarchar:0,LastModified:datetime2:0,StartedUtc:datetime2:1,Status:nvarchar:0,StoppedUtc:datetime2:1,TestGuid:uniqueidentifier:0,TestID:int:0",
+            string.Join(',', Columns("LuceneSuite_Test")));
+        Assert.Equal(
+            "Changes:nvarchar:1,DisplayName:nvarchar:0,LastModified:datetime2:0,TestID:int:0,TrafficPercent:int:0,VariantID:int:0,VariantKey:nvarchar:0",
+            string.Join(',', Columns("LuceneSuite_TestVariant")));
+        Assert.True(TestInfo.TYPEINFO.ContinuousIntegrationSettings.Enabled);
+        Assert.True(TestVariantInfo.TYPEINFO.TouchCacheDependencies);
+
+        string Test(string status) =>
+            $"""
+            INSERT INTO LuceneSuite_Test (TestGuid, IndexName, DisplayName, Status, LastModified) VALUES (NEWID(), 'upgrade-test', 'T', '{status}', SYSUTCDATETIME());
+            """;
+
+        // Any number of drafts and ended tests, but one running test per index; another index may run its own.
+        Execute(Test("Running") + Test("Draft") + Test("Draft") + Test("Stopped") + Test("Applied"));
+        Assert.Throws<SqlException>(() => Execute(Test("Running")));
+        Assert.Throws<SqlException>(() => Execute("UPDATE LuceneSuite_Test SET Status = 'Running' WHERE IndexName = 'upgrade-test' AND Status = 'Draft'"));
+        Execute(Test("Running").Replace("'upgrade-test'", "'upgrade-test-2'", StringComparison.Ordinal));
+
+        int testId = Scalar("SELECT TestID FROM LuceneSuite_Test WHERE IndexName = 'upgrade-test' AND Status = 'Running'");
+        string Variant(string key) =>
+            $"""
+            INSERT INTO LuceneSuite_TestVariant (TestID, VariantKey, DisplayName, TrafficPercent, LastModified) VALUES ({testId}, '{key}', 'V', 50, SYSUTCDATETIME());
+            """;
+        Execute(Variant("control") + Variant("b"));
+        Assert.Throws<SqlException>(() => Execute(Variant("b")));
+        Assert.Throws<SqlException>(() => Execute($"INSERT INTO LuceneSuite_Test (TestGuid, IndexName, DisplayName, Status, LastModified) SELECT TestGuid, 'upgrade-test', 'T', 'Draft', SYSUTCDATETIME() FROM LuceneSuite_Test WHERE TestID = {testId}"));
+        Execute("DELETE v FROM LuceneSuite_TestVariant v JOIN LuceneSuite_Test t ON t.TestID = v.TestID WHERE t.IndexName LIKE 'upgrade-test%'; DELETE FROM LuceneSuite_Test WHERE IndexName LIKE 'upgrade-test%'");
+    }
+
+    /// <summary>The keys of the version 20 test classes, which every upgrade from an older version creates.</summary>
+    private static readonly string[] TestKeys =
+        [AnalyticsModuleInstaller.TestGuidIndexName, AnalyticsModuleInstaller.RunningTestIndexName, AnalyticsModuleInstaller.TestVariantKeyIndexName];
+
+    /// <summary>The columns of a table as name:type:nullable, ordered by name.</summary>
+    private static List<string> Columns(string table) => Strings(
+        $"""
+        SELECT c.name + ':' + t.name + ':' + CAST(c.is_nullable AS nvarchar(1)) FROM sys.columns c JOIN sys.types t ON t.user_type_id = c.user_type_id
+        WHERE c.object_id = OBJECT_ID('{table}') ORDER BY c.name COLLATE Latin1_General_BIN
+        """);
+
     [DatabaseFact]
     public void NewerInstalledVersion_LogsWarning_AndChangesNothing()
     {
@@ -1250,7 +1311,7 @@ public sealed class AnalyticsInstallerDatabaseTests
     // Raw SQL because Kentico refuses to delete a class whose Info type is compiled in; the caches are cleared afterwards.
     private static void RemoveSuiteObjects(string[] keep)
     {
-        string[] all = [CuratedSuggestionInfo.CLASS_NAME, SearchDefinitionInfo.CLASS_NAME, IndexSettingsInfo.CLASS_NAME, StopwordSetInfo.CLASS_NAME, ItemDailyInfo.CLASS_NAME, BlockedSuggestionInfo.CLASS_NAME, SynonymInfo.CLASS_NAME, RuleInfo.CLASS_NAME, SearchDailyInfo.CLASS_NAME, SearchInteractionInfo.CLASS_NAME, SearchEventInfo.CLASS_NAME];
+        string[] all = [TestVariantInfo.CLASS_NAME, TestInfo.CLASS_NAME, CuratedSuggestionInfo.CLASS_NAME, SearchDefinitionInfo.CLASS_NAME, IndexSettingsInfo.CLASS_NAME, StopwordSetInfo.CLASS_NAME, ItemDailyInfo.CLASS_NAME, BlockedSuggestionInfo.CLASS_NAME, SynonymInfo.CLASS_NAME, RuleInfo.CLASS_NAME, SearchDailyInfo.CLASS_NAME, SearchInteractionInfo.CLASS_NAME, SearchEventInfo.CLASS_NAME];
         foreach (string className in all.Except(keep))
         {
             Execute($"DROP TABLE IF EXISTS [{className.Replace('.', '_')}]; DELETE FROM CMS_Class WHERE ClassName = '{className}';");
@@ -1327,6 +1388,9 @@ public sealed class AnalyticsInstallerDatabaseTests
             (IndexSettingsInfo.CLASS_NAME, AnalyticsModuleInstaller.IndexSettingsIndexName, 1, 1),
             (SearchDefinitionInfo.CLASS_NAME, AnalyticsModuleInstaller.SearchDefinitionIndexName, 1, 1),
             (CuratedSuggestionInfo.CLASS_NAME, AnalyticsModuleInstaller.CuratedSuggestionIndexName, 3, 1),
+            (TestInfo.CLASS_NAME, AnalyticsModuleInstaller.TestGuidIndexName, 1, 1),
+            (TestInfo.CLASS_NAME, AnalyticsModuleInstaller.RunningTestIndexName, 1, 1),
+            (TestVariantInfo.CLASS_NAME, AnalyticsModuleInstaller.TestVariantKeyIndexName, 2, 1),
         })
         {
             Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_Class WHERE ClassName = '{className}'"));

@@ -11,6 +11,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
+using XperienceCommunity.Lucene.Suite.AbTesting;
 using XperienceCommunity.Lucene.Suite.Activities;
 using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.Analytics.Reports;
@@ -106,6 +107,7 @@ public static class LuceneSuiteServiceCollectionExtensions
         services.TryAddSingleton<SynonymProvider>();
         services.TryAddSingleton<StopwordProvider>();
         services.TryAddSingleton<IndexSettingsProvider>();
+        services.TryAddSingleton<TestProvider>();
         services.TryAddSingleton<IndexFieldCatalog>();
         services.TryAddSingleton<SuiteDocumentCatalogs>();
         // Searches stored in the admin: the names code declares (filled by the widgets package) and the editor's name check.
