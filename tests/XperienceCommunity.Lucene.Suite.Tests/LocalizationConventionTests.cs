@@ -143,7 +143,7 @@ public sealed partial class LocalizationConventionTests
 
     /// <summary>The repository root: the nearest folder above the test output that holds the solution. Release builds hide the source path.</summary>
     /// <exception cref="DirectoryNotFoundException">No folder above the test output holds the solution.</exception>
-    private static string RepositoryRoot()
+    internal static string RepositoryRoot()
     {
         for (var folder = new DirectoryInfo(AppContext.BaseDirectory); folder is not null; folder = folder.Parent)
         {
