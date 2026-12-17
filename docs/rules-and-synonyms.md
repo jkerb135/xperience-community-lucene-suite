@@ -30,6 +30,8 @@ Shortcuts from **Search reports**:
 - In the **Search terms** table, **Create rule** on a query's row opens a new rule whose first condition is *Is* that query, and **Add synonym** opens a new synonym with that query as its first term. In the **Did you mean** view, the suggested text is filled in as the second term.
 - In the **Top clicked items** card, **Pin in a new rule** opens a new rule with that item in **Pinned items** at position 1, and **Hide in a new rule** opens one with the item in **Hidden items**. The rule has no conditions yet, so choose them before you save (see [Conditions](#conditions)).
 
+The query tester has the same shortcuts for the query you searched, and **Pin for this query** and **Hide for this query** on each result, which also add the query as the rule's condition ([Act on the results](#act-on-the-results)).
+
 A shortcut only fills the new form; nothing is saved until you save it.
 
 If someone else saved the same rule or synonym after you opened it, your save is refused, so their change is not lost silently. On a rule, the status line at the top of the form then shows **This rule was changed by someone else.** with a **Reload** button. Reload asks first, because your unsaved changes are lost, and then loads their version.
@@ -159,11 +161,11 @@ In the editor, **Add context** adds a **Visitor context**:
 - A pin is always skipped when the site's access filter excludes the item, for example content only members may see, whatever **Pinned items must match the applied filters** says. Developers set this filter; see [Custom search code › Filters, access filter and sort](custom-search-code#filters-access-filter-and-sort).
 - In the query tester, a pinned result has a **Pinned #n** tag whose tooltip names the rule.
 
-In the editor, **Pin items** searches the index (rules off, no analytics; the first 20 results) to pick items. New pins take the lowest free positions. An item that has left the index has a **Not in this index** tag. **Pin in a new rule** on the Search reports **Top clicked items** card opens a new rule with that item already pinned at position 1.
+In the editor, **Pin items** searches the index (rules off, no analytics; the first 20 results) to pick items. New pins take the lowest free positions. An item that has left the index has a **Not in this index** tag. **Pin in a new rule** on the Search reports **Top clicked items** card opens a new rule with that item already pinned at position 1; **Pin for this query** in the query tester does the same and adds the query as the condition.
 
 #### Hides
 
-Hidden items are removed from results, totals and facet counts. A hide beats any pin, from any rule. In the editor, **Hide items** picks items the same way as **Pin items**. **Hide in a new rule** on the Search reports **Top clicked items** card opens a new rule with that item already in **Hidden items**.
+Hidden items are removed from results, totals and facet counts. A hide beats any pin, from any rule. In the editor, **Hide items** picks items the same way as **Pin items**. **Hide in a new rule** on the Search reports **Top clicked items** card opens a new rule with that item already in **Hidden items**; **Hide for this query** in the query tester does the same and adds the query as the condition.
 
 #### Boosts and buries
 
@@ -384,7 +386,9 @@ Each step shows one of three things:
 
 When the search has a correction, the **Did you mean** line follows the steps ([Did you mean in the query tester](suggestions#did-you-mean-in-the-query-tester)).
 
-The results table has the columns **#** (position), **Title**, the index's other searched fields that have a value on the page, and **Score**. A pinned hit has a **Pinned #n** tag before its title; its tooltip names the rule. The bar next to each score is relative to the top score on the page. Select a title, or anywhere in its row, to see the item's GUID and every stored field. Show 10, 25 or 50 rows per page.
+The results table has the columns **#** (position), **Title**, the index's other searched fields that have a value on the page, **Score** and **Actions**. A pinned hit has a **Pinned #n** tag before its title; its tooltip names the rule. The bar next to each score is relative to the top score on the page. Select a title, or anywhere in its row, to see the item's GUID and every stored field. Show 10, 25 or 50 rows per page.
+
+When nothing matches, the **No documents match** box offers the next steps: the **Did you mean** suggestion when there is one, **Add synonym** for the query, **Turn on typo tolerance** while its switch is off (in the tester only; nothing is saved), and **Clear filters** while filters are applied.
 
 If a search fails, **Search failed** offers **Try again**, which repeats the same search; the previous results stay on screen.
 
@@ -398,14 +402,33 @@ Filling in **Developer filters** needs the index's field names and types.
 [Ask a developer to reproduce the site's filters](custom-search-code#reproduce-in-the-query-tester).
 {: .developer }
 
+#### Act on the results
+
+Each shortcut opens a create page in the same tab with the values filled in. Nothing is saved until you save the rule or synonym there.
+
+- **Create rule** and **Add synonym**, below the steps in the summary card, act on the query you searched: a new rule whose first condition is *Is* that query, or a new synonym with the query as its first term.
+- **Pin for this query** and **Hide for this query**, the pin and eye icons in each result's **Actions** column and the buttons at the bottom of a result's details, open a new rule with the item under **Pinned items**, at position 1, or under **Hidden items**, and the query as its *Is* condition. Choose the pin's position in the rule.
+
+A shortcut you cannot use is disabled, and the reason is in its tooltip and read out by screen readers:
+
+| Reason | When |
+|---|---|
+| *Requires Site search → Manage rules* | Create rule, Pin and Hide, without **Manage rules** |
+| *Requires Site search → Manage synonyms* | Add synonym, without **Manage synonyms** |
+| *Search with a query first* | The search had an empty query |
+| *The query is longer than 200 characters, the most a rule condition holds* | Pin and Hide, for a longer query |
+| *The item has no ItemGuid* | Pin and Hide, for a document the index stores without one |
+
 ### Compare
 
-The **Compare** view shows a **Baseline** and a **Tuned** column side by side. It is also where **Try in query tester** of the Index settings page compares unsaved field weights with the saved ones ([Change the field weights](index-settings#change-the-field-weights)). Both run the same query and filters and show the first 20 results. Each column keeps its own settings:
+The **Compare** view shows a **Baseline** and a **Tuned** column side by side. It is also where **Try in query tester** of the Index settings page compares unsaved field weights with the saved ones ([Change the field weights](index-settings#change-the-field-weights)). Both run the same query and filters and show the same number of results: 20, or 10 or 50 with **Rows per column**. Each column keeps its own settings:
 
 - **Draft field weights** (Tuned, only after **Try in query tester**): searches with the unsaved field weights. All other settings then start the same in both columns, as a visitor's search uses them, so the weights are the only difference.
 - **Apply rules**, **Apply synonyms** and **Apply stopwords**: off in Baseline and on in Tuned when you open Compare without unsaved field weights. A column that removed stopwords lists them under **Stopwords removed (n)**, linked to their sets.
 - **Apply typo tolerance**: off in Baseline when you open Compare without unsaved field weights; in Tuned it starts as the index has it set. A column that corrected words lists them under **Corrections (n)**.
 - **The visitor**: both columns search as the **Visitor** chosen at the top, shown as **Shared visitor**. To give one column its own, select **Change** in that column; its row then reads *Baseline's own visitor* or *Tuned's own visitor*, and later changes at the top no longer affect it. **Use the shared visitor** goes back.
+
+Each column shows its **Total hits** and **Elapsed** time. When both columns have their results, a line above them sums up the difference per item, for example *Tuned changed 7 of the top 20 · 2 new · 1 dropped · top 3 unchanged*: the items that moved or are new, the items Baseline did not return, the Baseline items Tuned did not return, and whether the first three are in the same order. An item with several language documents counts once. When the lists match, the line reads *No changes in the top 20*.
 
 Tuned has a **Moved** column: an arrow and the number of places a document moved up or down compared with Baseline, **—** when unchanged, or **New** when Baseline did not return it. **Not in this column (n)** lists the Baseline documents Tuned did not return. If a column's search fails, change one of its settings to try again.
 

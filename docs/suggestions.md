@@ -233,7 +233,7 @@ A developer can change the site default for every index.
 
 ### Did you mean in the query tester
 
-Open **Site search → Indexes → (index) → Query tester** and search for a misspelled query. The summary card shows the line under the search steps: "Did you mean *suggestion*?", followed by where it came from, **from popular searches** or **from index terms**.
+Open **Site search → Indexes → (index) → Query tester** and search for a misspelled query. The summary card shows the line under the search steps: "Did you mean *suggestion*?", followed by where it came from, **from popular searches** or **from index terms**. When nothing matches, the line is in the **No documents match** box below the card instead, with the other next steps ([Testing in the admin](rules-and-synonyms#results)).
 
 ![Query tester summary card for "bleachd": Total hits 0, then "Did you mean bleached? from popular searches"]({{ "/assets/images/did-you-mean/query-tester-single.png" | relative_url }})
 

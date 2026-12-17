@@ -60,11 +60,11 @@ A developer sets the site defaults, which apply to every index that has no value
 2. Select **Add field**, choose the field in the new row's **Field** list, and type its **Weight**. A new row starts at 1. To start from the site's fields, add each field the text under the list names.
 3. Use **Move up** and **Move down** to put the title field first, and **Remove** (the red bin) to take a field out of the list.
 4. Select **Try in query tester**. When the browser asks whether to leave the page with unsaved changes, confirm: your new weights are passed on. The [query tester](rules-and-synonyms#testing-in-the-admin) opens in the **Compare** view with the message *Comparing unsaved field weights*.
-5. Type a search visitors really use and press Enter. Both columns show their first 20 results:
+5. Type a search visitors really use and press Enter. Both columns show their first 20 results (**Rows per column** changes it):
    - **Baseline** uses the saved field weights.
    - **Tuned** uses your new ones, while its **Draft field weights** switch is on.
 6. Leave the other switches as they are. Both columns start with the same settings, those of a visitor's search, so only the weights differ.
-7. Read the **Moved** column of Tuned: how many places each document went up or down compared with Baseline, or **New** when Baseline does not show it. Repeat with a few more searches.
+7. Read the line above the columns, such as *Tuned changed 7 of the top 20 · 2 new · 1 dropped · top 3 unchanged*, and the **Moved** column of Tuned: how many places each document went up or down compared with Baseline, or **New** when Baseline does not show it. Repeat with a few more searches.
 8. Select **Back to Index settings** in the message. The page shows the weights you tried as unsaved changes. Use this button, not the browser's Back button, which drops them.
 9. Change the weights further and try them again, or select **Save**. The page shows *Index settings saved.*, and the next search on the site uses the new weights.
 
