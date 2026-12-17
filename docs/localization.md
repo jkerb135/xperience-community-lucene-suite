@@ -314,6 +314,8 @@ A Kentico Lucene index can hold several languages (its **Indexed Languages** in 
 - **The Did you mean result check.** A correction is offered only when it finds more documents in the language than the visitor's text.
 - **Query suggestions and Did you mean's popular searches.** Only searches visitors made in the language are offered, counted in that language. Searches recorded without a language, such as those recorded before the Suite stored it, are not offered in any language ([Query suggestions › On an index with several languages](suggestions#on-an-index-with-several-languages)).
 
+In the admin, **Search reports** read one language at a time with their **Language** choice ([Search reports › Language](search-reports#language)), and the query tester and the **Preview** of a stored search search in the language you choose, as a page in it does ([Rules and synonyms › Test in one language](rules-and-synonyms#test-in-one-language), [Searches › Sample and Preview](searches#sample-and-preview)).
+
 ### Where the language comes from
 
 - **Pages**: declared searches, [searches stored in the admin](widgets#searches-stored-in-the-admin) and the Page Builder widgets. They use Kentico's preferred language of the request, that is the page's language. A `lang` parameter in the page URL is ignored.
@@ -346,8 +348,7 @@ The language limits which documents a search shows. These work per index, across
 - **The analyzer.** One analyzer, with one language's stemming and stopwords, reads every language of the index.
 - **The terms Did you mean and typo tolerance correct from.** A correction can be a word from another language of the index; only the result check counts documents in the language.
 - **The suggestion blocklist.** A blocked text is not offered in any language.
-- **Search reports.** The reports count every language together.
-- **The admin's query tester and the Preview of a stored search.** They search every language.
+- **Rules, synonyms and stopwords.** They apply in every language of the index.
 
 Use an index per language instead when the languages need different analyzers, or when corrections from index terms must stay inside one language.
 

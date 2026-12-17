@@ -93,7 +93,7 @@ The two answer different questions: the sample shows how a result looks, and Pre
 
 **Preview** (*Try the unsaved settings with a search text and filters.*) opens a panel that runs your unsaved settings against the index, the way visitors get them: show only, filters, sort options and results per page. Use it to check which documents the search covers.
 
-Preview searches every language of the index. On an index with several languages, a page normally shows only the visitor's language ([Localization › Indexes with several languages](localization#indexes-with-several-languages)), so Preview can find more documents than the page does.
+On an index with several languages, **Language**, under **Search text**, chooses the language Preview searches in. It starts at **All languages**, which finds the documents of every language; a page shows only its own language's ([Localization › Indexes with several languages](localization#indexes-with-several-languages)). Choose a language, by its name in **Languages**, to see what a page in that language shows: its results, total and filter counts. Each opening of Preview starts at **All languages** again. An index with one language shows no **Language** choice.
 
 ![The Preview panel of Journal finder: an empty Search text, the Project values with their counts, Published From and To, Sort by Relevance, and “14 results; the first 6 are shown.” above the first article]({{ "/assets/images/admin/search-preview.png" | relative_url }})
 

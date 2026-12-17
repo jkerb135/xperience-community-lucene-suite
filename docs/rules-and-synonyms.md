@@ -395,7 +395,17 @@ The query tester's **Corrections** step lists each correction as "typed → corr
 
 Select **Apply**, and the search runs again as that visitor, in both the **Results** and the **Compare** view. Contexts are sent as the site would send them; contact-group membership is not checked. Remove one with its ×.
 
-**Results** and **Compare** switch between the two views. Switching keeps the query, the filters, the visitor and every setting.
+**Results** and **Compare** switch between the two views. Switching keeps the query, the filters, the visitor, the language and every setting.
+
+### Test in one language
+
+On an index with several languages, **Language**, next to **Visitor**, chooses the language the search runs in. It starts at **All languages**, which searches every language at once; a visitor never does that, because a page searches in its own language only ([Localization › Indexes with several languages](localization#indexes-with-several-languages)). Choose a language, by its name in **Languages**, to see the results a visitor of a page in that language gets:
+
+- **What it limits:** the results and their total, the facet counts under **Filter**, and pinned items: a pin in another language is not shown, as on the site. Rules, synonyms and stopwords still apply as they do for every language, because they belong to the index.
+- **Both views:** the search runs again in the chosen language in **Results** and in both **Compare** columns.
+- **From Search reports:** **Open "…" in the query tester** on a report filtered to a language opens the tester in that language ([Search reports › Language](search-reports#language)).
+
+An index with one language shows no **Language** choice: its searches are the visitor's already.
 
 ### Results
 
@@ -426,7 +436,7 @@ Use the **Search steps** switches, **Apply rules**, **Apply synonyms**, **Apply 
 
 If your site's code narrows or orders its searches, for example to show only in-stock products or only what members may see, results here can differ from the site's. **Developer filters** adds those filters and that order to the tester's searches, in both Results and Compare.
 
-The tester searches every language of the index. On an index with several languages, a page normally shows only the visitor's language ([Localization › Indexes with several languages](localization#indexes-with-several-languages)), so the tester's total can be higher than the site's.
+With **Language** at **All languages**, the tester searches every language of the index, so its total can be higher than a page's; choose the page's language to match it ([Test in one language](#test-in-one-language)).
 
 Filling in **Developer filters** needs the index's field names and types.
 [Ask a developer to reproduce the site's filters](custom-search-code#reproduce-in-the-query-tester).

@@ -123,7 +123,8 @@ The **Response time** card shows how long searches took:
 - **Search terms:** the query table. **Top**, **No results**, **Lowest CTR**, **Slowest** and **Did you mean** choose the [sort order](#queries-and-other). **Did you mean** also changes the columns; see [The Did you mean view](#the-did-you-mean-view). The Searches, No results and CTR columns show a data bar next to the number: Searches is relative to the largest count on the page; No results and CTR are rates from 0 to 100 %.
 - **Search funnel:** how many searches reach each step; see [Search funnel](#search-funnel).
 - **Source:** counts only the searches of one search or search box; see [Source](#source).
-- **Table size:** 10, 25 (the default) or 50 queries per page. The choice is kept per index, with the period, source, sort and page, for the browser tab's session.
+- **Language:** counts only the searches made in one content language; see [Language](#language).
+- **Table size:** 10, 25 (the default) or 50 queries per page. The choice is kept per index, with the period, source, language, sort and page, for the browser tab's session.
 - **No searches:** when the period has no searches, the page shows **No searches in this period** with an **Open query tester** button. Searches made in the query tester are not tracked, so they never fill a report.
 - **Load failures:** when the report cannot be loaded, the last loaded report stays on screen, with its charts and bars faded and a **Retry** button. When only the search terms fail, the last loaded table stays, with its own **Retry** button.
 
@@ -153,7 +154,7 @@ The **Search funnel** card shows where searches stop, as one column per step:
 
 - **Between the steps:** a label gives the share that went on, such as **82.0% found results**. Its tooltip gives the number that did not.
 - **Converted is a share of all searches**, not of the clicked ones: a conversion counts for its search with or without a click.
-- **Period and source:** the funnel follows both, like the tiles.
+- **Period, source and language:** the funnel follows all three, like the tiles.
 
 ### Source
 
@@ -173,6 +174,22 @@ Every recorded search keeps the name of the search that answered it, and **Sourc
 - **When it shows:** only when the index has searches with a name within the days the reports keep (25 months by default; a developer sets this as the [daily retention](configuration#analytics)). A search that was renamed, deleted or used only for a test stays in the list until its last day is that old. When a chosen name has no searches left in those days, the page goes back to **All searches**.
 - **Counted once:** a search the visitor starts in one place and finishes in another, such as typing in a search box and then pressing Enter, counts under the place where it started.
 - **What follows the choice:** the tiles, chart, funnel, response times, search terms, top clicked items and **Fix these first**. Which queries are named in the search terms does not change: a query is named when it meets the threshold over all sources ([Queries and "(other)"](#queries-and-other)), and the source's other searches are its **(other)** row.
+
+### Language
+
+On an index with pages in several languages, every search is recorded in the language of the page it was made on, and **Language** reads one language at a time:
+
+| Choice | Searches counted |
+|---|---|
+| **All languages** (the default) | Every search |
+| A language, by its name in **Languages** | Only the searches made in that language |
+| **No language recorded** | Only searches recorded without a language: those made before languages were kept, and those the site's code runs over every language. Listed only when there are any. |
+
+- **When it shows:** only when the searches of the index split into more than one of these choices within the days the reports keep (25 months by default, the [daily retention](configuration#analytics)): two languages, or one language and searches without one. An index with one language records no language, so it never shows the choice.
+- **Deleted or renamed languages:** a language that was deleted, or whose code name changed, in **Languages** stays in the list under its old code name until its last day is that old, so its searches can still be read.
+- **What follows the choice:** everything **Source** changes, as listed under [Source](#source). Which queries are named in the search terms does not change: a query is named when it meets the threshold over all languages, and the language's other searches are its **(other)** row.
+- **Open in the query tester:** a query row's or finding's **Open "…" in the query tester** searches the query in the chosen language, as a visitor of a page in that language searches it ([Test in one language](rules-and-synonyms#test-in-one-language)). With **All languages** or **No language recorded**, it searches every language.
+- **Kept like the source:** when the chosen language has no searches left in the days the reports keep, the page goes back to **All languages**.
 
 ### Did you mean helped tile
 
