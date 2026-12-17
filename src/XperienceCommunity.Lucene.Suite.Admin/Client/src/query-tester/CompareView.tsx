@@ -28,7 +28,7 @@ import type { DeveloperFilters } from "./filters";
 import type { ContextChoices } from "./ContextsPanel";
 import { VisitorRow } from "./VisitorRow";
 import { columnArguments, markerLabel, missingFrom, rankChanges, type Hit, type RankChange, type SearchResult, type SideSettings, type Sides } from "./compare";
-import { didYouMeanLine, latestRequest, pinningRuleName, scoreRatio, type FacetSelection, type FiredRule } from "./state";
+import { STEP_FAILED, didYouMeanLine, latestRequest, pinningRuleName, scoreRatio, traceSteps, type FacetSelection, type FiredRule } from "./state";
 import { CorrectionTags, DidYouMeanLine, RuleChips, StopwordTags, SynonymTags, TitleCell, cell, column as tableColumn, componentCell } from "./ResultParts";
 import { DataBar } from "../reports/patterns";
 import { openTarget } from "../reports/QueryTable";
@@ -221,6 +221,7 @@ export const CompareView = ({
       key === "tuned" && baseline.result && !baseline.result.error && result && !result.error
         ? missingFrom(baseline.result.hits, hits)
         : [];
+    const failedSteps = result ? traceSteps(result, settings).filter((step) => step.state === "failed") : [];
     const headingId = `compare-${key}-heading`;
 
     return (
@@ -283,18 +284,9 @@ export const CompareView = ({
               onChange={(contexts) => update({ contexts })}
               onUseShared={settings.contexts === null ? undefined : () => update({ contexts: null })}
             />
-            {result?.rulesFailed && (
-              <NotificationBarWarning>Rules could not be applied — these results are unruled.</NotificationBarWarning>
-            )}
-            {result?.synonymsFailed && (
-              <NotificationBarWarning>Synonyms could not be applied — the original text was searched.</NotificationBarWarning>
-            )}
-            {result?.stopwordsFailed && (
-              <NotificationBarWarning>Stopwords could not be applied — the full text was searched.</NotificationBarWarning>
-            )}
-            {result?.typoToleranceFailed && (
-              <NotificationBarWarning>Typo tolerance could not be applied. The search ran without corrections.</NotificationBarWarning>
-            )}
+            {failedSteps.map((step) => (
+              <NotificationBarWarning key={step.id}>{STEP_FAILED[step.id]}</NotificationBarWarning>
+            ))}
             {search.loading && result === undefined ? (
               <Spinner />
             ) : (

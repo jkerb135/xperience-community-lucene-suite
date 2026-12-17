@@ -14,7 +14,7 @@ import {
   toggleSelection,
   visibleValues,
 } from "./state.ts";
-import { correctionRows, didYouMeanLine, removedStopwordRows } from "./state.ts";
+import { correctionRows, didYouMeanLine, removedStopwordRows, stepText, traceSteps } from "./state.ts";
 
 test("the Did you mean line shows the suggestion with its source, the warning on failure, and nothing otherwise", () => {
   assert.deepEqual(didYouMeanLine({ didYouMean: { text: "coffee mug", source: "popularSearch" }, didYouMeanFailed: false }), {
@@ -182,4 +182,30 @@ test("applied synonyms link inside the admin root; a deleted synonym has no link
     { key: "4-0", label: "mill → grinder", href: "/admin/site-search/indexes/4/synonyms/4" },
     { key: "9-1", label: "tee → t-shirt", href: null },
   ]);
+});
+
+const steps = { applySynonyms: true, applyStopwords: true, applyRules: true, applyTypoTolerance: true };
+const searched = {
+  synonymsFailed: false,
+  appliedSynonyms: [{}],
+  stopwordsFailed: false,
+  removedStopwords: [] as unknown[],
+  rulesFailed: false,
+  firedRules: [{}, {}],
+  typoToleranceFailed: false,
+  appliedCorrections: [{}],
+};
+
+test("the trace lists the steps in the order the server runs them, with their counts", () => {
+  assert.deepEqual(traceSteps(searched, steps).map(stepText), ["Synonyms: 1", "Stopwords: 0", "Rules: 2", "Corrections: 1"]);
+});
+
+test("a step that is off, failed or changed nothing reads differently", () => {
+  const off = { applySynonyms: false, applyStopwords: false, applyRules: false, applyTypoTolerance: false };
+  const none = { ...searched, appliedSynonyms: [], firedRules: [], appliedCorrections: [] };
+  const failed = { ...none, synonymsFailed: true, stopwordsFailed: true, rulesFailed: true, typoToleranceFailed: true };
+
+  assert.deepEqual(traceSteps(none, off).map(stepText), ["Synonyms: off", "Stopwords: off", "Rules: off", "Corrections: off"]);
+  assert.deepEqual(traceSteps(failed, steps).map(stepText), ["Synonyms: failed", "Stopwords: failed", "Rules: failed", "Corrections: failed"]);
+  assert.deepEqual(traceSteps(none, steps).map(stepText), ["Synonyms: 0", "Stopwords: 0", "Rules: 0", "Corrections: 0"]);
 });

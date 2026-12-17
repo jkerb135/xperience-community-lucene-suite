@@ -165,6 +165,61 @@ export const correctionRows = (corrections: readonly Correction[]) =>
     label: `${correction.word} → ${correction.correction}`,
   }));
 
+/** The steps of a search that the query tester reports on. */
+export type StepId = "synonyms" | "stopwords" | "rules" | "corrections";
+
+/** What one step did in a search: not run because its switch is off, failed, or ran and changed `count` things. */
+export interface TraceStep {
+  readonly id: StepId;
+  readonly state: "off" | "failed" | "ran";
+  /** Synonyms applied, words removed, rules fired or words corrected; 0 unless the step ran. */
+  readonly count: number;
+}
+
+/** The warning for each step that failed, which the search then ran without. */
+export const STEP_FAILED: Record<StepId, string> = {
+  synonyms: "Synonyms could not be applied — the original text was searched.",
+  stopwords: "Stopwords could not be applied — the full text was searched.",
+  rules: "Rules could not be applied — these results are unruled.",
+  corrections: "Typo tolerance could not be applied. The search ran without corrections.",
+};
+
+/**
+ * What each step of a search did, in the order the server runs them.
+ * @param result The search's answer.
+ * @param ran The switches the search was sent with, which can differ from those on screen while a newer search runs.
+ * @returns One entry per step; "off" wins over "failed", since a step that is off never runs.
+ */
+export const traceSteps = (
+  result: {
+    readonly synonymsFailed: boolean;
+    readonly appliedSynonyms: readonly unknown[];
+    readonly stopwordsFailed: boolean;
+    readonly removedStopwords: readonly unknown[];
+    readonly rulesFailed: boolean;
+    readonly firedRules: readonly unknown[];
+    readonly typoToleranceFailed: boolean;
+    readonly appliedCorrections: readonly unknown[];
+  },
+  ran: { readonly applySynonyms: boolean; readonly applyStopwords: boolean; readonly applyRules: boolean; readonly applyTypoTolerance: boolean },
+): TraceStep[] => {
+  const step = (id: StepId, on: boolean, failed: boolean, changes: readonly unknown[]): TraceStep => {
+    const state = !on ? "off" : failed ? "failed" : "ran";
+    return { id, state, count: state === "ran" ? changes.length : 0 };
+  };
+  return [
+    step("synonyms", ran.applySynonyms, result.synonymsFailed, result.appliedSynonyms),
+    step("stopwords", ran.applyStopwords, result.stopwordsFailed, result.removedStopwords),
+    step("rules", ran.applyRules, result.rulesFailed, result.firedRules),
+    step("corrections", ran.applyTypoTolerance, result.typoToleranceFailed, result.appliedCorrections),
+  ];
+};
+
+const STEP_LABEL: Record<StepId, string> = { synonyms: "Synonyms", stopwords: "Stopwords", rules: "Rules", corrections: "Corrections" };
+
+/** A step as its button reads: "Rules: 2", "Rules: 0", "Rules: off" or "Rules: failed". */
+export const stepText = ({ id, state, count }: TraceStep) => `${STEP_LABEL[id]}: ${state === "ran" ? count : state}`;
+
 /** A "Did you mean" correction of a search: the corrected query text and where it came from. */
 export interface DidYouMean {
   readonly text: string;

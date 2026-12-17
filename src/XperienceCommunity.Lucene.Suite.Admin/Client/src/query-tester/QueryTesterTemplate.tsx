@@ -15,7 +15,6 @@ import {
   Inline,
   Input,
   Link,
-  NotificationBarWarning,
   Paper,
   PaperElevation,
   SidePanel,
@@ -33,13 +32,13 @@ import {
 import {
   adminHref,
   didYouMeanLine,
-  firedRuleRows,
   humanizeFieldName,
   latestRequest,
   mergeSelectedIntoFacets,
   pinningRuleName,
   position,
   scoreRatio,
+  traceSteps,
   toggleSelection,
   visibleValues,
   type FacetSelection,
@@ -63,7 +62,8 @@ import {
   type DeveloperFilters,
 } from "./filters";
 import { visuallyHidden } from "../reports/dashboard";
-import { CorrectionTags, DidYouMeanLine, RuleChips, StopwordTags, SynonymTags, TitleCell, cell, column, componentCell } from "./ResultParts";
+import { SearchTrace } from "./SearchTrace";
+import { DidYouMeanLine, TitleCell, cell, column, componentCell } from "./ResultParts";
 import { clear, peek } from "../reports/handoff";
 import { DataBar, RangeFooter, Stale } from "../reports/patterns";
 import { openerOrFallback, returnFocus } from "./focus";
@@ -161,7 +161,12 @@ export const QueryTesterTemplate = ({
   const [pageSize, setPageSize] = useState(defaultPageSize);
   const lastSearch = useRef<SearchArgs>(undefined);
   const [selection, setSelection] = useState<FacetSelection>({});
+  // The refs let search() read the latest switches and contexts without a stale closure.
+  const [steps, setSteps] = useState<SearchSteps>({ applyRules: true, applySynonyms: true, applyStopwords: true, applyTypoTolerance: typoToleranceEnabled });
+  const stepsRef = useRef(steps);
   const [result, setResult] = useState<SearchResult>();
+  // The switches `result` was searched with; those on screen can already be newer.
+  const [resultSteps, setResultSteps] = useState<SearchSteps>(steps);
   const [failed, setFailed] = useState(false);
   const [failures, setFailures] = useState(0);
   const [inProgress, setInProgress] = useState(false);
@@ -171,9 +176,6 @@ export const QueryTesterTemplate = ({
   const compare = view === "compare";
   const [groups, setGroups] = useState<ContactGroupsState | null>();
   const [draft, setDraft] = useState<FacetSelection>();
-  // The refs let search() read the latest switches and contexts without a stale closure.
-  const [steps, setSteps] = useState<SearchSteps>({ applyRules: true, applySynonyms: true, applyStopwords: true, applyTypoTolerance: typoToleranceEnabled });
-  const stepsRef = useRef(steps);
   // Contexts of the visitor both views search as; a Compare column can set its own.
   const [contexts, setContexts] = useState<readonly string[]>([]);
   const contextsRef = useRef(contexts);
@@ -196,13 +198,14 @@ export const QueryTesterTemplate = ({
     async (searchQuery: string, searchPage: number, facets: FacetSelection, size: number) => {
       lastSearch.current = { query: searchQuery, page: searchPage, facets, size };
       setInProgress(true);
+      const sentSteps = stepsRef.current;
       const { latest, value } = await request((abort) =>
         executeCommand<
           SearchResult,
           object
         >(
           "Search",
-          searchArguments({ query: searchQuery, page: searchPage, pageSize: size, facets }, stepsRef.current, contextsRef.current, developerRef.current),
+          searchArguments({ query: searchQuery, page: searchPage, pageSize: size, facets }, sentSteps, contextsRef.current, developerRef.current),
           undefined,
           abort,
         ),
@@ -217,6 +220,7 @@ export const QueryTesterTemplate = ({
       }
       if (value !== undefined) {
         setResult(value);
+        setResultSteps(sentSteps);
         setPage(searchPage);
         setPageSize(size);
         setDetail(undefined);
@@ -401,18 +405,6 @@ export const QueryTesterTemplate = ({
             {result.error}
           </Callout>
         )}
-        {!compare && result?.rulesFailed && (
-          <NotificationBarWarning>Rules could not be applied — these results are unruled.</NotificationBarWarning>
-        )}
-        {!compare && result?.synonymsFailed && (
-          <NotificationBarWarning>Synonyms could not be applied — the original text was searched.</NotificationBarWarning>
-        )}
-        {!compare && result?.stopwordsFailed && (
-          <NotificationBarWarning>Stopwords could not be applied — the full text was searched.</NotificationBarWarning>
-        )}
-        {!compare && result?.typoToleranceFailed && (
-          <NotificationBarWarning>Typo tolerance could not be applied. The search ran without corrections.</NotificationBarWarning>
-        )}
         <div style={{ display: "flex", alignItems: "flex-start", gap: Spacing.M }}>
           <form onSubmit={submit} role="search" style={{ flex: 1, minWidth: 0 }}>
             <Input
@@ -526,94 +518,18 @@ export const QueryTesterTemplate = ({
               <Stack spacing={Spacing.XL}>
                 {result && !result.error && (
                   <Paper elevation={PaperElevation.S} borderRadius={BorderRadius.RadiusM}>
-                    <div style={{ display: "flex", flexDirection: "column", gap: Spacing.L, padding: `${Spacing.L} ${Spacing.XL}` }}>
+                    <div style={{ display: "flex", flexDirection: "column", gap: Spacing.M, padding: `${Spacing.L} ${Spacing.XL}` }}>
                       <div style={{ display: "flex", flexWrap: "wrap", gap: Spacing.XXXL }}>
                         <TextWithLabel label="Total hits" value={result.totalHits.toLocaleString()} />
                         <TextWithLabel label="Elapsed" value={`${result.elapsedMilliseconds.toFixed(1)} ms`} />
                       </div>
+                      <SearchTrace result={result} steps={traceSteps(result, resultSteps)} />
                       <DidYouMeanLine line={didYouMeanLine(result)} onRun={runSuggestion} />
-                      {steps.applyRules && !result.rulesFailed && (
-                        <section aria-labelledby="fired-rules-heading">
-                          <Stack spacing={Spacing.S}>
-                            <div role="heading" aria-level={2} id="fired-rules-heading">
-                              <Headline size={HeadlineSize.S}>{`Fired rules (${firedRules.length})`}</Headline>
-                            </div>
-                            {firedRules.length === 0 ? (
-                              <span style={{ color: "var(--color-text-low-emphasis)" }}>No rules fired for this search.</span>
-                            ) : (
-                              <>
-                                <RuleChips rules={firedRules} />
-                                {firedRuleRows(firedRules, window.location.pathname)
-                                  .filter((rule) => rule.userData)
-                                  .map((rule) => (
-                                    <pre
-                                      key={rule.ruleId}
-                                      aria-label={`Custom data of ${rule.label}`}
-                                      style={{
-                                        margin: 0,
-                                        padding: Spacing.S,
-                                        overflowX: "auto",
-                                        fontFamily: "monospace",
-                                        color: "var(--color-text-high-emphasis)",
-                                        background: "var(--color-background-shelf-solid)",
-                                        border: `${Spacing.Micro} solid var(--color-border-default)`,
-                                      }}
-                                    >
-                                      {rule.userData}
-                                    </pre>
-                                  ))}
-                              </>
-                            )}
-                          </Stack>
-                        </section>
-                      )}
-                      {steps.applySynonyms && !result.synonymsFailed && submittedQuery.trim() !== "" && (
-                        <section aria-labelledby="applied-synonyms-heading">
-                          <Stack spacing={Spacing.S}>
-                            <div role="heading" aria-level={2} id="applied-synonyms-heading">
-                              <Headline size={HeadlineSize.S}>{`Synonyms applied (${result.appliedSynonyms.length})`}</Headline>
-                            </div>
-                            {result.appliedSynonyms.length === 0 ? (
-                              <span style={{ color: "var(--color-text-low-emphasis)" }}>No synonyms applied to this search.</span>
-                            ) : (
-                              <SynonymTags synonyms={result.appliedSynonyms} />
-                            )}
-                          </Stack>
-                        </section>
-                      )}
-                      {steps.applyStopwords && !result.stopwordsFailed && submittedQuery.trim() !== "" && (
-                        <section aria-labelledby="removed-stopwords-heading">
-                          <Stack spacing={Spacing.S}>
-                            <div role="heading" aria-level={2} id="removed-stopwords-heading">
-                              <Headline size={HeadlineSize.S}>{`Stopwords removed (${result.removedStopwords.length})`}</Headline>
-                            </div>
-                            {result.removedStopwords.length === 0 ? (
-                              <span style={{ color: "var(--color-text-low-emphasis)" }}>No stopwords removed from this search.</span>
-                            ) : (
-                              <StopwordTags words={result.removedStopwords} />
-                            )}
-                          </Stack>
-                        </section>
-                      )}
                       {result.typoTolerancePreview && (
                         <span style={{ color: "var(--color-text-low-emphasis)" }}>
                           Previewing typo tolerance. It is off for this index; turn it on in{" "}
                           {indexSettingsPath ? <Link href={adminHref(indexSettingsPath, window.location.pathname)} text="Index settings" /> : "Index settings"}.
                         </span>
-                      )}
-                      {steps.applyTypoTolerance && !result.typoToleranceFailed && submittedQuery.trim() !== "" && (
-                        <section aria-labelledby="corrections-heading">
-                          <Stack spacing={Spacing.S}>
-                            <div role="heading" aria-level={2} id="corrections-heading">
-                              <Headline size={HeadlineSize.S}>{`Corrections (${result.appliedCorrections.length})`}</Headline>
-                            </div>
-                            {result.appliedCorrections.length === 0 ? (
-                              <span style={{ color: "var(--color-text-low-emphasis)" }}>No words corrected in this search.</span>
-                            ) : (
-                              <CorrectionTags corrections={result.appliedCorrections} />
-                            )}
-                          </Stack>
-                        </section>
                       )}
                     </div>
                   </Paper>
