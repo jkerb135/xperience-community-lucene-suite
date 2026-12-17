@@ -6,10 +6,13 @@ export declare const MAX_INPUT_LENGTH = 100;
  * @param url Endpoint URL, e.g. "/lucenesuite/suggest".
  * @param index Index name (must be in SuggestionIndexes).
  * @param q What the visitor typed.
+ * @param options `signal` aborts the request; `lang` is the page's language tag (see `pageLanguage`), sent as `lang` when not empty, so an
+ *   index with several languages suggests what visitors searched in that language.
  * @throws {Error & { status?: number }} On a non-2xx answer (status set) or a network error / abort.
  */
-export declare function fetchSuggestions(url: string, index: string, q: string, { signal }?: {
+export declare function fetchSuggestions(url: string, index: string, q: string, { signal, lang }?: {
     signal?: AbortSignal;
+    lang?: string;
 }): Promise<string[]>;
 /** "none": let the browser handle the key; "submit": Enter without an active option, let the form submit as typed. */
 export type SuggestAction = {

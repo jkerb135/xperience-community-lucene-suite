@@ -5,8 +5,10 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Primitives;
 
 using XperienceCommunity.Lucene.Suite.Suggestions;
+using XperienceCommunity.Lucene.Suite.Widgets.Search;
 using XperienceCommunity.Lucene.Suite.Widgets.Suggestions;
 
 namespace XperienceCommunity.Lucene.Suite.Widgets;
@@ -18,11 +20,13 @@ public static class SuiteSuggestEndpoints
     private const string DidYouMeanMode = "did-you-mean";
 
     /// <summary>
-    /// Maps <c>GET {pattern}?index=&amp;q=</c>, returning a JSON array of strings for an index listed in
+    /// Maps <c>GET {pattern}?index=&amp;q=&amp;lang=</c>, returning a JSON array of strings for an index listed in
     /// <see cref="SuiteWidgetsOptions.SuggestionIndexes"/>: 404 for any other index, 400 when q is longer than
-    /// <see cref="ISuiteSuggestions.MaxInputLength"/>, 429 over <see cref="SuiteWidgetsOptions.SuggestionsPerMinute"/> per client IP.
-    /// Also maps <c>GET {pattern}/did-you-mean?index=&amp;q=</c> on the same endpoint, returning a JSON array with zero or one corrected query text
-    /// (<see cref="ISuiteSuggestions.DidYouMeanAsync"/>) under the same index opt-in, input limit, rate limit and caching.
+    /// <see cref="ISuiteSuggestions.MaxInputLength"/> or lang is malformed, 429 over <see cref="SuiteWidgetsOptions.SuggestionsPerMinute"/> per client IP.
+    /// On an index with several languages the suggestions are the searches of the language the search endpoint would show for the same
+    /// <c>lang</c> (<see cref="SuiteSearchUrl.LanguageParameter"/>), else of Kentico's preferred language of the request.
+    /// Also maps <c>GET {pattern}/did-you-mean?index=&amp;q=&amp;lang=</c> on the same endpoint, returning a JSON array with zero or one corrected query text
+    /// (<see cref="ISuiteSuggestions.DidYouMeanAsync"/>) under the same index opt-in, input limit, language, rate limit and caching.
     /// Records no analytics. Requires AddLuceneSuiteWidgets.
     /// </summary>
     /// <returns>The endpoint serving both routes, for host-specific conventions.</returns>
@@ -39,9 +43,14 @@ public static class SuiteSuggestEndpoints
     /// <param name="mode">The optional last path segment; anything but <see cref="DidYouMeanMode"/> is 404.</param>
     /// <param name="limiter">The per-client suggestions rate limiter, shared by both routes.</param>
     /// <param name="suggestions">The suggestions service.</param>
+    /// <param name="language">Decides the language whose searches are suggested, as for the search endpoint.</param>
     /// <param name="options">Widgets options: the opted-in indexes and the cache lifetime.</param>
-    /// <returns>200 with a JSON string array; 404 for an unknown mode or an index not opted in; 400 for over-long text; 429 over the rate limit.</returns>
-    private static async Task<IResult> Get(HttpContext context, string? mode, SuiteSuggestRateLimiter limiter, ISuiteSuggestions suggestions, IOptions<SuiteWidgetsOptions> options)
+    /// <returns>
+    /// 200 with a JSON string array; 404 for an unknown mode or an index not opted in; 400 for over-long text, and problem details naming
+    /// <c>lang</c> (never its value) for a malformed or ambiguous language; 429 over the rate limit.
+    /// </returns>
+    private static async Task<IResult> Get(HttpContext context, string? mode, SuiteSuggestRateLimiter limiter, ISuiteSuggestions suggestions, SuiteSearchLanguage language,
+        IOptions<SuiteWidgetsOptions> options)
     {
         context.Response.Headers.CacheControl = "no-store";
         bool didYouMean = mode is not null;
@@ -69,16 +78,27 @@ public static class SuiteSuggestEndpoints
             return Results.BadRequest();
         }
 
+        // The language is decided as for the search endpoint: lang names it, else Kentico's preferred language. That one comes from the URL
+        // alone (the route's language, else the language or primary language of the channel the host names), so the public Cache-Control
+        // below never lets a shared cache answer one language with another's suggestions.
+        var (languageName, languageProblem) = language.Resolve(context, index,
+            context.Request.Query.TryGetValue(SuiteSearchUrl.LanguageParameter, out var tag) ? tag : (StringValues?)null);
+        if (languageProblem is not null)
+        {
+            return Results.ValidationProblem(new Dictionary<string, string[]> { [SuiteSearchUrl.LanguageParameter] = [languageProblem] },
+                detail: "The query string does not fit this endpoint.");
+        }
+
         IReadOnlyList<string> result = [];
         if (q.Length > 0 && didYouMean)
         {
             // Strings only, like suggestions: the source of the correction is not exposed to browsers.
-            var correction = await suggestions.DidYouMeanAsync(index, q, cancellationToken: context.RequestAborted);
+            var correction = await suggestions.DidYouMeanAsync(index, q, languageName, context.RequestAborted);
             result = correction is null ? [] : [correction.Text];
         }
         else if (q.Length > 0)
         {
-            result = await suggestions.SuggestAsync(index, q, cancellationToken: context.RequestAborted);
+            result = await suggestions.SuggestAsync(index, q, languageName: languageName, cancellationToken: context.RequestAborted);
         }
         context.Response.Headers.CacheControl = widgets.SuggestionsMaxAgeSeconds == 0
             ? "no-store"

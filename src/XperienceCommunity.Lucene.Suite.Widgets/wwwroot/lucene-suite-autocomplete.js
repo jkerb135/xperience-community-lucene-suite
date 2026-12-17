@@ -450,7 +450,8 @@ export function createAutocomplete(form, { sources, columns, delayMs = 150, minL
     };
 }
 /**
- * A source of query suggestions from the Suite's suggest endpoint. Choosing one submits it. Its requests carry no tracking.
+ * A source of query suggestions from the Suite's suggest endpoint. Choosing one submits it. Its requests carry no tracking, and the box's page
+ * language as `lang`.
  * @param options The endpoint, the index it suggests from,
  *   the most suggestions listed (default 4), and source members to override (`name` "suggestions", `label` (default the string
  *   `Autocomplete.Suggestions`), `render`, `minLength`).
@@ -459,7 +460,7 @@ export function suggestionsSource({ url, index, max = 4, ...source }) {
     return {
         name: "suggestions",
         label: (strings) => strings.text("Autocomplete.Suggestions"),
-        fetch: async (q, { signal }) => (await fetchSuggestions(url, index, q, { signal })).slice(0, max),
+        fetch: async (q, { signal, lang }) => (await fetchSuggestions(url, index, q, { signal, lang })).slice(0, max),
         render: (text) => text,
         choose: (text, { submit }) => submit(text),
         ...source,

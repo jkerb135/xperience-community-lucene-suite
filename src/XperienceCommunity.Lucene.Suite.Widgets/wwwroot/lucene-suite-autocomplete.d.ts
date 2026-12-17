@@ -109,7 +109,8 @@ export declare function createAutocomplete(form: HTMLFormElement, { sources, col
     destroy: () => void;
 };
 /**
- * A source of query suggestions from the Suite's suggest endpoint. Choosing one submits it. Its requests carry no tracking.
+ * A source of query suggestions from the Suite's suggest endpoint. Choosing one submits it. Its requests carry no tracking, and the box's page
+ * language as `lang`.
  * @param options The endpoint, the index it suggests from,
  *   the most suggestions listed (default 4), and source members to override (`name` "suggestions", `label` (default the string
  *   `Autocomplete.Suggestions`), `render`, `minLength`).

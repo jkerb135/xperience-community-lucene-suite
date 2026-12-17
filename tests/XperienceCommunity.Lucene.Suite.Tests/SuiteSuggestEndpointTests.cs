@@ -1,6 +1,8 @@
 using System.Net;
 using System.Text.Json;
 
+using Kentico.Xperience.Lucene.Core.Indexing;
+
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.TestHost;
@@ -187,12 +189,91 @@ public sealed class SuiteSuggestEndpointTests
         SuiteSearchEndpointTests.AssertRetryAfter(limited, "suggestions");
     }
 
+    public static TheoryData<string, string, string> LanguageRequests => new()
+    {
+        { "&lang=de-DE", "en", "de" },
+        { "&lang=DE-ch", "en", "de" },
+        { "&lang=en-US", "de", "en" },
+        { "", "de", "de" },
+        { "", "en", "en" },
+    };
+
+    [Theory]
+    [MemberData(nameof(LanguageRequests))]
+    public async Task OnAnIndexWithSeveralLanguages_SuggestionsAndDidYouMean_ComeFromTheLanguageLangNames_ElseThePreferredLanguage(string lang, string preferred, string expected)
+    {
+        await using var host = await Host.Start(languages: ["en", "de"]);
+
+        var suggest = await Get(host, Url + "?index=DancingGoatSample&q=coff" + lang, preferred);
+        var didYouMean = await Get(host, Url + "/did-you-mean?index=DancingGoatSample&q=cofee" + lang, preferred);
+
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (suggest.StatusCode, didYouMean.StatusCode));
+        Assert.Equal([expected, expected], host.Suggestions.Languages);
+    }
+
+    // Without lang the language is Kentico's preferred one, which comes from the URL alone (its route's language, else the host's channel),
+    // so the answer stays publicly cacheable.
+    [Fact]
+    public async Task WithoutLang_TheAnswerIsPubliclyCacheable_OnAnIndexWithSeveralLanguages()
+    {
+        await using var host = await Host.Start(languages: ["en", "de"]);
+
+        var response = await Get(host, Url + "?index=DancingGoatSample&q=coff", "de");
+
+        Assert.Equal((HttpStatusCode.OK, "public, max-age=60"), (response.StatusCode, response.Headers.CacheControl?.ToString()));
+        Assert.Equal(["de"], host.Suggestions.Languages);
+    }
+
+    public static TheoryData<string> MalformedLanguages => ["&lang=de_DE", "&lang=" + new string('z', 36), "&lang=", "&lang=de-DE&lang=de"];
+
+    [Theory]
+    [MemberData(nameof(MalformedLanguages))]
+    public async Task AMalformedLang_Is400NamingLang_WithoutTheValue_AndAsksNothing(string lang)
+    {
+        await using var host = await Host.Start(languages: ["en", "de"]);
+
+        foreach (string path in new[] { Url, Url + "/did-you-mean" })
+        {
+            var response = await Get(host, path + "?index=DancingGoatSample&q=coff" + lang, "en");
+            string body = await response.Content.ReadAsStringAsync();
+
+            Assert.Equal((HttpStatusCode.BadRequest, "no-store"), (response.StatusCode, response.Headers.CacheControl?.ToString()));
+            Assert.Equal(["lang"], JsonDocument.Parse(body).RootElement.GetProperty("errors").EnumerateObject().Select(error => error.Name));
+            Assert.DoesNotContain("de_DE", body);
+            Assert.DoesNotContain("zzz", body);
+        }
+
+        Assert.Empty(host.Suggestions.Languages);
+    }
+
+    [Theory]
+    [InlineData(new[] { "en" }, true)]
+    [InlineData(new[] { "en", "de" }, false)]
+    public async Task OnAnIndexWithOneLanguage_OrWithTheScopeOff_EverySearchIsSuggested_AndLangIsIgnored(string[] languages, bool scope)
+    {
+        await using var host = await Host.Start(o => o.ScopeToLanguage = scope, languages);
+
+        var tagged = await Get(host, Url + "?index=DancingGoatSample&q=coff&lang=de_DE", "de");
+        var untagged = await Get(host, Url + "/did-you-mean?index=DancingGoatSample&q=cofee", "de");
+
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (tagged.StatusCode, untagged.StatusCode));
+        Assert.Equal([null, null], host.Suggestions.Languages);
+    }
+
     [Fact]
     public void SuggestionDefaults_MatchTheDocumentedValues()
     {
         var options = new SuiteWidgetsOptions();
 
         Assert.Equal((0, 300, 60), (options.SuggestionIndexes.Length, options.SuggestionsPerMinute, options.SuggestionsMaxAgeSeconds));
+    }
+
+    /// <summary>Sends a GET with Kentico's preferred language set to <paramref name="preferred"/>.</summary>
+    private static async Task<HttpResponseMessage> Get(Host host, string url, string preferred)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Add(SuiteLanguageScopeTests.FixedLanguages.Header, preferred);
+        return await host.Client.SendAsync(request);
     }
 
     private sealed class Host(WebApplication app, FakeSuggestions suggestions, NoInteractions logger) : IAsyncDisposable
@@ -205,7 +286,8 @@ public sealed class SuiteSuggestEndpointTests
 
         public NoInteractions Logger { get; } = logger;
 
-        public static async Task<Host> Start(Action<SuiteWidgetsOptions>? configure = null)
+        /// <summary>Starts the endpoint over the index DancingGoatSample listing <paramref name="languages"/> (none when null).</summary>
+        public static async Task<Host> Start(Action<SuiteWidgetsOptions>? configure = null, string[]? languages = null)
         {
             var builder = WebApplication.CreateSlimBuilder();
             builder.WebHost.UseTestServer();
@@ -215,6 +297,8 @@ public sealed class SuiteSuggestEndpointTests
             builder.Services.AddSingleton<ISuiteSuggestions>(suggestions);
             builder.Services.AddSingleton<SuiteContactGroupContexts>(new StubGroups(null, []));
             builder.Services.AddSingleton<SuiteStoredSearches>(provider => new FixedStoredSearches(provider, () => []));
+            builder.Services.AddSingleton<ILuceneIndexManager>(new SuiteLanguageScopeTests.LanguageIndexes("DancingGoatSample", languages ?? []));
+            builder.Services.AddSingleton<ISuiteContentLanguages>(new SuiteLanguageScopeTests.FixedLanguages());
             builder.Services.AddLuceneSuiteWidgets(o =>
             {
                 o.SuggestionIndexes = ["DancingGoatSample"];
@@ -242,9 +326,13 @@ public sealed class SuiteSuggestEndpointTests
     {
         public List<(string IndexName, string? Input, int? MaxResults)> Calls { get; } = [];
 
+        /// <summary>The language of every call to either method, in order.</summary>
+        public List<string?> Languages { get; } = [];
+
         public Task<IReadOnlyList<string>> SuggestAsync(string indexName, string? input, int? maxResults = null, string? languageName = null, CancellationToken cancellationToken = default)
         {
             Calls.Add((indexName, input, maxResults));
+            Languages.Add(languageName);
             return Task.FromResult<IReadOnlyList<string>>(["coffee", "coff <b>"]);
         }
 
@@ -254,6 +342,7 @@ public sealed class SuiteSuggestEndpointTests
         public Task<SuiteDidYouMean?> DidYouMeanAsync(string indexName, string? queryText, string? languageName = null, CancellationToken cancellationToken = default)
         {
             DidYouMeanCalls.Add((indexName, queryText));
+            Languages.Add(languageName);
             return Task.FromResult(queryText == "cofee" ? new SuiteDidYouMean("coffee", SuiteDidYouMeanSource.IndexTerms) : null);
         }
     }

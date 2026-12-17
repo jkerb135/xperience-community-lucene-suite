@@ -53,7 +53,8 @@ class FakeElement {
   }
   closest(selector) {
     const role = /^\[role="(\w+)"\]$/.exec(selector)?.[1];
-    for (let el = this; el instanceof FakeElement; el = el.parentNode) if (el.getAttribute("role") === role) return el;
+    const matches = selector === "[lang]" ? (el) => el.getAttribute("lang") !== null : (el) => el.getAttribute("role") === role;
+    for (let el = this; el instanceof FakeElement; el = el.parentNode) if (matches(el)) return el;
     return null;
   }
   fire(type, props = {}) {
@@ -64,13 +65,14 @@ class FakeElement {
 }
 
 /** A server-rendered enhanced search box plus controllable timers and fetcher. */
-function setup({ delayMs = 150, minLength, strings, translations }: any = {}) {
+function setup({ delayMs = 150, minLength, strings, translations, lang }: any = {}) {
   const doc = new FakeDocument();
   const form = new FakeElement("form", doc);
   form.attrs.set("data-lucene-suite-suggest", "/lucenesuite/suggest");
   form.attrs.set("data-lucene-suite-index", "Shop");
   form.attrs.set("data-lucene-suite-min-length", "2");
   if (strings) form.attrs.set("data-lucene-suite-strings", JSON.stringify(strings));
+  if (lang !== undefined) form.attrs.set("lang", lang);
   form.submits = 0;
   form.requestSubmit = () => form.submits++;
   const input = new FakeElement("input", doc);
@@ -88,10 +90,10 @@ function setup({ delayMs = 150, minLength, strings, translations }: any = {}) {
   const timers = new Map();
   let nextTimer = 1;
   const requests = [];
-  const fetcher = (url, index, q, { signal }) => {
+  const fetcher = (url, index, q, { signal, lang }) => {
     let resolve, reject;
     const promise = new Promise<string[]>((res, rej) => { resolve = res; reject = rej; });
-    requests.push({ url, index, q, signal, resolve, reject });
+    requests.push({ url, index, q, signal, lang, resolve, reject });
     return promise;
   };
   const enhanced = enhanceSearchBox(form as any, {
@@ -375,11 +377,25 @@ test("fetchSuggestions encodes the query, throws with the status on non-2xx", as
     globalThis.fetch = async (url) => { calls.push(url); return { ok: true, json: async () => ["a", 1, "b"] } as any; };
     assert.deepEqual(await fetchSuggestions("/s", "My Index", "a&b c"), ["a", "b"]);
     assert.equal(calls[0], "/s?index=My%20Index&q=a%26b%20c");
+    await fetchSuggestions("/s", "i", "q", { lang: "de-DE&x=1" });
+    await fetchSuggestions("/s", "i", "q", { lang: "" });
+    assert.deepEqual(calls.slice(1), ["/s?index=i&q=q&lang=de-DE%26x%3D1", "/s?index=i&q=q"]);
     globalThis.fetch = async () => ({ ok: false, status: 429 }) as any;
     await assert.rejects(fetchSuggestions("/s?x=1", "i", "q"), (e: any) => e.status === 429);
   } finally {
     globalThis.fetch = fetch;
   }
+});
+
+test("a request carries the form's language, canonical, and an empty one when the page has none", async () => {
+  const german = setup({ lang: "DE-de" });
+  german.type("kaf");
+  german.advance(150);
+  const none = setup();
+  none.type("kaf");
+  none.advance(150);
+
+  assert.deepEqual([german.requests[0].lang, none.requests[0].lang], ["de-DE", ""]);
 });
 
 test("a picked suggestion dispatches lucene-suite:suggestion on the form before it submits; a throwing listener does not stop the submit", async () => {

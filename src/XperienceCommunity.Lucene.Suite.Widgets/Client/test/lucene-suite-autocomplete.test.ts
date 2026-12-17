@@ -193,7 +193,7 @@ test("tracking: type-ahead requests are steps of one search, suggestions carry n
   assert.deepEqual(fields().map(([name]) => name), ["sid", "seq", "submit"]);
 });
 
-test("language: type-ahead requests carry the form's nearest lang, else the document's; suggestions and submits never carry it", async (t) => {
+test("language: type-ahead and suggestion requests carry the form's nearest lang, else the document's; submits never carry it", async (t) => {
   const net = network(t);
   const { form, type, submit, fields } = box(t);
   const section = new FakeElement({ lang: "de-DE" }, [form]);
@@ -207,7 +207,7 @@ test("language: type-ahead requests carry the form's nearest lang, else the docu
   submit("gouges");
 
   assert.deepEqual(net.items().map((request) => request.searchParams.get("lang")), ["de-DE", "en-GB", null]);
-  assert.ok(net.suggests().every((request) => !request.searchParams.has("lang")));
+  assert.deepEqual(net.suggests().map((request) => request.searchParams.get("lang")), ["de-DE", "en-GB", null]);
   assert.ok(fields().every(([name]) => name !== "lang"));
 });
 

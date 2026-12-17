@@ -1,5 +1,6 @@
 // Lucene Suite search suggestions: an ARIA 1.2 combobox over the suggest endpoint. Suggestions are untrusted text: textContent only. The
 // announcement comes from lucene-suite-text.js, in the form's language.
+import { pageLanguage } from "./lucene-suite.js";
 import { createText } from "./lucene-suite-text.js";
 /** Longest input the endpoint accepts (ISuiteSuggestions.MaxInputLength). */
 export const MAX_INPUT_LENGTH = 100;
@@ -12,11 +13,14 @@ const BACKOFF_MS = 30000;
  * @param url Endpoint URL, e.g. "/lucenesuite/suggest".
  * @param index Index name (must be in SuggestionIndexes).
  * @param q What the visitor typed.
+ * @param options `signal` aborts the request; `lang` is the page's language tag (see `pageLanguage`), sent as `lang` when not empty, so an
+ *   index with several languages suggests what visitors searched in that language.
  * @throws {Error & { status?: number }} On a non-2xx answer (status set) or a network error / abort.
  */
-export async function fetchSuggestions(url, index, q, { signal } = {}) {
+export async function fetchSuggestions(url, index, q, { signal, lang } = {}) {
     const sep = url.includes("?") ? "&" : "?";
-    const response = await fetch(`${url}${sep}index=${encodeURIComponent(index)}&q=${encodeURIComponent(q)}`, { signal, headers: { Accept: "application/json" } });
+    const language = lang ? `&lang=${encodeURIComponent(lang)}` : "";
+    const response = await fetch(`${url}${sep}index=${encodeURIComponent(index)}&q=${encodeURIComponent(q)}${language}`, { signal, headers: { Accept: "application/json" } });
     if (!response.ok)
         throw Object.assign(new Error(`Suggest request failed: ${response.status}`), { status: response.status });
     const body = await response.json();
@@ -203,7 +207,8 @@ export function enhanceSearchBox(form, options = {}) {
         timer = schedule(() => {
             timer = null;
             controller = typeof AbortController === "undefined" ? null : new AbortController();
-            fetcher(url, index, q, { signal: controller?.signal }).then((items) => {
+            // The form's language picks the suggestions of that language on an index with several.
+            fetcher(url, index, q, { signal: controller?.signal, lang: pageLanguage(form) }).then((items) => {
                 if (mine !== seq)
                     return;
                 if (cache.size >= CACHE_SIZE)

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 
 // The module imports the Suite's scripts by site path and defines plugins; the test stubs both and reads only the pure helpers.
 const source = await import("node:fs").then((fs) => fs.readFileSync(new URL("./heartwood-search-page.js", import.meta.url), "utf8"));
-const stubs = "const definePlugin = () => {}, createHitsPlugin = () => ({}), fetchSuggestions = null, MAX_INPUT_LENGTH = 100, articleCard = null, productCard = null, PRODUCT_TYPE = '';";
+const stubs = "const definePlugin = () => {}, createHitsPlugin = () => ({}), fetchSuggestions = null, pageLanguage = null, MAX_INPUT_LENGTH = 100, articleCard = null, productCard = null, PRODUCT_TYPE = '';";
 const { pageWindow, presetValues, selectedCount, shows, summaryText, toggled } = await import("data:text/javascript," + encodeURIComponent(stubs + source.replace(/^import .*$/gm, "")));
 
 test("page links reach two pages either side of the current one, within the search's pages", () => {

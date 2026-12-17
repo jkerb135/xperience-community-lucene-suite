@@ -1,6 +1,7 @@
 // The JavaScript search interface: plugins for the Suite's search core, which reads the search from the URL, sends it to the store's
 // search endpoint, records it and keeps history in step. These plugins only render the response, as text through DOM APIs.
 // The search box also offers past searches in a native datalist filled with the Suite's fetchSuggestions.
+import { pageLanguage } from "/_content/XperienceCommunity.Lucene.Suite.Widgets/lucene-suite.js";
 import { definePlugin } from "/_content/XperienceCommunity.Lucene.Suite.Widgets/lucene-suite-search.js";
 import { createHitsPlugin } from "/_content/XperienceCommunity.Lucene.Suite.Widgets/lucene-suite-hits.js";
 import { fetchSuggestions, MAX_INPUT_LENGTH } from "/_content/XperienceCommunity.Lucene.Suite.Widgets/lucene-suite-suggest.js";
@@ -264,7 +265,8 @@ function suggest(container) {
     }
     const mine = (controller = new AbortController());
     timer = window.setTimeout(async () => {
-      const texts = await fetchSuggestions(url, "Heartwood", q, { signal: mine.signal }).catch(() => []);
+      // The page's language picks the past searches of that language.
+      const texts = await fetchSuggestions(url, "Heartwood", q, { signal: mine.signal, lang: pageLanguage(container) }).catch(() => []);
       if (mine.signal.aborted) return;
       // Option values are set as text, never parsed as HTML.
       list.replaceChildren(...texts.slice(0, SUGGEST_MAX).map((text) => Object.assign(document.createElement("option"), { value: text })));
