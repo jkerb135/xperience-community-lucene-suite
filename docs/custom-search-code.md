@@ -125,6 +125,7 @@ What the rules, synonyms, stopwords and typo tolerance that marketers set up in 
 | `Hits`, `TotalHits`, `Facets`, `Elapsed`, `SearchId` | The page of hits, best first; all matching documents; facet counts; wall-clock time; the logical search id |
 | `FiredRuleIds` | Ids of the rules that fired, in run order |
 | `UserData` | One `SuiteRuleUserData` (`RuleId`, `Data` as `JsonElement`) per fired rule with custom data, in run order. The JSON object is returned unchanged. |
+| `SkippedRules` | One `SuiteSkippedRule` (`RuleId`, `Type`, `Reason`) per rule the search skipped because a condition or action a developer added could not run, in evaluation order. A skipped rule does not fire; the other rules and the search are unaffected. The reasons: [Rules in code › Failures skip the rule](rules-in-code#failures-skip-the-rule). |
 | `SuiteSearchHit.PinnedByRuleId` | The rule that pinned this hit, or null for an organic hit. A pinned hit that did not rank by itself within the fetched window has `Score` 0. |
 | `AppliedSynonyms` | One `SuiteAppliedSynonym` per synonym variant searched: `SynonymId`, `Term` (the query words as typed) and `Replacement` |
 | `RemovedStopwords` | Stopwords removed from the visitor's text, as typed, in query order, without duplicates. Words removed only from synonym variants are not listed. |
@@ -257,7 +258,7 @@ public sealed class ProductSearch(ISuiteSearchService search)
 - **`Equal` matches an exact term.** Use it on untokenized fields, such as a `StringField`. It is case-sensitive.
 - **Unknown fields throw.** A filter or sort field that is not an indexed field of the index throws `ArgumentException` naming the field. So do more than 20 filters and a blank field name. A text value over 256 characters throws `ArgumentOutOfRangeException`. A range whose minimum is greater than its maximum throws `ArgumentException` when it is created.
 - **No unfiltered fallback.** If a `FilterQuery` or `AccessFilter` fails while searching, the search throws. It never returns unfiltered results.
-- **Pins.** A pinned item outside `Filters` or `FilterQuery` is left out unless its rule turns off **Pinned items must match the applied filters**, as with facet filters (see [Rules and synonyms › Pins](rules-and-synonyms#pins)). An item outside `AccessFilter` is never pinned or counted, whatever the rule says.
+- **Pins.** A pinned item outside `Filters` or `FilterQuery` is left out unless the pin has **Pinned items must match the applied filters** off, as with facet filters (see [Rules and synonyms › Pins](rules-and-synonyms#pins)). An item outside `AccessFilter` is never pinned or counted, whatever the rule says.
 - **Did you mean.** The result check behind a Did-you-mean correction counts only documents the `AccessFilter` allows.
 - **Reports.** Search reports count typed filters together with facet values in the filter count. `FilterQuery` and `AccessFilter` are not counted.
 - **Sorting needs an untokenized, single-value field**, such as a `StringField` or a numeric field. A tokenized `TextField` sorts by one of its terms, not by its full text, and raises no error.

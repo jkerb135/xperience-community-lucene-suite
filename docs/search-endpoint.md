@@ -385,7 +385,7 @@ builder.Services.AddLuceneSuiteSearch("Journal", StoreSearches.Store, options =>
     options.ShowOnly("ContentTypeName", "Shop.ArticlePage"));
 ```
 
-- **Every request of the search applies it:** pages, widgets, the endpoint and its type-ahead. Pins (even of rules that turn off **Pinned items must match the applied filters**), the total, filter counts and Did you mean respect it. It is AND-ed with the access filter, and an `OnSearching` hook cannot remove it, whether it replaces `AccessFilter` or returns a new request.
+- **Every request of the search applies it:** pages, widgets, the endpoint and its type-ahead. Pins (even pins with **Pinned items must match the applied filters** off), the total, filter counts and Did you mean respect it. It is AND-ed with the access filter, and an `OnSearching` hook cannot remove it, whether it replaces `AccessFilter` or returns a new request.
 - **Visitors never see it.** It is not a filter: it stays out of the filters, links, the JSON envelope and the query string, no request value can change it, and Search reports record the filter count without it. A request without text and without a filter value is still not searched unless `SearchOnEmptyQuery` is on.
 - **Fields:** a Keyword string field of the document type (`[SuiteKeywordField]`, or a string collection), or Kentico's `ContentTypeName`. Values match exactly and case-sensitively. A text field is refused, even with `Facet`, because an exact value never matches analyzed text.
 - **Limits:** call it once per field, at most 5 fields; a result must match every field. Each field takes 1 to 20 values (any one matches) of 1 to 256 characters. A field outside these rules throws `InvalidOperationException` when the search is mapped or declared.

@@ -306,7 +306,7 @@ A copy of a shipped view, or your own component, gets the same strings through `
 
 The text the server sends to the **Site search** application follows the editor's **admin UI language**, not the page's language: application and page names, navigation, listing columns, actions, confirmation dialogs, callouts, form labels, explanations and options, validation messages and the messages after a save. Each is a resource string with a `lucenesuite.admin.*` key, registered in English with Kentico's `RegisterLocalizationResource` for `LocalizationTarget.Server`. The package ships English only; an admin UI language without the Suite's strings shows them in English, key by key.
 
-The failure reasons of the stored-value checks (rules, synonyms, stopwords, index settings and searches) have the keys `lucenesuite.admin.validation.<code>`. Developers get the same reasons in English through `RuleError.Message`.
+The failure reasons of the stored-value checks (rules, synonyms, stopwords, index settings and searches) have the keys `lucenesuite.admin.validation.<code>`. Developers get the same reasons in English through `RuleError.Message`, and for rules saved from code through `SuiteRuleError.Message` ([Rules in code › Errors](rules-in-code#errors)).
 
 To show the admin in German:
 
@@ -399,7 +399,7 @@ A Kentico Lucene index can hold several languages (its **Indexed Languages** in 
 ### What the language limits
 
 - **Hits and the total.** Documents in other languages are not found and not counted.
-- **Pins.** A pinned item shows its version in the language. An item without a version in the language is not pinned. This holds whatever the rule's **Pinned items must match the applied filters** option says.
+- **Pins.** A pinned item shows its version in the language. An item without a version in the language is not pinned. This holds whatever the pin's **Pinned items must match the applied filters** option says.
 - **Facet counts.** Each count counts documents in the language only.
 - **The Did you mean result check.** A correction is offered only when it finds more documents in the language than the visitor's text.
 - **Query suggestions and Did you mean's popular searches.** Only searches visitors made in the language are offered, counted in that language. Searches recorded without a language, such as those recorded before the Suite stored it, are not offered in any language ([Query suggestions › On an index with several languages](suggestions#on-an-index-with-several-languages)).

@@ -240,7 +240,7 @@ The **Top clicked items** card shows what visitors open from the results: the 10
 - **No data:** when no item was clicked or converted on in the period, the card shows **No clicked items in this period.** and no **Show all** button.
 - **Load failures:** when the items cannot be loaded, the card says **The clicked items could not be loaded. The last loaded items are shown.**, keeps the last loaded rows faded, and offers **Retry**.
 
-**Pin in a new rule** and **Hide in a new rule** open **Create rule** for the same index with the item already added under **Pinned items**, at position 1, or under **Hidden items**. Nothing is saved: choose the rule's conditions and save it yourself (see [Rules and synonyms](rules-and-synonyms#the-rule-form)). The actions are disabled, with the reason in their tooltip, without Site search → **Manage rules** (*Requires Site search → Manage rules*) or for an item no longer in the index (*The item is no longer in this index*).
+**Pin in a new rule** and **Hide in a new rule** open **Create rule** for the same index with the item already on the **Pin** card, at position 1, or on the **Hide** card. Nothing is saved: choose the rule's conditions and save it yourself (see [Rules and synonyms](rules-and-synonyms#the-rule-form)). The actions are disabled, with the reason in their tooltip, without Site search → **Manage rules** (*Requires Site search → Manage rules*) or for an item no longer in the index (*The item is no longer in this index*).
 
 The **Fix these first** card on the same page is described in [Search insights](insights).
 

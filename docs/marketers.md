@@ -13,6 +13,8 @@ Tune what site search returns and measure how it performs, in the **Site search*
 | Put a page at the top of the results for a search | [Rules and synonyms › Pins](rules-and-synonyms#pins) |
 | Keep a page out of the results | [Rules and synonyms › Hides](rules-and-synonyms#hides) |
 | Move matching content up or down | [Rules and synonyms › Boosts and buries](rules-and-synonyms#boosts-and-buries) |
+| Make a rule fire only when several things are true | [Rules and synonyms › Conditions](rules-and-synonyms#conditions) |
+| Find out why a rule was skipped | [Rules and synonyms › Results](rules-and-synonyms#results) |
 | Make a search find other words too | [Rules and synonyms › The synonym form](rules-and-synonyms#the-synonym-form) |
 | Ignore filler words in searches | [Rules and synonyms › Managing stopword sets](rules-and-synonyms#managing-stopword-sets) |
 | Try a search and see why it returns what it does | [Rules and synonyms › Testing in the admin](rules-and-synonyms#testing-in-the-admin) |

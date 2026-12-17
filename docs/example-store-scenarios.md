@@ -106,14 +106,14 @@ Heartwood adds a rule condition and a rule action of its own, and creates one ru
 | Condition **Seasonal sale** (`SeasonalSaleCondition`) | `Heartwood.SeasonalSale` | **From month** and **To month**, 1 to 12; **Sale name**, required | Matches while the current month (UTC, from `TimeProvider`) is in the range. A range whose last month comes before its first runs over the new year: 12 to 2 matches in December, January and February |
 | Action **Feature a brand** (`FeatureBrandAction`) | `Heartwood.FeatureBrand` | **Brand**, a drop-down of the five brands (`BrandOptions`); **Strength**, 1 to 100 | Boosts the products whose `Brand` field is the chosen brand, like a built-in boost |
 
-Each is registered with an assembly attribute at the top of its file:
+Each is registered with an assembly attribute at the top of its file ([Rules in code › Custom rule types](rules-in-code#custom-rule-types) walks through both files):
 
 ```csharp
 [assembly: RegisterRuleCondition<SeasonalSaleCondition>(SeasonalSaleCondition.Identifier, "{$heartwood.rules.seasonalsale.name$}",
     Description = "{$heartwood.rules.seasonalsale.description$}", IconName = Icons.Calendar)]
 ```
 
-On startup, `WinterSaleRuleSeeder` creates the rule **Winter workshop sale: feature Ironbark** through `ISuiteRuleService` when no rule has its fixed GUID: *Seasonal sale* from 12 to 2 and query text contains `chisel`, both required, with the action *Feature a brand* Ironbark Tool Co. at strength 40. It only creates the rule. An editor's later changes stay, and a deleted rule comes back on the next start. The rule is data in the database, not part of the repository.
+On startup, `WinterSaleRuleSeeder` creates the rule **Winter workshop sale: feature Ironbark** through `ISuiteRuleService` ([Rules in code › Create a rule on startup](rules-in-code#create-a-rule-on-startup)) when no rule has its fixed GUID: *Seasonal sale* from 12 to 2 and query text contains `chisel`, both required, with the action *Feature a brand* Ironbark Tool Co. at strength 40. It only creates the rule. An editor's later changes stay, and a deleted rule comes back on the next start. The rule is data in the database, not part of the repository.
 
 | Where | Do | What you see |
 |---|---|---|
@@ -504,7 +504,7 @@ The **Search editor** role (`HeartwoodSearchEditor`) holds:
 | Application | Permissions |
 |---|---|
 | Site search | View; Manage rules; Manage synonyms, stopwords and suggestions |
-| Contact groups | View, so the rule editor lists contact groups by name under **Add context** |
+| Contact groups | View, so the rule editor lists contact groups by name under **Add visitor context** |
 
 ![The Permissions page of the Search editor role in Role management: Site search allows View, Manage rules and "Manage synonyms, stopwords and suggestions", and Contact groups allows View](assets/images/admin/search-editor-role.png)
 
@@ -521,8 +521,8 @@ Sign in to `/admin` and open **Site search** → **Heartwood**. Each row is one 
 | **Rules** → *Returning searchers: sharpening guide* | Change **Priority** and select **Save** | *Rule saved.* If you [turned on Continuous Integration](example-store#restore-the-example-database), the change is written to the repository file of the rule at once |
 | **Development** → **Event log** | Filter by source `LuceneSuite` | A `RULE_UPDATE` entry with the signed-in user, the index and the rule name ([audit trail](rules-and-synonyms#authoring-in-the-admin)) |
 | **Search reports** → **Fix these first** | Read the card, then **Show all insights** | Findings grouped as *No results*, *Results not clicked* and *Got worse*, from the example's search history; `steay`, `stedy`, `stady` and `seady` are misspellings of `steady` ([Insights](insights)) |
-| **Search reports** → any finding or query row | **Create rule for "…"** | A new rule with condition *Is* and the query, not saved until **Save** |
-| **Search reports** → **Top clicked items** | **Pin "Steady Rest" in a new rule** | A new rule with *Steady Rest* in **Pinned items** at position 1 and no conditions, not saved until **Save** |
+| **Search reports** → any finding or query row | **Create rule for "…"** | A new rule with a *Query text* condition *Is* and the query, not saved until **Save** |
+| **Search reports** → **Top clicked items** | **Pin "Steady Rest" in a new rule** | A new rule with *Steady Rest* on the **Pin** card at position 1 and no conditions, not saved until **Save** |
 | **Query tester** | `gogue bowel`, then turn on **Apply typo tolerance** | Off: 0 results and *Did you mean gouge bowl?*. On: 11 results, and the **Corrections: 2** step lists `gogue → gouge`, `bowel → bowl`, and a note that typo tolerance is off for this index ([Typo tolerance](rules-and-synonyms#typo-tolerance)) |
 | **Query tester** → **Developer filters** | `bowl`; **Add filter**: field `Price`, condition *between*, type *Double*, from `0` to `50`; **Apply** | 11 results become 1: *Maple Bowl Blank 10"* |
 | **Query tester** → **Compare** | See [Returning searchers](#returning-searchers) | The context changes which rules fire |

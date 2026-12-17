@@ -27,8 +27,8 @@ Open **Site search → Indexes → (index) → Rules**, **→ Synonyms** or **�
 
 Shortcuts from **Search reports**:
 
-- In the **Search terms** table, **Create rule** on a query's row opens a new rule whose first condition is *Is* that query, and **Add synonym** opens a new synonym with that query as its first term. In the **Did you mean** view, the suggested text is filled in as the second term.
-- In the **Top clicked items** card, **Pin in a new rule** opens a new rule with that item in **Pinned items** at position 1, and **Hide in a new rule** opens one with the item in **Hidden items**. The rule has no conditions yet, so choose them before you save (see [Conditions](#conditions)).
+- In the **Search terms** table, **Create rule** on a query's row opens a new rule with one group holding a *Query text* condition *Is* that query, and **Add synonym** opens a new synonym with that query as its first term. In the **Did you mean** view, the suggested text is filled in as the second term.
+- In the **Top clicked items** card, **Pin in a new rule** opens a new rule with that item on the **Pin** card at position 1, and **Hide in a new rule** opens one with the item on the **Hide** card. The rule has no conditions yet, so choose them before you save (see [Conditions](#conditions)).
 
 The query tester has the same shortcuts for the query you searched, and **Pin for this query** and **Hide for this query** on each result, which also add the query as the rule's condition ([Act on the results](#act-on-the-results)).
 
@@ -97,7 +97,7 @@ An index without rules shows **No rules yet** with a link to **Search reports**,
 
 Select **Create rule** on the [rules list](#the-rules-list), or **Edit** on a rule's row, fill in the form and select **Save**.
 
-The form has four sections: **General** (Name to Valid until), **Conditions**, **Actions** (boosts, pins and hides) and **Custom data**. Above them, **Status** shows what the rule would do now with the values in the form, before you save: **Active** · fires on matching searches, **Scheduled** · starts *date* UTC, **Expired** · ended *date* UTC, or **Disabled**. It is worked out the same way as in the [rules list](#the-rules-list).
+The form has three sections: **General** (Name to Valid until), **Conditions** and **Actions**. Above them, **Status** shows what the rule would do now with the values in the form, before you save: **Active** · fires on matching searches, **Scheduled** · starts *date* UTC, **Expired** · ended *date* UTC, or **Disabled**. It is worked out the same way as in the [rules list](#the-rules-list).
 
 | Field | Default | Meaning |
 |---|---|---|
@@ -107,14 +107,12 @@ The form has four sections: **General** (Name to Valid until), **Conditions**, *
 | Priority | 10 | ≥ 1. 1 runs first. When two rules pin to the same position, the earlier rule wins. Ties are broken by rule id. |
 | Valid from | empty | The rule fires from this time on (inclusive), entered in your local time; the status line shows it in UTC. Empty: no start. |
 | Valid until | empty | The rule stops firing at this time (exclusive), entered in your local time; the status line shows it in UTC. Must be later than Valid from. Empty: no end. |
-| Conditions | none | When the rule fires; see below |
-| Boosts and buries | none | Field, Value, Strength |
-| Pinned items | none | Item and Position |
-| Pinned items must match the applied filters | on | See [Pins](#pins) |
-| Hidden items | none | Items removed from results |
-| Custom data | empty | A JSON object of at most 1 KB, returned to the site's search code when the rule fires |
+| Conditions | none | When the rule fires; see [Conditions](#conditions) |
+| Actions | none | What the rule does to the results; see [Actions](#actions) |
 
-A rule needs at least one action: a pin, a hide, a boost or custom data. Enabled and validity are checked on every search, so a scheduled rule starts and stops on time without a cache clear.
+A rule needs at least one action. Enabled and validity are checked on every search, so a scheduled rule starts and stops on time without a cache clear.
+
+Without **Manage rules**, the rule opens read-only: every condition and action shows its values, and there are no **Add** or remove buttons.
 
 #### Dates and time zones
 
@@ -126,21 +124,36 @@ A rule needs at least one action: a pin, a hide, a boost or custom data. Enabled
 
 ### Conditions
 
-A rule fires when **any** of its conditions matches. A rule with **no** conditions fires on every search of the index. While the list is empty, the form shows the warning **No conditions: this rule applies to every search.** on create and edit. It is only a warning: the rule can still be saved without conditions, for example to pin an item on every search.
+![The Conditions section of a rule: "The rule fires when any of these groups match", then Group 1, which matches when all of its conditions are true, holding one Query text card with Query "Contains" and Words "gouge", an Add condition button inside the group and Add condition group below it](assets/images/admin/rule-editor-conditions.png)
 
-Within one condition, **every** part that is set must match:
+Conditions sit in **groups**, and each condition is a card in its group:
 
-| Part | Matches when |
-|---|---|
-| **Query**: *Any query* | Always (no text part) |
-| **Query**: *Is* + Text | The query is exactly these words. *Is* with empty Text matches the empty (browse) query. |
-| **Query**: *Starts with* + Text | The query starts with these words |
-| **Query**: *Ends with* + Text | The query ends with these words |
-| **Query**: *Contains* + Text | These words appear in the query, together and in order |
-| **Facet** + Value (repeatable) | Every listed facet value is among the filters the visitor applied |
-| **Visitor context** (repeatable) | At least one listed context is among the contexts the site sent with the search |
+- **The rule:** *The rule fires when* **any** *of these groups match* (the default), or **all** of them.
+- **A group:** *Matches when* **all** *of these conditions are true* (the default for a new group), or **any** of them.
+- **Between cards:** an **And** line in a group that needs all of its conditions, an **Or** line in one that needs any.
 
-How text is compared:
+For example, *Query text contains `chisel`* and *Facet value Category is Chisels* in one group that needs all of them fire only when both are true. Put them in two groups of a rule that needs any group, and either one fires the rule.
+
+To build the conditions:
+
+1. Select **Add condition group** and pick a condition type. The new group holds that condition.
+2. To add a condition to a group, select **Add condition** in that group and pick a type.
+3. Choose **any** or **all** in the sentences at the top of the section and of each group.
+4. To remove a condition, select the bin on its card. Removing the last condition of a group removes the group; the bin beside a group's sentence removes the whole group.
+
+The type menu lists the built-in conditions first, then the ones your developers added, each with its icon, name and a line that explains it. With more than 12 condition types, **Find a type** above the list keeps the types whose name contains the text.
+
+A rule with **no** conditions fires on every search of the index. While there are none, the form shows the warning **No conditions: this rule applies to every search.** It is only a warning: the rule can still be saved without conditions, for example to pin an item on every search.
+
+| Condition | Settings | Matches when |
+|---|---|---|
+| **Query text** | **Query** (*Is*, *Starts with*, *Ends with* or *Contains*) and **Words** | The query is these words, starts with them, ends with them, or holds them together and in order. *Is* with empty **Words** matches the empty (browse) query. |
+| **Facet value** | **Facet** and **Value** | The visitor applied this facet value |
+| **Visitor context** | One or more contexts | At least one of them is among the contexts the site sent with the search |
+| **Query matches a field value** | **Field** | The whole query equals a value of that index field, such as a brand name |
+| Your developers' types | Their own fields | What your developers made them check |
+
+How *Query text* compares the words:
 
 - Both sides are lower-cased, trimmed and have their whitespace collapsed. `Black  Friday deals` contains `black friday`.
 - Matching is on **whole words**: *Starts with* `coffee` does not match `coffeemaker`.
@@ -149,9 +162,7 @@ How text is compared:
 
 Facet dimensions, facet values and contexts are compared exactly (case-sensitive).
 
-In the editor, each condition is a box, with an **Or** line between the boxes. Inside a box, an **And** line stands before each facet and before the visitor contexts, and an **Or** line between the contexts, so the condition reads the way it matches. With *Any query* there is no text part, so nothing stands before the first facet, or before the first context when there is no facet.
-
-**Add facet** adds a Facet and Value pair. **Facet** lists the index's facet dimensions; **Value** lists the dimension's values with their document counts, as an empty search with rules and synonyms off reports them (the top values, as many as the index's [**Values per filter**](index-settings#filters) setting allows). Choose **Other value…** to type a value that is not listed. A stored dimension or value the index no longer reports is kept and marked *not in the index*. For an index without facets, or when the values cannot be loaded, you type the dimension and value.
+In a *Facet value* card, **Facet** lists the index's facet dimensions; **Value** lists the dimension's values with their document counts, as an empty search with rules and synonyms off reports them (the top values, as many as the index's [**Values per filter**](index-settings#filters) setting allows). Choose **Other value…** to type a value that is not listed. A stored dimension or value the index no longer reports is kept and marked *not in the index*. For an index without facets, or when the values cannot be loaded, you type the dimension and value. To require two facet values, add two *Facet value* conditions to a group that needs all of its conditions.
 
 #### Visitor contexts
 
@@ -165,12 +176,55 @@ A developer adds the context to every search request the site makes, for example
 [Send custom visitor contexts with each search](custom-search-code#reading-rule-output)
 {: .developer }
 
-In the editor, **Add context** adds a **Visitor context**:
+A *Visitor context* card holds up to 20 contexts; **Add visitor context** adds one more:
 
 - With Contact groups → View (administrators always have it), you pick a contact group by its display name, and the rule stores its code name. Recipient lists are not offered, and at most 500 groups are listed. Choose **Custom context…** to type any other context.
 - Without that permission, or when the contact groups cannot be loaded, you type the context.
 
+#### Query matches a field value
+
+![A Query matches a field value card with its Field list open, showing the index's fields AddedOn, Body, Brand, Category, ContentTypeName, InStock, ItemGuid, LanguageName, Price and Price range](assets/images/admin/rule-editor-field-list.png)
+
+This condition fires a rule for every value of a field without a rule per value, for example to promote a brand whenever a visitor searches for exactly that brand's name:
+
+- **Field** lists the index's fields. A stored field the index no longer has is kept and marked *not in the index*. When the fields cannot be listed, you type the field name.
+- The whole query must equal one value of the field, ignoring capitals and extra spaces. With the field `Brand`, the queries `Ironbark Tool Co.` and `  ironbark  tool co. ` match the brand *Ironbark Tool Co.*; `ironbark` does not. The empty (browse) query never matches.
+- On a field with more than 10,000 different values, capitals count: the query must match the value as the index stores it.
+- A rule whose field the index does not have is skipped at search time; the query tester lists it under **Skipped rules** ([Results](#results)).
+
+#### Conditions your developers add
+
+Your developers can add condition types of their own, for example *Seasonal sale*, which matches during chosen months. They appear in the type menu after the built-in ones, and each card shows the fields the developers gave it. A field that breaks its rules, such as a month of 13, shows the reason under it when you leave the field, and the rule is not saved until you fix it. Some fields may show *This field cannot be edited here. Its saved value is kept.*: their value stays as it was.
+
+A developer writes and registers a condition type in the site's code.
+[Ask a developer to add a condition type](rules-in-code#write-a-condition)
+{: .developer }
+
+#### Unknown condition and action types
+
+![A rule's group holding a Query text card and, after an And line, an Unknown condition type card whose only control is its bin, with the warning "Unknown condition type 'Acme.Missing'. Searches skip this rule until a developer registers it."](assets/images/admin/rule-editor-unknown-condition.png)
+
+When a condition or action type your developers added is removed from the site, the rules that use it keep it as an **Unknown condition type** or **Unknown action type** card with the warning *Searches skip this rule until a developer registers it.* You can only remove the card. Saving the rule keeps it unchanged, so the rule works again as soon as the type is back. In the rules list, the **Conditions** column shows *Unknown type '…'* for it, and the **Actions** column *1 unknown action*.
+
+The type comes back when a developer registers it again under the same identifier.
+[Ask a developer about types that are no longer registered](rules-in-code#types-that-are-no-longer-registered)
+{: .developer }
+
 ### Actions
+
+![The Actions section: a Pin card with Maple Burl Cap at position 1 and Walnut Oil Finish at position 2, a Boost card with a Field, Value and Strength row, and the Add action menu open with Pin, Hide, Boost and Custom data, each with a line that explains it](assets/images/admin/rule-editor-actions.png)
+
+Select **Add action** and pick an action type. The menu lists the built-in actions first, then the ones your developers added:
+
+| Action | What picking it does |
+|---|---|
+| **Pin** | Opens the item picker; the chosen items go on the **Pin** card ([Pins](#pins)) |
+| **Hide** | Opens the item picker; the chosen items go on the **Hide** card ([Hides](#hides)) |
+| **Boost** | Adds a Field, Value and Strength row to the **Boost** card ([Boosts and buries](#boosts-and-buries)) |
+| **Custom data** | Adds the **Custom data** card ([Custom data](#custom-data)). A rule has one; while it has it, the menu shows *Already added*. |
+| Your developers' types | Adds a card with the fields the developers gave the type ([Actions your developers add](#actions-your-developers-add)) |
+
+All pins of a rule share one **Pin** card, all hides one **Hide** card and all boosts one **Boost** card. The bin at the top of a card removes everything on it. While a rule has no actions, the section says *No actions: the rule changes nothing when it fires.*, and **Save** is refused with *Add at least one action.*
 
 #### Pins
 
@@ -182,15 +236,23 @@ In the editor, **Add context** adds a **Visitor context**:
 - A pin is always skipped when the site's access filter excludes the item, for example content only members may see, whatever **Pinned items must match the applied filters** says. Developers set this filter; see [Custom search code › Filters, access filter and sort](custom-search-code#filters-access-filter-and-sort).
 - In the query tester, a pinned result has a **Pinned #n** tag whose tooltip names the rule.
 
-In the editor, **Pin items** searches the index (rules off, no analytics; the first 20 results) to pick items. Each pinned item shows its title and a **Position** field; new pins take the lowest free positions. An item that has left the index has a **Not in this index** tag. **Pin in a new rule** on the Search reports **Top clicked items** card opens a new rule with that item already pinned at position 1; **Pin for this query** in the query tester does the same and adds the query as the condition.
+On the **Pin** card, **Pin items** searches the index (rules off, no analytics; the first 20 results) to pick items. Each pinned item shows its title and a **Position** field; new pins take the lowest free positions. An item that has left the index has a **Not in this index** tag. **Pin in a new rule** on the Search reports **Top clicked items** card opens a new rule with that item already pinned at position 1; **Pin for this query** in the query tester does the same and adds the query as the condition.
+
+![The Pin card with two pinned items and the checkbox "Pinned items must match the applied filters" showing a dash, because one pin has the setting on and the other off](assets/images/admin/rule-editor-pins-mixed.png)
+
+**Pinned items must match the applied filters** is stored for each pin; the checkbox under the pins sets it for all of them:
+
+- **Checked** (the default): every pin has it on. **Cleared**: every pin has it off.
+- **A dash:** the pins differ, for example in a rule your developers created in code. Each pin keeps its own setting until you select the checkbox, which then sets all of them.
+- **New pins** take the setting the pins share, or on while they differ.
 
 #### Hides
 
-Hidden items are removed from results, totals and facet counts. A hide beats any pin, from any rule. In the editor, **Hide items** picks items the same way as **Pin items**. **Hide in a new rule** on the Search reports **Top clicked items** card opens a new rule with that item already in **Hidden items**; **Hide for this query** in the query tester does the same and adds the query as the condition.
+Hidden items are removed from results, totals and facet counts. A hide beats any pin, from any rule. On the **Hide** card, **Hide items** picks items the same way as **Pin items**. An item can't be both pinned and hidden by the same rule: **Save** then shows *Item is also pinned by this rule.* **Hide in a new rule** on the Search reports **Top clicked items** card opens a new rule with that item already on the **Hide** card; **Hide for this query** in the query tester does the same and adds the query as the condition.
 
 #### Boosts and buries
 
-Each boost is a **Field**, a **Value** and a **Strength** from −100 to 100, not 0. A document matches when that index field holds the exact value, or the value's words as a phrase. Its score is multiplied by the index's [**Strongest rule boost**](index-settings#ranking) raised to Strength/100:
+Each row of the **Boost** card is a **Field**, a **Value** and a **Strength** from −100 to 100, not 0; **Add boost** adds a row. A document matches when that index field holds the exact value, or the value's words as a phrase. Its score is multiplied by the index's [**Strongest rule boost**](index-settings#ranking) raised to Strength/100:
 
 | Strength | Factor with the default **Strongest rule boost** of 10 |
 |---|---|
@@ -203,7 +265,7 @@ Boost **index fields**, not facets: a facet dimension matches only if the indexi
 
 #### Custom data
 
-The JSON object is returned to the site unchanged, so the site can show a banner, a redirect hint or anything else when a rule fires, for example the text of a banner about free shipping. Custom data has a fixed format that the site's code reads, so get the exact text to paste from your developers. The query tester shows it in its **Rules** step, under the fired rules.
+The **Data (JSON)** field of the **Custom data** card holds a JSON object of at most 1 KB. It is returned to the site unchanged, so the site can show a banner, a redirect hint or anything else when a rule fires, for example the text of a banner about free shipping. Custom data has a fixed format that the site's code reads, so get the exact text to paste from your developers. The query tester shows it in its **Rules** step, under the fired rules.
 
 Saving custom data in the admin does not change the page by itself: the results page shows it only when the site's code reads it and renders it.
 
@@ -217,6 +279,14 @@ Whether an endpoint sends rule data is set in the site's code.
 [Ask a developer which search endpoints send rule data](search-endpoint#rule-output)
 {: .developer }
 
+#### Actions your developers add
+
+Action types your developers add, such as *Feature a brand* with a **Brand** and a **Strength**, each get their own card, with their fields checked the same way as [conditions your developers add](#conditions-your-developers-add). Such an action can pin, hide, boost or return custom data like the built-in ones, and it can also keep only the results whose field has a chosen value. A rule holds at most 25 of them.
+
+A developer writes and registers an action type in the site's code.
+[Ask a developer to add an action type](rules-in-code#write-an-action)
+{: .developer }
+
 ### When several rules fire
 
 All fired rules apply together, in priority order:
@@ -225,23 +295,24 @@ All fired rules apply together, in priority order:
 - **Hides:** the union of all hides.
 - **Boosts:** strengths for the same field and value are added, then clamped to ±100. +50 and +80 give +100. Opposite strengths that cancel out to 0 are dropped. At most the 200 strongest boosts apply to one search; the rest are left out and a warning is logged.
 - **Custom data:** one entry per fired rule that has it, in run order.
+- **Filters** of actions your developers add: a result must pass all of them.
 
 ### Limits
 
 | Item | Limit |
 |---|---|
-| Conditions per rule | 25 |
-| Text per condition | 200 characters |
-| Facet pairs per condition | 10 |
-| Visitor contexts per condition | 20 |
+| Conditions per rule, in all groups together | 25 |
+| Words of a *Query text* condition | 200 characters |
+| Contexts per *Visitor context* condition | 20 |
 | Pins per rule / highest position | 300 / 300 |
 | Hides per rule | 50 |
 | Boosts per rule | 50 |
 | Boost field name | 100 characters |
 | Boost value, facet dimension, facet value | 200 characters |
-| Custom data | 1 024 bytes (UTF-8, compact JSON) |
+| Custom data | 1 per rule; 1 024 bytes (UTF-8, compact JSON) |
+| Actions of your developers' types per rule | 25 |
 
-The editor checks these with the same rules the search uses, while you type: a message appears under a control once you leave it, or after a failed save. For example, a pin position outside the range shows *Must be 1–300.* and a strength of 0 shows *Must be −100..100 and not 0.* A problem with a pinned or hidden item, or with a whole list, shows under the field and names the item or the condition. At a limit, the list's **Add** button is disabled and the text beside it says why, for example *A rule can have up to 25 conditions.* A stored rule that is no longer valid is skipped at search time, and a warning naming it is logged at most once a minute per index.
+The editor checks these with the same rules the search uses, while you type: a message appears under a control once you leave it, or after a failed save. For example, a pin position outside the range shows *Must be 1–300.* and a strength of 0 shows *Must be −100..100 and not 0.* A problem with a pinned or hidden item, or with a whole list, shows under the field and names the item or the condition. At a limit, the **Add** button is disabled and the text beside it says why, for example *A rule can have up to 25 conditions.* A stored rule that is no longer valid is skipped at search time, and a warning naming it is logged at most once a minute per index.
 
 ## Synonyms
 
@@ -415,8 +486,23 @@ A summary card above the results shows **Total hits** and **Elapsed** (milliseco
 |---|---|---|
 | **Synonyms** | Variants added to the search | **Synonyms applied**: one tag per variant, `term → replacement`, that opens the synonym |
 | **Stopwords** | Words removed from the query | **Stopwords removed**: one tag per word, as typed. The tag opens the enabled set that removed the word (the first by name when several contain it); a word whose set was deleted or disabled since is shown without a link |
-| **Rules** | Rules that fired | **Fired rules**: one chip per rule with an icon for what it mainly does (pin, boost, hide or custom data, the first that applies), its name and a summary of its actions such as `2 pins, 1 boost`. The chip opens the rule. Custom data is shown below the chips as JSON. A rule deleted since is shown as *(deleted)*, without a link |
+| **Rules** | Rules that fired | **Fired rules**: one chip per rule with an icon for what it mainly does (pin, boost, hide or custom data, the first that applies), its name and a summary of its actions such as `2 pins, 1 boost`. The chip opens the rule. Custom data is shown below the chips as JSON. A rule deleted since is shown as *(deleted)*, without a link. **Skipped rules**: see below |
 | **Corrections** | Words corrected by typo tolerance | **Corrections**: one tag per corrected word, `typed → corrected` |
+
+![The query tester after a search for "chisel": the Rules step is open and lists two fired rules, "Retired: hide the Hook-and-Loop Sanding Kit · 1 hide" and "Winter workshop sale: feature Ironbark · Feature a brand", above the results Taming the skew chisel and Ironbark 1" Oval Skew](assets/images/admin/query-tester-developer-rule.png)
+
+A rule whose condition or action from your developers could not run is skipped: it does not fire, and the search goes on without it. The **Rules** step then lists it under **Skipped rules (n)**, even when no rule fired: a chip with a warning icon that opens the rule, followed by *skipped:* the reason and the type, for example *skipped: its condition or action failed (Heartwood.SeasonalSale)*. The reasons:
+
+| Reason | What to do |
+|---|---|
+| *its condition or action type is not registered* | The type was removed from the site ([Unknown condition and action types](#unknown-condition-and-action-types)) |
+| *its settings cannot be read, or name a field the index does not have* | Open the rule and check the card's fields, for example the **Field** of a *Query matches a field value* condition |
+| *its condition or action failed* | The developers' code failed; tell them the rule and the type |
+| *the search's time for custom conditions ran out* | The developers' code took too long; tell them the rule and the type |
+
+Why a developer's condition or action failed is in the site's log.
+[Ask a developer to check skipped rules](rules-in-code#failures-skip-the-rule)
+{: .developer }
 
 Each step shows one of three things:
 
@@ -446,8 +532,8 @@ Filling in **Developer filters** needs the index's field names and types.
 
 Each shortcut opens a create page in the same tab with the values filled in. Nothing is saved until you save the rule or synonym there.
 
-- **Create rule** and **Add synonym**, below the steps in the summary card, act on the query you searched: a new rule whose first condition is *Is* that query, or a new synonym with the query as its first term.
-- **Pin for this query** and **Hide for this query**, the pin and eye icons in each result's **Actions** column and the buttons at the bottom of a result's details, open a new rule with the item under **Pinned items**, at position 1, or under **Hidden items**, and the query as its *Is* condition. Choose the pin's position in the rule.
+- **Create rule** and **Add synonym**, below the steps in the summary card, act on the query you searched: a new rule with a *Query text* condition *Is* that query, or a new synonym with the query as its first term.
+- **Pin for this query** and **Hide for this query**, the pin and eye icons in each result's **Actions** column and the buttons at the bottom of a result's details, open a new rule with the item on the **Pin** card, at position 1, or on the **Hide** card, and a *Query text* condition *Is* that query. Choose the pin's position in the rule.
 
 A shortcut you cannot use is disabled, and the reason is in its tooltip and read out by screen readers:
 

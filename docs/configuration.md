@@ -15,7 +15,7 @@ Every setting of the Suite, with its default, allowed range and effect.
       "SiteSearch": { "Title": 3, "Body": 1 }
     },
     "FacetValuesPerDimension": 10,
-    "Rules": { "MaxBoostFactor": 10, "CacheMinutes": 60 },
+    "Rules": { "MaxBoostFactor": 10, "CacheMinutes": 60, "CustomConditionBudget": "00:00:00.050" },
     "Synonyms": { "Weight": 0.8, "MaxExpansions": 20, "CacheMinutes": 60 },
     "Stopwords": { "CacheMinutes": 60 },
     "Typos": { "Enabled": false, "MinWordLength": 4, "TwoEditMinLength": 8, "Weight": 0.5, "MaxCandidatesPerWord": 50 },
@@ -104,6 +104,7 @@ How rules behave is described in [Rules and synonyms](rules-and-synonyms).
 |---|---|---|---|
 | `LuceneSuite:Rules:MaxBoostFactor` | 10 | > 1 and ≤ 1 000 | Score multiplier of a +100 boost. A strength *s* multiplies by MaxBoostFactor^(*s*/100), so +50 multiplies by about 3.16 and −100 divides by 10. |
 | `LuceneSuite:Rules:CacheMinutes` | 60 | 0 – 1 440 | How long the rules of an index are cached. Any rule change clears the cache at once on every web-farm node (cache dependency `lucenesuite.rule|all`); 0 disables caching. |
+| `LuceneSuite:Rules:CustomConditionBudget` | `00:00:00.050` (50 ms) | > 0 | Total time one search may spend in the rule conditions and actions developers add; built-in ones do not count. When it runs out, the rules still waiting on that code are skipped and the search goes on without them. See [Rules in code › Time budget](rules-in-code#time-budget). |
 
 ## Synonyms
 
