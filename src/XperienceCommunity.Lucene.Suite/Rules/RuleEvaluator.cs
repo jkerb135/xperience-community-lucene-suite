@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 
 using Lucene.Net.Analysis;
@@ -40,6 +42,12 @@ internal sealed class RuleEvaluator(
     CancellationToken requestAborted,
     Action<SuiteSkippedRule> skipped)
 {
+    /// <summary>Most distinct normalized values of a field the field-value condition reads; a field with more skips its rule, bounding memory.</summary>
+    internal const int MaxFieldValues = 10_000;
+
+    // Normalized values per field and cap, kept as long as the reader they were read from; a refreshed index gets a new reader.
+    private static readonly ConditionalWeakTable<IndexReader, ConcurrentDictionary<(string Field, int Max), HashSet<string>?>> FieldValueSets = new();
+
     private readonly string query = RuleSerializer.NormalizeText(input.Query);
     private readonly Dictionary<Type, object> instances = [];
     private CancellationTokenSource? timeout;
@@ -65,23 +73,54 @@ internal sealed class RuleEvaluator(
     /// <param name="analyzer">The index's analyzer.</param>
     /// <param name="field">The field.</param>
     /// <param name="query">The query as the visitor typed it.</param>
+    /// <param name="maxValues">Most distinct normalized values the field may have.</param>
     /// <returns>
-    /// True when a live document holds, as one term, the query analyzed for the field (a tokenized field), or the query with its whitespace
-    /// collapsed, as typed or lower-cased (a keyword field); false for a blank query.
+    /// True when a live document holds the query analyzed for the field as one term (a tokenized field), or when a value of the field equals
+    /// the query ignoring case and whitespace (a keyword field); false for a blank query; null when the analyzed lookup misses and the field has
+    /// more than <paramref name="maxValues"/> distinct values.
     /// </returns>
-    internal static bool FieldHoldsQuery(IndexReader reader, Analyzer analyzer, string field, string? query)
+    internal static bool? FieldHoldsQuery(IndexReader reader, Analyzer analyzer, string field, string? query, int maxValues = MaxFieldValues)
     {
-        string typed = string.Join(' ', (query ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
-        if (typed.Length == 0)
+        string normalized = RuleSerializer.NormalizeText(query);
+        if (normalized.Length == 0)
         {
             return false;
         }
 
-        // The reader does not tell how a field was indexed, so the query is looked up in each form a tokenized or a keyword field stores.
-        string[] candidates = [.. new[] { Analyze(analyzer, field, typed), typed, RuleSerializer.NormalizeText(typed) }
-            .Where(candidate => candidate.Length > 0)
-            .Distinct(StringComparer.Ordinal)];
-        return SuiteFieldValues.Missing(reader, field, candidates).Count < candidates.Length;
+        // The reader does not tell how a field was indexed: a tokenized field holds the analyzed terms, found by an exact lookup...
+        string analyzed = Analyze(analyzer, field, normalized);
+        if (analyzed.Length > 0 && SuiteFieldValues.Missing(reader, field, [analyzed]).Count == 0)
+        {
+            return true;
+        }
+
+        // ...and a keyword field holds values as given, compared after the same normalization as the query, so case never matters.
+        return FieldValueSets.GetValue(reader, _ => new())
+            .GetOrAdd((field, maxValues), key => NormalizedValues(reader, key.Field, key.Max))
+            ?.Contains(normalized);
+    }
+
+    /// <summary>Reads the distinct values of a field, each trimmed, whitespace-collapsed and lower-cased invariantly.</summary>
+    /// <param name="reader">Reader of the searched index.</param>
+    /// <param name="field">The field.</param>
+    /// <param name="maxValues">Most distinct values read.</param>
+    /// <returns>The values (empty when the field has none), or null when there are more than <paramref name="maxValues"/>.</returns>
+    private static HashSet<string>? NormalizedValues(IndexReader reader, string field, int maxValues)
+    {
+        var values = new HashSet<string>(StringComparer.Ordinal);
+        if (MultiFields.GetTerms(reader, field) is { } terms)
+        {
+            var termsEnum = terms.GetEnumerator();
+            while (termsEnum.MoveNext())
+            {
+                if (values.Add(RuleSerializer.NormalizeText(termsEnum.Term.Utf8ToString())) && values.Count > maxValues)
+                {
+                    return null;
+                }
+            }
+        }
+
+        return values;
     }
 
     /// <summary>The text as the analyzer indexes it for the field: its tokens joined by single spaces.</summary>
@@ -293,17 +332,22 @@ internal sealed class RuleEvaluator(
     /// <param name="type">The condition's type identifier, named when the rule is skipped.</param>
     /// <param name="field">The field.</param>
     /// <returns>Whether the field holds the query.</returns>
-    /// <exception cref="RuleSkippedException">When analyzing or reading the index throws (failed).</exception>
+    /// <exception cref="RuleSkippedException">
+    /// When the field has too many values to compare (invalid properties), or analyzing or reading the index throws (failed).
+    /// </exception>
     private bool HoldsQuery(string type, string field)
     {
+        bool? holds;
         try
         {
-            return FieldHoldsQuery(reader, analyzer, field, input.Query);
+            holds = FieldHoldsQuery(reader, analyzer, field, input.Query);
         }
         catch (Exception)
         {
             throw new RuleSkippedException(type, SuiteRuleSkipReason.Failed);
         }
+
+        return holds ?? throw new RuleSkippedException(type, SuiteRuleSkipReason.InvalidProperties);
     }
 
     /// <summary>Whether the searched index indexes the field.</summary>

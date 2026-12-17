@@ -36,10 +36,10 @@ public sealed class RuleEvaluationSearchTests
     private static readonly Guid Grinder = new("aaaaaaaa-0000-0000-0000-000000000002");
 
     // The machine outranks the grinder on "espresso" (two title hits), so pins, hides and boosts visibly reorder.
-    // Brand is tokenized (lower-cased terms); Type is a keyword (one exact term).
+    // Brand is tokenized (lower-cased terms); Type and Maker are keywords (one exact, case-sensitive term).
     private static readonly IndexSearcher Searcher = Build(
-        Document(Machine, "Espresso Machines espresso", "Machine", "Maple"),
-        Document(Grinder, "Espresso Grinders", "Grinder", "Ironbark"));
+        Document(Machine, "Espresso Machines espresso", "Machine", "Maple", "Heartwood House"),
+        Document(Grinder, "Espresso Grinders", "Grinder", "Ironbark", "Ironbark Tool Co."));
 
     // Bug: custom conditions combined with built-in ones in the wrong group logic, so a rule fires on the wrong searches.
     [Theory]
@@ -189,6 +189,9 @@ public sealed class RuleEvaluationSearchTests
     [InlineData("map", "Brand", false)]
     [InlineData("maple ironbark", "Brand", false)]
     [InlineData("Grinder", "Type", true)]
+    [InlineData("ironbark tool co.", "Maker", true)]
+    [InlineData(" IRONBARK  tool CO. ", "Maker", true)]
+    [InlineData("ironbark", "Maker", false)]
     [InlineData("", "Brand", false)]
     public void QueryMatchesField_Fires_WhenTheFieldHoldsTheQueryAsOneIndexedValue(string query, string field, bool fires)
     {
@@ -196,6 +199,17 @@ public sealed class RuleEvaluationSearchTests
 
         Assert.Equal(fires ? [1] : [], response.FiredRuleIds);
         Assert.Empty(response.SkippedRules);
+    }
+
+    // Bug: a keyword field with a huge number of values is read into memory whole on every new reader.
+    [Theory]
+    [InlineData(2, null)]
+    [InlineData(3, true)]
+    public void QueryMatchesField_GivesUpOnAKeywordFieldWithMoreValuesThanTheCap(int cap, bool? holds)
+    {
+        var reader = Build(Document(Machine, "a", "Oak", "x", "x"), Document(Grinder, "b", "Ash", "x", "x"), Document(Guid.NewGuid(), "c", "Elm", "x", "x")).IndexReader;
+
+        Assert.Equal(holds, RuleEvaluator.FieldHoldsQuery(reader, Analyzer, "Type", "oak", cap));
     }
 
     // Bug: a field the index does not have throws, or silently never fires instead of being reported.
@@ -248,12 +262,13 @@ public sealed class RuleEvaluationSearchTests
     private static string Describe(SuiteSearchResponse response) =>
         $"{response.TotalHits}|" + string.Join(",", response.Hits.Select(hit => $"{hit.ItemGuid}:{hit.Score:R}"));
 
-    private static Document Document(Guid guid, string title, string type, string brand) =>
+    private static Document Document(Guid guid, string title, string type, string brand, string maker) =>
     [
         new StringField(BaseDocumentProperties.ITEM_GUID, guid.ToString(), Field.Store.YES),
         new TextField("Title", title, Field.Store.YES),
         new StringField("Type", type, Field.Store.YES),
         new TextField("Brand", brand, Field.Store.YES),
+        new StringField("Maker", maker, Field.Store.YES),
     ];
 
     private static IndexSearcher Build(params Document[] documents)
