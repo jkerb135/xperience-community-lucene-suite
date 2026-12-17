@@ -1606,7 +1606,7 @@
     <value>{0} "{1}" {2}%</value>
   </data>
   <data name="lucenesuite.admin.tests.start.text" xml:space="preserve">
-    <value>Visitors are split between the variants: {0}. Visitors who haven't allowed cookies at the {1} level or higher get the control and aren't counted. While the test runs, its variants and traffic split are locked. The test starts as it was last saved.</value>
+    <value>Visitors are split between the variants: {0}. Visitors whose cookie level is below {1} (the site's default level counts for visitors who never chose) get the control and aren't counted. While the test runs, its variants and traffic split are locked. The test starts as it was last saved.</value>
   </data>
   <data name="lucenesuite.admin.tests.cookielevel.all" xml:space="preserve">
     <value>All</value>

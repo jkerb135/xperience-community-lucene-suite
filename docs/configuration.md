@@ -194,7 +194,7 @@ or in code, with Kentico's constants (namespace `CMS.Websites`):
 builder.Services.AddLuceneSuite(options => options.Tests.CookieLevel = CookieLevelConstants.ALL);
 ```
 
-**What you see when it worked:** the **Start test** dialog says *Visitors who haven't allowed cookies at the All level or higher get the control and aren't counted.*
+**What you see when it worked:** the **Start test** dialog says *Visitors whose cookie level is below All (the site's default level counts for visitors who never chose) get the control and aren't counted.*
 
 A level below *Visitor* gives variants to visitors who have not consented to visitor cookies; whether that is allowed depends on your consent policy. Any other number, Kentico's *None* (-1000) included, stops the application at startup with:
 

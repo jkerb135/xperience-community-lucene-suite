@@ -106,7 +106,7 @@ These searches give nobody a variant and are never counted. While a test runs, *
 ## Start the test
 
 1. Open the test's **Settings** and select **Start test**.
-2. The dialog **Start "(test)"?** states the split and the cookie level, for example *Visitors are split between the variants: Control 50%, B "Titles first" 50%. Visitors who haven't allowed cookies at the Visitor level or higher get the control and aren't counted. While the test runs, its variants and traffic split are locked. The test starts as it was last saved.* Select **Start test**.
+2. The dialog **Start "(test)"?** states the split and the cookie level, for example *Visitors are split between the variants: Control 50%, B "Titles first" 50%. Visitors whose cookie level is below Visitor (the site's default level counts for visitors who never chose) get the control and aren't counted. While the test runs, its variants and traffic split are locked. The test starts as it was last saved.* Select **Start test**.
 3. The page shows *Test started.* and the status **Running since (date) (UTC)**.
 
 Changes you haven't saved are not started: save first. Only one test can run on an index at a time. When another one runs, the test doesn't start, and the page says *"(other test)" is already running on this index. Only one test can run on an index at a time; stop it before starting this one.* with a button that opens it. When a saved variant is no longer valid, for example because a rule it turns off was disabled since, the test doesn't start: the page shows *The test can't start. Fix the fields marked below, save, and start again.* with the reasons under the fields.
