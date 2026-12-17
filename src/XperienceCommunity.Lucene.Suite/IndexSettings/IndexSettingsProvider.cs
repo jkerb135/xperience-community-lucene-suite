@@ -102,9 +102,15 @@ internal class IndexSettingsProvider(
     /// <param name="options">Suite options supplying the defaults.</param>
     /// <param name="indexName">Index the settings belong to.</param>
     /// <returns>The effective settings and the error paths of the saved values that were invalid and replaced by their default.</returns>
-    internal static (EffectiveIndexSettings Settings, IReadOnlyList<string> Invalid) Merge(IndexSettingsInfo? row, SuiteSearchOptions options, string indexName)
+    internal static (EffectiveIndexSettings Settings, IReadOnlyList<string> Invalid) Merge(IndexSettingsInfo? row, SuiteSearchOptions options, string indexName) =>
+        Merge(row is null ? null : IndexSettingsValues.From(row), EffectiveIndexSettings.Defaults(options, indexName));
+
+    /// <summary>Merges override values over underlying settings, one setting at a time.</summary>
+    /// <param name="row">The values that override, or null for none.</param>
+    /// <param name="defaults">The underlying settings: the appsettings defaults for a saved row, the index's settings for a test variant.</param>
+    /// <returns>The merged settings and the error paths of the values that were invalid and replaced by the underlying ones.</returns>
+    internal static (EffectiveIndexSettings Settings, IReadOnlyList<string> Invalid) Merge(IndexSettingsValues? row, EffectiveIndexSettings defaults)
     {
-        var defaults = EffectiveIndexSettings.Defaults(options, indexName);
         if (row is null)
         {
             return (defaults, []);
@@ -159,11 +165,11 @@ internal class IndexSettingsProvider(
     }
 
     /// <summary>Merges the saved typo settings of a row over the appsettings defaults, one setting at a time.</summary>
-    /// <param name="row">The index's saved row.</param>
-    /// <param name="defaults">Appsettings typo settings (validated at startup, so their pair is consistent).</param>
+    /// <param name="row">The overriding values.</param>
+    /// <param name="defaults">Underlying typo settings (consistent: appsettings are validated at startup, an index's settings by this merge).</param>
     /// <param name="invalid">Receives the error path of each saved value that was invalid and replaced by its default.</param>
     /// <returns>The effective typo settings; the two-edit length is never below the minimum word length.</returns>
-    private static TypoSettings MergeTypos(IndexSettingsInfo row, TypoSettings defaults, List<string> invalid)
+    private static TypoSettings MergeTypos(IndexSettingsValues row, TypoSettings defaults, List<string> invalid)
     {
         int minWordLength = defaults.MinWordLength;
         bool minSaved = false;

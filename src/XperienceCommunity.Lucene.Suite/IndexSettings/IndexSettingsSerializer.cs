@@ -53,7 +53,7 @@ internal static class IndexSettingsSerializer
     // Stored text, never written into HTML: keeping non-ASCII field names literal keeps the JSON readable in the event log.
     private static readonly JavaScriptEncoder StoredText = JavaScriptEncoder.UnsafeRelaxedJsonEscaping;
 
-    /// <summary>Validates every saved setting of a row; null settings (appsettings default) are not checked.</summary>
+    /// <summary>Validates a row's index name and every saved setting; null settings (appsettings default) are not checked.</summary>
     /// <param name="settings">The row to check.</param>
     /// <returns>Every error found, each with the path of its setting; empty when the row is valid. Never throws on bad input.</returns>
     public static IReadOnlyList<RuleError> Validate(IndexSettingsInfo settings)
@@ -64,6 +64,16 @@ internal static class IndexSettingsSerializer
             errors.Add(ValidationTexts.RequiredMaxLength.At(IndexNamePath, RuleLimits.IndexNameLength));
         }
 
+        errors.AddRange(Validate(IndexSettingsValues.From(settings)));
+        return errors;
+    }
+
+    /// <summary>Validates every given setting value; null values (keep the underlying setting) are not checked.</summary>
+    /// <param name="settings">The values to check.</param>
+    /// <returns>Every error found, each with the path of its setting; empty when the values are valid. Never throws on bad input.</returns>
+    public static IReadOnlyList<RuleError> Validate(IndexSettingsValues settings)
+    {
+        var errors = new List<RuleError>();
         if (!string.IsNullOrWhiteSpace(settings.FieldWeights))
         {
             errors.AddRange(ParseFieldWeights(settings.FieldWeights).Errors);

@@ -57,10 +57,10 @@ internal class TestProvider(
             TestVariantDefinition[] testVariants =
             [
                 .. byTest[test.TestID].OrderBy(variant => variant.VariantKey, StringComparer.Ordinal)
-                    .Select(variant => new TestVariantDefinition(variant.VariantKey, variant.DisplayName, variant.TrafficPercent)),
+                    .Select(variant => new TestVariantDefinition(variant.VariantKey, variant.DisplayName, variant.TrafficPercent, variant.Changes)),
             ];
 
-            // Rows written past the editor (SQL, a CI/CD restore) may break the split; such a test assigns nobody rather than a skewed split.
+            // Rows written past the editor (SQL, a CI/CD restore) may break the split or the changes; such a test assigns nobody rather than a skewed split.
             var errors = TestValidator.Validate(test.DisplayName, testVariants);
             if (errors.Count > 0)
             {
@@ -68,7 +68,10 @@ internal class TestProvider(
                 continue;
             }
 
-            definitions.Add(new TestDefinition(test.TestGuid, test.IndexName, testVariants));
+            definitions.Add(new TestDefinition(test.TestGuid, test.IndexName, testVariants)
+            {
+                VariantChanges = testVariants.ToDictionary(variant => variant.Key, variant => TestVariantChanges.Parse(variant.Changes, "changes").Changes!),
+            });
         }
 
         if (skipped.Count > 0 && invalidTestThrottle.ShouldLog())

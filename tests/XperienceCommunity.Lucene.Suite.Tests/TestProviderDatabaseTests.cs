@@ -70,6 +70,18 @@ public sealed class TestProviderDatabaseTests
             variants.Set(control);
             Assert.Equal(["b:20", "control:80"], provider.GetRunning(Index)!.Variants.Select(variant => $"{variant.Key}:{variant.TrafficPercent}"));
 
+            // A variant's changes are read with the test; changes that cannot run (an unknown member) skip the test like a broken split.
+            b.Changes = """{"rankingMethod":"Acme.Semantic","settings":{"synonymWeight":0.5}}""";
+            variants.Set(b);
+            var changes = provider.GetRunning(Index)!.ChangesOf("b");
+            Assert.Equal(("Acme.Semantic", 0.5), (changes.RankingMethod, changes.Settings!.SynonymWeight));
+            Assert.True(provider.GetRunning(Index)!.ChangesOf("control").IsEmpty);
+            b.Changes = """{"rankingMethods":"Acme.Semantic"}""";
+            variants.Set(b);
+            Assert.Null(provider.GetRunning(Index));
+            b.Changes = null;
+            variants.Set(b);
+
             test.Status = TestInfo.StatusStopped;
             tests.Set(test);
             Assert.Null(provider.GetRunning(Index));

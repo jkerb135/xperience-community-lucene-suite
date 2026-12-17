@@ -308,4 +308,22 @@ internal static class ValidationTexts
 
     /// <summary>A test's traffic percents do not add up to 100; takes their sum.</summary>
     public static readonly ValidationText TestPercentSum = new("tests.variants.sum", "The traffic percents must add up to 100 (they add up to {0}).");
+
+    /// <summary>A JSON member is not one the reader knows.</summary>
+    public static readonly ValidationText UnknownMember = new("member.unknown", "Is not a known member.");
+
+    /// <summary>The control variant has changes.</summary>
+    public static readonly ValidationText TestControlChanges = new("tests.control.changes", "The control keeps the index as it is and cannot have changes.");
+
+    /// <summary>A variant names a ranking method nobody registered; takes the identifier.</summary>
+    public static readonly ValidationText TestRankingUnregistered = new("tests.ranking.unregistered", "{0} is not registered with RegisterRankingMethod.");
+
+    /// <summary>A variant turns off a rule that is disabled.</summary>
+    public static readonly ValidationText TestRuleNotEnabled = new("tests.rules.notenabled", "Only an enabled rule of this index can be turned off.");
+
+    /// <summary>A variant turns on a rule that is already enabled.</summary>
+    public static readonly ValidationText TestRuleNotDisabled = new("tests.rules.notdisabled", "Only a disabled rule of this index can be turned on for a variant.");
+
+    /// <summary>A variant lists one rule both on and off.</summary>
+    public static readonly ValidationText TestRuleOnAndOff = new("tests.rules.both", "A rule cannot be both turned on and turned off.");
 }

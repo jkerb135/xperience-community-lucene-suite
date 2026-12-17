@@ -1305,6 +1305,24 @@
   <data name="lucenesuite.admin.validation.tests.variants.sum" xml:space="preserve">
     <value>The traffic percents must add up to 100 (they add up to {0}).</value>
   </data>
+  <data name="lucenesuite.admin.validation.member.unknown" xml:space="preserve">
+    <value>Is not a known member.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.tests.control.changes" xml:space="preserve">
+    <value>The control keeps the index as it is and cannot have changes.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.tests.ranking.unregistered" xml:space="preserve">
+    <value>{0} is not registered with RegisterRankingMethod.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.tests.rules.notenabled" xml:space="preserve">
+    <value>Only an enabled rule of this index can be turned off.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.tests.rules.notdisabled" xml:space="preserve">
+    <value>Only a disabled rule of this index can be turned on for a variant.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.tests.rules.both" xml:space="preserve">
+    <value>A rule cannot be both turned on and turned off.</value>
+  </data>
   <data name="lucenesuite.admin.querytester.filters.toomany" xml:space="preserve">
     <value>At most {0} filters are allowed.</value>
   </data>
