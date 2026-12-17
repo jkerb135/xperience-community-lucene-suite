@@ -396,7 +396,8 @@ internal sealed class SuiteSearchEndpoint
         {
             if (failures.ShouldLog())
             {
-                logger.LogError(exception, "Lucene Suite search {Endpoint} on index {Index} could not serialize its page data; the page's data says unavailable.", label, definition.IndexName);
+                // The serializer's or host data's exception message may quote the search text or hit data, so only its type is logged.
+                logger.LogWithoutText(LogLevel.Error, exception, "Lucene Suite search {Endpoint} on index {Index} could not serialize its page data; the page's data says unavailable.", label, definition.IndexName);
             }
 
             return JsonSerializer.Serialize(Envelope(run with { Status = SuiteSearchPageStatus.Unavailable }, request), pageJson);

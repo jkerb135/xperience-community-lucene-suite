@@ -540,6 +540,22 @@ public sealed partial class SuiteSearchComponentsTests
     }
 
     [Fact]
+    public async Task RootData_ThatCannotBeSerialized_LogsWithoutTheSearchText()
+    {
+        var logger = new RecordingLogger<SuiteSearchEndpoint>();
+        await using var host = await Start(log: new SuiteProjectionTests.ProjectorLog { Behavior = SuiteProjectionTests.Behavior.Unserializable },
+            services: collection => collection.AddSingleton<Microsoft.Extensions.Logging.ILogger<SuiteSearchEndpoint>>(logger));
+
+        var page = JsonNode.Parse(PageData(await Get(host, "?q=chisel", path: "/test/root/empty")))!;
+
+        Assert.Equal("unavailable", page["status"]!.GetValue<string>());
+        var entry = Assert.Single(logger.Entries, entry => entry.Message.Contains("could not serialize its page data", StringComparison.Ordinal));
+        Assert.Contains(nameof(InvalidOperationException), entry.Message);
+        Assert.DoesNotContain("chisel", entry.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(logger.Exceptions);
+    }
+
+    [Fact]
     public async Task RootData_EscapesMarkupInTheQueryAndHitData_EvenWhenTheHostRelaxesJsonEscaping()
     {
         const string Hostile = "</script><script>alert(1)</script>";

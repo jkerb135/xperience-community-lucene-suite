@@ -420,10 +420,11 @@ public sealed class SuiteProjectionTests
     /// <summary>A product card.</summary>
     public sealed record ProductCard(string? Name, decimal Price, string? Link);
 
-    /// <summary>Data that cannot be serialized.</summary>
-    public sealed class Unserializable
+    /// <summary>Data that cannot be serialized: its getter throws an exception whose message quotes <paramref name="title"/>.</summary>
+    /// <param name="title">The hit's title, quoted by the getter's exception.</param>
+    public sealed class Unserializable(string? title)
     {
-        public string Name => throw new InvalidOperationException("The getter failed.");
+        public string Name => throw new InvalidOperationException($"The getter failed on {title}.");
     }
 
     /// <summary>Projects products as cards, or misbehaves as <see cref="ProjectorLog.Behavior"/> says; records each call and its context.</summary>
@@ -443,7 +444,7 @@ public sealed class SuiteProjectionTests
                 case Behavior.WrongLength:
                     return [];
                 case Behavior.Unserializable:
-                    return [.. hits.Select(_ => new Unserializable())];
+                    return [.. hits.Select(hit => new Unserializable(hit.Document.Title))];
                 case Behavior.WaitForAbort:
                     log.Started.TrySetResult();
                     await Task.Delay(Timeout.Infinite, cancellationToken);

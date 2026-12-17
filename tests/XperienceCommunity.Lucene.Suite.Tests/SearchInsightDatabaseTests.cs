@@ -249,7 +249,9 @@ public sealed class SearchInsightDatabaseTests(ITestOutputHelper output)
         Assert.True(report.AnnotationsFailed);
         Assert.Equal(5, report.Findings.Count);
         Assert.All(report.Findings, f => Assert.Empty(f.FiredRules));
-        Assert.Single(logger.Entries, entry => entry.Level == LogLevel.Warning);
+        var warning = Assert.Single(logger.Entries, entry => entry.Level == LogLevel.Warning);
+        Assert.DoesNotContain("alpha", warning.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(logger.Exceptions);
     }
 
     [DatabaseFact]
@@ -430,6 +432,6 @@ public sealed class SearchInsightDatabaseTests(ITestOutputHelper output)
 
     private sealed class FailingRuleProvider() : RuleProvider(null!, null!, Options.Create(new SuiteSearchOptions()), TimeProvider.System, NullLogger<RuleProvider>.Instance)
     {
-        public override IReadOnlyList<RuleDefinition> GetRules(string indexName) => throw new InvalidOperationException("rule store down");
+        public override IReadOnlyList<RuleDefinition> GetRules(string indexName) => throw new InvalidOperationException("rule store down while evaluating 'alpha'");
     }
 }
