@@ -1,9 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import type { FormComponentProps } from "@kentico/xperience-admin-base";
 import {
   BorderRadius,
-  Button,
-  ButtonColor,
   FormItemWrapper,
   Icon,
   Input,
@@ -14,11 +12,11 @@ import {
 } from "@kentico/xperience-admin-components";
 import { clear, peek } from "../reports/handoff";
 import { ItemPicker, useItemTitles } from "./ItemPicker";
-import { InlineError, RemoveButton, isEditable, keepEnterInside, useFocusTargets, useServerErrors, useTouched } from "./shared";
+import { AddButton, RemoveButton, fieldError, isEditable, keepEnterInside, useFocusTargets, useServerErrors, useTouched } from "./shared";
 import {
   addPins,
-  canAdd,
   fieldValue,
+  limitText,
   parseHides,
   parsePins,
   partitionErrors,
@@ -41,8 +39,13 @@ export interface RuleItemsFormComponentProps extends FormComponentProps<string> 
 /** A stored item's title; null is an item no longer in this index, undefined one still loading. */
 export const itemLabel = (item: { readonly title: string } | null | undefined) => item?.title ?? (item === null ? "Unknown item" : "Loading…");
 
-export const ITEM_ERROR_STYLE = { color: "var(--color-alert-text)" } as const;
+/** Lines text up with an input that has a label above it: below the label (26 px), as tall as the input box. */
+const BESIDE_INPUT = { display: "flex", alignItems: "center", gap: Spacing.M, minHeight: Spacing.XXXL, marginTop: `calc(${Spacing.XL} + ${Spacing.XXS})` } as const;
 
+/**
+ * Edits a rule's pinned items: each shows its title and a Position input; Pin items opens the item picker. Errors show on the
+ * position input, or under the field for an item; a Search reports handoff prefills the first pin on Create rule.
+ */
 export const RulePinsFormComponent = (props: RuleItemsFormComponentProps) => {
   const rows = useMemo(() => parsePins(props.value), [props.value]);
   const json = useMemo(() => serializePins(rows), [rows]);
@@ -53,6 +56,8 @@ export const RulePinsFormComponent = (props: RuleItemsFormComponentProps) => {
   const { touch, visible, leaveGroup } = useTouched(props);
   const { title, error, remember } = useItemTitles(props, rows.map((row) => row.itemGuid));
   const [picking, setPicking] = useState(false);
+  const labelId = useId();
+  const errorId = useId();
 
   const hidden = new Set(parseHides(fieldValue(props.fieldValues as Record<string, unknown>, "Hides")).map(sameGuid));
   const update = (next: readonly PinRow[]) => props.onChange?.(serializePins(next));
@@ -73,6 +78,12 @@ export const RulePinsFormComponent = (props: RuleItemsFormComponentProps) => {
   useEffect(() => {
     rows.forEach((row, index) => (ref(`position-${index}`).current as HTMLInputElement | null)?.setAttribute("aria-label", `Position of ${itemLabel(title(row.itemGuid))}`));
   });
+  // An item's own errors have no control to sit on, so they show under the field, named after the item.
+  const itemErrors = rows.flatMap((row, index) => {
+    const path = `actions.pins[${index}].itemGuid`;
+    return visible(path) && byPath.has(path) ? [`${itemLabel(title(row.itemGuid))}: ${byPath.get(path)}`] : [];
+  });
+  const { invalid, validationMessage } = fieldError(props, [...(visible("") ? unmatched.map((e) => e.message) : []), ...itemErrors]);
   const closePicker = () => {
     setPicking(false);
     // Deferred so it runs after the SidePanel has finished moving focus itself.
@@ -83,31 +94,32 @@ export const RulePinsFormComponent = (props: RuleItemsFormComponentProps) => {
     <FormItemWrapper
       label={props.label}
       explanationText="Pinned items show at fixed positions (1 is first) when the rule fires."
-      invalid={props.invalid}
-      validationMessage={props.validationMessage}
+      labelId={labelId}
+      invalid={invalid}
+      validationMessage={validationMessage}
+      validationMessageId={errorId}
       editMode={props.editMode}
     >
-      <div onBlur={leaveGroup("")} aria-describedby={`${props.name}-errors`} onKeyDown={keepEnterInside()}>
+      <div role="group" aria-labelledby={labelId} aria-describedby={invalid ? errorId : undefined} onBlur={leaveGroup("")} onKeyDown={keepEnterInside()}>
         <Stack spacing={Spacing.M}>
           {error && <NotificationBarAlert>{error}</NotificationBarAlert>}
-          <InlineError id={`${props.name}-errors`}>{visible("") ? unmatched.map((e) => e.message).join(" ") : ""}</InlineError>
           {rows.map((row, index) => {
             const positionPath = `actions.pins[${index}].position`;
-            const itemPath = `actions.pins[${index}].itemGuid`;
             const item = title(row.itemGuid);
-            const rowErrors = [positionPath, itemPath].filter((path) => visible(path) && byPath.has(path)).map((path) => byPath.get(path));
+            const positionShown = visible(positionPath) && byPath.has(positionPath);
             return (
-              <div key={`${row.itemGuid}-${index}`}>
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: Spacing.M,
-                    border: `${Spacing.Micro} solid var(--color-paper-border)`,
-                    borderRadius: BorderRadius.RadiusM,
-                    padding: `${Spacing.S} ${Spacing.S} ${Spacing.S} ${Spacing.L}`,
-                  }}
-                >
+              <div
+                key={`${row.itemGuid}-${index}`}
+                style={{
+                  display: "flex",
+                  alignItems: "flex-start",
+                  gap: Spacing.M,
+                  border: `${Spacing.Micro} solid var(--color-paper-border)`,
+                  borderRadius: BorderRadius.RadiusM,
+                  padding: `${Spacing.S} ${Spacing.S} ${Spacing.S} ${Spacing.L}`,
+                }}
+              >
+                <div style={{ ...BESIDE_INPUT, flex: 1, minWidth: 0 }}>
                   <span aria-hidden="true" style={{ display: "inline-flex", color: "var(--color-text-default-on-light)" }}>
                     <Icon name="xp-pin" />
                   </span>
@@ -118,43 +130,39 @@ export const RulePinsFormComponent = (props: RuleItemsFormComponentProps) => {
                     {itemLabel(item)}
                   </span>
                   {item === null ? <Tag label="Not in this index" /> : item?.contentType && <Tag label={item.contentType} />}
-                  <div style={{ width: "96px", flexShrink: 0 }}>
-                    <Input
-                      id={`${props.name}-pin-${index}-position`}
-                      type="number"
-                      min={1}
-                      max={props.maxPosition}
-                      value={row.position}
-                      readOnly={!editable}
-                      invalid={visible(positionPath) && byPath.has(positionPath)}
-                      inputRef={ref(`position-${index}`) as React.RefObject<HTMLInputElement>}
-                      onBlur={() => touch(positionPath)}
-                      onChange={(event) => update(replaceAt(rows, index, { ...row, position: event.target.value }))}
-                    />
-                  </div>
-                  {editable && (
-                    <RemoveButton label={`Remove pin ${index + 1}`} buttonRef={ref(`remove-${index}`) as React.RefObject<HTMLButtonElement>} onClick={() => remove(index)} />
-                  )}
                 </div>
-                {rowErrors.length > 0 && (
-                  <span role="alert" style={ITEM_ERROR_STYLE}>
-                    {rowErrors.join(" ")}
-                  </span>
+                <div style={{ width: "120px", flexShrink: 0 }}>
+                  <Input
+                    id={`${props.name}-pin-${index}-position`}
+                    label="Position"
+                    type="number"
+                    min={1}
+                    max={props.maxPosition}
+                    value={row.position}
+                    readOnly={!editable}
+                    invalid={positionShown}
+                    validationMessage={positionShown ? byPath.get(positionPath) : undefined}
+                    inputRef={ref(`position-${index}`) as React.RefObject<HTMLInputElement>}
+                    onBlur={() => touch(positionPath)}
+                    onChange={(event) => update(replaceAt(rows, index, { ...row, position: event.target.value }))}
+                  />
+                </div>
+                {editable && (
+                  <div style={BESIDE_INPUT}>
+                    <RemoveButton label={`Remove pin ${index + 1}`} buttonRef={ref(`remove-${index}`) as React.RefObject<HTMLButtonElement>} onClick={() => remove(index)} />
+                  </div>
                 )}
               </div>
             );
           })}
           {editable && (
-            <div>
-              <Button
-                label="Pin items"
-                icon="xp-plus"
-                color={ButtonColor.Secondary}
-                disabled={!canAdd(rows.length, props.maxPins)}
-                buttonRef={ref("add") as React.RefObject<HTMLButtonElement>}
-                onClick={() => setPicking(true)}
-              />
-            </div>
+            <AddButton
+              id={`${props.name}-pins-limit`}
+              label="Pin items"
+              limit={limitText(rows.length, props.maxPins, "A rule", "pinned items")}
+              buttonRef={ref("add") as React.RefObject<HTMLButtonElement>}
+              onClick={() => setPicking(true)}
+            />
           )}
         </Stack>
       </div>

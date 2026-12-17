@@ -1,11 +1,15 @@
-import { useEffect, useMemo, useState } from "react";
-import { Button, ButtonColor, FormItemWrapper, NotificationBarAlert, Spacing, Stack, Tag } from "@kentico/xperience-admin-components";
+import { useEffect, useId, useMemo, useState } from "react";
+import { FormItemWrapper, NotificationBarAlert, Spacing, Stack, Tag } from "@kentico/xperience-admin-components";
 import { clear, peek } from "../reports/handoff";
 import { ItemPicker, useItemTitles } from "./ItemPicker";
-import { ITEM_ERROR_STYLE, itemLabel, type RuleItemsFormComponentProps } from "./RulePinsFormComponent";
-import { InlineError, isEditable, useFocusTargets, useServerErrors, useTouched } from "./shared";
-import { addHides, canAdd, fieldValue, hideControlPaths, parseHides, parsePins, partitionErrors, removeAt, sameGuid, serializeHides } from "./state";
+import { itemLabel, type RuleItemsFormComponentProps } from "./RulePinsFormComponent";
+import { AddButton, fieldError, isEditable, useFocusTargets, useServerErrors, useTouched } from "./shared";
+import { addHides, fieldValue, hideControlPaths, limitText, parseHides, parsePins, partitionErrors, removeAt, sameGuid, serializeHides } from "./state";
 
+/**
+ * Edits a rule's hidden items as removable tags; Hide items opens the item picker. An item's errors show under the field, named
+ * after the item; a Search reports handoff prefills the hidden item on Create rule.
+ */
 export const RuleHidesFormComponent = (props: RuleItemsFormComponentProps) => {
   const hides = useMemo(() => parseHides(props.value), [props.value]);
   const json = useMemo(() => serializeHides(hides), [hides]);
@@ -16,6 +20,8 @@ export const RuleHidesFormComponent = (props: RuleItemsFormComponentProps) => {
   const { ref, focus } = useFocusTargets();
   const { title, error, remember } = useItemTitles(props, hides);
   const [picking, setPicking] = useState(false);
+  const labelId = useId();
+  const errorId = useId();
 
   const pinned = new Set(parsePins(fieldValue(props.fieldValues as Record<string, unknown>, "Pins")).map((pin) => sameGuid(pin.itemGuid)));
   const update = (next: readonly string[]) => props.onChange?.(serializeHides(next));
@@ -33,6 +39,12 @@ export const RuleHidesFormComponent = (props: RuleItemsFormComponentProps) => {
     update(removeAt(hides, index));
     focus("add");
   };
+  // A tag has no error slot of its own, so an item's errors show under the field, named after the item.
+  const itemErrors = hides.flatMap((guid, index) => {
+    const path = `actions.hides[${index}]`;
+    return visible(path) && byPath.has(path) ? [`${itemLabel(title(guid))}: ${byPath.get(path)}`] : [];
+  });
+  const { invalid, validationMessage } = fieldError(props, [...(visible("") ? unmatched.map((e) => e.message) : []), ...itemErrors]);
   const closePicker = () => {
     setPicking(false);
     // Deferred so it runs after the SidePanel has finished moving focus itself.
@@ -43,14 +55,15 @@ export const RuleHidesFormComponent = (props: RuleItemsFormComponentProps) => {
     <FormItemWrapper
       label={props.label}
       explanationText="Hidden items never show in results when the rule fires."
-      invalid={props.invalid}
-      validationMessage={props.validationMessage}
+      labelId={labelId}
+      invalid={invalid}
+      validationMessage={validationMessage}
+      validationMessageId={errorId}
       editMode={props.editMode}
     >
-      <div onBlur={leaveGroup("")} aria-describedby={`${props.name}-errors`}>
+      <div role="group" aria-labelledby={labelId} aria-describedby={invalid ? errorId : undefined} onBlur={leaveGroup("")}>
         <Stack spacing={Spacing.M}>
           {error && <NotificationBarAlert>{error}</NotificationBarAlert>}
-          <InlineError id={`${props.name}-errors`}>{visible("") ? unmatched.map((e) => e.message).join(" ") : ""}</InlineError>
           {hides.length > 0 && (
             <div style={{ display: "flex", flexWrap: "wrap", gap: Spacing.S }}>
               {hides.map((guid, index) => {
@@ -67,28 +80,14 @@ export const RuleHidesFormComponent = (props: RuleItemsFormComponentProps) => {
               })}
             </div>
           )}
-          {hides.map((guid, index) => {
-            const path = `actions.hides[${index}]`;
-            return (
-              visible(path) &&
-              byPath.has(path) && (
-                <span key={`error-${guid}-${index}`} role="alert" style={ITEM_ERROR_STYLE}>
-                  {`${itemLabel(title(guid))}: ${byPath.get(path)}`}
-                </span>
-              )
-            );
-          })}
           {editable && (
-            <div>
-              <Button
-                label="Hide items"
-                icon="xp-plus"
-                color={ButtonColor.Secondary}
-                disabled={!canAdd(hides.length, props.maxHides)}
-                buttonRef={ref("add") as React.RefObject<HTMLButtonElement>}
-                onClick={() => setPicking(true)}
-              />
-            </div>
+            <AddButton
+              id={`${props.name}-hides-limit`}
+              label="Hide items"
+              limit={limitText(hides.length, props.maxHides, "A rule", "hidden items")}
+              buttonRef={ref("add") as React.RefObject<HTMLButtonElement>}
+              onClick={() => setPicking(true)}
+            />
           )}
         </Stack>
       </div>

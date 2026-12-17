@@ -123,6 +123,16 @@ export const replaceAt = <T>(items: readonly T[], index: number, item: T): T[] =
 export const removeAt = <T>(items: readonly T[], index: number): T[] => items.filter((_, i) => i !== index);
 export const canAdd = (count: number, limit: number) => count < limit;
 
+/**
+ * Why an "Add …" button is disabled: null below the limit, else a sentence such as "A rule can have up to 25 conditions."
+ * @param count How many there are now.
+ * @param limit The most the server accepts.
+ * @param owner What holds them, such as "A rule".
+ * @param items What is limited, in the plural.
+ */
+export const limitText = (count: number, limit: number, owner: string, items: string): string | null =>
+  canAdd(count, limit) ? null : `${owner} can have up to ${limit.toLocaleString("en-US")} ${items}.`;
+
 /** The word shown before a part of a condition; null where no part comes before it. */
 export type ConditionOperator = "And" | "Or" | null;
 

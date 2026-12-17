@@ -1,9 +1,7 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useFormComponentCommandProvider } from "@kentico/xperience-admin-base";
 import {
   BorderRadius,
-  Button,
-  ButtonColor,
   ConditionOperatorLine,
   FormItemWrapper,
   Headline,
@@ -20,11 +18,10 @@ import { typedContextHelp } from "../query-tester/compare";
 import type { ContactGroupsState } from "../query-tester/ContextsPanel";
 import type { Facet } from "../query-tester/state";
 import { clear, peek } from "../reports/handoff";
-import { InlineError, ROW_ACTION_STYLE, RemoveButton, isEditable, keepEnterInside, useFocusTargets, useServerErrors, useTouched, type RuleJsonFormComponentProps } from "./shared";
+import { AddButton, ROW_ACTION_STYLE, RemoveButton, fieldError, isEditable, keepEnterInside, useFocusTargets, useServerErrors, useTouched, type RuleJsonFormComponentProps } from "./shared";
 import {
   TYPED,
   anchoringOptions,
-  canAdd,
   conditionControlPaths,
   conditionOperators,
   conditionsWarning,
@@ -38,6 +35,7 @@ import {
   facetFromSelect,
   facetSelectValue,
   facetValueOptions,
+  limitText,
   parseConditions,
   partitionErrors,
   removeAt,
@@ -94,6 +92,8 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
   const { ref, focus } = useFocusTargets();
   const { touch, visible, leaveGroup } = useTouched(props);
   const id = (suffix: string) => `${props.name}-${suffix}`;
+  const labelId = useId();
+  const errorId = useId();
   const inputRef = (key: string) => ref(key) as React.RefObject<HTMLInputElement>;
   const buttonRef = (key: string) => ref(key) as React.RefObject<HTMLButtonElement>;
 
@@ -361,7 +361,6 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
         key={i}
         role="group"
         aria-labelledby={id(`c${i}-title`)}
-        aria-describedby={id(`c${i}-errors`)}
         onBlur={leaveGroup(path)}
         style={{ border: `${Spacing.Micro} solid var(--color-paper-border)`, borderRadius: BorderRadius.RadiusM, padding: Spacing.L }}
       >
@@ -407,31 +406,22 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
           {row.facets.map((_, j) => withOperator(`facet-${j}`, operators.facets[j], facetRow(row, i, j)))}
           {row.contexts.map((_, j) => withOperator(`context-${j}`, operators.contexts[j], contextRow(row, i, j)))}
 
-          <InlineError id={id(`c${i}-errors`)}>
-            {[`${path}.facets`, `${path}.contexts`]
-              .filter((p) => visible(p) && byPath.has(p))
-              .map((p) => byPath.get(p))
-              .join(" ")}
-          </InlineError>
-
           {editable && (
-            <div style={{ display: "flex", flexWrap: "wrap", gap: Spacing.M }}>
-              <Button
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: Spacing.M }}>
+              <AddButton
+                id={id(`c${i}-facets-limit`)}
                 label="Add facet"
-                icon="xp-plus"
-                color={ButtonColor.Secondary}
-                disabled={!canAdd(row.facets.length, props.maxFacets)}
+                limit={limitText(row.facets.length, props.maxFacets, "A condition", "facets")}
                 buttonRef={buttonRef(`add-facet-${i}`)}
                 onClick={() => {
                   set(i, { facets: [...row.facets, { dimension: "", value: "" }] });
                   focus(`facet-${i}-${row.facets.length}`);
                 }}
               />
-              <Button
+              <AddButton
+                id={id(`c${i}-contexts-limit`)}
                 label="Add context"
-                icon="xp-plus"
-                color={ButtonColor.Secondary}
-                disabled={!canAdd(row.contexts.length, props.maxContexts)}
+                limit={limitText(row.contexts.length, props.maxContexts, "A condition", "visitor contexts")}
                 buttonRef={buttonRef(`add-context-${i}`)}
                 onClick={() => {
                   set(i, { contexts: [...row.contexts, ""] });
@@ -447,28 +437,36 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
 
   const loadErrors = [groupsResult === null ? GROUPS_ERROR : undefined, facetsError ?? undefined].filter(Boolean).join(" ");
   const warning = conditionsWarning(rows);
+  // Errors no single control owns: a condition's list of facets or contexts, and the field's own (such as too many conditions).
+  const listErrors = rows.flatMap((_, i) =>
+    [`conditions[${i}].facets`, `conditions[${i}].contexts`].filter((p) => visible(p) && byPath.has(p)).map((p) => `Condition ${i + 1}: ${byPath.get(p)}`),
+  );
+  const { invalid, validationMessage } = fieldError(props, [...(visible("") ? unmatched.map((e) => e.message) : []), ...listErrors]);
 
   return (
-    <FormItemWrapper label={props.label} invalid={props.invalid} validationMessage={props.validationMessage} editMode={props.editMode}>
-      <div onBlur={leaveGroup("")} aria-describedby={id("errors")} onKeyDown={keepEnterInside()}>
+    <FormItemWrapper
+      label={props.label}
+      labelId={labelId}
+      invalid={invalid}
+      validationMessage={validationMessage}
+      validationMessageId={errorId}
+      editMode={props.editMode}
+    >
+      <div role="group" aria-labelledby={labelId} aria-describedby={invalid ? errorId : undefined} onBlur={leaveGroup("")} onKeyDown={keepEnterInside()}>
         <Stack spacing={Spacing.M}>
           {loadErrors && <NotificationBarAlert>{loadErrors}</NotificationBarAlert>}
           {/* The 31.9.1 bar has no live region of its own; this one stays mounted so the warning is announced when it appears. */}
           <div role="status">{warning && <NotificationBarWarning>{warning}</NotificationBarWarning>}</div>
-          <InlineError id={id("errors")}>{visible("") ? unmatched.map((e) => e.message).join(" ") : ""}</InlineError>
           {/* The rule fires when any condition matches, so "Or" stands between them. */}
           {rows.flatMap((row, i) => (i > 0 ? [<ConditionOperatorLine key={`or-${i}`} operator="Or" />, condition(row, i)] : [condition(row, i)]))}
           {editable && (
-            <div>
-              <Button
-                label="Add condition"
-                icon="xp-plus"
-                color={ButtonColor.Secondary}
-                disabled={!canAdd(rows.length, props.maxConditions)}
-                buttonRef={buttonRef("add-condition")}
-                onClick={addCondition}
-              />
-            </div>
+            <AddButton
+              id={id("conditions-limit")}
+              label="Add condition"
+              limit={limitText(rows.length, props.maxConditions, "A rule", "conditions")}
+              buttonRef={buttonRef("add-condition")}
+              onClick={addCondition}
+            />
           )}
         </Stack>
       </div>

@@ -123,6 +123,55 @@ export const InlineError = ({ id, children }: { id: string; children?: ReactNode
   </span>
 );
 
+/**
+ * FormItemWrapper's error props: the form's own message after a failed save, then the component's messages that belong to no single control.
+ * @param props The form component's props.
+ * @param messages Messages to show under the field; empty when there are none to show yet.
+ */
+export const fieldError = (props: FormComponentProps<string>, messages: readonly string[]) => ({
+  invalid: props.invalid === true || messages.length > 0,
+  validationMessage: [props.validationMessage, ...messages].filter((message) => !!message).join(" ") || undefined,
+});
+
+/**
+ * An "Add …" button. At its limit it is disabled and the reason shows beside it as plain text, read in place by a screen reader
+ * (a disabled button takes no focus) and linked to the button as its description.
+ * @param id Id of the reason text.
+ * @param limit The reason, or null while more may be added.
+ */
+export const AddButton = ({
+  id,
+  label,
+  limit,
+  buttonRef,
+  onClick,
+}: {
+  readonly id: string;
+  readonly label: string;
+  readonly limit: string | null;
+  readonly buttonRef: RefObject<HTMLButtonElement>;
+  readonly onClick: () => void;
+}) => {
+  // Button takes no aria-describedby prop; it is set on the native button.
+  useEffect(() => {
+    if (limit === null) {
+      buttonRef.current?.removeAttribute("aria-describedby");
+    } else {
+      buttonRef.current?.setAttribute("aria-describedby", id);
+    }
+  }, [buttonRef, id, limit]);
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: Spacing.M }}>
+      <Button label={label} icon="xp-plus" color={ButtonColor.Secondary} disabled={limit !== null} buttonRef={buttonRef} onClick={onClick} />
+      {limit !== null && (
+        <span id={id} style={{ color: "var(--color-text-low-emphasis)" }}>
+          {limit}
+        </span>
+      )}
+    </div>
+  );
+};
+
 /** Listing-style icon-only remove; the label names the row it removes. */
 export const RemoveButton = ({ label, buttonRef, onClick }: { label: string; buttonRef: RefObject<HTMLButtonElement>; onClick: () => void }) => (
   <Button icon="xp-bin" size={ButtonSize.S} color={ButtonColor.Quinary} borderless destructive aria-label={label} title={label} buttonRef={buttonRef} onClick={onClick} />

@@ -1,8 +1,9 @@
-import { useMemo } from "react";
-import { Button, ButtonColor, FormItemWrapper, Input, Spacing, Stack } from "@kentico/xperience-admin-components";
-import { InlineError, ROW_ACTION_STYLE, RemoveButton, isEditable, keepEnterInside, useFocusTargets, useServerErrors, useTouched, type RuleJsonFormComponentProps } from "./shared";
-import { boostAlias, boostControlPaths, canAdd, emptyBoost, parseBoosts, partitionErrors, removeAt, replaceAt, serializeBoosts, type BoostRow } from "./state";
+import { useId, useMemo } from "react";
+import { FormItemWrapper, Input, Spacing, Stack } from "@kentico/xperience-admin-components";
+import { AddButton, ROW_ACTION_STYLE, RemoveButton, fieldError, isEditable, keepEnterInside, useFocusTargets, useServerErrors, useTouched, type RuleJsonFormComponentProps } from "./shared";
+import { boostAlias, boostControlPaths, emptyBoost, limitText, parseBoosts, partitionErrors, removeAt, replaceAt, serializeBoosts, type BoostRow } from "./state";
 
+/** Edits a rule's boosts as rows of field, value and strength; each error shows on its input. */
 export const RuleBoostsFormComponent = (props: RuleJsonFormComponentProps) => {
   const rows = useMemo(() => parseBoosts(props.value), [props.value]);
   const json = useMemo(() => serializeBoosts(rows), [rows]);
@@ -11,6 +12,9 @@ export const RuleBoostsFormComponent = (props: RuleJsonFormComponentProps) => {
   const { byPath, unmatched } = partitionErrors(errors, boostControlPaths(rows), boostAlias);
   const { ref, focus } = useFocusTargets();
   const { touch, visible, leaveGroup } = useTouched(props);
+  const labelId = useId();
+  const errorId = useId();
+  const { invalid, validationMessage } = fieldError(props, visible("") ? unmatched.map((e) => e.message) : []);
 
   const update = (next: readonly BoostRow[]) => props.onChange?.(serializeBoosts(next));
   const add = () => {
@@ -43,13 +47,14 @@ export const RuleBoostsFormComponent = (props: RuleJsonFormComponentProps) => {
     <FormItemWrapper
       label={props.label}
       explanationText="Strength −100 to 100 (not 0). Positive values boost matching results; negative values bury them."
-      invalid={props.invalid}
-      validationMessage={props.validationMessage}
+      labelId={labelId}
+      invalid={invalid}
+      validationMessage={validationMessage}
+      validationMessageId={errorId}
       editMode={props.editMode}
     >
-      <div onBlur={leaveGroup("")} aria-describedby={`${props.name}-errors`} onKeyDown={keepEnterInside()}>
+      <div role="group" aria-labelledby={labelId} aria-describedby={invalid ? errorId : undefined} onBlur={leaveGroup("")} onKeyDown={keepEnterInside()}>
         <Stack spacing={Spacing.M}>
-          <InlineError id={`${props.name}-errors`}>{visible("") ? unmatched.map((e) => e.message).join(" ") : ""}</InlineError>
           {rows.map((_, index) => (
             <div key={index} style={{ display: "grid", gridTemplateColumns: "minmax(0,4fr) minmax(0,4fr) minmax(0,2fr) auto", gap: Spacing.L, alignItems: "start" }}>
               {field(index, "field", "Field")}
@@ -65,16 +70,13 @@ export const RuleBoostsFormComponent = (props: RuleJsonFormComponentProps) => {
             </div>
           ))}
           {editable && (
-            <div>
-              <Button
-                label="Add boost"
-                icon="xp-plus"
-                color={ButtonColor.Secondary}
-                disabled={!canAdd(rows.length, props.maxBoosts)}
-                buttonRef={ref("add") as React.RefObject<HTMLButtonElement>}
-                onClick={add}
-              />
-            </div>
+            <AddButton
+              id={`${props.name}-boosts-limit`}
+              label="Add boost"
+              limit={limitText(rows.length, props.maxBoosts, "A rule", "boosts")}
+              buttonRef={ref("add") as React.RefObject<HTMLButtonElement>}
+              onClick={add}
+            />
           )}
         </Stack>
       </div>

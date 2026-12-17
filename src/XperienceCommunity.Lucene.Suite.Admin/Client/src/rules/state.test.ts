@@ -9,6 +9,7 @@ import {
   conditionsWarning,
   debounce,
   isShown,
+  limitText,
   parseBoosts,
   parseConditions,
   partitionErrors,
@@ -306,4 +307,9 @@ test("conditionOperators puts And before every facet and the contexts and Or bet
   assert.deepEqual(conditionOperators(row("any", 0, 2)), { facets: [], contexts: [null, "Or"] });
   assert.deepEqual(conditionOperators(row("startsWith", 2, 2)), { facets: ["And", "And"], contexts: ["And", "Or"] });
   assert.deepEqual(conditionOperators(row("any", 2, 2)), { facets: [null, "And"], contexts: ["And", "Or"] });
+});
+
+test("limitText explains the disabled Add button only at the limit", () => {
+  assert.equal(limitText(24, 25, "A rule", "conditions"), null);
+  assert.equal(limitText(25, 25, "A rule", "conditions"), "A rule can have up to 25 conditions.");
 });
