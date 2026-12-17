@@ -579,7 +579,8 @@ internal sealed class SuiteSearchEndpoint
         {
             if (failures.ShouldLog())
             {
-                logger.LogError(exception, "Lucene Suite search endpoint {Endpoint} on index {Index} failed; it answered with the status unavailable.", label, definition.IndexName);
+                // A host hook's exception message may quote the search text, so only its type is logged.
+                logger.LogWithoutText(LogLevel.Error, exception, "Lucene Suite search endpoint {Endpoint} on index {Index} failed; it answered with the status unavailable.", label, definition.IndexName);
             }
 
             return run with { Status = SuiteSearchPageStatus.Unavailable };

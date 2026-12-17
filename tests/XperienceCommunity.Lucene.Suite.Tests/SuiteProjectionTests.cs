@@ -138,6 +138,7 @@ public sealed class SuiteProjectionTests
         Assert.Equal(2, Errors(logger).Count);
         Assert.All(Errors(logger), message => Assert.Contains(typeof(ProductCards).FullName!, message));
         Assert.All(Errors(logger), message => Assert.DoesNotContain("Mallet", message));
+        Assert.Empty(logger.Exceptions);
     }
 
     [Fact]
@@ -438,7 +439,7 @@ public sealed class SuiteProjectionTests
             switch (log.Behavior)
             {
                 case Behavior.Throw:
-                    throw new InvalidOperationException("The projector failed.");
+                    throw new InvalidOperationException($"The projector failed on {hits[0].Document.Title}.");
                 case Behavior.WrongLength:
                     return [];
                 case Behavior.Unserializable:

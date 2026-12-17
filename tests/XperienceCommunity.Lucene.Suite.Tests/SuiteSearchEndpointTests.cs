@@ -359,7 +359,7 @@ public sealed class SuiteSearchEndpointTests
     [Theory]
     [InlineData("/api/gone")]
     [InlineData("/api/throws")]
-    public async Task FailingSearch_Is200Unavailable_WithoutHits_AndLogsOncePerMinute(string url)
+    public async Task FailingSearch_Is200Unavailable_WithoutHits_AndLogsOncePerMinute_WithoutTheSearchText(string url)
     {
         var logger = new RecordingLogger<SuiteSearchEndpoint>();
         await using var host = await Host.Start(logger: logger);
@@ -372,7 +372,12 @@ public sealed class SuiteSearchEndpointTests
             Assert.Equal("unavailable", json.RootElement.GetProperty("status").GetString());
             Assert.Empty(json.RootElement.GetProperty("hits").EnumerateArray());
         });
-        Assert.Equal(LogLevel.Error, Assert.Single(logger.Entries).Level);
+        var entry = Assert.Single(logger.Entries);
+        Assert.Equal(LogLevel.Error, entry.Level);
+
+        // The hook's exception quotes the text; only its type may reach the log.
+        Assert.DoesNotContain("chisel", entry.Message);
+        Assert.Empty(logger.Exceptions);
     }
 
     [Fact]
@@ -763,6 +768,6 @@ public sealed class SuiteSearchEndpointTests
     private sealed class ThrowingSearch(SuiteSearchServiceDependencies dependencies) : SuiteSearchService(dependencies)
     {
         /// <inheritdoc/>
-        protected override SuiteSearchRequest OnSearching(SuiteSearchRequest request) => throw new InvalidOperationException("member lookup failed");
+        protected override SuiteSearchRequest OnSearching(SuiteSearchRequest request) => throw new InvalidOperationException($"member lookup failed for '{request.Query}'");
     }
 }

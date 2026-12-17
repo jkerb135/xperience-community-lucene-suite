@@ -381,7 +381,7 @@ public class SuiteSearchService : ISuiteSearchService
 
         if (executor.TypeAheadFailure is { } typeAheadFailure && typeAheadLogThrottle.ShouldLog())
         {
-            LogWithoutText(typeAheadFailure, "Lucene Suite could not analyze the last word for a type-ahead prefix on index {Index}; searching without the prefix (further failures suppressed for a minute).", request.IndexName);
+            logger.LogWithoutText(LogLevel.Warning, typeAheadFailure, "Lucene Suite could not analyze the last word for a type-ahead prefix on index {Index}; searching without the prefix (further failures suppressed for a minute).", request.IndexName);
         }
 
         if (executor.BoostsTruncated)
@@ -489,7 +489,7 @@ public class SuiteSearchService : ISuiteSearchService
     {
         if (stopwordLogThrottle.ShouldLog())
         {
-            LogWithoutText(exception, message, index);
+            logger.LogWithoutText(LogLevel.Warning, exception, message, index);
         }
     }
 
@@ -501,7 +501,7 @@ public class SuiteSearchService : ISuiteSearchService
     {
         if (typoLogThrottle.ShouldLog())
         {
-            LogWithoutText(exception, message, index);
+            logger.LogWithoutText(LogLevel.Warning, exception, message, index);
         }
     }
 
@@ -513,7 +513,7 @@ public class SuiteSearchService : ISuiteSearchService
     {
         if (didYouMeanLogThrottle.ShouldLog())
         {
-            LogWithoutText(exception, message, index);
+            logger.LogWithoutText(LogLevel.Warning, exception, message, index);
         }
     }
 
@@ -541,7 +541,7 @@ public class SuiteSearchService : ISuiteSearchService
         {
             if (testLogThrottle.ShouldLog())
             {
-                LogWithoutText(exception, "Lucene Suite could not resolve the A/B test variant for index {Index}; searching without a test (further failures suppressed for a minute).", indexName);
+                logger.LogWithoutText(LogLevel.Warning, exception, "Lucene Suite could not resolve the A/B test variant for index {Index}; searching without a test (further failures suppressed for a minute).", indexName);
             }
 
             return null;
@@ -552,7 +552,7 @@ public class SuiteSearchService : ISuiteSearchService
     {
         if (synonymLogThrottle.ShouldLog())
         {
-            LogWithoutText(exception, message, index);
+            logger.LogWithoutText(LogLevel.Warning, exception, message, index);
         }
     }
 
@@ -591,26 +591,7 @@ public class SuiteSearchService : ISuiteSearchService
     {
         if (logThrottle.ShouldLog())
         {
-            LogWithoutText(exception, message, index);
-        }
-    }
-
-    /// <summary>
-    /// Logs a search failure as a warning naming the index and the exception's type; never the exception's message or stack trace, which can
-    /// quote the visitor's text.
-    /// </summary>
-    /// <param name="exception">The failure, or null when there is none.</param>
-    /// <param name="message">Log message template with an <c>{Index}</c> placeholder.</param>
-    /// <param name="index">Index searched.</param>
-    private void LogWithoutText(Exception? exception, string message, string index)
-    {
-        if (exception is null)
-        {
-            logger.LogWarning(message, index);
-        }
-        else
-        {
-            logger.LogWarning(message + " Exception: {ExceptionType}.", index, exception.GetType().FullName);
+            logger.LogWithoutText(LogLevel.Warning, exception, message, index);
         }
     }
 }

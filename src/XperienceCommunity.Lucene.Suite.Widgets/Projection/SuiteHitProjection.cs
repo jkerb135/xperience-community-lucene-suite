@@ -204,8 +204,9 @@ internal sealed class SuiteHitProjection<TDocument> : ISuiteHitProjection
             {
                 if (failures.ShouldLog())
                 {
-                    // The exception comes from the projector or the serializer; the library adds no hit data to the message.
-                    logger.LogError(exception, "Lucene Suite search endpoint {Endpoint} on index {Index}: projector {Projector} failed; it answered with the status unavailable.",
+                    // The exception comes from the projector or the serializer, whose message may quote hit data or the search text, so only its
+                    // type is logged.
+                    logger.LogWithoutText(LogLevel.Error, exception, "Lucene Suite search endpoint {Endpoint} on index {Index}: projector {Projector} failed; it answered with the status unavailable.",
                         endpointName, indexName, group.Key?.FullName ?? "default");
                 }
 
