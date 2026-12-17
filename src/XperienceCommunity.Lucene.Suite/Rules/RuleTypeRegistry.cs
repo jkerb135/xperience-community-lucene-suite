@@ -179,6 +179,12 @@ internal sealed class RuleTypeRegistry
     /// <returns>The registration, or null when none has the identifier.</returns>
     public RuleTypeRegistration? Find(RuleTypeKind kind, string identifier) => Of(kind).GetValueOrDefault(identifier);
 
+    /// <summary>Finds the registration of a condition or action class.</summary>
+    /// <param name="kind">Whether to look among conditions or actions.</param>
+    /// <param name="type">The registered class.</param>
+    /// <returns>The registration, or null when the class is not registered.</returns>
+    public RuleTypeRegistration? Find(RuleTypeKind kind, Type type) => Of(kind).Values.FirstOrDefault(registration => registration.Type == type);
+
     /// <summary>Returns the registrations of one kind, keyed by identifier ignoring case.</summary>
     /// <param name="kind">Conditions or actions.</param>
     /// <returns>The kind's dictionary.</returns>

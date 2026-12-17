@@ -709,17 +709,17 @@ internal static partial class RuleSerializer
     /// <summary>Conditions as stored with groups.</summary>
     /// <param name="Match">Whether any or all groups must match; absent is any.</param>
     /// <param name="Groups">The groups; absent is none.</param>
-    private sealed record StoredConditions(RuleMatch Match, List<StoredGroup?>? Groups);
+    internal sealed record StoredConditions(RuleMatch Match, List<StoredGroup?>? Groups);
 
     /// <summary>A stored condition group.</summary>
     /// <param name="Match">Whether any or all conditions must match; absent is any.</param>
     /// <param name="Conditions">The conditions; absent is none.</param>
-    private sealed record StoredGroup(RuleMatch Match, List<StoredEntry?>? Conditions);
+    internal sealed record StoredGroup(RuleMatch Match, List<StoredEntry?>? Conditions);
 
     /// <summary>A stored condition or action: its type identifier and settings.</summary>
     /// <param name="Type">The registered identifier.</param>
     /// <param name="Properties">The settings object; absent is all defaults.</param>
-    private sealed record StoredEntry(string? Type, JsonElement? Properties);
+    internal sealed record StoredEntry(string? Type, JsonElement? Properties);
 
     /// <summary>A rule's built-in actions, each with the path its errors go under, and the paths of the too-many errors.</summary>
     /// <param name="PinsPath">Where too many pins is reported.</param>

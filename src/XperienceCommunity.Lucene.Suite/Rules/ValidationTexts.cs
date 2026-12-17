@@ -117,6 +117,18 @@ internal static class ValidationTexts
     /// <summary>Custom data is too large; takes the most bytes.</summary>
     public static readonly ValidationText UserDataTooLarge = new("userdata.toolarge", "At most {0} bytes.");
 
+    /// <summary>No Lucene index has a rule's index name.</summary>
+    public static readonly ValidationText UnknownIndex = new("rule.index.unknown", "No Lucene index has this name.");
+
+    /// <summary>A rule's condition or action class is not registered; takes the class name.</summary>
+    public static readonly ValidationText UnregisteredType = new("rule.type.unregistered", "{0} is not registered with RegisterRuleCondition or RegisterRuleAction.");
+
+    /// <summary>No stored rule has the GUID an update names.</summary>
+    public static readonly ValidationText UnknownRule = new("rule.unknown", "No rule has this GUID.");
+
+    /// <summary>A new rule's GUID is already another rule's.</summary>
+    public static readonly ValidationText RuleGuidTaken = new("rule.guidtaken", "Another rule already has this GUID.");
+
     /// <summary>A synonym kind is unknown; takes the two kinds.</summary>
     public static readonly ValidationText SynonymKind = new("synonyms.kind", "Must be \"{0}\" or \"{1}\".");
 

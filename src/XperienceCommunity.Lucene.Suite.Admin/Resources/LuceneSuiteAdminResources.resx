@@ -1047,6 +1047,18 @@
   <data name="lucenesuite.admin.validation.requiredmaxlength" xml:space="preserve">
     <value>Required, at most {0} characters.</value>
   </data>
+  <data name="lucenesuite.admin.validation.rule.index.unknown" xml:space="preserve">
+    <value>No Lucene index has this name.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.rule.type.unregistered" xml:space="preserve">
+    <value>{0} is not registered with RegisterRuleCondition or RegisterRuleAction.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.rule.unknown" xml:space="preserve">
+    <value>No rule has this GUID.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.rule.guidtaken" xml:space="preserve">
+    <value>Another rule already has this GUID.</value>
+  </data>
   <data name="lucenesuite.admin.validation.oneto" xml:space="preserve">
     <value>Must be 1–{0}.</value>
   </data>

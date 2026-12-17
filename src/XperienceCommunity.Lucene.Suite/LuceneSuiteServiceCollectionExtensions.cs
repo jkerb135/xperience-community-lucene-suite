@@ -81,7 +81,7 @@ public static class LuceneSuiteServiceCollectionExtensions
         return services;
     }
 
-    /// <summary>Adds suite search, search event capture, <see cref="ISearchInteractionLogger"/>, <see cref="ISearchEventRecorder"/>, <see cref="ISuiteSuggestions"/> and the daily rollup and retention job; options bind from configuration section "LuceneSuite", then <paramref name="configure"/>, and are validated on start. Call after AddKenticoLucene.</summary>
+    /// <summary>Adds suite search, search event capture, <see cref="ISearchInteractionLogger"/>, <see cref="ISearchEventRecorder"/>, <see cref="ISuiteSuggestions"/>, <see cref="ISuiteRuleService"/> and the daily rollup and retention job; options bind from configuration section "LuceneSuite", then <paramref name="configure"/>, and are validated on start. Call after AddKenticoLucene.</summary>
     public static IServiceCollection AddLuceneSuite(this IServiceCollection services, Action<SuiteSearchOptions>? configure = null)
     {
         // A host's own ISearchQueryFactory registered before this call wins; it then controls the searched fields itself.
@@ -122,6 +122,7 @@ public static class LuceneSuiteServiceCollectionExtensions
         // Rule conditions and actions registered with [assembly: RegisterRuleCondition<T>] or RegisterRuleAction<T>, plus the Suite's own.
         services.TryAddSingleton(_ => new RuleTypeRegistry(
             CMS.Core.AssemblyDiscoveryHelper.GetAssemblies(discoverableOnly: true).Append(typeof(RuleTypeRegistry).Assembly)));
+        services.TryAddSingleton<ISuiteRuleService, SuiteRuleService>();
         // Content type to reusable field schema, from the generated classes; scanned on the first ForSchema bind or schema projector.
         services.TryAddSingleton<ReusableSchemaMap>();
         services.TryAddSingleton<ISuiteSearchBinder, SuiteSearchBinder>();
