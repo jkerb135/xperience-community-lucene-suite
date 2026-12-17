@@ -504,6 +504,19 @@ Sign in to `/admin` and open **Site search** → **Heartwood**. Each row is one 
 
 Typo tolerance stays off in **Index settings** on purpose, so the Did you mean examples keep working; the tester's switch previews it without saving.
 
+### One language at a time
+
+The Heartwood index holds English (*English*) and German (*Deutsch*) documents, and every search is recorded in the language of the page it was made on: `/search` in English, `/de/search` in German. The [demo history](demo-data) gives each seeded search the language of the document its text comes from, so the German searches follow the share of German documents.
+
+| Where | Do | What you see |
+|---|---|---|
+| **Search reports** | **Language** → *Deutsch* | The tiles, the trend, **Fix these first**, **Search terms** and **Top clicked items** count only the searches made on German pages; **All languages** counts every search again ([Search reports › Language](search-reports#language)) |
+| **Search reports**, with **Language** *Deutsch* → any query row | **Open "…" in the query tester** | The query tester searches the query with **Language** *Deutsch*, as a visitor of `/de/search` does |
+| **Query tester** | `rohling`, then **Language** → *English* | *All languages* finds the German *Schwarznuss-Rohling*; *English* finds nothing, as on `/search` ([Rules and synonyms › Test in one language](rules-and-synonyms#test-in-one-language)) |
+| **Searches** → *Journal finder* → **Preview** | **Language** → *Deutsch* | Only the German journal articles, as `/de/journal` lists them |
+
+History seeded or recorded before searches kept their language has none. **Search reports** then lists it as **No language recorded**, and shows no **Language** choice while it is the only choice.
+
 ## Popular searches
 
 An empty search page (`/search`, `/search/mvc`, `/search/htmx`, `/search/tag-helpers`) lists up to 6 **Popular searches**: the most searched queries of the last 30 complete UTC days, from `ISuiteSearchMetrics.Queries` ([Read search metrics](analytics-from-code#read-search-metrics)). `Features/Search/PopularSearchesViewComponent.cs` keeps a query only when:

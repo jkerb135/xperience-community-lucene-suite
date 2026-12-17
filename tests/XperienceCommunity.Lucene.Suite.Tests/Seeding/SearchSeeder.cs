@@ -17,12 +17,15 @@ internal static class SearchSeeder
 {
     public const int PageSize = 10;
 
-    private static readonly string[] OffTopic = ["pizza delivery", "shipping costs", "job openings", "returns policy", "parking", "wifi password"];
+    /// <summary>Query texts of no document, searched now and then; most find nothing.</summary>
+    internal static readonly string[] OffTopic = ["pizza delivery", "shipping costs", "job openings", "returns policy", "parking", "wifi password"];
 
     /// <summary>Generates searches for every day in [<paramref name="from"/>, <paramref name="to"/>]; weekends get half of <paramref name="perWeekday"/>.</summary>
     /// <param name="languages">
     /// The index's language code names, as the site records them. With more than one, each search is in the language of the document its text
-    /// (or, for a typo, its correction) comes from, else in the first; with one or none, searches have no language, as the site records them.
+    /// (or, for a typo, its correction) comes from; a search whose text comes from no document (browse, off-topic and built-in texts) is in one of
+    /// them picked in their shares of the documents (equal shares when no document has one). With one or none, searches have no language, as the
+    /// site records them.
     /// </param>
     public static SeedTraffic Generate(SeedVocabulary vocabulary, DateOnly from, DateOnly to, int perWeekday, int seed, SuiteAnalyticsOptions options,
         IReadOnlyList<string>? languages = null)
@@ -50,8 +53,11 @@ internal static class SearchSeeder
         }
 
         // The site limits searches to a language only on an index with several, and records the index's spelling of it.
+        // Its own generator, so the searches seeded are the same whatever the languages.
+        var languageRandom = new Random(seed);
+        int[] shares = languages is { Count: > 1 } ? [.. languages.Select(vocabulary.DocumentsIn)] : [];
         string? LanguageOf(string text) => languages is not { Count: > 1 } ? null
-            : languages.FirstOrDefault(name => string.Equals(name, vocabulary.LanguageOf(text), StringComparison.OrdinalIgnoreCase)) ?? languages[0];
+            : languages.FirstOrDefault(name => string.Equals(name, vocabulary.LanguageOf(text), StringComparison.OrdinalIgnoreCase)) ?? Share(languageRandom, languages, shares);
 
         for (var day = from; day <= to; day = day.AddDays(1))
         {
@@ -258,6 +264,30 @@ internal static class SearchSeeder
 
     /// <summary>Picks the next search text: browse, off-topic, a vocabulary text by popularity, or a typo of one.</summary>
     /// <returns>The text, and for a typo the vocabulary text it misspells (null otherwise).</returns>
+    /// <summary>One of <paramref name="languages"/>, picked with the chance of its share; equal chances when every share is 0.</summary>
+    /// <param name="random">The generator.</param>
+    /// <param name="languages">The index's languages.</param>
+    /// <param name="shares">Each language's document count, in the same order.</param>
+    /// <returns>The picked language.</returns>
+    private static string Share(Random random, IReadOnlyList<string> languages, int[] shares)
+    {
+        int total = shares.Sum();
+        if (total == 0)
+        {
+            return languages[random.Next(languages.Count)];
+        }
+
+        int pick = random.Next(total);
+        for (int i = 0; ; i++)
+        {
+            pick -= shares[i];
+            if (pick < 0)
+            {
+                return languages[i];
+            }
+        }
+    }
+
     private static (string Text, string? Correction) PickText(Random random, List<string> texts, double[] cumulative)
     {
         double r = random.NextDouble();

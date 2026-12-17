@@ -155,6 +155,8 @@ public sealed class SearchSeederTests
             Assert.All(one, kpi => Assert.Null(kpi.LanguageName));
             // Only the language changes: the same searches are seeded either way.
             Assert.Equal(one.Sum(kpi => kpi.Searches), several.Sum(kpi => kpi.Searches));
+            // Off-topic searches come from no document and mostly find nothing; they fall in both languages, so either language's report has them.
+            Assert.Equal(["de", "en"], several.Where(kpi => SearchSeeder.OffTopic.Contains(kpi.QueryText) && kpi.Searches > 0).Select(kpi => kpi.LanguageName).Distinct().Order());
         }
         finally
         {

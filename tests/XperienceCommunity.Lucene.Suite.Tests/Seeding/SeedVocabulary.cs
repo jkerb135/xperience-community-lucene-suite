@@ -53,6 +53,11 @@ internal sealed partial class SeedVocabulary
 
     public int DocumentCount => documents.Count;
 
+    /// <summary>The number of documents in a content language, compared ignoring case.</summary>
+    /// <param name="language">The language's code name.</param>
+    /// <returns>0 when no document is in it.</returns>
+    public int DocumentsIn(string language) => documents.Count(document => string.Equals(document.Language, language, StringComparison.OrdinalIgnoreCase));
+
     /// <summary>The content language of a text of <see cref="Texts"/>: that of the first document whose title holds it.</summary>
     /// <param name="text">A normalized text.</param>
     /// <returns>The language's code name as the index stores it; null for a text of no document, or a document without a language.</returns>
