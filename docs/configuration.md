@@ -197,12 +197,12 @@ Thresholds for [Search insights](insights); they apply to every index of the sit
 | Key | Default | Range | Meaning |
 |---|---|---|---|
 | `LuceneSuite:Analytics:Insights:MinSearches` | 20 | ≥ 1 | Fewest searches in the range a query needs to be considered |
-| `LuceneSuite:Analytics:Insights:ContentGapMinNoResultRate` | 0.3 | 0 – 1 | A query whose no-result rate is at least this is a content gap |
-| `LuceneSuite:Analytics:Insights:RelevanceMissMaxCtr` | 0.1 | 0 – 1 | A query that is not a content gap and whose click-through rate is at most this is a relevance miss |
-| `LuceneSuite:Analytics:Insights:BuriedMinClickedSearches` | 5 | ≥ 1 | Fewest clicked searches before a buried answer is reported |
-| `LuceneSuite:Analytics:Insights:BuriedMinAvgPosition` | 5 | > 1 | A query whose average click position is at least this has a buried answer |
-| `LuceneSuite:Analytics:Insights:SlowMinP95Ms` | 1000 | ≥ 1 | A query is slow when its whole 95th-percentile latency range (latency is stored in ranges such as 500 ms–1 s) is at or above this many ms |
-| `LuceneSuite:Analytics:Insights:RegressionMinPoints` | 0.10 | 0 – 1 | A rise of the no-result rate, or a fall of the click-through rate, of at least this (absolute) against the previous period is a regression |
+| `LuceneSuite:Analytics:Insights:ContentGapMinNoResultRate` | 0.3 | 0 – 1 | A query whose no-result rate is at least this gets the **No results** finding |
+| `LuceneSuite:Analytics:Insights:RelevanceMissMaxCtr` | 0.1 | 0 – 1 | A query without the **No results** finding whose click-through rate is at most this gets the **Results not clicked** finding |
+| `LuceneSuite:Analytics:Insights:BuriedMinClickedSearches` | 5 | ≥ 1 | Fewest clicked searches before the **Answer buried** finding is reported |
+| `LuceneSuite:Analytics:Insights:BuriedMinAvgPosition` | 5 | > 1 | A query whose average click position is at least this gets the **Answer buried** finding |
+| `LuceneSuite:Analytics:Insights:SlowMinP95Ms` | 1000 | ≥ 1 | A query is slow when its whole 95th-percentile latency range (latency is stored in ranges such as 500 ms–1 s) is at or above this many ms: the **Slow** finding |
+| `LuceneSuite:Analytics:Insights:RegressionMinPoints` | 0.10 | 0 – 1 | A rise of the no-result rate, or a fall of the click-through rate, of at least this (absolute) against the previous period gets the **Got worse** finding |
 | `LuceneSuite:Analytics:Insights:MinAffected` | 5 | ≥ 1 | Fewest affected searches a finding needs, against small-sample noise |
 | `LuceneSuite:Analytics:Insights:MaxQueries` | 1000 | 1 – 10 000 | Most queries evaluated per call, the most searched first |
 | `LuceneSuite:Analytics:Insights:MaxFindings` | 200 | 1 – 1 000 | Most findings returned per call, the most searches affected first |
