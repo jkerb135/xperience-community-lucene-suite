@@ -2664,4 +2664,10 @@
   <data name="lucenesuite.client.tests.view.unsaved" xml:space="preserve">
     <value>Save the test to view its variants in the query tester.</value>
   </data>
+  <data name="lucenesuite.client.tests.setting.choose" xml:space="preserve">
+    <value>Choose a setting</value>
+  </data>
+  <data name="lucenesuite.client.tests.rules.find" xml:space="preserve">
+    <value>Find a rule</value>
+  </data>
 </root>

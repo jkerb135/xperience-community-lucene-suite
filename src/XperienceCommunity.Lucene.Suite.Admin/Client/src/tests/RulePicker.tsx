@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Button, ButtonColor, ButtonSize, Input, Spacing, Spinner, Stack, Tag } from "@kentico/xperience-admin-components";
+import { Button, ButtonColor, ButtonSize, Icon, Input, Spacing, Spinner, Stack, Tag } from "@kentico/xperience-admin-components";
 import { adminHref, latestRequest } from "../query-tester/state.ts";
 import { InlineError, usePageCommand } from "../rules/shared";
 import { debounce } from "../rules/state.ts";
@@ -92,6 +92,8 @@ export const RulePicker = (props: RulePickerProps) => {
             label={props.label}
             explanationText={props.explanation}
             value={search}
+            placeholder={text("lucenesuite.client.tests.rules.find")}
+            actionElement={<Icon name="xp-magnifier" aria-hidden />}
             onChange={(event) => setSearch(event.target.value)}
           />
           {open && (
@@ -101,7 +103,12 @@ export const RulePicker = (props: RulePickerProps) => {
               ) : matches === null ? (
                 <div style={{ display: "flex", alignItems: "center", gap: Spacing.M }}>
                   <span style={{ color: "var(--color-alert-text)" }}>{text("lucenesuite.client.tests.rules.failed")}</span>
-                  <Button label={text("lucenesuite.client.common.retry")} size={ButtonSize.S} color={ButtonColor.Secondary} onClick={() => setAttempt((n) => n + 1)} />
+                  <Button
+                    label={text("lucenesuite.client.common.retry")}
+                    size={ButtonSize.S}
+                    color={ButtonColor.Secondary}
+                    onClick={() => setAttempt((n) => n + 1)}
+                  />
                 </div>
               ) : offered.length === 0 ? (
                 <span style={{ color: "var(--color-text-low-emphasis)" }}>{text("lucenesuite.client.tests.rules.nomatch")}</span>
