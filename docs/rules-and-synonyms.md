@@ -66,6 +66,8 @@ Without **Manage synonyms** you see the entries, the count and, for a synonym, w
 | Expired | Enabled, and **Valid until** has passed |
 | Active | Enabled and inside its validity window: the rule fires on matching searches |
 
+Each status shows as its name with its own icon, here and on the rule form.
+
 - **Search by name** keeps the rules whose name contains the text, not case-sensitive.
 - The status buttons (**All**, **Active**, **Scheduled**, **Expired**, **Disabled**) filter by status. Each shows how many of the searched rules have that status.
 - Click the **Name** or **Priority** header to sort. The default is priority, lowest first; ties are broken by rule id.
@@ -86,6 +88,8 @@ Each rule is changed on its own. A rule that someone else changed since the list
 Every bulk action is written to the event log (source `LuceneSuite`, event codes `RULES_BULK_ENABLE`, `RULES_BULK_DISABLE`, `RULES_BULK_PRIORITY` and `RULES_BULK_DELETE`) with each rule's values before and after.
 
 Without **Manage rules**, the list has no checkboxes, no **Create rule** button and no delete action; **Edit** opens the rule read-only.
+
+An index without rules shows **No rules yet** with a link to **Search reports**, where most rules start from a query (see the [shortcuts from Search reports](#authoring-in-the-admin)). With **Manage rules** it also has a **Create rule** button.
 
 ## Rules
 
@@ -145,7 +149,9 @@ How text is compared:
 
 Facet dimensions, facet values and contexts are compared exactly (case-sensitive).
 
-In the editor, **Add facet** adds a Facet and Value pair. **Facet** lists the index's facet dimensions; **Value** lists the dimension's values with their document counts, as an empty search with rules and synonyms off reports them (the top values, as many as the index's [**Values per filter**](index-settings#filters) setting allows). Choose **Other value…** to type a value that is not listed. A stored dimension or value the index no longer reports is kept and marked *not in the index*. For an index without facets, or when the values cannot be loaded, you type the dimension and value.
+In the editor, each condition is a box, with an **Or** line between the boxes. Inside a box, an **And** line stands before each facet and before the visitor contexts, and an **Or** line between the contexts, so the condition reads the way it matches. With *Any query* there is no text part, so nothing stands before the first facet, or before the first context when there is no facet.
+
+**Add facet** adds a Facet and Value pair. **Facet** lists the index's facet dimensions; **Value** lists the dimension's values with their document counts, as an empty search with rules and synonyms off reports them (the top values, as many as the index's [**Values per filter**](index-settings#filters) setting allows). Choose **Other value…** to type a value that is not listed. A stored dimension or value the index no longer reports is kept and marked *not in the index*. For an index without facets, or when the values cannot be loaded, you type the dimension and value.
 
 #### Visitor contexts
 
@@ -176,7 +182,7 @@ In the editor, **Add context** adds a **Visitor context**:
 - A pin is always skipped when the site's access filter excludes the item, for example content only members may see, whatever **Pinned items must match the applied filters** says. Developers set this filter; see [Custom search code › Filters, access filter and sort](custom-search-code#filters-access-filter-and-sort).
 - In the query tester, a pinned result has a **Pinned #n** tag whose tooltip names the rule.
 
-In the editor, **Pin items** searches the index (rules off, no analytics; the first 20 results) to pick items. New pins take the lowest free positions. An item that has left the index has a **Not in this index** tag. **Pin in a new rule** on the Search reports **Top clicked items** card opens a new rule with that item already pinned at position 1; **Pin for this query** in the query tester does the same and adds the query as the condition.
+In the editor, **Pin items** searches the index (rules off, no analytics; the first 20 results) to pick items. Each pinned item shows its title and a **Position** field; new pins take the lowest free positions. An item that has left the index has a **Not in this index** tag. **Pin in a new rule** on the Search reports **Top clicked items** card opens a new rule with that item already pinned at position 1; **Pin for this query** in the query tester does the same and adds the query as the condition.
 
 #### Hides
 
@@ -235,7 +241,7 @@ All fired rules apply together, in priority order:
 | Boost value, facet dimension, facet value | 200 characters |
 | Custom data | 1 024 bytes (UTF-8, compact JSON) |
 
-The editor checks these with the same rules the search uses, while you type: a message appears under a control once you leave it, or after a failed save. For example, a pin position outside the range shows *Must be 1–300.* and a strength of 0 shows *Must be −100..100 and not 0.* A stored rule that is no longer valid is skipped at search time, and a warning naming it is logged at most once a minute per index.
+The editor checks these with the same rules the search uses, while you type: a message appears under a control once you leave it, or after a failed save. For example, a pin position outside the range shows *Must be 1–300.* and a strength of 0 shows *Must be −100..100 and not 0.* A problem with a pinned or hidden item, or with a whole list, shows under the field and names the item or the condition. At a limit, the list's **Add** button is disabled and the text beside it says why, for example *A rule can have up to 25 conditions.* A stored rule that is no longer valid is skipped at search time, and a warning naming it is logged at most once a minute per index.
 
 ## Synonyms
 
