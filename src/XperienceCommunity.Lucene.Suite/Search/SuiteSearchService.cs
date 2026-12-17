@@ -402,6 +402,7 @@ public class SuiteSearchService : ISuiteSearchService
             TypoToleranceFailed = typoFailed,
             DidYouMeanFailed = didYouMeanFailed,
             TestVariant = rankingFailed && variantMethod is not null ? testVariant! with { Included = false } : testVariant,
+            TestRankingFailed = rankingFailed && variantMethod is not null,
         };
     }
 

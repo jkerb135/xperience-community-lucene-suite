@@ -576,6 +576,9 @@
   <data name="lucenesuite.admin.querytester.draftfactory" xml:space="preserve">
     <value>Draft field weights need the built-in query factory</value>
   </data>
+  <data name="lucenesuite.admin.querytester.variantgone" xml:space="preserve">
+    <value>This test variant can no longer be viewed: the test ended or was deleted, or its variants changed. Reload the page.</value>
+  </data>
   <data name="lucenesuite.admin.querytester.name" xml:space="preserve">
     <value>Query tester</value>
   </data>

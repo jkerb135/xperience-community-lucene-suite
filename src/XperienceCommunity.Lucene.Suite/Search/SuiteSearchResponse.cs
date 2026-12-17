@@ -83,6 +83,9 @@ public sealed record SuiteSearchResponse(
     /// test. Never rendered to visitors.
     /// </summary>
     internal SuiteTestVariant? TestVariant { get; init; }
+
+    /// <summary>True when the variant's own ranking method failed, so this search used the standard ranking and does not count toward the test.</summary>
+    internal bool TestRankingFailed { get; init; }
 }
 
 /// <summary>A synonym substitution used by a search.</summary>

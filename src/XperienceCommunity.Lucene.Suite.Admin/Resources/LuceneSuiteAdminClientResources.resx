@@ -957,6 +957,24 @@
   <data name="lucenesuite.client.querytester.steps" xml:space="preserve">
     <value>Search steps</value>
   </data>
+  <data name="lucenesuite.client.querytester.variant" xml:space="preserve">
+    <value>Test variant</value>
+  </data>
+  <data name="lucenesuite.client.querytester.variant.none" xml:space="preserve">
+    <value>None (the index as it is)</value>
+  </data>
+  <data name="lucenesuite.client.querytester.variant.control" xml:space="preserve">
+    <value>{{test}}: {{key}}</value>
+  </data>
+  <data name="lucenesuite.client.querytester.variant.option" xml:space="preserve">
+    <value>{{test}}: {{key}} "{{name}}"</value>
+  </data>
+  <data name="lucenesuite.client.querytester.variant.heading" xml:space="preserve">
+    <value>Variant {{key}}: {{name}}</value>
+  </data>
+  <data name="lucenesuite.client.querytester.variant.rankingfailed" xml:space="preserve">
+    <value>Variant {{key}}'s ranking method failed, so this search used the standard ranking.</value>
+  </data>
   <data name="lucenesuite.client.querytester.apply.rules" xml:space="preserve">
     <value>Apply rules</value>
   </data>

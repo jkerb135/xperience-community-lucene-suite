@@ -11,6 +11,7 @@ using Kentico.Xperience.Lucene.Core.Indexing;
 
 using Microsoft.Extensions.DependencyInjection;
 
+using XperienceCommunity.Lucene.Suite.AbTesting;
 using XperienceCommunity.Lucene.Suite.Activities;
 using XperienceCommunity.Lucene.Suite.Admin.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Admin.Resources;
@@ -99,6 +100,9 @@ public sealed class QueryTesterPage(
         properties.RuleCreatePath = pageLinkGenerator.GetPath<RuleCreatePage>(section);
         properties.SynonymCreatePath = pageLinkGenerator.GetPath<SynonymCreatePage>(section);
         properties.Languages = SearchLanguageChoice.OfIndex(serviceProvider, index);
+
+        // The Suite's test reads are internal, so they are resolved here; a host without them offers no Test variant choice.
+        properties.RunningTest = serviceProvider.GetService<TestProvider>()?.GetRunning(index.IndexName) is { } running ? QueryTesterTest.Of(running) : null;
         return properties;
     }
 
@@ -137,7 +141,19 @@ public sealed class QueryTesterPage(
                 return Task.FromResult(ResponseFrom(new QueryTesterResult { Error = languageError }));
             }
 
-            var request = Request(arguments, indexName) with { LanguageName = languageName };
+            // A test variant is viewed through its stored changes, never assigned or counted: the tester's searches are untracked.
+            (Guid TestGuid, string VariantKey)? viewed = null;
+            if (arguments.TestId is { } testId)
+            {
+                if (ViewableTest(testId, indexName) is not { } test || !test.Variants.Any(variant => variant.Key == arguments.VariantKey))
+                {
+                    return Task.FromResult(ResponseFrom(new QueryTesterResult { Error = LuceneSuiteAdminResources.Get("lucenesuite.admin.querytester.variantgone") }));
+                }
+
+                viewed = (test.TestGuid, arguments.VariantKey!);
+            }
+
+            var request = Request(arguments, indexName) with { LanguageName = languageName, ViewAsVariant = viewed };
             using (draft is null && forceTypos is null ? null : IndexSettingsProvider.UseDraft(indexName, draft, forceTypos))
             {
                 response = searchService.Search(request);
@@ -163,6 +179,7 @@ public sealed class QueryTesterPage(
                 TypoTolerancePreview = typoPreview,
                 DidYouMean = response.DidYouMean is { } didYouMean ? new QueryTesterDidYouMean(didYouMean.Text, SourceName(didYouMean.Source)) : null,
                 DidYouMeanFailed = response.DidYouMeanFailed,
+                VariantRankingFailed = response.TestRankingFailed,
             }));
         }
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
@@ -170,6 +187,25 @@ public sealed class QueryTesterPage(
             return Task.FromResult(ResponseFrom(new QueryTesterResult { Error = ValidationMessage(exception) }));
         }
     }
+
+    /// <summary>The test a View as variant handoff names, for the Test variant choice: a Draft or the running test of this index.</summary>
+    /// <param name="arguments">The handed test.</param>
+    /// <returns>The test with its variants; null when it is not a Draft or running test of this index, or its stored variants are not valid.</returns>
+    [PageCommand(Permission = SystemPermissions.VIEW)]
+    public Task<ICommandResponse<QueryTesterHandedTest>> HandedTest(QueryTesterTestArguments arguments) =>
+        Task.FromResult(ResponseFrom(new QueryTesterHandedTest
+        {
+            Test = ViewableTest(arguments.TestId, GetIndex().IndexName) is { } test ? QueryTesterTest.Of(test) : null,
+        }));
+
+    /// <summary>A test of the index whose variants the tester can search as: a Draft, to check it before it starts, or the running test.</summary>
+    /// <param name="testId">The test.</param>
+    /// <param name="indexName">The searched index.</param>
+    /// <returns>The test with its stored changes; null for another index's test, an ended one, or one whose stored variants are not valid. Reads the database.</returns>
+    private TestDefinition? ViewableTest(int testId, string indexName) =>
+        TestOwnership.Find(serviceProvider.GetRequiredService<IInfoProvider<TestInfo>>(), testId, indexName) is { Status: TestInfo.StatusDraft or TestInfo.StatusRunning } row
+            ? serviceProvider.GetRequiredService<TestProvider>().Get(indexName, row.TestGuid)
+            : null;
 
     /// <summary>
     /// Checks draft field weights before any search: length, the query factory, the stored-value rules and the index's fields.
@@ -450,6 +486,43 @@ public sealed class QueryTesterClientProperties : TemplateClientProperties
 
     /// <summary>The index's languages with their display names when it lists several; empty otherwise, which hides the language choice.</summary>
     public IReadOnlyList<SearchLanguageChoice> Languages { get; set; } = [];
+
+    /// <summary>The index's running A/B test, which the Test variant choice offers; null when none runs.</summary>
+    public QueryTesterTest? RunningTest { get; set; }
+}
+
+/// <summary>An A/B test whose variants the query tester can search as.</summary>
+/// <param name="TestId">The test.</param>
+/// <param name="Name">The test's name.</param>
+/// <param name="Variants">Its variants, the control first.</param>
+public sealed record QueryTesterTest(int TestId, string Name, IReadOnlyList<QueryTesterTestVariant> Variants)
+{
+    /// <summary>A stored test as the Test variant choice offers it.</summary>
+    /// <param name="test">The test.</param>
+    /// <returns>The choice, its variants in key order.</returns>
+    internal static QueryTesterTest Of(TestDefinition test) => new(
+        test.TestId,
+        test.DisplayName,
+        [.. test.Variants.OrderBy(variant => TestValidator.VariantKeys.ToList().IndexOf(variant.Key)).Select(variant => new QueryTesterTestVariant(variant.Key, variant.DisplayName))]);
+}
+
+/// <summary>A variant of an A/B test the query tester can search as.</summary>
+/// <param name="Key">control, b, c or d.</param>
+/// <param name="Name">The variant's name.</param>
+public sealed record QueryTesterTestVariant(string Key, string Name);
+
+/// <summary>Arguments of the query tester's HandedTest command.</summary>
+public sealed class QueryTesterTestArguments
+{
+    /// <summary>The test a View as variant handoff names.</summary>
+    public int TestId { get; set; }
+}
+
+/// <summary>Result of the query tester's HandedTest command.</summary>
+public sealed class QueryTesterHandedTest
+{
+    /// <summary>The test; null when it can't be viewed (another index's, ended, deleted or not valid).</summary>
+    public QueryTesterTest? Test { get; init; }
 }
 
 /// <summary>Arguments of the query tester's Search command.</summary>
@@ -496,6 +569,12 @@ public sealed class QueryTesterArguments
 
     /// <summary>Code name of the language the search is limited to, as on a visitor's page in that language; null searches every language. Must be one the index lists.</summary>
     public string? LanguageName { get; set; }
+
+    /// <summary>A Draft or running A/B test of the index whose <see cref="VariantKey"/> the search applies, unassigned and uncounted; null searches the index as it is.</summary>
+    public int? TestId { get; set; }
+
+    /// <summary>The variant of <see cref="TestId"/> to search as.</summary>
+    public string? VariantKey { get; set; }
 }
 
 /// <summary>Contact groups for the compare mode's context picker.</summary>
@@ -566,6 +645,9 @@ public sealed class QueryTesterResult
 
     /// <summary>True when the "Did you mean" correction could not be computed.</summary>
     public bool DidYouMeanFailed { get; init; }
+
+    /// <summary>True when the viewed variant's own ranking method failed, so this search used the standard ranking.</summary>
+    public bool VariantRankingFailed { get; init; }
 }
 
 /// <summary>A "Did you mean" correction proposed by a query tester search.</summary>

@@ -32,13 +32,26 @@ import {
 import { compareStatus, type DeveloperFilters } from "./filters";
 import type { ContextChoices } from "./ContextsPanel";
 import { VisitorRow } from "./VisitorRow";
-import { columnArguments, compareSummary, markerLabel, missingFrom, rankChanges, type Hit, type RankChange, type SearchResult, type SideSettings, type Sides } from "./compare";
+import {
+  columnArguments,
+  compareSummary,
+  markerLabel,
+  missingFrom,
+  rankChanges,
+  type Hit,
+  type RankChange,
+  type SearchResult,
+  type SideSettings,
+  type Sides,
+  type ViewedVariant,
+} from "./compare";
 import { didYouMeanLine, formatElapsed, formatScore, latestRequest, pinningRuleName, scoreRatio, stepFailed, traceSteps, type FacetSelection, type FiredRule } from "./state";
 import { CorrectionTags, DidYouMeanLine, RuleChips, StopwordTags, SynonymTags, TitleCell, cell, column as tableColumn, componentCell, positionColumn, scoreColumn, titleButtonId, type OpenHit } from "./ResultParts";
 import { DataBar } from "../reports/patterns";
 import { openTarget } from "../reports/QueryTable";
 import { visuallyHidden } from "../reports/dashboard";
 import { formatCount, text } from "../text.ts";
+import { CONTROL, keyLabel } from "../tests/variants.ts";
 
 /** The results per column the Rows select offers; the first page of each column is compared. */
 export const COMPARE_ROWS = [10, 20, 50];
@@ -78,6 +91,8 @@ interface CompareViewProps {
   /** Results per column, one of {@link COMPARE_ROWS}; held by the page like the column settings. */
   readonly rows: number;
   readonly onRowsChange: (rows: number) => void;
+  /** The chosen test variant: Baseline then searches as the test's control and Tuned as this variant; null compares without a test. */
+  readonly variant: (ViewedVariant & { readonly name: string }) | null;
 }
 
 const titleOf = (hit: Hit, field: string | undefined) => (field && hit.fields[field]?.[0]) || hit.itemGuid || text("lucenesuite.client.querytester.notitle");
@@ -143,6 +158,7 @@ const useColumnSearch = (
   developer: DeveloperFilters,
   rows: number,
   language: string | null,
+  variant: ViewedVariant | null,
 ) => {
   // Resolved here, so a change of the shared contexts does not search a column with its own again.
   const contexts = settings.contexts ?? sharedContexts;
@@ -157,7 +173,12 @@ const useColumnSearch = (
     void (async () => {
       setLoading(true);
       const { latest, value } = await request((abort) =>
-        executeCommand<SearchResult, object>("Search", columnArguments(query, selection, rows, settings, contexts, draft, developer, language), undefined, abort),
+        executeCommand<SearchResult, object>(
+          "Search",
+          columnArguments(query, selection, rows, settings, contexts, draft, developer, language, variant),
+          undefined,
+          abort,
+        ),
       );
       if (latest) {
         setLoading(false);
@@ -168,7 +189,7 @@ const useColumnSearch = (
         }
       }
     })();
-  }, [executeCommand, request, query, selection, settings, contexts, draft, developer, rows, language]);
+  }, [executeCommand, request, query, selection, settings, contexts, draft, developer, rows, language, variant]);
 
   return { result, lastGood, loading, failed };
 };
@@ -194,10 +215,16 @@ export const CompareView = ({
   language,
   rows,
   onRowsChange,
+  variant,
 }: CompareViewProps) => {
   const { uiLocale: locale } = useGlobalization();
-  const baselineSearch = useColumnSearch(query, selection, sides.baseline, sharedContexts, draft, developer, rows, language);
-  const tunedSearch = useColumnSearch(query, selection, sides.tuned, sharedContexts, draft, developer, rows, language);
+  // With a test variant chosen, Baseline is the test's control, so the variant's changes are the difference between the columns.
+  const testId = variant?.testId;
+  const variantKey = variant?.key;
+  const baselineVariant = useMemo(() => (testId === undefined ? null : { testId, key: CONTROL }), [testId]);
+  const tunedVariant = useMemo(() => (testId === undefined || variantKey === undefined ? null : { testId, key: variantKey }), [testId, variantKey]);
+  const baselineSearch = useColumnSearch(query, selection, sides.baseline, sharedContexts, draft, developer, rows, language, baselineVariant);
+  const tunedSearch = useColumnSearch(query, selection, sides.tuned, sharedContexts, draft, developer, rows, language, tunedVariant);
   // What each column shows; a rejection is reported from the latest result while these stay visible.
   const baseline = { result: shownResult(baselineSearch) };
   const tuned = { result: shownResult(tunedSearch) };
@@ -262,7 +289,13 @@ export const CompareView = ({
       <Card
         headline={
           <span role="heading" aria-level={2} id={headingId}>
-            {baselineSide ? text("lucenesuite.client.compare.baseline") : text("lucenesuite.client.compare.tuned")}
+            {variant
+              ? baselineSide || variant.key === CONTROL
+                ? keyLabel(CONTROL)
+                : text("lucenesuite.client.querytester.variant.heading", { key: keyLabel(variant.key), name: variant.name })
+              : baselineSide
+                ? text("lucenesuite.client.compare.baseline")
+                : text("lucenesuite.client.compare.tuned")}
           </span>
         }
       >
@@ -327,6 +360,9 @@ export const CompareView = ({
             {failedSteps.map((step) => (
               <NotificationBarWarning key={step.id}>{stepFailed(step.id)}</NotificationBarWarning>
             ))}
+            {result?.variantRankingFailed && variant && (
+              <NotificationBarWarning>{text("lucenesuite.client.querytester.variant.rankingfailed", { key: keyLabel(variant.key) })}</NotificationBarWarning>
+            )}
             {search.loading && result === undefined ? (
               <Spinner />
             ) : (

@@ -46,6 +46,15 @@ export interface SearchResult {
   readonly didYouMean: DidYouMean | null;
   /** True when the "Did you mean" correction could not be computed. */
   readonly didYouMeanFailed: boolean;
+  /** True when the viewed test variant's ranking method failed, so the search used the standard ranking. */
+  readonly variantRankingFailed?: boolean;
+}
+
+/** A variant of an A/B test the tester searches as, through its stored changes, never assigned or counted. */
+export interface ViewedVariant {
+  readonly testId: number;
+  /** control, b, c or d. */
+  readonly key: string;
 }
 
 /** The switches that turn each step of a search on or off. */
@@ -107,6 +116,7 @@ export const defaultSides = (draft: boolean, draftSupported: boolean, typoTolera
  * @param contexts The contexts of the simulated visitor; empty for an anonymous one.
  * @param developer The shared developer filters and sort.
  * @param language The code name of the content language searched, as a visitor's page in it searches; null for every language.
+ * @param variant The test variant searched as; null searches the index as it is.
  * @returns The arguments object sent to the server.
  */
 export const searchArguments = (
@@ -115,6 +125,7 @@ export const searchArguments = (
   contexts: readonly string[],
   developer: DeveloperFilters = noDeveloperFilters,
   language: string | null = null,
+  variant: ViewedVariant | null = null,
 ) => ({
   query: search.query,
   page: search.page,
@@ -129,6 +140,7 @@ export const searchArguments = (
   contexts,
   // Sent only when chosen, like the developer filters; absent searches every language.
   ...(language !== null ? { languageName: language } : {}),
+  ...(variant !== null ? { testId: variant.testId, variantKey: variant.key } : {}),
 });
 
 /**
@@ -141,6 +153,7 @@ export const searchArguments = (
  * @param draft The handed-over draft field weights JSON, or null when there is none.
  * @param developer The shared developer filters and sort; both columns send them.
  * @param language The shared content language; both columns search it, null for every language.
+ * @param variant The test variant this column searches as; null for the index as it is.
  * @returns The arguments object sent to the server.
  */
 export const columnArguments = (
@@ -152,8 +165,9 @@ export const columnArguments = (
   draft: string | null,
   developer: DeveloperFilters = noDeveloperFilters,
   language: string | null = null,
+  variant: ViewedVariant | null = null,
 ) => ({
-  ...searchArguments({ query, page: 1, pageSize, facets: selection }, settings, settings.contexts ?? sharedContexts, developer, language),
+  ...searchArguments({ query, page: 1, pageSize, facets: selection }, settings, settings.contexts ?? sharedContexts, developer, language, variant),
   ...draftArgument(settings, draft),
 });
 

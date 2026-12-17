@@ -100,6 +100,24 @@ test("both columns and a Results search send the chosen language, and every lang
   assert.equal("languageName" in searchArguments({ query: "bowl", page: 2, pageSize: 10, facets: {} }, steps, [], undefined, null), false);
 });
 
+// Bug: a column or a Results search drops the chosen test variant, so it shows the index as it is under the variant's name.
+test("a chosen test variant is sent by the column and the Results search that use it, and none sends nothing", () => {
+  const { tuned } = defaultSides(true, false, false);
+  const steps = { applyRules: true, applySynonyms: true, applyStopwords: true, applyTypoTolerance: true };
+  const b = { testId: 7, key: "b" };
+
+  assert.deepEqual(
+    [columnArguments("bowl", {}, 20, tuned, [], null, undefined, null, b), searchArguments({ query: "bowl", page: 1, pageSize: 10, facets: {} }, steps, [], undefined, null, b)].map(
+      (args) => [args.testId, args.variantKey],
+    ),
+    [
+      [7, "b"],
+      [7, "b"],
+    ],
+  );
+  assert.equal("testId" in columnArguments("bowl", {}, 20, tuned, [], null), false);
+});
+
 test("a column without its own contexts follows the shared ones; a column with its own does not", () => {
   const { baseline, tuned } = defaultSides(false, true, false);
   const own = { ...tuned, contexts: ["wholesale"] };

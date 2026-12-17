@@ -14,6 +14,7 @@ import {
   Inline,
   Input,
   MenuItem,
+  NotificationBarWarning,
   Select,
   SidePanel,
   SidePanelSize,
@@ -37,7 +38,7 @@ import {
   type FacetSelection,
   type FiredRule,
 } from "./state";
-import { defaultSides, searchArguments, type Hit, type SearchResult, type SearchSteps } from "./compare";
+import { defaultSides, searchArguments, type Hit, type SearchResult, type SearchSteps, type ViewedVariant } from "./compare";
 import { COMPARE_DEFAULT_ROWS, CompareView } from "./CompareView";
 import type { ContactGroupsState, ContextChoices } from "./ContextsPanel";
 import { ViewToggle, type View } from "./ViewToggle";
@@ -60,6 +61,8 @@ import { ALL_LANGUAGES, languageFromValue, languageHint, languageValue, type Lan
 import { ItemActions } from "../reports/ItemActions";
 import { openerOrFallback, returnFocus } from "./focus";
 import { pageStyle } from "../layout";
+import { usePageCommand } from "../rules/shared";
+import { CONTROL, keyLabel } from "../tests/variants.ts";
 import { formatCount, text } from "../text.ts";
 
 interface QueryTesterProps {
@@ -87,7 +90,29 @@ interface QueryTesterProps {
   readonly synonymCreatePath: string;
   /** The index's languages with their display names when it lists several; empty hides the language choice. */
   readonly languages: readonly LanguageChoice[];
+  /** The index's running A/B test, whose variants the Test variant choice offers; null when none runs. */
+  readonly runningTest: TestChoice | null;
 }
+
+/** An A/B test whose variants the tester can search as (QueryTesterTest). */
+interface TestChoice {
+  readonly testId: number;
+  readonly name: string;
+  /** The control first. */
+  readonly variants: readonly { readonly key: string; readonly name: string }[];
+}
+
+/** The Test variant choice's value for searching the index as it is. */
+const NO_VARIANT = "none";
+
+/** A test variant as the Test variant choice's value: "testId:key". */
+const variantValue = (variant: ViewedVariant | null) => (variant === null ? NO_VARIANT : `${variant.testId}:${variant.key}`);
+
+/** The variant a Test variant value or a View as variant handoff ("testId:key") names; null for none. */
+const variantFromValue = (value: string | null): ViewedVariant | null => {
+  const [id, key] = value === null || value === NO_VARIANT ? [] : value.split(":");
+  return id && key ? { testId: Number(id), key } : null;
+};
 
 interface OpenDetail {
   readonly hit: Hit;
@@ -158,9 +183,11 @@ export const QueryTesterTemplate = ({
   ruleCreatePath,
   synonymCreatePath,
   languages,
+  runningTest,
 }: QueryTesterProps) => {
   const { uiLocale: locale } = useGlobalization();
   const { executeCommand } = usePageCommandProvider();
+  const run = usePageCommand();
   const [request] = useState(latestRequest);
   // A query handed over by a Search reports row action is searched on arrival (untracked like every tester search).
   const [handedQuery] = useState(() => peek("queryTester", window.location.pathname));
@@ -173,6 +200,12 @@ export const QueryTesterTemplate = ({
   });
   // The ref lets search() read the latest language without a stale closure.
   const languageRef = useRef(language);
+  // View as variant names a test and variant; its test (a Draft or the running one) is loaded below, and the page opens in Compare.
+  const [handedVariant] = useState(() => variantFromValue(peek("queryTesterVariant", window.location.pathname)));
+  // The test the Test variant choice offers: the handed one once loaded, else the running test; a Draft is offered only when handed.
+  const [test, setTest] = useState<TestChoice | null>(runningTest ?? null);
+  const [variant, setVariant] = useState<ViewedVariant | null>(null);
+  const variantRef = useRef(variant);
   const [query, setQuery] = useState(handedQuery ?? "");
   const [submittedQuery, setSubmittedQuery] = useState(handedQuery ?? "");
   // Page and size describe the rows on screen: both are committed only with a successful result.
@@ -193,7 +226,7 @@ export const QueryTesterTemplate = ({
   const [inProgress, setInProgress] = useState(false);
   const [expandedFacets, setExpandedFacets] = useState<Record<string, boolean>>({});
   const [detail, setDetail] = useState<OpenDetail>();
-  const [view, setView] = useState<View>(handedDraft !== null ? "compare" : "results");
+  const [view, setView] = useState<View>(handedDraft !== null || handedVariant !== null ? "compare" : "results");
   const compare = view === "compare";
   const [groups, setGroups] = useState<ContactGroupsState | null>();
   const [draft, setDraft] = useState<FacetSelection>();
@@ -202,7 +235,8 @@ export const QueryTesterTemplate = ({
   const contextsRef = useRef(contexts);
   // Compare's column settings live here, so they survive a switch to Results and back.
   // A handed-over draft starts on for Tuned, unless the host's query factory would ignore it.
-  const [sides, setSides] = useState(() => defaultSides(handedDraft !== null, draftSupported, typoToleranceEnabled));
+  // A handed variant compares like a draft: both columns search as a visitor does, so the variant's changes are the only difference.
+  const [sides, setSides] = useState(() => defaultSides(handedDraft !== null || handedVariant !== null, draftSupported && handedDraft !== null, typoToleranceEnabled));
   const [compareRows, setCompareRows] = useState(COMPARE_DEFAULT_ROWS);
   // Developer filters and sort apply to every search of both views; the ref lets search() read the latest without a stale closure.
   const [developer, setDeveloper] = useState<DeveloperFilters>(noDeveloperFilters);
@@ -226,7 +260,14 @@ export const QueryTesterTemplate = ({
           object
         >(
           "Search",
-          searchArguments({ query: searchQuery, page: searchPage, pageSize: size, facets }, sentSteps, contextsRef.current, developerRef.current, languageRef.current),
+          searchArguments(
+            { query: searchQuery, page: searchPage, pageSize: size, facets },
+            sentSteps,
+            contextsRef.current,
+            developerRef.current,
+            languageRef.current,
+            variantRef.current,
+          ),
           undefined,
           abort,
         ),
@@ -255,6 +296,39 @@ export const QueryTesterTemplate = ({
   useEffect(() => {
     clear("queryTesterDraft", window.location.pathname);
   }, []);
+
+  /** Sets the test variant both views search as and searches again from page 1; null searches the index as it is. */
+  const chooseVariant = useCallback(
+    (next: ViewedVariant | null) => {
+      variantRef.current = next;
+      setVariant(next);
+      const last = lastSearch.current;
+      void search(last?.query ?? "", 1, last?.facets ?? {}, last?.size ?? defaultPageSize);
+    },
+    [search, defaultPageSize],
+  );
+
+  // Loads the handed test once; a test that can no longer be viewed (ended, deleted) leaves the choice on None.
+  const handedLoading = useRef(false);
+  useEffect(() => {
+    if (handedVariant === null || handedLoading.current) {
+      return;
+    }
+    handedLoading.current = true;
+    clear("queryTesterVariant", window.location.pathname);
+    void (async () => {
+      let handed: TestChoice | null = null;
+      try {
+        handed = (await run<{ test: TestChoice | null }, { testId: number }>("HandedTest", { testId: handedVariant.testId }))?.test ?? null;
+      } catch {
+        handed = null;
+      }
+      if (handed?.variants.some((choice) => choice.key === handedVariant.key)) {
+        setTest(handed);
+        chooseVariant(handedVariant);
+      }
+    })();
+  }, [run, handedVariant, chooseVariant]);
 
   useEffect(() => {
     clear("queryTester", window.location.pathname);
@@ -337,6 +411,12 @@ export const QueryTesterTemplate = ({
     languageRef.current = chosen.kind === "language" ? (chosen.name ?? null) : null;
     setLanguage(languageRef.current);
     void search(submittedQuery, 1, selection, pageSize);
+  };
+
+  const changeVariant = (value: string | undefined) => {
+    if (value) {
+      chooseVariant(variantFromValue(value));
+    }
   };
 
   /** Loads the site's contact groups for the contexts panels; a failure leaves null, which the panel reports. */
@@ -479,6 +559,28 @@ export const QueryTesterTemplate = ({
               </Select>
             </div>
           )}
+          {test !== null && (
+            <div style={{ minWidth: "14rem" }}>
+              <Select label={text("lucenesuite.client.querytester.variant")} value={variantValue(variant)} onChange={changeVariant}>
+                <MenuItem primaryLabel={text("lucenesuite.client.querytester.variant.none")} value={NO_VARIANT} selected={variant === null} />
+                {test.variants.map((choice) => {
+                  const value = variantValue({ testId: test.testId, key: choice.key });
+                  return (
+                    <MenuItem
+                      key={choice.key}
+                      primaryLabel={
+                        choice.key === CONTROL
+                          ? text("lucenesuite.client.querytester.variant.control", { test: test.name, key: keyLabel(CONTROL) })
+                          : text("lucenesuite.client.querytester.variant.option", { test: test.name, key: keyLabel(choice.key), name: choice.name })
+                      }
+                      value={value}
+                      selected={variantValue(variant) === value}
+                    />
+                  );
+                })}
+              </Select>
+            </div>
+          )}
         </div>
         {anyFilters && (
           <Inline spacingX={Spacing.S} spacingY={Spacing.S}>
@@ -536,6 +638,9 @@ export const QueryTesterTemplate = ({
           )}
           {!compare && inProgress && hits.length > 0 && <Spinner />}
         </div>
+        {!compare && result?.variantRankingFailed && variant && (
+          <NotificationBarWarning>{text("lucenesuite.client.querytester.variant.rankingfailed", { key: keyLabel(variant.key) })}</NotificationBarWarning>
+        )}
         {compare ? (
           <CompareView
             query={submittedQuery}
@@ -554,6 +659,7 @@ export const QueryTesterTemplate = ({
             language={language}
             rows={compareRows}
             onRowsChange={setCompareRows}
+            variant={variant && { ...variant, name: test?.variants.find((choice) => choice.key === variant.key)?.name ?? "" }}
           />
         ) : (
           <ResultsView

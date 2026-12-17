@@ -30,7 +30,7 @@ using NoEventLog = XperienceCommunity.Lucene.Suite.Tests.SearchAdminTests.NoEven
 
 namespace XperienceCommunity.Lucene.Suite.Tests;
 
-/// <summary>Drives the A/B tests admin pages' listing, save, start, stop, delete, results and apply paths, and the rule marks, against the database.</summary>
+/// <summary>Drives the A/B tests admin pages' listing, save, start, stop, delete, results and apply paths, the rule marks and the query tester's test variants, against the database.</summary>
 [Collection(DatabaseCollection.Name)]
 public sealed class TestAdminPagesDatabaseTests
 {
@@ -295,6 +295,48 @@ public sealed class TestAdminPagesDatabaseTests
         }
     }
 
+    // Bug: the query tester searches as no variant or another test's, assigns or counts the editor (a tracked search), offers an ended test,
+    // or hides that the variant's ranking method failed.
+    [DatabaseFact]
+    public async Task QueryTester_SearchesAsADraftsOrTheRunningTestsVariant_Untracked_AndRefusesAnEndedTest()
+    {
+        var (services, links) = Install();
+        Cleanup();
+        try
+        {
+            await Save(Create(services, links), Form("Preview", Variants(("control", 50, null), ("b", 50, """{"settings":{"synonymWeight":0.4}}"""))));
+            int id = Scalar($"SELECT TestID FROM LuceneSuite_Test WHERE IndexName = '{Index}'");
+            var testGuid = Tests(services).Get().WhereEquals(nameof(TestInfo.TestID), id).First().TestGuid;
+            var search = new VariantSearch();
+            var tester = new QueryTesterPage(new IndexById(), services, search, null!, null!, null!, null!, null!, null!, null!, null!) { IndexIdentifier = SearchAdminTests.IndexId };
+
+            var handed = (await tester.HandedTest(new QueryTesterTestArguments { TestId = id })).Result.Test;
+            Assert.Equal((id, "Preview"), (handed!.TestId, handed.Name));
+            Assert.Equal([new QueryTesterTestVariant("control", "control"), new QueryTesterTestVariant("b", "b")], handed.Variants);
+
+            var draft = (await tester.Search(new QueryTesterArguments { Query = "mug", TestId = id, VariantKey = "b" })).Result;
+            Assert.Equal(((string?)null, true), (draft.Error, draft.VariantRankingFailed));
+
+            // Only an untracked search is ever recorded as nothing: capture skips it, and the variant is viewed without the cookie.
+            Assert.Equal(((testGuid, "b"), false), (search.Last!.ViewAsVariant, search.Last.TrackAnalytics));
+            Assert.Equal("This test variant can no longer be viewed: the test ended or was deleted, or its variants changed. Reload the page.", (await tester.Search(new QueryTesterArguments { Query = "mug", TestId = id, VariantKey = "c" })).Result.Error);
+
+            await Settings(services, links, id).StartTest(new TestVersionArguments { Version = LoadedModel(Settings(services, links, id)).LoadedVersion });
+            Assert.Null((await tester.Search(new QueryTesterArguments { Query = "mug", TestId = id, VariantKey = "control" })).Result.Error);
+            Assert.Equal((testGuid, "control"), search.Last!.ViewAsVariant);
+
+            await Settings(services, links, id).StopTest(new TestVersionArguments { Version = LoadedModel(Settings(services, links, id)).LoadedVersion });
+            Assert.Null((await tester.HandedTest(new QueryTesterTestArguments { TestId = id })).Result.Test);
+            Assert.NotNull((await tester.Search(new QueryTesterArguments { Query = "mug", TestId = id, VariantKey = "b" })).Result.Error);
+            Assert.Null((await tester.Search(new QueryTesterArguments { Query = "mug" })).Result.Error);
+            Assert.Null(search.Last!.ViewAsVariant);
+        }
+        finally
+        {
+            Cleanup();
+        }
+    }
+
     private static RuleInfo Rule(IInfoProvider<RuleInfo> rules, string name, bool enabled)
     {
         var rule = new RuleInfo { RuleGuid = Guid.NewGuid(), IndexName = Index, DisplayName = name, Enabled = enabled, Priority = 1, Conditions = "[]", Actions = "[]" };
@@ -438,6 +480,18 @@ public sealed class TestAdminPagesDatabaseTests
         foreach (string objectType in new[] { TestInfo.OBJECT_TYPE, TestVariantInfo.OBJECT_TYPE, RuleInfo.OBJECT_TYPE, IndexSettingsInfo.OBJECT_TYPE })
         {
             CacheHelper.TouchKey($"{objectType}|all");
+        }
+    }
+
+    /// <summary>Records the last request and answers as if the viewed variant's ranking method had failed.</summary>
+    private sealed class VariantSearch : ISuiteSearchService
+    {
+        public SuiteSearchRequest? Last { get; private set; }
+
+        public SuiteSearchResponse Search(SuiteSearchRequest request)
+        {
+            Last = request;
+            return new SuiteSearchResponse([], 0, [], TimeSpan.Zero) { TestRankingFailed = request.ViewAsVariant is not null };
         }
     }
 

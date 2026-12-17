@@ -77,7 +77,7 @@ public sealed class TestVariantSearchTests
         var response = Run(service, "espresso", Variant($$"""{"rankingMethod":"{{method}}"}"""));
 
         Assert.Equal([Machine], response.Hits.Select(hit => hit.ItemGuid!.Value));
-        Assert.False(response.TestVariant!.Included);
+        Assert.Equal((false, true), (response.TestVariant!.Included, response.TestRankingFailed));
         var warning = Assert.Single(logger.Entries, entry => entry.Level == LogLevel.Warning).Message;
         Assert.Contains(method, warning);
         Assert.DoesNotContain("espresso", warning);
@@ -105,7 +105,7 @@ public sealed class TestVariantSearchTests
         var response = Run(service, "espresso", Variant("""{"settings":{"synonymWeight":0.2}}"""));
 
         Assert.Equal([Machine], response.Hits.Select(hit => hit.ItemGuid!.Value));
-        Assert.True(response.TestVariant!.Included);
+        Assert.Equal((true, false), (response.TestVariant!.Included, response.TestRankingFailed));
         Assert.Contains("Acme.Removed", Assert.Single(logger.Entries, entry => entry.Level == LogLevel.Warning).Message);
     }
 

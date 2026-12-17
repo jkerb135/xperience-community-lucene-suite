@@ -1955,3 +1955,50 @@ XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsVariant.TestResultsVari
 override XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsPage.ConfigureTemplateProperties(XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsClientProperties! properties) -> System.Threading.Tasks.Task<XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsClientProperties!>!
 XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsReport.Name.get -> string!
 XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsReport.Name.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.TestId.get -> int?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.TestId.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.VariantKey.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.VariantKey.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.RunningTest.get -> XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTest?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.RunningTest.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterHandedTest
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterHandedTest.QueryTesterHandedTest() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterHandedTest.Test.get -> XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTest?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterHandedTest.Test.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterPage.HandedTest(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTestArguments! arguments) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterHandedTest!>!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.VariantRankingFailed.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.VariantRankingFailed.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTest
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTest.<Clone>$() -> XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTest!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTest.Deconstruct(out int TestId, out string! Name, out System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTestVariant!>! Variants) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTest.Equals(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTest? other) -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTest.Name.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTest.Name.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTest.QueryTesterTest(int TestId, string! Name, System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTestVariant!>! Variants) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTest.TestId.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTest.TestId.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTest.Variants.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTestVariant!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTest.Variants.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTestArguments
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTestArguments.QueryTesterTestArguments() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTestArguments.TestId.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTestArguments.TestId.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTestVariant
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTestVariant.<Clone>$() -> XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTestVariant!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTestVariant.Deconstruct(out string! Key, out string! Name) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTestVariant.Equals(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTestVariant? other) -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTestVariant.Key.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTestVariant.Key.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTestVariant.Name.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTestVariant.Name.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTestVariant.QueryTesterTestVariant(string! Key, string! Name) -> void
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTest.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTest.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTest.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTestVariant.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTestVariant.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTestVariant.ToString() -> string!
+static XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTest.operator !=(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTest? left, XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTest? right) -> bool
+static XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTest.operator ==(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTest? left, XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTest? right) -> bool
+static XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTestVariant.operator !=(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTestVariant? left, XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTestVariant? right) -> bool
+static XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTestVariant.operator ==(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTestVariant? left, XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTestVariant? right) -> bool
