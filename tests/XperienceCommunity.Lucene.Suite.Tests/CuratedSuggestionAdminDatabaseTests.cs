@@ -97,6 +97,7 @@ public sealed class CuratedSuggestionAdminDatabaseTests
     [DatabaseFact]
     public async Task ConcurrentMoves_NeverLoseARow_OrGiveTwoRowsOnePlace()
     {
+        await LeaveTestContext();
         Cleanup();
         try
         {
@@ -125,6 +126,7 @@ public sealed class CuratedSuggestionAdminDatabaseTests
     [DatabaseFact]
     public async Task Save_AddsAtTheEnd_AndRefusesDuplicatesInTheSameLanguageAndBlockedTexts()
     {
+        await LeaveTestContext();
         Cleanup();
         try
         {
@@ -210,6 +212,7 @@ public sealed class CuratedSuggestionAdminDatabaseTests
     [DatabaseFact]
     public async Task Save_WaitsForAnotherAddInProgress_AndCountsAfterIt()
     {
+        await LeaveTestContext();
         Cleanup();
         try
         {
