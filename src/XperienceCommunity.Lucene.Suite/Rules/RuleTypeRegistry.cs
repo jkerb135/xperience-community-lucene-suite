@@ -113,6 +113,9 @@ internal sealed record RuleTypeRegistration(
     Type Type,
     Type? PropertiesType)
 {
+    /// <summary>Whether the type is one of the built-in ones the rule engine evaluates itself, rather than a site developer's.</summary>
+    public bool IsPreset => Type.Assembly == typeof(RuleTypeRegistry).Assembly;
+
     /// <summary>Creates an instance of the registered class, injecting its constructor dependencies.</summary>
     /// <param name="services">The services of the current search.</param>
     /// <returns>A new <see cref="RuleConditionBase"/> or <see cref="RuleActionBase"/>.</returns>

@@ -305,6 +305,34 @@ public sealed class RuleEditModelTests
     public void StatusCommand_ReadsADateWithoutAnOffset_AsServerTime(string? value, string? expected) =>
         Assert.Equal(expected, RuleStatusFormComponent.ParseUtc(value, RuleDateTests.UtcMinus5)?.ToString("O", CultureInfo.InvariantCulture));
 
+    // Bug: the built-in types show their resource keys, lose their icons or their place before developers' types, or a developer's type loses its texts.
+    [Fact]
+    public void TypeList_HasTheBuiltInTypesFirst_InEnglishWithTheirIcons_ThenDevelopersTypesWithTheirTexts()
+    {
+        var types = RuleTypes.List(new RuleTypeRegistry([typeof(RuleTypeTests).Assembly, typeof(RuleTypeRegistry).Assembly])).Types.ToList();
+
+        Assert.Equal(
+            [
+                ("LuceneSuite.QueryText", "condition", "Query text", "xp-magnifier"),
+                ("LuceneSuite.Facet", "condition", "Facet value", "xp-funnel"),
+                ("LuceneSuite.VisitorContext", "condition", "Visitor context", "xp-users"),
+                ("LuceneSuite.QueryMatchesField", "condition", "Query matches a field value", "xp-tag"),
+                ("LuceneSuite.Pin", "action", "Pin", "xp-pin"),
+                ("LuceneSuite.Hide", "action", "Hide", "xp-eye-slash"),
+                ("LuceneSuite.Boost", "action", "Boost", "xp-arrows-v"),
+                ("LuceneSuite.CustomData", "action", "Custom data", "xp-braces"),
+            ],
+            types.Take(8).Select(type => (type.Identifier, type.Kind, type.DisplayName, type.IconName)));
+        Assert.All(types.Take(8), type => Assert.True(type.IsPreset));
+        Assert.Equal("Places an item at a fixed position.", types[4].Description);
+
+        var sample = Assert.Single(types, type => type.Identifier == RulePropertiesSampleCondition.Identifier);
+        Assert.Equal(("condition", "Sample phrase", "Matches a sample phrase.", "xp-puzzle", true, false), (sample.Kind, sample.DisplayName, sample.Description, sample.IconName, sample.HasProperties, sample.IsPreset));
+        var words = Assert.Single(types, type => type.Identifier == "Tests.MinimumWords");
+        Assert.Equal(("Long queries.", "xp-magnifier"), (words.Description, words.IconName));
+        Assert.True(types.FindIndex(type => type.Identifier == "Tests.Promote") > types.FindIndex(type => type.Kind == "condition" && !type.IsPreset));
+    }
+
     [Fact]
     public void FacetValuesRequest_SearchesTheIndexAlone_WithoutRulesSynonymsContextsOrAnalytics()
     {

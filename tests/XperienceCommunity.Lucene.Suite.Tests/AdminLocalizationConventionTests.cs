@@ -206,8 +206,11 @@ internal static partial class AdminText
             .Cast<DictionaryEntry>()
             .ToDictionary(entry => (string)entry.Key, entry => (string)entry.Value!, StringComparer.Ordinal);
 
-    /// <summary>Keys the admin builds rather than writes out: one per failure reason of the validators.</summary>
-    internal static IEnumerable<string> Generated => Reasons.Select(reason => LuceneSuiteAdminResources.ValidationPrefix + reason.Code);
+    /// <summary>Keys the admin builds or the core writes rather than the admin's code: one per failure reason of the validators, and the built-in rule types' names and descriptions.</summary>
+    internal static IEnumerable<string> Generated => Reasons.Select(reason => LuceneSuiteAdminResources.ValidationPrefix + reason.Code)
+        .Concat(new RuleTypeRegistry([typeof(RuleTypeRegistry).Assembly]).Registrations
+            .SelectMany(registration => new[] { registration.DisplayName, registration.Description })
+            .SelectMany(text => Expression().Matches(text ?? string.Empty).Select(match => match.Groups[1].Value)));
 
     /// <summary>Every failure reason the validators report.</summary>
     internal static IEnumerable<ValidationText> Reasons =>

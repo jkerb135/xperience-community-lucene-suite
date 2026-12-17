@@ -473,15 +473,12 @@ XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleBulkTarget.Items.get -> System
 XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleBulkTarget.Items.set -> void
 XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleBulkTarget.RuleBulkTarget() -> void
 XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleCreatePage
-XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleCreatePage.RuleCreatePage(Kentico.Xperience.Admin.Base.Forms.Internal.IFormItemCollectionProvider! formItemCollectionProvider, Kentico.Xperience.Admin.Base.Forms.IFormDataBinder! formDataBinder, Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Rules.RuleInfo!>! rules, Kentico.Xperience.Admin.Base.IUIPermissionEvaluator! permissionEvaluator, Kentico.Xperience.Admin.Base.IPageLinkGenerator! pageLinkGenerator) -> void
 XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleEditPage
-XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleEditPage.RuleEditPage(Kentico.Xperience.Admin.Base.Forms.Internal.IFormItemCollectionProvider! formItemCollectionProvider, Kentico.Xperience.Admin.Base.Forms.IFormDataBinder! formDataBinder, Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Rules.RuleInfo!>! rules, Kentico.Xperience.Admin.Base.IUIPermissionEvaluator! permissionEvaluator, Kentico.Xperience.Admin.Base.IPageLinkGenerator! pageLinkGenerator) -> void
 XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleEditPage.RuleId.get -> int
 XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleEditPage.RuleId.set -> void
 XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleEditPageBase
 XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleEditPageBase.IndexIdentifier.get -> int
 XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleEditPageBase.IndexIdentifier.set -> void
-XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleEditPageBase.RuleEditPageBase(Kentico.Xperience.Admin.Base.Forms.Internal.IFormItemCollectionProvider! formItemCollectionProvider, Kentico.Xperience.Admin.Base.Forms.IFormDataBinder! formDataBinder, Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Rules.RuleInfo!>! rules, Kentico.Xperience.Admin.Base.IUIPermissionEvaluator! permissionEvaluator, Kentico.Xperience.Admin.Base.IPageLinkGenerator! pageLinkGenerator) -> void
 XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleEditPageBase.RuleStatus(XperienceCommunity.Lucene.Suite.Admin.Rules.RuleStatusArguments! arguments) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.Rules.RuleStatusResult!>!>!
 XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleEditPageBase.ValidateSection(XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationArguments! arguments) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationResult!>!>!
 XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListArguments
@@ -1583,3 +1580,43 @@ override XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterSkippedRule.Ge
 override XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterSkippedRule.ToString() -> string!
 static XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterSkippedRule.operator !=(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterSkippedRule? left, XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterSkippedRule? right) -> bool
 static XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterSkippedRule.operator ==(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterSkippedRule? left, XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterSkippedRule? right) -> bool
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeItem
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeItem.<Clone>$() -> XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeItem!
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeItem.Deconstruct(out string! Identifier, out string! Kind, out string! DisplayName, out string? Description, out string! IconName, out bool HasProperties, out bool IsPreset) -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeItem.Description.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeItem.Description.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeItem.DisplayName.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeItem.DisplayName.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeItem.Equals(XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeItem? other) -> bool
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeItem.HasProperties.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeItem.HasProperties.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeItem.IconName.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeItem.IconName.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeItem.Identifier.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeItem.Identifier.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeItem.IsPreset.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeItem.IsPreset.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeItem.Kind.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeItem.Kind.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeItem.RuleTypeItem(string! Identifier, string! Kind, string! DisplayName, string? Description, string! IconName, bool HasProperties, bool IsPreset) -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeListResult
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeListResult.<Clone>$() -> XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeListResult!
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeListResult.Deconstruct(out System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeItem!>! Types) -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeListResult.Equals(XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeListResult? other) -> bool
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeListResult.RuleTypeListResult(System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeItem!>! Types) -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeListResult.Types.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeItem!>!
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeListResult.Types.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleCreatePage.RuleCreatePage(Kentico.Xperience.Admin.Base.Forms.Internal.IFormItemCollectionProvider! formItemCollectionProvider, Kentico.Xperience.Admin.Base.Forms.IFormDataBinder! formDataBinder, Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Rules.RuleInfo!>! rules, Kentico.Xperience.Admin.Base.IUIPermissionEvaluator! permissionEvaluator, Kentico.Xperience.Admin.Base.IPageLinkGenerator! pageLinkGenerator, System.IServiceProvider! serviceProvider) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleEditPage.RuleEditPage(Kentico.Xperience.Admin.Base.Forms.Internal.IFormItemCollectionProvider! formItemCollectionProvider, Kentico.Xperience.Admin.Base.Forms.IFormDataBinder! formDataBinder, Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Rules.RuleInfo!>! rules, Kentico.Xperience.Admin.Base.IUIPermissionEvaluator! permissionEvaluator, Kentico.Xperience.Admin.Base.IPageLinkGenerator! pageLinkGenerator, System.IServiceProvider! serviceProvider) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleEditPageBase.RuleEditPageBase(Kentico.Xperience.Admin.Base.Forms.Internal.IFormItemCollectionProvider! formItemCollectionProvider, Kentico.Xperience.Admin.Base.Forms.IFormDataBinder! formDataBinder, Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Rules.RuleInfo!>! rules, Kentico.Xperience.Admin.Base.IUIPermissionEvaluator! permissionEvaluator, Kentico.Xperience.Admin.Base.IPageLinkGenerator! pageLinkGenerator, System.IServiceProvider! serviceProvider) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleEditPageBase.RuleTypes() -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeListResult!>!>!
+override XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeItem.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeItem.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeItem.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeListResult.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeListResult.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeListResult.ToString() -> string!
+static XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeItem.operator !=(XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeItem? left, XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeItem? right) -> bool
+static XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeItem.operator ==(XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeItem? left, XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeItem? right) -> bool
+static XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeListResult.operator !=(XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeListResult? left, XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeListResult? right) -> bool
+static XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeListResult.operator ==(XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeListResult? left, XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeListResult? right) -> bool

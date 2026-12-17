@@ -1,12 +1,17 @@
 using Kentico.Xperience.Admin.Base.FormAnnotations;
 
+using XperienceCommunity.Lucene.Suite.Rules;
+using XperienceCommunity.Lucene.Suite.Tests;
+
+[assembly: RegisterRuleCondition<RulePropertiesSampleCondition>(RulePropertiesSampleCondition.Identifier, "Sample phrase", Description = "Matches a sample phrase.")]
+
 namespace XperienceCommunity.Lucene.Suite.Tests;
 
 /// <summary>
 /// Stands in for a site developer's condition properties class: one field per editing component the rule editor renders, plus one it
 /// does not (the notes), which must keep its value.
 /// </summary>
-internal sealed class RulePropertiesSample
+internal sealed class RulePropertiesSample : IRuleConditionProperties
 {
     /// <summary>Text the query must contain; required.</summary>
     [RequiredValidationRule]
@@ -41,4 +46,14 @@ internal sealed class RulePropertiesSampleChannels : IDropDownOptionsProvider
     /// <inheritdoc />
     public Task<IEnumerable<DropDownOptionItem>> GetOptionItems() =>
         Task.FromResult<IEnumerable<DropDownOptionItem>>([new DropDownOptionItem { Value = "web", Text = "Website" }, new DropDownOptionItem { Value = "app", Text = "Mobile app" }]);
+}
+
+/// <summary>A site developer's condition whose settings are <see cref="RulePropertiesSample"/>; never evaluated by these tests.</summary>
+internal sealed class RulePropertiesSampleCondition : RuleCondition<RulePropertiesSample>
+{
+    /// <summary>The identifier the condition is registered under.</summary>
+    internal const string Identifier = "Tests.Editor.Sample";
+
+    /// <inheritdoc />
+    public override ValueTask<bool> Evaluate(RulePropertiesSample properties, RuleConditionContext context, CancellationToken cancellationToken) => ValueTask.FromResult(true);
 }

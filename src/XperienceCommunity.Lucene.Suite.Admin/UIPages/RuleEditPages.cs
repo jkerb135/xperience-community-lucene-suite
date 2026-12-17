@@ -6,6 +6,8 @@ using Kentico.Xperience.Admin.Base.Forms;
 using Kentico.Xperience.Admin.Base.Forms.Internal;
 using Kentico.Xperience.Lucene.Core.Indexing;
 
+using Microsoft.Extensions.DependencyInjection;
+
 using XperienceCommunity.Lucene.Suite.Admin;
 using XperienceCommunity.Lucene.Suite.Admin.Resources;
 using XperienceCommunity.Lucene.Suite.Admin.Rules;
@@ -38,8 +40,9 @@ public sealed class RuleCreatePage(
     ILuceneIndexManager indexManager,
     IInfoProvider<RuleInfo> rules,
     IUIPermissionEvaluator permissionEvaluator,
-    IPageLinkGenerator pageLinkGenerator)
-    : RuleEditPageBase(formItemCollectionProvider, formDataBinder, indexManager, rules, permissionEvaluator, pageLinkGenerator)
+    IPageLinkGenerator pageLinkGenerator,
+    IServiceProvider serviceProvider)
+    : RuleEditPageBase(formItemCollectionProvider, formDataBinder, indexManager, rules, permissionEvaluator, pageLinkGenerator, serviceProvider)
 {
     /// <inheritdoc />
     protected override int? EditedRuleId => null;
@@ -53,8 +56,9 @@ public sealed class RuleEditPage(
     ILuceneIndexManager indexManager,
     IInfoProvider<RuleInfo> rules,
     IUIPermissionEvaluator permissionEvaluator,
-    IPageLinkGenerator pageLinkGenerator)
-    : RuleEditPageBase(formItemCollectionProvider, formDataBinder, indexManager, rules, permissionEvaluator, pageLinkGenerator)
+    IPageLinkGenerator pageLinkGenerator,
+    IServiceProvider serviceProvider)
+    : RuleEditPageBase(formItemCollectionProvider, formDataBinder, indexManager, rules, permissionEvaluator, pageLinkGenerator, serviceProvider)
 {
     /// <summary>Identifier of the edited rule.</summary>
     [PageParameter(typeof(IntPageModelBinder))]
@@ -71,7 +75,8 @@ public abstract class RuleEditPageBase(
     ILuceneIndexManager indexManager,
     IInfoProvider<RuleInfo> rules,
     IUIPermissionEvaluator permissionEvaluator,
-    IPageLinkGenerator pageLinkGenerator)
+    IPageLinkGenerator pageLinkGenerator,
+    IServiceProvider serviceProvider)
     : ModelEditPage<RuleEditModel>(formItemCollectionProvider, formDataBinder)
 {
     private RuleEditModel? model;
@@ -169,6 +174,10 @@ public abstract class RuleEditPageBase(
         Task.FromResult(ResponseFrom(RuleStatusFormComponent.Describe(
             arguments.Enabled, RuleStatusFormComponent.ParseUtc(arguments.ValidFromUtc), RuleStatusFormComponent.ParseUtc(arguments.ValidUntilUtc), DateTime.UtcNow)));
 
+    /// <summary>Every registered condition and action type with its name, description and icon in the editor's admin language; display only, so read-only viewers get it too.</summary>
+    [PageCommand(Permission = SystemPermissions.VIEW)]
+    public Task<ICommandResponse<RuleTypeListResult>> RuleTypes() => Task.FromResult(ResponseFrom(Rules.RuleTypes.List(Registry)));
+
     /// <inheritdoc />
     protected override async Task<ICommandResponse> ProcessFormData(RuleEditModel model, ICollection<IFormItem> formItems)
     {
@@ -207,6 +216,9 @@ public abstract class RuleEditPageBase(
             ? LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.edit.created")
             : LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.edit.saved"));
     }
+
+    /// <summary>The registered condition and action types.</summary>
+    private RuleTypeRegistry Registry => serviceProvider.GetRequiredService<RuleTypeRegistry>();
 
     private RuleInfo? FindRule(int ruleId) =>
         RuleOwnership.Find(rules, ruleId, indexManager.GetIndex(IndexIdentifier)?.IndexName ?? string.Empty);

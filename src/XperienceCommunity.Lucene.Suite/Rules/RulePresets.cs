@@ -2,14 +2,15 @@ using System.Text.Json;
 
 using XperienceCommunity.Lucene.Suite.Rules;
 
-[assembly: RegisterRuleCondition<QueryTextCondition>(RulePresets.QueryText, "Query text", Description = "The query is, starts with, ends with or contains words.")]
-[assembly: RegisterRuleCondition<FacetCondition>(RulePresets.Facet, "Facet value", Description = "A facet value is applied.")]
-[assembly: RegisterRuleCondition<VisitorContextCondition>(RulePresets.VisitorContext, "Visitor context", Description = "The visitor has one of the contexts, for example a contact group.")]
-[assembly: RegisterRuleCondition<QueryMatchesFieldCondition>(RulePresets.QueryMatchesField, "Query matches a field value", Description = "The query equals a value stored in a field, for example a brand name.")]
-[assembly: RegisterRuleAction<PinAction>(RulePresets.Pin, "Pin", Description = "Places an item at a fixed position.")]
-[assembly: RegisterRuleAction<HideAction>(RulePresets.Hide, "Hide", Description = "Removes an item from the results.")]
-[assembly: RegisterRuleAction<BoostAction>(RulePresets.Boost, "Boost", Description = "Raises or lowers documents whose field has a value.")]
-[assembly: RegisterRuleAction<CustomDataAction>(RulePresets.CustomData, "Custom data", Description = "Returns a JSON object with the results.")]
+// Names and descriptions are admin resource keys, so editors read them in their admin language.
+[assembly: RegisterRuleCondition<QueryTextCondition>(RulePresets.QueryText, "{$lucenesuite.rules.type.querytext.name$}", Description = "{$lucenesuite.rules.type.querytext.description$}", IconName = "xp-magnifier")]
+[assembly: RegisterRuleCondition<FacetCondition>(RulePresets.Facet, "{$lucenesuite.rules.type.facet.name$}", Description = "{$lucenesuite.rules.type.facet.description$}", IconName = "xp-funnel")]
+[assembly: RegisterRuleCondition<VisitorContextCondition>(RulePresets.VisitorContext, "{$lucenesuite.rules.type.visitorcontext.name$}", Description = "{$lucenesuite.rules.type.visitorcontext.description$}", IconName = "xp-users")]
+[assembly: RegisterRuleCondition<QueryMatchesFieldCondition>(RulePresets.QueryMatchesField, "{$lucenesuite.rules.type.querymatchesfield.name$}", Description = "{$lucenesuite.rules.type.querymatchesfield.description$}", IconName = "xp-tag")]
+[assembly: RegisterRuleAction<PinAction>(RulePresets.Pin, "{$lucenesuite.rules.type.pin.name$}", Description = "{$lucenesuite.rules.type.pin.description$}", IconName = "xp-pin")]
+[assembly: RegisterRuleAction<HideAction>(RulePresets.Hide, "{$lucenesuite.rules.type.hide.name$}", Description = "{$lucenesuite.rules.type.hide.description$}", IconName = "xp-eye-slash")]
+[assembly: RegisterRuleAction<BoostAction>(RulePresets.Boost, "{$lucenesuite.rules.type.boost.name$}", Description = "{$lucenesuite.rules.type.boost.description$}", IconName = "xp-arrows-v")]
+[assembly: RegisterRuleAction<CustomDataAction>(RulePresets.CustomData, "{$lucenesuite.rules.type.customdata.name$}", Description = "{$lucenesuite.rules.type.customdata.description$}", IconName = "xp-braces")]
 
 namespace XperienceCommunity.Lucene.Suite.Rules;
 
@@ -39,6 +40,9 @@ internal static class RulePresets
 
     /// <summary>The custom data action.</summary>
     public const string CustomData = "LuceneSuite.CustomData";
+
+    /// <summary>Every built-in identifier, conditions then actions, in the order editors are offered them.</summary>
+    public static IReadOnlyList<string> All { get; } = [QueryText, Facet, VisitorContext, QueryMatchesField, Pin, Hide, Boost, CustomData];
 
     /// <summary>The error a built-in condition or action throws when called like a custom one.</summary>
     /// <returns>The exception to throw.</returns>

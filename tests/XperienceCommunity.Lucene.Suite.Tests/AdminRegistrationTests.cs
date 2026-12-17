@@ -145,6 +145,7 @@ public class AdminRegistrationTests
             Assert.Equal(manageRules, Command(page, nameof(RuleEditPageBase.ValidateSection)));
             // Display only, and shown to read-only viewers of the edit page.
             Assert.Equal(SystemPermissions.VIEW, Command(page, nameof(RuleEditPageBase.RuleStatus)));
+            Assert.Equal(SystemPermissions.VIEW, Command(page, nameof(RuleEditPageBase.RuleTypes)));
         }
 
         static string? Command(Type page, string method) =>

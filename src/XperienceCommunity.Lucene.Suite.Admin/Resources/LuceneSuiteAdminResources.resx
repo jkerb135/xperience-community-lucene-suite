@@ -1341,4 +1341,52 @@
   <data name="lucenesuite.admin.querytester.filters.finite" xml:space="preserve">
     <value>Ranges on '{0}' need finite numbers.</value>
   </data>
+  <data name="lucenesuite.rules.type.querytext.name" xml:space="preserve">
+    <value>Query text</value>
+  </data>
+  <data name="lucenesuite.rules.type.querytext.description" xml:space="preserve">
+    <value>The query is, starts with, ends with or contains words.</value>
+  </data>
+  <data name="lucenesuite.rules.type.facet.name" xml:space="preserve">
+    <value>Facet value</value>
+  </data>
+  <data name="lucenesuite.rules.type.facet.description" xml:space="preserve">
+    <value>A facet value is applied.</value>
+  </data>
+  <data name="lucenesuite.rules.type.visitorcontext.name" xml:space="preserve">
+    <value>Visitor context</value>
+  </data>
+  <data name="lucenesuite.rules.type.visitorcontext.description" xml:space="preserve">
+    <value>The visitor has one of the contexts, for example a contact group.</value>
+  </data>
+  <data name="lucenesuite.rules.type.querymatchesfield.name" xml:space="preserve">
+    <value>Query matches a field value</value>
+  </data>
+  <data name="lucenesuite.rules.type.querymatchesfield.description" xml:space="preserve">
+    <value>The query equals a value stored in a field, for example a brand name.</value>
+  </data>
+  <data name="lucenesuite.rules.type.pin.name" xml:space="preserve">
+    <value>Pin</value>
+  </data>
+  <data name="lucenesuite.rules.type.pin.description" xml:space="preserve">
+    <value>Places an item at a fixed position.</value>
+  </data>
+  <data name="lucenesuite.rules.type.hide.name" xml:space="preserve">
+    <value>Hide</value>
+  </data>
+  <data name="lucenesuite.rules.type.hide.description" xml:space="preserve">
+    <value>Removes an item from the results.</value>
+  </data>
+  <data name="lucenesuite.rules.type.boost.name" xml:space="preserve">
+    <value>Boost</value>
+  </data>
+  <data name="lucenesuite.rules.type.boost.description" xml:space="preserve">
+    <value>Raises or lowers documents whose field has a value.</value>
+  </data>
+  <data name="lucenesuite.rules.type.customdata.name" xml:space="preserve">
+    <value>Custom data</value>
+  </data>
+  <data name="lucenesuite.rules.type.customdata.description" xml:space="preserve">
+    <value>Returns a JSON object with the results.</value>
+  </data>
 </root>

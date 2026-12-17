@@ -50,7 +50,7 @@ public sealed class EditPageSaveDatabaseTests
                 Actions = """{"boosts":[{"field":"Type","value":"Article","strength":40}]}""",
             };
             rules.Set(rule);
-            var page = new RuleEditPage(null!, null!, new OneIndex(), rules, null!, links) { IndexIdentifier = IndexId, RuleId = rule.RuleID };
+            var page = new RuleEditPage(null!, null!, new OneIndex(), rules, null!, links, services) { IndexIdentifier = IndexId, RuleId = rule.RuleID };
             string editPath = links.GetPath<RuleEditPage>(new PageParameterValues { { typeof(SearchTuningSectionPage), IndexId }, { typeof(RuleEditPage), rule.RuleID } });
 
             foreach (string name in new[] { "Coffee 2", "Coffee 3", "Coffee 4" })

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Resources;
+using System.Text.RegularExpressions;
 
 using CMS.Base;
 using CMS.Core;
@@ -18,7 +19,7 @@ namespace XperienceCommunity.Lucene.Suite.Admin.Resources;
 /// The Site search admin's server strings (page names, columns, actions, labels, messages), from LuceneSuiteAdminResources.resx, read in the
 /// editor's admin language through Kentico's localization.
 /// </summary>
-internal sealed class LuceneSuiteAdminResources
+internal sealed partial class LuceneSuiteAdminResources
 {
     private static readonly ResourceManager EnglishStrings = new(typeof(LuceneSuiteAdminResources));
 
@@ -43,6 +44,12 @@ internal sealed class LuceneSuiteAdminResources
     /// <returns>The English string; the key itself when the resource file lacks it.</returns>
     internal static string English(string key) => EnglishStrings.GetString(key, CultureInfo.InvariantCulture) ?? key;
 
+    /// <summary>A text with Kentico localization expressions, such as a registered rule type's <c>{$key$}</c> name, in the editor's admin language.</summary>
+    /// <param name="text">The text; any key registered with Kentico resolves, not only the admin's own.</param>
+    /// <returns>The text with each expression resolved; before the admin module starts, the admin's English strings.</returns>
+    internal static string Localize(string text) =>
+        Localization?.LocalizeString(text) ?? LocalizationExpression().Replace(text, match => English(match.Groups[1].Value));
+
     /// <summary>An error's message in the editor's admin language.</summary>
     /// <param name="error">An error from a validator, or one the admin created.</param>
     /// <returns>A known failure reason worded from the <c>lucenesuite.admin.validation.*</c> key of its code with its values; any other message as it is.</returns>
@@ -57,4 +64,8 @@ internal sealed class LuceneSuiteAdminResources
 
     /// <summary>Prefix of the keys that word the validators' failure reasons; the code of the reason follows it.</summary>
     internal const string ValidationPrefix = "lucenesuite.admin.validation.";
+
+    /// <summary>A Kentico localization expression, as in <c>{$lucenesuite.rules.type.pin.name$}</c>; group 1 holds the key.</summary>
+    [GeneratedRegex(@"\{\$([^$]+)\$\}", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]
+    private static partial Regex LocalizationExpression();
 }
