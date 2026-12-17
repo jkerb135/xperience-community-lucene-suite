@@ -30,10 +30,10 @@ public sealed class RuleSerializerTests
         Assert.False(rule.Actions.PinsRespectFilters);
         Assert.Equal("x", rule.Actions.UserData!.Value.GetProperty("banner").GetString());
 
-        var (conditionsJson, actionsJson) = RuleSerializer.WriteLegacy(rule)!.Value;
+        var (conditionsJson, actionsJson) = RuleSerializer.Write(rule);
         Assert.Contains("\"anchoring\":\"contains\"", conditionsJson);
         var again = RuleSerializer.Parse(Metadata, conditionsJson, actionsJson).Definition!;
-        Assert.Equal((conditionsJson, actionsJson), RuleSerializer.WriteLegacy(again));
+        Assert.Equal((conditionsJson, actionsJson), RuleSerializer.Write(again));
     }
 
     [Fact]

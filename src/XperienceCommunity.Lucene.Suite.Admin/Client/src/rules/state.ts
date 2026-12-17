@@ -2,20 +2,6 @@ import { contextLabel, type ContactGroup } from "../query-tester/compare.ts";
 import type { Facet } from "../query-tester/state.ts";
 import { formatCount, text } from "../text.ts";
 
-export type Anchoring = "any" | "is" | "startsWith" | "endsWith" | "contains";
-
-export interface FacetRow {
-  readonly dimension: string;
-  readonly value: string;
-}
-
-export interface ConditionRow {
-  readonly anchoring: Anchoring;
-  readonly pattern: string;
-  readonly facets: readonly FacetRow[];
-  readonly contexts: readonly string[];
-}
-
 export interface BoostRow {
   readonly field: string;
   readonly value: string;
@@ -27,40 +13,6 @@ export interface RuleError {
   readonly message: string;
 }
 
-export const anchoringOptions: ReadonlyArray<{ readonly value: Anchoring; readonly label: string }> = [
-  {
-    value: "any",
-    get label() {
-      return text("lucenesuite.client.rules.anchoring.any");
-    },
-  },
-  {
-    value: "is",
-    get label() {
-      return text("lucenesuite.client.rules.anchoring.is");
-    },
-  },
-  {
-    value: "startsWith",
-    get label() {
-      return text("lucenesuite.client.rules.anchoring.startswith");
-    },
-  },
-  {
-    value: "endsWith",
-    get label() {
-      return text("lucenesuite.client.rules.anchoring.endswith");
-    },
-  },
-  {
-    value: "contains",
-    get label() {
-      return text("lucenesuite.client.rules.anchoring.contains");
-    },
-  },
-];
-
-export const emptyCondition: ConditionRow = { anchoring: "contains", pattern: "", facets: [], contexts: [] };
 export const emptyBoost: BoostRow = { field: "", value: "", strength: "10" };
 
 /** A stored value as text; anything but a string reads as empty. */
@@ -74,28 +26,6 @@ const parseArray = (json: string | undefined): unknown[] => {
   }
 };
 const record = (value: unknown): Record<string, unknown> => (value && typeof value === "object" ? (value as Record<string, unknown>) : {});
-
-export const parseConditions = (json: string | undefined): ConditionRow[] =>
-  parseArray(json).map((item) => {
-    const condition = record(item);
-    const anchoring = anchoringOptions.some((o) => o.value === condition.anchoring) ? (condition.anchoring as Anchoring) : "any";
-    return {
-      anchoring: typeof condition.pattern === "string" ? anchoring : "any",
-      pattern: asString(condition.pattern),
-      facets: (Array.isArray(condition.facets) ? condition.facets : []).map((f) => ({ dimension: asString(record(f).dimension), value: asString(record(f).value) })),
-      contexts: (Array.isArray(condition.contexts) ? condition.contexts : []).map(asString),
-    };
-  });
-
-// Row i serializes to conditions[i], so server error paths index the rows directly.
-export const serializeConditions = (rows: readonly ConditionRow[]): string =>
-  JSON.stringify(
-    rows.map((row) => ({
-      ...(row.anchoring === "any" ? {} : { anchoring: row.anchoring, pattern: row.pattern }),
-      ...(row.facets.length ? { facets: row.facets } : {}),
-      ...(row.contexts.length ? { contexts: row.contexts } : {}),
-    })),
-  );
 
 export const parseBoosts = (json: string | undefined): BoostRow[] =>
   parseArray(json).map((item) => {
@@ -112,17 +42,6 @@ export const serializeBoosts = (rows: readonly BoostRow[]): string =>
       strength: /^-?\d+$/.test(row.strength.trim()) ? Number(row.strength.trim()) : row.strength,
     })),
   );
-
-/** Every path a conditions control shows errors for. */
-export const conditionControlPaths = (rows: readonly ConditionRow[]): string[] =>
-  rows.flatMap((row, i) => [
-    `conditions[${i}].anchoring`,
-    `conditions[${i}].pattern`,
-    `conditions[${i}].facets`,
-    `conditions[${i}].contexts`,
-    ...row.facets.flatMap((_, j) => [`conditions[${i}].facets[${j}].dimension`, `conditions[${i}].facets[${j}].value`]),
-    ...row.contexts.map((_, j) => `conditions[${i}].contexts[${j}]`),
-  ]);
 
 /** Every path a boosts control shows errors for; a row-level error (duplicate) shows on its value. */
 export const boostControlPaths = (rows: readonly BoostRow[]): string[] =>
@@ -151,7 +70,7 @@ export const removeAt = <T>(items: readonly T[], index: number): T[] => items.fi
 export const canAdd = (count: number, limit: number) => count < limit;
 
 /** What an "Add …" button adds, and to what: a rule's conditions, a condition's facets, and so on. */
-export type LimitedList = "conditions" | "groups" | "facets" | "contexts" | "boosts" | "pins" | "hides";
+export type LimitedList = "conditions" | "groups" | "contexts" | "boosts" | "pins" | "hides";
 
 /**
  * Why an "Add …" button is disabled: null below the limit, else a sentence such as "A rule can have up to 25 conditions."
@@ -170,8 +89,6 @@ export const limitText = (count: number, limit: number, list: LimitedList, local
       return text("lucenesuite.client.rules.limit.conditions", { max });
     case "groups":
       return text("lucenesuite.client.rules.limit.groups", { max });
-    case "facets":
-      return text("lucenesuite.client.rules.limit.facets", { max });
     case "contexts":
       return text("lucenesuite.client.rules.limit.contexts", { max });
     case "boosts":
@@ -183,31 +100,9 @@ export const limitText = (count: number, limit: number, list: LimitedList, local
   }
 };
 
-/** The word shown before a part of a condition; null where no part comes before it. */
-export type ConditionOperator = "And" | "Or" | null;
-
-/**
- * The operator before each facet and each visitor context of a condition, as the server matches them: the text (when the
- * condition has one), every facet and at least one of the contexts must match. "Any query" adds no text part, so nothing
- * stands before the first part that follows it.
- * @param row The condition.
- * @returns One operator per facet and one per context, in display order.
- */
-export const conditionOperators = (row: ConditionRow): { readonly facets: ConditionOperator[]; readonly contexts: ConditionOperator[] } => {
-  const hasText = row.anchoring !== "any";
-  return {
-    facets: row.facets.map((_, j) => (hasText || j > 0 ? "And" : null)),
-    contexts: row.contexts.map((_, j) => (j > 0 ? "Or" : hasText || row.facets.length > 0 ? "And" : null)),
-  };
-};
-
 /** The word the operator line shows for an operator, in the admin's language. */
 export const operatorText = (operator: "And" | "Or") =>
   operator === "And" ? text("lucenesuite.client.rules.operator.and") : text("lucenesuite.client.rules.operator.or");
-
-/** A rule without conditions fires on every search (RuleEngine), so the Conditions section warns while the list is empty; saving stays allowed. */
-export const conditionsWarning = (rows: readonly ConditionRow[]): string | null =>
-  rows.length === 0 ? text("lucenesuite.client.rules.noconditions") : null;
 
 /** Calls `run` after `delayMs` of quiet; a newer call cancels the pending one. */
 export const debounce = <A extends unknown[]>(run: (...args: A) => void, delayMs: number) => {

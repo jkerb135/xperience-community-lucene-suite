@@ -211,8 +211,6 @@ XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonClientProperties.MaxConditio
 XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonClientProperties.MaxConditions.set -> void
 XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonClientProperties.MaxContexts.get -> int
 XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonClientProperties.MaxContexts.set -> void
-XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonClientProperties.MaxFacets.get -> int
-XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonClientProperties.MaxFacets.set -> void
 XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonClientProperties.RuleJsonClientProperties() -> void
 XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonSection
 XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonSection.Boosts = 1 -> XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonSection

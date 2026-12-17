@@ -5,19 +5,14 @@ import {
   boostAlias,
   boostControlPaths,
   canAdd,
-  conditionControlPaths,
-  conditionOperators,
-  conditionsWarning,
   debounce,
   isShown,
   limitText,
   parseBoosts,
-  parseConditions,
   partitionErrors,
   removeAt,
   replaceAt,
   serializeBoosts,
-  serializeConditions,
   addHides,
   addPins,
   fieldValue,
@@ -43,27 +38,7 @@ import {
   facetSelectValue,
   facetValueOptions,
   statusArguments,
-  type Anchoring,
 } from "./state.ts";
-
-test("conditions round-trip, with Any query omitting anchoring and pattern", () => {
-  const json = JSON.stringify([
-    { anchoring: "contains", pattern: "coffee", facets: [{ dimension: "Type", value: "Article" }] },
-    { contexts: ["vip"] },
-    { anchoring: "is", pattern: "" },
-  ]);
-
-  const rows = parseConditions(json);
-
-  assert.deepEqual(rows.map((r) => r.anchoring), ["contains", "any", "is"]);
-  assert.equal(serializeConditions(rows), json);
-});
-
-test("invalid or empty conditions JSON starts an empty editor", () => {
-  assert.deepEqual(parseConditions("[{"), []);
-  assert.deepEqual(parseConditions(undefined), []);
-  assert.deepEqual(parseConditions("{}"), []);
-});
 
 test("boosts round-trip; a non-integer strength is sent as typed for the server to report", () => {
   const rows = parseBoosts(JSON.stringify([{ field: "Type", value: "Article", strength: -40 }]));
@@ -74,20 +49,18 @@ test("boosts round-trip; a non-integer strength is sent as typed for the server 
 });
 
 test("server errors land on their controls; the rest are listed", () => {
-  const rows = parseConditions(JSON.stringify([{ anchoring: "contains", pattern: "", facets: [{ dimension: "d", value: "" }] }]));
+  const rows = parseBoosts('[{"field":"","value":"b","strength":1}]');
 
   const { byPath, unmatched } = partitionErrors(
     [
-      { path: "conditions[0].pattern", message: "Empty." },
-      { path: "conditions[0].facets[0].value", message: "Required." },
-      { path: "conditions", message: "At most 25 conditions." },
+      { path: "actions.boosts[0].field", message: "Required." },
+      { path: "actions.boosts", message: "At most 50 boosts." },
     ],
-    conditionControlPaths(rows),
+    boostControlPaths(rows),
   );
 
-  assert.equal(byPath.get("conditions[0].pattern"), "Empty.");
-  assert.equal(byPath.get("conditions[0].facets[0].value"), "Required.");
-  assert.deepEqual(unmatched.map((e) => e.path), ["conditions"]);
+  assert.equal(byPath.get("actions.boosts[0].field"), "Required.");
+  assert.deepEqual(unmatched.map((e) => e.path), ["actions.boosts"]);
 });
 
 test("a duplicate-boost row error shows on that row's value", () => {
@@ -266,22 +239,11 @@ test("status arguments carry picked dates as UTC instants and server strings unt
   assert.equal(statusArguments({ validFrom: new Date(NaN) }).validFromUtc, null);
 });
 
-test("the conditions section warns exactly while the rule has no condition", () => {
-  assert.equal(conditionsWarning([]), "No conditions: this rule applies to every search.");
-  assert.equal(conditionsWarning(parseConditions(undefined)), "No conditions: this rule applies to every search.");
-  assert.equal(conditionsWarning(parseConditions("[]")), "No conditions: this rule applies to every search.");
-  assert.equal(conditionsWarning(parseConditions('[{"anchoring":"any"}]')), null);
-  assert.equal(conditionsWarning(parseConditions('[{"anchoring":"is","pattern":"tea"}]')), null);
-});
-
 test("under the customer data platform no groups load, and stored contact-group contexts are kept as custom contexts", () => {
-  const json = JSON.stringify([{ contexts: ["VIPs", "Gold"] }]);
-  const rows = parseConditions(json);
-
-  for (const stored of rows[0].contexts) {
+  for (const stored of ["VIPs", "Gold"]) {
     assert.equal(contextChoice(stored, [], false), "custom");
+    assert.equal(contextFromSelect(TYPED, stored, []).value, stored);
   }
-  assert.equal(serializeConditions(rows), json);
 });
 
 // Bug: Enter in a form component's input (a search label, the Preview or item picker search box) submits the edit form and saves it.
@@ -293,21 +255,6 @@ test("Enter in any text-like input counts as a page form submission; buttons, ot
   assert.equal(submitsPageForm("Enter", { tagName: "BUTTON", type: "button" }), false);
   assert.equal(submitsPageForm("Enter", { tagName: "TEXTAREA" }), false);
   assert.equal(submitsPageForm("a", { tagName: "INPUT", type: "text" }), false);
-});
-
-test("conditionOperators puts And before every facet and the contexts and Or between contexts, never before an absent text", () => {
-  const facet = { dimension: "Color", value: "Red" };
-  const row = (anchoring: Anchoring, facets: number, contexts: number) => ({
-    anchoring,
-    pattern: "tea",
-    facets: Array.from({ length: facets }, () => facet),
-    contexts: Array.from({ length: contexts }, () => "vip"),
-  });
-  assert.deepEqual(conditionOperators(row("contains", 0, 0)), { facets: [], contexts: [] });
-  assert.deepEqual(conditionOperators(row("is", 2, 0)), { facets: ["And", "And"], contexts: [] });
-  assert.deepEqual(conditionOperators(row("any", 0, 2)), { facets: [], contexts: [null, "Or"] });
-  assert.deepEqual(conditionOperators(row("startsWith", 2, 2)), { facets: ["And", "And"], contexts: ["And", "Or"] });
-  assert.deepEqual(conditionOperators(row("any", 2, 2)), { facets: [null, "And"], contexts: ["And", "Or"] });
 });
 
 test("limitText explains the disabled Add button only at the limit", () => {

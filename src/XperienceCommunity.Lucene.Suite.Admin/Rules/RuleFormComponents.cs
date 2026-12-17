@@ -27,9 +27,6 @@ public sealed class RuleJsonClientProperties : FormComponentClientProperties<str
     /// <summary>Most conditions per rule.</summary>
     public int MaxConditions { get; set; } = RuleLimits.Conditions;
 
-    /// <summary>Most facet pairs per condition.</summary>
-    public int MaxFacets { get; set; } = RuleLimits.Facets;
-
     /// <summary>Most contexts per condition.</summary>
     public int MaxContexts { get; set; } = RuleLimits.Contexts;
 

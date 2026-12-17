@@ -1932,9 +1932,6 @@
   <data name="lucenesuite.client.common.loading" xml:space="preserve">
     <value>Loading…</value>
   </data>
-  <data name="lucenesuite.client.rules.anchoring.any" xml:space="preserve">
-    <value>Any query</value>
-  </data>
   <data name="lucenesuite.client.rules.anchoring.is" xml:space="preserve">
     <value>Is</value>
   </data>
@@ -1949,9 +1946,6 @@
   </data>
   <data name="lucenesuite.client.rules.limit.conditions" xml:space="preserve">
     <value>A rule can have up to {{max}} conditions.</value>
-  </data>
-  <data name="lucenesuite.client.rules.limit.facets" xml:space="preserve">
-    <value>A condition can have up to {{max}} facets.</value>
   </data>
   <data name="lucenesuite.client.rules.limit.contexts" xml:space="preserve">
     <value>A condition can have up to {{max}} visitor contexts.</value>

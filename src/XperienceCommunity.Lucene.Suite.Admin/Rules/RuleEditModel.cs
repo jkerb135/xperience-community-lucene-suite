@@ -136,9 +136,8 @@ internal static class RuleEditMapping
 {
     private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true };
 
-    // Stored rules are read without their real metadata, and conditions alone with an action, so only the JSON decides whether they read.
+    // Stored rules are read without their real metadata, so only the JSON decides whether they read.
     private static readonly RuleMetadata Placeholder = new(0, "editor", 1, true, null, null);
-    private const string PlaceholderActions = """{"userData":{}}""";
 
     /// <summary>Version token compared at save (round-trip format of LastModified).</summary>
     public static string VersionOf(StoredRule rule) => VersionOf(rule.LastModified);
@@ -178,15 +177,6 @@ internal static class RuleEditMapping
         FillCompatibilityFields(model, BuiltInActions(definition.Actions));
         return model;
     }
-
-    /// <summary>
-    /// The conditions for the current client editor, which reads only the shape without groups: that shape when it can express them, else
-    /// null. Removed with that editor.
-    /// </summary>
-    /// <param name="conditions">Conditions JSON in either shape.</param>
-    /// <returns>The conditions array, or null for conditions that are unreadable or need groups or typed entries.</returns>
-    public static string? LegacyConditions(string? conditions) =>
-        RuleSerializer.Parse(Placeholder, conditions, PlaceholderActions).Definition is { } definition ? RuleSerializer.WriteLegacy(definition)?.Conditions : null;
 
     /// <summary>Builds the built-in actions JSON (the shape without groups) from the current client editor's fields; empty lists are omitted.</summary>
     /// <exception cref="JsonException">A field is not valid JSON (the field validation rules reject this first).</exception>

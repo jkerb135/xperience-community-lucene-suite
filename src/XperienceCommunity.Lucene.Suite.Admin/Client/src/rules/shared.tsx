@@ -7,7 +7,6 @@ import { debounce, isShown, submitsPageForm, type RuleError } from "./state";
 /** Props the server sends to the rule JSON components (RuleJsonClientProperties). */
 export interface RuleJsonFormComponentProps extends FormComponentProps<string> {
   readonly maxConditions: number;
-  readonly maxFacets: number;
   readonly maxContexts: number;
   readonly maxBoosts: number;
 }

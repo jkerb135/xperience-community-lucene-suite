@@ -124,10 +124,10 @@ public sealed class RuleEditModelTests
         Assert.Equal(["LuceneSuite.Hide", "LuceneSuite.Boost", "Acme.Promote"], JsonNode.Parse(saved.Actions)!.AsArray().Select(entry => entry!["type"]!.GetValue<string>()));
     }
 
-    // Bug: opening a rule stored without groups and saving it changes which searches it fires on, or the current editor no longer reads its conditions.
+    // Bug: opening a rule stored without groups and saving it changes which searches it fires on.
     [Theory]
     [MemberData(nameof(RuleEngineTests.ConditionsWithoutGroups), MemberType = typeof(RuleEngineTests))]
-    public void RuleStoredWithoutGroups_SavesInTheGroupedShape_FiringOnTheSameSearches_AndTheCurrentEditorStillReadsIt(string conditions)
+    public void RuleStoredWithoutGroups_SavesInTheGroupedShape_FiringOnTheSameSearches(string conditions)
     {
         var stored = Stored($$"""{"hides":["{{Hide}}"]}""") with { Conditions = conditions };
         var model = RuleEditMapping.FromRule(stored);
@@ -138,7 +138,6 @@ public sealed class RuleEditModelTests
         Assert.StartsWith("{", saved.Conditions, StringComparison.Ordinal);
         Assert.StartsWith("[", saved.Actions, StringComparison.Ordinal);
         RuleEngineTests.AssertSameFiring(before, after);
-        Assert.Equal(RuleSerializer.WriteLegacy(before)!.Value.Conditions, RuleEditMapping.LegacyConditions(RuleEditMapping.FromRule(saved).Conditions));
 
         static RuleDefinition Definition(StoredRule rule) => RuleSerializer.Parse(new RuleMetadata(1, "articles", 1, true, null, null), rule.Conditions, rule.Actions).Definition!;
     }
@@ -287,7 +286,7 @@ public sealed class RuleEditModelTests
         Assert.DoesNotContain(typeof(StoredRule).GetProperties(), property => property.Name == nameof(RuleEditModel.Status));
     }
 
-    // Bug: each open and save of an unchanged rule rewrites it (a new shape or order every time), or the current editor loses part of a condition.
+    // Bug: each open and save of an unchanged rule rewrites it (a new shape or order every time).
     [Fact]
     public void OpenAndSave_StoresIdenticalJson_AfterTheFirstSave()
     {
@@ -296,7 +295,6 @@ public sealed class RuleEditModelTests
         var first = Save(Stored(actions) with { Conditions = conditions });
         var second = Save(first);
 
-        Assert.Equal(conditions, RuleEditMapping.LegacyConditions(RuleEditMapping.FromRule(first).Conditions));
         Assert.Equal((first.Conditions, first.Actions), (second.Conditions, second.Actions));
 
         static StoredRule Save(StoredRule stored)
