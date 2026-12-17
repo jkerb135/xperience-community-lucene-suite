@@ -266,6 +266,8 @@ public sealed class ProductSearch(ISuiteSearchService search)
 
 To see what a request with filters returns, including its pins, open **Site search → Indexes → (index) → Query tester** and select **Developer filters**:
 
+![The Developer filters side panel of the query tester with one filter row: Field 1 InStock, Condition equals, Value of InStock true and Visitor access (applies to pinned items too) not selected, then Add filter; the Sort section with Sort by empty, Sort type Text and Direction Lowest first; and Clear all, Cancel and Apply at the bottom]({{ "/assets/images/admin/query-tester-developer-filters.png" | relative_url }})
+
 - **Field.** Choose the field from the index's indexed fields. If the index files can't be read, type the field name instead.
 - **Condition.**
   - **equals** matches an exact term, like `SuiteFilter.Equal`.

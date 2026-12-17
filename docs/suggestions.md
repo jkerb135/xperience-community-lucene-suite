@@ -96,6 +96,9 @@ Open **Site search → Indexes → (index) → Suggestions**, the tab above **Bl
 
 The list shows the suggestions in the order visitors get them:
 
+![The Suggestions tab of the Heartwood index: Add suggestion, a search box, and three suggestions in order, 1 steady rest for Every language, 2 maple bowl blank in English and 3 schwarznuss-rohling in Deutsch, all Active, each with Move to top, Move up, Move down and a menu of more actions; Move to top and Move up are dimmed on the first row and Move down on the last]({{ "/assets/images/admin/suggestions-list.png" | relative_url }})
+
+
 | Column | Shows |
 |---|---|
 | Order | The suggestion's place, from 1 |
@@ -113,6 +116,9 @@ An index without suggestions shows a tip that suggestions added here come first,
 3. Choose the **Language**: **Every language**, the default, or one of the index's languages.
 4. Leave **Enabled** selected for visitors to get it, or clear it to keep it back for now.
 5. Select **Save**. The list opens with *Suggestion added.*, and the new suggestion is last.
+
+![The Add suggestion form: an empty Text field with the note that it is shown in the search box's suggestions and holds at most 100 characters, Language set to Every language, and Enabled selected, under the Save button]({{ "/assets/images/admin/suggestion-create.png" | relative_url }})
+
 
 **Change the order:** the row actions **Move to top**, **Move up** and **Move down** move a suggestion one place, or to the top, and number the list again from 1. **Move to top** and **Move up** are disabled on the first row, **Move down** on the last. They work with the keyboard: Tab to the action and press Enter.
 
@@ -133,6 +139,8 @@ An index without suggestions shows a tip that suggestions added here come first,
 **A text that finds nothing is saved with a warning:** *"(text)" finds no results today, so visitors who pick it see none.* Visitors still get the suggestion; check the spelling, or add content or a [synonym](rules-and-synonyms#the-synonym-form). The check searches the suggestion's language and is not recorded in Search reports. When the check itself fails, the suggestion is saved without a warning.
 
 **From Search reports:** **Search terms → Add as suggestion** (the light bulb on a query's row) opens **Add suggestion** with the query already in **Text**. Choose the language and select **Save**; nothing is saved before. The button is disabled, with the reason in its tooltip, for the browse row, for `{email}`/`{number}` rows and without **Manage synonyms**. The **Did you mean** view does not have it.
+
+![The Search terms card of Search reports in the Top view, titled Most searched queries: each query row ends with five actions, the light bulb, Add as suggestion, fourth; on the (browse – no query text) row the light bulb is dimmed]({{ "/assets/images/admin/search-reports-add-as-suggestion.png" | relative_url }})
 
 ## Blocklist
 

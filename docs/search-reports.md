@@ -204,6 +204,8 @@ The **Did you mean helped** tile, in the **Quality** group, shows the share of s
 
 Select **Did you mean** in **Search terms** to list the queries that showed a suggestion in the period (card title *Queries that got a Did you mean*), most shown first.
 
+![The Search terms card in the Did you mean view, titled Queries that got a Did you mean: the columns Query, Suggested, Shown, Accepted, Helped and Actions, gogue suggested as gouge in 20 shown searches at the top, rows under 10 shown searches with counts such as 2 of 8 instead of bars, four actions on each row, and the (other) line under the table]({{ "/assets/images/admin/search-reports-did-you-mean.png" | relative_url }})
+
 | Column | Meaning |
 |---|---|
 | Query | The query the visitor typed |

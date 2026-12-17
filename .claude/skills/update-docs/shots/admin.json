@@ -66,7 +66,10 @@
     "name": "search-preview",
     "url": "http://heartwood.localhost:41413/admin/site-search/indexes/2/searches/4",
     "path": "docs/assets/images/admin/search-preview.png",
-    "viewport": "desktop",
+    "viewport": {
+      "width": 1440,
+      "height": 1660
+    },
     "steps": [
       {
         "click": "button[aria-label=\"Preview\"]"
@@ -246,6 +249,109 @@
     "scale": 0.75
   },
   {
+    "name": "search-reports-did-you-mean",
+    "url": "http://heartwood.localhost:41413/admin/site-search/indexes/2/reports",
+    "path": "docs/assets/images/admin/search-reports-did-you-mean.png",
+    "viewport": {
+      "width": 1440,
+      "height": 1800
+    },
+    "steps": [
+      {
+        "waitFor": "#chartdiv canvas, #chartdiv svg"
+      },
+      {
+        "click": "button[data-testid=\"DidYouMean\"]"
+      },
+      {
+        "waitFor": "[data-testid=\"table-cell-suggested\"]"
+      },
+      {
+        "scrollTo": "[class*=\"card___\"]:has(button[data-testid=\"DidYouMean\"])"
+      }
+    ],
+    "clip": {
+      "selector": "[class*=\"card___\"]:has(button[data-testid=\"DidYouMean\"])",
+      "padding": 8
+    },
+    "redact": [
+      "[data-testid=\"account-panel\"]"
+    ],
+    "scale": 0.75
+  },
+  {
+    "name": "search-reports-add-as-suggestion",
+    "url": "http://heartwood.localhost:41413/admin/site-search/indexes/2/reports",
+    "path": "docs/assets/images/admin/search-reports-add-as-suggestion.png",
+    "viewport": {
+      "width": 1440,
+      "height": 1800
+    },
+    "steps": [
+      {
+        "waitFor": "#chartdiv canvas, #chartdiv svg"
+      },
+      {
+        "waitFor": "button[aria-label$=\"as a suggestion\"]"
+      },
+      {
+        "scrollTo": "[class*=\"card___\"]:has(button[data-testid=\"DidYouMean\"])"
+      }
+    ],
+    "clip": {
+      "selector": "[class*=\"card___\"]:has(button[data-testid=\"DidYouMean\"])",
+      "padding": 8
+    },
+    "redact": [
+      "[data-testid=\"account-panel\"]"
+    ],
+    "scale": 0.75
+  },
+  {
+    "name": "suggestions-list",
+    "url": "http://heartwood.localhost:41413/admin/site-search/indexes/2/suggestions",
+    "path": "docs/assets/images/admin/suggestions-list.png",
+    "viewport": {
+      "width": 1440,
+      "height": 600
+    },
+    "steps": [
+      {
+        "waitFor": "[data-testid^=\"table-cell-\"]"
+      }
+    ],
+    "clip": {
+      "selector": "header[data-testid=\"Header\"] + div",
+      "descendants": false
+    },
+    "redact": [
+      "[data-testid=\"account-panel\"]"
+    ],
+    "scale": 0.75
+  },
+  {
+    "name": "suggestion-create",
+    "url": "http://heartwood.localhost:41413/admin/site-search/indexes/2/suggestions/create",
+    "path": "docs/assets/images/admin/suggestion-create.png",
+    "viewport": {
+      "width": 1440,
+      "height": 600
+    },
+    "steps": [
+      {
+        "waitFor": "form input"
+      }
+    ],
+    "clip": {
+      "selector": "header[data-testid=\"Header\"] + div",
+      "descendants": false
+    },
+    "redact": [
+      "[data-testid=\"account-panel\"]"
+    ],
+    "scale": 0.75
+  },
+  {
     "name": "search-editor-role",
     "url": "http://heartwood.localhost:41413/admin/roles/list/151/permissions",
     "path": "docs/assets/images/admin/search-editor-role.png",
@@ -350,7 +456,45 @@
     ],
     "clip": {
       "selector": "[aria-busy=\"false\"]",
-      "padding": 8
+      "padding": 3
+    },
+    "redact": [
+      "[data-testid=\"account-panel\"]"
+    ],
+    "scale": 0.75
+  },
+  {
+    "name": "query-tester-developer-filters",
+    "url": "http://heartwood.localhost:41413/admin/site-search/indexes/2/query-tester",
+    "path": "docs/assets/images/admin/query-tester-developer-filters.png",
+    "viewport": "desktop",
+    "steps": [
+      {
+        "waitFor": "button[id*=\"-title-\"]"
+      },
+      {
+        "click": "button:has([data-testid=\"xp-braces\"])"
+      },
+      {
+        "click": "section[aria-labelledby=\"developer-filters-heading\"] button:has([data-testid=\"xp-plus\"])"
+      },
+      {
+        "click": "[role=\"group\"][aria-label=\"Filter 1\"] input"
+      },
+      {
+        "waitFor": "[id$=\"-menu\"]"
+      },
+      {
+        "click": "[id$=\"-menu\"] [role=\"button\"]:nth-child(7)"
+      },
+      {
+        "type": "[role=\"group\"][aria-label=\"Filter 1\"] input:not([role=\"combobox\"]):not([type=\"checkbox\"])",
+        "text": "true"
+      }
+    ],
+    "clip": {
+      "selector": "[class*=\"side-panel___\"]:has(#developer-filters-heading)",
+      "descendants": false
     },
     "redact": [
       "[data-testid=\"account-panel\"]"
