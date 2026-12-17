@@ -35,7 +35,11 @@ public abstract class RuleAction : RuleActionBase
     /// <summary>Records what the action does to the search's results.</summary>
     /// <param name="context">The search the rule fired for.</param>
     /// <param name="actions">Receives boosts, pins, hides, filters and custom data.</param>
-    /// <param name="cancellationToken">Cancels the action.</param>
+    /// <param name="cancellationToken">
+    /// Cancels the action when the request is aborted or the search's time for custom conditions and actions
+    /// (<see cref="Search.SuiteRulesOptions.CustomConditionBudget"/>, <c>LuceneSuite:Rules:CustomConditionBudget</c>) runs out; the rule is
+    /// then skipped.
+    /// </param>
     /// <returns>A task that completes when the action has recorded its effects.</returns>
     public abstract ValueTask Apply(RuleActionContext context, RuleActionBuilder actions, CancellationToken cancellationToken);
 
@@ -56,7 +60,11 @@ public abstract class RuleAction<TProperties> : RuleActionBase
     /// <param name="properties">The settings stored with this use of the action.</param>
     /// <param name="context">The search the rule fired for.</param>
     /// <param name="actions">Receives boosts, pins, hides, filters and custom data.</param>
-    /// <param name="cancellationToken">Cancels the action.</param>
+    /// <param name="cancellationToken">
+    /// Cancels the action when the request is aborted or the search's time for custom conditions and actions
+    /// (<see cref="Search.SuiteRulesOptions.CustomConditionBudget"/>, <c>LuceneSuite:Rules:CustomConditionBudget</c>) runs out; the rule is
+    /// then skipped.
+    /// </param>
     /// <returns>A task that completes when the action has recorded its effects.</returns>
     public abstract ValueTask Apply(TProperties properties, RuleActionContext context, RuleActionBuilder actions, CancellationToken cancellationToken);
 

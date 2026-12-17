@@ -33,7 +33,11 @@ public abstract class RuleCondition : RuleConditionBase
 {
     /// <summary>Decides whether the condition matches the search. Keep it read-only: it must not change data.</summary>
     /// <param name="context">The search the rule is evaluated for.</param>
-    /// <param name="cancellationToken">Cancels the evaluation, for example when the search's time for custom conditions runs out.</param>
+    /// <param name="cancellationToken">
+    /// Cancels the evaluation when the request is aborted or the search's time for custom conditions and actions
+    /// (<see cref="Search.SuiteRulesOptions.CustomConditionBudget"/>, <c>LuceneSuite:Rules:CustomConditionBudget</c>) runs out; the rule is
+    /// then skipped. Honor it: a call that ignores it is abandoned at the budget but keeps running.
+    /// </param>
     /// <returns>Whether the condition matches.</returns>
     public abstract ValueTask<bool> Evaluate(RuleConditionContext context, CancellationToken cancellationToken);
 
@@ -54,7 +58,11 @@ public abstract class RuleCondition<TProperties> : RuleConditionBase
     /// <summary>Decides whether the condition matches the search. Keep it read-only: it must not change data.</summary>
     /// <param name="properties">The settings stored with this use of the condition.</param>
     /// <param name="context">The search the rule is evaluated for.</param>
-    /// <param name="cancellationToken">Cancels the evaluation, for example when the search's time for custom conditions runs out.</param>
+    /// <param name="cancellationToken">
+    /// Cancels the evaluation when the request is aborted or the search's time for custom conditions and actions
+    /// (<see cref="Search.SuiteRulesOptions.CustomConditionBudget"/>, <c>LuceneSuite:Rules:CustomConditionBudget</c>) runs out; the rule is
+    /// then skipped. Honor it: a call that ignores it is abandoned at the budget but keeps running.
+    /// </param>
     /// <returns>Whether the condition matches.</returns>
     public abstract ValueTask<bool> Evaluate(TProperties properties, RuleConditionContext context, CancellationToken cancellationToken);
 
