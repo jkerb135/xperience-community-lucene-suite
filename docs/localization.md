@@ -341,7 +341,56 @@ An editor whose admin UI language is German now sees **Websuche** as the applica
 
 - A string with values names them `{0}`, `{1}` and so on, like the English string of its key. A translation that names a value the key does not have is not shown: Kentico formats the English string instead and logs a `LocalizedStringFormatFailed` warning.
 - Saving does not depend on the admin UI language: numbers, dates and the choices of option fields are stored in the same form in every language.
-- Some text stays English in every admin UI language: entries in the event log, messages of exceptions for developers, the names of the stopword presets, and the texts the application's React screens write themselves, such as the Search reports and Query tester screens.
+- Some text stays English in every admin UI language: entries in the event log, messages of exceptions for developers and the names of the stopword presets.
+
+### The screens' own text
+
+The application's React screens (Search reports, Query tester, the rule listing, and the rule, synonym, stopword, search and index settings editors) read their text from a second resource with `lucenesuite.client.*` keys, registered in English for `LocalizationTarget.Client`. Kentico sends these strings to the browser in the editor's admin UI language and, key by key, in English where a translation is missing. This covers labels, buttons, explanations, empty states, dialogs, notifications, and the names and announcements screen readers use.
+
+To show these screens in German, register a second resource file for the client next to the server one:
+
+1. Add a marker class, for example `Localization/AdminClientStrings.cs`:
+
+   ```csharp
+   using CMS.Localization;
+
+   using MySite.Localization;
+
+   [assembly: RegisterLocalizationResource(typeof(AdminClientStrings), LocalizationTarget.Client, "de-DE")]
+
+   namespace MySite.Localization;
+
+   public sealed class AdminClientStrings;
+   ```
+
+2. Add `Localization/AdminClientStrings.de-DE.resx` with the keys you translate. Copy the keys and the English text from the package's `Resources/LuceneSuiteAdminClientResources.resx` ([source](https://github.com/jkerb135/xperience-community-lucene-suite/blob/main/src/XperienceCommunity.Lucene.Suite.Admin/Resources/LuceneSuiteAdminClientResources.resx)):
+
+   ```xml
+   <data name="lucenesuite.client.reports.title" xml:space="preserve">
+     <value>Suchberichte</value>
+   </data>
+   <data name="lucenesuite.client.querytester.status.results_one" xml:space="preserve">
+     <value>{{results}} Ergebnis</value>
+   </data>
+   <data name="lucenesuite.client.querytester.status.results_other" xml:space="preserve">
+     <value>{{results}} Ergebnisse</value>
+   </data>
+   <data name="lucenesuite.client.queries.empty.didyoumeanoff" xml:space="preserve">
+     <value>„Meinten Sie“ ist für diesen Index aus. Schalten Sie es unter &lt;settings&gt;Indexeinstellungen&lt;/settings&gt; ein.</value>
+   </data>
+   ```
+
+An editor whose admin UI language is German now sees **Suchberichte** as the Search reports heading and "1 Ergebnis" or "36 Ergebnisse" after a Query tester search; every key you leave out stays English.
+
+The client strings follow the rules of [i18next](https://www.i18next.com/), the library Kentico's admin uses, not the `{0}` rules of the server strings:
+
+- A value is named in double braces, such as `{{results}}`, like the English string of its key. Values are inserted as typed: a search text with `&` or `<` shows as typed, so write no HTML entities for them.
+- A counted text has one key per plural category of the language, added to the key: `_one` and `_other` in English and German, and `_zero`, `_two`, `_few` or `_many` where the language's [CLDR plural rules](https://www.unicode.org/cldr/charts/latest/supplemental/language_plural_rules.html) have them. Translate every category the language has.
+- A tag such as `<settings>…</settings>` marks the words that become a link or a styled part, and a tag such as `<suggestion/>` marks where the screen inserts a part of its own. Keep each tag of the English string, with the same name, around your translated words; in a `.resx` file write `<` as `&lt;` and `>` as `&gt;`.
+
+Numbers, percentages, scores, durations and dates on these screens use the formatting culture of the editor's admin UI language (for German `1.240`, `12,3 %` and `1. Okt. 2030`), whatever language their text is in. Report days are UTC days in every language.
+
+Some text on these screens stays as it is in every language: what the index and its documents hold (search texts, titles, field names, facet values), the unit abbreviations `ms`, `s` and `%`, the percentile names `p95` and `p99`, the `#` of the position column, the .NET type names a developer filter offers (`Int32`, `Int64`, `Single`, `Double`). Messages the server returns, such as why a save or a search failed, come from the server strings above.
 
 ## Indexes with several languages
 
