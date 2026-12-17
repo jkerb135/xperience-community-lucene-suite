@@ -41,18 +41,22 @@ internal static partial class RuleSerializer
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false) },
     };
 
-    /// <summary>Parses and validates a stored or edited rule. Null or blank JSON is an empty array / object.</summary>
+    /// <summary>
+    /// Parses and validates a stored or edited rule. Conditions are either an object with groups or an array of which any must match; actions are
+    /// either an array of typed entries or an object of pins, hides, boosts and user data. Null or blank JSON is no conditions / no actions.
+    /// </summary>
+    /// <param name="metadata">The stored fields outside the JSON.</param>
+    /// <param name="conditionsJson">The conditions JSON.</param>
+    /// <param name="actionsJson">The actions JSON.</param>
+    /// <returns>The definition, or every error found; never throws on bad input.</returns>
     public static RuleParseResult Parse(RuleMetadata metadata, string? conditionsJson, string? actionsJson)
     {
         var errors = new List<RuleError>();
-        var conditions = Deserialize<List<RuleQueryCondition?>>(conditionsJson, "[]", "conditions", errors);
-        var actions = Deserialize<RuleActions>(actionsJson, "{}", "actions", errors);
-
         var (validFrom, validUntil) = ValidateMetadata(metadata, errors);
-        var normalizedConditions = conditions is null ? [] : NormalizeConditions(conditions, errors);
-        var normalizedActions = actions is null ? null : NormalizeActions(actions, errors);
+        var (match, groups) = StartsWith(conditionsJson, '{') ? ParseGroups(conditionsJson!, errors) : ParseConditionList(conditionsJson, errors);
+        var (actions, typedActions) = StartsWith(actionsJson, '[') ? ParseActionList(actionsJson!, errors) : ParseActionObject(actionsJson, errors);
 
-        if (errors.Count > 0 || conditions is null || normalizedActions is null)
+        if (errors.Count > 0 || groups is null || actions is null)
         {
             return new RuleParseResult(null, errors);
         }
@@ -64,8 +68,10 @@ internal static partial class RuleSerializer
             metadata.Enabled,
             validFrom,
             validUntil,
-            normalizedConditions,
-            normalizedActions);
+            match,
+            groups,
+            actions,
+            typedActions);
         return new RuleParseResult(definition, []);
     }
 
@@ -92,7 +98,16 @@ internal static partial class RuleSerializer
     internal static string NormalizeText(string? text) =>
         string.IsNullOrWhiteSpace(text) ? string.Empty : Whitespace().Replace(text.Trim(), " ").ToLowerInvariant();
 
-    private static T? Deserialize<T>(string? json, string empty, string root, List<RuleError> errors)
+    /// <summary>Whether the JSON's first non-whitespace character is <paramref name="first"/>.</summary>
+    private static bool StartsWith(string? json, char first) => json?.TrimStart() is [var c, ..] && c == first;
+
+    /// <summary>Deserializes a document; on failure adds an error under <paramref name="root"/> and returns null.</summary>
+    /// <param name="json">The JSON; null or blank is <paramref name="empty"/>.</param>
+    /// <param name="empty">The JSON of an empty document: <c>[]</c> or <c>{}</c>.</param>
+    /// <param name="root">Path of the whole document.</param>
+    /// <param name="errors">Receives the error.</param>
+    /// <param name="memberRoot">Path members are reported under; null is <paramref name="root"/>.</param>
+    private static T? Deserialize<T>(string? json, string empty, string root, List<RuleError> errors, string? memberRoot = null)
         where T : class
     {
         try
@@ -114,8 +129,26 @@ internal static partial class RuleSerializer
                 return null;
             }
 
-            string path = MapPath(root, exception.Path);
-            errors.Add(TypeError(path));
+            errors.Add(TypeError(MapPath(memberRoot ?? root, exception.Path)));
+            return null;
+        }
+    }
+
+    /// <summary>Deserializes a built-in type's settings; on failure adds an error under <paramref name="path"/> and returns null.</summary>
+    /// <typeparam name="T">The settings class.</typeparam>
+    /// <param name="properties">The stored settings; null is all defaults.</param>
+    /// <param name="path">Path of the settings object.</param>
+    /// <param name="errors">Receives the error.</param>
+    private static T? Properties<T>(JsonElement? properties, string path, List<RuleError> errors)
+        where T : class, new()
+    {
+        try
+        {
+            return properties?.Deserialize<T>(Options) ?? new T();
+        }
+        catch (JsonException exception)
+        {
+            errors.Add(TypeError(MapPath(path, exception.Path)));
             return null;
         }
     }
@@ -124,11 +157,12 @@ internal static partial class RuleSerializer
     private static RuleError TypeError(string path) =>
         path.EndsWith(".position", StringComparison.Ordinal) ? ValidationTexts.OneTo.At(path, RuleLimits.MaxPosition)
         : path.EndsWith(".strength", StringComparison.Ordinal) ? ValidationTexts.Strength.At(path, RuleLimits.MaxStrength)
+        : path.EndsWith("match", StringComparison.Ordinal) ? ValidationTexts.Match.At(path)
         : ValidationTexts.WrongType.At(path);
 
-    // "$[0].pattern" → "conditions[0].pattern"; "$.pins[1]" → "actions.pins[1]".
+    // "$[0].pattern" → "conditions[0].pattern"; "$.pins[1]" → "actions.pins[1]"; under the empty root "$.groups[0]" → "groups[0]".
     private static string MapPath(string root, string? path) =>
-        string.IsNullOrEmpty(path) || path == "$" ? root : root + path[1..];
+        string.IsNullOrEmpty(path) || path == "$" ? root : (root + path[1..]).TrimStart('.');
 
     private static (DateTime? From, DateTime? Until) ValidateMetadata(RuleMetadata metadata, List<RuleError> errors)
     {
@@ -168,14 +202,21 @@ internal static partial class RuleSerializer
         return DateTime.SpecifyKind(date, DateTimeKind.Utc);
     }
 
-    private static List<RuleQueryCondition> NormalizeConditions(List<RuleQueryCondition?> conditions, List<RuleError> errors)
+    /// <summary>Parses conditions stored as an array of which any must match: each becomes a group of its own, combined with Any.</summary>
+    private static (RuleMatch Match, List<RuleGroup>? Groups) ParseConditionList(string? json, List<RuleError> errors)
     {
+        var conditions = Deserialize<List<RuleQueryCondition?>>(json, "[]", "conditions", errors);
+        if (conditions is null)
+        {
+            return (RuleMatch.Any, null);
+        }
+
         if (conditions.Count > RuleLimits.Conditions)
         {
             errors.Add(ValidationTexts.TooManyConditions.At("conditions", RuleLimits.Conditions));
         }
 
-        var result = new List<RuleQueryCondition>(conditions.Count);
+        var groups = new List<RuleGroup>(conditions.Count);
         for (int i = 0; i < conditions.Count; i++)
         {
             string path = $"conditions[{i}]";
@@ -185,23 +226,7 @@ internal static partial class RuleSerializer
                 continue;
             }
 
-            string? pattern = condition.Pattern is null ? null : NormalizeText(condition.Pattern);
-            if (pattern is null && condition.Anchoring is not null)
-            {
-                errors.Add(ValidationTexts.PatternRequired.At($"{path}.pattern"));
-            }
-            else if (pattern is not null && condition.Anchoring is null)
-            {
-                errors.Add(ValidationTexts.AnchoringRequired.At($"{path}.anchoring"));
-            }
-            else if (pattern == string.Empty && condition.Anchoring != RuleAnchoring.Is)
-            {
-                errors.Add(ValidationTexts.EmptyPattern.At($"{path}.pattern"));
-            }
-            else if (pattern?.Length > RuleLimits.PatternLength)
-            {
-                errors.Add(ValidationTexts.PatternTooLong.At($"{path}.pattern", RuleLimits.PatternLength));
-            }
+            string? pattern = CheckPattern(condition.Anchoring, condition.Pattern, path, errors);
 
             var facets = condition.Facets ?? [];
             if (facets.Count > RuleLimits.Facets)
@@ -211,59 +236,286 @@ internal static partial class RuleSerializer
 
             for (int j = 0; j < facets.Count; j++)
             {
-                if (facets[j] is not { } facet)
-                {
-                    errors.Add(ValidationTexts.MustBeObject.At($"{path}.facets[{j}]"));
-                    continue;
-                }
-
-                CheckText(facet.Dimension, RuleLimits.ValueLength, $"{path}.facets[{j}].dimension", errors);
-                CheckText(facet.Value, RuleLimits.ValueLength, $"{path}.facets[{j}].value", errors);
+                CheckFacet(facets[j], $"{path}.facets[{j}]", errors);
             }
 
             var contexts = condition.Contexts ?? [];
-            if (contexts.Count > RuleLimits.Contexts)
+            CheckContexts(contexts, $"{path}.contexts", errors);
+            groups.Add(new RuleGroup(RuleMatch.All, [new RuleQueryCondition(condition.Anchoring, pattern, facets, contexts)], []));
+        }
+
+        return (RuleMatch.Any, groups);
+    }
+
+    /// <summary>Parses conditions stored as an object with groups; built-in types become conditions, any other type is kept as stored.</summary>
+    private static (RuleMatch Match, List<RuleGroup>? Groups) ParseGroups(string json, List<RuleError> errors)
+    {
+        var stored = Deserialize<StoredConditions>(json, "{}", "conditions", errors, memberRoot: string.Empty);
+        if (stored is null)
+        {
+            return (RuleMatch.Any, null);
+        }
+
+        var storedGroups = stored.Groups ?? [];
+        if (storedGroups.Count > RuleLimits.Groups)
+        {
+            errors.Add(ValidationTexts.TooManyGroups.At("groups", RuleLimits.Groups));
+        }
+
+        var groups = new List<RuleGroup>(storedGroups.Count);
+        for (int g = 0; g < storedGroups.Count; g++)
+        {
+            if (storedGroups[g] is not { } group)
             {
-                errors.Add(ValidationTexts.TooManyContexts.At($"{path}.contexts", RuleLimits.Contexts));
+                errors.Add(ValidationTexts.MustBeObject.At($"groups[{g}]"));
+                continue;
             }
 
-            for (int j = 0; j < contexts.Count; j++)
+            var entries = group.Conditions ?? [];
+            if (entries.Count > RuleLimits.Conditions)
             {
-                if (contexts[j] is null || !ContextName().IsMatch(contexts[j]))
+                errors.Add(ValidationTexts.TooManyConditions.At($"groups[{g}].conditions", RuleLimits.Conditions));
+            }
+
+            var conditions = new List<RuleQueryCondition>();
+            var typed = new List<RuleTypedEntry>();
+            for (int c = 0; c < entries.Count; c++)
+            {
+                string path = $"groups[{g}].conditions[{c}]";
+                if (CheckEntry(entries[c], path, errors) is not { } type)
                 {
-                    errors.Add(ValidationTexts.ContextName.At($"{path}.contexts[{j}]"));
+                    continue;
+                }
+
+                string properties = path + ".properties";
+                var element = entries[c]!.Properties;
+                if (Is(type, RulePresets.QueryText))
+                {
+                    if (Properties<QueryTextConditionProperties>(element, properties, errors) is { } text)
+                    {
+                        conditions.Add(new RuleQueryCondition(text.Anchoring, CheckPattern(text.Anchoring, text.Pattern, properties, errors), [], []));
+                    }
+                }
+                else if (Is(type, RulePresets.Facet))
+                {
+                    if (Properties<FacetConditionProperties>(element, properties, errors) is { } facet)
+                    {
+                        var pair = new RuleFacet(facet.Dimension, facet.Value);
+                        CheckFacet(pair, properties, errors);
+                        conditions.Add(new RuleQueryCondition(null, null, [pair], []));
+                    }
+                }
+                else if (Is(type, RulePresets.VisitorContext))
+                {
+                    if (Properties<VisitorContextConditionProperties>(element, properties, errors) is { } visitor)
+                    {
+                        var contexts = visitor.Contexts ?? [];
+                        CheckContexts(contexts, $"{properties}.contexts", errors);
+                        conditions.Add(new RuleQueryCondition(null, null, [], contexts));
+                    }
+                }
+                else if (Is(type, RulePresets.QueryMatchesField))
+                {
+                    // Stored with its checked settings; the engine does not evaluate it, so it is kept like a typed condition.
+                    if (Properties<QueryMatchesFieldConditionProperties>(element, properties, errors) is { } field
+                        && CheckText(field.Field, RuleLimits.BoostFieldLength, $"{properties}.field", errors))
+                    {
+                        typed.Add(new RuleTypedEntry(RulePresets.QueryMatchesField, JsonSerializer.SerializeToElement(field, Options)));
+                    }
+                }
+                else
+                {
+                    typed.Add(new RuleTypedEntry(type, element?.Clone()));
                 }
             }
 
-            result.Add(new RuleQueryCondition(condition.Anchoring, pattern, facets, contexts));
+            groups.Add(new RuleGroup(group.Match, conditions, typed));
         }
 
-        return result;
+        return (stored.Match, groups);
     }
 
-    private static RuleActions NormalizeActions(RuleActions actions, List<RuleError> errors)
+    /// <summary>Parses actions stored as an object of pins, hides, boosts and user data.</summary>
+    private static (RuleActions? Actions, List<RuleTypedEntry> Typed) ParseActionObject(string? json, List<RuleError> errors)
     {
-        var pins = actions.Pins ?? [];
-        var hides = actions.Hides ?? [];
-        var boosts = actions.Boosts ?? [];
-        var userData = actions.UserData?.Clone();
+        var actions = Deserialize<RuleActions>(json, "{}", "actions", errors);
+        if (actions is null)
+        {
+            return (null, []);
+        }
 
-        if (pins.Count == 0 && hides.Count == 0 && boosts.Count == 0 && userData is null)
+        var items = new ActionItems(
+            "actions.pins",
+            "actions.hides",
+            "actions.boosts",
+            [.. (actions.Pins ?? []).Select((pin, i) => (pin, $"actions.pins[{i}]"))],
+            [.. (actions.Hides ?? []).Select((item, i) => (item, $"actions.hides[{i}]"))],
+            [.. (actions.Boosts ?? []).Select((boost, i) => (boost, $"actions.boosts[{i}]"))],
+            actions.UserData is { } data ? [(data, "actions.userData")] : []);
+        return (CheckActions(items, actions.PinsRespectFilters, hasTyped: false, errors), []);
+    }
+
+    /// <summary>Parses actions stored as an array of typed entries; built-in types become actions, any other type is kept as stored.</summary>
+    private static (RuleActions? Actions, List<RuleTypedEntry> Typed) ParseActionList(string json, List<RuleError> errors)
+    {
+        var entries = Deserialize<List<StoredEntry?>>(json, "[]", "actions", errors);
+        if (entries is null)
+        {
+            return (null, []);
+        }
+
+        var items = new ActionItems("actions", "actions", "actions", [], [], [], []);
+        var typed = new List<RuleTypedEntry>();
+        for (int i = 0; i < entries.Count; i++)
+        {
+            string path = $"actions[{i}]";
+            if (CheckEntry(entries[i], path, errors) is not { } type)
+            {
+                continue;
+            }
+
+            string properties = path + ".properties";
+            var element = entries[i]!.Properties;
+            if (Is(type, RulePresets.Pin))
+            {
+                if (Properties<PinActionProperties>(element, properties, errors) is { } pin)
+                {
+                    items.Pins.Add((new RulePin(pin.ItemGuid, pin.Position, pin.RespectFilters), properties));
+                }
+            }
+            else if (Is(type, RulePresets.Hide))
+            {
+                if (Properties<HideActionProperties>(element, properties, errors) is { } hide)
+                {
+                    items.Hides.Add((hide.ItemGuid, $"{properties}.itemGuid"));
+                }
+            }
+            else if (Is(type, RulePresets.Boost))
+            {
+                if (Properties<BoostActionProperties>(element, properties, errors) is { } boost)
+                {
+                    items.Boosts.Add((new RuleBoost(boost.Field, boost.Value, boost.Strength), properties));
+                }
+            }
+            else if (Is(type, RulePresets.CustomData))
+            {
+                if (Properties<CustomDataActionProperties>(element, properties, errors) is { } data)
+                {
+                    items.Data.Add((data.Data, $"{properties}.data"));
+                }
+            }
+            else
+            {
+                typed.Add(new RuleTypedEntry(type, element?.Clone()));
+            }
+        }
+
+        return (CheckActions(items, pinsRespectFilters: true, hasTyped: typed.Count > 0, errors), typed);
+    }
+
+    /// <summary>Checks a stored condition or action entry's type and settings object.</summary>
+    /// <param name="entry">The entry.</param>
+    /// <param name="path">Path of the entry.</param>
+    /// <param name="errors">Receives the errors.</param>
+    /// <returns>The type, or null when the entry is not usable.</returns>
+    private static string? CheckEntry(StoredEntry? entry, string path, List<RuleError> errors)
+    {
+        if (entry is null)
+        {
+            errors.Add(ValidationTexts.MustBeObject.At(path));
+            return null;
+        }
+
+        bool typeOk = CheckText(entry.Type, RuleLimits.ValueLength, $"{path}.type", errors);
+        if (entry.Properties is { ValueKind: not JsonValueKind.Object })
+        {
+            errors.Add(ValidationTexts.MustBeObject.At($"{path}.properties"));
+            return null;
+        }
+
+        return typeOk ? entry.Type : null;
+    }
+
+    /// <summary>Whether a stored type is the built-in identifier, ignoring case as the registry does.</summary>
+    private static bool Is(string type, string identifier) => string.Equals(type, identifier, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Checks a pattern and its anchoring under <paramref name="path"/>.</summary>
+    /// <returns>The normalized pattern, or null when none is set.</returns>
+    private static string? CheckPattern(RuleAnchoring? anchoring, string? rawPattern, string path, List<RuleError> errors)
+    {
+        string? pattern = rawPattern is null ? null : NormalizeText(rawPattern);
+        if (pattern is null && anchoring is not null)
+        {
+            errors.Add(ValidationTexts.PatternRequired.At($"{path}.pattern"));
+        }
+        else if (pattern is not null && anchoring is null)
+        {
+            errors.Add(ValidationTexts.AnchoringRequired.At($"{path}.anchoring"));
+        }
+        else if (pattern == string.Empty && anchoring != RuleAnchoring.Is)
+        {
+            errors.Add(ValidationTexts.EmptyPattern.At($"{path}.pattern"));
+        }
+        else if (pattern?.Length > RuleLimits.PatternLength)
+        {
+            errors.Add(ValidationTexts.PatternTooLong.At($"{path}.pattern", RuleLimits.PatternLength));
+        }
+
+        return pattern;
+    }
+
+    /// <summary>Checks a facet pair whose dimension and value are under <paramref name="path"/>.</summary>
+    private static void CheckFacet(RuleFacet? facet, string path, List<RuleError> errors)
+    {
+        if (facet is null)
+        {
+            errors.Add(ValidationTexts.MustBeObject.At(path));
+            return;
+        }
+
+        CheckText(facet.Dimension, RuleLimits.ValueLength, $"{path}.dimension", errors);
+        CheckText(facet.Value, RuleLimits.ValueLength, $"{path}.value", errors);
+    }
+
+    /// <summary>Checks a context list at <paramref name="path"/>.</summary>
+    private static void CheckContexts(IReadOnlyList<string> contexts, string path, List<RuleError> errors)
+    {
+        if (contexts.Count > RuleLimits.Contexts)
+        {
+            errors.Add(ValidationTexts.TooManyContexts.At(path, RuleLimits.Contexts));
+        }
+
+        for (int j = 0; j < contexts.Count; j++)
+        {
+            if (contexts[j] is null || !ContextName().IsMatch(contexts[j]))
+            {
+                errors.Add(ValidationTexts.ContextName.At($"{path}[{j}]"));
+            }
+        }
+    }
+
+    /// <summary>Checks the built-in actions of a rule, each at its own path, and returns them.</summary>
+    /// <param name="items">The actions and where the too-many errors go.</param>
+    /// <param name="pinsRespectFilters">Whether pins without their own setting respect the applied facets.</param>
+    /// <param name="hasTyped">Whether the rule also has typed actions, which count as actions.</param>
+    /// <param name="errors">Receives the errors.</param>
+    private static RuleActions CheckActions(ActionItems items, bool pinsRespectFilters, bool hasTyped, List<RuleError> errors)
+    {
+        if (items.Pins.Count == 0 && items.Hides.Count == 0 && items.Boosts.Count == 0 && items.Data.Count == 0 && !hasTyped)
         {
             errors.Add(ValidationTexts.NoActions.At("actions"));
         }
 
-        if (pins.Count > RuleLimits.Pins)
+        if (items.Pins.Count > RuleLimits.Pins)
         {
-            errors.Add(ValidationTexts.TooManyPins.At("actions.pins", RuleLimits.Pins));
+            errors.Add(ValidationTexts.TooManyPins.At(items.PinsPath, RuleLimits.Pins));
         }
 
         var pinnedItems = new HashSet<Guid>();
         var positions = new HashSet<int>();
-        for (int i = 0; i < pins.Count; i++)
+        foreach (var (item, path) in items.Pins)
         {
-            string path = $"actions.pins[{i}]";
-            if (pins[i] is not { } pin)
+            if (item is not { } pin)
             {
                 errors.Add(ValidationTexts.MustBeObject.At(path));
                 continue;
@@ -288,39 +540,37 @@ internal static partial class RuleSerializer
             }
         }
 
-        if (hides.Count > RuleLimits.Hides)
+        if (items.Hides.Count > RuleLimits.Hides)
         {
-            errors.Add(ValidationTexts.TooManyHides.At("actions.hides", RuleLimits.Hides));
+            errors.Add(ValidationTexts.TooManyHides.At(items.HidesPath, RuleLimits.Hides));
         }
 
         var hidden = new HashSet<Guid>();
-        for (int i = 0; i < hides.Count; i++)
+        foreach (var (item, path) in items.Hides)
         {
-            string path = $"actions.hides[{i}]";
-            if (hides[i] == Guid.Empty)
+            if (item == Guid.Empty)
             {
                 errors.Add(ValidationTexts.Required.At(path));
             }
-            else if (!hidden.Add(hides[i]))
+            else if (!hidden.Add(item))
             {
                 errors.Add(ValidationTexts.AlreadyHidden.At(path));
             }
-            else if (pinnedItems.Contains(hides[i]))
+            else if (pinnedItems.Contains(item))
             {
                 errors.Add(ValidationTexts.HiddenAndPinned.At(path));
             }
         }
 
-        if (boosts.Count > RuleLimits.Boosts)
+        if (items.Boosts.Count > RuleLimits.Boosts)
         {
-            errors.Add(ValidationTexts.TooManyBoosts.At("actions.boosts", RuleLimits.Boosts));
+            errors.Add(ValidationTexts.TooManyBoosts.At(items.BoostsPath, RuleLimits.Boosts));
         }
 
         var boosted = new HashSet<(string, string)>();
-        for (int i = 0; i < boosts.Count; i++)
+        foreach (var (item, path) in items.Boosts)
         {
-            string path = $"actions.boosts[{i}]";
-            if (boosts[i] is not { } boost)
+            if (item is not { } boost)
             {
                 errors.Add(ValidationTexts.MustBeObject.At(path));
                 continue;
@@ -339,19 +589,34 @@ internal static partial class RuleSerializer
             }
         }
 
-        if (userData is { } data)
+        JsonElement? userData = null;
+        for (int i = 0; i < items.Data.Count; i++)
         {
-            if (data.ValueKind != JsonValueKind.Object)
+            var (data, path) = items.Data[i];
+            if (i > 0)
             {
-                errors.Add(ValidationTexts.UserDataObject.At("actions.userData"));
+                errors.Add(ValidationTexts.UserDataOnce.At(path));
             }
-            else if (JsonSerializer.SerializeToUtf8Bytes(data).Length > RuleLimits.UserDataBytes)
+            else if (data is not { ValueKind: JsonValueKind.Object } value)
             {
-                errors.Add(ValidationTexts.UserDataTooLarge.At("actions.userData", RuleLimits.UserDataBytes));
+                errors.Add(ValidationTexts.UserDataObject.At(path));
+            }
+            else if (JsonSerializer.SerializeToUtf8Bytes(value).Length > RuleLimits.UserDataBytes)
+            {
+                errors.Add(ValidationTexts.UserDataTooLarge.At(path, RuleLimits.UserDataBytes));
+            }
+            else
+            {
+                userData = value.Clone();
             }
         }
 
-        return new RuleActions(pins, hides, boosts, userData, actions.PinsRespectFilters);
+        return new RuleActions(
+            [.. items.Pins.Select(pin => pin.Pin).OfType<RulePin>()],
+            [.. items.Hides.Select(hide => hide.Item)],
+            [.. items.Boosts.Select(boost => boost.Boost).OfType<RuleBoost>()],
+            userData,
+            pinsRespectFilters);
     }
 
     private static bool CheckText(string? value, int maxLength, string path, List<RuleError> errors)
@@ -370,4 +635,36 @@ internal static partial class RuleSerializer
 
     [GeneratedRegex(@"^[A-Za-z0-9_.-]{1,100}\z", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]
     private static partial Regex ContextName();
+
+    /// <summary>Conditions as stored with groups.</summary>
+    /// <param name="Match">Whether any or all groups must match; absent is any.</param>
+    /// <param name="Groups">The groups; absent is none.</param>
+    private sealed record StoredConditions(RuleMatch Match, List<StoredGroup?>? Groups);
+
+    /// <summary>A stored condition group.</summary>
+    /// <param name="Match">Whether any or all conditions must match; absent is any.</param>
+    /// <param name="Conditions">The conditions; absent is none.</param>
+    private sealed record StoredGroup(RuleMatch Match, List<StoredEntry?>? Conditions);
+
+    /// <summary>A stored condition or action: its type identifier and settings.</summary>
+    /// <param name="Type">The registered identifier.</param>
+    /// <param name="Properties">The settings object; absent is all defaults.</param>
+    private sealed record StoredEntry(string? Type, JsonElement? Properties);
+
+    /// <summary>A rule's built-in actions, each with the path its errors go under, and the paths of the too-many errors.</summary>
+    /// <param name="PinsPath">Where too many pins is reported.</param>
+    /// <param name="HidesPath">Where too many hides is reported.</param>
+    /// <param name="BoostsPath">Where too many boosts is reported.</param>
+    /// <param name="Pins">Pins and the paths of their settings.</param>
+    /// <param name="Hides">Hidden items and the paths of their values.</param>
+    /// <param name="Boosts">Boosts and the paths of their settings.</param>
+    /// <param name="Data">User data and the paths of their values.</param>
+    private sealed record ActionItems(
+        string PinsPath,
+        string HidesPath,
+        string BoostsPath,
+        List<(RulePin? Pin, string Path)> Pins,
+        List<(Guid Item, string Path)> Hides,
+        List<(RuleBoost? Boost, string Path)> Boosts,
+        List<(JsonElement? Data, string Path)> Data);
 }

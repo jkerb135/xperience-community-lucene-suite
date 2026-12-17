@@ -51,6 +51,12 @@ internal static class ValidationTexts
     /// <summary>A rule has too many conditions; takes the most.</summary>
     public static readonly ValidationText TooManyConditions = new("conditions.toomany", "At most {0} conditions.");
 
+    /// <summary>A rule has too many condition groups; takes the most.</summary>
+    public static readonly ValidationText TooManyGroups = new("groups.toomany", "At most {0} condition groups.");
+
+    /// <summary>A rule or group's match is neither "any" nor "all".</summary>
+    public static readonly ValidationText Match = new("match", "Must be \"any\" or \"all\".");
+
     /// <summary>A condition has an anchoring without a pattern.</summary>
     public static readonly ValidationText PatternRequired = new("pattern.required", "Required when anchoring is set.");
 
@@ -101,6 +107,9 @@ internal static class ValidationTexts
 
     /// <summary>Custom data is not a JSON object.</summary>
     public static readonly ValidationText UserDataObject = new("userdata.object", "Must be a JSON object.");
+
+    /// <summary>A rule has a second custom data action.</summary>
+    public static readonly ValidationText UserDataOnce = new("userdata.once", "A rule can have only one custom data action.");
 
     /// <summary>Custom data is too large; takes the most bytes.</summary>
     public static readonly ValidationText UserDataTooLarge = new("userdata.toolarge", "At most {0} bytes.");

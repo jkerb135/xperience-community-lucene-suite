@@ -101,6 +101,39 @@ public sealed class RuleSerializerTests
         Assert.Contains(expectedPath, result.Errors.Select(error => error.Path));
     }
 
+    [Fact]
+    public void GroupedRule_KeepsAnUnregisteredType_WithItsProperties()
+    {
+        const string conditions = """
+            {"match":"all","groups":[{"match":"any","conditions":[
+              {"type":"luceneSuite.queryText","properties":{"anchoring":"is","pattern":" Red  SHOES "}},
+              {"type":"Acme.CartValue","properties":{"min":50,"currency":"EUR"}}]}]}
+            """;
+        const string actions = """[{"type":"Acme.Promote","properties":{"brand":"Hart"}}]""";
+
+        var result = RuleSerializer.Parse(Metadata, conditions, actions);
+
+        Assert.Empty(result.Errors);
+        var rule = result.Definition!;
+        var group = Assert.Single(rule.Groups);
+        Assert.Equal((RuleMatch.All, RuleMatch.Any), (rule.Match, group.Match));
+        var text = Assert.Single(group.Conditions);
+        Assert.Equal((RuleAnchoring.Is, "red shoes", 0, 0), (text.Anchoring, text.Pattern, text.Facets.Count, text.Contexts.Count));
+        var typed = Assert.Single(group.Typed);
+        Assert.Equal(("Acme.CartValue", """{"min":50,"currency":"EUR"}"""), (typed.Type, typed.Properties?.GetRawText()));
+        Assert.Equal(("Acme.Promote", """{"brand":"Hart"}"""), (Assert.Single(rule.TypedActions).Type, rule.TypedActions[0].Properties?.GetRawText()));
+    }
+
+    [Theory]
+    [MemberData(nameof(InvalidGroupedJson))]
+    public void InvalidGroupedJson_ReportsThePathAndCode(string conditions, string actions, string expectedPath, string? expectedCode)
+    {
+        var result = RuleSerializer.Parse(Metadata, conditions, actions);
+
+        Assert.Null(result.Definition);
+        Assert.Contains((expectedPath, expectedCode), result.Errors.Select(error => (error.Path, error.Code)));
+    }
+
     [Theory]
     [InlineData($$"""{"pins":[{"itemGuid":"{{G1}}","position":""}]}""", "actions.pins[0].position", "Must be 1–300.")]
     [InlineData("""{"boosts":[{"field":"Title","value":"x","strength":"abc"}]}""", "actions.boosts[0].strength", "Must be −100..100 and not 0.")]
@@ -190,6 +223,58 @@ public sealed class RuleSerializerTests
             { NoConditions, $$$"""{"userData":{"a":"{{{new string('x', 1020)}}}"}}""", "actions.userData" },
             { NoConditions, "{}", "actions" },
             { NoConditions, """{"pins":[],"hides":[],"boosts":[]}""", "actions" },
+        };
+    }
+
+    public static TheoryData<string, string, string, string> InvalidGroupedJson()
+    {
+        string Group(string condition, int index = 0) =>
+            $$"""{"groups":[{{string.Concat(Enumerable.Repeat("{},", index))}}{"match":"all","conditions":[{{condition}}]}]}""";
+        string Entry(string type, string properties) => $$"""{"type":"{{type}}","properties":{{properties}}}""";
+        string Many(string item, int count) => string.Join(',', Enumerable.Repeat(item, count));
+        string Actions(params string[] actions) => $"[{string.Join(',', actions)}]";
+        string Hide(string guid) => Entry("LuceneSuite.Hide", $$"""{"itemGuid":"{{guid}}"}""");
+        string Pin(string guid, string position) => Entry("LuceneSuite.Pin", $$"""{"itemGuid":"{{guid}}","position":{{position}}}""");
+        string HideOneAction = Actions(Hide(G1));
+
+        return new TheoryData<string, string, string, string>
+        {
+            // Preset settings keep today's codes, at paths in the grouped shape.
+            { Group(Entry("LuceneSuite.QueryText", """{"anchoring":"contains","pattern":" "}"""), 1), HideOneAction, "groups[1].conditions[0].properties.pattern", "pattern.empty" },
+            { Group(Entry("LuceneSuite.QueryText", """{"pattern":"a"}""")), HideOneAction, "groups[0].conditions[0].properties.anchoring", "anchoring.required" },
+            { Group(Entry("LuceneSuite.QueryText", """{"anchoring":"fuzzy"}""")), HideOneAction, "groups[0].conditions[0].properties.anchoring", "wrongtype" },
+            { Group(Entry("LuceneSuite.QueryText", """{"pattern":"a","foo":1}""")), HideOneAction, "groups[0].conditions[0].properties.foo", "wrongtype" },
+            { Group(Entry("LuceneSuite.Facet", """{"dimension":"","value":"v"}""")), HideOneAction, "groups[0].conditions[0].properties.dimension", "requiredmaxlength" },
+            { Group(Entry("LuceneSuite.VisitorContext", """{"contexts":["bad name"]}""")), HideOneAction, "groups[0].conditions[0].properties.contexts[0]", "context.name" },
+            { Group(Entry("LuceneSuite.QueryMatchesField", "{}")), HideOneAction, "groups[0].conditions[0].properties.field", "requiredmaxlength" },
+
+            // The grouped shape's own rules.
+            { Group("""{"properties":{}}"""), HideOneAction, "groups[0].conditions[0].type", "requiredmaxlength" },
+            { Group(Entry("Acme.Cart", "5")), HideOneAction, "groups[0].conditions[0].properties", "mustbeobject" },
+            { Group("""{"type":"Acme.Cart","foo":1}"""), HideOneAction, "groups[0].conditions[0].foo", "wrongtype" },
+            { Group("null"), HideOneAction, "groups[0].conditions[0]", "mustbeobject" },
+            { """{"match":"some"}""", HideOneAction, "match", "match" },
+            { """{"groups":[{"match":"most"}]}""", HideOneAction, "groups[0].match", "match" },
+            { """{"groups":[null]}""", HideOneAction, "groups[0]", "mustbeobject" },
+            { """{"groups":5}""", HideOneAction, "groups", "wrongtype" },
+            { $$"""{"groups":[{{Many("{}", 26)}}]}""", HideOneAction, "groups", "groups.toomany" },
+            { Group(Many(Entry("LuceneSuite.Facet", """{"dimension":"d","value":"v"}"""), 26)), HideOneAction, "groups[0].conditions", "conditions.toomany" },
+            { """{"groups":[""", HideOneAction, "conditions", null! },
+
+            // Actions as typed entries.
+            { "[]", Actions(Pin(G1, "0")), "actions[0].properties.position", "oneto" },
+            { "[]", Actions(Pin(G1, "\"\"")), "actions[0].properties.position", "oneto" },
+            { "[]", Actions(Pin(G1, "1"), Pin(G1, "2")), "actions[1].properties.itemGuid", "pins.duplicateitem" },
+            { "[]", Actions(Pin(G1, "1"), Pin(G2, "1")), "actions[1].properties.position", "pins.duplicateposition" },
+            { "[]", Actions(Hide(Guid.Empty.ToString())), "actions[0].properties.itemGuid", "required" },
+            { "[]", Actions(Pin(G1, "1"), Hide(G1)), "actions[1].properties.itemGuid", "hides.pinned" },
+            { "[]", Actions(Many(Hide(G1), 51)), "actions", "hides.toomany" },
+            { "[]", Actions(Entry("LuceneSuite.Boost", """{"field":"Title","value":"a","strength":0}""")), "actions[0].properties.strength", "strength" },
+            { "[]", Actions(Entry("LuceneSuite.CustomData", """{"data":[1]}""")), "actions[0].properties.data", "userdata.object" },
+            { "[]", Actions(Entry("LuceneSuite.CustomData", """{"data":{}}"""), Entry("LuceneSuite.CustomData", """{"data":{}}""")), "actions[1].properties.data", "userdata.once" },
+            { "[]", Actions(Entry("", "{}")), "actions[0].type", "requiredmaxlength" },
+            { "[]", "[]", "actions", "actions.none" },
+            { "[]", "[5]", "actions[0]", "wrongtype" },
         };
     }
 

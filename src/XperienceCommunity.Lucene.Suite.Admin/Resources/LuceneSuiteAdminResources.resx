@@ -1068,6 +1068,12 @@
   <data name="lucenesuite.admin.validation.conditions.toomany" xml:space="preserve">
     <value>At most {0} conditions.</value>
   </data>
+  <data name="lucenesuite.admin.validation.groups.toomany" xml:space="preserve">
+    <value>At most {0} condition groups.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.match" xml:space="preserve">
+    <value>Must be "any" or "all".</value>
+  </data>
   <data name="lucenesuite.admin.validation.pattern.required" xml:space="preserve">
     <value>Required when anchoring is set.</value>
   </data>
@@ -1121,6 +1127,9 @@
   </data>
   <data name="lucenesuite.admin.validation.userdata.toolarge" xml:space="preserve">
     <value>At most {0} bytes.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.userdata.once" xml:space="preserve">
+    <value>A rule can have only one custom data action.</value>
   </data>
   <data name="lucenesuite.admin.validation.synonyms.kind" xml:space="preserve">
     <value>Must be "{0}" or "{1}".</value>
