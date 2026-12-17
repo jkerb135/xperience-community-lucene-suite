@@ -183,6 +183,173 @@ export const focusAfterRemove = (index: number, count: number): number | "input"
   return index < remaining ? index : index - 1;
 };
 
+/** What a key pressed on an entry of the list does: move focus to another entry, or remove the entry and move focus. */
+export type ListKeyAction = { readonly focus: number } | { readonly remove: number; readonly focus: number | "input" };
+
+/**
+ * The list's keyboard model: Left and Right move one entry (stopping at the ends), Home and End go to the first and last,
+ * Delete and Backspace remove the focused entry. Indexes are positions in the list as shown.
+ * @param key The pressed key (`KeyboardEvent.key`).
+ * @param index Position of the focused entry.
+ * @param count Entries shown.
+ * @returns The action, or undefined for any other key.
+ */
+export const listKeyAction = (key: string, index: number, count: number): ListKeyAction | undefined => {
+  switch (key) {
+    case "ArrowLeft":
+      return { focus: Math.max(0, index - 1) };
+    case "ArrowRight":
+      return { focus: Math.min(count - 1, index + 1) };
+    case "Home":
+      return { focus: 0 };
+    case "End":
+      return { focus: count - 1 };
+    case "Delete":
+    case "Backspace":
+      return { remove: index, focus: focusAfterRemove(index, count) };
+    default:
+      return undefined;
+  }
+};
+
+/** An entry shown in the list, with its position in the stored entries. */
+export interface ShownEntry {
+  readonly term: string;
+  /** Position in the stored entries, which removal and server errors use. */
+  readonly index: number;
+}
+
+/**
+ * The entries a filter shows, in stored order, each with its stored position.
+ * @param terms Stored entries.
+ * @param query Filter text; matches any part of an entry, ignoring case. Empty shows every entry.
+ * @returns The shown entries.
+ */
+export const filterEntries = (terms: readonly string[], query: string): ShownEntry[] => {
+  const needle = query.trim().toLowerCase();
+  return terms.map((term, index) => ({ term, index })).filter((entry) => needle === "" || entry.term.toLowerCase().includes(needle));
+};
+
+/** Most entries a list holds before it offers a filter. */
+export const FILTER_ABOVE = 30;
+
+/** Whether the filter field shows: above {@link FILTER_ABOVE} entries, or while it still holds text. */
+export const showsFilter = (count: number, query: string) => count > FILTER_ABOVE || query.trim() !== "";
+
+/** Whether any of the added entries is hidden by the filter, so the filter must be cleared for them to show. */
+export const hiddenByFilter = (added: readonly string[], query: string) => added.some((term) => filterEntries([term], query).length === 0);
+
+/**
+ * The entry count: "175 words", or "12 of 175 words" while a filter hides some.
+ * @param count Stored entries.
+ * @param noun Wording.
+ * @param shown Entries shown; the same as `count` when nothing is filtered.
+ */
+export const countText = (count: number, noun: ChipNoun, shown = count) => {
+  const total = `${count.toLocaleString("en-US")} ${count === 1 ? noun : `${noun}s`}`;
+  return shown === count ? total : `${shown.toLocaleString("en-US")} of ${total}`;
+};
+
+/** The entries as the text mode shows them: one per line. */
+export const formatText = (terms: readonly string[]) => terms.join("\n");
+
+/** What the text mode's text holds: the entries, with how many duplicates and blank lines were dropped, or the first invalid line. */
+export type TextParse =
+  | { readonly ok: true; readonly terms: string[]; readonly duplicates: number; readonly blankLines: number }
+  | {
+      readonly ok: false;
+      /** The message, naming the line. */
+      readonly error: string;
+      /** The invalid line, counted from 1. */
+      readonly line: number;
+      /** Every non-blank entry as typed, the invalid one included, so a save of this text is refused by the server. */
+      readonly entries: string[];
+    };
+
+/**
+ * Reads the text mode's text: one entry per line, or, with `splitOnSpaces` (stopwords), every word of a line, split like a paste.
+ * Blank lines and duplicates (by match key) are dropped and counted; trailing blank lines are not counted.
+ * @param text The text.
+ * @param options Limits, splitting and wording.
+ * @returns The entries, or the first line holding an invalid entry or going over the limit.
+ */
+export const parseText = (text: string, options: PasteOptions): TextParse => {
+  const noun = options.noun ?? "term";
+  const trimmed = text.replace(/\s+$/, "");
+  const lines = trimmed === "" ? [] : trimmed.split(/\r?\n/);
+  const partsOf = (line: string) => (options.splitOnSpaces ? line.split(/[,\s]+/) : [line]).filter((part) => part.trim() !== "");
+  let terms: string[] = [];
+  let duplicates = 0;
+  let blankLines = 0;
+  for (const [i, line] of lines.entries()) {
+    if (line.trim() === "") {
+      blankLines++;
+      continue;
+    }
+    for (const part of partsOf(line)) {
+      const result = tryAdd(terms, part, options.maxTerms, options.maxLength, noun);
+      if (!("error" in result)) {
+        terms = result.terms;
+      } else if (result.reason === "duplicate") {
+        duplicates++;
+      } else {
+        return { ok: false, error: `Line ${i + 1}: ${result.error}`, line: i + 1, entries: lines.flatMap(partsOf).map((entry) => entry.trim().replace(/\s+/g, " ")) };
+      }
+    }
+  }
+  return { ok: true, terms, duplicates, blankLines };
+};
+
+/**
+ * The message after the text mode was applied: what was dropped.
+ * @returns "Removed 2 duplicate words and 1 blank line.", or undefined when nothing was dropped.
+ */
+export const droppedMessage = (duplicates: number, blankLines: number, noun: ChipNoun) => {
+  const parts = [
+    duplicates === 0 ? undefined : `${duplicates} duplicate ${duplicates === 1 ? noun : `${noun}s`}`,
+    blankLines === 0 ? undefined : `${blankLines} blank ${blankLines === 1 ? "line" : "lines"}`,
+  ].filter((part) => part !== undefined);
+  return parts.length === 0 ? undefined : `Removed ${parts.join(" and ")}.`;
+};
+
+/** Stored kind of a one-way synonym (SynonymSerializer.OneWay). */
+export const ONE_WAY = "oneWay";
+
+/** Entries named in a sentence before "and N more". */
+const NAMED_TERMS = 5;
+
+/** Numbers spelled out in sentences, up to the most terms a synonym holds. */
+const NUMBER_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"];
+
+/** "sofa, couch, settee", or the first five and "and N more". */
+const termList = (terms: readonly string[]) =>
+  terms.length > NAMED_TERMS ? `${terms.slice(0, NAMED_TERMS).join(", ")} and ${terms.length - NAMED_TERMS} more` : terms.join(", ");
+
+/**
+ * What a search does with a synonym, in one sentence; or, while it has fewer entries than its kind needs, what is missing.
+ * @param kind Stored kind; anything but one-way reads as two-way, the form's default.
+ * @param input The one-way input term.
+ * @param terms The terms.
+ * @returns E.g. "Searching any of sofa, couch, settee finds all three." or "Searching tv also finds television, flat screen."
+ */
+export const synonymSentence = (kind: string | undefined, input: string | undefined, terms: readonly string[]) => {
+  if (kind === ONE_WAY) {
+    const from = input?.trim() ?? "";
+    if (from === "" && terms.length === 0) {
+      return "Enter the input term and add at least one term.";
+    }
+    if (from === "") {
+      return "Enter the input term.";
+    }
+    return terms.length === 0 ? "Add at least one term." : `Searching ${from} also finds ${termList(terms)}.`;
+  }
+  if (terms.length < 2) {
+    return terms.length === 0 ? "Add at least two terms." : "Add one more term.";
+  }
+  const all = terms.length === 2 ? "both" : `all ${NUMBER_WORDS[terms.length] ?? terms.length}`;
+  return `Searching any of ${termList(terms)} finds ${all}.`;
+};
+
 /**
  * Splits server errors into per-entry messages (by index) and the rest.
  * @param errors Server errors.
