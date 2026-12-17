@@ -33,7 +33,7 @@ public sealed class SearchServiceHookTests
     public void OnSearching_ChangesWhatRulesThePinsAndTheSearchSee()
     {
         // The context rule boosts "product 8" and pins a toy; only the hook adds the context and the tools-only access filter.
-        var rule = new RuleDefinition(1, Index, 1, true, null, null, [new RuleCondition(null, null, [], ["member"])],
+        var rule = new RuleDefinition(1, Index, 1, true, null, null, [new RuleQueryCondition(null, null, [], ["member"])],
             new RuleActions([new RulePin(Items[1], 1)], [], [new RuleBoost("Title", "8", 100)], null, false));
         var service = Service([rule]);
         service.Searching = request => request with { Contexts = ["member"], AccessFilter = Kind("tools") };

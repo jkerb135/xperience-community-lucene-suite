@@ -18,7 +18,7 @@ internal sealed record RuleDefinition(
     bool Enabled,
     DateTime? ValidFromUtc,
     DateTime? ValidUntilUtc,
-    IReadOnlyList<RuleCondition> Conditions,
+    IReadOnlyList<RuleQueryCondition> Conditions,
     RuleActions Actions);
 
 /// <summary>Stored rule fields outside the conditions and actions JSON.</summary>
@@ -35,7 +35,7 @@ internal sealed record RuleMetadata(int Id, string IndexName, int Priority, bool
 /// <param name="Pattern">Normalized pattern; null means any query, "" with <see cref="RuleAnchoring.Is"/> means the empty (browse) query.</param>
 /// <param name="Facets">Facet pairs that must all be applied.</param>
 /// <param name="Contexts">Visitor contexts of which at least one must be present; empty means any visitor.</param>
-internal sealed record RuleCondition(RuleAnchoring? Anchoring, string? Pattern, IReadOnlyList<RuleFacet> Facets, IReadOnlyList<string> Contexts);
+internal sealed record RuleQueryCondition(RuleAnchoring? Anchoring, string? Pattern, IReadOnlyList<RuleFacet> Facets, IReadOnlyList<string> Contexts);
 
 /// <summary>An applied facet value.</summary>
 /// <param name="Dimension">Facet dimension (ordinal).</param>
@@ -82,7 +82,12 @@ internal sealed record RulePin(Guid ItemGuid, int Position);
 /// <param name="Strength">−100..100, not 0; negative buries.</param>
 internal sealed record RuleBoost(string Field, string Value, int Strength);
 
-/// <summary>Size limits enforced by <see cref="RuleSerializer"/>.</summary>
+/// <summary>A restriction of the results to documents whose field has the value.</summary>
+/// <param name="Field">Index field name.</param>
+/// <param name="Value">Field value.</param>
+internal sealed record RuleFilter(string Field, string Value);
+
+/// <summary>Size limits enforced by <see cref="RuleSerializer"/> and <see cref="RuleActionBuilder"/>.</summary>
 internal static class RuleLimits
 {
     /// <summary>Conditions per rule.</summary>
@@ -109,13 +114,16 @@ internal static class RuleLimits
     /// <summary>Boosts per rule.</summary>
     public const int Boosts = 50;
 
+    /// <summary>Filters per rule.</summary>
+    public const int Filters = 10;
+
     /// <summary>Highest absolute boost strength.</summary>
     public const int MaxStrength = 100;
 
-    /// <summary>Characters per boost field name.</summary>
+    /// <summary>Characters per boost or filter field name.</summary>
     public const int BoostFieldLength = 100;
 
-    /// <summary>Characters per boost value, facet dimension and facet value.</summary>
+    /// <summary>Characters per boost or filter value, facet dimension and facet value.</summary>
     public const int ValueLength = 200;
 
     /// <summary>Characters per index name.</summary>

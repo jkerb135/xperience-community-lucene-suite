@@ -64,14 +64,14 @@ internal static class RuleEngine
         && (rule.ValidUntilUtc is null || input.NowUtc < rule.ValidUntilUtc)
         && (rule.Conditions.Count == 0 || rule.Conditions.Any(condition => Matches(condition, input, query)));
 
-    private static bool Matches(RuleCondition condition, RuleInput input, string query) =>
+    private static bool Matches(RuleQueryCondition condition, RuleInput input, string query) =>
         MatchesPattern(condition, query)
         && condition.Facets.All(facet => input.Facets.TryGetValue(facet.Dimension, out var values) && values.Contains(facet.Value, StringComparer.Ordinal))
         && (condition.Contexts.Count == 0 || condition.Contexts.Any(input.Contexts.Contains));
 
     // Query and pattern are both normalized (single spaces, no edges), so whole-word matching is a substring
     // match bounded by a space or the string edge on both sides.
-    private static bool MatchesPattern(RuleCondition condition, string query)
+    private static bool MatchesPattern(RuleQueryCondition condition, string query)
     {
         if (condition.Pattern is not { } pattern || condition.Anchoring is null)
         {

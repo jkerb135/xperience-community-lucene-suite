@@ -219,7 +219,7 @@ public sealed class RuleEngineTests
     private static RuleDefinition Rule(
         int id,
         int priority = 1,
-        RuleCondition[]? conditions = null,
+        RuleQueryCondition[]? conditions = null,
         RulePin[]? pins = null,
         Guid[]? hides = null,
         RuleBoost[]? boosts = null,
@@ -235,7 +235,7 @@ public sealed class RuleEngineTests
             conditions ?? [],
             new RuleActions(pins ?? [], hides ?? [], boosts ?? [], userData is null ? null : JsonDocument.Parse(userData).RootElement.Clone(), respectFilters));
 
-    private static RuleCondition Condition(RuleAnchoring? anchoring = null, string? pattern = null, RuleFacet[]? facets = null, string[]? contexts = null) =>
+    private static RuleQueryCondition Condition(RuleAnchoring? anchoring = null, string? pattern = null, RuleFacet[]? facets = null, string[]? contexts = null) =>
         new(anchoring, pattern, facets ?? [], contexts ?? []);
 
     private static RuleInput Input(string? query, Dictionary<string, IReadOnlyList<string>>? facets = null, string[]? contexts = null) =>

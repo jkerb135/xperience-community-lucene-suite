@@ -118,7 +118,7 @@ public sealed class RuleSearchTests(ITestOutputHelper output)
     public void NoRules_RulesOff_AndNoFiredRule_GiveTheUnruledResults()
     {
         var (searcher, _, _) = PlainIndex();
-        var rules = new[] { Rule(1, conditions: [new RuleCondition(RuleAnchoring.Is, "tea", [], [])], boosts: [new("Type", "Grinder", 100)]) };
+        var rules = new[] { Rule(1, conditions: [new RuleQueryCondition(RuleAnchoring.Is, "tea", [], [])], boosts: [new("Type", "Grinder", 100)]) };
 
         var baseline = SearchPlain(searcher, Request("espresso"), []);
         var off = SearchPlain(searcher, Request("espresso") with { ApplyRules = false }, [Rule(1, boosts: [new("Type", "Grinder", 100)])]);
@@ -136,7 +136,7 @@ public sealed class RuleSearchTests(ITestOutputHelper output)
     public void FiredRules_AndUserData_AreReturnedInRunOrder_AndContextsAreMatched()
     {
         var (searcher, _, _) = PlainIndex();
-        var vipOnly = new RuleCondition(null, null, [], ["vip"]);
+        var vipOnly = new RuleQueryCondition(null, null, [], ["vip"]);
         RuleDefinition[] rules =
         [
             Rule(5, priority: 2, userData: """{"n":5}"""),
@@ -228,7 +228,7 @@ public sealed class RuleSearchTests(ITestOutputHelper output)
         var rules = Enumerable.Range(1, 500)
             .Select(id => Rule(
                 id,
-                conditions: [new RuleCondition(RuleAnchoring.Contains, id <= 50 ? "coffee" : $"term{id}", [], [])],
+                conditions: [new RuleQueryCondition(RuleAnchoring.Contains, id <= 50 ? "coffee" : $"term{id}", [], [])],
                 hides: [guids[id]],
                 pins: id <= 50 ? [.. Enumerable.Range(0, 6).Select(i => new RulePin(guids[1000 + (id * 6) + i], (id * 6) + i - 5))] : null,
                 boosts: [new RuleBoost("Type", id % 2 == 0 ? "Machine" : "Grinder", id % 2 == 0 ? 30 : -30)]))
@@ -462,7 +462,7 @@ public sealed class RuleSearchTests(ITestOutputHelper output)
     private static RuleDefinition Rule(
         int id,
         int priority = 1,
-        RuleCondition[]? conditions = null,
+        RuleQueryCondition[]? conditions = null,
         Guid[]? hides = null,
         RuleBoost[]? boosts = null,
         string? userData = null,

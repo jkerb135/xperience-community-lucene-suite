@@ -45,7 +45,7 @@ internal static partial class RuleSerializer
     public static RuleParseResult Parse(RuleMetadata metadata, string? conditionsJson, string? actionsJson)
     {
         var errors = new List<RuleError>();
-        var conditions = Deserialize<List<RuleCondition?>>(conditionsJson, "[]", "conditions", errors);
+        var conditions = Deserialize<List<RuleQueryCondition?>>(conditionsJson, "[]", "conditions", errors);
         var actions = Deserialize<RuleActions>(actionsJson, "{}", "actions", errors);
 
         var (validFrom, validUntil) = ValidateMetadata(metadata, errors);
@@ -70,7 +70,7 @@ internal static partial class RuleSerializer
     }
 
     /// <summary>Serializes conditions to the stored JSON shape.</summary>
-    public static string SerializeConditions(IReadOnlyList<RuleCondition> conditions) => JsonSerializer.Serialize(conditions, Options);
+    public static string SerializeConditions(IReadOnlyList<RuleQueryCondition> conditions) => JsonSerializer.Serialize(conditions, Options);
 
     /// <summary>Serializes actions to the stored JSON shape.</summary>
     public static string SerializeActions(RuleActions actions) => JsonSerializer.Serialize(actions, Options);
@@ -155,14 +155,14 @@ internal static partial class RuleSerializer
         return DateTime.SpecifyKind(date, DateTimeKind.Utc);
     }
 
-    private static List<RuleCondition> NormalizeConditions(List<RuleCondition?> conditions, List<RuleError> errors)
+    private static List<RuleQueryCondition> NormalizeConditions(List<RuleQueryCondition?> conditions, List<RuleError> errors)
     {
         if (conditions.Count > RuleLimits.Conditions)
         {
             errors.Add(ValidationTexts.TooManyConditions.At("conditions", RuleLimits.Conditions));
         }
 
-        var result = new List<RuleCondition>(conditions.Count);
+        var result = new List<RuleQueryCondition>(conditions.Count);
         for (int i = 0; i < conditions.Count; i++)
         {
             string path = $"conditions[{i}]";
@@ -222,7 +222,7 @@ internal static partial class RuleSerializer
                 }
             }
 
-            result.Add(new RuleCondition(condition.Anchoring, pattern, facets, contexts));
+            result.Add(new RuleQueryCondition(condition.Anchoring, pattern, facets, contexts));
         }
 
         return result;
