@@ -256,10 +256,10 @@ Requirements: the .NET 10 SDK, Node.js, a local SQL Server that accepts your Win
 
    The first start builds the Heartwood index in the background. Wait until `http://heartwood.localhost:41413/search?q=bowl` lists products.
 
-4. Add search history, so the Search reports, insights and suggestions have data. Stop the site with Ctrl+C, run the script with `-SeedHistory`, then start the site again as in step 3:
+4. Add search history, so the Search reports, insights and suggestions have data. Run the [seeder](demo-data) from the repository root; the site may keep running:
 
    ```powershell
-   powershell -ExecutionPolicy Bypass -File examples/LuceneSuite/restore.ps1 -SeedHistory
+   dotnet run --project tools/XperienceCommunity.Lucene.Suite.Seeder -- --heartwood-example
    ```
 
 5. For the Site search admin pages, start the admin client's dev server in a second terminal and leave it running. The example loads the client in Kentico's Proxy mode (`CMSAdminClientModuleSettings` in `appsettings.json`) in every build configuration; without the dev server, every Site search page shows *Something went wrong!* ([Referencing the Admin project](getting-started#referencing-the-admin-project)).
@@ -274,13 +274,12 @@ Requirements: the .NET 10 SDK, Node.js, a local SQL Server that accepts your Win
 
 ## Restore the example database
 
-The example keeps its objects, content and [search tuning](example-store-scenarios#search-tuning) in `examples/LuceneSuite/App_Data/CIRepository` with Kentico Continuous Integration. Stop the site before you run `restore.ps1`: the script builds code the site uses. It does one of three things:
+The example keeps its objects, content and [search tuning](example-store-scenarios#search-tuning) in `examples/LuceneSuite/App_Data/CIRepository` with Kentico Continuous Integration. Stop the site before you run `restore.ps1`: the script builds code the site uses. It does one of two things:
 
 | Parameters | What it does |
 |---|---|
 | `-LicenseFile` and `-AdminPassword` | Installs a new database on the connection string's server with `kentico-xperience-dbmanager`, using the example's hash salt, then restores the repository into it |
 | none | Restores the repository into the existing database (`dotnet run -- --kxp-ci-restore`) |
-| `-SeedHistory` | Adds search history and restores nothing |
 
 The restore deletes objects in the database that are not in the repository, so use a database that holds only the example:
 
@@ -301,9 +300,9 @@ powershell -ExecutionPolicy Bypass -File examples/LuceneSuite/restore.ps1
 
 Running `dotnet run --no-build -- --kxp-ci-store` later writes every object of the database to the repository and rewrites the files there.
 
-Search history is not in the repository. `-SeedHistory` runs the [seed runner](demo-data) for the Heartwood index, with the titles of that index as search texts. It stops with the steps to follow, and writes nothing, when the index or the Suite's tables do not exist yet; the site creates both when it first runs.
+Search history is not in the repository. `--heartwood-example` runs the [seeder](demo-data) against the database in `examples/LuceneSuite/appsettings.json` for the Heartwood index, with the titles of that index as search texts. It stops with the steps to follow, and writes nothing, when the index or the Suite's tables do not exist yet; the site creates both when it first runs.
 
-Run `-SeedHistory` once per database: the seed runner writes the 60 days before the earliest day the database already has, so each run adds 60 older days. The last line of its output names the `LUCENESUITE_SEED_CLEAR` range that removes them again (see [Demo search history](demo-data)).
+Each run writes the 60 days before the earliest day the database already has, so each run adds 60 older days. The last line of its output names the `--clear` range that removes them again (see [Demo search history](demo-data)).
 
 ### Related pages
 

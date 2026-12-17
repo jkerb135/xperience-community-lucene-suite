@@ -8,6 +8,7 @@ using Lucene.Net.Util;
 
 using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.Search;
+using XperienceCommunity.Lucene.Suite.Seeder;
 
 namespace XperienceCommunity.Lucene.Suite.Tests.Seeding;
 
@@ -219,6 +220,17 @@ public sealed class SearchSeederTests
     }
 
     private static SeedTraffic Generate(int seed) => SearchSeeder.Generate(SeedVocabulary.BuiltIn(), From, To, 120, seed, Options);
+
+    [Fact]
+    public void CommandLine_ReadsBareSwitchesAndValuedOptionsInAnyOrder()
+    {
+        var options = SeedCommand.Parse(["--heartwood-example", "--days", "90", "--clear", "2030-01-01..2030-01-31", "--help"]);
+
+        Assert.Equal("true", options["heartwood-example"]);
+        Assert.Equal("90", options["days"]);
+        Assert.Equal("2030-01-01..2030-01-31", options["clear"]);
+        Assert.Equal("true", options["help"]);
+    }
 
     private static IReadOnlyList<Analytics.Rollup.DailyKpi> Kpis(int seed) => SearchSeeder.Roll(Generate(seed), "seed", Options).Kpis;
 

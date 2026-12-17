@@ -6,7 +6,7 @@ using Kentico.Xperience.Lucene.Core;
 using Lucene.Net.Index;
 using Lucene.Net.Store;
 
-namespace XperienceCommunity.Lucene.Suite.Tests.Seeding;
+namespace XperienceCommunity.Lucene.Suite.Seeder;
 
 /// <summary>Searchable titles with their ItemGuids and languages; query texts, their languages and clicked items for the seed generator.</summary>
 internal sealed partial class SeedVocabulary

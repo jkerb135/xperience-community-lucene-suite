@@ -29,5 +29,6 @@
     <ProjectReference Include="..\..\src\XperienceCommunity.Lucene.Suite\XperienceCommunity.Lucene.Suite.csproj" />
     <ProjectReference Include="..\..\src\XperienceCommunity.Lucene.Suite.Admin\XperienceCommunity.Lucene.Suite.Admin.csproj" />
     <ProjectReference Include="..\..\src\XperienceCommunity.Lucene.Suite.Widgets\XperienceCommunity.Lucene.Suite.Widgets.csproj" />
+    <ProjectReference Include="..\..\tools\XperienceCommunity.Lucene.Suite.Seeder\XperienceCommunity.Lucene.Suite.Seeder.csproj" />
   </ItemGroup>
 </Project>

@@ -904,13 +904,19 @@
         "dependencies": {
           "Kentico.Xperience.Admin": "[31.11.0, )",
           "Kentico.Xperience.Lucene.Admin": "[15.0.6, )",
-          "XperienceCommunity.Lucene.Suite": "[1.0.0, )"
+          "XperienceCommunity.Lucene.Suite": "[0.5.0-preview, )"
+        }
+      },
+      "xperiencecommunity.lucene.suite.seeder": {
+        "type": "Project",
+        "dependencies": {
+          "XperienceCommunity.Lucene.Suite": "[0.5.0-preview, )"
         }
       },
       "xperiencecommunity.lucene.suite.widgets": {
         "type": "Project",
         "dependencies": {
-          "XperienceCommunity.Lucene.Suite": "[1.0.0, )"
+          "XperienceCommunity.Lucene.Suite": "[0.5.0-preview, )"
         }
       },
       "Kentico.Xperience.Admin": {
