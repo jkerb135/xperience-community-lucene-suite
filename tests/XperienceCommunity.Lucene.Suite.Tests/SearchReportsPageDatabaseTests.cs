@@ -298,6 +298,42 @@ public sealed class SearchReportsPageDatabaseTests
         Assert.Empty(SearchReportsPage.Endpoints(service, index, today, maxDays: 1));
     }
 
+    // Bug: a language that is not recorded is read as every language, so every language's figures show under its name.
+    [DatabaseFact]
+    public void EveryCommand_CountsTheChosenLanguage_OrTheSearchesWithoutOne_AndRefusesALanguageNotRecorded()
+    {
+        SuiteSearchMetricsDatabaseTests.SeedLanguages();
+        var service = SearchReportDatabaseTests.Service();
+        var insights = SearchInsightDatabaseTests.Service();
+        const string index = SearchReportDatabaseTests.Index;
+        (string? Error, long Searches, long Oil, long Clicked) Measure(SearchReportsLanguage? language)
+        {
+            var report = SearchReportsPage.Build(service, index, new SearchReportsArguments { From = "2030-01-21", To = "2030-01-30", Language = language });
+            var queries = SearchReportsPage.BuildQueries(service, index, new SearchReportsQueriesArguments { From = "2030-01-21", To = "2030-01-30", Sort = "Searches", Page = 1, Language = language });
+            var items = SearchReportsPage.BuildTopItems(service, guids => [], index, new SearchReportsTopItemsArguments { From = "2030-01-21", To = "2030-01-30", Sort = "ClickedSearches", Page = 1, Language = language });
+            var findings = SearchReportsPage.BuildInsights(insights, id => "", id => "", index, new SearchReportsArguments { From = "2030-01-21", To = "2030-01-30", Language = language });
+            string? error = report.Error ?? queries.Error ?? items.Error ?? findings.Error;
+            Assert.Equal(error is null ? 0 : 4, new[] { report.Error, queries.Error, items.Error, findings.Error }.Count(message => message is not null));
+            return (error, report.Current?.Searches ?? 0, queries.Rows.SingleOrDefault(row => row.QueryText == "oil")?.Searches ?? 0, items.ClickedSearches);
+        }
+
+        Assert.Equal(((string?)null, 6L, 6L, 4L), Measure(null));
+        Assert.Equal(((string?)null, 6L, 6L, 4L), Measure(new SearchReportsLanguage { Kind = "all" }));
+        Assert.Equal(((string?)null, 3L, 3L, 1L), Measure(new SearchReportsLanguage { Kind = "language", Name = "en" }));
+        // Recorded languages compare ignoring case.
+        Assert.Equal(((string?)null, 2L, 2L, 2L), Measure(new SearchReportsLanguage { Kind = "language", Name = "DE" }));
+        Assert.Equal(((string?)null, 1L, 1L, 1L), Measure(new SearchReportsLanguage { Kind = "none" }));
+
+        Assert.Equal("No searches in the language \"fr\" are recorded for this index.", Measure(new SearchReportsLanguage { Kind = "language", Name = "fr" }).Error);
+        Assert.NotNull(Measure(new SearchReportsLanguage { Kind = "language" }).Error);
+        Assert.NotNull(Measure(new SearchReportsLanguage { Kind = "de" }).Error);
+
+        // The page offers the languages recorded over the retention window, and the searches without one.
+        var offered = service.RetainedLanguages(index);
+        Assert.Equal(["de", "en"], offered.LanguageNames);
+        Assert.True(offered.HasUnlimitedSearches);
+    }
+
     [DatabaseFact]
     public void Insights_FollowTheChosenSource()
     {

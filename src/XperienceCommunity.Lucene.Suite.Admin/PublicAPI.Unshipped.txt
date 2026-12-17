@@ -1475,3 +1475,33 @@ XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.RuleCr
 XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.RuleCreatePath.set -> void
 XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.SynonymCreatePath.get -> string!
 XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.SynonymCreatePath.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchLanguageChoice
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchLanguageChoice.<Clone>$() -> XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchLanguageChoice!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchLanguageChoice.Deconstruct(out string! Name, out string! DisplayName) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchLanguageChoice.DisplayName.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchLanguageChoice.DisplayName.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchLanguageChoice.Equals(XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchLanguageChoice? other) -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchLanguageChoice.Name.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchLanguageChoice.Name.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchLanguageChoice.SearchLanguageChoice(string! Name, string! DisplayName) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsArguments.Language.get -> XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsLanguage?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsArguments.Language.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsClientProperties.HasSearchesWithoutLanguage.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsClientProperties.HasSearchesWithoutLanguage.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsClientProperties.Languages.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchLanguageChoice!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsClientProperties.Languages.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsLanguage
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsLanguage.Kind.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsLanguage.Kind.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsLanguage.Name.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsLanguage.Name.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsLanguage.SearchReportsLanguage() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueriesArguments.Language.get -> XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsLanguage?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueriesArguments.Language.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTopItemsArguments.Language.get -> XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsLanguage?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTopItemsArguments.Language.set -> void
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchLanguageChoice.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchLanguageChoice.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchLanguageChoice.ToString() -> string!
+static XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchLanguageChoice.operator !=(XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchLanguageChoice? left, XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchLanguageChoice? right) -> bool
+static XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchLanguageChoice.operator ==(XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchLanguageChoice? left, XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchLanguageChoice? right) -> bool

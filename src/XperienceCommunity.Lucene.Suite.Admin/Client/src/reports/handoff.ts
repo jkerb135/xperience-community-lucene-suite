@@ -64,6 +64,8 @@ interface Handoff {
   readonly query: string;
   /** More entries for a list target (the synonym terms editor), after the query; absent for every other target. */
   readonly terms?: readonly string[];
+  /** The content language code name the query was reported in, for the query tester; absent for every language. */
+  readonly language?: string;
   readonly expires: number;
 }
 
@@ -88,11 +90,27 @@ const session = (): StorageLike | null => {
 /**
  * Leaves a query for the page at targetPath (admin-root-relative, e.g. "/site-search/indexes/4/rules/create").
  * `terms` adds more entries after the query for a list target; only {@link peekTerms} reads them.
+ * `language` adds the content language the query was reported in; only {@link peekLanguage} reads it.
  * Every other handoff also removes a condition left earlier, so it never joins an item it was not given with.
  */
-export const give = (target: HandoffTarget, targetPath: string, query: string, now = Date.now(), storage = session(), terms: readonly string[] = []): void => {
+export const give = (
+  target: HandoffTarget,
+  targetPath: string,
+  query: string,
+  now = Date.now(),
+  storage = session(),
+  terms: readonly string[] = [],
+  language: string | null = null,
+): void => {
   try {
-    const handoff: Handoff = { target, path: targetPath, query, expires: now + HANDOFF_LIFETIME_MS, ...(terms.length > 0 ? { terms: terms.slice(0, MAX_HANDED_TERMS) } : {}) };
+    const handoff: Handoff = {
+      target,
+      path: targetPath,
+      query,
+      expires: now + HANDOFF_LIFETIME_MS,
+      ...(terms.length > 0 ? { terms: terms.slice(0, MAX_HANDED_TERMS) } : {}),
+      ...(language ? { language } : {}),
+    };
     if (target !== "ruleCondition") {
       storage?.removeItem(CONDITION_KEY);
     }
@@ -145,6 +163,22 @@ export const peekTerms = (target: HandoffTarget, currentPath: string, now = Date
   }
 };
 
+/**
+ * The content language left with the query for this target on this exact page; null when there is no valid handoff or it carries no language.
+ * The page that reads it still checks the name against the languages it offers.
+ */
+export const peekLanguage = (target: HandoffTarget, currentPath: string, now = Date.now(), storage = session()): string | null => {
+  if (peek(target, currentPath, now, storage) === null) {
+    return null;
+  }
+  try {
+    const language: unknown = (JSON.parse(storage?.getItem(keyOf(target)) ?? "{}") as Partial<Handoff>).language;
+    return typeof language === "string" && language.trim().length > 0 ? language : null;
+  } catch {
+    return null;
+  }
+};
+
 /** Removes the handoff if it was left for this target on this page (used or expired); idempotent. */
 export const clear = (target: HandoffTarget, currentPath: string, storage = session()): void => {
   try {
@@ -180,6 +214,8 @@ export interface SavedReportState {
   readonly pageSize?: number;
   /** Selected source ({ kind, endpoint }); the caller validates it against the offered endpoints (offeredSource). */
   readonly source?: unknown;
+  /** Selected language ({ kind, name }); the caller validates it against the offered languages (offeredLanguage). */
+  readonly language?: unknown;
 }
 
 export const QUERY_PAGE_SIZES = [10, 25, 50] as const;

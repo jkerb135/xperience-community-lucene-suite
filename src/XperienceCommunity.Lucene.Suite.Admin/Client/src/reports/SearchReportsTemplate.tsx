@@ -39,8 +39,10 @@ import {
 import { adminHref, latestRequest } from "../query-tester/state.ts";
 import { returnFocus } from "../query-tester/focus.ts";
 import {
+  ALL_LANGUAGES,
   ALL_SEARCHES,
   CUSTOM,
+  NO_LANGUAGE,
   METRICS,
   PAGE_SEARCHES,
   PRESETS,
@@ -56,10 +58,14 @@ import {
   formatRate,
   insights,
   isAllowed,
+  languageFromValue,
+  languageValue,
   lengthOf,
   measuredSinceNote,
   metricById,
+  offeredLanguage,
   offeredSource,
+  offersLanguages,
   percentileLabel,
   presetForLength,
   presetOf,
@@ -78,6 +84,8 @@ import {
   type DayRange,
   type KpiDay,
   type KpiTotals,
+  type Language,
+  type LanguageChoice,
   type Metric,
   type Percentile,
   type ReportScope,
@@ -112,6 +120,10 @@ interface SearchReportsProps {
   readonly endpoints: readonly string[];
   /** Admin-root-relative path of the index's Blocked suggestions listing. */
   readonly blockedSuggestionsPath: string;
+  /** Content languages with searches of the index in the retention window, with their display names. */
+  readonly languages: readonly LanguageChoice[];
+  /** Whether searches recorded without a language exist in the retention window. */
+  readonly hasSearchesWithoutLanguage: boolean;
 }
 
 interface BlockSuggestionResult {
@@ -294,8 +306,10 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
   const [metric, setMetric] = useState<Metric>(() => metricById(saved?.metric));
   // A saved endpoint that no longer has searches in the retention window falls back to All searches.
   const [source, setSource] = useState<Source>(() => offeredSource(saved?.source, props.endpoints));
-  // One object per range and source: the report's sections reload when it changes.
-  const scope = useMemo<ReportScope>(() => ({ ...range, source }), [range, source]);
+  // Kept like the source: a saved language no longer recorded in the retention window falls back to All languages.
+  const [language, setLanguage] = useState<Language>(() => offeredLanguage(saved?.language, props.languages, props.hasSearchesWithoutLanguage));
+  // One object per range, source and language: the report's sections reload when it changes.
+  const scope = useMemo<ReportScope>(() => ({ ...range, source, language }), [range, source, language]);
   // The caption of the tile that switched Search terms to its view, until the view is changed another way.
   const [viewFrom, setViewFrom] = useState<string | null>(null);
   const [result, setResult] = useState<ReportResult>();
@@ -385,8 +399,8 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
   );
 
   useEffect(() => {
-    saveReportState(index, { from: range.from, to: range.to, preset, sort, page, metric: metric.id, pageSize, source });
-  }, [index, range, preset, sort, page, metric, pageSize, source]);
+    saveReportState(index, { from: range.from, to: range.to, preset, sort, page, metric: metric.id, pageSize, source, language });
+  }, [index, range, preset, sort, page, metric, pageSize, source, language]);
 
   useEffect(() => {
     void load(scope);
@@ -419,6 +433,13 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
   const chooseSource = (value: string | undefined) => {
     if (value) {
       setSource(sourceFromValue(value));
+      setPage(1);
+    }
+  };
+
+  const chooseLanguage = (value: string | undefined) => {
+    if (value) {
+      setLanguage(languageFromValue(value));
       setPage(1);
     }
   };
@@ -466,6 +487,8 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
     ruleCreatePath: props.ruleCreatePath,
     synonymCreatePath: props.synonymCreatePath,
     onBlock: block,
+    // Open in query tester searches the language the report is filtered to; the query tester checks it against the index's languages.
+    language: language.kind === "language" ? language.name : undefined,
   };
   const tile = (m: Metric) =>
     result && (
@@ -530,6 +553,24 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
                     selected={source.kind === "endpoint" && source.endpoint === endpoint}
                   />
                 ))}
+              </Select>
+            </div>
+          )}
+          {offersLanguages(props.languages, props.hasSearchesWithoutLanguage) && (
+            <div style={{ minWidth: "14rem" }}>
+              <Select label="Language" value={languageValue(language)} onChange={chooseLanguage}>
+                <MenuItem primaryLabel="All languages" value={languageValue(ALL_LANGUAGES)} selected={language.kind === "all"} />
+                {props.languages.map((choice) => (
+                  <MenuItem
+                    key={choice.name}
+                    primaryLabel={choice.displayName}
+                    value={languageValue({ kind: "language", name: choice.name })}
+                    selected={language.kind === "language" && language.name === choice.name}
+                  />
+                ))}
+                {props.hasSearchesWithoutLanguage && (
+                  <MenuItem primaryLabel="No language recorded" value={languageValue(NO_LANGUAGE)} selected={language.kind === "none"} />
+                )}
               </Select>
             </div>
           )}
@@ -734,6 +775,7 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
                   indexSettingsPath={props.indexSettingsPath}
                   didYouMeanOff={props.didYouMeanOff}
                   onBlock={block}
+                  language={actions.language}
                 />
                 <TopItems range={scope} canManageRules={props.canManageRules} ruleCreatePath={props.ruleCreatePath} />
                 <SidePanel

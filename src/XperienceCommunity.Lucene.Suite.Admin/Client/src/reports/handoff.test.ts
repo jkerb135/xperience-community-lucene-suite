@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { HANDOFF_LIFETIME_MS, MAX_CONDITION_LENGTH, give, indexFromPath, isDraftPayload, loadReportState, saveReportState, take, type StorageLike } from "./handoff.ts";
+import { HANDOFF_LIFETIME_MS, MAX_CONDITION_LENGTH, clear, give, indexFromPath, isDraftPayload, loadReportState, peekLanguage, saveReportState, take, type StorageLike } from "./handoff.ts";
 
 const memory = (): StorageLike & { readonly map: Map<string, string> } => {
   const map = new Map<string, string>();
@@ -17,6 +17,22 @@ test("a handoff reaches its target page once", () => {
 
   assert.equal(take("ruleCreate", AT_CREATE, NOW + 1000, storage), "pizza delivery");
   assert.equal(take("ruleCreate", AT_CREATE, NOW + 1000, storage), null);
+});
+
+test("a query handed to the query tester carries its report's language there once, and a later handoff without one carries none", () => {
+  const storage = memory();
+  const tester = "/site-search/indexes/4/query-tester";
+  give("queryTester", tester, "kaffee", NOW, storage, [], "de");
+
+  assert.equal(peekLanguage("queryTester", "/admin/site-search/indexes/5/query-tester", NOW, storage), null);
+  assert.equal(peekLanguage("queryTester", `/admin${tester}`, NOW, storage), "de");
+  clear("queryTester", `/admin${tester}`, storage);
+  assert.equal(peekLanguage("queryTester", `/admin${tester}`, NOW, storage), null);
+
+  give("queryTester", tester, "kaffee", NOW, storage, [], "de");
+  give("queryTester", tester, "coffee", NOW, storage);
+  assert.equal(peekLanguage("queryTester", `/admin${tester}`, NOW, storage), null);
+  assert.equal(take("queryTester", `/admin${tester}`, NOW, storage), "coffee");
 });
 
 test("another target, another index or an edit page never takes it, and it stays for its own target", () => {

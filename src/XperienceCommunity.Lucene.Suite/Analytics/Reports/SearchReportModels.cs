@@ -4,9 +4,9 @@ namespace XperienceCommunity.Lucene.Suite.Analytics.Reports;
 
 /// <summary>
 /// One index, an inclusive UTC day range, and the source and content language of the searches counted (all sources and every language by
-/// default).
+/// default). <see cref="WithoutLanguage"/> counts only the searches recorded without a language instead.
 /// </summary>
-internal sealed record ReportRange(string IndexName, DateOnly From, DateOnly To, SuiteSearchSource Source = default, string? LanguageName = null)
+internal sealed record ReportRange(string IndexName, DateOnly From, DateOnly To, SuiteSearchSource Source = default, string? LanguageName = null, bool WithoutLanguage = false)
 {
     /// <summary>Number of days in the range.</summary>
     public int Days => To.DayNumber - From.DayNumber + 1;
@@ -23,7 +23,9 @@ internal sealed record ReportRange(string IndexName, DateOnly From, DateOnly To,
         where TWhere : WhereConditionBase<TWhere>, new()
     {
         var filtered = Source.Apply(where);
-        return LanguageName is { } language ? filtered.WhereEquals(nameof(SearchDailyInfo.LanguageName), language) : filtered;
+        return WithoutLanguage ? filtered.WhereNull(nameof(SearchDailyInfo.LanguageName))
+            : LanguageName is { } language ? filtered.WhereEquals(nameof(SearchDailyInfo.LanguageName), language)
+            : filtered;
     }
 }
 

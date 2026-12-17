@@ -155,6 +155,7 @@ const NoResultQueries = ({ range, actions }: { range: ReportScope; actions: Acti
                   queryTesterPath={actions.queryTesterPath}
                   ruleCreatePath={actions.ruleCreatePath}
                   synonymCreatePath={actions.synonymCreatePath}
+                  language={actions.language}
                 />
               </Stack>
             </li>

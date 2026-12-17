@@ -1,5 +1,6 @@
 using System.Globalization;
 
+using CMS.ContentEngine;
 using CMS.DataEngine;
 using CMS.Membership;
 
@@ -79,6 +80,9 @@ public sealed class SearchReportsPage(
         var reports = serviceProvider.GetRequiredService<SearchReportService>();
         (properties.DidYouMeanOff, properties.DidYouMeanSince) = DidYouMeanState(serviceProvider.GetRequiredService<IndexSettingsProvider>(), reports, indexName);
         properties.Endpoints = Endpoints(reports, indexName, today, properties.MaxDays);
+        var languages = reports.RetainedLanguages(indexName);
+        properties.Languages = SearchLanguageChoice.Describe(serviceProvider.GetRequiredService<IInfoProvider<ContentLanguageInfo>>(), languages.LanguageNames);
+        properties.HasSearchesWithoutLanguage = languages.HasUnlimitedSearches;
         return properties;
     }
 
@@ -112,6 +116,38 @@ public sealed class SearchReportsPage(
                 return $"An endpoint name must not be blank or longer than {SearchEventInfo.EndpointMaxLength} characters.";
             default:
                 return "Source must be all, pages or endpoint.";
+        }
+    }
+
+    /// <summary>
+    /// Reads the client's language choice against the languages recorded for the index over the retention window (the choices the page offers);
+    /// a missing choice is every language. Reads the daily rollups unless the choice is every language.
+    /// </summary>
+    /// <param name="language">The structured choice: kind all, none (searches recorded without a language) or language, and the language's code name.</param>
+    /// <param name="reports">The report service of the daily rollups.</param>
+    /// <param name="indexName">The reported index.</param>
+    /// <param name="languageName">The recorded spelling of the chosen language; null for every language and for none.</param>
+    /// <param name="withoutLanguage">True when the choice is the searches recorded without a language.</param>
+    /// <returns>
+    /// A message for an unknown kind, a language not recorded for the index, or none when every search has a language; null when the choice is valid.
+    /// An unknown choice is refused rather than read as every language, which would show every language's figures under its name.
+    /// </returns>
+    internal static string? TryLanguage(SearchReportsLanguage? language, SearchReportService reports, string indexName, out string? languageName, out bool withoutLanguage)
+    {
+        languageName = null;
+        withoutLanguage = false;
+        switch (language?.Kind)
+        {
+            case null or "all":
+                return null;
+            case "none":
+                withoutLanguage = reports.RetainedLanguages(indexName).HasUnlimitedSearches;
+                return withoutLanguage ? null : "Every search of this index has a language recorded.";
+            case "language":
+                languageName = SearchLanguageChoice.Listed(reports.RetainedLanguages(indexName).LanguageNames, language.Name);
+                return languageName is null ? $"No searches in the language \"{language.Name}\" are recorded for this index." : null;
+            default:
+                return "Language must be all, none or language.";
         }
     }
 
@@ -253,6 +289,11 @@ public sealed class SearchReportsPage(
             return new SearchReportsQueriesResult { Error = sourceError };
         }
 
+        if (TryLanguage(arguments.Language, reports, indexName, out string? languageName, out bool withoutLanguage) is { } languageError)
+        {
+            return new SearchReportsQueriesResult { Error = languageError };
+        }
+
         if (arguments.Page < 1)
         {
             return new SearchReportsQueriesResult { Error = "Page must be 1 or higher." };
@@ -267,7 +308,7 @@ public sealed class SearchReportsPage(
         try
         {
             long skip = (long)(arguments.Page - 1) * pageSize;
-            var page = reports.Queries(indexName, from, to, sort, (int)Math.Min(skip, int.MaxValue), pageSize, source);
+            var page = reports.Queries(indexName, from, to, sort, (int)Math.Min(skip, int.MaxValue), pageSize, source, languageName, withoutLanguage);
             return new SearchReportsQueriesResult
             {
                 Rows = page.Rows.Select(Row).ToList(),
@@ -302,6 +343,11 @@ public sealed class SearchReportsPage(
             return new SearchReportsTopItemsResult { Error = sourceError };
         }
 
+        if (TryLanguage(arguments.Language, reports, indexName, out string? languageName, out bool withoutLanguage) is { } languageError)
+        {
+            return new SearchReportsTopItemsResult { Error = languageError };
+        }
+
         if (arguments.Page < 1)
         {
             return new SearchReportsTopItemsResult { Error = "Page must be 1 or higher." };
@@ -316,7 +362,7 @@ public sealed class SearchReportsPage(
         try
         {
             long skip = (long)(arguments.Page - 1) * pageSize;
-            var page = reports.TopItems(indexName, from, to, sort, (int)Math.Min(skip, int.MaxValue), pageSize, source);
+            var page = reports.TopItems(indexName, from, to, sort, (int)Math.Min(skip, int.MaxValue), pageSize, source, languageName, withoutLanguage);
             var items = page.Rows.Count == 0 ? [] : describe(page.Rows.Select(row => row.ItemGuid).ToList()).ToDictionary(item => item.ItemGuid);
             return new SearchReportsTopItemsResult
             {
@@ -355,9 +401,14 @@ public sealed class SearchReportsPage(
             return new SearchInsightsResult { Error = sourceError };
         }
 
+        if (TryLanguage(arguments.Language, insights.Reports, indexName, out string? languageName, out bool withoutLanguage) is { } languageError)
+        {
+            return new SearchInsightsResult { Error = languageError };
+        }
+
         try
         {
-            var report = insights.Insights(indexName, from, to, source);
+            var report = insights.Insights(indexName, from, to, source, languageName, withoutLanguage);
             return new SearchInsightsResult
             {
                 Findings = report.Findings.Select(finding => new SearchInsightRow
@@ -428,11 +479,16 @@ public sealed class SearchReportsPage(
             return new SearchReportsResult { Error = sourceError };
         }
 
+        if (TryLanguage(arguments.Language, reports, indexName, out string? languageName, out bool withoutLanguage) is { } languageError)
+        {
+            return new SearchReportsResult { Error = languageError };
+        }
+
         try
         {
-            var overview = reports.Overview(indexName, from, to, source);
-            var trend = reports.Trend(indexName, from, to, source);
-            var latency = reports.Latency(indexName, from, to, source);
+            var overview = reports.Overview(indexName, from, to, source, languageName, withoutLanguage);
+            var trend = reports.Trend(indexName, from, to, source, languageName, withoutLanguage);
+            var latency = reports.Latency(indexName, from, to, source, languageName, withoutLanguage);
             var previous = new ReportRange(indexName, from, to).Previous;
             return new SearchReportsResult
             {
@@ -554,6 +610,22 @@ public sealed class SearchReportsClientProperties : TemplateClientProperties
 
     /// <summary>Endpoints with searches of this index in the retention window; empty when it has only page searches, which hides the source choice.</summary>
     public IReadOnlyList<string> Endpoints { get; set; } = [];
+
+    /// <summary>The content languages with searches of this index in the retention window, with their display names; a deleted language shows its code name.</summary>
+    public IReadOnlyList<SearchLanguageChoice> Languages { get; set; } = [];
+
+    /// <summary>Whether searches recorded without a language exist in the retention window (searches of no single language, and those from before languages were recorded).</summary>
+    public bool HasSearchesWithoutLanguage { get; set; }
+}
+
+/// <summary>Which searches a report command counts by content language; a missing language is every search.</summary>
+public sealed class SearchReportsLanguage
+{
+    /// <summary>all (every search), none (the searches recorded without a language) or language (the searches in <see cref="Name"/>).</summary>
+    public string? Kind { get; set; }
+
+    /// <summary>The language's code name when <see cref="Kind"/> is language, compared ignoring case; must be recorded for the index.</summary>
+    public string? Name { get; set; }
 }
 
 /// <summary>Which searches a report command counts; a missing source is every search.</summary>
@@ -638,6 +710,9 @@ public sealed class SearchReportsQueriesArguments
 
     /// <summary>The searches counted; null counts every search.</summary>
     public SearchReportsSource? Source { get; set; }
+
+    /// <summary>The content language counted; null counts every language.</summary>
+    public SearchReportsLanguage? Language { get; set; }
 }
 
 /// <summary>One page of surfaced queries; only <see cref="Error"/> is set when the request is invalid.</summary>
@@ -731,6 +806,9 @@ public sealed class SearchReportsTopItemsArguments
 
     /// <summary>The searches counted; null counts every search.</summary>
     public SearchReportsSource? Source { get; set; }
+
+    /// <summary>The content language counted; null counts every language.</summary>
+    public SearchReportsLanguage? Language { get; set; }
 }
 
 /// <summary>One page of clicked items; only <see cref="Error"/> is set when the request is invalid.</summary>
@@ -871,7 +949,7 @@ public sealed class SearchInsightRule
     public string EditUrl { get; set; } = string.Empty;
 }
 
-/// <summary>Requested inclusive UTC day range (yyyy-MM-dd) and source.</summary>
+/// <summary>Requested inclusive UTC day range (yyyy-MM-dd), source and language.</summary>
 public sealed class SearchReportsArguments
 {
     /// <summary>First day (yyyy-MM-dd, UTC).</summary>
@@ -882,6 +960,9 @@ public sealed class SearchReportsArguments
 
     /// <summary>The searches counted; null counts every search.</summary>
     public SearchReportsSource? Source { get; set; }
+
+    /// <summary>The content language counted; null counts every language.</summary>
+    public SearchReportsLanguage? Language { get; set; }
 }
 
 /// <summary>Report sections for one range; only <see cref="Error"/> is set when the request is invalid.</summary>

@@ -14,9 +14,25 @@ export interface Source {
   readonly endpoint?: string;
 }
 
-/** A day range and the source of the searches counted in it: the arguments every report command takes. */
+/**
+ * Which searches a report counts by content language: every search, the searches recorded without a language, or one language's
+ * (mirrors the server's SearchReportsLanguage).
+ */
+export interface Language {
+  readonly kind: "all" | "none" | "language";
+  readonly name?: string;
+}
+
+/** A content language the page offers: its code name and the name shown (mirrors the server's SearchLanguageChoice). */
+export interface LanguageChoice {
+  readonly name: string;
+  readonly displayName: string;
+}
+
+/** A day range and the source and language of the searches counted in it: the arguments every report command takes. */
 export interface ReportScope extends DayRange {
   readonly source: Source;
+  readonly language: Language;
 }
 
 export const ALL_SEARCHES: Source = { kind: "all" };
@@ -46,6 +62,46 @@ export const offeredSource = (requested: unknown, endpoints: readonly string[]):
   }
   const listed = kind === "endpoint" && typeof endpoint === "string" ? endpoints.find((name) => name.toLowerCase() === endpoint.toLowerCase()) : undefined;
   return listed === undefined ? ALL_SEARCHES : { kind: "endpoint", endpoint: listed };
+};
+
+export const ALL_LANGUAGES: Language = { kind: "all" };
+
+export const NO_LANGUAGE: Language = { kind: "none" };
+
+const LANGUAGE_PREFIX = "language:";
+
+/** The hint under a search's Language choice, whose default searches every language at once. */
+export const LANGUAGE_HINT = "Visitors always search one language: their page's.";
+
+/** The Select value of a language choice; a language's is prefixed, so a language named "none" is never the No language recorded choice. */
+export const languageValue = (language: Language): string => (language.kind === "language" ? `${LANGUAGE_PREFIX}${language.name}` : language.kind);
+
+/** The language choice a Select value names. */
+export const languageFromValue = (value: string): Language =>
+  value === NO_LANGUAGE.kind ? NO_LANGUAGE : value.startsWith(LANGUAGE_PREFIX) ? { kind: "language", name: value.slice(LANGUAGE_PREFIX.length) } : ALL_LANGUAGES;
+
+/**
+ * Whether the page offers a language choice: only when the recorded searches split into more than one choice, counting the searches
+ * recorded without a language as a choice of their own.
+ * @param languages The languages with recorded searches.
+ * @param hasNone Whether searches recorded without a language exist.
+ */
+export const offersLanguages = (languages: readonly LanguageChoice[], hasNone: boolean): boolean => languages.length + (hasNone ? 1 : 0) > 1;
+
+/**
+ * The language to show for a requested or saved one: All languages when the choice is hidden, the language is no longer recorded, No language recorded
+ * is no longer a choice, or the saved value is malformed. A language matches ignoring case and takes the listed spelling.
+ */
+export const offeredLanguage = (requested: unknown, languages: readonly LanguageChoice[], hasNone: boolean): Language => {
+  if (!offersLanguages(languages, hasNone) || typeof requested !== "object" || requested === null) {
+    return ALL_LANGUAGES;
+  }
+  const { kind, name } = requested as Partial<Language>;
+  if (kind === NO_LANGUAGE.kind) {
+    return hasNone ? NO_LANGUAGE : ALL_LANGUAGES;
+  }
+  const listed = kind === "language" && typeof name === "string" ? languages.find((choice) => choice.name.toLowerCase() === name.toLowerCase()) : undefined;
+  return listed === undefined ? ALL_LANGUAGES : { kind: "language", name: listed.name };
 };
 
 export const PRESETS = [

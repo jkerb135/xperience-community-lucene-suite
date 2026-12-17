@@ -98,6 +98,8 @@ export interface QueryTableProps {
   /** Whether Did you mean is off for the index. */
   readonly didYouMeanOff: boolean;
   readonly onBlock: (query: string) => void;
+  /** The content language code name the report is filtered to, which Open in query tester searches in; absent for every language. */
+  readonly language?: string;
 }
 
 const column = (name: string, caption: string, maxWidth = 16, minWidth = 8, tooltip?: string): TableColumn => ({
@@ -148,9 +150,12 @@ const PLACEHOLDER = "Contains a removed value; a rule or synonym would never mat
 export const blockedReason = (row: ActionRow): string | null =>
   row.isBrowse ? "The browse row has no query text" : row.hasPlaceholder ? PLACEHOLDER : null;
 
-/** Hands the query (and, for a list target, more entries) to the target page (one-time sessionStorage handoff) and navigates there. */
-export const openTarget = (target: HandoffTarget, path: string, query: string, terms: readonly string[] = []) => {
-  give(target, path, query, undefined, undefined, terms);
+/**
+ * Hands the query (and, for a list target, more entries; for the query tester, the language it was reported in) to the target page
+ * (one-time sessionStorage handoff) and navigates there.
+ */
+export const openTarget = (target: HandoffTarget, path: string, query: string, terms: readonly string[] = [], language: string | null = null) => {
+  give(target, path, query, undefined, undefined, terms, language);
   window.location.assign(adminHref(path, window.location.pathname));
 };
 
@@ -172,13 +177,15 @@ export interface RowActionsProps {
   readonly synonymOf?: string;
   /** The actions to show, always in the table's order; all of them by default. Never derive it from request state. */
   readonly actions?: readonly RowAction[];
+  /** The content language code name the report is filtered to; the query tester opens searching in it. Absent for every language. */
+  readonly language?: string;
 }
 
 /**
  * Listing-style row actions: icon-only buttons in one line, each with a full accessible name.
  * A disabled button cannot take focus, so its reason is also given as hidden text.
  */
-export const RowActions = ({ row, canManageRules, canManageSynonyms, queryTesterPath, ruleCreatePath, synonymCreatePath, onBlock, blockText, synonymOf, actions }: RowActionsProps) => {
+export const RowActions = ({ row, canManageRules, canManageSynonyms, queryTesterPath, ruleCreatePath, synonymCreatePath, onBlock, blockText, synonymOf, actions, language }: RowActionsProps) => {
   const query = row.queryText ?? "";
   const shows = (action: RowAction) => actions === undefined || actions.includes(action);
   const blocked = blockedReason(row);
@@ -199,7 +206,7 @@ export const RowActions = ({ row, canManageRules, canManageSynonyms, queryTester
           borderless
           aria-label={`Open ${name} in the query tester`}
           title="Open in query tester"
-          onClick={() => openTarget("queryTester", queryTesterPath, query)}
+          onClick={() => openTarget("queryTester", queryTesterPath, query, [], language ?? null)}
         />
       )}
       {shows("rule") && (
@@ -328,6 +335,7 @@ export const QueryTable = (props: QueryTableProps) => {
         queryTesterPath={props.queryTesterPath}
         ruleCreatePath={props.ruleCreatePath}
         synonymCreatePath={props.synonymCreatePath}
+        language={props.language}
         onBlock={suggestions && row.suggestedText === null ? undefined : props.onBlock}
         blockText={suggestions ? (row.suggestedText ?? undefined) : undefined}
         synonymOf={suggestions ? (row.suggestedText ?? undefined) : undefined}
@@ -361,7 +369,7 @@ export const QueryTable = (props: QueryTableProps) => {
     }));
   },
   // actionsFor only reads the props below.
-  [result, didYouMean, bucketBounds, props.canManageRules, props.canManageSynonyms, props.queryTesterPath, props.ruleCreatePath, props.synonymCreatePath, props.onBlock]);
+  [result, didYouMean, bucketBounds, props.canManageRules, props.canManageSynonyms, props.queryTesterPath, props.ruleCreatePath, props.synonymCreatePath, props.language, props.onBlock]);
 
   const empty =
     view === "NoResults" ? (

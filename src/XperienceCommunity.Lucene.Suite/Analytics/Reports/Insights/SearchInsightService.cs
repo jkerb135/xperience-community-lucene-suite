@@ -43,6 +43,9 @@ internal sealed class SearchInsightService(
 
     private readonly LogThrottle annotationThrottle = new(clock, TimeSpan.FromMinutes(1));
 
+    /// <summary>The report service the findings are read with; its range checks and language lists apply to them too.</summary>
+    internal SearchReportService Reports => reports;
+
     /// <summary>
     /// Ranked findings over the range, from the searches of <paramref name="source"/> and <paramref name="languageName"/>, annotated with the
     /// synonyms that already apply and the rules that already target the query.
@@ -52,11 +55,12 @@ internal sealed class SearchInsightService(
     /// <param name="to">Last UTC day.</param>
     /// <param name="source">The searches counted; the queries considered are the surfaced ones, decided over every source and language.</param>
     /// <param name="languageName">The content language counted; null counts every language.</param>
+    /// <param name="withoutLanguage">True counts only the searches recorded without a language; <paramref name="languageName"/> must then be null.</param>
     /// <returns>The report; rule and synonym failures are logged and flagged rather than thrown.</returns>
     /// <exception cref="ArgumentException">When the range or language is invalid.</exception>
-    public InsightReport Insights(string indexName, DateOnly from, DateOnly to, SuiteSearchSource source = default, string? languageName = null)
+    public InsightReport Insights(string indexName, DateOnly from, DateOnly to, SuiteSearchSource source = default, string? languageName = null, bool withoutLanguage = false)
     {
-        var range = reports.Validate(indexName, from, to, source, languageName);
+        var range = reports.Validate(indexName, from, to, source, languageName, withoutLanguage);
         var settings = options.Value.Analytics.Insights;
         var (_, previousIsPartial) = reports.PreviousPeriod(range);
         var (rows, truncated) = Aggregate(range);

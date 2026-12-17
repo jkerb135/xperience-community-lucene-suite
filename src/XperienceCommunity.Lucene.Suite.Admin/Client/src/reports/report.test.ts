@@ -12,9 +12,13 @@ import {
   itemActionReason,
   itemSortOf,
   labelEvery,
+  languageFromValue,
+  languageValue,
   lengthOf,
   niceTicks,
+  offeredLanguage,
   offeredSource,
+  offersLanguages,
   percentileLabel,
   positionDelta,
   presetOf,
@@ -154,6 +158,34 @@ test("the shown source falls back to All searches unless the index offers it, ma
   assert.deepEqual(offeredSource({ kind: "pages" }, []), { kind: "all" });
   assert.deepEqual(offeredSource("pages", endpoints), { kind: "all" });
   assert.deepEqual(offeredSource({ kind: "endpoint", endpoint: 7 }, endpoints), { kind: "all" });
+});
+
+const ENGLISH = { name: "en", displayName: "English" };
+const GERMAN = { name: "de-DE", displayName: "German" };
+
+test("the language choice shows only when the recorded searches split into more than one choice", () => {
+  assert.equal(offersLanguages([], false), false);
+  assert.equal(offersLanguages([], true), false);
+  assert.equal(offersLanguages([ENGLISH], false), false);
+  assert.equal(offersLanguages([ENGLISH, GERMAN], false), true);
+  // One language plus searches recorded without one: two choices, so they can be told apart.
+  assert.equal(offersLanguages([ENGLISH], true), true);
+});
+
+test("a language choice survives the Select round trip, and a language named none is not No language recorded", () => {
+  for (const language of [{ kind: "all" as const }, { kind: "none" as const }, { kind: "language" as const, name: "none" }, { kind: "language" as const, name: "de-DE" }]) {
+    assert.deepEqual(languageFromValue(languageValue(language)), language);
+  }
+});
+
+test("the shown language falls back to All languages unless it is still a choice, matching a language ignoring case", () => {
+  assert.deepEqual(offeredLanguage({ kind: "language", name: "DE-de" }, [ENGLISH, GERMAN], false), { kind: "language", name: "de-DE" });
+  assert.deepEqual(offeredLanguage({ kind: "none" }, [ENGLISH], true), { kind: "none" });
+  // No longer recorded, no rows without a language left, the choice hidden, and malformed saved state.
+  assert.deepEqual(offeredLanguage({ kind: "language", name: "fr" }, [ENGLISH, GERMAN], false), { kind: "all" });
+  assert.deepEqual(offeredLanguage({ kind: "none" }, [ENGLISH, GERMAN], false), { kind: "all" });
+  assert.deepEqual(offeredLanguage({ kind: "language", name: "en" }, [ENGLISH], false), { kind: "all" });
+  assert.deepEqual(offeredLanguage("en", [ENGLISH, GERMAN], false), { kind: "all" });
 });
 
 const funnelTotals = (over: Partial<import("./report.ts").KpiTotals>): import("./report.ts").KpiTotals => ({
