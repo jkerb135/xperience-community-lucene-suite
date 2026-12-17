@@ -16,6 +16,7 @@ import {
   NotificationBarAlert,
   NotificationBarWarning,
   ProgressBar,
+  SimpleStatusSize,
   SimpleStatusSuccess,
   SimpleStatusWarning,
   Spacing,
@@ -95,10 +96,16 @@ const Verdict = ({ metric, comparison, locale }: { metric: RateMetric; compariso
   return (
     <Stack spacing={Spacing.XXS}>
       <span style={{ fontVariantNumeric: "tabular-nums" }}>{pointsText(comparison.differencePoints, locale)}</span>
+      {/* The block wrapper keeps the status at its own width: stretched by the Stack, the kit centers its label. Size XS drops its padding,
+          so the label lines up with the text above. */}
       {tone === "good" ? (
-        <SimpleStatusSuccess content={{ label }} />
+        <div>
+          <SimpleStatusSuccess content={{ label }} size={SimpleStatusSize.XS} />
+        </div>
       ) : tone === "bad" ? (
-        <SimpleStatusWarning content={{ label }} />
+        <div>
+          <SimpleStatusWarning content={{ label }} size={SimpleStatusSize.XS} />
+        </div>
       ) : (
         <span style={lowStyle}>{label}</span>
       )}
@@ -377,7 +384,7 @@ export const TestResultsTemplate = (props: TestResultsProps) => {
                 <Card headline={<SectionTitle title={text("lucenesuite.client.tests.results.compare.title")} />}>
                   <Stack spacing={Spacing.M}>
                     {narrow ? (
-                      // One card per variant, the metrics as rows and the control's value beside each.
+                      // One table per variant, the metrics as rows, the control's value first as in the wide table.
                       others.map((variant) => (
                         <table key={variant.key} style={{ width: "100%", borderCollapse: "collapse" }}>
                           <caption style={{ textAlign: "left", fontWeight: 600, paddingBottom: Spacing.S }}>{variantName(variant.key, variant.name)}</caption>
@@ -387,10 +394,10 @@ export const TestResultsTemplate = (props: TestResultsProps) => {
                                 <span style={visuallyHidden}>{text("lucenesuite.client.tests.results.metric")}</span>
                               </th>
                               <th scope="col" style={cellStyle}>
-                                {variantName(variant.key, variant.name)}
+                                {variantName(CONTROL, null)}
                               </th>
                               <th scope="col" style={cellStyle}>
-                                {variantName(CONTROL, null)}
+                                {variantName(variant.key, variant.name)}
                               </th>
                             </tr>
                           </thead>
@@ -400,8 +407,8 @@ export const TestResultsTemplate = (props: TestResultsProps) => {
                                 <th scope="row" style={{ ...cellStyle, fontWeight: 400 }}>
                                   <MetricLabel row={row} />
                                 </th>
-                                <td style={cellStyle}>{row.cell(variant, control)}</td>
                                 <td style={cellStyle}>{control ? row.cell(control, control) : null}</td>
+                                <td style={cellStyle}>{row.cell(variant, control)}</td>
                               </tr>
                             ))}
                           </tbody>
