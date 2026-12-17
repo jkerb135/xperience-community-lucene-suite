@@ -312,6 +312,7 @@ public sealed class RuleSerializerTests
             { "[]", Actions(Entry("LuceneSuite.CustomData", """{"data":{}}"""), Entry("LuceneSuite.CustomData", """{"data":{}}""")), "actions[1].properties.data", "userdata.once" },
             { "[]", Actions(Entry("", "{}")), "actions[0].type", "requiredmaxlength" },
             { "[]", "[]", "actions", "actions.none" },
+            { "[]", Actions(Many(Entry("Acme.Promote", "{}"), 26)), "actions", "typedactions.toomany" },
             { "[]", "[5]", "actions[0]", "wrongtype" },
         };
     }

@@ -170,6 +170,9 @@ internal static class RuleLimits
     /// <summary>Boosts per rule.</summary>
     public const int Boosts = 50;
 
+    /// <summary>Actions of types other than the built-in ones, per rule.</summary>
+    public const int TypedActions = 25;
+
     /// <summary>Filters per rule.</summary>
     public const int Filters = 10;
 

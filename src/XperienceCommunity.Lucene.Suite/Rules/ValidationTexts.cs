@@ -108,6 +108,9 @@ internal static class ValidationTexts
     /// <summary>Custom data is not a JSON object.</summary>
     public static readonly ValidationText UserDataObject = new("userdata.object", "Must be a JSON object.");
 
+    /// <summary>A rule has too many actions of types other than the built-in ones; takes the most.</summary>
+    public static readonly ValidationText TooManyTypedActions = new("typedactions.toomany", "At most {0} actions of other types.");
+
     /// <summary>A rule has a second custom data action.</summary>
     public static readonly ValidationText UserDataOnce = new("userdata.once", "A rule can have only one custom data action.");
 

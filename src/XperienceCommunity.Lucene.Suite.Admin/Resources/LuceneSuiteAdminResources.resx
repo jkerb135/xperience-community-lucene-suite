@@ -1128,6 +1128,9 @@
   <data name="lucenesuite.admin.validation.userdata.toolarge" xml:space="preserve">
     <value>At most {0} bytes.</value>
   </data>
+  <data name="lucenesuite.admin.validation.typedactions.toomany" xml:space="preserve">
+    <value>At most {0} actions of other types.</value>
+  </data>
   <data name="lucenesuite.admin.validation.userdata.once" xml:space="preserve">
     <value>A rule can have only one custom data action.</value>
   </data>

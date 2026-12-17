@@ -474,6 +474,11 @@ internal static partial class RuleSerializer
             }
         }
 
+        if (typed.Count > RuleLimits.TypedActions)
+        {
+            errors.Add(ValidationTexts.TooManyTypedActions.At("actions", RuleLimits.TypedActions));
+        }
+
         return (CheckActions(items, pinsRespectFilters: true, hasTyped: typed.Count > 0, errors), typed);
     }
 
