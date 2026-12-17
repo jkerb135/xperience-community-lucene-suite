@@ -1452,11 +1452,14 @@
   <data name="lucenesuite.admin.tests.column.variants" xml:space="preserve">
     <value>Variants</value>
   </data>
-  <data name="lucenesuite.admin.tests.column.started" xml:space="preserve">
-    <value>Started (UTC)</value>
+  <data name="lucenesuite.admin.tests.column.dates" xml:space="preserve">
+    <value>Dates (UTC)</value>
   </data>
-  <data name="lucenesuite.admin.tests.column.ended" xml:space="preserve">
-    <value>Ended (UTC)</value>
+  <data name="lucenesuite.admin.tests.dates.range" xml:space="preserve">
+    <value>{0} to {1}</value>
+  </data>
+  <data name="lucenesuite.admin.tests.dates.since" xml:space="preserve">
+    <value>Since {0}</value>
   </data>
   <data name="lucenesuite.admin.tests.status.draft" xml:space="preserve">
     <value>Draft</value>

@@ -66,7 +66,9 @@ public sealed class TestListingPage(
         PageConfiguration.PageSizes = [25];
 
         // Started newest first puts the never-started Drafts last (NULL sorts last descending); among them, the latest change first.
+        // The dates column also needs the end, which is not a column of its own.
         PageConfiguration.QueryModifiers.AddModifier((query, _) => query
+            .AddColumn(nameof(TestInfo.StoppedUtc))
             .WhereEquals(nameof(TestInfo.IndexName), indexName)
             .OrderByDescending(nameof(TestInfo.LastModified)));
         PageConfiguration.Callouts = [.. Callouts(Running(indexName), !HasTests(indexName))];
@@ -146,9 +148,8 @@ public sealed class TestListingPage(
             Formatter = (_, row) => row[nameof(TestInfo.TestID)] is int id ? SplitText(summary(id).Variants) : string.Empty,
         });
         columns
-            // The columns hold server-local time; the listing shows the UTC day, as its captions say, and the test's pages the full time.
-            .AddColumn(nameof(TestInfo.StartedUtc), LuceneSuiteAdminResources.Get("lucenesuite.admin.tests.column.started"), minWidth: 12, maxWidth: 15, defaultSortDirection: SortTypeEnum.Desc, formatter: (value, _) => Day(ServerTime.ToUtc(value as DateTime?)))
-            .AddColumn(nameof(TestInfo.StoppedUtc), LuceneSuiteAdminResources.Get("lucenesuite.admin.tests.column.ended"), minWidth: 12, maxWidth: 15, formatter: (value, _) => Day(ServerTime.ToUtc(value as DateTime?)));
+            // One column for the run, sorted by the start: "2026-11-26 to 2026-12-10" fits in 24 units.
+            .AddColumn(nameof(TestInfo.StartedUtc), LuceneSuiteAdminResources.Get("lucenesuite.admin.tests.column.dates"), minWidth: 24, maxWidth: 25, defaultSortDirection: SortTypeEnum.Desc, formatter: (value, row) => Dates(value, row));
     }
 
     /// <summary>
@@ -197,6 +198,27 @@ public sealed class TestListingPage(
     /// <returns>The ordered variants.</returns>
     internal static IEnumerable<TestVariantInfo> Ordered(IEnumerable<TestVariantInfo> variants) =>
         variants.OrderBy(variant => TestValidator.VariantKeys.ToList().IndexOf(variant.VariantKey) is var at and >= 0 ? at : int.MaxValue).ThenBy(variant => variant.VariantKey, StringComparer.Ordinal);
+
+    /// <summary>
+    /// A test's run as the listing shows it, in UTC days: "2026-11-26 to 2026-12-10" once it ended, "Since 2026-12-17" while it runs, empty before
+    /// it starts.
+    /// </summary>
+    /// <param name="started">The stored start, in server-local time, or null.</param>
+    /// <param name="row">The test's row, holding its status and its stored end.</param>
+    /// <returns>The run's text.</returns>
+    private static string Dates(object? started, IDataContainer row)
+    {
+        // The columns hold server-local time; the listing shows the UTC day, as its caption says, and the test's pages the full time.
+        if (ServerTime.ToUtc(started as DateTime?) is not { } start)
+        {
+            return string.Empty;
+        }
+
+        var end = row[nameof(TestInfo.Status)] as string == TestInfo.StatusRunning ? null : ServerTime.ToUtc(row[nameof(TestInfo.StoppedUtc)] as DateTime?);
+        return end is { } stopped
+            ? LuceneSuiteAdminResources.Format("lucenesuite.admin.tests.dates.range", Day(start), Day(stopped))
+            : LuceneSuiteAdminResources.Format("lucenesuite.admin.tests.dates.since", Day(start));
+    }
 
     /// <summary>A UTC day as the listing shows it.</summary>
     /// <param name="value">The stored value, or null.</param>

@@ -103,7 +103,8 @@ public sealed class TestAdminPagesDatabaseTests
         }
     }
 
-    // Bug: the status or split column is blank or shows another row's, a running test can be deleted from its row, or the delete dialog doesn't name the test.
+    // Bug: the status, split or dates column is blank or shows another row's, a running test shows an end or an ended one none, a running test
+    // can be deleted from its row, or the delete dialog doesn't name the test.
     [DatabaseFact]
     public async Task Listing_ShowsEachTestsStatusAndSplit_AndARunningRowCantBeDeleted()
     {
@@ -117,20 +118,32 @@ public sealed class TestAdminPagesDatabaseTests
             int live = Scalar($"SELECT TestID FROM LuceneSuite_Test WHERE IndexName = '{Index}' AND DisplayName = 'Live one'");
             await Settings(services, links, live).StartTest(new TestVersionArguments { Version = LoadedModel(Settings(services, links, live)).LoadedVersion });
 
+            // An ended test, its run set directly: only one test runs on an index at a time.
+            await Save(Create(services, links), Form("Ended one", Variants(("control", 50, null), ("b", 50, null))));
+            var tests = services.GetRequiredService<IInfoProvider<TestInfo>>();
+            var ended = tests.Get().WhereEquals(nameof(TestInfo.IndexName), Index).WhereEquals(nameof(TestInfo.DisplayName), "Ended one").First();
+            (ended.Status, ended.StartedUtc, ended.StoppedUtc) = ("Stopped", new DateTime(2030, 4, 1, 23, 30, 0, DateTimeKind.Utc), new DateTime(2030, 4, 20, 8, 0, 0, DateTimeKind.Utc));
+            tests.Set(ended);
+
             var listing = Listing(services);
             listing.PageConfiguration.Caption = "A/B tests";
             await listing.ConfigurePage();
             var data = (await listing.LoadData(new LoadDataCommandArguments { CurrentPage = 1, PageSize = 25 }, CancellationToken.None)).Result;
 
-            // Name, split, started, ended; the row's identifier cell is left out.
+            // Name, split, dates; the row's identifier cell is left out. Without a sort from the client, the latest change comes first.
             var rows = data.Rows.Select(row => string.Join(" | ", row.Cells.OfType<StringCell>().SkipLast(1).Select(cell => cell.Value))).ToList();
-            Assert.Equal(2, data.TotalCount);
-            Assert.Equal(["Live one | Control 50% · B 50% | 2030-05-02 | ", "Draft one | Control 34% · B 33% · C 33% |  | "], rows);
-            Assert.StartsWith("Draft one | Control 34% · B 33% · C 33%", rows[1], StringComparison.Ordinal);
+            Assert.Equal(3, data.TotalCount);
+            Assert.Equal(
+                [
+                    "Ended one | Control 50% · B 50% | 2030-04-01 to 2030-04-20",
+                    "Live one | Control 50% · B 50% | Since 2030-05-02",
+                    "Draft one | Control 34% · B 33% · C 33% | ",
+                ],
+                rows);
 
             var deletes = data.Rows.Select(row => row.Cells.OfType<ActionCell>().SelectMany(cell => cell.Actions).Single(action => action.Label == "Delete")).ToList();
-            Assert.Equal((true, "Stop the test before deleting it."), (deletes[0].Disabled, deletes[0].Title));
-            Assert.Equal((false, "Delete test \"Draft one\"?"), (deletes[1].Disabled, deletes[1].ConfirmationDialog?.Title));
+            Assert.Equal((true, "Stop the test before deleting it."), (deletes[1].Disabled, deletes[1].Title));
+            Assert.Equal((false, "Delete test \"Draft one\"?"), (deletes[2].Disabled, deletes[2].ConfirmationDialog?.Title));
         }
         finally
         {
