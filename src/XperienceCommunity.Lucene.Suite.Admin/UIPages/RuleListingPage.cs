@@ -47,7 +47,9 @@ public sealed class RuleListingPage(
     public override async Task<RuleListingClientProperties> ConfigureTemplateProperties(RuleListingClientProperties properties)
     {
         properties.CanManage = (await permissionEvaluator.Evaluate(SiteSearchPermissions.MANAGE_RULES)).Succeeded;
-        properties.CreatePath = pageLinkGenerator.GetPath<RuleCreatePage>(new PageParameterValues { { typeof(SearchTuningSectionPage), IndexIdentifier } });
+        var section = new PageParameterValues { { typeof(SearchTuningSectionPage), IndexIdentifier } };
+        properties.CreatePath = pageLinkGenerator.GetPath<RuleCreatePage>(section);
+        properties.ReportsPath = pageLinkGenerator.GetPath<SearchReportsPage>(section);
         properties.IndexName = IndexName();
         return properties;
     }
@@ -264,6 +266,9 @@ public sealed class RuleListingClientProperties : TemplateClientProperties
 
     /// <summary>Admin-root-relative path of this index's Create rule page.</summary>
     public string CreatePath { get; set; } = string.Empty;
+
+    /// <summary>Admin-root-relative path of this index's Search reports page, where rules usually start from a query.</summary>
+    public string ReportsPath { get; set; } = string.Empty;
 
     /// <summary>Code name of the index, for display only.</summary>
     public string IndexName { get; set; } = string.Empty;

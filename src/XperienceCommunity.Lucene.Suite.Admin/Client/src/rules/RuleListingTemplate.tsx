@@ -26,13 +26,16 @@ import {
   RadioButton,
   RadioGroup,
   Select,
+  SimpleStatusDefault,
+  SimpleStatusError,
+  SimpleStatusSuccess,
+  SimpleStatusWarning,
   SortType,
   Spacing,
   Spinner,
   Stack,
   Table,
   type ComponentCell,
-  type IconName,
   type SortModel,
   type StringCell,
   type TableColumn,
@@ -43,6 +46,7 @@ import { returnFocus } from "../query-tester/focus.ts";
 import { adminHref, latestRequest } from "../query-tester/state.ts";
 import { visuallyHidden } from "../reports/dashboard.tsx";
 import { indexFromPath } from "../reports/handoff.ts";
+import { TextLink } from "../reports/patterns.tsx";
 import {
   PAGE_SIZES,
   STATUSES,
@@ -74,19 +78,13 @@ import {
 export interface RuleListingTemplateProps {
   readonly canManage: boolean;
   readonly createPath: string;
+  readonly reportsPath: string;
   readonly indexName: string;
 }
 
 const TEXT = "var(--color-text-default-on-light)";
 const LOW = "var(--color-text-low-emphasis)";
 const LOAD_ERROR = "The rules could not be loaded. Check the connection and try again.";
-
-const STATUS_DISPLAY: Record<RuleStatus, { readonly icon: IconName; readonly color: string }> = {
-  Active: { icon: "xp-check-circle", color: "var(--color-success-text)" },
-  Scheduled: { icon: "xp-clock", color: "var(--color-warning-text)" },
-  Expired: { icon: "xp-times-circle", color: "var(--color-alert-text)" },
-  Disabled: { icon: "xp-minus-circle", color: LOW },
-};
 
 const column = (name: string, caption: string, maxWidth: number, minWidth: number, sortable = false, component = false): TableColumn => ({
   name,
@@ -117,15 +115,19 @@ const DATE_COLUMNS = new Set(["validFrom", "validUntil"]);
 
 const text = (value: string, columnName: string): StringCell => ({ type: CellType.String, value, columnName, tooltipText: value || undefined });
 
-/** Icon and coloured status name, shared with the rule edit page's status. */
-export const StatusText = ({ status }: { readonly status: RuleStatus }) => (
-  <span style={{ display: "inline-flex", alignItems: "center", gap: Spacing.XS, whiteSpace: "nowrap", color: STATUS_DISPLAY[status].color }}>
-    <span aria-hidden="true" style={{ display: "inline-flex" }}>
-      <Icon name={STATUS_DISPLAY[status].icon} />
-    </span>
-    {status}
-  </span>
-);
+/** A rule's status as Kentico's simple status: the status name with an icon, colored by severity. Shared with the rule edit page. */
+export const StatusText = ({ status }: { readonly status: RuleStatus }) => {
+  switch (status) {
+    case "Active":
+      return <SimpleStatusSuccess content={{ label: status, iconName: "xp-check-circle" }} />;
+    case "Scheduled":
+      return <SimpleStatusWarning content={{ label: status, iconName: "xp-clock" }} />;
+    case "Expired":
+      return <SimpleStatusError content={{ label: status }} />;
+    case "Disabled":
+      return <SimpleStatusDefault content={{ label: status, iconName: "xp-minus-circle" }} />;
+  }
+};
 
 const editHref = (row: RuleListItem) => adminHref(row.editPath, window.location.pathname);
 
@@ -204,7 +206,11 @@ const ConfirmDialog = (props: ConfirmProps) => (
 
 type DialogKind = "Disable" | "Delete" | "ChangePriority";
 
-export const RuleListingTemplate = ({ canManage, createPath }: RuleListingTemplateProps) => {
+/**
+ * The rules listing of one index: search, status filter, sorting, paging and bulk changes for managers; an empty listing points to
+ * Search reports. Child pages (create, edit) render in its place.
+ */
+export const RuleListingTemplate = ({ canManage, createPath, reportsPath }: RuleListingTemplateProps) => {
   const [index] = useState(() => indexFromPath(window.location.pathname));
   // The view comes back from sessionStorage (e.g. after a rule's edit page), never from the URL.
   const [view, dispatch] = useReducer(viewReducer, index, loadView);
@@ -395,18 +401,22 @@ export const RuleListingTemplate = ({ canManage, createPath }: RuleListingTempla
   const { from, to } = pageRange(result?.page ?? page, result?.pageSize ?? pageSize, total);
   const totalPages = Math.max(1, Math.ceil(total / (result?.pageSize ?? pageSize)));
   const filtered = query !== "" || status !== "All";
-  const createButton = (color: ButtonColor) => (
+  /** Wraps a link to another admin page so a plain click navigates inside the admin router. */
+  const inRouter = (path: string, link: ReactNode) => (
     <span
       onClickCapture={(event) => {
         if (isPlainClick(event)) {
           event.preventDefault();
-          navigate(adminHref(createPath, location.pathname));
+          navigate(adminHref(path, location.pathname));
         }
       }}
     >
-      <LinkButton label="Create rule" icon="xp-plus" color={color} href={adminHref(createPath, window.location.pathname)} />
+      {link}
     </span>
   );
+  const createButton = (color: ButtonColor) =>
+    inRouter(createPath, <LinkButton label="Create rule" icon="xp-plus" color={color} href={adminHref(createPath, window.location.pathname)} />);
+  const reportsLink = inRouter(reportsPath, <TextLink href={adminHref(reportsPath, window.location.pathname)} text="Search reports" />);
 
   // Child pages (rule edit, create) render in place of the listing through the placeholder's routes.
   return (
@@ -520,7 +530,8 @@ export const RuleListingTemplate = ({ canManage, createPath }: RuleListingTempla
                 headline="No rules yet"
                 actionButton={canManage ? createButton(ButtonColor.Secondary) : undefined}
               >
-                Rules pin, boost or hide results for matching searches. Start from a query in Search reports{canManage ? ", or create one here." : "."}
+                Rules pin, boost or hide results for matching searches.{" "}
+                {canManage ? <>Start from a query in {reportsLink}, or create one here.</> : <>{reportsLink} shows the searches that could use one.</>}
               </Callout>
             )
           ) : (

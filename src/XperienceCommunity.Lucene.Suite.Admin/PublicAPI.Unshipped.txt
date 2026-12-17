@@ -505,6 +505,8 @@ XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListingClientProperties.Create
 XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListingClientProperties.CreatePath.set -> void
 XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListingClientProperties.IndexName.get -> string!
 XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListingClientProperties.IndexName.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListingClientProperties.ReportsPath.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListingClientProperties.ReportsPath.set -> void
 XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListingClientProperties.RuleListingClientProperties() -> void
 XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListingPage
 XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListingPage.ChangePriority(XperienceCommunity.Lucene.Suite.Admin.UIPages.RulePriorityArguments! arguments) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleBulkResult!>!>!
