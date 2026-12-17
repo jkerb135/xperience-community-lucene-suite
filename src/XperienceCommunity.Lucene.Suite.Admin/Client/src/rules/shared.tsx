@@ -1,4 +1,4 @@
-import { createRef, useCallback, useEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { createRef, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { usePageCommandProvider, type FormComponentProps, type ValidationRule, type ValidationRuleProps } from "@kentico/xperience-admin-base";
 import { Button, ButtonColor, ButtonSize, FormEditMode, Spacing } from "@kentico/xperience-admin-components";
 import { latestRequest } from "../query-tester/state";
@@ -194,7 +194,7 @@ export const AddButton = ({
 };
 
 /** Listing-style icon-only remove; the label names the row it removes. */
-export const RemoveButton = ({ label, buttonRef, onClick }: { label: string; buttonRef: RefObject<HTMLButtonElement>; onClick: () => void }) => (
+export const RemoveButton = ({ label, buttonRef, onClick }: { label: string; buttonRef?: RefObject<HTMLButtonElement>; onClick: () => void }) => (
   <Button icon="xp-bin" size={ButtonSize.S} color={ButtonColor.Quinary} borderless destructive aria-label={label} title={label} buttonRef={buttonRef} onClick={onClick} />
 );
 
@@ -203,3 +203,21 @@ export const RemoveButton = ({ label, buttonRef, onClick }: { label: string; but
  * This offset (label 26 px + half of 40 − 24) centres the S remove button on the first input box.
  */
 export const ROW_ACTION_STYLE = { paddingTop: `calc(${Spacing.XXL} + ${Spacing.XXS})` } as const;
+
+/**
+ * A row of labelled controls laid out on a grid, aligned to the top so a message under one control doesn't push its neighbors down.
+ * @param columns The grid's column template.
+ */
+export const grid = (columns: string): CSSProperties => ({ display: "grid", gridTemplateColumns: columns, gap: Spacing.L, alignItems: "start" });
+
+/**
+ * Calls the page's commands with a caller whose identity never changes: Kentico's executeCommand changes with every form value, so effects
+ * that depend on it would run again on each keystroke.
+ * @returns The caller: command name, arguments and an optional abort controller; resolves to the command's result.
+ */
+export const usePageCommand = () => {
+  const { executeCommand } = usePageCommandProvider();
+  const executeRef = useRef(executeCommand);
+  executeRef.current = executeCommand;
+  return useCallback(<TResult, TData = void>(name: string, data?: TData, abort?: AbortController) => executeRef.current<TResult, TData>(name, data, undefined, abort), []);
+};

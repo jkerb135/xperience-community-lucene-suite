@@ -2004,12 +2004,6 @@
   <data name="lucenesuite.client.rules.facet.typed" xml:space="preserve">
     <value>Facet value</value>
   </data>
-  <data name="lucenesuite.client.rules.facet.remove" xml:space="preserve">
-    <value>Remove facet {{facet}} of condition {{condition}}</value>
-  </data>
-  <data name="lucenesuite.client.rules.facet.add" xml:space="preserve">
-    <value>Add facet</value>
-  </data>
   <data name="lucenesuite.client.rules.context" xml:space="preserve">
     <value>Visitor context</value>
   </data>
@@ -2020,25 +2014,16 @@
     <value>Custom context</value>
   </data>
   <data name="lucenesuite.client.rules.context.remove" xml:space="preserve">
-    <value>Remove context {{context}} of condition {{condition}}</value>
+    <value>Remove visitor context {{number}}</value>
   </data>
   <data name="lucenesuite.client.rules.context.add" xml:space="preserve">
-    <value>Add context</value>
-  </data>
-  <data name="lucenesuite.client.rules.condition" xml:space="preserve">
-    <value>Condition {{number}}</value>
+    <value>Add visitor context</value>
   </data>
   <data name="lucenesuite.client.rules.condition.remove" xml:space="preserve">
-    <value>Remove condition {{number}}</value>
-  </data>
-  <data name="lucenesuite.client.rules.condition.error" xml:space="preserve">
-    <value>Condition {{number}}: {{error}}</value>
+    <value>Remove condition: {{name}}</value>
   </data>
   <data name="lucenesuite.client.rules.condition.add" xml:space="preserve">
     <value>Add condition</value>
-  </data>
-  <data name="lucenesuite.client.rules.pattern" xml:space="preserve">
-    <value>Text</value>
   </data>
   <data name="lucenesuite.client.rules.pattern.is" xml:space="preserve">
     <value>Leave empty to match the empty (browse) query.</value>
@@ -2438,5 +2423,68 @@
   </data>
   <data name="lucenesuite.client.rules.typemenu.filter" xml:space="preserve">
     <value>Find a type</value>
+  </data>
+  <data name="lucenesuite.client.rules.conditions.match.before" xml:space="preserve">
+    <value>The rule fires when</value>
+  </data>
+  <data name="lucenesuite.client.rules.conditions.match.after" xml:space="preserve">
+    <value>of these groups match.</value>
+  </data>
+  <data name="lucenesuite.client.rules.group.heading" xml:space="preserve">
+    <value>Group {{number}}</value>
+  </data>
+  <data name="lucenesuite.client.rules.group.match.before" xml:space="preserve">
+    <value>Matches when</value>
+  </data>
+  <data name="lucenesuite.client.rules.group.match.after" xml:space="preserve">
+    <value>of these conditions are true.</value>
+  </data>
+  <data name="lucenesuite.client.rules.match.any" xml:space="preserve">
+    <value>any</value>
+  </data>
+  <data name="lucenesuite.client.rules.match.all" xml:space="preserve">
+    <value>all</value>
+  </data>
+  <data name="lucenesuite.client.rules.group.add" xml:space="preserve">
+    <value>Add condition group</value>
+  </data>
+  <data name="lucenesuite.client.rules.group.remove" xml:space="preserve">
+    <value>Remove group {{number}}</value>
+  </data>
+  <data name="lucenesuite.client.rules.removed.condition" xml:space="preserve">
+    <value>Condition removed.</value>
+  </data>
+  <data name="lucenesuite.client.rules.removed.group" xml:space="preserve">
+    <value>Group removed.</value>
+  </data>
+  <data name="lucenesuite.client.rules.unknown.condition" xml:space="preserve">
+    <value>Unknown condition type</value>
+  </data>
+  <data name="lucenesuite.client.rules.unknown.text" xml:space="preserve">
+    <value>Unknown condition type '{{type}}'. Searches skip this rule until a developer registers it.</value>
+  </data>
+  <data name="lucenesuite.client.rules.entry.loading" xml:space="preserve">
+    <value>Loading settings…</value>
+  </data>
+  <data name="lucenesuite.client.rules.entry.failed" xml:space="preserve">
+    <value>The settings of this {{type}} could not be loaded. Its saved values are kept.</value>
+  </data>
+  <data name="lucenesuite.client.rules.entry.nosettings" xml:space="preserve">
+    <value>This {{type}} has no settings.</value>
+  </data>
+  <data name="lucenesuite.client.rules.field" xml:space="preserve">
+    <value>Field</value>
+  </data>
+  <data name="lucenesuite.client.rules.fields.failed" xml:space="preserve">
+    <value>The index's fields could not be listed. Type the field name instead.</value>
+  </data>
+  <data name="lucenesuite.client.rules.querytext.words" xml:space="preserve">
+    <value>Words</value>
+  </data>
+  <data name="lucenesuite.client.rules.types.failed" xml:space="preserve">
+    <value>Condition types could not be loaded.</value>
+  </data>
+  <data name="lucenesuite.client.rules.limit.groups" xml:space="preserve">
+    <value>A rule can have up to {{max}} condition groups.</value>
   </data>
 </root>

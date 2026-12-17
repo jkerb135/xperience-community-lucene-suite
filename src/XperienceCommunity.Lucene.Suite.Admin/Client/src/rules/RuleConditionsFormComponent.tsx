@@ -1,72 +1,77 @@
-import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
-import { useGlobalization, useFormComponentCommandProvider } from "@kentico/xperience-admin-base";
+import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import { useFormComponentCommandProvider, useGlobalization } from "@kentico/xperience-admin-base";
 import {
-  BorderRadius,
+  Button,
+  ButtonColor,
+  ButtonSize,
+  ConditionBuilder,
+  ConditionGroup,
   ConditionOperatorLine,
+  ConditionOperatorSelect,
   FormItemWrapper,
   Headline,
   HeadlineSize,
-  Input,
-  MenuItem,
   NotificationBarAlert,
   NotificationBarWarning,
-  Select,
   Spacing,
+  Spinner,
   Stack,
 } from "@kentico/xperience-admin-components";
-import { typedContextHelp } from "../query-tester/compare";
 import type { ContactGroupsState } from "../query-tester/ContextsPanel";
-import type { Facet } from "../query-tester/state";
 import { clear, peek } from "../reports/handoff";
-import { AddButton, ROW_ACTION_STYLE, RemoveButton, fieldError, isEditable, keepEnterInside, useFocusTargets, useServerErrors, useTouched, type RuleJsonFormComponentProps } from "./shared";
+import { visuallyHidden } from "../reports/dashboard";
+import { ConditionCard } from "./ConditionCard";
 import {
-  TYPED,
-  anchoringOptions,
-  conditionControlPaths,
-  conditionOperators,
-  conditionsWarning,
-  contextChoice,
-  contextFromSelect,
-  contextOptions,
-  contextSelectValue,
-  dimensionOptions,
-  emptyCondition,
-  facetChoice,
-  facetFromSelect,
-  facetSelectValue,
-  facetValueOptions,
-  limitText,
-  operatorText,
+  EMPTY,
+  PRESET,
+  addCondition,
+  addGroup,
+  conditionCount,
+  newCondition,
+  operatorOf,
   parseConditions,
-  partitionErrors,
-  removeAt,
-  replaceAt,
+  partitionConditionErrors,
+  record,
+  removeCondition,
+  removeGroup,
   serializeConditions,
-  type Anchoring,
-  type ConditionOperator,
-  type ConditionRow,
-} from "./state";
+  setGroupMatch,
+  settingPath,
+  setProperties,
+  type ConditionEntry,
+  type ConditionGroup as Group,
+  type ConditionsModel,
+  type EntryControlProps,
+} from "./conditions";
+import { DeveloperCondition } from "./DeveloperCondition";
+import { FacetCondition, type FacetValuesResult } from "./FacetCondition";
+import { MatchSelect } from "./MatchSelect";
+import { QueryMatchesFieldCondition, type IndexFieldsResult } from "./QueryMatchesFieldCondition";
+import { QueryTextCondition } from "./QueryTextCondition";
+import { findType, type RuleType } from "./ruleTypes";
+import { InlineError, RemoveButton, fieldError, isEditable, keepEnterInside, usePageCommand, useServerErrors, useTouched, type RuleJsonFormComponentProps } from "./shared";
+import { limitText, operatorText } from "./state";
+import { TypeMenu } from "./TypeMenu";
+import { VisitorContextCondition } from "./VisitorContextCondition";
 import { text } from "../text.ts";
 
-/** The help under a typed visitor context. */
-const contextHelp = () => text("lucenesuite.client.rules.context.help");
+/** Words of an operator sentence; the admin shell's own text color is not meant for content. */
+const SENTENCE: CSSProperties = { color: "var(--color-text-default-on-light)" };
 
-const grid = (columns: string): CSSProperties => ({ display: "grid", gridTemplateColumns: columns, gap: Spacing.L, alignItems: "start" });
-const ROW = "minmax(0,5fr) minmax(0,5fr) auto";
+/** The paths below a built-in condition's settings that its controls show errors for; developers' conditions show every setting's own. */
+const OWNED: Readonly<Record<string, RegExp>> = {
+  [PRESET.queryText.toLowerCase()]: /^properties\.(anchoring|pattern)$/,
+  [PRESET.facet.toLowerCase()]: /^properties\.(dimension|value)$/,
+  [PRESET.visitorContext.toLowerCase()]: /^properties\.contexts\[\d+\]$/,
+  [PRESET.queryMatchesField.toLowerCase()]: /^properties\.field$/,
+};
 
-interface FacetValuesResult {
-  readonly facets: Facet[];
-  readonly error: string | null;
-}
-
-/** Calls a component command once, the first time `needed` is true; undefined while pending, null when it failed. */
-const useLazyCommand = <T,>(props: RuleJsonFormComponentProps, name: string, needed: boolean) => {
-  const { executeCommand } = useFormComponentCommandProvider();
+/** Calls `load` once, the first time `needed` is true; the value is undefined while pending and null when the call failed. */
+const useLazy = <T,>(load: () => Promise<T | undefined>, needed: boolean) => {
   const [value, setValue] = useState<T | null>();
   const requested = useRef(false);
-  const propsRef = useRef(props);
-  propsRef.current = props;
-
+  const loadRef = useRef(load);
+  loadRef.current = load;
   useEffect(() => {
     if (!needed || requested.current) {
       return;
@@ -74,416 +79,299 @@ const useLazyCommand = <T,>(props: RuleJsonFormComponentProps, name: string, nee
     requested.current = true;
     void (async () => {
       try {
-        setValue((await executeCommand<T>(propsRef.current, name)) ?? null);
+        setValue((await loadRef.current()) ?? null);
       } catch {
         setValue(null);
       }
     })();
-  }, [needed, executeCommand, name]);
-
+  }, [needed]);
   return value;
 };
 
+/**
+ * The rule's conditions on Kentico's condition builder: Any/All groups of conditions, each condition in its own card with the built-in
+ * types' own controls, a developer's type's settings form, or a notice for a type this site does not register (kept as saved). Editors add
+ * groups and conditions from the type menu and remove them; viewers see the same layout without inputs.
+ */
 export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) => {
   const { uiLocale: locale } = useGlobalization();
-  const rows = useMemo(() => parseConditions(props.value), [props.value]);
-  const json = useMemo(() => serializeConditions(rows), [rows]);
+  const { executeCommand: executeComponentCommand } = useFormComponentCommandProvider();
+  const run = usePageCommand();
   const editable = isEditable(props);
-  const errors = useServerErrors(props, json, "Conditions");
-  const { byPath, unmatched } = partitionErrors(errors, conditionControlPaths(rows));
-  const { ref, focus } = useFocusTargets();
-  const { touch, visible, leave, leaveGroup } = useTouched(props);
-  const id = (suffix: string) => `${props.name}-${suffix}`;
   const labelId = useId();
   const errorId = useId();
-  const inputRef = (key: string) => ref(key) as React.RefObject<HTMLInputElement>;
-  const buttonRef = (key: string) => ref(key) as React.RefObject<HTMLButtonElement>;
+  const root = useRef<HTMLDivElement>(null);
 
-  // Picker data only feeds the controls; it never changes the stored value.
-  const groupsResult = useLazyCommand<ContactGroupsState>(props, "ContactGroups", rows.some((row) => row.contexts.length > 0));
-  const facetsResult = useLazyCommand<FacetValuesResult>(props, "FacetValues", rows.some((row) => row.facets.length > 0));
-  const groups = groupsResult?.allowed ? groupsResult.groups : [];
-  const pickGroups = groups.length > 0;
-  const facets = facetsResult && !facetsResult.error ? facetsResult.facets : undefined;
-  const pickFacets = facetsResult === undefined || (facets !== undefined && facets.length > 0);
-  const facetsError = facetsResult === null ? text("lucenesuite.client.rules.facets.failed") : facetsResult?.error;
-  // Rows where the user chose "Custom context…" / "Other value…" (keys "x{i}-{j}" / "f{i}-{j}"); UI state only.
-  const [typed, setTyped] = useState<ReadonlySet<string>>(new Set());
-  const setTypedKey = (key: string, on: boolean) =>
-    setTyped((current) => {
-      const next = new Set(current);
-      if (on) {
-        next.add(key);
-      } else {
-        next.delete(key);
-      }
-      return next;
-    });
-  // Indexes shift on removal, so the condition's choices are forgotten; stored typed contexts still show as custom.
-  const forget = (prefix: string) => setTyped((current) => new Set([...current].filter((key) => !key.startsWith(prefix))));
+  // The model keeps editor keys between renders; a value the component did not write (a reload) is read again.
+  const [state, setState] = useState(() => ({ value: props.value, model: parseConditions(props.value) }));
+  let model = state.model;
+  if (props.value !== state.value) {
+    model = parseConditions(props.value);
+    setState({ value: props.value, model });
+  }
+  // Unreadable stored conditions show as none and stay as stored until the editor adds a condition; the field lists their errors.
+  const shown = model ?? EMPTY;
+  /** Shows and posts new conditions. */
+  const update = (next: ConditionsModel) => {
+    const value = serializeConditions(next);
+    setState({ value, model: next });
+    props.onChange?.(value);
+  };
 
-  const update = (next: readonly ConditionRow[]) => props.onChange?.(serializeConditions(next));
-  // A query handed over by a Search reports row action, or the query of an item pinned or hidden from the query tester,
-  // becomes an "Is" condition; only an empty editor on Create rule takes it.
+  // A query handed over by a Search reports row action, or the query of an item pinned or hidden from the query tester, becomes an
+  // "Is" query text condition; only an empty editor on Create rule takes it.
   const [handedQuery] = useState(() =>
-    editable && rows.length === 0 ? (peek("ruleCreate", window.location.pathname) ?? peek("ruleCondition", window.location.pathname)) : null,
+    editable && shown.groups.length === 0 ? (peek("ruleCreate", window.location.pathname) ?? peek("ruleCondition", window.location.pathname)) : null,
   );
   useEffect(() => {
     clear("ruleCreate", window.location.pathname);
     clear("ruleCondition", window.location.pathname);
     if (handedQuery !== null) {
-      update([{ ...emptyCondition, anchoring: "is", pattern: handedQuery }]);
+      update(addGroup(EMPTY, newCondition(PRESET.queryText, { anchoring: "is", pattern: handedQuery })));
     }
     // Runs once on mount: the handoff is a one-time prefill.
   }, []);
-  const set = (index: number, change: Partial<ConditionRow>) => update(replaceAt(rows, index, { ...rows[index], ...change }));
-  const error = (path: string) => {
-    const shown = visible(path) && byPath.has(path);
-    return { invalid: shown, validationMessage: shown ? byPath.get(path) : undefined, onBlur: leave(path) };
+
+  const [types, setTypes] = useState<readonly RuleType[] | null>();
+  const loadTypes = useCallback(async () => {
+    setTypes(undefined);
+    try {
+      setTypes((await run<{ types: RuleType[] }>("RuleTypes"))?.types ?? null);
+    } catch {
+      setTypes(null);
+    }
+  }, [run]);
+  useEffect(() => {
+    void loadTypes();
+  }, [loadTypes]);
+
+  // Picker data only feeds the controls; it never changes the stored value.
+  /** Whether any condition is of the type, which needs its picker data. */
+  const uses = (type: string) => shown.groups.some((group) => group.conditions.some((entry) => entry.type.toLowerCase() === type.toLowerCase()));
+  const groupsResult = useLazy(() => executeComponentCommand<ContactGroupsState>(props, "ContactGroups"), uses(PRESET.visitorContext));
+  const facetsResult = useLazy(() => executeComponentCommand<FacetValuesResult>(props, "FacetValues"), uses(PRESET.facet));
+  const fieldsResult = useLazy(() => run<IndexFieldsResult>("IndexFields"), uses(PRESET.queryMatchesField));
+
+  const errors = partitionConditionErrors(useServerErrors(props, props.value ?? "", "Conditions"));
+  const { touch, visible, leave, leaveGroup } = useTouched(props);
+
+  // Focus moves after the next render, once what it moves to exists.
+  const [pendingFocus, setPendingFocus] = useState<{ readonly run: () => void }>();
+  useEffect(() => {
+    pendingFocus?.run();
+  }, [pendingFocus]);
+  /** Focuses the first element matching `selector` (or `fallback`) inside the component after the next render. */
+  const focusLater = (selector: string, fallback?: string) =>
+    setPendingFocus({
+      run: () => (root.current?.querySelector<HTMLElement>(selector) ?? (fallback ? root.current?.querySelector<HTMLElement>(fallback) : null))?.focus(),
+    });
+  const [announcement, setAnnouncement] = useState("");
+
+  /** Adds a condition of the picked type to group `g`, or in a new group when `g` is null, and focuses it. */
+  const add = (g: number | null) => (type: RuleType) => {
+    const entry = newCondition(type.identifier);
+    update(g === null ? addGroup(shown, entry) : addCondition(shown, g, entry));
+    // The new condition's first control, or its heading while it has none (a developer's form still loading).
+    const card = `[data-condition="${entry.key}"]`;
+    focusLater(`${card} [data-body] input:not([disabled]), ${card} [data-body] textarea:not([disabled]), ${card} [data-body] button:not([disabled])`, `${card} [data-heading]`);
+  };
+  /** Removes condition `c` of group `g`, or the whole group when `c` is negative; announces it and focuses the nearest add button. */
+  const remove = (g: number, c: number) => {
+    const { key, conditions } = shown.groups[g];
+    const last = conditions.length === 1;
+    update(c < 0 ? removeGroup(shown, g) : removeCondition(shown, g, c));
+    setAnnouncement(text(c < 0 || last ? "lucenesuite.client.rules.removed.group" : "lucenesuite.client.rules.removed.condition"));
+    focusLater(c < 0 || last ? `[data-add="rule"] button` : `[data-add="${key}"] button`);
   };
 
-  const addCondition = () => {
-    update([...rows, emptyCondition]);
-    focus(`pattern-${rows.length}`);
-  };
-  const removeCondition = (index: number) => {
-    update(removeAt(rows, index));
-    setTyped(new Set());
-    focus(index > 0 ? `remove-condition-${index - 1}` : "add-condition");
-  };
+  const total = conditionCount(shown);
+  const conditionLimit = limitText(total, props.maxConditions, "conditions", locale);
+  const groupLimit = limitText(shown.groups.length, props.maxConditions, "groups", locale) ?? conditionLimit;
 
-  const facetRow = (row: ConditionRow, i: number, j: number) => {
-    const path = `conditions[${i}]`;
-    const facet = row.facets[j];
-    const key = `f${i}-${j}`;
-    const isTyped = typed.has(key);
-    const setFacet = (change: Partial<typeof facet>) => set(i, { facets: replaceAt(row.facets, j, { ...facet, ...change }) });
-    const loading = facetsResult === undefined;
-    const valuePath = `${path}.facets[${j}].value`;
-    const dimensionPath = `${path}.facets[${j}].dimension`;
+  /** Condition `c` of group `g` in its card, with its type's controls and its errors. */
+  const conditionView = (g: number, entry: ConditionEntry, c: number) => {
+    const path = `groups[${g}].conditions[${c}]`;
+    /** A page-unique id for a part of this condition. */
+    const id = (suffix: string) => `${props.name}-c${entry.key}-${suffix}`;
+    const own = errors.entry(g, c).filter((error) => visible(error.path));
+    /** The visible messages at a path below this condition, or undefined. */
+    const at = (field: string) => own.filter((error) => error.field === field).map((error) => error.message).join(" ") || undefined;
+    /** A setting's full path in the conditions JSON. */
+    const absolute = (field: string) => `${path}.${settingPath(field)}`;
+    const control: EntryControlProps = {
+      properties: record(entry.properties),
+      onChange: (properties) => update(setProperties(shown, g, c, properties)),
+      editable,
+      id,
+      error: (field) => {
+        const message = at(settingPath(field));
+        return { invalid: message !== undefined, validationMessage: message, onBlur: leave(absolute(field)) };
+      },
+      touch: (field) => touch(absolute(field)),
+      leave: (field) => leave(absolute(field)),
+    };
 
-    const dimension = pickFacets ? (
-      <Select
-        id={id(`c${i}-f${j}-dimension`)}
-        label={text("lucenesuite.client.rules.facet")}
-        value={facet.dimension}
-        readOnly={!editable}
-        disabled={loading}
-        explanationText={loading ? text("lucenesuite.client.common.loading") : undefined}
-        inputRef={inputRef(`facet-${i}-${j}`)}
-        {...error(dimensionPath)}
-        onChange={(selected) => {
-          touch(dimensionPath);
-          if ((selected ?? "") !== facet.dimension) {
-            setTypedKey(key, false);
-            setFacet({ dimension: selected ?? "", value: "" });
-          }
-        }}
-      >
-        {dimensionOptions(facet.dimension, facets).map((option) => (
-          <MenuItem key={option.value} primaryLabel={option.primary} secondaryLabel={option.secondary} value={option.value} selected={option.value === facet.dimension} />
-        ))}
-      </Select>
-    ) : (
-      <Input
-        id={id(`c${i}-f${j}-dimension`)}
-        label={text("lucenesuite.client.rules.facet")}
-        value={facet.dimension}
-        readOnly={!editable}
-        inputRef={inputRef(`facet-${i}-${j}`)}
-        {...error(dimensionPath)}
-        onChange={(event) => setFacet({ dimension: event.target.value })}
-      />
-    );
-
-    const valueInput = (label: string) => (
-      <Input
-        id={id(`c${i}-f${j}-value`)}
-        label={label}
-        value={facet.value}
-        readOnly={!editable}
-        inputRef={inputRef(`facet-value-${i}-${j}`)}
-        {...error(valuePath)}
-        onChange={(event) => setFacet({ value: event.target.value })}
-      />
-    );
-    const selectValue = facetSelectValue(facet.dimension, facet.value, facets ?? [], isTyped);
-    const value = !pickFacets ? (
-      valueInput(text("lucenesuite.client.rules.facet.value"))
-    ) : (
-      <Stack spacing={Spacing.S}>
-        <Select
-          id={id(`c${i}-f${j}-value-choice`)}
-          label={text("lucenesuite.client.rules.facet.value")}
-          value={selectValue}
-          readOnly={!editable}
-          disabled={loading || facet.dimension === ""}
-          explanationText={loading ? text("lucenesuite.client.common.loading") : undefined}
-          {...(facetChoice(facet.dimension, facet.value, facets ?? [], isTyped) === "other" ? { onBlur: leave(valuePath) } : error(valuePath))}
-          onChange={(selected) => {
-            touch(valuePath);
-            const next = facetFromSelect(selected, facet.dimension, facet.value, facets ?? []);
-            setTypedKey(key, next.typed);
-            if (next.value !== facet.value) {
-              setFacet({ value: next.value });
-            }
-            if (next.typed) {
-              focus(`facet-value-${i}-${j}`);
-            }
-          }}
-        >
-          {facetValueOptions(facet.dimension, facet.value, facets, isTyped, locale).map((option) => (
-            <MenuItem key={option.value} primaryLabel={option.primary} secondaryLabel={option.secondary} value={option.value} selected={option.value === selectValue} />
-          ))}
-        </Select>
-        {selectValue === TYPED && valueInput(text("lucenesuite.client.rules.facet.typed"))}
-      </Stack>
-    );
-
-    return (
-      <div style={grid(ROW)}>
-        {dimension}
-        {value}
-        {editable ? (
-          <div style={ROW_ACTION_STYLE}>
-            <RemoveButton
-              label={text("lucenesuite.client.rules.facet.remove", { facet: j + 1, condition: i + 1 })}
-              buttonRef={buttonRef(`remove-facet-${i}-${j}`)}
-              onClick={() => {
-                set(i, { facets: removeAt(row.facets, j) });
-                forget(`f${i}-`);
-                focus(j > 0 ? `remove-facet-${i}-${j - 1}` : `add-facet-${i}`);
-              }}
-            />
-          </div>
+    const type = types ? findType(types, "condition", entry.type) : undefined;
+    const owned = OWNED[entry.type.toLowerCase()] ?? (type ? /^properties\.[^.[]+$/ : /^$/);
+    let body;
+    switch (entry.type.toLowerCase()) {
+      case PRESET.queryText.toLowerCase():
+        body = <QueryTextCondition {...control} />;
+        break;
+      case PRESET.facet.toLowerCase():
+        body = <FacetCondition {...control} facets={facetsResult} />;
+        break;
+      case PRESET.visitorContext.toLowerCase():
+        body = <VisitorContextCondition {...control} groups={groupsResult} maxContexts={props.maxContexts} />;
+        break;
+      case PRESET.queryMatchesField.toLowerCase():
+        body = <QueryMatchesFieldCondition {...control} fields={fieldsResult} />;
+        break;
+      default:
+        body = type ? (
+          <DeveloperCondition
+            type={entry.type}
+            name={type.displayName}
+            properties={entry.properties}
+            onChange={control.onChange}
+            editable={editable}
+            idPrefix={id("settings")}
+            serverError={(member) => at(settingPath(member))}
+          />
         ) : (
-          <span />
-        )}
-      </div>
-    );
-  };
-
-  const contextRow = (row: ConditionRow, i: number, j: number) => {
-    const path = `conditions[${i}].contexts[${j}]`;
-    const context = row.contexts[j];
-    const key = `x${i}-${j}`;
-    const loading = groupsResult === undefined;
-    const choice = contextChoice(context, groups, typed.has(key));
-    const setContext = (value: string) => set(i, { contexts: replaceAt(row.contexts, j, value) });
-    const input = (label: string, explanationText: string | undefined, focusKey: string) => (
-      <Input
-        id={id(`c${i}-x${j}`)}
-        label={label}
-        explanationText={explanationText}
-        value={context}
-        readOnly={!editable}
-        inputRef={inputRef(focusKey)}
-        {...error(path)}
-        onChange={(event) => setContext(event.target.value)}
-      />
-    );
-
-    let controls;
-    if (!loading && !pickGroups) {
-      const help = typedContextHelp(groupsResult, contextHelp());
-      controls = <div style={{ gridColumn: "span 2" }}>{input(text("lucenesuite.client.rules.context"), help, `context-${i}-${j}`)}</div>;
-    } else {
-      const selectValue = contextSelectValue(context, groups, typed.has(key));
-      controls = (
-        <>
-          <Select
-            id={id(`c${i}-x${j}-choice`)}
-            label={text("lucenesuite.client.rules.context")}
-            value={selectValue}
-            readOnly={!editable}
-            disabled={loading}
-            explanationText={
-              loading
-                ? text("lucenesuite.client.common.loading")
-                : groupsResult?.truncated
-                  ? text("lucenesuite.client.rules.context.truncated", { max: 500 })
-                  : undefined
-            }
-            inputRef={inputRef(`context-${i}-${j}`)}
-            {...(!loading && choice === "custom" ? { onBlur: leave(path) } : error(path))}
-            onChange={(selected) => {
-              touch(path);
-              const next = contextFromSelect(selected, context, groups);
-              setTypedKey(key, next.typed);
-              if (next.value !== context) {
-                setContext(next.value);
-              }
-              if (next.typed) {
-                focus(`context-input-${i}-${j}`);
-              }
-            }}
-          >
-            {loading && context !== "" ? (
-              <MenuItem primaryLabel={context} value={selectValue} selected />
-            ) : (
-              contextOptions(groups).map((option) => (
-                <MenuItem key={option.value} primaryLabel={option.primary} secondaryLabel={option.secondary} value={option.value} selected={option.value === selectValue} />
-              ))
-            )}
-          </Select>
-          {!loading && choice === "custom" ? input(text("lucenesuite.client.rules.context.custom"), contextHelp(), `context-input-${i}-${j}`) : <span />}
-        </>
-      );
+          <NotificationBarWarning>{text("lucenesuite.client.rules.unknown.text", { type: entry.type })}</NotificationBarWarning>
+        );
     }
 
+    const name = type?.displayName ?? text("lucenesuite.client.rules.unknown.condition");
     return (
-      <div style={grid(ROW)}>
-        {controls}
-        {editable ? (
-          <div style={ROW_ACTION_STYLE}>
-            <RemoveButton
-              label={text("lucenesuite.client.rules.context.remove", { context: j + 1, condition: i + 1 })}
-              buttonRef={buttonRef(`remove-context-${i}-${j}`)}
-              onClick={() => {
-                set(i, { contexts: removeAt(row.contexts, j) });
-                forget(`x${i}-`);
-                focus(j > 0 ? `remove-context-${i}-${j - 1}` : `add-context-${i}`);
-              }}
-            />
-          </div>
-        ) : (
-          <span />
-        )}
-      </div>
+      <ConditionCard
+        key={entry.key}
+        conditionKey={entry.key}
+        headingId={id("heading")}
+        name={name}
+        icon={type?.iconName ?? "xp-exclamation-triangle"}
+        removeLabel={editable ? text("lucenesuite.client.rules.condition.remove", { name }) : undefined}
+        onRemove={() => remove(g, c)}
+        errors={own.filter((error) => !owned.test(error.field)).map((error) => error.message).join(" ") || undefined}
+        onBlur={leaveGroup(path)}
+      >
+        {body}
+      </ConditionCard>
     );
   };
 
-  /** A facet or context row with the operator that joins it to the parts before it; screen readers read the operator in place. */
-  const withOperator = (key: string, operator: ConditionOperator, part: JSX.Element) => (
-    <div key={key}>
-      {operator && <ConditionOperatorLine operator={operatorText(operator)} />}
-      {part}
-    </div>
-  );
-
-  const condition = (row: ConditionRow, i: number) => {
-    const path = `conditions[${i}]`;
-    const operators = conditionOperators(row);
+  /** Group `g`: its heading and Any/All sentence, its conditions with operator lines between them, and its add button. */
+  const groupView = (current: Group, g: number) => {
+    /** A page-unique id for a part of this group. */
+    const id = (suffix: string) => `${props.name}-g${current.key}-${suffix}`;
+    const groupErrors = errors.group(g).filter((error) => visible(error.path)).map((error) => error.message).join(" ");
     return (
-      <div
-        key={i}
-        role="group"
-        aria-labelledby={id(`c${i}-title`)}
-        onBlur={leaveGroup(path)}
-        style={{ border: `${Spacing.Micro} solid var(--color-paper-border)`, borderRadius: BorderRadius.RadiusM, padding: Spacing.L }}
-      >
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: Spacing.S, marginBottom: Spacing.L }}>
-          <div role="heading" aria-level={3} id={id(`c${i}-title`)}>
-            <Headline size={HeadlineSize.S}>{text("lucenesuite.client.rules.condition", { number: i + 1 })}</Headline>
+      <div key={current.key} role="group" aria-labelledby={id("heading")}>
+        <ConditionGroup actionLabel={text("lucenesuite.client.rules.condition.add")} isActionVisible={false}>
+          <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: Spacing.S }}>
+            <ConditionOperatorSelect>
+              <div role="heading" aria-level={3} id={id("heading")}>
+                <Headline size={HeadlineSize.S}>{text("lucenesuite.client.rules.group.heading", { number: g + 1 })}</Headline>
+              </div>
+              <span id={id("before")} style={SENTENCE}>
+                {text("lucenesuite.client.rules.group.match.before")}
+              </span>
+              <MatchSelect
+                id={id("match")}
+                labelledBy={`${id("before")} ${id("after")}`}
+                value={current.match}
+                editable={editable}
+                onChange={(match) => update(setGroupMatch(shown, g, match))}
+              />
+              <span id={id("after")} style={SENTENCE}>
+                {text("lucenesuite.client.rules.group.match.after")}
+              </span>
+            </ConditionOperatorSelect>
+            {editable && <RemoveButton label={text("lucenesuite.client.rules.group.remove", { number: g + 1 })} onClick={() => remove(g, -1)} />}
           </div>
-          {editable && (
-            <RemoveButton
-              label={text("lucenesuite.client.rules.condition.remove", { number: i + 1 })}
-              buttonRef={buttonRef(`remove-condition-${i}`)}
-              onClick={() => removeCondition(i)}
-            />
-          )}
-        </div>
-        <Stack spacing={Spacing.L}>
-          <div style={grid("minmax(0,1fr) minmax(0,2fr)")}>
-            <Select
-              id={id(`c${i}-anchoring`)}
-              label={text("lucenesuite.client.querytester.query")}
-              value={row.anchoring}
-              readOnly={!editable}
-              {...error(`${path}.anchoring`)}
-              onChange={(value) => {
-                touch(`${path}.anchoring`);
-                set(i, { anchoring: (value ?? "any") as Anchoring });
-              }}
-            >
-              {anchoringOptions.map((option) => (
-                <MenuItem key={option.value} primaryLabel={option.label} value={option.value} selected={option.value === row.anchoring} />
-              ))}
-            </Select>
-            {row.anchoring !== "any" ? (
-              <Input
-                id={id(`c${i}-pattern`)}
-                label={text("lucenesuite.client.rules.pattern")}
-                value={row.pattern}
-                readOnly={!editable}
-                explanationText={row.anchoring === "is" ? text("lucenesuite.client.rules.pattern.is") : text("lucenesuite.client.rules.pattern.words")}
-                inputRef={inputRef(`pattern-${i}`)}
-                {...error(`${path}.pattern`)}
-                onChange={(event) => set(i, { pattern: event.target.value })}
-              />
-            ) : (
-              <span />
-            )}
-          </div>
-
-          {row.facets.map((_, j) => withOperator(`facet-${j}`, operators.facets[j], facetRow(row, i, j)))}
-          {row.contexts.map((_, j) => withOperator(`context-${j}`, operators.contexts[j], contextRow(row, i, j)))}
-
-          {editable && (
-            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: Spacing.M }}>
-              <AddButton
-                id={id(`c${i}-facets-limit`)}
-                label={text("lucenesuite.client.rules.facet.add")}
-                limit={limitText(row.facets.length, props.maxFacets, "facets", locale)}
-                buttonRef={buttonRef(`add-facet-${i}`)}
-                onClick={() => {
-                  set(i, { facets: [...row.facets, { dimension: "", value: "" }] });
-                  focus(`facet-${i}-${row.facets.length}`);
-                }}
-              />
-              <AddButton
-                id={id(`c${i}-contexts-limit`)}
-                label={text("lucenesuite.client.rules.context.add")}
-                limit={limitText(row.contexts.length, props.maxContexts, "contexts", locale)}
-                buttonRef={buttonRef(`add-context-${i}`)}
-                onClick={() => {
-                  set(i, { contexts: [...row.contexts, ""] });
-                  focus(`context-${i}-${row.contexts.length}`);
-                }}
-              />
+          <InlineError id={id("error")}>{groupErrors || undefined}</InlineError>
+          {current.conditions.flatMap((entry, c) => [
+            ...(c > 0 ? [<ConditionOperatorLine key={`op-${entry.key}`} operator={operatorText(operatorOf(current.match))} />] : []),
+            conditionView(g, entry, c),
+          ])}
+          {editable && types && (
+            <div data-add={current.key}>
+              <TypeMenu types={types} kind="condition" label={text("lucenesuite.client.rules.condition.add")} limit={conditionLimit} onPick={add(g)} />
             </div>
           )}
-        </Stack>
+        </ConditionGroup>
       </div>
     );
   };
 
-  const loadErrors = [groupsResult === null ? text("lucenesuite.client.rules.groups.failed") : undefined, facetsError ?? undefined].filter(Boolean).join(" ");
-  const warning = conditionsWarning(rows);
-  // Errors no single control owns: a condition's list of facets or contexts, and the field's own (such as too many conditions).
-  const listErrors = rows.flatMap((_, i) =>
-    [`conditions[${i}].facets`, `conditions[${i}].contexts`]
-      .filter((p) => visible(p) && byPath.has(p))
-      .map((p) => text("lucenesuite.client.rules.condition.error", { number: i + 1, error: byPath.get(p) })),
-  );
-  const { invalid, validationMessage } = fieldError(props, [...(visible("") ? unmatched.map((e) => e.message) : []), ...listErrors]);
+  let builder;
+  if (types === undefined) {
+    builder = (
+      <div role="status">
+        <Spinner />
+        <span style={visuallyHidden}>{text("lucenesuite.client.rules.entry.loading")}</span>
+      </div>
+    );
+  } else if (types === null) {
+    builder = (
+      <NotificationBarAlert actions={<Button label={text("lucenesuite.client.common.retry")} size={ButtonSize.S} color={ButtonColor.Secondary} onClick={() => void loadTypes()} />}>
+        {text("lucenesuite.client.rules.types.failed")}
+      </NotificationBarAlert>
+    );
+  } else {
+    builder = (
+      <ConditionBuilder actionLabel={text("lucenesuite.client.rules.group.add")} isActionVisible={false}>
+        {shown.groups.length === 0 ? (
+          <span style={SENTENCE}>{text("lucenesuite.client.rules.noconditions")}</span>
+        ) : (
+          <ConditionOperatorSelect>
+            <span id={`${props.name}-match-before`} style={SENTENCE}>
+              {text("lucenesuite.client.rules.conditions.match.before")}
+            </span>
+            <MatchSelect
+              id={`${props.name}-match`}
+              labelledBy={`${props.name}-match-before ${props.name}-match-after`}
+              value={shown.match}
+              editable={editable}
+              onChange={(match) => update({ ...shown, match })}
+            />
+            <span id={`${props.name}-match-after`} style={SENTENCE}>
+              {text("lucenesuite.client.rules.conditions.match.after")}
+            </span>
+          </ConditionOperatorSelect>
+        )}
+        {shown.groups.flatMap((current, g) => [
+          ...(g > 0 ? [<ConditionOperatorLine key={`op-${current.key}`} operator={operatorText(operatorOf(shown.match))} />] : []),
+          groupView(current, g),
+        ])}
+        {editable && (
+          <div data-add="rule">
+            <TypeMenu types={types} kind="condition" label={text("lucenesuite.client.rules.group.add")} limit={groupLimit} onPick={add(null)} />
+          </div>
+        )}
+      </ConditionBuilder>
+    );
+  }
+
+  const loadErrors = [
+    groupsResult === null ? text("lucenesuite.client.rules.groups.failed") : undefined,
+    facetsResult === null ? text("lucenesuite.client.rules.facets.failed") : (facetsResult?.error ?? undefined),
+  ]
+    .filter(Boolean)
+    .join(" ");
+  // Errors no condition or group owns, such as an unreadable value, show under the field.
+  const { invalid, validationMessage } = fieldError(props, errors.field.filter((error) => visible(error.path)).map((error) => error.message));
 
   return (
-    <FormItemWrapper
-      label={props.label}
-      labelId={labelId}
-      invalid={invalid}
-      validationMessage={validationMessage}
-      validationMessageId={errorId}
-      editMode={props.editMode}
-    >
-      <div role="group" aria-labelledby={labelId} aria-describedby={invalid ? errorId : undefined} onBlur={leaveGroup("")} onKeyDown={keepEnterInside()}>
+    <FormItemWrapper label={props.label} labelId={labelId} invalid={invalid} validationMessage={validationMessage} validationMessageId={errorId} editMode={props.editMode}>
+      <div ref={root} role="group" aria-labelledby={labelId} aria-describedby={invalid ? errorId : undefined} onBlur={leaveGroup("")} onKeyDown={keepEnterInside()}>
         <Stack spacing={Spacing.M}>
           {loadErrors && <NotificationBarAlert>{loadErrors}</NotificationBarAlert>}
-          {/* The 31.9.1 bar has no live region of its own; this one stays mounted so the warning is announced when it appears. */}
-          <div role="status">{warning && <NotificationBarWarning>{warning}</NotificationBarWarning>}</div>
-          {/* The rule fires when any condition matches, so "Or" stands between them. */}
-          {rows.flatMap((row, i) => (i > 0 ? [<ConditionOperatorLine key={`or-${i}`} operator={operatorText("Or")} />, condition(row, i)] : [condition(row, i)]))}
-          {editable && (
-            <AddButton
-              id={id("conditions-limit")}
-              label={text("lucenesuite.client.rules.condition.add")}
-              limit={limitText(rows.length, props.maxConditions, "conditions", locale)}
-              buttonRef={buttonRef("add-condition")}
-              onClick={addCondition}
-            />
-          )}
+          <div role="status" style={visuallyHidden}>
+            {announcement}
+          </div>
+          {builder}
         </Stack>
       </div>
     </FormItemWrapper>

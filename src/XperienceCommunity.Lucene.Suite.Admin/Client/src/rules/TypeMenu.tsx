@@ -44,6 +44,7 @@ export const TypeMenu = ({
   const limitId = useId();
   const { builtIn, developer } = menuTypes(types, kind, filter);
   const filtered = types.filter((type) => type.kind === kind).length > MENU_FILTER_THRESHOLD;
+  /** The native add button. */
   const trigger = () => root.current?.querySelector("button");
 
   // Button takes no aria-describedby prop; it is set on the native button.
@@ -55,6 +56,7 @@ export const TypeMenu = ({
     }
   }, [limit, limitId]);
 
+  /** Opens or closes the menu; closing clears the filter. */
   const toggle = (next: boolean) => {
     setOpen(next);
     if (!next) {
@@ -67,6 +69,7 @@ export const TypeMenu = ({
     }
   };
 
+  /** A type's menu item; clicking it picks the type. */
   const item = (type: RuleType) => (
     <MenuItem
       key={type.identifier}

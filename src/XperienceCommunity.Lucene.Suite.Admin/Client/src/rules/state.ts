@@ -151,7 +151,7 @@ export const removeAt = <T>(items: readonly T[], index: number): T[] => items.fi
 export const canAdd = (count: number, limit: number) => count < limit;
 
 /** What an "Add …" button adds, and to what: a rule's conditions, a condition's facets, and so on. */
-export type LimitedList = "conditions" | "facets" | "contexts" | "boosts" | "pins" | "hides";
+export type LimitedList = "conditions" | "groups" | "facets" | "contexts" | "boosts" | "pins" | "hides";
 
 /**
  * Why an "Add …" button is disabled: null below the limit, else a sentence such as "A rule can have up to 25 conditions."
@@ -168,6 +168,8 @@ export const limitText = (count: number, limit: number, list: LimitedList, local
   switch (list) {
     case "conditions":
       return text("lucenesuite.client.rules.limit.conditions", { max });
+    case "groups":
+      return text("lucenesuite.client.rules.limit.groups", { max });
     case "facets":
       return text("lucenesuite.client.rules.limit.facets", { max });
     case "contexts":

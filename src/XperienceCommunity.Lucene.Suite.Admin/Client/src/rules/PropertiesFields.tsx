@@ -82,11 +82,8 @@ const PropertyField = ({
         />
       );
     case "checkbox":
-      return (
-        <FormItemWrapper {...shared} labelId={`${id}-label`}>
-          <Checkbox aria-label={item.label} checked={value === true} disabled={!editable} onChange={(_, checked) => onChange(checked)} />
-        </FormItemWrapper>
-      );
+      // The checkbox's own label sits beside the box, as on Kentico's forms.
+      return <Checkbox {...shared} checked={value === true} disabled={!editable} onChange={(_, checked) => onChange(checked)} />;
     case "select":
       return (
         <Select id={id} {...shared} value={(value as string | null) ?? ""} disabled={!editable} onChange={(next) => onChange(next ?? "")}>

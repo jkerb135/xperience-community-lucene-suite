@@ -51,7 +51,7 @@ public sealed class RuleJsonValidationArguments
     public string? Value { get; set; }
 }
 
-/// <summary>Structured editor of a rule's conditions, with contact groups and the index's facet values to pick from.</summary>
+/// <summary>Editor of a rule's conditions in the grouped shape, with contact groups and the index's facet values to pick from.</summary>
 [ComponentAttribute(typeof(RuleConditionsComponentAttribute))]
 public sealed class RuleConditionsFormComponent(
     ILocalizationService localizationService,
@@ -72,16 +72,6 @@ public sealed class RuleConditionsFormComponent(
 
     /// <inheritdoc />
     public override string ClientComponentName => "@xperience-community/lucene-suite/RuleConditions";
-
-    /// <summary>
-    /// Compatibility with the current client editor, removed with it: it reads only conditions without groups, so it gets that shape whenever
-    /// the shape can express them, and the grouped JSON as it is otherwise.
-    /// </summary>
-    protected override Task ConfigureClientProperties(RuleJsonClientProperties clientProperties)
-    {
-        clientProperties.Value = RuleEditMapping.LegacyConditions(clientProperties.Value) ?? clientProperties.Value;
-        return base.ConfigureClientProperties(clientProperties);
-    }
 
     /// <summary>Contact groups offered as contexts; none unless the user may view Kentico's Contact groups application, and none under the customer data platform.</summary>
     [FormComponentCommand]
