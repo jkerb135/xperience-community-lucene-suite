@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The English admin strings of Heartwood's own rule condition and action: names, descriptions and settings labels. -->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="heartwood.rules.seasonalsale.name" xml:space="preserve">
+    <value>Seasonal sale</value>
+  </data>
+  <data name="heartwood.rules.seasonalsale.description" xml:space="preserve">
+    <value>Matches searches made during a sale's months, in UTC.</value>
+  </data>
+  <data name="heartwood.rules.seasonalsale.frommonth.label" xml:space="preserve">
+    <value>From month</value>
+  </data>
+  <data name="heartwood.rules.seasonalsale.frommonth.explain" xml:space="preserve">
+    <value>First month of the sale, 1 (January) to 12 (December).</value>
+  </data>
+  <data name="heartwood.rules.seasonalsale.tomonth.label" xml:space="preserve">
+    <value>To month</value>
+  </data>
+  <data name="heartwood.rules.seasonalsale.tomonth.explain" xml:space="preserve">
+    <value>Last month of the sale. A month before the first one runs the sale over the new year, for example 12 to 2.</value>
+  </data>
+  <data name="heartwood.rules.seasonalsale.label.label" xml:space="preserve">
+    <value>Sale name</value>
+  </data>
+  <data name="heartwood.rules.seasonalsale.label.explain" xml:space="preserve">
+    <value>Shown to editors only.</value>
+  </data>
+</root>
