@@ -35,6 +35,7 @@ import {
   Spinner,
   Stack,
   Table,
+  Tag,
   type ComponentCell,
   type SortModel,
   type StringCell,
@@ -161,6 +162,8 @@ const RouterTextLink = ({ path, children }: { readonly path: string; readonly ch
 interface RowHandlers {
   readonly remove: (row: RuleListItem) => void;
   readonly edit: (row: RuleListItem) => void;
+  /** Opens the running test that changes the row's rule. */
+  readonly test: (row: RuleListItem) => void;
 }
 
 // Plain left clicks navigate inside the admin router; modified clicks keep the browser's own link behaviour.
@@ -324,12 +327,13 @@ export const RuleListingTemplate = ({ canManage, createPath, reportsPath }: Rule
   const shown = useCallback((name: string) => showDates || !DATE_COLUMNS.has(name), [showDates]);
   const shownColumns = useMemo(() => columns().filter((c) => shown(c.name)), [shown]);
 
-  const handlers = useRef<RowHandlers>({ remove: () => undefined, edit: () => undefined });
+  const handlers = useRef<RowHandlers>({ remove: () => undefined, edit: () => undefined, test: () => undefined });
   const navigate = useNavigate();
   const location = useLocation();
   handlers.current = {
     // The router's pathname is relative to its basename, so adminHref yields a path the router can resolve.
     edit: (row) => navigate(adminHref(row.editPath, location.pathname)),
+    test: (row) => row.inTestPath && navigate(adminHref(row.inTestPath, location.pathname)),
     remove: (row) => {
       dispatch({ type: "select", selected: [{ id: row.id, name: row.name, version: row.version }] });
       openDialog("Delete");
@@ -346,17 +350,20 @@ export const RuleListingTemplate = ({ canManage, createPath, reportsPath }: Rule
             type: CellType.Component,
             columnName: "name",
             component: () => (
-              <div title={row.name} style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                <span
-                  onClickCapture={(event) => {
-                    if (isPlainClick(event)) {
-                      event.preventDefault();
-                      handlers.current.edit(row);
-                    }
-                  }}
-                >
-                  <Link href={editHref(row)} text={row.name} />
-                </span>
+              <div style={{ display: "flex", alignItems: "center", gap: Spacing.S, minWidth: 0 }}>
+                <div title={row.name} style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  <span
+                    onClickCapture={(event) => {
+                      if (isPlainClick(event)) {
+                        event.preventDefault();
+                        handlers.current.edit(row);
+                      }
+                    }}
+                  >
+                    <Link href={editHref(row)} text={row.name} />
+                  </span>
+                </div>
+                {row.inTest && <Tag label={text("lucenesuite.client.rules.intest", { name: row.inTest })} onClick={() => handlers.current.test(row)} />}
               </div>
             ),
           } satisfies ComponentCell,

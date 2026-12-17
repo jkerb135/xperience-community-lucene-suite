@@ -8,6 +8,7 @@ using Kentico.Xperience.Lucene.Core.Indexing;
 
 using Microsoft.Extensions.DependencyInjection;
 
+using XperienceCommunity.Lucene.Suite.AbTesting;
 using XperienceCommunity.Lucene.Suite.Admin;
 using XperienceCommunity.Lucene.Suite.Admin.Resources;
 using XperienceCommunity.Lucene.Suite.Admin.Rules;
@@ -78,8 +79,9 @@ public sealed class RuleListingPage(
                 : rules.Get()
                     .WhereEquals(nameof(RuleInfo.IndexName), indexName)
                     .WhereIn(nameof(RuleInfo.RuleID), slice.Rows.Select(row => row.Id).ToList())
-                    .Columns(nameof(RuleInfo.RuleID), nameof(RuleInfo.Conditions), nameof(RuleInfo.Actions))
+                    .Columns(nameof(RuleInfo.RuleID), nameof(RuleInfo.RuleGuid), nameof(RuleInfo.Conditions), nameof(RuleInfo.Actions))
                     .ToDictionary(rule => rule.RuleID);
+            var inTest = serviceProvider.GetRequiredService<TestProvider>().RulesInRunningTest(indexName);
             return Task.FromResult(ResponseFrom(new RuleListResult
             {
                 Rows = slice.Rows.Select(row => new RuleListItem
@@ -94,6 +96,14 @@ public sealed class RuleListingPage(
                     Actions = RuleSummaries.Actions(json.GetValueOrDefault(row.Id)?.Actions, registry),
                     EditPath = QueryTesterPage.RuleEditUrl(pageLinkGenerator, IndexIdentifier, row.Id),
                     Version = RuleEditMapping.VersionOf(row.LastModified),
+                    InTest = json.GetValueOrDefault(row.Id) is { } rule && inTest.TryGetValue(rule.RuleGuid, out var changes) ? changes[0].TestName : null,
+                    InTestPath = json.GetValueOrDefault(row.Id) is { } tested && inTest.TryGetValue(tested.RuleGuid, out var testChanges)
+                        ? pageLinkGenerator.GetPath<TestResultsPage>(new PageParameterValues
+                        {
+                            { typeof(SearchTuningSectionPage), IndexIdentifier },
+                            { typeof(TestSectionPage), testChanges[0].TestId },
+                        })
+                        : null,
                 }).ToList(),
                 Total = slice.Total,
                 Page = slice.Page,
@@ -361,6 +371,12 @@ public sealed class RuleListItem
 
     /// <summary>Concurrency token sent back with bulk commands (the edit page's version).</summary>
     public string Version { get; set; } = string.Empty;
+
+    /// <summary>Name of the index's running test when it turns this rule on or off for a variant; null otherwise.</summary>
+    public string? InTest { get; set; }
+
+    /// <summary>Admin-root-relative path of that test's Results page; null when no running test changes the rule.</summary>
+    public string? InTestPath { get; set; }
 }
 
 /// <summary>Rules per derived status.</summary>

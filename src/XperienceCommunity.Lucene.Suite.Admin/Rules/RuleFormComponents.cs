@@ -13,6 +13,7 @@ using Kentico.Xperience.Lucene.Core.Indexing;
 
 using Microsoft.Extensions.DependencyInjection;
 
+using XperienceCommunity.Lucene.Suite.AbTesting;
 using XperienceCommunity.Lucene.Suite.Activities;
 using XperienceCommunity.Lucene.Suite.Admin.Resources;
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
@@ -131,12 +132,24 @@ public sealed class RuleStatusFormComponent : FormComponent<RuleStatusClientProp
     /// <summary>Set by the rule edit page when a save was refused because someone else changed the rule.</summary>
     internal bool Conflict { get; set; }
 
+    /// <summary>What the running test does with the rule; set by the rule edit page.</summary>
+    internal IReadOnlyList<string> InTest { get; set; } = [];
+
     /// <inheritdoc />
     protected override Task ConfigureClientProperties(RuleStatusClientProperties clientProperties)
     {
         clientProperties.Conflict = Conflict;
+        clientProperties.InTest = InTest;
         return base.ConfigureClientProperties(clientProperties);
     }
+
+    /// <summary>What a running test's variants do with a rule, as the rule form's callout says it.</summary>
+    /// <param name="changes">Each variant's change of the rule.</param>
+    /// <returns>One line per change: "Variant B of "{test}" turns this rule off for its visitors while the test runs."</returns>
+    internal static IReadOnlyList<string> InTestLines(IEnumerable<TestRuleChange> changes) => [.. changes.Select(change => LuceneSuiteAdminResources.Format(
+        change.TurnsOn ? "lucenesuite.admin.rules.intest.on" : "lucenesuite.admin.rules.intest.off",
+        change.VariantKey.ToUpperInvariant(),
+        change.TestName))];
 
     internal static RuleStatusResult Describe(bool enabled, DateTime? fromUtc, DateTime? untilUtc, DateTime nowUtc)
     {
@@ -203,6 +216,9 @@ public sealed class RuleStatusClientProperties : FormComponentClientProperties<s
 {
     /// <summary>Whether the last save was refused because someone else changed the rule.</summary>
     public bool Conflict { get; set; }
+
+    /// <summary>What the index's running test does with this rule, one line per variant that changes it; empty when no running test does.</summary>
+    public IReadOnlyList<string> InTest { get; set; } = [];
 }
 
 /// <summary>Edits the property with <see cref="RuleConditionsFormComponent"/>.</summary>

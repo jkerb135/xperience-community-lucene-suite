@@ -1,6 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePageCommandProvider, type FormComponentProps } from "@kentico/xperience-admin-base";
-import { Button, ButtonColor, ButtonSize, Dialog, FormItemWrapper, NotificationBarAlert, Spacing, Spinner } from "@kentico/xperience-admin-components";
+import {
+  Button,
+  ButtonColor,
+  ButtonSize,
+  Callout,
+  CalloutPlacementType,
+  CalloutType,
+  Dialog,
+  FormItemWrapper,
+  NotificationBarAlert,
+  Spacing,
+  Spinner,
+  Stack,
+} from "@kentico/xperience-admin-components";
 import { latestRequest } from "../query-tester/state";
 import type { RuleStatus } from "./listing";
 import { StatusText } from "./RuleListingTemplate";
@@ -15,6 +28,8 @@ interface StatusResult {
 interface RuleStatusFormComponentProps extends FormComponentProps<string> {
   /** Set by the server when the last save was refused because someone else changed the rule; a later successful save clears it. */
   readonly conflict?: boolean;
+  /** What the index's running test does with this rule, one line per variant that changes it. */
+  readonly inTest?: ReadonlyArray<string>;
 }
 
 /**
@@ -49,6 +64,17 @@ export const RuleStatusFormComponent = (props: RuleStatusFormComponentProps) => 
 
   return (
     <FormItemWrapper label={props.label} editMode={props.editMode}>
+      {(props.inTest?.length ?? 0) > 0 && (
+        <div style={{ marginBottom: Spacing.S }}>
+          <Callout type={CalloutType.QuickTip} placement={CalloutPlacementType.OnPaper}>
+            <Stack spacing={Spacing.XS}>
+              {props.inTest!.map((line) => (
+                <span key={line}>{line}</span>
+              ))}
+            </Stack>
+          </Callout>
+        </div>
+      )}
       <div aria-live="polite">
         {props.conflict && (
           <div style={{ marginBottom: Spacing.S }}>

@@ -8,6 +8,7 @@ using Kentico.Xperience.Lucene.Core.Indexing;
 
 using Microsoft.Extensions.DependencyInjection;
 
+using XperienceCommunity.Lucene.Suite.AbTesting;
 using XperienceCommunity.Lucene.Suite.Admin;
 using XperienceCommunity.Lucene.Suite.Admin.Resources;
 using XperienceCommunity.Lucene.Suite.Admin.Rules;
@@ -138,6 +139,16 @@ public abstract class RuleEditPageBase(
         foreach (var component in items.OfType<RuleConditionsFormComponent>())
         {
             component.IndexIdentifier = IndexIdentifier;
+        }
+
+        // Saving stays allowed while a test changes the rule; the callout says what the test does with it.
+        if (EditedRuleId is { } id && FindRule(id) is { } rule
+            && serviceProvider.GetRequiredService<TestProvider>().RulesInRunningTest(rule.IndexName).TryGetValue(rule.RuleGuid, out var changes))
+        {
+            foreach (var status in items.OfType<RuleStatusFormComponent>())
+            {
+                status.InTest = RuleStatusFormComponent.InTestLines(changes);
+            }
         }
 
         return items;

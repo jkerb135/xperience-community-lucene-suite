@@ -21,6 +21,10 @@ export interface RuleListItem {
   readonly actions: string;
   readonly editPath: string;
   readonly version: string;
+  /** Name of the index's running test when it turns this rule on or off for a variant. */
+  readonly inTest?: string | null;
+  /** Admin-root-relative path of that test's Results page. */
+  readonly inTestPath?: string | null;
 }
 
 export type StatusCounts = Readonly<Record<StatusFilter, number>>;
