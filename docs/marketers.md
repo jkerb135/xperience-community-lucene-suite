@@ -20,6 +20,9 @@ Tune what site search returns and measure how it performs, in the **Site search*
 | Try a search and see why it returns what it does | [Rules and synonyms › Testing in the admin](rules-and-synonyms#testing-in-the-admin) |
 | Make the title count more than the text | [Index settings › Change the field weights](index-settings#change-the-field-weights) |
 | Find results despite typos | [Index settings › Typo tolerance](index-settings#typo-tolerance) |
+| Find out whether a change to search helps visitors before everyone gets it | [A/B tests › Create a test](ab-tests#create-a-test) |
+| Read a test's results and decide what to keep | [A/B tests › Read the results](ab-tests#read-the-results) |
+| Give every visitor the changes of a tested variant | [A/B tests › Apply a variant](ab-tests#apply-a-variant) |
 | Set up a search with its own filters and sort options | [Searches › Create a search](searches#create-a-search) |
 | Put a search on a page | [Searches › Place the search in the widgets](searches#place-the-search-in-the-widgets) |
 | Suggest a text first in the search box | [Query suggestions › Managing suggestions in the admin](suggestions#managing-suggestions-in-the-admin) |
