@@ -189,9 +189,10 @@ public abstract class TestEditPageBase(
         var current = Stored();
         var problems = current is { } loaded ? StoredProblems(loaded.Test, loaded.Variants) : [];
         bool canManage = await CanManage();
+        var missing = current is { } stored ? await TestChangePermissions.Missing(stored.Variants.Select(variant => variant.Changes), permissionEvaluator) : [];
         foreach (var status in items.OfType<TestStatusFormComponent>())
         {
-            status.Bar = current is { } test ? Bar(test.Test, test.Variants, problems.Count > 0, canManage) : new TestStatusClientProperties();
+            status.Bar = current is { } test ? Bar(test.Test, test.Variants, problems.Count > 0, canManage, missing) : new TestStatusClientProperties();
         }
 
         foreach (var editor in items.OfType<TestVariantsFormComponent>())
@@ -250,15 +251,31 @@ public abstract class TestEditPageBase(
         return Task.FromResult(ResponseFrom(new TestRuleSearchResult { Rules = [.. query.ToList().Select(RuleOption)] }));
     }
 
-    /// <summary>Starts the Draft test as it was last saved, after checking it again with the index's current rules and ranking methods.</summary>
+    /// <summary>
+    /// Starts the Draft test as it was last saved, after checking the permissions its variants' changes need and checking it again with the index's
+    /// current rules and ranking methods.
+    /// </summary>
     /// <param name="arguments">The version the page loaded.</param>
     /// <returns>
     /// A reload with "Test started."; a reload when the saved test fails its checks (the page then shows them); otherwise the status bar's
-    /// alert: another test runs (named, with its path), or someone else changed the test.
+    /// alert: the permissions the changes need, another test runs (named, with its path), or someone else changed the test.
     /// </returns>
     [PageCommand(Permission = SiteSearchPermissions.MANAGE_TESTS)]
-    public Task<ICommandResponse> StartTest(TestVersionArguments arguments) =>
-        Task.FromResult(StartResponse(Admin.Start(EditedTestId ?? 0, arguments.Version)));
+    public async Task<ICommandResponse> StartTest(TestVersionArguments arguments)
+    {
+        // Starting serves the changes to the variant's visitors, so it needs what editing them directly would. Start's version check makes
+        // sure the checked variants are the ones started.
+        if (Stored() is { } current
+            && await TestChangePermissions.Missing(current.Variants.Select(variant => variant.Changes), permissionEvaluator) is { Count: > 0 } missing)
+        {
+            return ResponseFrom(new TestCommandResult
+            {
+                Alert = LuceneSuiteAdminResources.Format("lucenesuite.admin.tests.start.forbidden", TestChangePermissions.Names(missing)),
+            });
+        }
+
+        return StartResponse(Admin.Start(EditedTestId ?? 0, arguments.Version));
+    }
 
     /// <summary>Stops the running test without applying a variant.</summary>
     /// <param name="arguments">The version the page loaded.</param>
@@ -306,6 +323,12 @@ public abstract class TestEditPageBase(
         if (parsed is null)
         {
             return await Failure(formItems, ShowUnderFields(formItems, parseErrors));
+        }
+
+        // A saved variant can be started, so its changes need what editing them directly would.
+        if (await TestChangePermissions.Missing(parsed.Select(variant => variant.Changes), permissionEvaluator) is { Count: > 0 } missing)
+        {
+            return await Failure(formItems, LuceneSuiteAdminResources.Format("lucenesuite.admin.tests.edit.forbidden", TestChangePermissions.Names(missing)));
         }
 
         var result = Admin.Save(new TestEdit(EditedTestId, IndexName(), model.Name, model.Description, parsed), model.LoadedVersion);
@@ -371,8 +394,9 @@ public abstract class TestEditPageBase(
     /// <param name="testVariants">Its variants.</param>
     /// <param name="invalid">Whether its stored variants fail the checks.</param>
     /// <param name="canManage">Whether the user may manage tests.</param>
+    /// <param name="missing">The permissions its variants' changes need that the user lacks.</param>
     /// <returns>The bar's properties.</returns>
-    internal TestStatusClientProperties Bar(TestInfo test, IReadOnlyList<TestVariantInfo> testVariants, bool invalid, bool canManage)
+    internal TestStatusClientProperties Bar(TestInfo test, IReadOnlyList<TestVariantInfo> testVariants, bool invalid, bool canManage, IReadOnlyList<string> missing)
     {
         var ordered = TestListingPage.Ordered(testVariants).ToList();
         string? appliedName = ordered.FirstOrDefault(variant => variant.VariantKey == test.AppliedVariantKey)?.DisplayName;
@@ -408,6 +432,8 @@ public abstract class TestEditPageBase(
                 { typeof(TestSectionPage), test.TestID },
             }),
             CanManage = canManage,
+            LacksIndexSettings = missing.Contains(SiteSearchPermissions.MANAGE_INDEX_SETTINGS),
+            LacksRules = missing.Contains(SiteSearchPermissions.MANAGE_RULES),
         };
     }
 

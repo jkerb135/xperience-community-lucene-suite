@@ -28,6 +28,12 @@ internal sealed record TestVariantChanges(IndexSettingsValues? Settings, string?
     /// <summary>Whether the variant changes nothing.</summary>
     public bool IsEmpty => Settings is null && RankingMethod is null && RulesOff.Count == 0 && RulesOn.Count == 0;
 
+    /// <summary>Whether the variant changes the index's settings (a setting or the ranking method), which Manage index settings covers.</summary>
+    public bool ChangesSettings => Settings is not null || RankingMethod is not null;
+
+    /// <summary>Whether the variant turns rules off or on, which Manage rules covers.</summary>
+    public bool ChangesRules => RulesOff.Count > 0 || RulesOn.Count > 0;
+
     /// <summary>
     /// Whether two changes do the same to a search: the same settings (field weights in the same order), the same ranking method ignoring case,
     /// and the same rules turned off and on in any order.

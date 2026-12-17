@@ -1690,6 +1690,10 @@ XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestStatusClientProperties.Dates
 XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestStatusClientProperties.Dates.set -> void
 XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestStatusClientProperties.Ended.get -> string?
 XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestStatusClientProperties.Ended.set -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestStatusClientProperties.LacksIndexSettings.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestStatusClientProperties.LacksIndexSettings.set -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestStatusClientProperties.LacksRules.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestStatusClientProperties.LacksRules.set -> void
 XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestStatusClientProperties.ResultsPath.get -> string?
 XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestStatusClientProperties.ResultsPath.set -> void
 XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestStatusClientProperties.StartText.get -> string!

@@ -1542,6 +1542,9 @@
   <data name="lucenesuite.admin.tests.edit.invalid" xml:space="preserve">
     <value>The test wasn't saved. Fix the fields marked below.</value>
   </data>
+  <data name="lucenesuite.admin.tests.edit.forbidden" xml:space="preserve">
+    <value>The test wasn't saved. Its variants' changes need Site search → {0}, which you don't have.</value>
+  </data>
   <data name="lucenesuite.admin.tests.edit.concurrency" xml:space="preserve">
     <value>Someone else changed this test after you opened it. Reload to see their changes.</value>
   </data>
@@ -1598,6 +1601,9 @@
   </data>
   <data name="lucenesuite.admin.tests.start.anotherrunning" xml:space="preserve">
     <value>"{0}" is already running on this index. Only one test can run on an index at a time; stop it before starting this one.</value>
+  </data>
+  <data name="lucenesuite.admin.tests.start.forbidden" xml:space="preserve">
+    <value>The test wasn't started. Its variants' changes need Site search → {0}, which you don't have.</value>
   </data>
   <data name="lucenesuite.admin.tests.start.part" xml:space="preserve">
     <value>{0} "{1}" {2}%</value>

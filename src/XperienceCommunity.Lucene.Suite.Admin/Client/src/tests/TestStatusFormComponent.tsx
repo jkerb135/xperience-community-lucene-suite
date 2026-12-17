@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import type { FormComponentProps } from "@kentico/xperience-admin-base";
+import { useGlobalization, type FormComponentProps } from "@kentico/xperience-admin-base";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   Button,
@@ -15,6 +15,7 @@ import {
 import { adminHref } from "../query-tester/state.ts";
 import { usePageCommand } from "../rules/shared";
 import { text } from "../text.ts";
+import { requiresText } from "./results.ts";
 
 /** Props the server sends to the status bar (TestStatusClientProperties); a test not saved yet has no status. */
 interface TestStatusProps extends FormComponentProps<string> {
@@ -31,6 +32,10 @@ interface TestStatusProps extends FormComponentProps<string> {
   readonly version?: string | null;
   readonly resultsPath?: string | null;
   readonly canManage?: boolean;
+  /** The variants change index settings or the ranking method and the user lacks Manage index settings; only disables Start. */
+  readonly lacksIndexSettings?: boolean;
+  /** The variants turn rules off or on and the user lacks Manage rules; only disables Start. */
+  readonly lacksRules?: boolean;
   /** Set by the server when the last save was refused because someone else changed the test. */
   readonly conflict?: boolean;
 }
@@ -61,17 +66,30 @@ export const TestStatusFormComponent = (props: TestStatusProps) => {
   const stopButton = useRef<HTMLButtonElement>(null);
   const reloadButton = useRef<HTMLButtonElement>(null);
   const reasonId = useId();
+  const { uiLocale: locale } = useGlobalization();
+  // Start also needs the permissions the variants' changes need, as Apply does; Stop needs only Manage A/B tests.
+  const startMissing = [
+    !props.canManage && text("lucenesuite.client.tests.permission.managetests"),
+    props.lacksIndexSettings && text("lucenesuite.client.tests.permission.manageindexsettings"),
+    props.lacksRules && text("lucenesuite.client.tests.permission.managerules"),
+  ].filter((name): name is string => typeof name === "string");
+  const reason =
+    props.testStatus === "Draft" && startMissing.length > 0
+      ? requiresText(startMissing, locale)
+      : props.testStatus === "Running" && !props.canManage
+        ? text("lucenesuite.client.common.requires.managetests")
+        : null;
 
   // Button takes no aria-describedby prop; the disabled reason is linked on the native button.
   useEffect(() => {
     for (const button of [startButton.current, stopButton.current]) {
-      if (props.canManage) {
+      if (reason === null) {
         button?.removeAttribute("aria-describedby");
       } else {
         button?.setAttribute("aria-describedby", reasonId);
       }
     }
-  }, [props.canManage, props.testStatus, reasonId]);
+  }, [reason, props.testStatus, reasonId]);
 
   if (!props.testStatus) {
     return null;
@@ -149,7 +167,7 @@ export const TestStatusFormComponent = (props: TestStatusProps) => {
           <Button
             label={text("lucenesuite.client.tests.start")}
             color={ButtonColor.Secondary}
-            disabled={!props.canManage}
+            disabled={startMissing.length > 0}
             buttonRef={startButton}
             onClick={() => open("start", startButton.current)}
           />
@@ -166,9 +184,9 @@ export const TestStatusFormComponent = (props: TestStatusProps) => {
         {props.testStatus !== "Draft" && props.resultsPath && (
           <Button label={text("lucenesuite.client.tests.openresults")} color={ButtonColor.Tertiary} onClick={() => go(props.resultsPath!)} />
         )}
-        {!props.canManage && (props.testStatus === "Draft" || props.testStatus === "Running") && (
+        {reason !== null && (
           <span id={reasonId} style={{ color: "var(--color-text-low-emphasis)" }}>
-            {text("lucenesuite.client.common.requires.managetests")}
+            {reason}
           </span>
         )}
       </div>

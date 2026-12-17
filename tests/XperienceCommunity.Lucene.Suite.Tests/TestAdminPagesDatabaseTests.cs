@@ -308,6 +308,52 @@ public sealed class TestAdminPagesDatabaseTests
         }
     }
 
+    // Bug: a role with only Manage A/B tests saves or starts a variant that changes index settings or rules it may not edit directly, serving
+    // those changes to most visitors without Apply's permission check; or a test without such changes, or a user holding them, is refused.
+    [DatabaseFact]
+    public async Task SaveAndStart_NeedThePermissionsTheVariantsChangesNeed()
+    {
+        var (services, links) = Install();
+        Cleanup();
+        try
+        {
+            var seasonal = Rule(services.GetRequiredService<IInfoProvider<RuleInfo>>(), "Seasonal", true);
+            string[] testsOnly = [SiteSearchPermissions.MANAGE_INDEX_SETTINGS, SiteSearchPermissions.MANAGE_RULES];
+            string settings = """{"settings":{"synonymWeight":0.4}}""";
+            string rulesOff = $$"""{"rulesOff":["{{seasonal.RuleGuid}}"]}""";
+
+            Assert.Equal(
+                "The test wasn't saved. Its variants' changes need Site search → Manage index settings, which you don't have.",
+                Messages(await Save(Create(services, links, testsOnly), Form("Settings", Variants(("control", 50, null), ("b", 50, settings))))));
+            Assert.Equal(
+                "The test wasn't saved. Its variants' changes need Site search → Manage rules, which you don't have.",
+                Messages(await Save(Create(services, links, SiteSearchPermissions.MANAGE_RULES), Form("Rules", Variants(("control", 50, null), ("b", 50, rulesOff))))));
+            Assert.Equal(0, Scalar($"SELECT COUNT(*) FROM LuceneSuite_Test WHERE IndexName = '{Index}'"));
+
+            // An A/A test changes nothing, so Manage A/B tests is enough to save and start it.
+            Assert.IsType<NavigateResponse>(await Save(Create(services, links, testsOnly), Form("A/A", Variants(("control", 50, null), ("b", 50, null)))));
+            int aa = Scalar($"SELECT TestID FROM LuceneSuite_Test WHERE IndexName = '{Index}' AND DisplayName = 'A/A'");
+            await Settings(services, links, aa, testsOnly).StartTest(new TestVersionArguments { Version = LoadedModel(Settings(services, links, aa)).LoadedVersion });
+            Assert.Equal("Running", Status(aa));
+            await Settings(services, links, aa).StopTest(new TestVersionArguments { Version = LoadedModel(Settings(services, links, aa)).LoadedVersion });
+
+            // Saved by someone holding both permissions: a tests-only user can't start it, the holder can.
+            Assert.IsType<NavigateResponse>(await Save(Create(services, links), Form("Tuned", Variants(("control", 50, null), ("b", 50, $$"""{"settings":{"synonymWeight":0.4},"rulesOff":["{{seasonal.RuleGuid}}"]}""")))));
+            int tuned = Scalar($"SELECT TestID FROM LuceneSuite_Test WHERE IndexName = '{Index}' AND DisplayName = 'Tuned'");
+            string? version = LoadedModel(Settings(services, links, tuned)).LoadedVersion;
+            var refused = (ICommandResponse<TestCommandResult>)await Settings(services, links, tuned, testsOnly).StartTest(new TestVersionArguments { Version = version });
+            Assert.Equal("The test wasn't started. Its variants' changes need Site search → Manage index settings, Manage rules, which you don't have.", refused.Result.Alert);
+            Assert.Equal("Draft", Status(tuned));
+
+            await Settings(services, links, tuned).StartTest(new TestVersionArguments { Version = version });
+            Assert.Equal("Running", Status(tuned));
+        }
+        finally
+        {
+            Cleanup();
+        }
+    }
+
     // Bug: the query tester searches as no variant or another test's, assigns or counts the editor (a tracked search), offers an ended test,
     // or hides that the variant's ranking method failed.
     [DatabaseFact]
@@ -391,14 +437,14 @@ public sealed class TestAdminPagesDatabaseTests
 
     private static TestEditModel Form(string name, string variants, string? version = null) => new() { Name = name, Variants = variants, LoadedVersion = version };
 
-    private static TestCreatePage Create(ServiceProvider services, IPageLinkGenerator links) =>
-        new(null!, null!, new IndexById(), Tests(services), services.GetRequiredService<IInfoProvider<TestVariantInfo>>(), services.GetRequiredService<IInfoProvider<RuleInfo>>(), new Permission(true), links, Options.Create(new SuiteSearchOptions()), services)
+    private static TestCreatePage Create(ServiceProvider services, IPageLinkGenerator links, params string[] denied) =>
+        new(null!, null!, new IndexById(), Tests(services), services.GetRequiredService<IInfoProvider<TestVariantInfo>>(), services.GetRequiredService<IInfoProvider<RuleInfo>>(), new Denying(denied), links, Options.Create(new SuiteSearchOptions()), services)
         {
             IndexIdentifier = SearchAdminTests.IndexId,
         };
 
-    private static TestSettingsPage Settings(ServiceProvider services, IPageLinkGenerator links, int id) =>
-        new(null!, null!, new IndexById(), Tests(services), services.GetRequiredService<IInfoProvider<TestVariantInfo>>(), services.GetRequiredService<IInfoProvider<RuleInfo>>(), new Permission(true), links, Options.Create(new SuiteSearchOptions()), services)
+    private static TestSettingsPage Settings(ServiceProvider services, IPageLinkGenerator links, int id, params string[] denied) =>
+        new(null!, null!, new IndexById(), Tests(services), services.GetRequiredService<IInfoProvider<TestVariantInfo>>(), services.GetRequiredService<IInfoProvider<RuleInfo>>(), new Denying(denied), links, Options.Create(new SuiteSearchOptions()), services)
         {
             IndexIdentifier = SearchAdminTests.IndexId,
             TestId = id,

@@ -9,6 +9,7 @@ using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Lucene.Suite.AbTesting;
 using XperienceCommunity.Lucene.Suite.Admin;
+using XperienceCommunity.Lucene.Suite.Admin.AbTesting;
 using XperienceCommunity.Lucene.Suite.Admin.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Admin.Resources;
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
@@ -101,9 +102,7 @@ public sealed class TestResultsPage(
 
         // The admin's writes check no permissions: each kind of change the variant makes needs its own, as editing it directly would.
         if (stored.Variants.FirstOrDefault(variant => variant.VariantKey == key) is { } variant
-            && TestVariantChanges.Parse(variant.Changes, "changes").Changes is { } changes
-            && ((ChangesSettings(changes) && !await Can(SiteSearchPermissions.MANAGE_INDEX_SETTINGS))
-                || (ChangesRules(changes) && !await Can(SiteSearchPermissions.MANAGE_RULES))))
+            && (await TestChangePermissions.Missing([variant.Changes], permissionEvaluator)).Count > 0)
         {
             return ResponseFrom(new TestCommandResult()).AddErrorMessage(LuceneSuiteAdminResources.Get("lucenesuite.admin.tests.apply.forbidden"));
         }
@@ -217,8 +216,8 @@ public sealed class TestResultsPage(
             Changes = ending && parsed.GetValueOrDefault(variant.VariantKey) is { } changes && variant.VariantKey != TestValidator.Control
                 ? ChangeLines(changes, effective, indexRules, registry)
                 : [],
-            ChangesSettings = parsed.GetValueOrDefault(variant.VariantKey) is { } settingChanges && ChangesSettings(settingChanges),
-            ChangesRules = parsed.GetValueOrDefault(variant.VariantKey) is { } ruleChanges && ChangesRules(ruleChanges),
+            ChangesSettings = parsed.GetValueOrDefault(variant.VariantKey)?.ChangesSettings == true,
+            ChangesRules = parsed.GetValueOrDefault(variant.VariantKey)?.ChangesRules == true,
         })];
         return report;
     }
@@ -352,16 +351,6 @@ public sealed class TestResultsPage(
     /// <returns>Its name; the identifier itself when it is not registered.</returns>
     private static string MethodName(string identifier, RankingMethodRegistry registry) =>
         registry.Find(identifier) is { } method ? LuceneSuiteAdminResources.Localize(method.DisplayName) : identifier;
-
-    /// <summary>Whether applying the changes writes the index's settings (a setting or the ranking method).</summary>
-    /// <param name="changes">The changes.</param>
-    /// <returns>True when Manage index settings is needed.</returns>
-    private static bool ChangesSettings(TestVariantChanges changes) => changes.Settings is not null || changes.RankingMethod is not null;
-
-    /// <summary>Whether applying the changes turns rules on or off.</summary>
-    /// <param name="changes">The changes.</param>
-    /// <returns>True when Manage rules is needed.</returns>
-    private static bool ChangesRules(TestVariantChanges changes) => changes.RulesOff.Count > 0 || changes.RulesOn.Count > 0;
 
     /// <summary>A UTC day as the report shows it.</summary>
     /// <param name="day">The day.</param>

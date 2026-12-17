@@ -36,6 +36,12 @@ public sealed class TestStatusClientProperties : FormComponentClientProperties<s
     /// <summary>Whether the user may manage tests (Site search → Manage A/B tests); only enables the buttons, the commands check it again.</summary>
     public bool CanManage { get; set; }
 
+    /// <summary>Whether the variants change index settings or the ranking method and the user lacks Manage index settings; only disables Start.</summary>
+    public bool LacksIndexSettings { get; set; }
+
+    /// <summary>Whether the variants turn rules off or on and the user lacks Manage rules; only disables Start.</summary>
+    public bool LacksRules { get; set; }
+
     /// <summary>Whether the last save was refused because someone else changed the test.</summary>
     public bool Conflict { get; set; }
 }
