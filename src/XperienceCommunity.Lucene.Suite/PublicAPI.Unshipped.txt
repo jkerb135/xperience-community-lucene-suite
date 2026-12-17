@@ -1684,3 +1684,122 @@ override XperienceCommunity.Lucene.Suite.Search.SuiteSkippedRule.GetHashCode() -
 override XperienceCommunity.Lucene.Suite.Search.SuiteSkippedRule.ToString() -> string!
 static XperienceCommunity.Lucene.Suite.Search.SuiteSkippedRule.operator !=(XperienceCommunity.Lucene.Suite.Search.SuiteSkippedRule? left, XperienceCommunity.Lucene.Suite.Search.SuiteSkippedRule? right) -> bool
 static XperienceCommunity.Lucene.Suite.Search.SuiteSkippedRule.operator ==(XperienceCommunity.Lucene.Suite.Search.SuiteSkippedRule? left, XperienceCommunity.Lucene.Suite.Search.SuiteSkippedRule? right) -> bool
+XperienceCommunity.Lucene.Suite.Rules.ISuiteRuleService
+XperienceCommunity.Lucene.Suite.Rules.ISuiteRuleService.CreateAsync(XperienceCommunity.Lucene.Suite.Rules.SuiteRule! rule, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<XperienceCommunity.Lucene.Suite.Rules.SuiteRuleResult!>!
+XperienceCommunity.Lucene.Suite.Rules.ISuiteRuleService.DeleteAsync(System.Guid guid, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+XperienceCommunity.Lucene.Suite.Rules.ISuiteRuleService.GetAsync(System.Guid guid, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<XperienceCommunity.Lucene.Suite.Rules.SuiteRule?>!
+XperienceCommunity.Lucene.Suite.Rules.ISuiteRuleService.ListAsync(string! indexName, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Rules.SuiteRule!>!>!
+XperienceCommunity.Lucene.Suite.Rules.ISuiteRuleService.UpdateAsync(XperienceCommunity.Lucene.Suite.Rules.SuiteRule! rule, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<XperienceCommunity.Lucene.Suite.Rules.SuiteRuleResult!>!
+XperienceCommunity.Lucene.Suite.Rules.ISuiteRuleService.ValidateAsync(XperienceCommunity.Lucene.Suite.Rules.SuiteRule! rule, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Rules.SuiteRuleError!>!>!
+XperienceCommunity.Lucene.Suite.Rules.RuleMatch
+XperienceCommunity.Lucene.Suite.Rules.RuleMatch.All = 1 -> XperienceCommunity.Lucene.Suite.Rules.RuleMatch
+XperienceCommunity.Lucene.Suite.Rules.RuleMatch.Any = 0 -> XperienceCommunity.Lucene.Suite.Rules.RuleMatch
+XperienceCommunity.Lucene.Suite.Rules.SuiteRule
+XperienceCommunity.Lucene.Suite.Rules.SuiteRule.<Clone>$() -> XperienceCommunity.Lucene.Suite.Rules.SuiteRule!
+XperienceCommunity.Lucene.Suite.Rules.SuiteRule.Actions.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Rules.SuiteRuleAction!>!
+XperienceCommunity.Lucene.Suite.Rules.SuiteRule.Actions.init -> void
+XperienceCommunity.Lucene.Suite.Rules.SuiteRule.Description.get -> string?
+XperienceCommunity.Lucene.Suite.Rules.SuiteRule.Description.init -> void
+XperienceCommunity.Lucene.Suite.Rules.SuiteRule.Enabled.get -> bool
+XperienceCommunity.Lucene.Suite.Rules.SuiteRule.Enabled.init -> void
+XperienceCommunity.Lucene.Suite.Rules.SuiteRule.Equals(XperienceCommunity.Lucene.Suite.Rules.SuiteRule? other) -> bool
+XperienceCommunity.Lucene.Suite.Rules.SuiteRule.Groups.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Rules.SuiteRuleGroup!>!
+XperienceCommunity.Lucene.Suite.Rules.SuiteRule.Groups.init -> void
+XperienceCommunity.Lucene.Suite.Rules.SuiteRule.Guid.get -> System.Guid
+XperienceCommunity.Lucene.Suite.Rules.SuiteRule.Guid.init -> void
+XperienceCommunity.Lucene.Suite.Rules.SuiteRule.IndexName.get -> string!
+XperienceCommunity.Lucene.Suite.Rules.SuiteRule.IndexName.init -> void
+XperienceCommunity.Lucene.Suite.Rules.SuiteRule.Match.get -> XperienceCommunity.Lucene.Suite.Rules.RuleMatch
+XperienceCommunity.Lucene.Suite.Rules.SuiteRule.Match.init -> void
+XperienceCommunity.Lucene.Suite.Rules.SuiteRule.Name.get -> string!
+XperienceCommunity.Lucene.Suite.Rules.SuiteRule.Name.init -> void
+XperienceCommunity.Lucene.Suite.Rules.SuiteRule.Priority.get -> int
+XperienceCommunity.Lucene.Suite.Rules.SuiteRule.Priority.init -> void
+XperienceCommunity.Lucene.Suite.Rules.SuiteRule.SuiteRule() -> void
+XperienceCommunity.Lucene.Suite.Rules.SuiteRule.ValidFromUtc.get -> System.DateTime?
+XperienceCommunity.Lucene.Suite.Rules.SuiteRule.ValidFromUtc.init -> void
+XperienceCommunity.Lucene.Suite.Rules.SuiteRule.ValidUntilUtc.get -> System.DateTime?
+XperienceCommunity.Lucene.Suite.Rules.SuiteRule.ValidUntilUtc.init -> void
+XperienceCommunity.Lucene.Suite.Rules.SuiteRuleAction
+XperienceCommunity.Lucene.Suite.Rules.SuiteRuleAction.<Clone>$() -> XperienceCommunity.Lucene.Suite.Rules.SuiteRuleAction!
+XperienceCommunity.Lucene.Suite.Rules.SuiteRuleAction.Equals(XperienceCommunity.Lucene.Suite.Rules.SuiteRuleAction? other) -> bool
+XperienceCommunity.Lucene.Suite.Rules.SuiteRuleAction.Identifier.get -> string?
+XperienceCommunity.Lucene.Suite.Rules.SuiteRuleAction.Properties.get -> object?
+XperienceCommunity.Lucene.Suite.Rules.SuiteRuleAction.Type.get -> System.Type?
+XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition
+XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition.<Clone>$() -> XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition!
+XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition.Equals(XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition? other) -> bool
+XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition.Identifier.get -> string?
+XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition.Properties.get -> object?
+XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition.Type.get -> System.Type?
+XperienceCommunity.Lucene.Suite.Rules.SuiteRuleError
+XperienceCommunity.Lucene.Suite.Rules.SuiteRuleError.<Clone>$() -> XperienceCommunity.Lucene.Suite.Rules.SuiteRuleError!
+XperienceCommunity.Lucene.Suite.Rules.SuiteRuleError.Code.get -> string!
+XperienceCommunity.Lucene.Suite.Rules.SuiteRuleError.Code.init -> void
+XperienceCommunity.Lucene.Suite.Rules.SuiteRuleError.Deconstruct(out string! Path, out string! Code, out string! Message) -> void
+XperienceCommunity.Lucene.Suite.Rules.SuiteRuleError.Equals(XperienceCommunity.Lucene.Suite.Rules.SuiteRuleError? other) -> bool
+XperienceCommunity.Lucene.Suite.Rules.SuiteRuleError.Message.get -> string!
+XperienceCommunity.Lucene.Suite.Rules.SuiteRuleError.Message.init -> void
+XperienceCommunity.Lucene.Suite.Rules.SuiteRuleError.Path.get -> string!
+XperienceCommunity.Lucene.Suite.Rules.SuiteRuleError.Path.init -> void
+XperienceCommunity.Lucene.Suite.Rules.SuiteRuleError.SuiteRuleError(string! Path, string! Code, string! Message) -> void
+XperienceCommunity.Lucene.Suite.Rules.SuiteRuleGroup
+XperienceCommunity.Lucene.Suite.Rules.SuiteRuleGroup.<Clone>$() -> XperienceCommunity.Lucene.Suite.Rules.SuiteRuleGroup!
+XperienceCommunity.Lucene.Suite.Rules.SuiteRuleGroup.Conditions.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition!>!
+XperienceCommunity.Lucene.Suite.Rules.SuiteRuleGroup.Conditions.init -> void
+XperienceCommunity.Lucene.Suite.Rules.SuiteRuleGroup.Equals(XperienceCommunity.Lucene.Suite.Rules.SuiteRuleGroup? other) -> bool
+XperienceCommunity.Lucene.Suite.Rules.SuiteRuleGroup.Match.get -> XperienceCommunity.Lucene.Suite.Rules.RuleMatch
+XperienceCommunity.Lucene.Suite.Rules.SuiteRuleGroup.Match.init -> void
+XperienceCommunity.Lucene.Suite.Rules.SuiteRuleGroup.SuiteRuleGroup() -> void
+XperienceCommunity.Lucene.Suite.Rules.SuiteRuleResult
+XperienceCommunity.Lucene.Suite.Rules.SuiteRuleResult.<Clone>$() -> XperienceCommunity.Lucene.Suite.Rules.SuiteRuleResult!
+XperienceCommunity.Lucene.Suite.Rules.SuiteRuleResult.Deconstruct(out XperienceCommunity.Lucene.Suite.Rules.SuiteRule? Rule, out System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Rules.SuiteRuleError!>! Errors) -> void
+XperienceCommunity.Lucene.Suite.Rules.SuiteRuleResult.Equals(XperienceCommunity.Lucene.Suite.Rules.SuiteRuleResult? other) -> bool
+XperienceCommunity.Lucene.Suite.Rules.SuiteRuleResult.Errors.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Rules.SuiteRuleError!>!
+XperienceCommunity.Lucene.Suite.Rules.SuiteRuleResult.Errors.init -> void
+XperienceCommunity.Lucene.Suite.Rules.SuiteRuleResult.Rule.get -> XperienceCommunity.Lucene.Suite.Rules.SuiteRule?
+XperienceCommunity.Lucene.Suite.Rules.SuiteRuleResult.Rule.init -> void
+XperienceCommunity.Lucene.Suite.Rules.SuiteRuleResult.Succeeded.get -> bool
+XperienceCommunity.Lucene.Suite.Rules.SuiteRuleResult.SuiteRuleResult(XperienceCommunity.Lucene.Suite.Rules.SuiteRule? Rule, System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Rules.SuiteRuleError!>! Errors) -> void
+override XperienceCommunity.Lucene.Suite.Rules.SuiteRule.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Rules.SuiteRule.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Rules.SuiteRule.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Rules.SuiteRuleAction.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Rules.SuiteRuleAction.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Rules.SuiteRuleAction.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Rules.SuiteRuleError.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Rules.SuiteRuleError.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Rules.SuiteRuleError.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Rules.SuiteRuleGroup.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Rules.SuiteRuleGroup.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Rules.SuiteRuleGroup.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Rules.SuiteRuleResult.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Rules.SuiteRuleResult.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Rules.SuiteRuleResult.ToString() -> string!
+static XperienceCommunity.Lucene.Suite.Rules.SuiteRule.operator !=(XperienceCommunity.Lucene.Suite.Rules.SuiteRule? left, XperienceCommunity.Lucene.Suite.Rules.SuiteRule? right) -> bool
+static XperienceCommunity.Lucene.Suite.Rules.SuiteRule.operator ==(XperienceCommunity.Lucene.Suite.Rules.SuiteRule? left, XperienceCommunity.Lucene.Suite.Rules.SuiteRule? right) -> bool
+static XperienceCommunity.Lucene.Suite.Rules.SuiteRuleAction.Boost(string! field, string! value, int strength) -> XperienceCommunity.Lucene.Suite.Rules.SuiteRuleAction!
+static XperienceCommunity.Lucene.Suite.Rules.SuiteRuleAction.CustomData(object! data) -> XperienceCommunity.Lucene.Suite.Rules.SuiteRuleAction!
+static XperienceCommunity.Lucene.Suite.Rules.SuiteRuleAction.Hide(System.Guid itemGuid) -> XperienceCommunity.Lucene.Suite.Rules.SuiteRuleAction!
+static XperienceCommunity.Lucene.Suite.Rules.SuiteRuleAction.Of<TAction, TProperties>(TProperties! properties) -> XperienceCommunity.Lucene.Suite.Rules.SuiteRuleAction!
+static XperienceCommunity.Lucene.Suite.Rules.SuiteRuleAction.Of<TAction>() -> XperienceCommunity.Lucene.Suite.Rules.SuiteRuleAction!
+static XperienceCommunity.Lucene.Suite.Rules.SuiteRuleAction.Pin(System.Guid itemGuid, int position, bool respectFilters = true) -> XperienceCommunity.Lucene.Suite.Rules.SuiteRuleAction!
+static XperienceCommunity.Lucene.Suite.Rules.SuiteRuleAction.operator !=(XperienceCommunity.Lucene.Suite.Rules.SuiteRuleAction? left, XperienceCommunity.Lucene.Suite.Rules.SuiteRuleAction? right) -> bool
+static XperienceCommunity.Lucene.Suite.Rules.SuiteRuleAction.operator ==(XperienceCommunity.Lucene.Suite.Rules.SuiteRuleAction? left, XperienceCommunity.Lucene.Suite.Rules.SuiteRuleAction? right) -> bool
+static XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition.Facet(string! dimension, string! value) -> XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition!
+static XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition.Of<TCondition, TProperties>(TProperties! properties) -> XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition!
+static XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition.Of<TCondition>() -> XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition!
+static XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition.QueryMatchesField(string! field) -> XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition!
+static XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition.QueryText(XperienceCommunity.Lucene.Suite.Rules.RuleAnchoring anchoring, string! pattern) -> XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition!
+static XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition.VisitorContext(params string![]! contexts) -> XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition!
+static XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition.operator !=(XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition? left, XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition? right) -> bool
+static XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition.operator ==(XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition? left, XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition? right) -> bool
+static XperienceCommunity.Lucene.Suite.Rules.SuiteRuleError.operator !=(XperienceCommunity.Lucene.Suite.Rules.SuiteRuleError? left, XperienceCommunity.Lucene.Suite.Rules.SuiteRuleError? right) -> bool
+static XperienceCommunity.Lucene.Suite.Rules.SuiteRuleError.operator ==(XperienceCommunity.Lucene.Suite.Rules.SuiteRuleError? left, XperienceCommunity.Lucene.Suite.Rules.SuiteRuleError? right) -> bool
+static XperienceCommunity.Lucene.Suite.Rules.SuiteRuleGroup.operator !=(XperienceCommunity.Lucene.Suite.Rules.SuiteRuleGroup? left, XperienceCommunity.Lucene.Suite.Rules.SuiteRuleGroup? right) -> bool
+static XperienceCommunity.Lucene.Suite.Rules.SuiteRuleGroup.operator ==(XperienceCommunity.Lucene.Suite.Rules.SuiteRuleGroup? left, XperienceCommunity.Lucene.Suite.Rules.SuiteRuleGroup? right) -> bool
+static XperienceCommunity.Lucene.Suite.Rules.SuiteRuleResult.operator !=(XperienceCommunity.Lucene.Suite.Rules.SuiteRuleResult? left, XperienceCommunity.Lucene.Suite.Rules.SuiteRuleResult? right) -> bool
+static XperienceCommunity.Lucene.Suite.Rules.SuiteRuleResult.operator ==(XperienceCommunity.Lucene.Suite.Rules.SuiteRuleResult? left, XperienceCommunity.Lucene.Suite.Rules.SuiteRuleResult? right) -> bool

@@ -53,7 +53,7 @@ internal sealed record RuleDefinition(
 }
 
 /// <summary>Whether any or all parts must match.</summary>
-internal enum RuleMatch
+public enum RuleMatch
 {
     /// <summary>At least one part matches.</summary>
     Any,
