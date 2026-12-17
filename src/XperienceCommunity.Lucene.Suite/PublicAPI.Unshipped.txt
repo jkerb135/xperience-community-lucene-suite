@@ -1427,6 +1427,34 @@ override XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.DeleteObject(
 override XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.SetObject() -> void
 override XperienceCommunity.Lucene.Suite.Suggestions.BlockedSuggestionInfo.DeleteObject() -> void
 override XperienceCommunity.Lucene.Suite.Suggestions.BlockedSuggestionInfo.SetObject() -> void
+const XperienceCommunity.Lucene.Suite.Suggestions.CuratedSuggestionInfo.CLASS_NAME = "LuceneSuite.CuratedSuggestion" -> string!
+const XperienceCommunity.Lucene.Suite.Suggestions.CuratedSuggestionInfo.MaxPerIndex = 100 -> int
+const XperienceCommunity.Lucene.Suite.Suggestions.CuratedSuggestionInfo.OBJECT_TYPE = "lucenesuite.curatedsuggestion" -> string!
+const XperienceCommunity.Lucene.Suite.Suggestions.CuratedSuggestionInfo.TextMaxLength = 100 -> int
+static readonly XperienceCommunity.Lucene.Suite.Suggestions.CuratedSuggestionInfo.TYPEINFO -> CMS.DataEngine.ObjectTypeInfo!
+virtual XperienceCommunity.Lucene.Suite.Suggestions.CuratedSuggestionInfo.CuratedSuggestionGuid.get -> System.Guid
+virtual XperienceCommunity.Lucene.Suite.Suggestions.CuratedSuggestionInfo.CuratedSuggestionGuid.set -> void
+virtual XperienceCommunity.Lucene.Suite.Suggestions.CuratedSuggestionInfo.CuratedSuggestionID.get -> int
+virtual XperienceCommunity.Lucene.Suite.Suggestions.CuratedSuggestionInfo.CuratedSuggestionID.set -> void
+virtual XperienceCommunity.Lucene.Suite.Suggestions.CuratedSuggestionInfo.Enabled.get -> bool
+virtual XperienceCommunity.Lucene.Suite.Suggestions.CuratedSuggestionInfo.Enabled.set -> void
+virtual XperienceCommunity.Lucene.Suite.Suggestions.CuratedSuggestionInfo.IndexName.get -> string!
+virtual XperienceCommunity.Lucene.Suite.Suggestions.CuratedSuggestionInfo.IndexName.set -> void
+virtual XperienceCommunity.Lucene.Suite.Suggestions.CuratedSuggestionInfo.LanguageName.get -> string?
+virtual XperienceCommunity.Lucene.Suite.Suggestions.CuratedSuggestionInfo.LanguageName.set -> void
+virtual XperienceCommunity.Lucene.Suite.Suggestions.CuratedSuggestionInfo.LastModified.get -> System.DateTime
+virtual XperienceCommunity.Lucene.Suite.Suggestions.CuratedSuggestionInfo.LastModified.set -> void
+virtual XperienceCommunity.Lucene.Suite.Suggestions.CuratedSuggestionInfo.MatchKey.get -> string!
+virtual XperienceCommunity.Lucene.Suite.Suggestions.CuratedSuggestionInfo.MatchKey.set -> void
+virtual XperienceCommunity.Lucene.Suite.Suggestions.CuratedSuggestionInfo.SortOrder.get -> int
+virtual XperienceCommunity.Lucene.Suite.Suggestions.CuratedSuggestionInfo.SortOrder.set -> void
+virtual XperienceCommunity.Lucene.Suite.Suggestions.CuratedSuggestionInfo.Text.get -> string!
+virtual XperienceCommunity.Lucene.Suite.Suggestions.CuratedSuggestionInfo.Text.set -> void
+XperienceCommunity.Lucene.Suite.Suggestions.CuratedSuggestionInfo
+XperienceCommunity.Lucene.Suite.Suggestions.CuratedSuggestionInfo.CuratedSuggestionInfo() -> void
+XperienceCommunity.Lucene.Suite.Suggestions.CuratedSuggestionInfo.CuratedSuggestionInfo(System.Data.DataRow! dr) -> void
+override XperienceCommunity.Lucene.Suite.Suggestions.CuratedSuggestionInfo.DeleteObject() -> void
+override XperienceCommunity.Lucene.Suite.Suggestions.CuratedSuggestionInfo.SetObject() -> void
 override XperienceCommunity.Lucene.Suite.Synonyms.SynonymInfo.DeleteObject() -> void
 override XperienceCommunity.Lucene.Suite.Synonyms.SynonymInfo.SetObject() -> void
 XperienceCommunity.Lucene.Suite.Filters.CustomFilterContext

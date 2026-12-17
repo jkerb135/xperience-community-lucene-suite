@@ -391,7 +391,7 @@ public sealed class AnalyticsInstallerDatabaseTests
         AssertInstalledOnce();
         Assert.Equal(definitions, kept.Select(ClassDefinition).ToArray());
         Assert.Equal(
-            indexes.Append(AnalyticsModuleInstaller.StopwordSetIndexName).Append(AnalyticsModuleInstaller.IndexSettingsIndexName).Append(AnalyticsModuleInstaller.SearchDefinitionIndexName).Order(StringComparer.Ordinal),
+            indexes.Append(AnalyticsModuleInstaller.StopwordSetIndexName).Append(AnalyticsModuleInstaller.IndexSettingsIndexName).Append(AnalyticsModuleInstaller.SearchDefinitionIndexName).Append(AnalyticsModuleInstaller.CuratedSuggestionIndexName).Order(StringComparer.Ordinal),
             Strings("SELECT name FROM sys.indexes WHERE name LIKE 'IX[_]LuceneSuite[_]%'").Order(StringComparer.Ordinal));
         Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_Class WHERE ClassName = '{StopwordSetInfo.CLASS_NAME}' AND ClassDisplayName = 'Lucene Suite stopword set'"));
         Assert.Equal(
@@ -423,7 +423,7 @@ public sealed class AnalyticsInstallerDatabaseTests
         AssertInstalledOnce();
         Assert.Equal(definitions, kept.Select(ClassDefinition).ToArray());
         Assert.Equal(
-            indexes.Append(AnalyticsModuleInstaller.IndexSettingsIndexName).Append(AnalyticsModuleInstaller.SearchDefinitionIndexName).Order(StringComparer.Ordinal),
+            indexes.Append(AnalyticsModuleInstaller.IndexSettingsIndexName).Append(AnalyticsModuleInstaller.SearchDefinitionIndexName).Append(AnalyticsModuleInstaller.CuratedSuggestionIndexName).Order(StringComparer.Ordinal),
             Strings("SELECT name FROM sys.indexes WHERE name LIKE 'IX[_]LuceneSuite[_]%'").Order(StringComparer.Ordinal));
         Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_Class WHERE ClassName = '{IndexSettingsInfo.CLASS_NAME}' AND ClassDisplayName = 'Lucene Suite index settings'"));
         Assert.Equal(
@@ -1104,6 +1104,71 @@ public sealed class AnalyticsInstallerDatabaseTests
         Assert.True(SearchDefinitionInfo.TYPEINFO.TouchCacheDependencies);
     }
 
+    // Bug: the upgrade touches the version 17 classes or their rows, the unique key lets one text in twice for every language, or a second
+    // start alters the new class or loses its rows.
+    [DatabaseFact]
+    public void Version17DatabaseWithRows_UpgradesToVersion18_CreatingCuratedSuggestion_AndASecondStartChangesNothing()
+    {
+        var services = KenticoServices.Value;
+        CreateInstaller(services).Install();
+        Assert.True(AnalyticsModuleInstaller.Version >= 18);
+        string[] kept = [SearchEventInfo.CLASS_NAME, SearchInteractionInfo.CLASS_NAME, SearchDailyInfo.CLASS_NAME, RuleInfo.CLASS_NAME, SynonymInfo.CLASS_NAME, BlockedSuggestionInfo.CLASS_NAME, ItemDailyInfo.CLASS_NAME, StopwordSetInfo.CLASS_NAME, IndexSettingsInfo.CLASS_NAME, SearchDefinitionInfo.CLASS_NAME];
+        RemoveSuiteObjects(keep: kept);
+        SetInstalledVersion(17);
+        Execute(
+            $"""
+            DELETE FROM LuceneSuite_SearchDaily WHERE IndexName = 'upgrade-test';
+            DELETE FROM LuceneSuite_BlockedSuggestion WHERE IndexName = 'upgrade-test';
+            {DailyInsert("'/api/store'", "'de'")}
+            INSERT INTO LuceneSuite_BlockedSuggestion (BlockedSuggestionGuid, IndexName, Text, MatchKey, MatchMode, LastModified)
+            VALUES (NEWID(), 'upgrade-test', 'Kept', 'kept', 'exact', SYSUTCDATETIME());
+            """);
+        string[] definitions = kept.Select(ClassDefinition).ToArray();
+
+        CreateInstaller(services).Install();
+
+        AssertInstalledOnce();
+        Assert.Equal(definitions, kept.Select(ClassDefinition).ToArray());
+        Assert.Equal(1, Scalar("SELECT COUNT(*) FROM LuceneSuite_SearchDaily WHERE IndexName = 'upgrade-test' AND LanguageName = 'de' AND Endpoint = '/api/store'"));
+        Assert.Equal(1, Scalar("SELECT COUNT(*) FROM LuceneSuite_BlockedSuggestion WHERE IndexName = 'upgrade-test' AND MatchKey = 'kept'"));
+        Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_Class WHERE ClassName = '{CuratedSuggestionInfo.CLASS_NAME}' AND ClassDisplayName = 'Lucene Suite curated suggestion'"));
+        Assert.Equal(
+            "CuratedSuggestionGuid:uniqueidentifier:0,CuratedSuggestionID:int:0,Enabled:bit:0,IndexName:nvarchar:0,LanguageName:nvarchar:1,LastModified:datetime2:0,MatchKey:nvarchar:0,SortOrder:int:0,Text:nvarchar:0",
+            string.Join(',', Strings(
+                """
+                SELECT c.name + ':' + t.name + ':' + CAST(c.is_nullable AS nvarchar(1)) FROM sys.columns c JOIN sys.types t ON t.user_type_id = c.user_type_id
+                WHERE c.object_id = OBJECT_ID('LuceneSuite_CuratedSuggestion') ORDER BY c.name COLLATE Latin1_General_BIN
+                """)));
+        Assert.True(CuratedSuggestionInfo.TYPEINFO.ContinuousIntegrationSettings.Enabled);
+        Assert.True(CuratedSuggestionInfo.TYPEINFO.LogEvents);
+        Assert.True(CuratedSuggestionInfo.TYPEINFO.TouchCacheDependencies);
+
+        // One text once per language and once for every language; a second row for every language, or for the same language, is refused.
+        Execute(CuratedInsert(null) + CuratedInsert("'de'") + CuratedInsert("'en'"));
+        Assert.Throws<SqlException>(() => Execute(CuratedInsert(null)));
+        Assert.Throws<SqlException>(() => Execute(CuratedInsert("'DE'")));
+        string curatedDefinition = ClassDefinition(CuratedSuggestionInfo.CLASS_NAME);
+
+        CreateInstaller(services).Install();
+
+        AssertInstalledOnce();
+        Assert.Equal(curatedDefinition, ClassDefinition(CuratedSuggestionInfo.CLASS_NAME));
+        Assert.Equal(3, Scalar("SELECT COUNT(*) FROM LuceneSuite_CuratedSuggestion WHERE IndexName = 'upgrade-test'"));
+        Execute(
+            """
+            DELETE FROM LuceneSuite_SearchDaily WHERE IndexName = 'upgrade-test';
+            DELETE FROM LuceneSuite_BlockedSuggestion WHERE IndexName = 'upgrade-test';
+            DELETE FROM LuceneSuite_CuratedSuggestion WHERE IndexName = 'upgrade-test';
+            """);
+    }
+
+    /// <summary>An INSERT of the curated suggestion 'Kept' on 'upgrade-test'; <paramref name="languageName"/> is a SQL literal, or null for every language.</summary>
+    private static string CuratedInsert(string? languageName) =>
+        $"""
+        INSERT INTO LuceneSuite_CuratedSuggestion (CuratedSuggestionGuid, IndexName, LanguageName, Text, MatchKey, Enabled, SortOrder, LastModified)
+        VALUES (NEWID(), 'upgrade-test', {languageName ?? "NULL"}, 'Kept', 'kept', 1, 1, SYSUTCDATETIME());
+        """;
+
     [DatabaseFact]
     public void NewerInstalledVersion_LogsWarning_AndChangesNothing()
     {
@@ -1148,7 +1213,7 @@ public sealed class AnalyticsInstallerDatabaseTests
     // Raw SQL because Kentico refuses to delete a class whose Info type is compiled in; the caches are cleared afterwards.
     private static void RemoveSuiteObjects(string[] keep)
     {
-        string[] all = [SearchDefinitionInfo.CLASS_NAME, IndexSettingsInfo.CLASS_NAME, StopwordSetInfo.CLASS_NAME, ItemDailyInfo.CLASS_NAME, BlockedSuggestionInfo.CLASS_NAME, SynonymInfo.CLASS_NAME, RuleInfo.CLASS_NAME, SearchDailyInfo.CLASS_NAME, SearchInteractionInfo.CLASS_NAME, SearchEventInfo.CLASS_NAME];
+        string[] all = [CuratedSuggestionInfo.CLASS_NAME, SearchDefinitionInfo.CLASS_NAME, IndexSettingsInfo.CLASS_NAME, StopwordSetInfo.CLASS_NAME, ItemDailyInfo.CLASS_NAME, BlockedSuggestionInfo.CLASS_NAME, SynonymInfo.CLASS_NAME, RuleInfo.CLASS_NAME, SearchDailyInfo.CLASS_NAME, SearchInteractionInfo.CLASS_NAME, SearchEventInfo.CLASS_NAME];
         foreach (string className in all.Except(keep))
         {
             Execute($"DROP TABLE IF EXISTS [{className.Replace('.', '_')}]; DELETE FROM CMS_Class WHERE ClassName = '{className}';");
@@ -1224,6 +1289,7 @@ public sealed class AnalyticsInstallerDatabaseTests
             (StopwordSetInfo.CLASS_NAME, AnalyticsModuleInstaller.StopwordSetIndexName, 1, 0),
             (IndexSettingsInfo.CLASS_NAME, AnalyticsModuleInstaller.IndexSettingsIndexName, 1, 1),
             (SearchDefinitionInfo.CLASS_NAME, AnalyticsModuleInstaller.SearchDefinitionIndexName, 1, 1),
+            (CuratedSuggestionInfo.CLASS_NAME, AnalyticsModuleInstaller.CuratedSuggestionIndexName, 3, 1),
         })
         {
             Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_Class WHERE ClassName = '{className}'"));

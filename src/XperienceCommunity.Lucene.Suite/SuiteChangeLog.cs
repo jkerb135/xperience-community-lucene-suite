@@ -15,7 +15,7 @@ using XperienceCommunity.Lucene.Suite.Synonyms;
 
 namespace XperienceCommunity.Lucene.Suite;
 
-/// <summary>Writes one event-log entry per create, update and delete of a rule, synonym, blocked suggestion, stopword set, index settings row or stored search; Kentico 31.9.1 writes none for these types.</summary>
+/// <summary>Writes one event-log entry per create, update and delete of a rule, synonym, blocked suggestion, curated suggestion, stopword set, index settings row or stored search; Kentico 31.9.1 writes none for these types.</summary>
 internal static class SuiteChangeLog
 {
     public const string Source = "LuceneSuite";
@@ -28,10 +28,19 @@ internal static class SuiteChangeLog
             ? $"Synonym {synonym.SynonymID} ({synonym.Kind}) on index '{synonym.IndexName}': {synonym.Terms}"
             : $"Synonym {synonym.SynonymID} ({synonym.Kind}) on index '{synonym.IndexName}': {synonym.Input} -> {synonym.Terms}");
         Hook<BlockedSuggestionInfo>(services, BlockedSuggestionInfo.TYPEINFO, "BLOCKED_SUGGESTION", block => $"Blocked suggestion {block.BlockedSuggestionID} '{block.Text}' ({block.MatchMode}) on index '{block.IndexName}'.");
+        Hook<CuratedSuggestionInfo>(services, CuratedSuggestionInfo.TYPEINFO, "CURATED_SUGGESTION", DescribeCuratedSuggestion);
         Hook<StopwordSetInfo>(services, StopwordSetInfo.TYPEINFO, "STOPWORD_SET", DescribeStopwordSet);
         Hook<IndexSettingsInfo>(services, IndexSettingsInfo.TYPEINFO, "INDEX_SETTINGS", DescribeIndexSettings);
         Hook<SearchDefinitionInfo>(services, SearchDefinitionInfo.TYPEINFO, "SEARCH_DEFINITION", DescribeSearchDefinition);
     }
+
+    /// <summary>Describes a curated suggestion with its language, state and place, so a change to what visitors are offered can be traced.</summary>
+    /// <param name="suggestion">The created, updated or deleted suggestion.</param>
+    /// <returns>The entry text; a suggestion without a language reads "every language".</returns>
+    internal static string DescribeCuratedSuggestion(CuratedSuggestionInfo suggestion) =>
+        string.Create(
+            CultureInfo.InvariantCulture,
+            $"Curated suggestion {suggestion.CuratedSuggestionID} '{suggestion.Text}' ({suggestion.LanguageName ?? "every language"}, {(suggestion.Enabled ? "enabled" : "disabled")}, order {suggestion.SortOrder}) on index '{suggestion.IndexName}'.");
 
     /// <summary>Describes a stopword set with its words, so a change that hid a term from search can be traced.</summary>
     /// <param name="set">The created, updated or deleted set.</param>

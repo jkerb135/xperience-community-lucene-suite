@@ -43,6 +43,7 @@ public sealed class CiRestoreDatabaseTests
                 new SynonymInfo { SynonymGuid = Guid.NewGuid(), IndexName = Index, Kind = SynonymSerializer.TwoWay, Terms = """["blank","billet"]""", Enabled = true }.Generalized.SetObject();
                 new StopwordSetInfo { StopwordSetGuid = Guid.NewGuid(), IndexName = Index, Name = "Restored", Words = """["the"]""", Enabled = true }.Generalized.SetObject();
                 new BlockedSuggestionInfo { BlockedSuggestionGuid = Guid.NewGuid(), IndexName = Index, Text = "Restored", MatchKey = "restored", MatchMode = BlockedSuggestionInfo.MatchModeExact }.Generalized.SetObject();
+                new CuratedSuggestionInfo { CuratedSuggestionGuid = Guid.NewGuid(), IndexName = Index, Text = "Restored", MatchKey = "restored", Enabled = true, SortOrder = 1 }.Generalized.SetObject();
                 new IndexSettingsInfo { IndexSettingsGuid = IndexSettingsInfo.GuidFor(Index), IndexName = Index }.Generalized.SetObject();
             }
 
@@ -57,7 +58,7 @@ public sealed class CiRestoreDatabaseTests
         }
     }
 
-    private static readonly string[] Tables = ["LuceneSuite_Rule", "LuceneSuite_Synonym", "LuceneSuite_StopwordSet", "LuceneSuite_BlockedSuggestion", "LuceneSuite_IndexSettings"];
+    private static readonly string[] Tables = ["LuceneSuite_Rule", "LuceneSuite_Synonym", "LuceneSuite_StopwordSet", "LuceneSuite_BlockedSuggestion", "LuceneSuite_CuratedSuggestion", "LuceneSuite_IndexSettings"];
 
     /// <summary>Deletes this test's rows from every tuning table.</summary>
     private static void Cleanup()

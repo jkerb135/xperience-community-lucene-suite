@@ -38,7 +38,7 @@ internal sealed class AnalyticsModuleInstaller(
     internal const string WatermarkKeyName = "LuceneSuiteRollupWatermark";
 
     /// <summary>Schema version this build installs; bump it and add a migration step when the schema changes.</summary>
-    internal const int Version = 17;
+    internal const int Version = 18;
 
     internal const string ReceivedIndexName = "IX_LuceneSuite_SearchEvent_ReceivedUtc_SearchId";
 
@@ -66,6 +66,7 @@ internal sealed class AnalyticsModuleInstaller(
     internal const string StopwordSetIndexName = "IX_LuceneSuite_StopwordSet_IndexName";
     internal const string IndexSettingsIndexName = "IX_LuceneSuite_IndexSettings_IndexName";
     internal const string SearchDefinitionIndexName = "IX_LuceneSuite_SearchDefinition_SearchName";
+    internal const string CuratedSuggestionIndexName = "IX_LuceneSuite_CuratedSuggestion_IndexName_LanguageName_MatchKey";
 
     private const string LockResource = "LuceneSuite.Install";
     private const int LockTimeoutMs = 120_000;
@@ -203,6 +204,17 @@ internal sealed class AnalyticsModuleInstaller(
 
         // Version 17: nullable LanguageName columns (NULL = not limited to a language), added to older SearchEvent, SearchDaily and ItemDaily
         // classes by their steps above, which also replace the daily unique keys with ones that include the language.
+
+        // Version 18: curated suggestions. SQL Server treats two NULL languages as equal in the unique key, so one text cannot be added twice
+        // for every language either.
+        EnsureClass(resource, CuratedSuggestionInfo.TYPEINFO, "Lucene Suite curated suggestion", CuratedSuggestionForm());
+        CreateAscendingIndex(
+            CuratedSuggestionIndexName,
+            CuratedSuggestionInfo.CLASS_NAME,
+            true,
+            nameof(CuratedSuggestionInfo.IndexName),
+            nameof(CuratedSuggestionInfo.LanguageName),
+            nameof(CuratedSuggestionInfo.MatchKey));
 
         if (installed < Version)
         {
@@ -375,6 +387,22 @@ internal sealed class AnalyticsModuleInstaller(
         Add(form, nameof(BlockedSuggestionInfo.MatchKey), FieldDataType.Text, BlockedSuggestionInfo.TextMaxLength);
         Add(form, nameof(BlockedSuggestionInfo.MatchMode), FieldDataType.Text, BlockedSuggestionInfo.MatchModeMaxLength);
         Add(form, nameof(BlockedSuggestionInfo.LastModified), FieldDataType.DateTime);
+        return form;
+    }
+
+    /// <summary>Declared columns of the curated suggestion class; only the language allows NULL, meaning every language.</summary>
+    /// <returns>A form definition with every column; only missing columns are added to an existing class.</returns>
+    internal static FormInfo CuratedSuggestionForm()
+    {
+        var form = FormHelper.GetBasicFormDefinition(nameof(CuratedSuggestionInfo.CuratedSuggestionID));
+        Add(form, nameof(CuratedSuggestionInfo.CuratedSuggestionGuid), FieldDataType.Guid);
+        Add(form, nameof(CuratedSuggestionInfo.IndexName), FieldDataType.Text, RuleLimits.IndexNameLength);
+        Add(form, nameof(CuratedSuggestionInfo.LanguageName), FieldDataType.Text, SearchEventInfo.LanguageNameMaxLength, allowEmpty: true);
+        Add(form, nameof(CuratedSuggestionInfo.Text), FieldDataType.Text, CuratedSuggestionInfo.TextMaxLength);
+        Add(form, nameof(CuratedSuggestionInfo.MatchKey), FieldDataType.Text, CuratedSuggestionInfo.TextMaxLength);
+        Add(form, nameof(CuratedSuggestionInfo.Enabled), FieldDataType.Boolean);
+        Add(form, nameof(CuratedSuggestionInfo.SortOrder), FieldDataType.Integer);
+        Add(form, nameof(CuratedSuggestionInfo.LastModified), FieldDataType.DateTime);
         return form;
     }
 

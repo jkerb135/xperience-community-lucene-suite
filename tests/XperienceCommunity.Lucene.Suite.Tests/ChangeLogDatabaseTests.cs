@@ -39,6 +39,7 @@ public sealed class ChangeLogDatabaseTests
         var synonyms = services.GetRequiredService<IInfoProvider<SynonymInfo>>();
         var blocks = services.GetRequiredService<IInfoProvider<BlockedSuggestionInfo>>();
         var stopwords = services.GetRequiredService<IInfoProvider<StopwordSetInfo>>();
+        var curatedSuggestions = services.GetRequiredService<IInfoProvider<CuratedSuggestionInfo>>();
         var indexSettings = services.GetRequiredService<IInfoProvider<IndexSettingsInfo>>();
         int start = Scalar("SELECT ISNULL(MAX(EventID), 0) FROM CMS_EventLog");
         Cleanup(start);
@@ -61,6 +62,13 @@ public sealed class ChangeLogDatabaseTests
             block.MatchMode = BlockedSuggestionInfo.MatchModeWord;
             blocks.Set(block);
             blocks.Delete(block);
+
+            var curated = new CuratedSuggestionInfo { IndexName = Index, Text = "Gift cards", MatchKey = "gift cards", Enabled = true, SortOrder = 1 };
+            curatedSuggestions.Set(curated);
+            curated.LanguageName = "de";
+            curated.Enabled = false;
+            curatedSuggestions.Set(curated);
+            curatedSuggestions.Delete(curated);
 
             var muted = new RuleInfo { IndexName = Index, DisplayName = "Muted rule", Enabled = true, Priority = 2, Conditions = "[]", Actions = """{"hides":[]}""" };
             using (new CMSActionContext { LogEvents = false })
@@ -111,6 +119,9 @@ public sealed class ChangeLogDatabaseTests
             Assert.Equal(["RULE_CREATE", "RULE_UPDATE", "RULE_DELETE"], Codes(entries, $"Rule {rule.RuleID} "));
             Assert.Equal(["SYNONYM_CREATE", "SYNONYM_UPDATE", "SYNONYM_DELETE"], Codes(entries, $"Synonym {synonym.SynonymID} "));
             Assert.Equal(["BLOCKED_SUGGESTION_CREATE", "BLOCKED_SUGGESTION_UPDATE", "BLOCKED_SUGGESTION_DELETE"], Codes(entries, $"Blocked suggestion {block.BlockedSuggestionID} "));
+            Assert.Equal(["CURATED_SUGGESTION_CREATE", "CURATED_SUGGESTION_UPDATE", "CURATED_SUGGESTION_DELETE"], Codes(entries, $"Curated suggestion {curated.CuratedSuggestionID} "));
+            Assert.Contains(entries, entry => entry.Code == "CURATED_SUGGESTION_CREATE" && entry.Description == $"Curated suggestion {curated.CuratedSuggestionID} 'Gift cards' (every language, enabled, order 1) on index '{Index}'.");
+            Assert.Contains(entries, entry => entry.Code == "CURATED_SUGGESTION_UPDATE" && entry.Description == $"Curated suggestion {curated.CuratedSuggestionID} 'Gift cards' (de, disabled, order 1) on index '{Index}'.");
             Assert.Empty(Codes(entries, $"Rule {muted.RuleID} "));
             Assert.Contains(entries, entry => entry.Description == $"Rule {rule.RuleID} 'Audit rule renamed' on index '{Index}'.");
             Assert.Contains(entries, entry => entry.Description == $"Blocked suggestion {block.BlockedSuggestionID} 'Coffee' (word) on index '{Index}'.");
@@ -232,6 +243,7 @@ public sealed class ChangeLogDatabaseTests
         Execute($"DELETE FROM LuceneSuite_Rule WHERE IndexName = '{Index}'");
         Execute($"DELETE FROM LuceneSuite_Synonym WHERE IndexName = '{Index}'");
         Execute($"DELETE FROM LuceneSuite_BlockedSuggestion WHERE IndexName = '{Index}'");
+        Execute($"DELETE FROM LuceneSuite_CuratedSuggestion WHERE IndexName = '{Index}'");
         Execute($"DELETE FROM LuceneSuite_StopwordSet WHERE IndexName = '{Index}'");
         Execute($"DELETE FROM LuceneSuite_IndexSettings WHERE IndexName = '{Index}'");
         Execute($"DELETE FROM LuceneSuite_SearchDefinition WHERE IndexName = '{Index}'");
