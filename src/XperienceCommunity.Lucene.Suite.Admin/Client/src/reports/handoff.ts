@@ -2,7 +2,9 @@
 // only) because admin URLs cannot carry state, and it is bound to the exact target page so it can never fill an
 // existing rule or synonym.
 
-export type HandoffTarget = "queryTester" | "queryTesterDraft" | "indexSettingsDraft" | "ruleCreate" | "synonymCreate" | "rulePin" | "ruleHide";
+// "ruleCondition" is the query that goes with a pinned or hidden item. It is kept under its own key, so the rule editor's
+// pins, hides and conditions each read and clear their part, whichever loads first.
+export type HandoffTarget = "queryTester" | "queryTesterDraft" | "indexSettingsDraft" | "ruleCreate" | "synonymCreate" | "rulePin" | "ruleHide" | "ruleCondition";
 
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -28,9 +30,27 @@ export const isDraftPayload = (payload: string): boolean => {
   }
 };
 
-/** The item targets carry an ItemGuid and the draft targets field weights; anything else in them is refused on read. */
+/** Most characters of a rule condition's text (the server's limit); a longer query is not handed over as a condition. */
+export const MAX_CONDITION_LENGTH = 200;
+
+/** True for a query a rule condition can hold: not blank and at most {@link MAX_CONDITION_LENGTH} characters once trimmed. */
+export const isConditionText = (query: string) => {
+  const text = query.trim();
+  return text.length > 0 && text.length <= MAX_CONDITION_LENGTH;
+};
+
+/**
+ * The item targets carry an ItemGuid, the draft targets field weights and the condition target a condition text;
+ * anything else in them is refused on read.
+ */
 const validPayload = (target: HandoffTarget, payload: string) =>
-  target === "rulePin" || target === "ruleHide" ? GUID.test(payload) : target === "queryTesterDraft" || target === "indexSettingsDraft" ? isDraftPayload(payload) : true;
+  target === "rulePin" || target === "ruleHide"
+    ? GUID.test(payload)
+    : target === "queryTesterDraft" || target === "indexSettingsDraft"
+      ? isDraftPayload(payload)
+      : target === "ruleCondition"
+        ? isConditionText(payload)
+        : true;
 
 export interface StorageLike {
   getItem(key: string): string | null;
@@ -51,6 +71,10 @@ interface Handoff {
 export const MAX_HANDED_TERMS = 10;
 
 const KEY = "lucene-suite:handoff";
+const CONDITION_KEY = "lucene-suite:handoff:condition";
+
+/** The storage key of a target's handoff. */
+const keyOf = (target: HandoffTarget) => (target === "ruleCondition" ? CONDITION_KEY : KEY);
 export const HANDOFF_LIFETIME_MS = 2 * 60 * 1000;
 
 const session = (): StorageLike | null => {
@@ -64,11 +88,15 @@ const session = (): StorageLike | null => {
 /**
  * Leaves a query for the page at targetPath (admin-root-relative, e.g. "/site-search/indexes/4/rules/create").
  * `terms` adds more entries after the query for a list target; only {@link peekTerms} reads them.
+ * Every other handoff also removes a condition left earlier, so it never joins an item it was not given with.
  */
 export const give = (target: HandoffTarget, targetPath: string, query: string, now = Date.now(), storage = session(), terms: readonly string[] = []): void => {
   try {
     const handoff: Handoff = { target, path: targetPath, query, expires: now + HANDOFF_LIFETIME_MS, ...(terms.length > 0 ? { terms: terms.slice(0, MAX_HANDED_TERMS) } : {}) };
-    storage?.setItem(KEY, JSON.stringify(handoff));
+    if (target !== "ruleCondition") {
+      storage?.removeItem(CONDITION_KEY);
+    }
+    storage?.setItem(keyOf(target), JSON.stringify(handoff));
   } catch {
     // Storage full or blocked: the target simply opens empty.
   }
@@ -77,7 +105,7 @@ export const give = (target: HandoffTarget, targetPath: string, query: string, n
 /** The query left for this target on this exact page, if not expired; reads only, so it is safe in render. */
 export const peek = (target: HandoffTarget, currentPath: string, now = Date.now(), storage = session()): string | null => {
   try {
-    const raw = storage?.getItem(KEY);
+    const raw = storage?.getItem(keyOf(target));
     if (!raw) {
       return null;
     }
@@ -120,10 +148,10 @@ export const peekTerms = (target: HandoffTarget, currentPath: string, now = Date
 /** Removes the handoff if it was left for this target on this page (used or expired); idempotent. */
 export const clear = (target: HandoffTarget, currentPath: string, storage = session()): void => {
   try {
-    const raw = storage?.getItem(KEY);
+    const raw = storage?.getItem(keyOf(target));
     const entry = raw ? (JSON.parse(raw) as Partial<Handoff>) : null;
     if (entry?.target === target && typeof entry.path === "string" && entry.path.length > 0 && currentPath.endsWith(entry.path)) {
-      storage?.removeItem(KEY);
+      storage?.removeItem(keyOf(target));
     }
   } catch {
     // Nothing to clear.

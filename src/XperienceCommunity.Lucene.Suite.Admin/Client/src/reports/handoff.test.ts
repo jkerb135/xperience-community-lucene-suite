@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { HANDOFF_LIFETIME_MS, give, indexFromPath, isDraftPayload, loadReportState, saveReportState, take, type StorageLike } from "./handoff.ts";
+import { HANDOFF_LIFETIME_MS, MAX_CONDITION_LENGTH, give, indexFromPath, isDraftPayload, loadReportState, saveReportState, take, type StorageLike } from "./handoff.ts";
 
 const memory = (): StorageLike & { readonly map: Map<string, string> } => {
   const map = new Map<string, string>();
@@ -43,6 +43,43 @@ test("an item reaches the pin or hide consumer of its create page once", () => {
 
   give("ruleHide", CREATE, guid, NOW, storage);
   assert.equal(take("ruleHide", AT_CREATE, NOW, storage), guid);
+});
+
+test("an item pinned with its query hands both to the create page only, each once", () => {
+  const storage = memory();
+  const guid = "0A1B2C3D-0000-4000-8000-00000000000A";
+  give("rulePin", CREATE, guid, NOW, storage);
+  give("ruleCondition", CREATE, "maple bowl", NOW, storage);
+
+  assert.equal(take("ruleCondition", "/admin/site-search/indexes/4/rules/12", NOW, storage), null);
+  assert.equal(take("ruleCondition", "/admin/site-search/indexes/5/rules/create", NOW, storage), null);
+  // Either part can be read first; taking one leaves the other.
+  assert.equal(take("ruleCondition", AT_CREATE, NOW, storage), "maple bowl");
+  assert.equal(take("rulePin", AT_CREATE, NOW, storage), guid);
+  assert.equal(take("ruleCondition", AT_CREATE, NOW, storage), null);
+  assert.equal(take("rulePin", AT_CREATE, NOW, storage), null);
+});
+
+test("a blank or over-long query is dropped and the item kept", () => {
+  const storage = memory();
+  const guid = "0A1B2C3D-0000-4000-8000-00000000000A";
+  for (const query of ["", "   ", "x".repeat(MAX_CONDITION_LENGTH + 1)]) {
+    give("ruleHide", CREATE, guid, NOW, storage);
+    give("ruleCondition", CREATE, query, NOW, storage);
+    assert.equal(take("ruleCondition", AT_CREATE, NOW, storage), null, JSON.stringify(query));
+    assert.equal(take("ruleHide", AT_CREATE, NOW, storage), guid);
+  }
+});
+
+test("a pin from Search reports arrives without a condition, also after an earlier pin from the tester was left unused", () => {
+  const storage = memory();
+  const guid = "0A1B2C3D-0000-4000-8000-00000000000A";
+  give("rulePin", CREATE, guid, NOW, storage);
+  give("ruleCondition", CREATE, "maple bowl", NOW, storage);
+  give("rulePin", CREATE, guid, NOW, storage);
+
+  assert.equal(take("ruleCondition", AT_CREATE, NOW, storage), null);
+  assert.equal(take("rulePin", AT_CREATE, NOW, storage), guid);
 });
 
 test("an item handoff without a GUID is refused on read", () => {

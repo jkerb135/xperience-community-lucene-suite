@@ -121,10 +121,14 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
   const forget = (prefix: string) => setTyped((current) => new Set([...current].filter((key) => !key.startsWith(prefix))));
 
   const update = (next: readonly ConditionRow[]) => props.onChange?.(serializeConditions(next));
-  // A query handed over by a Search reports row action becomes an "Is" condition; only an empty editor on Create rule takes it.
-  const [handedQuery] = useState(() => (editable && rows.length === 0 ? peek("ruleCreate", window.location.pathname) : null));
+  // A query handed over by a Search reports row action, or the query of an item pinned or hidden from the query tester,
+  // becomes an "Is" condition; only an empty editor on Create rule takes it.
+  const [handedQuery] = useState(() =>
+    editable && rows.length === 0 ? (peek("ruleCreate", window.location.pathname) ?? peek("ruleCondition", window.location.pathname)) : null,
+  );
   useEffect(() => {
     clear("ruleCreate", window.location.pathname);
+    clear("ruleCondition", window.location.pathname);
     if (handedQuery !== null) {
       update([{ ...emptyCondition, anchoring: "is", pattern: handedQuery }]);
     }
