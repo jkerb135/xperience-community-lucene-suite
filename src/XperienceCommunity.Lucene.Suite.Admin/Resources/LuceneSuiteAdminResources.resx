@@ -1341,6 +1341,12 @@
   <data name="lucenesuite.admin.querytester.filters.finite" xml:space="preserve">
     <value>Ranges on '{0}' need finite numbers.</value>
   </data>
+  <data name="lucenesuite.admin.rules.entry.unknowntype" xml:space="preserve">
+    <value>The type '{0}' is not registered on this site.</value>
+  </data>
+  <data name="lucenesuite.admin.rules.entry.unreadable" xml:space="preserve">
+    <value>The saved settings do not fit this type.</value>
+  </data>
   <data name="lucenesuite.rules.type.querytext.name" xml:space="preserve">
     <value>Query text</value>
   </data>

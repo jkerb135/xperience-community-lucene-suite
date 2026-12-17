@@ -143,9 +143,11 @@ public class AdminRegistrationTests
             Assert.Equal(manageRules, Command(page, nameof(RuleEditPageBase.Submit)));
             Assert.Equal(manageRules, Command(page, nameof(RuleEditPageBase.Change)));
             Assert.Equal(manageRules, Command(page, nameof(RuleEditPageBase.ValidateSection)));
+            Assert.Equal(manageRules, Command(page, nameof(RuleEditPageBase.RuleEntryValidate)));
             // Display only, and shown to read-only viewers of the edit page.
             Assert.Equal(SystemPermissions.VIEW, Command(page, nameof(RuleEditPageBase.RuleStatus)));
             Assert.Equal(SystemPermissions.VIEW, Command(page, nameof(RuleEditPageBase.RuleTypes)));
+            Assert.Equal(SystemPermissions.VIEW, Command(page, nameof(RuleEditPageBase.RuleEntryForm)));
         }
 
         static string? Command(Type page, string method) =>

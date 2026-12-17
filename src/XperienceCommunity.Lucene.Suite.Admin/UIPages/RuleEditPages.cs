@@ -178,6 +178,20 @@ public abstract class RuleEditPageBase(
     [PageCommand(Permission = SystemPermissions.VIEW)]
     public Task<ICommandResponse<RuleTypeListResult>> RuleTypes() => Task.FromResult(ResponseFrom(Rules.RuleTypes.List(Registry)));
 
+    /// <summary>The settings form of one condition or action holding its stored values; display only, so read-only viewers get it too.</summary>
+    /// <param name="arguments">The entry's kind, type and stored settings.</param>
+    /// <param name="cancellationToken">Cancels the form engine's work.</param>
+    [PageCommand(Permission = SystemPermissions.VIEW)]
+    public async Task<ICommandResponse<RuleEntryFormResult>> RuleEntryForm(RuleEntryFormArguments arguments, CancellationToken cancellationToken) =>
+        ResponseFrom(await Rules.RuleTypes.Form(Registry, PropertiesForm, arguments, cancellationToken));
+
+    /// <summary>Checks one condition's or action's edited settings with its type's rules and returns them as stored, or each field's error; changes nothing.</summary>
+    /// <param name="arguments">The entry's kind, type and field values.</param>
+    /// <param name="cancellationToken">Cancels the form engine's work.</param>
+    [PageCommand(Permission = SiteSearchPermissions.MANAGE_RULES)]
+    public async Task<ICommandResponse<RuleEntryValidationResult>> RuleEntryValidate(RuleEntryValidateArguments arguments, CancellationToken cancellationToken) =>
+        ResponseFrom(await Rules.RuleTypes.Validate(Registry, PropertiesForm, arguments, cancellationToken));
+
     /// <inheritdoc />
     protected override async Task<ICommandResponse> ProcessFormData(RuleEditModel model, ICollection<IFormItem> formItems)
     {
@@ -219,6 +233,9 @@ public abstract class RuleEditPageBase(
 
     /// <summary>The registered condition and action types.</summary>
     private RuleTypeRegistry Registry => serviceProvider.GetRequiredService<RuleTypeRegistry>();
+
+    /// <summary>Kentico's form engine over a condition's or action's settings class.</summary>
+    private RulePropertiesForm PropertiesForm => ActivatorUtilities.CreateInstance<RulePropertiesForm>(serviceProvider);
 
     private RuleInfo? FindRule(int ruleId) =>
         RuleOwnership.Find(rules, ruleId, indexManager.GetIndex(IndexIdentifier)?.IndexName ?? string.Empty);

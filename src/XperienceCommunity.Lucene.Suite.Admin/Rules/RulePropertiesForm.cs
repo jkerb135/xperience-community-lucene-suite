@@ -4,18 +4,17 @@ using System.Text.Json.Serialization;
 using Kentico.Xperience.Admin.Base.Forms;
 using Kentico.Xperience.Admin.Base.Forms.Internal;
 
+using XperienceCommunity.Lucene.Suite.Rules;
+
 namespace XperienceCommunity.Lucene.Suite.Admin.Rules;
 
 /// <summary>
 /// Kentico's form engine over a developer's properties class (a class whose properties carry editing-component and validation-rule
 /// attributes): its form items for the client, and posted values validated and bound back onto a new instance. Stored values are the
-/// instance as JSON with web naming (camel case, read case-insensitively).
+/// instance as JSON in the options the rule engine reads them with.
 /// </summary>
 internal sealed class RulePropertiesForm(IFormItemCollectionProvider formItems, IFormDataBinder binder)
 {
-    /// <summary>The JSON naming of stored property values.</summary>
-    internal static JsonSerializerOptions StoredJson { get; } = new(JsonSerializerDefaults.Web);
-
     /// <summary>
     /// The client form items of <paramref name="propertiesType"/> holding <paramref name="stored"/>, validated as Kentico validates a
     /// loaded edit form (required rules skipped), so a stored value that breaks a rule shows its error at once.
@@ -27,8 +26,7 @@ internal sealed class RulePropertiesForm(IFormItemCollectionProvider formItems, 
     /// <exception cref="JsonException">The stored values do not fit the class.</exception>
     public async Task<ICollection<IFormItemClientProperties>> Items(Type propertiesType, JsonElement? stored, CancellationToken cancellationToken)
     {
-        object model = (stored is { ValueKind: JsonValueKind.Object } json ? json.Deserialize(propertiesType, StoredJson) : null) ?? Activator.CreateInstance(propertiesType)!;
-        var items = await formItems.GetFormItems(model, cancellationToken);
+        var items = await formItems.GetFormItems(Instance(propertiesType, stored), cancellationToken);
         await Validate(items, skipRequired: true);
         return await items.OnlyVisible().GetClientProperties();
     }
@@ -45,6 +43,29 @@ internal sealed class RulePropertiesForm(IFormItemCollectionProvider formItems, 
         await Validate(items, skipRequired: false);
 
         var components = items.OfType<IFormComponent>().ToList();
+        var errors = await Errors(components);
+        if (errors.Count > 0)
+        {
+            return new RulePropertiesBinding(null, null, errors);
+        }
+
+        binder.BindSubmittedData(model, components);
+        return new RulePropertiesBinding(model, JsonSerializer.SerializeToElement(model, propertiesType, RuleSerializer.Options), errors);
+    }
+
+    /// <summary>An instance of the class holding the stored values.</summary>
+    /// <param name="propertiesType">The properties class; needs a parameterless constructor.</param>
+    /// <param name="stored">The stored values, or null for the class's defaults.</param>
+    /// <returns>The instance.</returns>
+    /// <exception cref="JsonException">The stored values do not fit the class.</exception>
+    private static object Instance(Type propertiesType, JsonElement? stored) =>
+        (stored is { ValueKind: JsonValueKind.Object } json ? json.Deserialize(propertiesType, RuleSerializer.Options) : null) ?? Activator.CreateInstance(propertiesType)!;
+
+    /// <summary>Each validated component's first failing rule's message.</summary>
+    /// <param name="components">The components, validated.</param>
+    /// <returns>The messages by field name; empty when all passed.</returns>
+    private static async Task<Dictionary<string, string>> Errors(IEnumerable<IFormComponent> components)
+    {
         var errors = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var component in components.Where(component => !component.IsValid()))
         {
@@ -60,13 +81,7 @@ internal sealed class RulePropertiesForm(IFormItemCollectionProvider formItems, 
             }
         }
 
-        if (errors.Count > 0)
-        {
-            return new RulePropertiesBinding(null, null, errors);
-        }
-
-        binder.BindSubmittedData(model, components);
-        return new RulePropertiesBinding(model, JsonSerializer.SerializeToElement(model, propertiesType, StoredJson), errors);
+        return errors;
     }
 
     /// <summary>Runs the validation rules of each visible component on its bound value, as Kentico's edit pages do; each rule keeps its result.</summary>
