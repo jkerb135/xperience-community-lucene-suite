@@ -1,4 +1,4 @@
-import { MAX_CONDITION_LENGTH, isConditionText } from "../reports/handoff";
+import { MAX_CONDITION_LENGTH, isConditionText } from "../reports/handoff.ts";
 
 export interface FacetValue {
   readonly label: string;
