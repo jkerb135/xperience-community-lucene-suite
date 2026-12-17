@@ -153,7 +153,7 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
   const fieldsResult = useLazy(() => run<IndexFieldsResult>("IndexFields"), uses(PRESET.queryMatchesField));
 
   const errors = partitionConditionErrors(useServerErrors(props, props.value ?? "", "Conditions"));
-  const { touch, visible, leave, leaveGroup } = useTouched(props);
+  const { touch, visible, leave } = useTouched(props);
 
   // Focus moves after the next render, once what it moves to exists, and after the closing type menu has handed focus back to its button.
   const [pendingFocus, setPendingFocus] = useState<{ readonly run: () => void }>();
@@ -195,14 +195,17 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
 
   /** Condition `c` of group `g` in its card, with its type's controls and its errors. */
   const conditionView = (g: number, entry: ConditionEntry, c: number) => {
-    const path = `groups[${g}].conditions[${c}]`;
     /** A page-unique id for a part of this condition. */
     const id = (suffix: string) => `${props.name}-c${entry.key}-${suffix}`;
-    const own = errors.entry(g, c).filter((error) => visible(error.path));
+    // Left fields are remembered per condition rather than per position, so removing a condition never shows errors on the one that moves up.
+    /** The path, below this condition, that a left field is remembered under. */
+    const touchedPath = (field: string) => (field ? `c${entry.key}.${field}` : `c${entry.key}`);
+    // A field's error shows once that field was left or after a failed save, never on a condition just added.
+    const own = errors.entry(g, c).filter((error) => visible(touchedPath(error.field)));
     /** The visible messages at a path below this condition, or undefined. */
     const at = (field: string) => own.filter((error) => error.field === field).map((error) => error.message).join(" ") || undefined;
-    /** A setting's full path in the conditions JSON. */
-    const absolute = (field: string) => `${path}.${settingPath(field)}`;
+    /** The remembered path of a setting. */
+    const absolute = (field: string) => touchedPath(settingPath(field));
     const control: EntryControlProps = {
       properties: record(entry.properties),
       onChange: (properties) => update(setProperties(shown, g, c, properties)),
@@ -259,7 +262,6 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
         removeLabel={editable ? text("lucenesuite.client.rules.condition.remove", { name }) : undefined}
         onRemove={() => remove(g, c)}
         errors={own.filter((error) => !owned.test(error.field)).map((error) => error.message).join(" ") || undefined}
-        onBlur={leaveGroup(path)}
       >
         {body}
       </ConditionCard>
@@ -370,7 +372,7 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
 
   return (
     <FormItemWrapper label={props.label} labelId={labelId} invalid={invalid} validationMessage={validationMessage} validationMessageId={errorId} editMode={props.editMode}>
-      <div ref={root} role="group" aria-labelledby={labelId} aria-describedby={invalid ? errorId : undefined} onBlur={leaveGroup("")} onKeyDown={keepEnterInside()}>
+      <div ref={root} role="group" aria-labelledby={labelId} aria-describedby={invalid ? errorId : undefined} onKeyDown={keepEnterInside()}>
         <Stack spacing={Spacing.M}>
           {loadErrors && <NotificationBarAlert>{loadErrors}</NotificationBarAlert>}
           <div role="status" style={visuallyHidden}>

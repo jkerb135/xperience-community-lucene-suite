@@ -1,4 +1,4 @@
-import { type FocusEvent, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { BorderRadius, Headline, HeadlineSize, Icon, Paper, PaperElevation, Spacing, type IconName } from "@kentico/xperience-admin-components";
 import { InlineError, RemoveButton } from "./shared";
 
@@ -13,7 +13,6 @@ import { InlineError, RemoveButton } from "./shared";
  * @param removeLabel The Remove button's accessible name; no button when undefined (read-only).
  * @param onRemove Removes the condition.
  * @param errors Messages of the condition that no control shows.
- * @param onBlur Called when focus moves within or out of the card.
  * @param children The condition's controls.
  */
 export const ConditionCard = ({
@@ -24,7 +23,6 @@ export const ConditionCard = ({
   removeLabel,
   onRemove,
   errors,
-  onBlur,
   children,
 }: {
   readonly conditionKey: number;
@@ -34,10 +32,9 @@ export const ConditionCard = ({
   readonly removeLabel: string | undefined;
   readonly onRemove: () => void;
   readonly errors: string | undefined;
-  readonly onBlur: (event: FocusEvent<HTMLElement>) => void;
   readonly children: ReactNode;
 }) => (
-  <div data-condition={conditionKey} role="group" aria-labelledby={headingId} onBlur={onBlur}>
+  <div data-condition={conditionKey} role="group" aria-labelledby={headingId}>
     <Paper borderRadius={BorderRadius.RadiusL} elevation={PaperElevation.XS}>
       <div style={{ padding: Spacing.L }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: Spacing.S, marginBottom: Spacing.L }}>
