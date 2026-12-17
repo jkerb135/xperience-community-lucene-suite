@@ -15,6 +15,7 @@ import {
   Stack,
 } from "@kentico/xperience-admin-components";
 import { InlineError, ROW_ACTION_STYLE, RemoveButton, isEditable, useFocusTargets, useTouched } from "../rules/shared";
+import { clear as clearHandoff, peek } from "../reports/handoff";
 import { openTarget } from "../reports/QueryTable";
 import { addRow, isSendable, moveRow, parseWeights, removeRow, replaceRow, rowErrors, serializeWeights, type WeightLimits, type WeightRow } from "./weights";
 
@@ -55,8 +56,9 @@ const useRows = (value: string | undefined) => {
 
 /**
  * Ordered field weights editor: one row per searched field (field picker, weight, move and remove), Add field, and
- * "Try in query tester", which hands the unsaved weights to the index's query tester. Row errors show after focus leaves
- * the row or a save fails; read-only viewers see the rows and can still try them.
+ * "Try in query tester", which hands the unsaved weights to the index's query tester. Weights the tester hands back become
+ * the form's value, as an unsaved change. Row errors show after focus leaves the row or a save fails; read-only viewers see
+ * the saved rows and can still try them.
  * @param props The form component's props.
  */
 export const FieldWeightsFormComponent = (props: FieldWeightsFormComponentProps) => {
@@ -70,6 +72,15 @@ export const FieldWeightsFormComponent = (props: FieldWeightsFormComponentProps)
   const { visible, leaveGroup } = useTouched(props);
 
   const update = (next: WeightRow[]) => props.onChange?.(change(next));
+  // Only an editable form takes the weights back: a viewer who cannot save them must not get unsaved changes.
+  const [handedDraft] = useState(() => (editable ? peek("indexSettingsDraft", window.location.pathname) : null));
+  useEffect(() => {
+    clearHandoff("indexSettingsDraft", window.location.pathname);
+    if (handedDraft !== null) {
+      update(parseWeights(handedDraft) ?? []);
+    }
+    // Runs once on mount: the weights are handed back one time.
+  }, []);
   const add = () => {
     update(addRow(rows, props.maxFields));
     focus(`field-${rows.length}`);

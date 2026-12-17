@@ -2,18 +2,18 @@
 // only) because admin URLs cannot carry state, and it is bound to the exact target page so it can never fill an
 // existing rule or synonym.
 
-export type HandoffTarget = "queryTester" | "queryTesterDraft" | "ruleCreate" | "synonymCreate" | "rulePin" | "ruleHide";
+export type HandoffTarget = "queryTester" | "queryTesterDraft" | "indexSettingsDraft" | "ruleCreate" | "synonymCreate" | "rulePin" | "ruleHide";
 
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Most entries a query tester draft may hold; the server refuses more. */
+/** Most entries a field weights draft may hold; the server refuses more. */
 export const MAX_DRAFT_FIELDS = 50;
 
 /**
- * The query tester draft check on read: a JSON object of 1–50 field names, each mapped to a positive finite number.
+ * The field weights draft check on read, for the query tester and for the way back to Index settings: a JSON object of 1–50 field names, each mapped to a positive finite number.
  * Anything else (arrays, strings, null, empty objects, non-number weights) is refused. The server checks the draft again.
  * @param payload The handed-over text.
- * @returns Whether the tester may use it.
+ * @returns Whether the page may use it.
  */
 export const isDraftPayload = (payload: string): boolean => {
   try {
@@ -28,9 +28,9 @@ export const isDraftPayload = (payload: string): boolean => {
   }
 };
 
-/** The item targets carry an ItemGuid and the draft target field weights; anything else in them is refused on read. */
+/** The item targets carry an ItemGuid and the draft targets field weights; anything else in them is refused on read. */
 const validPayload = (target: HandoffTarget, payload: string) =>
-  target === "rulePin" || target === "ruleHide" ? GUID.test(payload) : target === "queryTesterDraft" ? isDraftPayload(payload) : true;
+  target === "rulePin" || target === "ruleHide" ? GUID.test(payload) : target === "queryTesterDraft" || target === "indexSettingsDraft" ? isDraftPayload(payload) : true;
 
 export interface StorageLike {
   getItem(key: string): string | null;

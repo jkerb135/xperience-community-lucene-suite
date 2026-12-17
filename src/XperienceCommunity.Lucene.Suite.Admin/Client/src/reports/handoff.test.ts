@@ -78,6 +78,23 @@ test("a draft that is not an object of positive numbers is refused on read", () 
   assert.equal(isDraftPayload('{"Title":2,"Body":0.5}'), true);
 });
 
+test("a draft goes back only to the index settings page it came from, once, and never malformed", () => {
+  const storage = memory();
+  const settings = "/site-search/indexes/4/settings";
+  const draft = '{"Summary":5,"Title":1}';
+  give("indexSettingsDraft", settings, draft, NOW, storage);
+
+  assert.equal(take("indexSettingsDraft", "/admin/site-search/indexes/5/settings", NOW, storage), null);
+  assert.equal(take("queryTesterDraft", `/admin${settings}`, NOW, storage), null);
+  assert.equal(take("indexSettingsDraft", `/admin${settings}`, NOW, storage), draft);
+  assert.equal(take("indexSettingsDraft", `/admin${settings}`, NOW, storage), null);
+
+  for (const payload of ['["Title"]', "{}", '{"Title":"2"}', '{"Title":0}', "{not json", ""]) {
+    give("indexSettingsDraft", settings, payload, NOW, storage);
+    assert.equal(take("indexSettingsDraft", `/admin${settings}`, NOW, storage), null, payload);
+  }
+});
+
 test("an expired handoff is discarded unused", () => {
   const storage = memory();
   give("queryTester", "/site-search/indexes/4/query-tester", "tea", NOW, storage);

@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { usePageCommandProvider } from "@kentico/xperience-admin-base";
 import {
+  Button,
+  ButtonColor,
+  ButtonSize,
   Card,
   Cols,
   Column,
@@ -8,7 +11,6 @@ import {
   HeadlineSize,
   Icon,
   Inline,
-  Link,
   NotificationBarAlert,
   NotificationBarWarning,
   Row,
@@ -25,9 +27,10 @@ import {
 import type { DeveloperFilters } from "./filters";
 import { ContextPicker, type ContactGroupsState } from "./ContextPicker";
 import { columnArguments, defaultSides, markerLabel, missingFrom, rankChanges, type Hit, type RankChange, type SearchResult, type SideSettings } from "./compare";
-import { adminHref, didYouMeanLine, latestRequest, pinningRuleName, scoreRatio, type FacetSelection, type FiredRule } from "./state";
+import { didYouMeanLine, latestRequest, pinningRuleName, scoreRatio, type FacetSelection, type FiredRule } from "./state";
 import { CorrectionTags, DidYouMeanLine, RuleChips, StopwordTags, SynonymTags, TitleCell, cell, column as tableColumn, componentCell } from "./ResultParts";
 import { DataBar } from "../reports/patterns";
+import { openTarget } from "../reports/QueryTable";
 import { visuallyHidden } from "../reports/dashboard";
 
 const ComparePageSize = 20;
@@ -50,9 +53,9 @@ interface CompareViewProps {
   readonly draft: string | null;
   /** False when the host replaced the query factory, so drafts cannot be compared. */
   readonly draftSupported: boolean;
-  /** Admin path of the index's Index settings page, linked from the draft warning. */
+  /** Admin path of the index's Index settings page, which the draft warning's button opens with the draft. */
   readonly indexSettingsPath: string | null;
-  /** Whether typo tolerance is on for the index as saved when the page loaded; Tuned's switch starts there. */
+  /** Whether typo tolerance is on for the index as saved when the page loaded; Tuned starts there, and so does Baseline when a draft is compared. */
   readonly typoToleranceEnabled: boolean;
 }
 
@@ -147,7 +150,7 @@ export const CompareView = ({
 }: CompareViewProps) => {
   const { executeCommand } = usePageCommandProvider();
   // A handed-over draft starts on for Tuned, unless the host's query factory would ignore it.
-  const [sides, setSides] = useState(() => defaultSides(draft !== null && draftSupported, typoToleranceEnabled));
+  const [sides, setSides] = useState(() => defaultSides(draft !== null, draftSupported, typoToleranceEnabled));
   const [groups, setGroups] = useState<ContactGroupsState | null>();
   const baselineSearch = useColumnSearch(query, selection, sides.baseline, draft, developer);
   const tunedSearch = useColumnSearch(query, selection, sides.tuned, draft, developer);
@@ -366,11 +369,22 @@ export const CompareView = ({
       <span style={{ color: "var(--color-text-low-emphasis)" }}>
         {`Each column runs the same query with its own settings. Arrows show how far Tuned moved each document compared with Baseline. Both columns show the first ${ComparePageSize} results. Contexts are sent as the site would send them; contact-group membership is not checked.`}
       </span>
-      {draft !== null && sides.tuned.draftWeights && (
+      {draft !== null && (
         <NotificationBarWarning
-          actions={indexSettingsPath ? <Link href={adminHref(indexSettingsPath, window.location.pathname)} text="Back to Index settings" /> : undefined}
+          actions={
+            indexSettingsPath ? (
+              <Button
+                label="Back to Index settings"
+                size={ButtonSize.S}
+                color={ButtonColor.Secondary}
+                onClick={() => openTarget("indexSettingsDraft", indexSettingsPath, draft)}
+              />
+            ) : undefined
+          }
         >
-          Comparing unsaved field weights. Nothing is saved until you save Index settings.
+          {sides.tuned.draftWeights
+            ? "Comparing unsaved field weights. Nothing is saved until you save Index settings."
+            : "Both columns use the saved field weights. Your unsaved ones go back with you to Index settings."}
         </NotificationBarWarning>
       )}
       <div>

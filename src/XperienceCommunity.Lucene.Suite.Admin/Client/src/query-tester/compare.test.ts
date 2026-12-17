@@ -16,25 +16,41 @@ import {
 
 const hits = (...guids: Array<string | null>) => guids.map((itemGuid) => ({ itemGuid }));
 
-test("defaults compare an untuned baseline with a tuned column, no contexts", () => {
-  assert.deepEqual(defaultSides(false, false), {
+test("without a draft, defaults compare an untuned baseline with a tuned column, no contexts", () => {
+  assert.deepEqual(defaultSides(false, true, false), {
     baseline: { applyRules: false, applySynonyms: false, applyStopwords: false, applyTypoTolerance: false, contexts: [], draftWeights: false },
     tuned: { applyRules: true, applySynonyms: true, applyStopwords: true, applyTypoTolerance: false, contexts: [], draftWeights: false },
   });
 });
 
-test("typo tolerance starts off for Baseline and at the index's saved state for Tuned", () => {
-  const on = defaultSides(false, true);
+test("without a draft, typo tolerance starts off for Baseline and at the index's saved state for Tuned", () => {
+  const on = defaultSides(false, true, true);
   assert.equal(on.baseline.applyTypoTolerance, false);
   assert.equal(on.tuned.applyTypoTolerance, true);
-  assert.equal(defaultSides(false, false).tuned.applyTypoTolerance, false);
+  assert.equal(defaultSides(false, true, false).tuned.applyTypoTolerance, false);
+});
+
+test("with a draft, both columns search as a visitor does and only the draft weights differ", () => {
+  for (const typoTolerance of [true, false]) {
+    const visitor = { applyRules: true, applySynonyms: true, applyStopwords: true, applyTypoTolerance: typoTolerance, contexts: [] };
+    assert.deepEqual(defaultSides(true, true, typoTolerance), {
+      baseline: { ...visitor, draftWeights: false },
+      tuned: { ...visitor, draftWeights: true },
+    });
+  }
+});
+
+test("a draft the host's search cannot use leaves both columns equal", () => {
+  const sides = defaultSides(true, false, true);
+  assert.deepEqual(sides.baseline, sides.tuned);
+  assert.equal(sides.tuned.draftWeights, false);
 });
 
 test("each column sends its typo tolerance switch explicitly, on or off, with the draft only when used", () => {
   const draft = '{"Summary":5,"Title":1}';
-  const sides = defaultSides(true, true);
+  const sides = defaultSides(true, true, true);
 
-  const baseline = columnArguments("runnig", {}, 20, sides.baseline, draft);
+  const baseline = columnArguments("runnig", {}, 20, { ...sides.baseline, applyTypoTolerance: false }, draft);
   const tuned = columnArguments("runnig", {}, 20, sides.tuned, draft);
 
   assert.equal(baseline.applyTypoTolerance, false);
@@ -56,7 +72,7 @@ test("each column sends its typo tolerance switch explicitly, on or off, with th
 });
 
 test("both columns send the shared developer filters and sort", () => {
-  const sides = defaultSides(true, false);
+  const sides = defaultSides(true, true, false);
   const developer = {
     rows: [{ key: 1, field: "Audience", condition: "equals" as const, type: "text" as const, value: "public", from: "", to: "", access: true }],
     sort: { field: "Price", type: "double" as const, descending: false },
@@ -71,7 +87,7 @@ test("both columns send the shared developer filters and sort", () => {
 
 test("a handed-over draft turns on draft weights for Tuned only, and only Tuned sends it", () => {
   const draft = '{"Summary":5,"Title":1}';
-  const sides = defaultSides(true, false);
+  const sides = defaultSides(true, true, false);
 
   assert.equal(sides.baseline.draftWeights, false);
   assert.equal(sides.tuned.draftWeights, true);

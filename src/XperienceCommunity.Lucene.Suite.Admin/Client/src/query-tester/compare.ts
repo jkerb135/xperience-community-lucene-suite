@@ -72,14 +72,19 @@ export interface ContactGroup {
 }
 
 /**
- * The starting settings of both columns: an untuned Baseline against a tuned column.
- * @param draft Whether Tuned starts with the handed-over draft field weights; Baseline always uses the saved settings.
- * @param typoTolerance Whether typo tolerance is on for the index as saved; Tuned starts there, Baseline always starts off.
+ * The starting settings of both columns. Tuned searches as a visitor does. Without a draft, Baseline is untuned; with one,
+ * Baseline searches as a visitor does too, so the field weights are the only difference.
+ * @param draft Whether draft field weights were handed over.
+ * @param draftSupported Whether the host's search can use a draft; when not, a draft leaves both columns equal.
+ * @param typoTolerance Whether typo tolerance is on for the index as saved.
  */
-export const defaultSides = (draft: boolean, typoTolerance: boolean): { baseline: SideSettings; tuned: SideSettings } => ({
-  baseline: { applyRules: false, applySynonyms: false, applyStopwords: false, applyTypoTolerance: false, contexts: [], draftWeights: false },
-  tuned: { applyRules: true, applySynonyms: true, applyStopwords: true, applyTypoTolerance: typoTolerance, contexts: [], draftWeights: draft },
-});
+export const defaultSides = (draft: boolean, draftSupported: boolean, typoTolerance: boolean): { baseline: SideSettings; tuned: SideSettings } => {
+  const visitor: SideSettings = { applyRules: true, applySynonyms: true, applyStopwords: true, applyTypoTolerance: typoTolerance, contexts: [], draftWeights: false };
+  return {
+    baseline: draft ? visitor : { ...visitor, applyRules: false, applySynonyms: false, applyStopwords: false, applyTypoTolerance: false },
+    tuned: { ...visitor, draftWeights: draft && draftSupported },
+  };
+};
 
 /**
  * A column's Search command arguments. Every switch is sent explicitly, so typo tolerance is forced on or off rather than left to the saved state.
