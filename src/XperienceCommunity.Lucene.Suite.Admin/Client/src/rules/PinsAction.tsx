@@ -86,17 +86,17 @@ export const PinsAction = ({
               padding: `${Spacing.S} ${Spacing.S} ${Spacing.S} ${Spacing.L}`,
             }}
           >
-            <div style={{ ...BESIDE_INPUT, flex: 1, minWidth: 0 }}>
+            {/* The title always stays readable: it wraps rather than shrinking away, and the tag moves below it when the row is narrow. */}
+            <div style={{ ...BESIDE_INPUT, flex: 1, minWidth: 0, flexWrap: "wrap", rowGap: Spacing.XS }}>
               <span aria-hidden="true" style={{ display: "inline-flex", color: "var(--color-text-default-on-light)" }}>
                 <Icon name="xp-pin" />
               </span>
-              <span
-                title={guidOf(entry.properties)}
-                style={{ flex: 1, minWidth: 0, fontWeight: 600, color: "var(--color-text-default-on-light)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
-              >
+              <span title={guidOf(entry.properties)} style={{ flex: "1 1 auto", minWidth: 0, fontWeight: 600, color: "var(--color-text-default-on-light)", overflowWrap: "anywhere" }}>
                 {itemLabel(item)}
               </span>
-              {item === null ? <Tag label={text("lucenesuite.client.rules.pins.notinindex")} /> : item?.contentType && <Tag label={item.contentType} />}
+              <span style={{ maxWidth: "100%", overflow: "hidden" }}>
+                {item === null ? <Tag label={text("lucenesuite.client.rules.pins.notinindex")} /> : item?.contentType && <Tag label={item.contentType} />}
+              </span>
             </div>
             <div style={{ width: "120px", flexShrink: 0 }}>
               <Input
