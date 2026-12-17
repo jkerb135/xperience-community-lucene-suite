@@ -123,6 +123,24 @@ export const replaceAt = <T>(items: readonly T[], index: number, item: T): T[] =
 export const removeAt = <T>(items: readonly T[], index: number): T[] => items.filter((_, i) => i !== index);
 export const canAdd = (count: number, limit: number) => count < limit;
 
+/** The word shown before a part of a condition; null where no part comes before it. */
+export type ConditionOperator = "And" | "Or" | null;
+
+/**
+ * The operator before each facet and each visitor context of a condition, as the server matches them: the text (when the
+ * condition has one), every facet and at least one of the contexts must match. "Any query" adds no text part, so nothing
+ * stands before the first part that follows it.
+ * @param row The condition.
+ * @returns One operator per facet and one per context, in display order.
+ */
+export const conditionOperators = (row: ConditionRow): { readonly facets: ConditionOperator[]; readonly contexts: ConditionOperator[] } => {
+  const hasText = row.anchoring !== "any";
+  return {
+    facets: row.facets.map((_, j) => (hasText || j > 0 ? "And" : null)),
+    contexts: row.contexts.map((_, j) => (j > 0 ? "Or" : hasText || row.facets.length > 0 ? "And" : null)),
+  };
+};
+
 /** A rule without conditions fires on every search (RuleEngine), so the Conditions section warns while the list is empty; saving stays allowed. */
 export const conditionsWarning = (rows: readonly ConditionRow[]): string | null =>
   rows.length === 0 ? "No conditions: this rule applies to every search." : null;

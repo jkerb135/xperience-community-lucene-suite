@@ -5,6 +5,7 @@ import {
   boostControlPaths,
   canAdd,
   conditionControlPaths,
+  conditionOperators,
   conditionsWarning,
   debounce,
   isShown,
@@ -40,6 +41,7 @@ import {
   facetSelectValue,
   facetValueOptions,
   statusArguments,
+  type Anchoring,
 } from "./state.ts";
 
 test("conditions round-trip, with Any query omitting anchoring and pattern", () => {
@@ -289,4 +291,19 @@ test("Enter in any text-like input counts as a page form submission; buttons, ot
   assert.equal(submitsPageForm("Enter", { tagName: "BUTTON", type: "button" }), false);
   assert.equal(submitsPageForm("Enter", { tagName: "TEXTAREA" }), false);
   assert.equal(submitsPageForm("a", { tagName: "INPUT", type: "text" }), false);
+});
+
+test("conditionOperators puts And before every facet and the contexts and Or between contexts, never before an absent text", () => {
+  const facet = { dimension: "Color", value: "Red" };
+  const row = (anchoring: Anchoring, facets: number, contexts: number) => ({
+    anchoring,
+    pattern: "tea",
+    facets: Array.from({ length: facets }, () => facet),
+    contexts: Array.from({ length: contexts }, () => "vip"),
+  });
+  assert.deepEqual(conditionOperators(row("contains", 0, 0)), { facets: [], contexts: [] });
+  assert.deepEqual(conditionOperators(row("is", 2, 0)), { facets: ["And", "And"], contexts: [] });
+  assert.deepEqual(conditionOperators(row("any", 0, 2)), { facets: [], contexts: [null, "Or"] });
+  assert.deepEqual(conditionOperators(row("startsWith", 2, 2)), { facets: ["And", "And"], contexts: ["And", "Or"] });
+  assert.deepEqual(conditionOperators(row("any", 2, 2)), { facets: [null, "And"], contexts: ["And", "Or"] });
 });

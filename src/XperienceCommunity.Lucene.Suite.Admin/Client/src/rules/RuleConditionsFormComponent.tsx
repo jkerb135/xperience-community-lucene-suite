@@ -4,9 +4,7 @@ import {
   BorderRadius,
   Button,
   ButtonColor,
-  Callout,
-  CalloutPlacementType,
-  CalloutType,
+  ConditionOperatorLine,
   FormItemWrapper,
   Headline,
   HeadlineSize,
@@ -28,6 +26,7 @@ import {
   anchoringOptions,
   canAdd,
   conditionControlPaths,
+  conditionOperators,
   conditionsWarning,
   contextChoice,
   contextFromSelect,
@@ -45,6 +44,7 @@ import {
   replaceAt,
   serializeConditions,
   type Anchoring,
+  type ConditionOperator,
   type ConditionRow,
 } from "./state";
 
@@ -239,7 +239,7 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
     );
 
     return (
-      <div key={`facet-${j}`} style={grid(ROW)}>
+      <div style={grid(ROW)}>
         {dimension}
         {value}
         {editable ? (
@@ -324,7 +324,7 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
     }
 
     return (
-      <div key={`context-${j}`} style={grid(ROW)}>
+      <div style={grid(ROW)}>
         {controls}
         {editable ? (
           <div style={ROW_ACTION_STYLE}>
@@ -345,8 +345,17 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
     );
   };
 
+  /** A facet or context row with the operator that joins it to the parts before it; screen readers read the operator in place. */
+  const withOperator = (key: string, operator: ConditionOperator, part: JSX.Element) => (
+    <div key={key}>
+      {operator && <ConditionOperatorLine operator={operator} />}
+      {part}
+    </div>
+  );
+
   const condition = (row: ConditionRow, i: number) => {
     const path = `conditions[${i}]`;
+    const operators = conditionOperators(row);
     return (
       <div
         key={i}
@@ -395,8 +404,8 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
             )}
           </div>
 
-          {row.facets.map((_, j) => facetRow(row, i, j))}
-          {row.contexts.map((_, j) => contextRow(row, i, j))}
+          {row.facets.map((_, j) => withOperator(`facet-${j}`, operators.facets[j], facetRow(row, i, j)))}
+          {row.contexts.map((_, j) => withOperator(`context-${j}`, operators.contexts[j], contextRow(row, i, j)))}
 
           <InlineError id={id(`c${i}-errors`)}>
             {[`${path}.facets`, `${path}.contexts`]
@@ -446,12 +455,9 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
           {loadErrors && <NotificationBarAlert>{loadErrors}</NotificationBarAlert>}
           {/* The 31.9.1 bar has no live region of its own; this one stays mounted so the warning is announced when it appears. */}
           <div role="status">{warning && <NotificationBarWarning>{warning}</NotificationBarWarning>}</div>
-          <Callout type={CalloutType.QuickTip} placement={CalloutPlacementType.OnPaper} headline="How conditions match">
-            The rule fires when any condition matches. Within one condition, the text, every facet and at least one context must match. A rule
-            without conditions fires on every search.
-          </Callout>
           <InlineError id={id("errors")}>{visible("") ? unmatched.map((e) => e.message).join(" ") : ""}</InlineError>
-          {rows.map(condition)}
+          {/* The rule fires when any condition matches, so "Or" stands between them. */}
+          {rows.flatMap((row, i) => (i > 0 ? [<ConditionOperatorLine key={`or-${i}`} operator="Or" />, condition(row, i)] : [condition(row, i)]))}
           {editable && (
             <div>
               <Button
