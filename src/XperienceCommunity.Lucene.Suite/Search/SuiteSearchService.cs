@@ -99,6 +99,11 @@ public class SuiteSearchService : ISuiteSearchService
     }
 
     /// <summary>
+    /// Most distinct values of a field the query-matches-a-field-value condition compares ignoring case; lowered by tests.
+    /// </summary>
+    internal int MaxFieldValues { get; init; } = RuleEvaluator.MaxFieldValues;
+
+    /// <summary>
     /// Runs <see cref="OnSearching"/>, then the search (rules, synonyms, stopwords, typo tolerance, pins, filters, Did you mean, with
     /// <see cref="BuildQuery"/>), then <see cref="OnSearched"/>.
     /// </summary>
@@ -259,7 +264,13 @@ public class SuiteSearchService : ISuiteSearchService
                         serviceProvider.GetRequiredService<IOptions<SuiteSearchOptions>>().Value.Rules.CustomConditionBudget,
                         timeProvider,
                         requestAborted,
-                        (skipped, failure) => WarnSkippedRule(request.IndexName, skipped, failure)).Finish;
+                        (skipped, failure) => WarnSkippedRule(request.IndexName, skipped, failure),
+                        MaxFieldValues,
+                        field => logger.LogWarning(
+                            "Lucene Suite: case-insensitive matching is off for field {Field} on index {Index}: more than {Cap} values.",
+                            field,
+                            request.IndexName,
+                            MaxFieldValues)).Finish;
                 }
             }
             catch (Exception exception)

@@ -32,6 +32,11 @@ namespace XperienceCommunity.Lucene.Suite.Rules;
 /// Told about each skipped rule and the full name of the exception type that caused it (null when none did), except rules skipped because the
 /// request was aborted.
 /// </param>
+/// <param name="maxFieldValues">Most distinct values of a field the field-value condition compares ignoring case.</param>
+/// <param name="fieldOverCap">
+/// Told, once per index reader and field, the field whose values exceed <paramref name="maxFieldValues"/>; that field then matches its exact
+/// analyzed terms only.
+/// </param>
 internal sealed class RuleEvaluator(
     IReadOnlyList<RuleDefinition> rules,
     RuleInput input,
@@ -43,13 +48,18 @@ internal sealed class RuleEvaluator(
     TimeSpan budget,
     TimeProvider timeProvider,
     CancellationToken requestAborted,
-    Action<SuiteSkippedRule, string?> skipped)
+    Action<SuiteSkippedRule, string?> skipped,
+    int maxFieldValues,
+    Action<string> fieldOverCap)
 {
-    /// <summary>Most distinct normalized values of a field the field-value condition reads; a field with more skips its rule, bounding memory.</summary>
+    /// <summary>
+    /// Most distinct normalized values of a field the field-value condition reads, bounding memory; a field with more matches its exact analyzed
+    /// terms only.
+    /// </summary>
     internal const int MaxFieldValues = 10_000;
 
     // Normalized values per field and cap, kept as long as the reader they were read from; a refreshed index gets a new reader.
-    private static readonly ConditionalWeakTable<IndexReader, ConcurrentDictionary<(string Field, int Max), HashSet<string>?>> FieldValueSets = new();
+    private static readonly ConditionalWeakTable<IndexReader, ConcurrentDictionary<(string Field, int Max), FieldValues>> FieldValueSets = new();
 
     private readonly string query = RuleSerializer.NormalizeText(input.Query);
     private readonly Dictionary<Type, object> instances = [];
@@ -77,13 +87,13 @@ internal sealed class RuleEvaluator(
     /// <param name="analyzer">The index's analyzer.</param>
     /// <param name="field">The field.</param>
     /// <param name="query">The query as the visitor typed it.</param>
-    /// <param name="maxValues">Most distinct normalized values the field may have.</param>
+    /// <param name="maxValues">Most distinct normalized values compared ignoring case.</param>
+    /// <param name="overCap">Called the first time this reader's field is found to have more than <paramref name="maxValues"/> values.</param>
     /// <returns>
     /// True when a live document holds the query analyzed for the field as one term (a tokenized field), or when a value of the field equals
-    /// the query ignoring case and whitespace (a keyword field); false for a blank query; null when the analyzed lookup misses and the field has
-    /// more than <paramref name="maxValues"/> distinct values.
+    /// the query ignoring case and whitespace (a keyword field with at most <paramref name="maxValues"/> values); false for a blank query.
     /// </returns>
-    internal static bool? FieldHoldsQuery(IndexReader reader, Analyzer analyzer, string field, string? query, int maxValues = MaxFieldValues)
+    internal static bool FieldHoldsQuery(IndexReader reader, Analyzer analyzer, string field, string? query, int maxValues, Action overCap)
     {
         string normalized = RuleSerializer.NormalizeText(query);
         if (normalized.Length == 0)
@@ -99,9 +109,20 @@ internal sealed class RuleEvaluator(
         }
 
         // ...and a keyword field holds values as given, compared after the same normalization as the query, so case never matters.
-        return FieldValueSets.GetValue(reader, _ => new())
-            .GetOrAdd((field, maxValues), key => NormalizedValues(reader, key.Field, key.Max))
-            ?.Contains(normalized);
+        var entry = FieldValueSets.GetValue(reader, _ => new())
+            .GetOrAdd((field, maxValues), key => new FieldValues(NormalizedValues(reader, key.Field, key.Max)));
+        if (entry.Values is null)
+        {
+            // Too many values to hold: the field matches its exact analyzed terms only, said once per reader and field.
+            if (Interlocked.Exchange(ref entry.Reported, 1) == 0)
+            {
+                overCap();
+            }
+
+            return false;
+        }
+
+        return entry.Values.Contains(normalized);
     }
 
     /// <summary>Reads the distinct values of a field, each trimmed, whitespace-collapsed and lower-cased invariantly.</summary>
@@ -345,22 +366,17 @@ internal sealed class RuleEvaluator(
     /// <param name="type">The condition's type identifier, named when the rule is skipped.</param>
     /// <param name="field">The field.</param>
     /// <returns>Whether the field holds the query.</returns>
-    /// <exception cref="RuleSkippedException">
-    /// When the field has too many values to compare (invalid properties), or analyzing or reading the index throws (failed).
-    /// </exception>
+    /// <exception cref="RuleSkippedException">When analyzing or reading the index throws (failed).</exception>
     private bool HoldsQuery(string type, string field)
     {
-        bool? holds;
         try
         {
-            holds = FieldHoldsQuery(reader, analyzer, field, input.Query);
+            return FieldHoldsQuery(reader, analyzer, field, input.Query, maxFieldValues, () => fieldOverCap(field));
         }
         catch (Exception exception)
         {
             throw new RuleSkippedException(type, SuiteRuleSkipReason.Failed, exception.GetType().FullName);
         }
-
-        return holds ?? throw new RuleSkippedException(type, SuiteRuleSkipReason.InvalidProperties);
     }
 
     /// <summary>Whether the searched index indexes the field.</summary>
@@ -461,6 +477,17 @@ internal sealed class RuleEvaluator(
         }
 
         return instance;
+    }
+
+    /// <summary>The normalized values of one field of one reader, and whether exceeding the cap was reported.</summary>
+    /// <param name="values">The values, or null when the field has more than the cap.</param>
+    private sealed class FieldValues(HashSet<string>? values)
+    {
+        /// <summary>The values, or null when the field has more than the cap.</summary>
+        public HashSet<string>? Values { get; } = values;
+
+        /// <summary>1 once exceeding the cap was reported, else 0.</summary>
+        public int Reported;
     }
 
     /// <summary>A stored entry with its registration and settings.</summary>

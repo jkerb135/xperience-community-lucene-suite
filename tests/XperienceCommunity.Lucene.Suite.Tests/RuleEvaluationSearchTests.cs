@@ -222,15 +222,31 @@ public sealed class RuleEvaluationSearchTests
         Assert.Empty(response.SkippedRules);
     }
 
-    // Bug: a keyword field with a huge number of values is read into memory whole on every new reader.
+    // Bug: above the value cap the rule is skipped, or stops matching even its exact analyzed terms.
     [Theory]
-    [InlineData(2, null)]
-    [InlineData(3, true)]
-    public void QueryMatchesField_GivesUpOnAKeywordFieldWithMoreValuesThanTheCap(int cap, bool? holds)
+    [InlineData("maple", "Brand", true)]
+    [InlineData("ironbark tool co.", "Maker", false)]
+    public void QueryMatchesField_AboveTheValueCap_MatchesExactAnalyzedTermsOnly_WithoutSkipping(string query, string field, bool fires)
     {
-        var reader = Build(Document(Machine, "a", "Oak", "x", "x"), Document(Grinder, "b", "Ash", "x", "x"), Document(Guid.NewGuid(), "c", "Elm", "x", "x")).IndexReader;
+        var response = Search(new Setup { MaxFieldValues = 1 }, [Rule(1, Group(MatchesField(field)), Pin(Grinder, 1))], query, FreshIndex());
 
-        Assert.Equal(holds, RuleEvaluator.FieldHoldsQuery(reader, Analyzer, "Type", "oak", cap));
+        Assert.Equal(fires ? [1] : [], response.FiredRuleIds);
+        Assert.Empty(response.SkippedRules);
+    }
+
+    // Bug: the over-cap warning repeats on every search, or never names the field.
+    [Fact]
+    public void QueryMatchesField_AboveTheValueCap_WarnsOncePerReaderAndField()
+    {
+        var setup = new Setup { MaxFieldValues = 1 };
+        var searcher = FreshIndex();
+        RuleDefinition[] rules = [Rule(1, Group(MatchesField("Maker")), Pin(Grinder, 1))];
+
+        Search(setup, rules, "ironbark tool co.", searcher);
+        Search(setup, rules, "heartwood house", searcher);
+
+        string warning = Assert.Single(setup.Logger.Warnings);
+        Assert.Contains("case-insensitive matching is off for field Maker on index " + Index + ": more than 1 values", warning, StringComparison.Ordinal);
     }
 
     // Bug: a field the index does not have throws, or silently never fires instead of being reported.
@@ -258,13 +274,16 @@ public sealed class RuleEvaluationSearchTests
 
     private static SuiteSearchResponse Search(Setup setup, RuleDefinition rule, string query) => Search(setup, [rule], query);
 
-    private static SuiteSearchResponse Search(Setup setup, RuleDefinition[] rules, string query)
+    private static SuiteSearchResponse Search(Setup setup, RuleDefinition[] rules, string query, IndexSearcher? searcher = null)
     {
         var options = setup.Services.GetRequiredService<IOptions<SuiteSearchOptions>>().Value;
         var service = new SuiteSearchService(null!, null!, setup.Services, new DefaultSearchQueryFactory(Options.Create(options)), new FixedIndexSettings(options),
-            new FixedRules(rules), FixedSynonyms.None, FixedStopwords.None, FixedSuggestionLists.None, setup.Accessor, TimeProvider.System, setup.Logger);
+            new FixedRules(rules), FixedSynonyms.None, FixedStopwords.None, FixedSuggestionLists.None, setup.Accessor, TimeProvider.System, setup.Logger)
+        {
+            MaxFieldValues = setup.MaxFieldValues,
+        };
         var request = new SuiteSearchRequest { IndexName = Index, Query = query, TrackAnalytics = false };
-        return service.SearchWithRules(request, executor => executor.Search(request, Analyzer, Searcher));
+        return service.SearchWithRules(request, executor => executor.Search(request, Analyzer, searcher ?? Searcher));
     }
 
     private static RuleDefinition Rule(int id, string? conditions, string? actions)
@@ -282,6 +301,11 @@ public sealed class RuleEvaluationSearchTests
 
     private static string Describe(SuiteSearchResponse response) =>
         $"{response.TotalHits}|" + string.Join(",", response.Hits.Select(hit => $"{hit.ItemGuid}:{hit.Score:R}"));
+
+    // The shared index's documents in a reader of their own, so values cached per reader start empty.
+    private static IndexSearcher FreshIndex() => Build(
+        Document(Machine, "Espresso Machines espresso", "Machine", "Maple", "Heartwood House"),
+        Document(Grinder, "Espresso Grinders", "Grinder", "Ironbark", "Ironbark Tool Co."));
 
     private static Document Document(Guid guid, string title, string type, string brand, string maker) =>
     [
@@ -313,6 +337,9 @@ public sealed class RuleEvaluationSearchTests
 
         /// <summary>The search's budget for custom code; ample unless a test runs it out.</summary>
         public TimeSpan Budget { get; init; } = Ample;
+
+        /// <summary>Most values of a field compared ignoring case.</summary>
+        public int MaxFieldValues { get; init; } = RuleEvaluator.MaxFieldValues;
 
         /// <summary>The request the search runs in; none unless a test sets one.</summary>
         public HttpContextAccessor Accessor { get; } = new();
