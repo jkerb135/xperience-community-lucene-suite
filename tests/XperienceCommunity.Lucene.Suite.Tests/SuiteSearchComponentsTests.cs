@@ -611,9 +611,9 @@ public sealed partial class SuiteSearchComponentsTests
     {
         await using var host = await Start();
 
-        var response = await host.Client.GetAsync("/test/root/undeclared");
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => host.Client.GetAsync("/test/root/undeclared"));
 
-        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        Assert.Contains("'Stroe'", error.Message);
     }
 
     [Theory]

@@ -594,7 +594,8 @@ public sealed class SuiteSearchEndpointTests
         public static async Task<Host> Start(Action<SuiteWidgetsOptions>? configure = null, Action<WebApplication>? map = null, RecordingLogger<SuiteSearchEndpoint>? logger = null,
             string index = Index, IndexSearcher? searcher = null, Action<IServiceCollection>? services = null)
         {
-            var builder = WebApplication.CreateSlimBuilder();
+            // Set here, so the machine's ASPNETCORE_ENVIRONMENT cannot add the developer exception page.
+            var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { EnvironmentName = Environments.Production });
             builder.WebHost.UseTestServer();
 
             // Reports, the installer and the rollup need Kentico's info providers; nothing here resolves them, so only scopes are validated.
