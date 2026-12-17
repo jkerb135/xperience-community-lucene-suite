@@ -23,10 +23,12 @@ Select a row to open the test's **Results**; **Edit** (the pencil) opens its **S
 | Action | Permission |
 |---|---|
 | See the tests, their settings and results, and use **View as variant** | Site search → View |
-| Create, edit, start, stop and delete tests | Site search → **Manage A/B tests** |
-| Apply a variant | **Manage A/B tests**, and also **Manage index settings** when the variant changes index settings or the ranking method, and **Manage rules** when it turns rules off or on |
+| Create, edit, stop and delete tests | Site search → **Manage A/B tests** |
+| Save or start a test whose variants change index settings, the ranking method or rules, and apply a variant | **Manage A/B tests**, and also **Manage index settings** when a variant changes index settings or the ranking method, and **Manage rules** when it turns rules off or on |
 
 Without **Manage A/B tests**, the listing has no **New test** button and no delete action, the test's settings open read-only, and the **Start test**, **Stop test** and **Apply** buttons are disabled with *Requires Site search → Manage A/B tests*.
+
+A running variant serves its changes to its visitors, so saving and starting a test need the same permissions as applying it. Without them, saving is refused with *The test wasn't saved. Its variants' changes need Site search → Manage index settings, which you don't have.*, and **Start test** is disabled with *Requires Site search → Manage index settings* (or the permission that's missing). A test whose variants change nothing, an A/A test, needs only **Manage A/B tests**.
 
 A test has one of four statuses:
 
@@ -43,7 +45,7 @@ A stopped or applied test can't run again. To test again, create a new test.
 
 Only the visitors the test splits are counted, and each visitor keeps the variant they got:
 
-- **Visitors who allowed cookies.** A visitor is given a variant only after allowing cookies at the site's level for A/B tests, **Visitor** or higher unless your developers changed it. The **Start** dialog and the **Results** page name the level. Visitors below it search with the control and aren't counted.
+- **Visitors at the cookie level for A/B tests.** A visitor is given a variant only when their cookie level is at least the site's level for A/B tests, **Visitor** or higher unless your developers changed it. That is the level the visitor chose in the cookie consent, or, for a visitor who hasn't chosen, the site's default cookie level. When the default is **Visitor** or higher, visitors get a variant before they choose. The **Start** dialog and the **Results** page name the level. Visitors below it search with the control and aren't counted.
 - **The same variant on every visit.** The variant is kept in a cookie for 90 days, so a returning visitor searches with the same variant while the test runs. Another browser or device is another visitor.
 - **Not counted:** searches from apps on other domains, searches made while the index was being rebuilt, searches where a variant's ranking method failed, and the searches of the admin's query tester and of Kentico's preview. A visitor who is already in 8 running tests, on other indexes, is not given a variant for a ninth.
 
@@ -186,7 +188,7 @@ Applying copies a variant's changes to the index for every visitor and ends the 
 - **Ranking method**: the index's [Ranking method](index-settings#ranking) becomes the variant's.
 - **Rules**: a rule the variant turns off is disabled for everyone, and a rule it turns on is enabled for everyone. The rule's **Enabled** switch shows it.
 
-To undo an applied variant, change the setting back on **Index settings**, or switch the rule's **Enabled** back on its [rule form](rules-and-synonyms#the-rule-form). Each apply is written to the Kentico event log (source `LuceneSuite`, event code `TEST_APPLY`) with the values before and after.
+To undo an applied variant, change the setting back on **Index settings**, or switch the rule's **Enabled** back on its [rule form](rules-and-synonyms#the-rule-form). Each apply is written to the Kentico event log (source `LuceneSuite`, event code `TEST_APPLY`) with the values before and after. Creating and saving (`TEST_SAVE`), starting (`TEST_START`), stopping (`TEST_STOP`) and deleting (`TEST_DELETE`) a test are written there too, each as one line naming the test, its ID and its index.
 
 **Permissions.** Applying needs the permissions of what it changes, as editing it directly would: **Manage index settings** for settings and the ranking method, **Manage rules** for rules, on top of **Manage A/B tests**. Without them, the button is disabled and its tooltip names what's missing, for example *Requires Site search → Manage index settings*. When a permission was taken away after the page loaded, applying is refused with *You don't have the permissions this variant's changes need. Nothing was applied.*
 

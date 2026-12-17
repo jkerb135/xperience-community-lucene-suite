@@ -105,6 +105,7 @@ The admin pages that list the methods fail with that exception; searches catch i
 | `Analyzer` | The index's analyzer, to analyze text the way the index was |
 | `Reader` | Reader of the searched index, for term statistics. Do not dispose it. |
 
+- **Privacy.** `Query` is what the visitor typed, so it may hold personal data. Don't log it, store it or send it off the site (for example to an external embedding or AI service) unless your site's consent basis covers that.
 - **What still applies.** Pins, hidden items, filters and the access filter ([Custom search code](custom-search-code)) are applied to the query you return, so a method changes scores but can't show what they exclude, and pinned items keep their positions.
 - **Lifetime.** An instance is created through dependency injection, in its own scope, for each search that uses the method, so constructor dependencies are injected. A dependency that is not registered makes the search fall back to the standard ranking.
 - **Speed.** `Rank` runs synchronously on every search of the variant or index, with no time budget. Keep it read-only and fast. `cancellationToken` is canceled when the visitor's request is aborted.
