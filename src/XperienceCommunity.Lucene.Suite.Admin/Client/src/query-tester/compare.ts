@@ -1,8 +1,9 @@
 import { hasDeveloperFilters, noDeveloperFilters, toArguments, type DeveloperFilters } from "./filters.ts";
 import type { AppliedSynonym, Correction, DidYouMean, Facet, FacetSelection, FiredRule, RemovedStopword } from "./state";
+import { text } from "../text.ts";
 
 /** Shown where contact groups would be picked while Kentico's customer data platform, which replaces contact groups with segments, is on. */
-export const CUSTOMER_DATA_PLATFORM_GROUPS = "Contact groups aren't available while Kentico's customer data platform is on.";
+export const customerDataPlatformGroups = (): string => text("lucenesuite.client.contexts.customerdataplatform");
 
 /**
  * Help for typing a context by hand: why contact groups cannot be picked, then `help`.
@@ -11,9 +12,9 @@ export const CUSTOMER_DATA_PLATFORM_GROUPS = "Contact groups aren't available wh
  */
 export const typedContextHelp = (groups: { readonly allowed: boolean; readonly customerDataPlatform?: boolean } | null | undefined, help: string) =>
   groups?.customerDataPlatform
-    ? `${CUSTOMER_DATA_PLATFORM_GROUPS} ${help}`
+    ? text("lucenesuite.client.contexts.customerdataplatform.help", { help })
     : groups && !groups.allowed
-      ? `You need Contact groups access to pick groups. ${help}`
+      ? text("lucenesuite.client.contexts.noaccess.help", { help })
       : help;
 
 export interface Hit {
@@ -229,31 +230,33 @@ export const compareSummary = (baseline: readonly ComparableHit[], tuned: readon
   const changed = [...after].filter(([key, rank]) => before.get(key) !== rank).length;
   const dropped = [...before.keys()].filter((key) => !after.has(key)).length;
   if (changed === 0 && dropped === 0) {
-    return `No changes in the top ${rows}`;
+    return text("lucenesuite.client.compare.summary.none", { rows });
   }
   const top = (rank: Map<string, number>) => [...rank.keys()].slice(0, SUMMARY_TOP).join("\n");
   return [
-    `Tuned changed ${changed} of the top ${rows}`,
-    ...(added > 0 ? [`${added} new`] : []),
-    ...(dropped > 0 ? [`${dropped} dropped`] : []),
-    `top ${SUMMARY_TOP} ${top(before) === top(after) ? "unchanged" : "changed"}`,
+    text("lucenesuite.client.compare.summary.changed", { changed, rows }),
+    ...(added > 0 ? [text("lucenesuite.client.compare.summary.new", { added })] : []),
+    ...(dropped > 0 ? [text("lucenesuite.client.compare.summary.dropped", { dropped })] : []),
+    top(before) === top(after)
+      ? text("lucenesuite.client.compare.summary.topunchanged", { top: SUMMARY_TOP })
+      : text("lucenesuite.client.compare.summary.topchanged", { top: SUMMARY_TOP }),
   ].join(" · ");
 };
 
 /** Adds a free-text context; contexts match exactly on the server, so duplicates are compared as typed. */
-export const addContext = (contexts: readonly string[], text: string, max: number, maxLength: number): { contexts: string[] } | { error: string } => {
-  const context = text.trim();
+export const addContext = (contexts: readonly string[], typed: string, max: number, maxLength: number): { contexts: string[] } | { error: string } => {
+  const context = typed.trim();
   if (!context) {
-    return { error: "Type a context to add." };
+    return { error: text("lucenesuite.client.contexts.error.empty") };
   }
   if (context.length > maxLength) {
-    return { error: `At most ${maxLength} characters.` };
+    return { error: text("lucenesuite.client.contexts.error.length", { max: maxLength }) };
   }
   if (contexts.includes(context)) {
-    return { error: `"${context}" is already a context.` };
+    return { error: text("lucenesuite.client.contexts.error.duplicate", { context }) };
   }
   if (contexts.length >= max) {
-    return { error: `At most ${max} contexts.` };
+    return { error: text("lucenesuite.client.contexts.error.count", { max }) };
   }
   return { contexts: [...contexts, context] };
 };
@@ -272,11 +275,12 @@ export const contextLabel = (context: string, groups: readonly ContactGroup[]) =
 export const markerLabel = (change: RankChange): { text: string; hidden: string } => {
   switch (change.kind) {
     case "up":
+      return { text: String(change.by), hidden: text("lucenesuite.client.compare.moved.up", { count: change.by }) };
     case "down":
-      return { text: String(change.by), hidden: `${change.by} ${change.by === 1 ? "place" : "places"} ${change.kind}` };
+      return { text: String(change.by), hidden: text("lucenesuite.client.compare.moved.down", { count: change.by }) };
     case "new":
-      return { text: "New", hidden: "Not in Baseline" };
+      return { text: text("lucenesuite.client.compare.moved.new"), hidden: text("lucenesuite.client.compare.moved.new.hidden") };
     default:
-      return { text: "—", hidden: "Unchanged" };
+      return { text: "—", hidden: text("lucenesuite.client.compare.moved.same") };
   }
 };

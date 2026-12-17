@@ -1,6 +1,10 @@
 import { englishStrings } from "./test-english.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import i18next from "i18next";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { Trans } from "react-i18next";
 import { text } from "./text.ts";
 
 const english = englishStrings();
@@ -34,5 +38,27 @@ test("every counted text takes its one form for 1 and its other form for 0 and 2
 test("no counted text says the same for one as for many", () => {
   for (const key of counted) {
     assert.notEqual(english[`${key}_one`], english[`${key}_other`], key);
+  }
+});
+
+test("every link or styled part of a text wraps its own words, and a part the code fills shows its text as typed", () => {
+  const typed = `Tom & <b>Jerry</b>`;
+  const withParts = Object.entries(english).filter(([, value]) => /<\w+\s*\/?>/.test(value));
+  assert.ok(withParts.length > 0);
+  for (const [key, value] of withParts) {
+    const values = Object.fromEntries([...value.matchAll(/\{\{(\w+)\}\}/g)].map(([, name]) => [name, `[${name}]`]));
+    const paired = [...value.matchAll(/<(\w+)>(.*?)<\/\1>/g)];
+    const single = [...value.matchAll(/<(\w+)\s*\/>/g)].map(([, name]) => name);
+    const components = Object.fromEntries([
+      ...paired.map(([, name]) => [name, createElement("i")]),
+      ...single.map((name) => [name, createElement("i", null, typed)]),
+    ]);
+    const markup = renderToStaticMarkup(createElement(Trans, { i18n: i18next, i18nKey: key, values, components }));
+    for (const [, , inner] of paired) {
+      assert.ok(markup.includes(`<i>${filled(inner, 0)}</i>`), `${key}: ${markup}`);
+    }
+    for (const _ of single) {
+      assert.ok(markup.includes("<i>Tom &amp; &lt;b&gt;Jerry&lt;/b&gt;</i>"), `${key}: ${markup}`);
+    }
   }
 });

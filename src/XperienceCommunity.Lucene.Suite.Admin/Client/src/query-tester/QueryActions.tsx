@@ -1,6 +1,7 @@
 import { Button, ButtonColor, ButtonSize, Spacing } from "@kentico/xperience-admin-components";
 import { openTarget } from "../reports/QueryTable";
 import { queryActionReason } from "./state";
+import { text } from "../text.ts";
 
 /** What the tester's rule and synonym actions need: the user's permissions and the index's create pages. */
 export interface TesterActions {
@@ -25,36 +26,38 @@ interface QueryActionsProps {
  * in this tab); nothing is saved until the editor saves. A disabled button cannot take focus, so its reason is shown as text.
  */
 export const QueryActions = ({ query, actions, synonymOnly }: QueryActionsProps) => {
-  const text = query.trim();
-  const ruleReason = queryActionReason(text, actions.canManageRules, "Manage rules");
-  const synonymReason = queryActionReason(text, actions.canManageSynonyms, "Manage synonyms");
+  const trimmed = query.trim();
+  const ruleReason = queryActionReason(trimmed, actions.canManageRules, "rules");
+  const synonymReason = queryActionReason(trimmed, actions.canManageSynonyms, "synonyms");
   // One line for a reason both buttons share, so it is not read twice.
   const reasons = [...new Set([synonymOnly ? null : ruleReason, synonymReason].filter((reason): reason is string => reason !== null))];
   return (
     <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: Spacing.S }}>
       {!synonymOnly && (
         <Button
-          label="Create rule"
+          label={text("lucenesuite.client.queries.action.rule")}
           icon="xp-plus-circle"
           size={ButtonSize.S}
           color={ButtonColor.Secondary}
-          title={ruleReason ?? `Create a rule for "${text}"`}
-          aria-label={`Create rule for "${text}"`}
+          title={ruleReason ?? text("lucenesuite.client.querytester.action.rule.title", { query: trimmed })}
+          aria-label={text("lucenesuite.client.queries.action.rule.name", { query: trimmed })}
           disabled={ruleReason !== null}
-          onClick={() => openTarget("ruleCreate", actions.ruleCreatePath, text)}
+          onClick={() => openTarget("ruleCreate", actions.ruleCreatePath, trimmed)}
         />
       )}
       <Button
-        label="Add synonym"
+        label={text("lucenesuite.client.queries.action.synonym")}
         icon="xp-arrows-h"
         size={ButtonSize.S}
         color={ButtonColor.Secondary}
-        title={synonymReason ?? `Add a synonym for "${text}"`}
-        aria-label={`Add synonym for "${text}"`}
+        title={synonymReason ?? text("lucenesuite.client.querytester.action.synonym.title", { query: trimmed })}
+        aria-label={text("lucenesuite.client.queries.action.synonym.name", { query: trimmed })}
         disabled={synonymReason !== null}
-        onClick={() => openTarget("synonymCreate", actions.synonymCreatePath, text)}
+        onClick={() => openTarget("synonymCreate", actions.synonymCreatePath, trimmed)}
       />
-      {reasons.length > 0 && <span style={{ color: "var(--color-text-low-emphasis)" }}>{`Unavailable: ${reasons.join("; ")}.`}</span>}
+      {reasons.length > 0 && (
+        <span style={{ color: "var(--color-text-low-emphasis)" }}>{text("lucenesuite.client.querytester.unavailable", { reasons: reasons.join("; ") })}</span>
+      )}
     </div>
   );
 };

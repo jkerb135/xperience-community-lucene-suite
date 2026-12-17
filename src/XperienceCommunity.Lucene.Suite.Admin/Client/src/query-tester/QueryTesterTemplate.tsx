@@ -59,6 +59,7 @@ import { ALL_LANGUAGES, languageFromValue, languageHint, languageValue, type Lan
 import { ItemActions } from "../reports/ItemActions";
 import { openerOrFallback, returnFocus } from "./focus";
 import { pageStyle } from "../layout";
+import { text } from "../text.ts";
 
 interface QueryTesterProps {
   readonly isFaceted: boolean;
@@ -105,10 +106,30 @@ interface SearchArgs {
 
 const collapsedFacetValues = 5;
 const STEP_SWITCHES: readonly { readonly step: keyof SearchSteps; readonly label: string }[] = [
-  { step: "applyRules", label: "Apply rules" },
-  { step: "applySynonyms", label: "Apply synonyms" },
-  { step: "applyStopwords", label: "Apply stopwords" },
-  { step: "applyTypoTolerance", label: "Apply typo tolerance" },
+  {
+    step: "applyRules",
+    get label() {
+      return text("lucenesuite.client.querytester.apply.rules");
+    },
+  },
+  {
+    step: "applySynonyms",
+    get label() {
+      return text("lucenesuite.client.querytester.apply.synonyms");
+    },
+  },
+  {
+    step: "applyStopwords",
+    get label() {
+      return text("lucenesuite.client.querytester.apply.stopwords");
+    },
+  },
+  {
+    step: "applyTypoTolerance",
+    get label() {
+      return text("lucenesuite.client.querytester.apply.typotolerance");
+    },
+  },
 ];
 
 // Module-level so the callback ref is stable: it focuses a panel's content once, when it mounts.
@@ -380,29 +401,29 @@ export const QueryTesterTemplate = ({
     <div style={pageStyle}>
       <Stack spacing={Spacing.XL}>
         <div role="heading" aria-level={1}>
-          <Headline size={HeadlineSize.M}>Query tester</Headline>
+          <Headline size={HeadlineSize.M}>{text("lucenesuite.client.querytester.heading")}</Headline>
         </div>
         {failed && (
           <Callout
             type={CalloutType.FriendlyWarning}
             placement={CalloutPlacementType.OnDesk}
-            headline="Search failed"
-            actionButton={<Button label="Try again" color={ButtonColor.Secondary} disabled={inProgress} onClick={retry} />}
+            headline={text("lucenesuite.client.querytester.status.failed")}
+            actionButton={<Button label={text("lucenesuite.client.common.tryagain")} color={ButtonColor.Secondary} disabled={inProgress} onClick={retry} />}
           >
-            The previous results are still shown. Try again.
+            {text("lucenesuite.client.querytester.failed.text")}
           </Callout>
         )}
         {result?.error && (
-          <Callout type={CalloutType.FriendlyWarning} placement={CalloutPlacementType.OnDesk} headline="Search rejected">
+          <Callout type={CalloutType.FriendlyWarning} placement={CalloutPlacementType.OnDesk} headline={text("lucenesuite.client.querytester.rejected")}>
             {result.error}
           </Callout>
         )}
         <div style={{ display: "flex", alignItems: "flex-start", gap: Spacing.M }}>
           <form onSubmit={submit} role="search" style={{ flex: 1, minWidth: 0 }}>
             <Input
-              aria-label="Query"
+              aria-label={text("lucenesuite.client.querytester.query")}
               inputRef={queryInput}
-              placeholder="Search — leave empty to list all documents"
+              placeholder={text("lucenesuite.client.querytester.query.placeholder")}
               actionElement={<Icon name="xp-magnifier" />}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -410,7 +431,7 @@ export const QueryTesterTemplate = ({
           </form>
           {isFaceted && (
             <Button
-              label="Filter"
+              label={text("lucenesuite.client.querytester.filter")}
               icon="xp-filter-1"
               color={ButtonColor.Secondary}
               badge={applied.length > 0}
@@ -419,7 +440,7 @@ export const QueryTesterTemplate = ({
             />
           )}
           <Button
-            label="Developer filters"
+            label={text("lucenesuite.client.filters.developer")}
             icon="xp-braces"
             color={ButtonColor.Secondary}
             badge={hasDeveloperFilters(developer)}
@@ -428,16 +449,23 @@ export const QueryTesterTemplate = ({
           />
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: `${Spacing.M} ${Spacing.XL}` }}>
-          <VisitorRow id="visitor" caption="Visitor" subject="the visitor" contexts={contexts} choices={contextChoices} onChange={changeContexts} />
+          <VisitorRow
+            id="visitor"
+            caption={text("lucenesuite.client.querytester.visitor")}
+            changeLabel={text("lucenesuite.client.querytester.visitor.change")}
+            contexts={contexts}
+            choices={contextChoices}
+            onChange={changeContexts}
+          />
           {languages.length > 1 && (
             <div style={{ minWidth: "14rem" }}>
               <Select
-                label="Language"
+                label={text("lucenesuite.client.common.language")}
                 explanationText={languageHint()}
                 value={languageValue(language === null ? ALL_LANGUAGES : { kind: "language", name: language })}
                 onChange={changeLanguage}
               >
-                <MenuItem primaryLabel="All languages" value={languageValue(ALL_LANGUAGES)} selected={language === null} />
+                <MenuItem primaryLabel={text("lucenesuite.client.common.language.all")} value={languageValue(ALL_LANGUAGES)} selected={language === null} />
                 {languages.map((choice) => (
                   <MenuItem
                     key={choice.name}
@@ -453,10 +481,10 @@ export const QueryTesterTemplate = ({
         {anyFilters && (
           <Inline spacingX={Spacing.S} spacingY={Spacing.S}>
             <div style={{ display: "flex", alignItems: "center", height: "100%", color: "var(--color-text-low-emphasis)", whiteSpace: "nowrap" }}>
-              Applied filters:
+              {text("lucenesuite.client.querytester.applied")}
             </div>
             <Button
-              label="Clear all"
+              label={text("lucenesuite.client.common.clearall")}
               icon="xp-times-circle"
               size={ButtonSize.S}
               color={ButtonColor.Tertiary}
@@ -476,7 +504,7 @@ export const QueryTesterTemplate = ({
               <Tag
                 key={`developer-${row.key}`}
                 label={tagLabel(row)}
-                tooltipText={row.access ? "Visitor access: also applies to pinned items" : undefined}
+                tooltipText={row.access ? text("lucenesuite.client.filters.access.tooltip") : undefined}
                 disabled={inProgress}
                 onClick={openDeveloperFilters}
                 onRemoveClick={() => applyDeveloper(withoutRow(developer, row.key))}
@@ -497,7 +525,7 @@ export const QueryTesterTemplate = ({
           {!compare && (
             <div role="group" aria-labelledby="search-steps" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: `${Spacing.S} ${Spacing.L}` }}>
               <span id="search-steps" style={{ color: "var(--color-text-default-on-light)" }}>
-                Search steps
+                {text("lucenesuite.client.querytester.steps")}
               </span>
               {STEP_SWITCHES.map(({ step, label }) => (
                 <Switch key={step} label={label} size={SwitchSize.M} value={steps[step]} onChange={(value) => toggleStep(step, value)} />
@@ -558,17 +586,23 @@ export const QueryTesterTemplate = ({
           onClose={closeDeveloperFilters}
         />
         <SidePanel
-          headline="Filters"
+          headline={text("lucenesuite.client.filters.filters")}
           size={SidePanelSize.Stackable}
           isVisible={draft !== undefined}
-          tooltips={{ close: "Close" }}
+          tooltips={{ close: text("lucenesuite.client.common.close") }}
           onClose={() => closeFilters(false)}
           footer={
             <div style={{ display: "flex", justifyContent: "space-between", width: "100%" }}>
-              <Button label="Clear all" icon="xp-times-circle" destructive color={ButtonColor.Secondary} onClick={() => setDraft({})} />
+              <Button
+                label={text("lucenesuite.client.common.clearall")}
+                icon="xp-times-circle"
+                destructive
+                color={ButtonColor.Secondary}
+                onClick={() => setDraft({})}
+              />
               <Inline spacingX={Spacing.S}>
-                <Button label="Cancel" color={ButtonColor.Secondary} onClick={() => closeFilters(false)} />
-                <Button label="Apply" color={ButtonColor.Primary} onClick={() => closeFilters(true)} />
+                <Button label={text("lucenesuite.client.common.cancel")} color={ButtonColor.Secondary} onClick={() => closeFilters(false)} />
+                <Button label={text("lucenesuite.client.common.apply")} color={ButtonColor.Primary} onClick={() => closeFilters(true)} />
               </Inline>
             </div>
           }
@@ -576,7 +610,7 @@ export const QueryTesterTemplate = ({
           {draft && (
             <div ref={focusOnMount} tabIndex={-1} style={{ outline: "none" }}>
               <Stack spacing={Spacing.XL}>
-                {facets.length === 0 && <span style={{ color: "var(--color-text-low-emphasis)" }}>These results have nothing to filter by. Try a different query.</span>}
+                {facets.length === 0 && <span style={{ color: "var(--color-text-low-emphasis)" }}>{text("lucenesuite.client.querytester.nofacets")}</span>}
                 {facets.map((facet) => {
                   const selected = draft[facet.dimension] ?? [];
                   const expanded = expandedFacets[facet.dimension] ?? false;
@@ -591,7 +625,7 @@ export const QueryTesterTemplate = ({
                         {shown.map((value) => (
                           <Checkbox
                             key={value.label}
-                            label={`${value.label} (${value.count.toLocaleString()})`}
+                            label={text("lucenesuite.client.common.labelcount", { label: value.label, number: value.count.toLocaleString() })}
                             checked={selected.includes(value.label)}
                             onChange={(_, checked) => setDraft(toggleSelection(draft, facet.dimension, value.label, checked))}
                           />
@@ -599,7 +633,7 @@ export const QueryTesterTemplate = ({
                         {facet.values.length > collapsedFacetValues && (
                           <div>
                             <Button
-                              label={expanded ? "Show less" : "Show more"}
+                              label={expanded ? text("lucenesuite.client.querytester.showless") : text("lucenesuite.client.querytester.showmore")}
                               size={ButtonSize.S}
                               color={ButtonColor.Tertiary}
                               aria-expanded={expanded}
@@ -616,17 +650,19 @@ export const QueryTesterTemplate = ({
           )}
         </SidePanel>
         <SidePanel
-          headline={(detailHit && firstField && fieldText(detailHit, firstField)) || detailHit?.itemGuid || "Document"}
+          headline={(detailHit && firstField && fieldText(detailHit, firstField)) || detailHit?.itemGuid || text("lucenesuite.client.querytester.document")}
           size={SidePanelSize.Stackable}
           isVisible={detailHit !== undefined}
-          tooltips={{ close: "Close" }}
+          tooltips={{ close: text("lucenesuite.client.common.close") }}
           onClose={() => setDetail(undefined)}
           footer={
             detail && (
               <ItemActions
                 labeled
                 itemGuid={detail.hit.itemGuid ?? ""}
-                name={`"${(firstField && fieldText(detail.hit, firstField)) || detail.hit.itemGuid || "this document"}"`}
+                name={text("lucenesuite.client.items.name", {
+                  title: (firstField && fieldText(detail.hit, firstField)) || detail.hit.itemGuid || text("lucenesuite.client.querytester.thisdocument"),
+                })}
                 reason={pinHideReason(detail.hit.itemGuid, detail.query, canManageRules)}
                 ruleCreatePath={ruleCreatePath}
                 query={detail.query}
@@ -637,11 +673,11 @@ export const QueryTesterTemplate = ({
           {detailHit && (
             <div ref={focusOnMount} tabIndex={-1} style={{ outline: "none" }}>
               <Stack spacing={Spacing.M}>
-                <TextWithLabel label="Item GUID" value={detailHit.itemGuid ?? "(none)"} />
+                <TextWithLabel label={text("lucenesuite.client.querytester.itemguid")} value={detailHit.itemGuid ?? text("lucenesuite.client.querytester.none")} />
                 {pinningRuleName(detailHit, detail.firedRules) !== null && (
-                  <TextWithLabel label="Pinned by" value={pinningRuleName(detailHit, detail.firedRules) ?? ""} />
+                  <TextWithLabel label={text("lucenesuite.client.querytester.pinnedby.label")} value={pinningRuleName(detailHit, detail.firedRules) ?? ""} />
                 )}
-                <TextWithLabel label="Score" value={detailHit.score.toFixed(4)} />
+                <TextWithLabel label={text("lucenesuite.client.querytester.score")} value={detailHit.score.toFixed(4)} />
                 {Object.keys(detailHit.fields).map((field) => (
                   <TextWithLabel key={field} label={field} value={fieldText(detailHit, field)} />
                 ))}

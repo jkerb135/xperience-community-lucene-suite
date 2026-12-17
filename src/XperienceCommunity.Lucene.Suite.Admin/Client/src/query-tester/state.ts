@@ -1,4 +1,5 @@
 import { MAX_CONDITION_LENGTH, isConditionText } from "../reports/handoff.ts";
+import { text } from "../text.ts";
 
 export interface FacetValue {
   readonly label: string;
@@ -86,7 +87,7 @@ export interface PinnableHit {
   readonly pinnedByRuleId?: number | null;
 }
 
-const ruleName = (rule: Pick<FiredRule, "ruleId" | "name"> | undefined, ruleId: number) => rule?.name ?? `Rule ${ruleId}`;
+const ruleName = (rule: Pick<FiredRule, "ruleId" | "name"> | undefined, ruleId: number) => rule?.name ?? text("lucenesuite.client.querytester.rule", { id: ruleId });
 
 /**
  * The rule's edit link inside the admin: the server's path is relative to the admin root, so the root is taken
@@ -147,7 +148,10 @@ export const removedStopwordRows = (words: readonly RemovedStopword[], currentPa
     key: `${removed.word}-${index}`,
     label: removed.word,
     href: removed.editUrl && removed.setName !== null ? adminHref(removed.editUrl, currentPath) : null,
-    accessibleName: removed.setName !== null ? `Stopword ${removed.word}, open set ${removed.setName}` : `Stopword ${removed.word}`,
+    accessibleName:
+      removed.setName !== null
+        ? text("lucenesuite.client.querytester.stopword.set", { word: removed.word, set: removed.setName })
+        : text("lucenesuite.client.querytester.stopword", { word: removed.word }),
   }));
 
 /** A typo correction the search made: the word as typed and the index term it was replaced with. */
@@ -178,12 +182,18 @@ export interface TraceStep {
   readonly count: number;
 }
 
-/** The warning for each step that failed, which the search then ran without. */
-export const STEP_FAILED: Record<StepId, string> = {
-  synonyms: "Synonyms could not be applied — the original text was searched.",
-  stopwords: "Stopwords could not be applied — the full text was searched.",
-  rules: "Rules could not be applied — these results are unruled.",
-  corrections: "Typo tolerance could not be applied. The search ran without corrections.",
+/** The warning for a step that failed, which the search then ran without. */
+export const stepFailed = (id: StepId): string => {
+  switch (id) {
+    case "synonyms":
+      return text("lucenesuite.client.querytester.failed.synonyms");
+    case "stopwords":
+      return text("lucenesuite.client.querytester.failed.stopwords");
+    case "rules":
+      return text("lucenesuite.client.querytester.failed.rules");
+    case "corrections":
+      return text("lucenesuite.client.querytester.failed.corrections");
+  }
 };
 
 /**
@@ -217,10 +227,27 @@ export const traceSteps = (
   ];
 };
 
-const STEP_LABEL: Record<StepId, string> = { synonyms: "Synonyms", stopwords: "Stopwords", rules: "Rules", corrections: "Corrections" };
+/** The name of a search step, as its trace button reads it. */
+export const stepLabel = (id: StepId): string => {
+  switch (id) {
+    case "synonyms":
+      return text("lucenesuite.client.querytester.step.synonyms");
+    case "stopwords":
+      return text("lucenesuite.client.querytester.step.stopwords");
+    case "rules":
+      return text("lucenesuite.client.querytester.step.rules");
+    case "corrections":
+      return text("lucenesuite.client.querytester.step.corrections");
+  }
+};
 
 /** A step as its button reads: "Rules: 2", "Rules: 0", "Rules: off" or "Rules: failed". */
-export const stepText = ({ id, state, count }: TraceStep) => `${STEP_LABEL[id]}: ${state === "ran" ? count : state}`;
+export const stepText = ({ id, state, count }: TraceStep) =>
+  state === "ran"
+    ? text("lucenesuite.client.querytester.step.count", { step: stepLabel(id), number: count })
+    : state === "off"
+      ? text("lucenesuite.client.querytester.step.off", { step: stepLabel(id) })
+      : text("lucenesuite.client.querytester.step.failed", { step: stepLabel(id) });
 
 /** A "Did you mean" correction of a search: the corrected query text and where it came from. */
 export interface DidYouMean {
@@ -234,10 +261,13 @@ export type DidYouMeanLine =
   | { readonly kind: "failed" }
   | { readonly kind: "shown"; readonly text: string; readonly source: string };
 
-const DID_YOU_MEAN_SOURCE: Record<DidYouMean["source"], string> = {
-  popularSearch: "from popular searches",
-  indexTerms: "from index terms",
-};
+/** Where a suggestion came from, as the line names it; empty for a source this client does not know. */
+const didYouMeanSource = (source: DidYouMean["source"]): string =>
+  source === "popularSearch"
+    ? text("lucenesuite.client.querytester.didyoumean.popular")
+    : source === "indexTerms"
+      ? text("lucenesuite.client.querytester.didyoumean.terms")
+      : "";
 
 /**
  * The "Did you mean" line of a search result.
@@ -248,7 +278,7 @@ export const didYouMeanLine = (result: { readonly didYouMean?: DidYouMean | null
   result.didYouMeanFailed
     ? { kind: "failed" }
     : result.didYouMean
-      ? { kind: "shown", text: result.didYouMean.text, source: DID_YOU_MEAN_SOURCE[result.didYouMean.source] ?? "" }
+      ? { kind: "shown", text: result.didYouMean.text, source: didYouMeanSource(result.didYouMean.source) }
       : { kind: "none" };
 
 /** Name of the rule that pinned the hit, or null for an organic hit. */
@@ -265,7 +295,7 @@ export const scoreRatio = (score: number, top: number) =>
   Number.isFinite(score) && Number.isFinite(top) && score > 0 && top > 0 ? Math.min(1, score / top) : 0;
 
 /** Why a tester action that needs the searched query is unavailable for a blank one. */
-const NO_QUERY = "Search with a query first";
+const noQuery = () => text("lucenesuite.client.querytester.noquery");
 
 /**
  * Why "Pin for this query" and "Hide for this query" are unavailable for a hit, or null. The query becomes the new rule's
@@ -274,21 +304,27 @@ const NO_QUERY = "Search with a query first";
  * @param query The query the hit was found with.
  */
 export const pinHideReason = (itemGuid: string | null, query: string, canManageRules: boolean): string | null => {
-  const text = query.trim();
+  const trimmed = query.trim();
   return itemGuid === null
-    ? "The item has no ItemGuid"
+    ? text("lucenesuite.client.querytester.noitemguid")
     : !canManageRules
-      ? "Requires Site search → Manage rules"
-      : text === ""
-        ? NO_QUERY
-        : !isConditionText(text)
-          ? `The query is longer than ${MAX_CONDITION_LENGTH} characters, the most a rule condition holds`
+      ? text("lucenesuite.client.common.requires.managerules")
+      : trimmed === ""
+        ? noQuery()
+        : !isConditionText(trimmed)
+          ? text("lucenesuite.client.querytester.querytoolong", { max: MAX_CONDITION_LENGTH })
           : null;
 };
 
 /**
  * Why Create rule or Add synonym is unavailable for the searched query, or null.
- * @param permission Name of the Site search permission the action needs, e.g. "Manage rules".
+ * @param permission The Site search permission the action needs.
  */
-export const queryActionReason = (query: string, allowed: boolean, permission: string): string | null =>
-  !allowed ? `Requires Site search → ${permission}` : query.trim() === "" ? NO_QUERY : null;
+export const queryActionReason = (query: string, allowed: boolean, permission: "rules" | "synonyms"): string | null =>
+  !allowed
+    ? permission === "rules"
+      ? text("lucenesuite.client.common.requires.managerules")
+      : text("lucenesuite.client.common.requires.managesynonyms")
+    : query.trim() === ""
+      ? noQuery()
+      : null;

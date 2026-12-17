@@ -94,7 +94,7 @@ export const AllInsights = ({ result, bounds, actions }: { result: InsightsResul
       return (
         <Stack key={group.kind} spacing={Spacing.S}>
           <div role="heading" aria-level={3}>
-            <Headline size={HeadlineSize.S}>{text("lucenesuite.client.insights.group", { label: info.label, number: formatCount(group.rows.length) })}</Headline>
+            <Headline size={HeadlineSize.S}>{text("lucenesuite.client.common.labelcount", { label: info.label, number: formatCount(group.rows.length) })}</Headline>
           </div>
           <p style={{ margin: 0, color: LOW }}>{info.explanation}</p>
           <FindingList rows={group.rows} label={info.label} bounds={bounds} actions={actions} />

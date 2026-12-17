@@ -1,7 +1,8 @@
+import "../test-english.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  CUSTOMER_DATA_PLATFORM_GROUPS,
+  customerDataPlatformGroups,
   addContext,
   columnArguments,
   compareSummary,
@@ -202,7 +203,7 @@ test("marker labels are readable and announced", () => {
 
 test("typed context help says why groups cannot be picked: customer data platform first, then permission", () => {
   const help = "For example a contact group code name.";
-  assert.equal(typedContextHelp({ allowed: false, customerDataPlatform: true }, help), `${CUSTOMER_DATA_PLATFORM_GROUPS} ${help}`);
+  assert.equal(typedContextHelp({ allowed: false, customerDataPlatform: true }, help), `${customerDataPlatformGroups()} ${help}`);
   assert.equal(typedContextHelp({ allowed: false, customerDataPlatform: false }, help), `You need Contact groups access to pick groups. ${help}`);
   assert.equal(typedContextHelp({ allowed: false }, help), `You need Contact groups access to pick groups. ${help}`);
   assert.equal(typedContextHelp({ allowed: true }, help), help);

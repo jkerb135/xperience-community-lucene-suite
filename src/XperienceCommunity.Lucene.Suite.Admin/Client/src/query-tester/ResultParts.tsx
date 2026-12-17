@@ -23,6 +23,8 @@ import {
   type FiredRule,
   type RemovedStopword,
 } from "./state";
+import { Trans } from "react-i18next";
+import { text } from "../text.ts";
 import type { Hit } from "./compare";
 
 export const column = (name: string, caption: string, maxWidth = 40, minWidth = 12): TableColumn => ({
@@ -40,7 +42,7 @@ export const column = (name: string, caption: string, maxWidth = 40, minWidth = 
 export const positionColumn = column("position", "#", 5, 4);
 
 /** The Score column of both views, at least as wide as a score with its shortest bar. */
-export const scoreColumn = column("score", "Score", 22, 11);
+export const scoreColumn = () => column("score", text("lucenesuite.client.querytester.score"), 22, 11);
 
 /** Every stored value of a field, joined; empty when the hit has none. */
 export const fieldText = (hit: Hit, field: string) => (hit.fields[field] ?? []).join(", ");
@@ -93,7 +95,9 @@ export const RuleChips = ({ rules }: { rules: readonly FiredRule[] }) => (
           </span>
         </a>
       ) : (
-        <span key={rule.ruleId} style={{ ...chipStyle, color: "var(--color-text-low-emphasis)" }}>{`${rule.label} (deleted)`}</span>
+        <span key={rule.ruleId} style={{ ...chipStyle, color: "var(--color-text-low-emphasis)" }}>
+          {text("lucenesuite.client.querytester.deleted", { name: rule.label })}
+        </span>
       ),
     )}
   </div>
@@ -106,7 +110,7 @@ export const SynonymTags = ({ synonyms }: { synonyms: readonly AppliedSynonym[] 
       href ? (
         <Tag key={key} label={label} onClick={() => window.location.assign(href)} />
       ) : (
-        <span key={key}>{`${label} (deleted)`}</span>
+        <span key={key}>{text("lucenesuite.client.querytester.deleted", { name: label })}</span>
       ),
     )}
   </div>
@@ -161,16 +165,22 @@ const suggestionStyle: CSSProperties = {
  */
 export const DidYouMeanLine = ({ line, onRun }: { line: DidYouMeanLineState; onRun: (text: string) => void }) =>
   line.kind === "failed" ? (
-    <NotificationBarWarning>Did you mean could not be computed.</NotificationBarWarning>
+    <NotificationBarWarning>{text("lucenesuite.client.querytester.didyoumean.failed")}</NotificationBarWarning>
   ) : line.kind === "shown" ? (
     // The admin colors unstyled text red on purpose, so the line sets the default text color itself.
     <span style={{ color: "var(--color-text-default-on-light)" }}>
-      {"Did you mean "}
-      <button type="button" style={suggestionStyle} onClick={() => onRun(line.text)}>
-        {line.text}
-      </button>
-      {"? "}
-      <span style={{ color: "var(--color-text-low-emphasis)" }}>{line.source}</span>
+      {/* The parts hold their own text, so a suggestion with tags in it is shown as typed. */}
+      <Trans
+        i18nKey="lucenesuite.client.querytester.didyoumean"
+        components={{
+          suggestion: (
+            <button type="button" style={suggestionStyle} onClick={() => onRun(line.text)}>
+              {line.text}
+            </button>
+          ),
+          source: <span style={{ color: "var(--color-text-low-emphasis)" }}>{line.source}</span>,
+        }}
+      />
     </span>
   ) : null;
 
@@ -200,7 +210,11 @@ export const TitleCell = ({ id, title, pinnedAt, pinnedBy, onOpen }: TitleCellPr
   <span style={{ display: "flex", alignItems: "center", gap: Spacing.S, minWidth: 0 }}>
     {pinnedAt !== null && (
       <span style={{ flexShrink: 0 }}>
-        <Tag label={`Pinned #${pinnedAt}`} background={{ color: Colors.BackgroundSelected }} tooltipText={pinnedBy ? `Pinned by ${pinnedBy}` : undefined} />
+        <Tag
+          label={text("lucenesuite.client.querytester.pinned", { position: pinnedAt })}
+          background={{ color: Colors.BackgroundSelected }}
+          tooltipText={pinnedBy ? text("lucenesuite.client.querytester.pinnedby", { rule: pinnedBy }) : undefined}
+        />
       </span>
     )}
     <button

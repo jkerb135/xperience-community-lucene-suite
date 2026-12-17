@@ -28,6 +28,7 @@ import {
   type FilterRow,
   type ValueType,
 } from "./filters";
+import { text } from "../text.ts";
 
 interface DeveloperFiltersPanelProps {
   /** The panel's working copy; undefined while the panel is closed. */
@@ -48,7 +49,11 @@ const LOW_EMPHASIS = { color: "var(--color-text-low-emphasis)" } as const;
 // Module-level so the callback ref is stable: it focuses the panel content once, when it mounts.
 const focusOnMount = (element: HTMLElement | null) => element?.focus();
 
-const typeHint = "The type must match the field your indexing strategy adds: " + valueTypes.map((t) => `${t.label} reads a ${t.fieldClass}`).join(", ") + ".";
+/** The type picker's tooltip: which Lucene field class each type reads. */
+const typeHint = () =>
+  text("lucenesuite.client.filters.typehint", {
+    types: valueTypes.map((t) => text("lucenesuite.client.filters.typehint.type", { type: t.label, fieldClass: t.fieldClass })).join(", "),
+  });
 
 /** A field picker: the index's fields when they could be read, a text box otherwise. */
 const FieldPicker = ({ label, value, fields, readable, error, clearable, onChange }: {
@@ -65,7 +70,7 @@ const FieldPicker = ({ label, value, fields, readable, error, clearable, onChang
       label={label}
       value={value}
       clearable={clearable}
-      clearButtonTooltip="Clear"
+      clearButtonTooltip={text("lucenesuite.client.filters.clear")}
       invalid={error !== undefined}
       validationMessage={error}
       onChange={(next) => onChange(next ?? "")}
@@ -78,7 +83,7 @@ const FieldPicker = ({ label, value, fields, readable, error, clearable, onChang
     <Input
       label={label}
       value={value}
-      explanationText="The index fields could not be read; type the field name."
+      explanationText={text("lucenesuite.client.filters.fieldsunreadable")}
       invalid={error !== undefined}
       validationMessage={error}
       onChange={(event) => onChange(event.target.value)}
@@ -87,7 +92,7 @@ const FieldPicker = ({ label, value, fields, readable, error, clearable, onChang
 
 /** A type picker whose explanation names the Lucene field class each type reads. */
 const TypePicker = ({ label, value, onChange }: { readonly label: string; readonly value: ValueType; readonly onChange: (value: ValueType) => void }) => (
-  <Select label={label} value={value} labelIcon="xp-i-circle" labelIconTooltip={typeHint} onChange={(next) => next && onChange(next as ValueType)}>
+  <Select label={label} value={value} labelIcon="xp-i-circle" labelIconTooltip={typeHint()} onChange={(next) => next && onChange(next as ValueType)}>
     {valueTypes.map((type) => (
       <MenuItem key={type.value} value={type.value} primaryLabel={type.label} secondaryLabel={type.fieldClass} selected={type.value === value} />
     ))}
@@ -117,17 +122,23 @@ export const DeveloperFiltersPanel = ({ draft, fields, fieldsReadable, maxFilter
 
   return (
     <SidePanel
-      headline="Developer filters"
+      headline={text("lucenesuite.client.filters.developer")}
       size={SidePanelSize.Stackable}
       isVisible={draft !== undefined}
-      tooltips={{ close: "Close" }}
+      tooltips={{ close: text("lucenesuite.client.common.close") }}
       onClose={() => close(false)}
       footer={
         <div style={{ display: "flex", justifyContent: "space-between", width: "100%" }}>
-          <Button label="Clear all" icon="xp-times-circle" destructive color={ButtonColor.Secondary} onClick={() => onChange(noDeveloperFilters)} />
+          <Button
+            label={text("lucenesuite.client.common.clearall")}
+            icon="xp-times-circle"
+            destructive
+            color={ButtonColor.Secondary}
+            onClick={() => onChange(noDeveloperFilters)}
+          />
           <Inline spacingX={Spacing.S}>
-            <Button label="Cancel" color={ButtonColor.Secondary} onClick={() => close(false)} />
-            <Button label="Apply" color={ButtonColor.Primary} onClick={() => close(true)} />
+            <Button label={text("lucenesuite.client.common.cancel")} color={ButtonColor.Secondary} onClick={() => close(false)} />
+            <Button label={text("lucenesuite.client.common.apply")} color={ButtonColor.Primary} onClick={() => close(true)} />
           </Inline>
         </div>
       }
@@ -135,24 +146,23 @@ export const DeveloperFiltersPanel = ({ draft, fields, fieldsReadable, maxFilter
       {draft && (
         <div ref={focusOnMount} tabIndex={-1} style={{ outline: "none" }}>
           <Stack spacing={Spacing.XL}>
-            <span style={LOW_EMPHASIS}>
-              Add the filters and sort your site's code sends, to see the results its visitors get. Nothing is saved.
-            </span>
+            <span style={LOW_EMPHASIS}>{text("lucenesuite.client.filters.intro")}</span>
             <section aria-labelledby="developer-filters-heading">
               <Stack spacing={Spacing.M}>
                 <div role="heading" aria-level={2} id="developer-filters-heading">
-                  <Headline size={HeadlineSize.S}>Filters</Headline>
+                  <Headline size={HeadlineSize.S}>{text("lucenesuite.client.filters.filters")}</Headline>
                 </div>
-                {current.rows.length === 0 && <span style={LOW_EMPHASIS}>No filters. Every document the query matches is returned.</span>}
+                {current.rows.length === 0 && <span style={LOW_EMPHASIS}>{text("lucenesuite.client.filters.none")}</span>}
                 {current.rows.map((row, index) => {
                   const errors = showErrors ? rowErrors(row) : {};
-                  const name = row.field.trim() || `filter ${index + 1}`;
+                  // A row without a field is named by its number, in the middle of a sentence.
+                  const name = row.field.trim() || text("lucenesuite.client.filters.row.name", { number: index + 1 });
                   return (
-                    <div key={row.key} role="group" aria-label={`Filter ${index + 1}`}>
+                    <div key={row.key} role="group" aria-label={text("lucenesuite.client.filters.row", { number: index + 1 })}>
                       <Stack spacing={Spacing.S}>
                         <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr) auto", gap: Spacing.M, alignItems: "start" }}>
                           <FieldPicker
-                            label={`Field ${index + 1}`}
+                            label={text("lucenesuite.client.filters.field", { number: index + 1 })}
                             value={row.field}
                             fields={fields}
                             readable={fieldsReadable}
@@ -160,10 +170,10 @@ export const DeveloperFiltersPanel = ({ draft, fields, fieldsReadable, maxFilter
                             onChange={(field) => update(row.key, { field })}
                           />
                           <Select
-                            label="Condition"
+                            label={text("lucenesuite.client.filters.condition")}
                             value={row.condition}
                             labelIcon="xp-i-circle"
-                            labelIconTooltip="“equals” matches an exact text term. To match a number, use “between” with the same From and To."
+                            labelIconTooltip={text("lucenesuite.client.filters.condition.tooltip")}
                             onChange={(next) => next && update(row.key, { condition: next as Condition })}
                           >
                             {conditions.map((condition) => (
@@ -176,15 +186,15 @@ export const DeveloperFiltersPanel = ({ draft, fields, fieldsReadable, maxFilter
                               size={ButtonSize.S}
                               color={ButtonColor.Tertiary}
                               borderless
-                              aria-label={`Remove ${name}`}
-                              title="Remove"
+                              aria-label={text("lucenesuite.client.filters.remove.name", { name })}
+                              title={text("lucenesuite.client.filters.remove")}
                               onClick={() => onChange({ ...current, rows: current.rows.filter((other) => other.key !== row.key) })}
                             />
                           </div>
                         </div>
                         {row.condition === "equals" && (
                           <Input
-                            label={`Value of ${name}`}
+                            label={text("lucenesuite.client.filters.value", { name })}
                             value={row.value}
                             invalid={errors.value !== undefined}
                             validationMessage={errors.value}
@@ -193,19 +203,19 @@ export const DeveloperFiltersPanel = ({ draft, fields, fieldsReadable, maxFilter
                         )}
                         {row.condition === "between" && (
                           <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)", gap: Spacing.M, alignItems: "start" }}>
-                            <TypePicker label={`Type of ${name}`} value={row.type} onChange={(type) => update(row.key, { type })} />
+                            <TypePicker label={text("lucenesuite.client.filters.type", { name })} value={row.type} onChange={(type) => update(row.key, { type })} />
                             <Input
-                              label="From"
+                              label={text("lucenesuite.client.filters.from")}
                               value={row.from}
-                              placeholder="No minimum"
+                              placeholder={text("lucenesuite.client.filters.from.placeholder")}
                               invalid={errors.from !== undefined}
                               validationMessage={errors.from}
                               onChange={(event) => update(row.key, { from: event.target.value })}
                             />
                             <Input
-                              label="To"
+                              label={text("lucenesuite.client.filters.to")}
                               value={row.to}
-                              placeholder="No maximum"
+                              placeholder={text("lucenesuite.client.filters.to.placeholder")}
                               invalid={errors.to !== undefined}
                               validationMessage={errors.to}
                               onChange={(event) => update(row.key, { to: event.target.value })}
@@ -213,7 +223,7 @@ export const DeveloperFiltersPanel = ({ draft, fields, fieldsReadable, maxFilter
                           </div>
                         )}
                         <Checkbox
-                          label="Visitor access (applies to pinned items too)"
+                          label={text("lucenesuite.client.filters.access")}
                           checked={row.access}
                           onChange={(_, checked) => update(row.key, { access: checked })}
                         />
@@ -223,7 +233,7 @@ export const DeveloperFiltersPanel = ({ draft, fields, fieldsReadable, maxFilter
                 })}
                 <div>
                   <Button
-                    label="Add filter"
+                    label={text("lucenesuite.client.filters.add")}
                     icon="xp-plus"
                     size={ButtonSize.S}
                     color={ButtonColor.Tertiary}
@@ -233,7 +243,7 @@ export const DeveloperFiltersPanel = ({ draft, fields, fieldsReadable, maxFilter
                   />
                   {full && (
                     <div id="developer-filters-full" style={LOW_EMPHASIS}>
-                      {`A search takes at most ${maxFilters} filters.`}
+                      {text("lucenesuite.client.filters.full", { max: maxFilters })}
                     </div>
                   )}
                 </div>
@@ -242,28 +252,32 @@ export const DeveloperFiltersPanel = ({ draft, fields, fieldsReadable, maxFilter
             <section aria-labelledby="developer-sort-heading">
               <Stack spacing={Spacing.M}>
                 <div role="heading" aria-level={2} id="developer-sort-heading">
-                  <Headline size={HeadlineSize.S}>Sort</Headline>
+                  <Headline size={HeadlineSize.S}>{text("lucenesuite.client.filters.sort")}</Headline>
                 </div>
                 <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)", gap: Spacing.M, alignItems: "start" }}>
                   <FieldPicker
-                    label="Sort by"
+                    label={text("lucenesuite.client.filters.sortby")}
                     clearable
                     value={current.sort.field}
                     fields={fields}
                     readable={fieldsReadable}
                     onChange={(field) => onChange({ ...current, sort: { ...current.sort, field } })}
                   />
-                  <TypePicker label="Sort type" value={current.sort.type} onChange={(type) => onChange({ ...current, sort: { ...current.sort, type } })} />
+                  <TypePicker
+                    label={text("lucenesuite.client.filters.sorttype")}
+                    value={current.sort.type}
+                    onChange={(type) => onChange({ ...current, sort: { ...current.sort, type } })}
+                  />
                   <Select
-                    label="Direction"
+                    label={text("lucenesuite.client.filters.direction")}
                     value={current.sort.descending ? "desc" : "asc"}
                     onChange={(next) => onChange({ ...current, sort: { ...current.sort, descending: next === "desc" } })}
                   >
-                    <MenuItem value="asc" primaryLabel="Lowest first" selected={!current.sort.descending} />
-                    <MenuItem value="desc" primaryLabel="Highest first" selected={current.sort.descending} />
+                    <MenuItem value="asc" primaryLabel={text("lucenesuite.client.filters.direction.asc")} selected={!current.sort.descending} />
+                    <MenuItem value="desc" primaryLabel={text("lucenesuite.client.filters.direction.desc")} selected={current.sort.descending} />
                   </Select>
                 </div>
-                <span style={LOW_EMPHASIS}>Leave Sort by empty to order by relevance. Sort on untokenized, single-value fields only.</span>
+                <span style={LOW_EMPHASIS}>{text("lucenesuite.client.filters.sort.note")}</span>
               </Stack>
             </section>
           </Stack>

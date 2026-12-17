@@ -33,11 +33,12 @@ import { compareStatus, type DeveloperFilters } from "./filters";
 import type { ContextChoices } from "./ContextsPanel";
 import { VisitorRow } from "./VisitorRow";
 import { columnArguments, compareSummary, markerLabel, missingFrom, rankChanges, type Hit, type RankChange, type SearchResult, type SideSettings, type Sides } from "./compare";
-import { STEP_FAILED, didYouMeanLine, latestRequest, pinningRuleName, scoreRatio, traceSteps, type FacetSelection, type FiredRule } from "./state";
+import { didYouMeanLine, latestRequest, pinningRuleName, scoreRatio, stepFailed, traceSteps, type FacetSelection, type FiredRule } from "./state";
 import { CorrectionTags, DidYouMeanLine, RuleChips, StopwordTags, SynonymTags, TitleCell, cell, column as tableColumn, componentCell, positionColumn, scoreColumn, titleButtonId, type OpenHit } from "./ResultParts";
 import { DataBar } from "../reports/patterns";
 import { openTarget } from "../reports/QueryTable";
 import { visuallyHidden } from "../reports/dashboard";
+import { text } from "../text.ts";
 
 /** The results per column the Rows select offers; the first page of each column is compared. */
 export const COMPARE_ROWS = [10, 20, 50];
@@ -45,8 +46,11 @@ export const COMPARE_ROWS = [10, 20, 50];
 /** The results per column Compare starts with. */
 export const COMPARE_DEFAULT_ROWS = 20;
 
-const BASELINE_COLUMNS = [positionColumn, tableColumn("title", "Title"), scoreColumn];
-const TUNED_COLUMNS = [positionColumn, tableColumn("title", "Title"), tableColumn("moved", "Moved", 10, 8)];
+/** The Baseline column's table columns. */
+const baselineColumns = () => [positionColumn, tableColumn("title", text("lucenesuite.client.querytester.title")), scoreColumn()];
+
+/** The Tuned column's table columns. */
+const tunedColumns = () => [positionColumn, tableColumn("title", text("lucenesuite.client.querytester.title")), tableColumn("moved", text("lucenesuite.client.compare.moved"), 10, 8)];
 
 interface CompareViewProps {
   readonly query: string;
@@ -76,18 +80,15 @@ interface CompareViewProps {
   readonly onRowsChange: (rows: number) => void;
 }
 
-/** Why the draft switch is disabled when the host registered its own query factory. */
-export const DRAFT_UNSUPPORTED = "Draft field weights need the built-in query factory";
-
-const titleOf = (hit: Hit, field: string | undefined) => (field && hit.fields[field]?.[0]) || hit.itemGuid || "(no title)";
+const titleOf = (hit: Hit, field: string | undefined) => (field && hit.fields[field]?.[0]) || hit.itemGuid || text("lucenesuite.client.querytester.notitle");
 
 const hitsOf = (result: SearchResult | undefined) => (result && !result.error ? result.hits : []);
 
 /** How far Tuned moved the document: arrow + n, "—" or a "New" Tag; the arrow and dash are announced as hidden text. */
 const Moved = ({ change }: { change: RankChange }) => {
-  const { text, hidden } = markerLabel(change);
+  const { text: label, hidden } = markerLabel(change);
   if (change.kind === "new") {
-    return <Tag label={text} tooltipText={hidden} />;
+    return <Tag label={label} tooltipText={hidden} />;
   }
   const moved = change.kind === "up" || change.kind === "down";
   return (
@@ -105,7 +106,7 @@ const Moved = ({ change }: { change: RankChange }) => {
           <Icon name={change.kind === "up" ? "xp-arrow-up" : "xp-arrow-down"} />
         </span>
       )}
-      <span aria-hidden="true">{text}</span>
+      <span aria-hidden="true">{label}</span>
       <span style={visuallyHidden}>{hidden}</span>
     </span>
   );
@@ -239,7 +240,6 @@ export const CompareView = ({
 
   const column = (
     key: "baseline" | "tuned",
-    name: string,
     search: ReturnType<typeof useColumnSearch>,
     rows: TableRow[],
     tableRef: RefObject<HTMLDivElement>,
@@ -255,52 +255,53 @@ export const CompareView = ({
         : [];
     const failedSteps = result ? traceSteps(result, settings).filter((step) => step.state === "failed") : [];
     const headingId = `compare-${key}-heading`;
+    const baselineSide = key === "baseline";
 
     return (
       <Card
         headline={
           <span role="heading" aria-level={2} id={headingId}>
-            {name}
+            {baselineSide ? text("lucenesuite.client.compare.baseline") : text("lucenesuite.client.compare.tuned")}
           </span>
         }
       >
         <section aria-labelledby={headingId}>
           <Stack spacing={Spacing.M}>
-            {search.failed && <NotificationBarAlert>Search failed. Change a setting to try again.</NotificationBarAlert>}
+            {search.failed && <NotificationBarAlert>{text("lucenesuite.client.compare.failed")}</NotificationBarAlert>}
             {rejection && <NotificationBarAlert>{rejection}</NotificationBarAlert>}
             {key === "tuned" && draft !== null && (
               <Inline spacingX={Spacing.S} spacingY={Spacing.XS}>
                 <Switch
-                  label="Draft field weights"
+                  label={text("lucenesuite.client.compare.draft")}
                   size={SwitchSize.M}
                   value={settings.draftWeights}
                   disabled={!draftSupported}
                   onChange={(value) => update({ draftWeights: value })}
                 />
-                {!draftSupported && <span style={{ color: "var(--color-text-low-emphasis)" }}>{DRAFT_UNSUPPORTED}</span>}
+                {!draftSupported && <span style={{ color: "var(--color-text-low-emphasis)" }}>{text("lucenesuite.client.compare.draft.unsupported")}</span>}
               </Inline>
             )}
             <Inline spacingX={Spacing.L} spacingY={Spacing.S}>
               <Switch
-                label="Apply rules"
+                label={text("lucenesuite.client.querytester.apply.rules")}
                 size={SwitchSize.M}
                 value={settings.applyRules}
                 onChange={(value) => update({ applyRules: value })}
               />
               <Switch
-                label="Apply synonyms"
+                label={text("lucenesuite.client.querytester.apply.synonyms")}
                 size={SwitchSize.M}
                 value={settings.applySynonyms}
                 onChange={(value) => update({ applySynonyms: value })}
               />
               <Switch
-                label="Apply stopwords"
+                label={text("lucenesuite.client.querytester.apply.stopwords")}
                 size={SwitchSize.M}
                 value={settings.applyStopwords}
                 onChange={(value) => update({ applyStopwords: value })}
               />
               <Switch
-                label="Apply typo tolerance"
+                label={text("lucenesuite.client.querytester.apply.typotolerance")}
                 size={SwitchSize.M}
                 value={settings.applyTypoTolerance}
                 onChange={(value) => update({ applyTypoTolerance: value })}
@@ -308,8 +309,14 @@ export const CompareView = ({
             </Inline>
             <VisitorRow
               id={`compare-${key}`}
-              caption={settings.contexts === null ? "Shared visitor" : `${name}'s own visitor`}
-              subject={`the visitor for ${name}`}
+              caption={
+                settings.contexts === null
+                  ? text("lucenesuite.client.compare.visitor.shared")
+                  : baselineSide
+                    ? text("lucenesuite.client.compare.visitor.baseline")
+                    : text("lucenesuite.client.compare.visitor.tuned")
+              }
+              changeLabel={baselineSide ? text("lucenesuite.client.compare.visitor.change.baseline") : text("lucenesuite.client.compare.visitor.change.tuned")}
               contexts={settings.contexts ?? sharedContexts}
               removable={settings.contexts !== null}
               choices={contextChoices}
@@ -317,7 +324,7 @@ export const CompareView = ({
               onUseShared={settings.contexts === null ? undefined : () => update({ contexts: null })}
             />
             {failedSteps.map((step) => (
-              <NotificationBarWarning key={step.id}>{STEP_FAILED[step.id]}</NotificationBarWarning>
+              <NotificationBarWarning key={step.id}>{stepFailed(step.id)}</NotificationBarWarning>
             ))}
             {search.loading && result === undefined ? (
               <Spinner />
@@ -326,40 +333,44 @@ export const CompareView = ({
               !result.error && (
                 <Stack spacing={Spacing.M}>
                   <div style={{ display: "flex", flexWrap: "wrap", gap: Spacing.XXXL }}>
-                    <TextWithLabel label="Total hits" value={result.totalHits.toLocaleString()} />
-                    <TextWithLabel label="Elapsed" value={`${result.elapsedMilliseconds.toFixed(1)} ms`} />
+                    <TextWithLabel label={text("lucenesuite.client.querytester.totalhits")} value={result.totalHits.toLocaleString()} />
+                    <TextWithLabel label={text("lucenesuite.client.querytester.elapsed")} value={`${result.elapsedMilliseconds.toFixed(1)} ms`} />
                   </div>
                   <DidYouMeanLine line={didYouMeanLine(result)} onRun={onRunSuggestion} />
                   {settings.applyRules && result.firedRules.length > 0 && (
                     <Stack spacing={Spacing.XS}>
-                      <span style={{ color: "var(--color-text-default-on-light)" }}>Fired rules:</span>
+                      <span style={{ color: "var(--color-text-default-on-light)" }}>{text("lucenesuite.client.compare.firedrules")}</span>
                       <RuleChips rules={result.firedRules} />
                     </Stack>
                   )}
                   {settings.applySynonyms && result.appliedSynonyms.length > 0 && (
                     <Stack spacing={Spacing.XS}>
-                      <span style={{ color: "var(--color-text-default-on-light)" }}>Synonyms applied:</span>
+                      <span style={{ color: "var(--color-text-default-on-light)" }}>{text("lucenesuite.client.compare.synonyms")}</span>
                       <SynonymTags synonyms={result.appliedSynonyms} />
                     </Stack>
                   )}
                   {settings.applyStopwords && result.removedStopwords.length > 0 && (
                     <Stack spacing={Spacing.XS}>
-                      <span style={{ color: "var(--color-text-default-on-light)" }}>{`Stopwords removed (${result.removedStopwords.length}):`}</span>
+                      <span style={{ color: "var(--color-text-default-on-light)" }}>
+                        {text("lucenesuite.client.compare.stopwords", { number: result.removedStopwords.length })}
+                      </span>
                       <StopwordTags words={result.removedStopwords} />
                     </Stack>
                   )}
                   {settings.applyTypoTolerance && !result.typoToleranceFailed && result.appliedCorrections.length > 0 && (
                     <Stack spacing={Spacing.XS}>
-                      <span style={{ color: "var(--color-text-default-on-light)" }}>{`Corrections (${result.appliedCorrections.length}):`}</span>
+                      <span style={{ color: "var(--color-text-default-on-light)" }}>
+                        {text("lucenesuite.client.compare.corrections", { number: result.appliedCorrections.length })}
+                      </span>
                       <CorrectionTags corrections={result.appliedCorrections} />
                     </Stack>
                   )}
                   {hits.length === 0 ? (
-                    <span style={{ color: "var(--color-text-low-emphasis)" }}>No documents match.</span>
+                    <span style={{ color: "var(--color-text-low-emphasis)" }}>{text("lucenesuite.client.compare.nomatch")}</span>
                   ) : (
                     <div ref={tableRef} tabIndex={-1} style={{ outline: "none", minWidth: 0, overflowX: "auto" }}>
                       <Table
-                        columns={key === "baseline" ? BASELINE_COLUMNS : TUNED_COLUMNS}
+                        columns={baselineSide ? baselineColumns() : tunedColumns()}
                         rows={rows}
                         onRowClick={(i) => openRow(key, hits, i as number, result.firedRules, tableRef, onOpenHit)}
                       />
@@ -368,7 +379,7 @@ export const CompareView = ({
                   {missing.length > 0 && (
                     <Stack spacing={Spacing.XS}>
                       <div role="heading" aria-level={3}>
-                        <Headline size={HeadlineSize.S}>{`Not in this column (${missing.length})`}</Headline>
+                        <Headline size={HeadlineSize.S}>{text("lucenesuite.client.compare.missing", { number: missing.length })}</Headline>
                       </div>
                       <ul style={{ margin: 0, paddingLeft: Spacing.XL, color: "var(--color-text-low-emphasis)" }}>
                         {missing.map((hit) => (
@@ -400,12 +411,12 @@ export const CompareView = ({
         {loading ? "" : compareStatus(total(baselineSearch), total(tunedSearch))}
       </div>
       <span style={{ color: "var(--color-text-low-emphasis)" }}>
-        {`Each column runs the same query with its own settings. Arrows show how far Tuned moved each document compared with Baseline. Both columns show the first ${rows} results and search as the visitor above, unless a column has its own.`}
+        {text("lucenesuite.client.compare.intro", { rows })}
       </span>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: Spacing.L }}>
         <span style={{ color: "var(--color-text-default-on-light)", fontWeight: 600 }}>{summary}</span>
         <div style={{ width: "160px" }}>
-          <Select label="Rows per column" value={String(rows)} onChange={(value) => value && onRowsChange(Number(value))}>
+          <Select label={text("lucenesuite.client.compare.rows")} value={String(rows)} onChange={(value) => value && onRowsChange(Number(value))}>
             {COMPARE_ROWS.map((size) => (
               <MenuItem key={size} primaryLabel={String(size)} value={String(size)} selected={size === rows} />
             ))}
@@ -416,11 +427,11 @@ export const CompareView = ({
         <Callout
           type={CalloutType.FriendlyWarning}
           placement={CalloutPlacementType.OnDesk}
-          headline={sides.tuned.draftWeights ? "Comparing unsaved field weights" : "Both columns use the saved field weights"}
+          headline={sides.tuned.draftWeights ? text("lucenesuite.client.compare.draft.on") : text("lucenesuite.client.compare.draft.off")}
           actionButton={
             indexSettingsPath ? (
               <Button
-                label="Back to Index settings"
+                label={text("lucenesuite.client.compare.draft.back")}
                 size={ButtonSize.S}
                 color={ButtonColor.Secondary}
                 onClick={() => openTarget("indexSettingsDraft", indexSettingsPath, draft)}
@@ -428,16 +439,16 @@ export const CompareView = ({
             ) : undefined
           }
         >
-          {sides.tuned.draftWeights ? "Nothing is saved until you save Index settings." : "Your unsaved ones go back with you to Index settings."}
+          {sides.tuned.draftWeights ? text("lucenesuite.client.compare.draft.on.text") : text("lucenesuite.client.compare.draft.off.text")}
         </Callout>
       )}
       <div aria-busy={loading}>
         <Row spacingX={Spacing.L} spacingY={Spacing.L}>
           <Column cols={Cols.Col12} colsMd={Cols.Col6} colsLg={Cols.Col6}>
-            {column("baseline", "Baseline", baselineSearch, baselineRows, baselineTable)}
+            {column("baseline", baselineSearch, baselineRows, baselineTable)}
           </Column>
           <Column cols={Cols.Col12} colsMd={Cols.Col6} colsLg={Cols.Col6}>
-            {column("tuned", "Tuned", tunedSearch, tunedRows, tunedTable)}
+            {column("tuned", tunedSearch, tunedRows, tunedTable)}
           </Column>
         </Row>
       </div>

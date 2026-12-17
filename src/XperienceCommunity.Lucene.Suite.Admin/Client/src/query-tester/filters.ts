@@ -1,4 +1,5 @@
 import type { TraceStep } from "./state";
+import { text } from "../text.ts";
 
 /** What a developer filter row tests: an exact term, any value, or a range. */
 export type Condition = "equals" | "exists" | "between";
@@ -44,14 +45,35 @@ export interface RowErrors {
 export const noDeveloperFilters: DeveloperFilters = { rows: [], sort: { field: "", type: "text", descending: false } };
 
 export const conditions: readonly { readonly value: Condition; readonly label: string }[] = [
-  { value: "equals", label: "equals" },
-  { value: "exists", label: "has a value" },
-  { value: "between", label: "between" },
+  {
+    value: "equals",
+    get label() {
+      return text("lucenesuite.client.filters.condition.equals");
+    },
+  },
+  {
+    value: "exists",
+    get label() {
+      return text("lucenesuite.client.filters.condition.exists");
+    },
+  },
+  {
+    value: "between",
+    get label() {
+      return text("lucenesuite.client.filters.condition.between");
+    },
+  },
 ];
 
-/** Types with the Lucene field class each one reads, shown so a developer can match the indexing strategy. */
+/** Types with the Lucene field class each one reads, shown so a developer can match the indexing strategy; numeric types keep their .NET names. */
 export const valueTypes: readonly { readonly value: ValueType; readonly label: string; readonly fieldClass: string }[] = [
-  { value: "text", label: "Text", fieldClass: "StringField" },
+  {
+    value: "text",
+    get label() {
+      return text("lucenesuite.client.filters.type.text");
+    },
+    fieldClass: "StringField",
+  },
   { value: "int32", label: "Int32", fieldClass: "Int32Field" },
   { value: "int64", label: "Int64", fieldClass: "Int64Field" },
   { value: "single", label: "Single", fieldClass: "SingleField" },
@@ -98,29 +120,34 @@ export const parseBound = (text: string, type: ValueType): number | bigint | nul
 export const rowErrors = (row: FilterRow): RowErrors => {
   const errors: { field?: string; value?: string; from?: string; to?: string } = {};
   if (row.field.trim() === "") {
-    errors.field = "Choose a field.";
+    errors.field = text("lucenesuite.client.filters.error.field");
   }
   if (row.condition === "equals" && row.value === "") {
-    errors.value = "Enter the exact value.";
+    errors.value = text("lucenesuite.client.filters.error.value");
   }
   if (row.condition !== "between") {
     return errors;
   }
 
-  const text = row.type === "text";
-  const from = text ? (row.from.trim() || null) : parseBound(row.from, row.type);
-  const to = text ? (row.to.trim() || null) : parseBound(row.to, row.type);
-  const invalid = `Enter a ${row.type === "int32" || row.type === "int64" ? "whole " : ""}number that fits ${row.type === "text" ? "" : valueTypes.find((t) => t.value === row.type)?.label}.`;
+  const textual = row.type === "text";
+  const from = textual ? (row.from.trim() || null) : parseBound(row.from, row.type);
+  const to = textual ? (row.to.trim() || null) : parseBound(row.to, row.type);
+  // Only a numeric bound can be invalid; a text bound is any text.
+  const type = valueTypes.find((t) => t.value === row.type)?.label;
+  const invalid = () =>
+    row.type === "int32" || row.type === "int64"
+      ? text("lucenesuite.client.filters.error.wholenumber", { type })
+      : text("lucenesuite.client.filters.error.number", { type });
   if (from === undefined) {
-    errors.from = invalid;
+    errors.from = invalid();
   }
   if (to === undefined) {
-    errors.to = invalid;
+    errors.to = invalid();
   }
   if (from === null && to === null) {
-    errors.from = "Enter From, To or both.";
+    errors.from = text("lucenesuite.client.filters.error.bounds");
   } else if (from != null && to != null && from > to) {
-    errors.to = "To must not be below From.";
+    errors.to = text("lucenesuite.client.filters.error.order");
   }
   return errors;
 };
@@ -146,22 +173,28 @@ export const toArguments = ({ rows, sort }: DeveloperFilters) => ({
 export const tagLabel = (row: FilterRow) => {
   const from = row.from.trim();
   const to = row.to.trim();
-  const text =
+  const label =
     row.condition === "equals"
       ? `${row.field} = ${row.value}`
       : row.condition === "exists"
-        ? `Has ${row.field}`
+        ? text("lucenesuite.client.filters.tag.exists", { field: row.field })
         : from && to
           ? `${row.field} ${from}–${to}`
           : from
             ? `${row.field} ≥ ${from}`
             : `${row.field} ≤ ${to}`;
-  return row.access ? `Access: ${text}` : text;
+  return row.access ? text("lucenesuite.client.filters.tag.access", { filter: label }) : label;
 };
 
 /** The sort tag's text, in words so it reads the same aloud: "Sort: Price, high to low". */
-export const sortLabel = (sort: SortChoice) =>
-  `Sort: ${sort.field}, ${sort.type === "text" ? (sort.descending ? "Z to A" : "A to Z") : sort.descending ? "high to low" : "low to high"}`;
+export const sortLabel = ({ field, type, descending }: SortChoice) =>
+  type === "text"
+    ? descending
+      ? text("lucenesuite.client.filters.sort.za", { field })
+      : text("lucenesuite.client.filters.sort.az", { field })
+    : descending
+      ? text("lucenesuite.client.filters.sort.highlow", { field })
+      : text("lucenesuite.client.filters.sort.lowhigh", { field });
 
 /** True when any developer filter or a sort is applied. */
 export const hasDeveloperFilters = ({ rows, sort }: DeveloperFilters) => rows.length > 0 || sort.field.trim() !== "";
@@ -175,8 +208,8 @@ export const withoutSort = (filters: DeveloperFilters): DeveloperFilters => ({ .
 /** The search to run after the filters change: the same query and size, always from page 1, because the result set changed. */
 export const searchAfterFilterChange = <T extends { readonly page: number }>(last: T): T => ({ ...last, page: 1 });
 
-/** A number with its noun: "1 result", "1,240 results". */
-const counted = (count: number, one: string, many: string) => `${count.toLocaleString()} ${count === 1 ? one : many}`;
+/** A count as the status lines show it: "1,240". */
+const counted = (count: number) => count.toLocaleString();
 
 /**
  * The status line read after a Results search: "36 results, 2 rules fired, 1 correction, 3 filters, sorted by Price".
@@ -193,31 +226,45 @@ export const resultsStatus = (
   { rows, sort }: DeveloperFilters,
 ) => {
   if (failed) {
-    return "Search failed";
+    return text("lucenesuite.client.querytester.status.failed");
   }
   if (!result) {
     return "";
   }
   if (result.error) {
-    return `Search rejected: ${result.error}`;
+    return text("lucenesuite.client.querytester.status.rejected", { error: result.error });
   }
-  const parts = [counted(result.totalHits, "result", "results")];
+  const parts = [text("lucenesuite.client.querytester.status.results", { count: result.totalHits, results: counted(result.totalHits) })];
   for (const { id, state, count } of trace) {
     if (state === "failed") {
-      parts.push(`${id} failed`);
+      parts.push(stepFailedStatus(id));
     } else if (count > 0 && id === "rules") {
-      parts.push(counted(count, "rule fired", "rules fired"));
+      parts.push(text("lucenesuite.client.querytester.status.rules", { count, rules: counted(count) }));
     } else if (count > 0 && id === "corrections") {
-      parts.push(counted(count, "correction", "corrections"));
+      parts.push(text("lucenesuite.client.querytester.status.corrections", { count, corrections: counted(count) }));
     }
   }
   if (rows.length > 0) {
-    parts.push(counted(rows.length, "filter", "filters"));
+    parts.push(text("lucenesuite.client.querytester.status.filters", { count: rows.length, filters: counted(rows.length) }));
   }
   if (sort.field.trim() !== "") {
-    parts.push(`sorted by ${sort.field.trim()}`);
+    parts.push(text("lucenesuite.client.querytester.status.sorted", { field: sort.field.trim() }));
   }
   return parts.join(", ");
+};
+
+/** The part of the status line that names a failed step. */
+const stepFailedStatus = (id: TraceStep["id"]): string => {
+  switch (id) {
+    case "synonyms":
+      return text("lucenesuite.client.querytester.status.failed.synonyms");
+    case "stopwords":
+      return text("lucenesuite.client.querytester.status.failed.stopwords");
+    case "rules":
+      return text("lucenesuite.client.querytester.status.failed.rules");
+    case "corrections":
+      return text("lucenesuite.client.querytester.status.failed.corrections");
+  }
 };
 
 /**
@@ -228,8 +275,8 @@ export const resultsStatus = (
 export const compareStatus = (baseline: number | null, tuned: number | null) =>
   baseline === null
     ? tuned === null
-      ? "Search failed"
-      : `Baseline failed, Tuned ${counted(tuned, "result", "results")}`
+      ? text("lucenesuite.client.querytester.status.failed")
+      : text("lucenesuite.client.compare.status.baselinefailed", { count: tuned, tuned: counted(tuned) })
     : tuned === null
-      ? `Baseline ${counted(baseline, "result", "results")}, Tuned failed`
-      : `Baseline ${baseline.toLocaleString()}, Tuned ${counted(tuned, "result", "results")}`;
+      ? text("lucenesuite.client.compare.status.tunedfailed", { count: baseline, baseline: counted(baseline) })
+      : text("lucenesuite.client.compare.status.both", { count: tuned, baseline: counted(baseline), tuned: counted(tuned) });

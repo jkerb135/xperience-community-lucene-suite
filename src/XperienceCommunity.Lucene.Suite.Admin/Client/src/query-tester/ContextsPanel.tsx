@@ -15,7 +15,8 @@ import {
   Stack,
   Tag,
 } from "@kentico/xperience-admin-components";
-import { CUSTOMER_DATA_PLATFORM_GROUPS, addContext, contextLabel, withGroups, type ContactGroup } from "./compare";
+import { addContext, contextLabel, customerDataPlatformGroups, withGroups, type ContactGroup } from "./compare";
+import { text } from "../text.ts";
 
 /** The ContactGroups command's answer. */
 export interface ContactGroupsState {
@@ -65,14 +66,14 @@ const matches = (group: ContactGroup, filter: string) => `${group.displayName}\n
  */
 export const ContextsPanel = ({ id, headline, draft, choices, onChange, onCancel, onApply }: ContextsPanelProps) => {
   const { groups, maxContexts, maxContextLength } = choices;
-  const [text, setText] = useState("");
+  const [typed, setTyped] = useState("");
   const [error, setError] = useState<string>();
   const [filter, setFilter] = useState("");
   const open = draft !== undefined;
 
   // The panel stays mounted, so each opening starts with empty boxes.
   useEffect(() => {
-    setText("");
+    setTyped("");
     setError(undefined);
     setFilter("");
   }, [open]);
@@ -83,15 +84,15 @@ export const ContextsPanel = ({ id, headline, draft, choices, onChange, onCancel
 
   /** The contexts with the typed one added, or undefined (and the error shown) when it cannot be added. */
   const withTyped = () => {
-    if (!text.trim()) {
+    if (!typed.trim()) {
       return chosen;
     }
-    const result = addContext(chosen, text, maxContexts, maxContextLength);
+    const result = addContext(chosen, typed, maxContexts, maxContextLength);
     if ("error" in result) {
       setError(result.error);
       return undefined;
     }
-    setText("");
+    setTyped("");
     return result.contexts;
   };
 
@@ -118,13 +119,13 @@ export const ContextsPanel = ({ id, headline, draft, choices, onChange, onCancel
       }
       size={SidePanelSize.Stackable}
       isVisible={open}
-      tooltips={{ close: "Close" }}
+      tooltips={{ close: text("lucenesuite.client.common.close") }}
       onClose={onCancel}
       footer={
         <div style={{ display: "flex", justifyContent: "flex-end", width: "100%" }}>
           <Inline spacingX={Spacing.S}>
-            <Button label="Cancel" color={ButtonColor.Secondary} onClick={onCancel} />
-            <Button label="Apply" color={ButtonColor.Primary} onClick={apply} />
+            <Button label={text("lucenesuite.client.common.cancel")} color={ButtonColor.Secondary} onClick={onCancel} />
+            <Button label={text("lucenesuite.client.common.apply")} color={ButtonColor.Primary} onClick={apply} />
           </Inline>
         </div>
       }
@@ -132,9 +133,9 @@ export const ContextsPanel = ({ id, headline, draft, choices, onChange, onCancel
       {open && (
         <div ref={focusOnMount} tabIndex={-1} style={{ outline: "none" }}>
           <Stack spacing={Spacing.XL}>
-            <span style={LOW_EMPHASIS}>Contexts are sent as the site would send them; contact-group membership is not checked.</span>
+            <span style={LOW_EMPHASIS}>{text("lucenesuite.client.contexts.intro")}</span>
             {chosen.length > 0 ? (
-              <ul aria-label="Chosen contexts" style={{ display: "flex", flexWrap: "wrap", gap: Spacing.S, listStyle: "none", margin: 0, padding: 0 }}>
+              <ul aria-label={text("lucenesuite.client.contexts.chosen")} style={{ display: "flex", flexWrap: "wrap", gap: Spacing.S, listStyle: "none", margin: 0, padding: 0 }}>
                 {chosen.map((context) => (
                   <li key={context}>
                     <Tag label={contextLabel(context, knownGroups)} onRemoveClick={() => onChange(chosen.filter((c) => c !== context))} />
@@ -142,17 +143,17 @@ export const ContextsPanel = ({ id, headline, draft, choices, onChange, onCancel
                 ))}
               </ul>
             ) : (
-              <span style={LOW_EMPHASIS}>No contexts chosen: searches as an anonymous visitor.</span>
+              <span style={LOW_EMPHASIS}>{text("lucenesuite.client.contexts.none")}</span>
             )}
             <Input
               id={`${id}-add-context`}
-              label="Add a context"
-              explanationText={groups?.customerDataPlatform ? CUSTOMER_DATA_PLATFORM_GROUPS : "Press Enter to add it."}
-              value={text}
+              label={text("lucenesuite.client.contexts.add")}
+              explanationText={groups?.customerDataPlatform ? customerDataPlatformGroups() : text("lucenesuite.client.contexts.add.explanation")}
+              value={typed}
               invalid={error !== undefined}
               validationMessage={error}
               onChange={(event) => {
-                setText(event.target.value);
+                setTyped(event.target.value);
                 setError(undefined);
               }}
               onKeyPress={(event) => {
@@ -167,19 +168,24 @@ export const ContextsPanel = ({ id, headline, draft, choices, onChange, onCancel
               <section aria-labelledby={`${id}-groups`}>
                 <Stack spacing={Spacing.M}>
                   <div role="heading" aria-level={3} id={`${id}-groups`}>
-                    <Headline size={HeadlineSize.S}>Contact groups</Headline>
+                    <Headline size={HeadlineSize.S}>{text("lucenesuite.client.contexts.groups")}</Headline>
                   </div>
                   {groups === undefined ? (
                     <Spinner />
                   ) : groups === null ? (
-                    <NotificationBarAlert>Contact groups could not be loaded. Close the panel and try again.</NotificationBarAlert>
+                    <NotificationBarAlert>{text("lucenesuite.client.contexts.groups.failed")}</NotificationBarAlert>
                   ) : knownGroups.length === 0 ? (
-                    <span style={LOW_EMPHASIS}>This site has no contact groups.</span>
+                    <span style={LOW_EMPHASIS}>{text("lucenesuite.client.contexts.groups.none")}</span>
                   ) : (
                     <>
-                      {groups.truncated && <span style={LOW_EMPHASIS}>Showing the first 500 contact groups.</span>}
-                      <Input id={`${id}-filter-groups`} label="Filter contact groups" value={filter} onChange={(event) => setFilter(event.target.value)} />
-                      <div role="status">{listed.length === 0 && <span style={LOW_EMPHASIS}>No contact groups match the filter.</span>}</div>
+                      {groups.truncated && <span style={LOW_EMPHASIS}>{text("lucenesuite.client.contexts.groups.truncated", { max: 500 })}</span>}
+                      <Input
+                        id={`${id}-filter-groups`}
+                        label={text("lucenesuite.client.contexts.groups.filter")}
+                        value={filter}
+                        onChange={(event) => setFilter(event.target.value)}
+                      />
+                      <div role="status">{listed.length === 0 && <span style={LOW_EMPHASIS}>{text("lucenesuite.client.contexts.groups.nomatch")}</span>}</div>
                       {listed.map((group) => (
                         <Checkbox
                           key={group.name}

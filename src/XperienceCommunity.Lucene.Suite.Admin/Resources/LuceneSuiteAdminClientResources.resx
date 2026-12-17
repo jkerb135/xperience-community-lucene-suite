@@ -718,7 +718,7 @@
     <value>No query reached the reporting threshold in this period.</value>
   </data>
   <data name="lucenesuite.client.queries.empty.didyoumeanoff" xml:space="preserve">
-    <value>Did you mean is off for this index. Turn it on in &lt;link&gt;Index settings&lt;/link&gt; → Offer Did you mean below (results).</value>
+    <value>Did you mean is off for this index. Turn it on in &lt;settings&gt;Index settings&lt;/settings&gt; → Offer Did you mean below (results).</value>
   </data>
   <data name="lucenesuite.client.queries.empty.didyoumean" xml:space="preserve">
     <value>No search got a Did you mean suggestion in this period.</value>
@@ -876,7 +876,7 @@
   <data name="lucenesuite.client.insights.annotationsfailed" xml:space="preserve">
     <value>Existing fixes could not be checked.</value>
   </data>
-  <data name="lucenesuite.client.insights.group" xml:space="preserve">
+  <data name="lucenesuite.client.common.labelcount" xml:space="preserve">
     <value>{{label}} ({{number}})</value>
   </data>
   <data name="lucenesuite.client.insights.noresults.loading" xml:space="preserve">
@@ -905,5 +905,632 @@
   </data>
   <data name="lucenesuite.client.insights.showall" xml:space="preserve">
     <value>Show all insights</value>
+  </data>
+  <data name="lucenesuite.client.common.apply" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="lucenesuite.client.common.cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="lucenesuite.client.common.clearall" xml:space="preserve">
+    <value>Clear all</value>
+  </data>
+  <data name="lucenesuite.client.common.tryagain" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="lucenesuite.client.querytester.heading" xml:space="preserve">
+    <value>Query tester</value>
+  </data>
+  <data name="lucenesuite.client.querytester.view" xml:space="preserve">
+    <value>View</value>
+  </data>
+  <data name="lucenesuite.client.querytester.view.results" xml:space="preserve">
+    <value>Results</value>
+  </data>
+  <data name="lucenesuite.client.querytester.view.compare" xml:space="preserve">
+    <value>Compare</value>
+  </data>
+  <data name="lucenesuite.client.querytester.failed.text" xml:space="preserve">
+    <value>The previous results are still shown. Try again.</value>
+  </data>
+  <data name="lucenesuite.client.querytester.rejected" xml:space="preserve">
+    <value>Search rejected</value>
+  </data>
+  <data name="lucenesuite.client.querytester.query" xml:space="preserve">
+    <value>Query</value>
+  </data>
+  <data name="lucenesuite.client.querytester.query.placeholder" xml:space="preserve">
+    <value>Search — leave empty to list all documents</value>
+  </data>
+  <data name="lucenesuite.client.querytester.filter" xml:space="preserve">
+    <value>Filter</value>
+  </data>
+  <data name="lucenesuite.client.querytester.visitor" xml:space="preserve">
+    <value>Visitor:</value>
+  </data>
+  <data name="lucenesuite.client.querytester.visitor.change" xml:space="preserve">
+    <value>Change the visitor</value>
+  </data>
+  <data name="lucenesuite.client.querytester.applied" xml:space="preserve">
+    <value>Applied filters:</value>
+  </data>
+  <data name="lucenesuite.client.querytester.steps" xml:space="preserve">
+    <value>Search steps</value>
+  </data>
+  <data name="lucenesuite.client.querytester.apply.rules" xml:space="preserve">
+    <value>Apply rules</value>
+  </data>
+  <data name="lucenesuite.client.querytester.apply.synonyms" xml:space="preserve">
+    <value>Apply synonyms</value>
+  </data>
+  <data name="lucenesuite.client.querytester.apply.stopwords" xml:space="preserve">
+    <value>Apply stopwords</value>
+  </data>
+  <data name="lucenesuite.client.querytester.apply.typotolerance" xml:space="preserve">
+    <value>Apply typo tolerance</value>
+  </data>
+  <data name="lucenesuite.client.querytester.nofacets" xml:space="preserve">
+    <value>These results have nothing to filter by. Try a different query.</value>
+  </data>
+  <data name="lucenesuite.client.querytester.showmore" xml:space="preserve">
+    <value>Show more</value>
+  </data>
+  <data name="lucenesuite.client.querytester.showless" xml:space="preserve">
+    <value>Show less</value>
+  </data>
+  <data name="lucenesuite.client.querytester.document" xml:space="preserve">
+    <value>Document</value>
+  </data>
+  <data name="lucenesuite.client.querytester.thisdocument" xml:space="preserve">
+    <value>this document</value>
+  </data>
+  <data name="lucenesuite.client.querytester.itemguid" xml:space="preserve">
+    <value>Item GUID</value>
+  </data>
+  <data name="lucenesuite.client.querytester.none" xml:space="preserve">
+    <value>(none)</value>
+  </data>
+  <data name="lucenesuite.client.querytester.pinnedby.label" xml:space="preserve">
+    <value>Pinned by</value>
+  </data>
+  <data name="lucenesuite.client.querytester.score" xml:space="preserve">
+    <value>Score</value>
+  </data>
+  <data name="lucenesuite.client.querytester.title" xml:space="preserve">
+    <value>Title</value>
+  </data>
+  <data name="lucenesuite.client.querytester.notitle" xml:space="preserve">
+    <value>(no title)</value>
+  </data>
+  <data name="lucenesuite.client.querytester.totalhits" xml:space="preserve">
+    <value>Total hits</value>
+  </data>
+  <data name="lucenesuite.client.querytester.elapsed" xml:space="preserve">
+    <value>Elapsed</value>
+  </data>
+  <data name="lucenesuite.client.querytester.typopreview" xml:space="preserve">
+    <value>Previewing typo tolerance. It is off for this index; turn it on in &lt;settings&gt;Index settings&lt;/settings&gt;.</value>
+  </data>
+  <data name="lucenesuite.client.querytester.nomatch" xml:space="preserve">
+    <value>No documents match</value>
+  </data>
+  <data name="lucenesuite.client.querytester.clearfilters" xml:space="preserve">
+    <value>Clear filters</value>
+  </data>
+  <data name="lucenesuite.client.querytester.nomatch.filters" xml:space="preserve">
+    <value>Try removing a filter or changing the query.</value>
+  </data>
+  <data name="lucenesuite.client.querytester.nomatch.query" xml:space="preserve">
+    <value>Try a different query.</value>
+  </data>
+  <data name="lucenesuite.client.querytester.typoon" xml:space="preserve">
+    <value>Turn on typo tolerance</value>
+  </data>
+  <data name="lucenesuite.client.querytester.typoon.note" xml:space="preserve">
+    <value>In this tester only; nothing is saved.</value>
+  </data>
+  <data name="lucenesuite.client.querytester.rule" xml:space="preserve">
+    <value>Rule {{id}}</value>
+  </data>
+  <data name="lucenesuite.client.querytester.stopword" xml:space="preserve">
+    <value>Stopword {{word}}</value>
+  </data>
+  <data name="lucenesuite.client.querytester.stopword.set" xml:space="preserve">
+    <value>Stopword {{word}}, open set {{set}}</value>
+  </data>
+  <data name="lucenesuite.client.querytester.failed.synonyms" xml:space="preserve">
+    <value>Synonyms could not be applied — the original text was searched.</value>
+  </data>
+  <data name="lucenesuite.client.querytester.failed.stopwords" xml:space="preserve">
+    <value>Stopwords could not be applied — the full text was searched.</value>
+  </data>
+  <data name="lucenesuite.client.querytester.failed.rules" xml:space="preserve">
+    <value>Rules could not be applied — these results are unruled.</value>
+  </data>
+  <data name="lucenesuite.client.querytester.failed.corrections" xml:space="preserve">
+    <value>Typo tolerance could not be applied. The search ran without corrections.</value>
+  </data>
+  <data name="lucenesuite.client.querytester.step.synonyms" xml:space="preserve">
+    <value>Synonyms</value>
+  </data>
+  <data name="lucenesuite.client.querytester.step.stopwords" xml:space="preserve">
+    <value>Stopwords</value>
+  </data>
+  <data name="lucenesuite.client.querytester.step.rules" xml:space="preserve">
+    <value>Rules</value>
+  </data>
+  <data name="lucenesuite.client.querytester.step.corrections" xml:space="preserve">
+    <value>Corrections</value>
+  </data>
+  <data name="lucenesuite.client.querytester.step.count" xml:space="preserve">
+    <value>{{step}}: {{number}}</value>
+  </data>
+  <data name="lucenesuite.client.querytester.step.off" xml:space="preserve">
+    <value>{{step}}: off</value>
+  </data>
+  <data name="lucenesuite.client.querytester.step.failed" xml:space="preserve">
+    <value>{{step}}: failed</value>
+  </data>
+  <data name="lucenesuite.client.querytester.didyoumean" xml:space="preserve">
+    <value>Did you mean &lt;suggestion/&gt;? &lt;source/&gt;</value>
+  </data>
+  <data name="lucenesuite.client.querytester.didyoumean.failed" xml:space="preserve">
+    <value>Did you mean could not be computed.</value>
+  </data>
+  <data name="lucenesuite.client.querytester.didyoumean.popular" xml:space="preserve">
+    <value>from popular searches</value>
+  </data>
+  <data name="lucenesuite.client.querytester.didyoumean.terms" xml:space="preserve">
+    <value>from index terms</value>
+  </data>
+  <data name="lucenesuite.client.querytester.noquery" xml:space="preserve">
+    <value>Search with a query first</value>
+  </data>
+  <data name="lucenesuite.client.querytester.noitemguid" xml:space="preserve">
+    <value>The item has no ItemGuid</value>
+  </data>
+  <data name="lucenesuite.client.querytester.querytoolong" xml:space="preserve">
+    <value>The query is longer than {{max}} characters, the most a rule condition holds</value>
+  </data>
+  <data name="lucenesuite.client.querytester.action.rule.title" xml:space="preserve">
+    <value>Create a rule for "{{query}}"</value>
+  </data>
+  <data name="lucenesuite.client.querytester.action.synonym.title" xml:space="preserve">
+    <value>Add a synonym for "{{query}}"</value>
+  </data>
+  <data name="lucenesuite.client.querytester.unavailable" xml:space="preserve">
+    <value>Unavailable: {{reasons}}.</value>
+  </data>
+  <data name="lucenesuite.client.querytester.deleted" xml:space="preserve">
+    <value>{{name}} (deleted)</value>
+  </data>
+  <data name="lucenesuite.client.querytester.pinned" xml:space="preserve">
+    <value>Pinned #{{position}}</value>
+  </data>
+  <data name="lucenesuite.client.querytester.pinnedby" xml:space="preserve">
+    <value>Pinned by {{rule}}</value>
+  </data>
+  <data name="lucenesuite.client.querytester.customdata" xml:space="preserve">
+    <value>Custom data of {{rule}}</value>
+  </data>
+  <data name="lucenesuite.client.querytester.trace" xml:space="preserve">
+    <value>What the search did</value>
+  </data>
+  <data name="lucenesuite.client.querytester.trace.synonyms" xml:space="preserve">
+    <value>Synonyms applied</value>
+  </data>
+  <data name="lucenesuite.client.querytester.trace.synonyms.off" xml:space="preserve">
+    <value>Apply synonyms is off, so this search ran without them.</value>
+  </data>
+  <data name="lucenesuite.client.querytester.trace.synonyms.none" xml:space="preserve">
+    <value>No synonyms applied to this search.</value>
+  </data>
+  <data name="lucenesuite.client.querytester.trace.stopwords" xml:space="preserve">
+    <value>Stopwords removed</value>
+  </data>
+  <data name="lucenesuite.client.querytester.trace.stopwords.off" xml:space="preserve">
+    <value>Apply stopwords is off, so this search kept every word.</value>
+  </data>
+  <data name="lucenesuite.client.querytester.trace.stopwords.none" xml:space="preserve">
+    <value>No stopwords removed from this search.</value>
+  </data>
+  <data name="lucenesuite.client.querytester.trace.rules" xml:space="preserve">
+    <value>Fired rules</value>
+  </data>
+  <data name="lucenesuite.client.querytester.trace.rules.off" xml:space="preserve">
+    <value>Apply rules is off, so this search ran without them.</value>
+  </data>
+  <data name="lucenesuite.client.querytester.trace.rules.none" xml:space="preserve">
+    <value>No rules fired for this search.</value>
+  </data>
+  <data name="lucenesuite.client.querytester.trace.corrections" xml:space="preserve">
+    <value>Corrections</value>
+  </data>
+  <data name="lucenesuite.client.querytester.trace.corrections.off" xml:space="preserve">
+    <value>Apply typo tolerance is off, so no words were corrected.</value>
+  </data>
+  <data name="lucenesuite.client.querytester.trace.corrections.none" xml:space="preserve">
+    <value>No words corrected in this search.</value>
+  </data>
+  <data name="lucenesuite.client.querytester.status.failed" xml:space="preserve">
+    <value>Search failed</value>
+  </data>
+  <data name="lucenesuite.client.querytester.status.rejected" xml:space="preserve">
+    <value>Search rejected: {{error}}</value>
+  </data>
+  <data name="lucenesuite.client.querytester.status.results_one" xml:space="preserve">
+    <value>{{results}} result</value>
+  </data>
+  <data name="lucenesuite.client.querytester.status.results_other" xml:space="preserve">
+    <value>{{results}} results</value>
+  </data>
+  <data name="lucenesuite.client.querytester.status.rules_one" xml:space="preserve">
+    <value>{{rules}} rule fired</value>
+  </data>
+  <data name="lucenesuite.client.querytester.status.rules_other" xml:space="preserve">
+    <value>{{rules}} rules fired</value>
+  </data>
+  <data name="lucenesuite.client.querytester.status.corrections_one" xml:space="preserve">
+    <value>{{corrections}} correction</value>
+  </data>
+  <data name="lucenesuite.client.querytester.status.corrections_other" xml:space="preserve">
+    <value>{{corrections}} corrections</value>
+  </data>
+  <data name="lucenesuite.client.querytester.status.filters_one" xml:space="preserve">
+    <value>{{filters}} filter</value>
+  </data>
+  <data name="lucenesuite.client.querytester.status.filters_other" xml:space="preserve">
+    <value>{{filters}} filters</value>
+  </data>
+  <data name="lucenesuite.client.querytester.status.sorted" xml:space="preserve">
+    <value>sorted by {{field}}</value>
+  </data>
+  <data name="lucenesuite.client.querytester.status.failed.synonyms" xml:space="preserve">
+    <value>synonyms failed</value>
+  </data>
+  <data name="lucenesuite.client.querytester.status.failed.stopwords" xml:space="preserve">
+    <value>stopwords failed</value>
+  </data>
+  <data name="lucenesuite.client.querytester.status.failed.rules" xml:space="preserve">
+    <value>rules failed</value>
+  </data>
+  <data name="lucenesuite.client.querytester.status.failed.corrections" xml:space="preserve">
+    <value>corrections failed</value>
+  </data>
+  <data name="lucenesuite.client.filters.developer" xml:space="preserve">
+    <value>Developer filters</value>
+  </data>
+  <data name="lucenesuite.client.filters.intro" xml:space="preserve">
+    <value>Add the filters and sort your site's code sends, to see the results its visitors get. Nothing is saved.</value>
+  </data>
+  <data name="lucenesuite.client.filters.filters" xml:space="preserve">
+    <value>Filters</value>
+  </data>
+  <data name="lucenesuite.client.filters.none" xml:space="preserve">
+    <value>No filters. Every document the query matches is returned.</value>
+  </data>
+  <data name="lucenesuite.client.filters.row" xml:space="preserve">
+    <value>Filter {{number}}</value>
+  </data>
+  <data name="lucenesuite.client.filters.row.name" xml:space="preserve">
+    <value>filter {{number}}</value>
+  </data>
+  <data name="lucenesuite.client.filters.field" xml:space="preserve">
+    <value>Field {{number}}</value>
+  </data>
+  <data name="lucenesuite.client.filters.condition" xml:space="preserve">
+    <value>Condition</value>
+  </data>
+  <data name="lucenesuite.client.filters.condition.tooltip" xml:space="preserve">
+    <value>“equals” matches an exact text term. To match a number, use “between” with the same From and To.</value>
+  </data>
+  <data name="lucenesuite.client.filters.condition.equals" xml:space="preserve">
+    <value>equals</value>
+  </data>
+  <data name="lucenesuite.client.filters.condition.exists" xml:space="preserve">
+    <value>has a value</value>
+  </data>
+  <data name="lucenesuite.client.filters.condition.between" xml:space="preserve">
+    <value>between</value>
+  </data>
+  <data name="lucenesuite.client.filters.remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="lucenesuite.client.filters.remove.name" xml:space="preserve">
+    <value>Remove {{name}}</value>
+  </data>
+  <data name="lucenesuite.client.filters.value" xml:space="preserve">
+    <value>Value of {{name}}</value>
+  </data>
+  <data name="lucenesuite.client.filters.type" xml:space="preserve">
+    <value>Type of {{name}}</value>
+  </data>
+  <data name="lucenesuite.client.filters.type.text" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="lucenesuite.client.filters.typehint" xml:space="preserve">
+    <value>The type must match the field your indexing strategy adds: {{types}}.</value>
+  </data>
+  <data name="lucenesuite.client.filters.typehint.type" xml:space="preserve">
+    <value>{{type}} reads a {{fieldClass}}</value>
+  </data>
+  <data name="lucenesuite.client.filters.from" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="lucenesuite.client.filters.from.placeholder" xml:space="preserve">
+    <value>No minimum</value>
+  </data>
+  <data name="lucenesuite.client.filters.to" xml:space="preserve">
+    <value>To</value>
+  </data>
+  <data name="lucenesuite.client.filters.to.placeholder" xml:space="preserve">
+    <value>No maximum</value>
+  </data>
+  <data name="lucenesuite.client.filters.access" xml:space="preserve">
+    <value>Visitor access (applies to pinned items too)</value>
+  </data>
+  <data name="lucenesuite.client.filters.access.tooltip" xml:space="preserve">
+    <value>Visitor access: also applies to pinned items</value>
+  </data>
+  <data name="lucenesuite.client.filters.add" xml:space="preserve">
+    <value>Add filter</value>
+  </data>
+  <data name="lucenesuite.client.filters.full" xml:space="preserve">
+    <value>A search takes at most {{max}} filters.</value>
+  </data>
+  <data name="lucenesuite.client.filters.sort" xml:space="preserve">
+    <value>Sort</value>
+  </data>
+  <data name="lucenesuite.client.filters.sortby" xml:space="preserve">
+    <value>Sort by</value>
+  </data>
+  <data name="lucenesuite.client.filters.sorttype" xml:space="preserve">
+    <value>Sort type</value>
+  </data>
+  <data name="lucenesuite.client.filters.direction" xml:space="preserve">
+    <value>Direction</value>
+  </data>
+  <data name="lucenesuite.client.filters.direction.asc" xml:space="preserve">
+    <value>Lowest first</value>
+  </data>
+  <data name="lucenesuite.client.filters.direction.desc" xml:space="preserve">
+    <value>Highest first</value>
+  </data>
+  <data name="lucenesuite.client.filters.sort.note" xml:space="preserve">
+    <value>Leave Sort by empty to order by relevance. Sort on untokenized, single-value fields only.</value>
+  </data>
+  <data name="lucenesuite.client.filters.clear" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="lucenesuite.client.filters.fieldsunreadable" xml:space="preserve">
+    <value>The index fields could not be read; type the field name.</value>
+  </data>
+  <data name="lucenesuite.client.filters.error.field" xml:space="preserve">
+    <value>Choose a field.</value>
+  </data>
+  <data name="lucenesuite.client.filters.error.value" xml:space="preserve">
+    <value>Enter the exact value.</value>
+  </data>
+  <data name="lucenesuite.client.filters.error.wholenumber" xml:space="preserve">
+    <value>Enter a whole number that fits {{type}}.</value>
+  </data>
+  <data name="lucenesuite.client.filters.error.number" xml:space="preserve">
+    <value>Enter a number that fits {{type}}.</value>
+  </data>
+  <data name="lucenesuite.client.filters.error.bounds" xml:space="preserve">
+    <value>Enter From, To or both.</value>
+  </data>
+  <data name="lucenesuite.client.filters.error.order" xml:space="preserve">
+    <value>To must not be below From.</value>
+  </data>
+  <data name="lucenesuite.client.filters.tag.exists" xml:space="preserve">
+    <value>Has {{field}}</value>
+  </data>
+  <data name="lucenesuite.client.filters.tag.access" xml:space="preserve">
+    <value>Access: {{filter}}</value>
+  </data>
+  <data name="lucenesuite.client.filters.sort.az" xml:space="preserve">
+    <value>Sort: {{field}}, A to Z</value>
+  </data>
+  <data name="lucenesuite.client.filters.sort.za" xml:space="preserve">
+    <value>Sort: {{field}}, Z to A</value>
+  </data>
+  <data name="lucenesuite.client.filters.sort.lowhigh" xml:space="preserve">
+    <value>Sort: {{field}}, low to high</value>
+  </data>
+  <data name="lucenesuite.client.filters.sort.highlow" xml:space="preserve">
+    <value>Sort: {{field}}, high to low</value>
+  </data>
+  <data name="lucenesuite.client.contexts.intro" xml:space="preserve">
+    <value>Contexts are sent as the site would send them; contact-group membership is not checked.</value>
+  </data>
+  <data name="lucenesuite.client.contexts.chosen" xml:space="preserve">
+    <value>Chosen contexts</value>
+  </data>
+  <data name="lucenesuite.client.contexts.none" xml:space="preserve">
+    <value>No contexts chosen: searches as an anonymous visitor.</value>
+  </data>
+  <data name="lucenesuite.client.contexts.add" xml:space="preserve">
+    <value>Add a context</value>
+  </data>
+  <data name="lucenesuite.client.contexts.add.explanation" xml:space="preserve">
+    <value>Press Enter to add it.</value>
+  </data>
+  <data name="lucenesuite.client.contexts.anonymous" xml:space="preserve">
+    <value>Anonymous</value>
+  </data>
+  <data name="lucenesuite.client.contexts.change" xml:space="preserve">
+    <value>Change</value>
+  </data>
+  <data name="lucenesuite.client.contexts.useshared" xml:space="preserve">
+    <value>Use the shared visitor</value>
+  </data>
+  <data name="lucenesuite.client.contexts.groups" xml:space="preserve">
+    <value>Contact groups</value>
+  </data>
+  <data name="lucenesuite.client.contexts.groups.failed" xml:space="preserve">
+    <value>Contact groups could not be loaded. Close the panel and try again.</value>
+  </data>
+  <data name="lucenesuite.client.contexts.groups.none" xml:space="preserve">
+    <value>This site has no contact groups.</value>
+  </data>
+  <data name="lucenesuite.client.contexts.groups.truncated" xml:space="preserve">
+    <value>Showing the first {{max}} contact groups.</value>
+  </data>
+  <data name="lucenesuite.client.contexts.groups.filter" xml:space="preserve">
+    <value>Filter contact groups</value>
+  </data>
+  <data name="lucenesuite.client.contexts.groups.nomatch" xml:space="preserve">
+    <value>No contact groups match the filter.</value>
+  </data>
+  <data name="lucenesuite.client.contexts.customerdataplatform" xml:space="preserve">
+    <value>Contact groups aren't available while Kentico's customer data platform is on.</value>
+  </data>
+  <data name="lucenesuite.client.contexts.customerdataplatform.help" xml:space="preserve">
+    <value>Contact groups aren't available while Kentico's customer data platform is on. {{help}}</value>
+  </data>
+  <data name="lucenesuite.client.contexts.noaccess.help" xml:space="preserve">
+    <value>You need Contact groups access to pick groups. {{help}}</value>
+  </data>
+  <data name="lucenesuite.client.contexts.error.empty" xml:space="preserve">
+    <value>Type a context to add.</value>
+  </data>
+  <data name="lucenesuite.client.contexts.error.length" xml:space="preserve">
+    <value>At most {{max}} characters.</value>
+  </data>
+  <data name="lucenesuite.client.contexts.error.duplicate" xml:space="preserve">
+    <value>"{{context}}" is already a context.</value>
+  </data>
+  <data name="lucenesuite.client.contexts.error.count" xml:space="preserve">
+    <value>At most {{max}} contexts.</value>
+  </data>
+  <data name="lucenesuite.client.compare.baseline" xml:space="preserve">
+    <value>Baseline</value>
+  </data>
+  <data name="lucenesuite.client.compare.tuned" xml:space="preserve">
+    <value>Tuned</value>
+  </data>
+  <data name="lucenesuite.client.compare.failed" xml:space="preserve">
+    <value>Search failed. Change a setting to try again.</value>
+  </data>
+  <data name="lucenesuite.client.compare.draft" xml:space="preserve">
+    <value>Draft field weights</value>
+  </data>
+  <data name="lucenesuite.client.compare.draft.unsupported" xml:space="preserve">
+    <value>Draft field weights need the built-in query factory</value>
+  </data>
+  <data name="lucenesuite.client.compare.visitor.shared" xml:space="preserve">
+    <value>Shared visitor:</value>
+  </data>
+  <data name="lucenesuite.client.compare.visitor.baseline" xml:space="preserve">
+    <value>Baseline's own visitor:</value>
+  </data>
+  <data name="lucenesuite.client.compare.visitor.tuned" xml:space="preserve">
+    <value>Tuned's own visitor:</value>
+  </data>
+  <data name="lucenesuite.client.compare.visitor.change.baseline" xml:space="preserve">
+    <value>Change the visitor for Baseline</value>
+  </data>
+  <data name="lucenesuite.client.compare.visitor.change.tuned" xml:space="preserve">
+    <value>Change the visitor for Tuned</value>
+  </data>
+  <data name="lucenesuite.client.compare.firedrules" xml:space="preserve">
+    <value>Fired rules:</value>
+  </data>
+  <data name="lucenesuite.client.compare.synonyms" xml:space="preserve">
+    <value>Synonyms applied:</value>
+  </data>
+  <data name="lucenesuite.client.compare.stopwords" xml:space="preserve">
+    <value>Stopwords removed ({{number}}):</value>
+  </data>
+  <data name="lucenesuite.client.compare.corrections" xml:space="preserve">
+    <value>Corrections ({{number}}):</value>
+  </data>
+  <data name="lucenesuite.client.compare.nomatch" xml:space="preserve">
+    <value>No documents match.</value>
+  </data>
+  <data name="lucenesuite.client.compare.missing" xml:space="preserve">
+    <value>Not in this column ({{number}})</value>
+  </data>
+  <data name="lucenesuite.client.compare.moved" xml:space="preserve">
+    <value>Moved</value>
+  </data>
+  <data name="lucenesuite.client.compare.moved.up_one" xml:space="preserve">
+    <value>{{count}} place up</value>
+  </data>
+  <data name="lucenesuite.client.compare.moved.up_other" xml:space="preserve">
+    <value>{{count}} places up</value>
+  </data>
+  <data name="lucenesuite.client.compare.moved.down_one" xml:space="preserve">
+    <value>{{count}} place down</value>
+  </data>
+  <data name="lucenesuite.client.compare.moved.down_other" xml:space="preserve">
+    <value>{{count}} places down</value>
+  </data>
+  <data name="lucenesuite.client.compare.moved.new" xml:space="preserve">
+    <value>New</value>
+  </data>
+  <data name="lucenesuite.client.compare.moved.new.hidden" xml:space="preserve">
+    <value>Not in Baseline</value>
+  </data>
+  <data name="lucenesuite.client.compare.moved.same" xml:space="preserve">
+    <value>Unchanged</value>
+  </data>
+  <data name="lucenesuite.client.compare.intro" xml:space="preserve">
+    <value>Each column runs the same query with its own settings. Arrows show how far Tuned moved each document compared with Baseline. Both columns show the first {{rows}} results and search as the visitor above, unless a column has its own.</value>
+  </data>
+  <data name="lucenesuite.client.compare.rows" xml:space="preserve">
+    <value>Rows per column</value>
+  </data>
+  <data name="lucenesuite.client.compare.draft.on" xml:space="preserve">
+    <value>Comparing unsaved field weights</value>
+  </data>
+  <data name="lucenesuite.client.compare.draft.on.text" xml:space="preserve">
+    <value>Nothing is saved until you save Index settings.</value>
+  </data>
+  <data name="lucenesuite.client.compare.draft.off" xml:space="preserve">
+    <value>Both columns use the saved field weights</value>
+  </data>
+  <data name="lucenesuite.client.compare.draft.off.text" xml:space="preserve">
+    <value>Your unsaved ones go back with you to Index settings.</value>
+  </data>
+  <data name="lucenesuite.client.compare.draft.back" xml:space="preserve">
+    <value>Back to Index settings</value>
+  </data>
+  <data name="lucenesuite.client.compare.summary.none" xml:space="preserve">
+    <value>No changes in the top {{rows}}</value>
+  </data>
+  <data name="lucenesuite.client.compare.summary.changed" xml:space="preserve">
+    <value>Tuned changed {{changed}} of the top {{rows}}</value>
+  </data>
+  <data name="lucenesuite.client.compare.summary.new" xml:space="preserve">
+    <value>{{added}} new</value>
+  </data>
+  <data name="lucenesuite.client.compare.summary.dropped" xml:space="preserve">
+    <value>{{dropped}} dropped</value>
+  </data>
+  <data name="lucenesuite.client.compare.summary.topunchanged" xml:space="preserve">
+    <value>top {{top}} unchanged</value>
+  </data>
+  <data name="lucenesuite.client.compare.summary.topchanged" xml:space="preserve">
+    <value>top {{top}} changed</value>
+  </data>
+  <data name="lucenesuite.client.compare.status.baselinefailed_one" xml:space="preserve">
+    <value>Baseline failed, Tuned {{tuned}} result</value>
+  </data>
+  <data name="lucenesuite.client.compare.status.baselinefailed_other" xml:space="preserve">
+    <value>Baseline failed, Tuned {{tuned}} results</value>
+  </data>
+  <data name="lucenesuite.client.compare.status.tunedfailed_one" xml:space="preserve">
+    <value>Baseline {{baseline}} result, Tuned failed</value>
+  </data>
+  <data name="lucenesuite.client.compare.status.tunedfailed_other" xml:space="preserve">
+    <value>Baseline {{baseline}} results, Tuned failed</value>
+  </data>
+  <data name="lucenesuite.client.compare.status.both_one" xml:space="preserve">
+    <value>Baseline {{baseline}}, Tuned {{tuned}} result</value>
+  </data>
+  <data name="lucenesuite.client.compare.status.both_other" xml:space="preserve">
+    <value>Baseline {{baseline}}, Tuned {{tuned}} results</value>
   </data>
 </root>

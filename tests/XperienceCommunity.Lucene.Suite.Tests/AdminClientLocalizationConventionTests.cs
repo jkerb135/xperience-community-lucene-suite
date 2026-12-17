@@ -220,8 +220,8 @@ public sealed partial class AdminClientLocalizationConventionTests
     [GeneratedRegex(@"\{\{\s*(\w+)\s*\}\}")]
     private static partial Regex Placeholder();
 
-    /// <summary>A Trans tag a text wraps around a link or a styled part, as in <c>&lt;link&gt;</c>.</summary>
-    [GeneratedRegex(@"<(\w+)>")]
+    /// <summary>A Trans tag a text wraps around a link or a styled part, as in <c>&lt;settings&gt;</c>, or places one at, as in <c>&lt;source/&gt;</c>.</summary>
+    [GeneratedRegex(@"<(\w+)\s*/?>")]
     private static partial Regex Tag();
 
     /// <summary>The name of an object literal property: shorthand, or before the colon.</summary>

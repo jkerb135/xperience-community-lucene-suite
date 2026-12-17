@@ -463,7 +463,7 @@ export const QueryTable = (props: QueryTableProps) => {
     ) : !didYouMean ? (
       text("lucenesuite.client.queries.empty")
     ) : props.didYouMeanOff ? (
-      <Trans i18nKey="lucenesuite.client.queries.empty.didyoumeanoff" components={{ link: <TextLink href={adminHref(props.indexSettingsPath, window.location.pathname)} /> }} />
+      <Trans i18nKey="lucenesuite.client.queries.empty.didyoumeanoff" components={{ settings: <TextLink href={adminHref(props.indexSettingsPath, window.location.pathname)} /> }} />
     ) : (
       text("lucenesuite.client.queries.empty.didyoumean")
     );

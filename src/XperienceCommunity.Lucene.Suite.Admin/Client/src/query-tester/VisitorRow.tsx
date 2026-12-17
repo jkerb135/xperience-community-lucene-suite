@@ -3,14 +3,15 @@ import { Button, ButtonColor, ButtonSize, Spacing, Tag } from "@kentico/xperienc
 import { contextLabel } from "./compare";
 import { ContextsPanel, type ContextChoices } from "./ContextsPanel";
 import { returnFocus } from "./focus";
+import { text } from "../text.ts";
 
 interface VisitorRowProps {
   /** Unique prefix of the row's element ids. */
   readonly id: string;
-  /** The text before the contexts, e.g. "Visitor". */
+  /** The text before the contexts, with its colon, e.g. "Visitor:". */
   readonly caption: string;
-  /** Who the Change button is about, e.g. "the visitor for Baseline". */
-  readonly subject: string;
+  /** The Change button's accessible name and the panel's headline, e.g. "Change the visitor for Baseline". */
+  readonly changeLabel: string;
   /** The contexts searched with; empty is an anonymous visitor. */
   readonly contexts: readonly string[];
   /** False when the contexts belong to another row, so they cannot be removed here. */
@@ -22,7 +23,7 @@ interface VisitorRowProps {
 }
 
 /** Who a search runs as: "Anonymous" or the chosen contexts as tags, with a Change button that opens the contexts panel. */
-export const VisitorRow = ({ id, caption, subject, contexts, removable = true, choices, onChange, onUseShared }: VisitorRowProps) => {
+export const VisitorRow = ({ id, caption, changeLabel, contexts, removable = true, choices, onChange, onUseShared }: VisitorRowProps) => {
   const [draft, setDraft] = useState<readonly string[]>();
   const changeButton = useRef<HTMLButtonElement>(null);
 
@@ -38,9 +39,11 @@ export const VisitorRow = ({ id, caption, subject, contexts, removable = true, c
 
   return (
     <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: Spacing.S }}>
-      <span id={`${id}-caption`} style={{ color: "var(--color-text-default-on-light)" }}>{`${caption}:`}</span>
+      <span id={`${id}-caption`} style={{ color: "var(--color-text-default-on-light)" }}>
+        {caption}
+      </span>
       {contexts.length === 0 ? (
-        <span style={{ color: "var(--color-text-default-on-light)" }}>Anonymous</span>
+        <span style={{ color: "var(--color-text-default-on-light)" }}>{text("lucenesuite.client.contexts.anonymous")}</span>
       ) : (
         <ul aria-labelledby={`${id}-caption`} style={{ display: "flex", flexWrap: "wrap", gap: Spacing.S, listStyle: "none", margin: 0, padding: 0 }}>
           {contexts.map((context) => (
@@ -60,10 +63,17 @@ export const VisitorRow = ({ id, caption, subject, contexts, removable = true, c
           ))}
         </ul>
       )}
-      <Button label="Change" aria-label={`Change ${subject}`} size={ButtonSize.S} color={ButtonColor.Tertiary} buttonRef={changeButton} onClick={open} />
+      <Button
+        label={text("lucenesuite.client.contexts.change")}
+        aria-label={changeLabel}
+        size={ButtonSize.S}
+        color={ButtonColor.Tertiary}
+        buttonRef={changeButton}
+        onClick={open}
+      />
       {onUseShared && (
         <Button
-          label="Use the shared visitor"
+          label={text("lucenesuite.client.contexts.useshared")}
           size={ButtonSize.S}
           color={ButtonColor.Tertiary}
           onClick={() => {
@@ -74,7 +84,7 @@ export const VisitorRow = ({ id, caption, subject, contexts, removable = true, c
       )}
       <ContextsPanel
         id={id}
-        headline={`Change ${subject}`}
+        headline={changeLabel}
         draft={draft}
         choices={choices}
         // A text box that loses focus while the panel closes must not open it again.

@@ -1,4 +1,5 @@
 import { useMemo, useRef } from "react";
+import { Trans } from "react-i18next";
 import {
   BorderRadius,
   Button,
@@ -25,6 +26,7 @@ import { SearchTrace } from "./SearchTrace";
 import { ItemActions } from "../reports/ItemActions";
 import { QueryActions, type TesterActions } from "./QueryActions";
 import { adminHref, didYouMeanLine, humanizeFieldName, pinHideReason, pinningRuleName, position, scoreRatio, traceSteps } from "./state";
+import { text } from "../text.ts";
 
 const PAGE_SIZES = [10, 25, 50];
 
@@ -108,8 +110,8 @@ export const ResultsView = ({
     const otherFields = keyFields.slice(1).filter((f) => hits.length === 0 || hits.some((hit) => fieldText(hit, f) !== ""));
     const fieldMin = fieldMinWidth(otherFields.length);
     const top = Math.max(0, ...hits.map((hit) => hit.score));
-    const title = (hit: Hit) => (titleField && fieldText(hit, titleField)) || hit.itemGuid || "(no title)";
-    const name = (hit: Hit) => `"${title(hit)}"`;
+    const title = (hit: Hit) => (titleField && fieldText(hit, titleField)) || hit.itemGuid || text("lucenesuite.client.querytester.notitle");
+    const name = (hit: Hit) => text("lucenesuite.client.items.name", { title: title(hit) });
     const open = (i: number) => {
       const id = titleButtonId("results", hits, i);
       onOpenHit(hits[i], rules, () => document.getElementById(id) ?? tableArea.current);
@@ -118,10 +120,10 @@ export const ResultsView = ({
       open,
       columns: [
         positionColumn,
-        column("title", "Title", 40, TITLE_MIN),
+        column("title", text("lucenesuite.client.querytester.title"), 40, TITLE_MIN),
         ...otherFields.map((f) => column(f, humanizeFieldName(f), 16, fieldMin)),
-        scoreColumn,
-        column("actions", "Actions", ACTIONS_MIN, ACTIONS_MIN),
+        scoreColumn(),
+        column("actions", text("lucenesuite.client.common.actions"), ACTIONS_MIN, ACTIONS_MIN),
       ],
       rows: hits.map((hit, i): TableRow => {
         const at = position(page, pageSize, i);
@@ -173,8 +175,8 @@ export const ResultsView = ({
             <Paper elevation={PaperElevation.S} borderRadius={BorderRadius.RadiusM}>
               <div style={{ display: "flex", flexDirection: "column", gap: Spacing.M, padding: `${Spacing.L} ${Spacing.XL}` }}>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: Spacing.XXXL }}>
-                  <TextWithLabel label="Total hits" value={result.totalHits.toLocaleString()} />
-                  <TextWithLabel label="Elapsed" value={`${result.elapsedMilliseconds.toFixed(1)} ms`} />
+                  <TextWithLabel label={text("lucenesuite.client.querytester.totalhits")} value={result.totalHits.toLocaleString()} />
+                  <TextWithLabel label={text("lucenesuite.client.querytester.elapsed")} value={`${result.elapsedMilliseconds.toFixed(1)} ms`} />
                 </div>
                 <SearchTrace result={result} steps={trace} />
                 {/* Without hits, the empty state offers these as its next steps instead. */}
@@ -182,8 +184,10 @@ export const ResultsView = ({
                 {!noHits && <DidYouMeanLine line={didYouMeanLine(result)} onRun={onRunSuggestion} />}
                 {result.typoTolerancePreview && (
                   <span style={{ color: "var(--color-text-low-emphasis)" }}>
-                    Previewing typo tolerance. It is off for this index; turn it on in{" "}
-                    {indexSettingsPath ? <TextLink href={adminHref(indexSettingsPath, window.location.pathname)}>Index settings</TextLink> : "Index settings"}.
+                    <Trans
+                      i18nKey="lucenesuite.client.querytester.typopreview"
+                      components={{ settings: indexSettingsPath ? <TextLink href={adminHref(indexSettingsPath, window.location.pathname)} /> : <span /> }}
+                    />
                   </span>
                 )}
               </div>
@@ -193,17 +197,17 @@ export const ResultsView = ({
             <Callout
               type={CalloutType.QuickTip}
               placement={CalloutPlacementType.OnDesk}
-              headline="No documents match"
-              actionButton={onClearFilters && <Button label="Clear filters" color={ButtonColor.Secondary} onClick={onClearFilters} />}
+              headline={text("lucenesuite.client.querytester.nomatch")}
+              actionButton={onClearFilters && <Button label={text("lucenesuite.client.querytester.clearfilters")} color={ButtonColor.Secondary} onClick={onClearFilters} />}
             >
               <Stack spacing={Spacing.M}>
-                <span>{facetsApplied ? "Try removing a filter or changing the query." : "Try a different query."}</span>
+                <span>{facetsApplied ? text("lucenesuite.client.querytester.nomatch.filters") : text("lucenesuite.client.querytester.nomatch.query")}</span>
                 <DidYouMeanLine line={didYouMeanLine(result)} onRun={onRunSuggestion} />
                 <QueryActions query={query} actions={actions} synonymOnly />
                 {!resultSteps.applyTypoTolerance && (
                   <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: Spacing.S }}>
-                    <Button label="Turn on typo tolerance" size={ButtonSize.S} color={ButtonColor.Secondary} onClick={onTurnOnTypoTolerance} />
-                    <span style={{ color: "var(--color-text-low-emphasis)" }}>In this tester only; nothing is saved.</span>
+                    <Button label={text("lucenesuite.client.querytester.typoon")} size={ButtonSize.S} color={ButtonColor.Secondary} onClick={onTurnOnTypoTolerance} />
+                    <span style={{ color: "var(--color-text-low-emphasis)" }}>{text("lucenesuite.client.querytester.typoon.note")}</span>
                   </div>
                 )}
               </Stack>
@@ -223,7 +227,7 @@ export const ResultsView = ({
               total={result.totalHits}
               noun="documents"
               sizes={sizes}
-              sizeLabel="Rows per page"
+              sizeLabel={text("lucenesuite.client.common.rowsperpage")}
               pageLimit={Math.floor(maxResultWindow / pageSize)}
               onPageSize={(size) => onPage(1, size)}
               onPage={(p) => onPage(p, pageSize)}
