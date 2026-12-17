@@ -1659,3 +1659,28 @@ XperienceCommunity.Lucene.Suite.Rules.VisitorContextConditionProperties
 XperienceCommunity.Lucene.Suite.Rules.VisitorContextConditionProperties.Contexts.get -> System.Collections.Generic.IReadOnlyList<string!>!
 XperienceCommunity.Lucene.Suite.Rules.VisitorContextConditionProperties.Contexts.set -> void
 XperienceCommunity.Lucene.Suite.Rules.VisitorContextConditionProperties.VisitorContextConditionProperties() -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteRuleSkipReason
+XperienceCommunity.Lucene.Suite.Search.SuiteRuleSkipReason.Failed = 2 -> XperienceCommunity.Lucene.Suite.Search.SuiteRuleSkipReason
+XperienceCommunity.Lucene.Suite.Search.SuiteRuleSkipReason.InvalidProperties = 1 -> XperienceCommunity.Lucene.Suite.Search.SuiteRuleSkipReason
+XperienceCommunity.Lucene.Suite.Search.SuiteRuleSkipReason.Timeout = 3 -> XperienceCommunity.Lucene.Suite.Search.SuiteRuleSkipReason
+XperienceCommunity.Lucene.Suite.Search.SuiteRuleSkipReason.Unregistered = 0 -> XperienceCommunity.Lucene.Suite.Search.SuiteRuleSkipReason
+XperienceCommunity.Lucene.Suite.Search.SuiteRulesOptions.CustomConditionBudget.get -> System.TimeSpan
+XperienceCommunity.Lucene.Suite.Search.SuiteRulesOptions.CustomConditionBudget.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.SkippedRules.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Search.SuiteSkippedRule!>!
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.SkippedRules.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSkippedRule
+XperienceCommunity.Lucene.Suite.Search.SuiteSkippedRule.<Clone>$() -> XperienceCommunity.Lucene.Suite.Search.SuiteSkippedRule!
+XperienceCommunity.Lucene.Suite.Search.SuiteSkippedRule.Deconstruct(out int RuleId, out string! Type, out XperienceCommunity.Lucene.Suite.Search.SuiteRuleSkipReason Reason) -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSkippedRule.Equals(XperienceCommunity.Lucene.Suite.Search.SuiteSkippedRule? other) -> bool
+XperienceCommunity.Lucene.Suite.Search.SuiteSkippedRule.Reason.get -> XperienceCommunity.Lucene.Suite.Search.SuiteRuleSkipReason
+XperienceCommunity.Lucene.Suite.Search.SuiteSkippedRule.Reason.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSkippedRule.RuleId.get -> int
+XperienceCommunity.Lucene.Suite.Search.SuiteSkippedRule.RuleId.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSkippedRule.SuiteSkippedRule(int RuleId, string! Type, XperienceCommunity.Lucene.Suite.Search.SuiteRuleSkipReason Reason) -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSkippedRule.Type.get -> string!
+XperienceCommunity.Lucene.Suite.Search.SuiteSkippedRule.Type.init -> void
+override XperienceCommunity.Lucene.Suite.Search.SuiteSkippedRule.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Search.SuiteSkippedRule.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Search.SuiteSkippedRule.ToString() -> string!
+static XperienceCommunity.Lucene.Suite.Search.SuiteSkippedRule.operator !=(XperienceCommunity.Lucene.Suite.Search.SuiteSkippedRule? left, XperienceCommunity.Lucene.Suite.Search.SuiteSkippedRule? right) -> bool
+static XperienceCommunity.Lucene.Suite.Search.SuiteSkippedRule.operator ==(XperienceCommunity.Lucene.Suite.Search.SuiteSkippedRule? left, XperienceCommunity.Lucene.Suite.Search.SuiteSkippedRule? right) -> bool

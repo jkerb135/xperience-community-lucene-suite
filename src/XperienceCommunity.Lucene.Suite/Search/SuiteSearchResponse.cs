@@ -27,6 +27,12 @@ public sealed record SuiteSearchResponse(
     /// <summary>True when rules could not be loaded or applied, so these results are unruled.</summary>
     public bool RulesFailed { get; init; }
 
+    /// <summary>
+    /// Rules that applied to the search but were skipped because a custom condition or action could not be evaluated, in the order they were
+    /// evaluated. A skipped rule never fires; the other rules and the search are unaffected.
+    /// </summary>
+    public IReadOnlyList<SuiteSkippedRule> SkippedRules { get; init; } = [];
+
     /// <summary>Synonym substitutions the search used, one per query variant.</summary>
     public IReadOnlyList<SuiteAppliedSynonym> AppliedSynonyms { get; init; } = [];
 
@@ -87,6 +93,28 @@ public sealed record SuiteAppliedCorrection(string Word, string Correction);
 /// <param name="RuleId">Rule that returned it.</param>
 /// <param name="Data">A JSON object of at most 1 KB.</param>
 public sealed record SuiteRuleUserData(int RuleId, JsonElement Data);
+
+/// <summary>A rule a search skipped instead of failing.</summary>
+/// <param name="RuleId">The skipped rule.</param>
+/// <param name="Type">Identifier of the condition or action type that caused the skip, as stored in the rule.</param>
+/// <param name="Reason">Why the rule was skipped.</param>
+public sealed record SuiteSkippedRule(int RuleId, string Type, SuiteRuleSkipReason Reason);
+
+/// <summary>Why a search skipped a rule.</summary>
+public enum SuiteRuleSkipReason
+{
+    /// <summary>No condition or action type is registered under the stored identifier.</summary>
+    Unregistered,
+
+    /// <summary>The stored settings cannot be read into the type's properties class, or name a field the index does not have.</summary>
+    InvalidProperties,
+
+    /// <summary>The condition or action threw, could not be created, or recorded an effect the search cannot apply.</summary>
+    Failed,
+
+    /// <summary>The search's time for custom conditions and actions ran out, or the request was canceled.</summary>
+    Timeout,
+}
 
 /// <summary>One search hit.</summary>
 /// <param name="ItemGuid">The document's ItemGuid, or null when missing or unparsable.</param>

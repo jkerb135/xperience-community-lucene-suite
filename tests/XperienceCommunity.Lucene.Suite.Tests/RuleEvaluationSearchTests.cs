@@ -1,0 +1,413 @@
+using Kentico.Xperience.Lucene.Core;
+
+using Lucene.Net.Analysis;
+using Lucene.Net.Analysis.Standard;
+using Lucene.Net.Documents;
+using Lucene.Net.Index;
+using Lucene.Net.Search;
+using Lucene.Net.Store;
+using Lucene.Net.Util;
+
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+
+using XperienceCommunity.Lucene.Suite.Rules;
+using XperienceCommunity.Lucene.Suite.Search;
+using XperienceCommunity.Lucene.Suite.Tests;
+
+[assembly: RegisterRuleCondition<RuleEvaluationSearchTests.FlagCondition>("Tests.Eval.Flag", "Flag")]
+[assembly: RegisterRuleCondition<RuleEvaluationSearchTests.ThrowingCondition>("Tests.Eval.Throws", "Throws")]
+[assembly: RegisterRuleCondition<RuleEvaluationSearchTests.WaitingCondition>("Tests.Eval.Waits", "Waits")]
+[assembly: RegisterRuleCondition<RuleEvaluationSearchTests.TokenIgnoringCondition>("Tests.Eval.IgnoresToken", "Ignores the token")]
+[assembly: RegisterRuleCondition<RuleEvaluationSearchTests.RequestCancelingCondition>("Tests.Eval.CancelsRequest", "Cancels the request")]
+[assembly: RegisterRuleCondition<RuleEvaluationSearchTests.ScopedCondition>("Tests.Eval.Scoped", "Scoped")]
+[assembly: RegisterRuleAction<RuleEvaluationSearchTests.EffectsAction>("Tests.Eval.Effects", "Effects")]
+
+namespace XperienceCommunity.Lucene.Suite.Tests;
+
+public sealed class RuleEvaluationSearchTests
+{
+    private const string Index = "evaluation-test";
+    private static readonly Analyzer Analyzer = new StandardAnalyzer(LuceneVersion.LUCENE_48);
+    private static readonly TimeSpan Ample = TimeSpan.FromMinutes(5);
+    private static readonly Guid Machine = new("aaaaaaaa-0000-0000-0000-000000000001");
+    private static readonly Guid Grinder = new("aaaaaaaa-0000-0000-0000-000000000002");
+
+    // The machine outranks the grinder on "espresso" (two title hits), so pins, hides and boosts visibly reorder.
+    private static readonly IndexSearcher Searcher = Build(
+        Document(Machine, "Espresso Machines espresso", "Machine"),
+        Document(Grinder, "Espresso Grinders", "Grinder"));
+
+    // Bug: custom conditions combined with built-in ones in the wrong group logic, so a rule fires on the wrong searches.
+    [Theory]
+    [InlineData("""{"match":"any","groups":[{"match":"all","conditions":[{"type":"LuceneSuite.QueryText","properties":{"anchoring":"is","pattern":"espresso"}},{"type":"Tests.Eval.Flag","properties":{"matches":true}}]}]}""", true)]
+    [InlineData("""{"match":"any","groups":[{"match":"all","conditions":[{"type":"LuceneSuite.QueryText","properties":{"anchoring":"is","pattern":"espresso"}},{"type":"Tests.Eval.Flag","properties":{"matches":false}}]}]}""", false)]
+    [InlineData("""{"match":"any","groups":[{"match":"any","conditions":[{"type":"LuceneSuite.QueryText","properties":{"anchoring":"is","pattern":"tea"}},{"type":"Tests.Eval.Flag","properties":{"matches":true}}]}]}""", true)]
+    [InlineData("""{"match":"any","groups":[{"match":"any","conditions":[{"type":"LuceneSuite.QueryText","properties":{"anchoring":"is","pattern":"tea"}},{"type":"Tests.Eval.Flag","properties":{"matches":false}}]}]}""", false)]
+    [InlineData("""{"match":"all","groups":[{"conditions":[{"type":"Tests.Eval.Flag","properties":{"matches":true}}]},{"conditions":[{"type":"LuceneSuite.QueryText","properties":{"anchoring":"is","pattern":"tea"}}]}]}""", false)]
+    [InlineData("""{"match":"any","groups":[{"conditions":[{"type":"Tests.Eval.Flag","properties":{"matches":false}}]},{"conditions":[{"type":"LuceneSuite.QueryText","properties":{"anchoring":"is","pattern":"espresso"}}]}]}""", true)]
+    [InlineData("""{"match":"any","groups":[{"conditions":[{"type":"Tests.Eval.Flag"}]}]}""", false)]
+    public void CustomCondition_FiresItsRule_WithTheGroupLogicOfTheBuiltInOnes(string conditions, bool fires)
+    {
+        var response = Search(new Setup(), Rule(1, conditions, Pin(Grinder, 1)));
+
+        Assert.Equal(fires ? [1] : [], response.FiredRuleIds);
+        Assert.Equal(fires ? Grinder : Machine, response.Hits[0].ItemGuid);
+        Assert.Empty(response.SkippedRules);
+    }
+
+    // Bug: a broken, slow, missing or misconfigured custom condition fails the search, or takes other rules down with it.
+    [Theory]
+    [InlineData("""{"type":"Tests.Eval.Throws"}""", "Tests.Eval.Throws", SuiteRuleSkipReason.Failed)]
+    [InlineData("""{"type":"Tests.Eval.Waits"}""", "Tests.Eval.Waits", SuiteRuleSkipReason.Timeout)]
+    [InlineData("""{"type":"Tests.Eval.IgnoresToken"}""", "Tests.Eval.IgnoresToken", SuiteRuleSkipReason.Timeout)]
+    [InlineData("""{"type":"Tests.Eval.Missing","properties":{"x":1}}""", "Tests.Eval.Missing", SuiteRuleSkipReason.Unregistered)]
+    [InlineData("""{"type":"Tests.Eval.Flag","properties":{"matches":"yes"}}""", "Tests.Eval.Flag", SuiteRuleSkipReason.InvalidProperties)]
+    [InlineData("""{"type":"Tests.Eval.Flag","properties":{"unknown":true}}""", "Tests.Eval.Flag", SuiteRuleSkipReason.InvalidProperties)]
+    public void FailingCustomCondition_SkipsOnlyItsRule_AndTheResponseNamesTheReason(string condition, string type, SuiteRuleSkipReason reason)
+    {
+        var setup = new Setup { Budget = TimeSpan.FromMilliseconds(50) };
+
+        var response = Search(setup, Rule(1, Group(condition), Pin(Grinder, 1)), Rule(2, null, """{"hides":["aaaaaaaa-0000-0000-0000-000000000001"]}"""));
+
+        Assert.Equal([Grinder], response.Hits.Select(hit => hit.ItemGuid!.Value));
+        Assert.Equal([2], response.FiredRuleIds);
+        Assert.Equal([new SuiteSkippedRule(1, type, reason)], response.SkippedRules);
+        Assert.Contains(setup.Logger.Warnings, warning => warning.Contains("rule 1 ", StringComparison.Ordinal) && warning.Contains(type, StringComparison.Ordinal));
+    }
+
+    // Bug: each rule gets a fresh budget, so many slow rules stall the search for budget × rules.
+    [Fact]
+    public void Budget_IsSharedByTheSearch_SoARuleAfterOneThatUsedItUpIsSkipped()
+    {
+        var response = Search(
+            new Setup { Budget = TimeSpan.FromMilliseconds(50) },
+            Rule(1, Group("""{"type":"Tests.Eval.Waits"}"""), Pin(Grinder, 1)),
+            Rule(2, Group("""{"type":"Tests.Eval.Flag","properties":{"matches":true}}"""), Pin(Grinder, 1)));
+
+        Assert.Empty(response.FiredRuleIds);
+        Assert.Equal([SuiteRuleSkipReason.Timeout, SuiteRuleSkipReason.Timeout], response.SkippedRules.Select(skipped => skipped.Reason));
+    }
+
+    // Bug: an aborted request leaves custom conditions running until the budget ends (here: never), or logs the abort as a failure.
+    [Fact]
+    public void AbortedRequest_CancelsTheCustomConditions_WithoutAWarning()
+    {
+        var setup = new Setup { Budget = Ample };
+        setup.Accessor.HttpContext = new DefaultHttpContext { RequestServices = setup.Services, RequestAborted = setup.Services.GetRequiredService<RequestAbort>().Source.Token };
+
+        var response = Search(setup, Rule(1, Group("""{"type":"Tests.Eval.CancelsRequest"}"""), Pin(Grinder, 1)));
+
+        Assert.Equal([new SuiteSkippedRule(1, "Tests.Eval.CancelsRequest", SuiteRuleSkipReason.Timeout)], response.SkippedRules);
+        Assert.Empty(setup.Logger.Warnings);
+    }
+
+    // Bug: the custom code's exception (which may quote the visitor's query) or the query itself reaches the log.
+    [Fact]
+    public void SkipWarning_DoesNotContainTheQueryText()
+    {
+        var setup = new Setup();
+
+        Search(setup, Rule(7, Group("""{"type":"Tests.Eval.Throws"}"""), Pin(Grinder, 1)), "espresso secret");
+
+        string warning = Assert.Single(setup.Logger.Warnings);
+        Assert.Contains("Tests.Eval.Throws", warning, StringComparison.Ordinal);
+        Assert.DoesNotContain("secret", warning, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // Bug: custom conditions are created from the root provider, so they cannot use the request's scoped services.
+    [Fact]
+    public void CustomCondition_GetsScopedServicesFromTheRequest()
+    {
+        var setup = new Setup();
+        using var request = setup.Services.CreateScope();
+        request.ServiceProvider.GetRequiredService<ScopedMarker>().FromRequest = true;
+        setup.Accessor.HttpContext = new DefaultHttpContext { RequestServices = request.ServiceProvider };
+
+        var response = Search(setup, Rule(1, Group("""{"type":"Tests.Eval.Scoped"}"""), Pin(Grinder, 1)));
+
+        Assert.Equal([1], response.FiredRuleIds);
+    }
+
+    // Bug: outside a request the scope created for custom conditions is never disposed, leaking its scoped services.
+    [Fact]
+    public void WithoutARequest_CustomConditionsGetTheirOwnScope_DisposedAfterTheSearch()
+    {
+        var setup = new Setup();
+
+        var response = Search(setup, Rule(1, Group("""{"type":"Tests.Eval.Scoped"}"""), Pin(Grinder, 1)));
+
+        Assert.Empty(response.FiredRuleIds);
+        Assert.Equal(1, setup.Services.GetRequiredService<DisposalLog>().Count);
+    }
+
+    // Bug: what a custom action records is applied differently from (or not at all like) the same built-in action.
+    [Theory]
+    [InlineData("""{"type":"LuceneSuite.Pin","properties":{"itemGuid":"aaaaaaaa-0000-0000-0000-000000000002","position":1}}""", """{"type":"Tests.Eval.Effects","properties":{"pin":"aaaaaaaa-0000-0000-0000-000000000002","position":1}}""")]
+    [InlineData("""{"type":"LuceneSuite.Hide","properties":{"itemGuid":"aaaaaaaa-0000-0000-0000-000000000001"}}""", """{"type":"Tests.Eval.Effects","properties":{"hide":"aaaaaaaa-0000-0000-0000-000000000001"}}""")]
+    [InlineData("""{"type":"LuceneSuite.Boost","properties":{"field":"Type","value":"Grinder","strength":100}}""", """{"type":"Tests.Eval.Effects","properties":{"boostField":"Type","boostValue":"Grinder","strength":100}}""")]
+    public void CustomAction_ChangesResultsLikeTheBuiltInAction(string builtIn, string custom)
+    {
+        var baseline = Search(new Setup());
+        var expected = Search(new Setup(), Rule(1, null, $"[{builtIn}]"));
+        var actual = Search(new Setup(), Rule(1, null, $"[{custom}]"));
+
+        Assert.NotEqual(Describe(baseline), Describe(expected));
+        Assert.Equal(Describe(expected), Describe(actual));
+        Assert.Equal([1], actual.FiredRuleIds);
+    }
+
+    // Bug: a custom filter is ignored, or one on a field the index does not have empties every search instead of skipping its rule.
+    [Theory]
+    [InlineData("Type", "Grinder", 1, false)]
+    [InlineData("Colour", "Red", 2, true)]
+    public void CustomFilter_RestrictsTheResults_AndOneOnAnUnknownFieldSkipsItsRule(string field, string value, int hits, bool skipped)
+    {
+        var response = Search(new Setup(), Rule(1, null, $$$"""[{"type":"Tests.Eval.Effects","properties":{"filterField":"{{{field}}}","filterValue":"{{{value}}}"}}]"""));
+
+        Assert.Equal(hits, response.TotalHits);
+        Assert.Equal(skipped ? [new SuiteSkippedRule(1, "Tests.Eval.Effects", SuiteRuleSkipReason.Failed)] : [], response.SkippedRules);
+    }
+
+    // Bug: an action recording more than a rule may have is applied in part, instead of skipping its rule.
+    [Fact]
+    public void CustomAction_OverTheBuilderLimits_SkipsItsRule()
+    {
+        var response = Search(new Setup(), Rule(1, null, """[{"type":"Tests.Eval.Effects","properties":{"filterField":"Type","filterValue":"Grinder","repeat":11}}]"""));
+
+        Assert.Equal(2, response.TotalHits);
+        Assert.Equal([new SuiteSkippedRule(1, "Tests.Eval.Effects", SuiteRuleSkipReason.Failed)], response.SkippedRules);
+    }
+
+    private static SuiteSearchResponse Search(Setup setup, params RuleDefinition[] rules) => Search(setup, rules, "espresso");
+
+    private static SuiteSearchResponse Search(Setup setup, RuleDefinition rule, string query) => Search(setup, [rule], query);
+
+    private static SuiteSearchResponse Search(Setup setup, RuleDefinition[] rules, string query)
+    {
+        var options = setup.Services.GetRequiredService<IOptions<SuiteSearchOptions>>().Value;
+        var service = new SuiteSearchService(null!, null!, setup.Services, new DefaultSearchQueryFactory(Options.Create(options)), new FixedIndexSettings(options),
+            new FixedRules(rules), FixedSynonyms.None, FixedStopwords.None, FixedSuggestionLists.None, setup.Accessor, TimeProvider.System, setup.Logger);
+        var request = new SuiteSearchRequest { IndexName = Index, Query = query, TrackAnalytics = false };
+        return service.SearchWithRules(request, executor => executor.Search(request, Analyzer, Searcher));
+    }
+
+    private static RuleDefinition Rule(int id, string? conditions, string? actions)
+    {
+        var result = RuleSerializer.Parse(new RuleMetadata(id, Index, 1, true, null, null), conditions, actions);
+        Assert.Empty(result.Errors);
+        return result.Definition!;
+    }
+
+    private static string Group(string condition) => $$"""{"match":"any","groups":[{"match":"all","conditions":[{{condition}}]}]}""";
+
+    private static string Pin(Guid item, int position) => $$$"""[{"type":"LuceneSuite.Pin","properties":{"itemGuid":"{{{item}}}","position":{{{position}}}}}]""";
+
+    private static string Describe(SuiteSearchResponse response) =>
+        $"{response.TotalHits}|" + string.Join(",", response.Hits.Select(hit => $"{hit.ItemGuid}:{hit.Score:R}"));
+
+    private static Document Document(Guid guid, string title, string type) =>
+    [
+        new StringField(BaseDocumentProperties.ITEM_GUID, guid.ToString(), Field.Store.YES),
+        new TextField("Title", title, Field.Store.YES),
+        new StringField("Type", type, Field.Store.YES),
+    ];
+
+    private static IndexSearcher Build(params Document[] documents)
+    {
+        var directory = new RAMDirectory();
+        using (var writer = new IndexWriter(directory, new IndexWriterConfig(LuceneVersion.LUCENE_48, Analyzer)))
+        {
+            foreach (var document in documents)
+            {
+                writer.AddDocument(document);
+            }
+        }
+
+        return new IndexSearcher(DirectoryReader.Open(directory));
+    }
+
+    /// <summary>The services, request and log of one test search.</summary>
+    private sealed class Setup
+    {
+        private ServiceProvider? services;
+
+        /// <summary>The search's budget for custom code; ample unless a test runs it out.</summary>
+        public TimeSpan Budget { get; init; } = Ample;
+
+        /// <summary>The request the search runs in; none unless a test sets one.</summary>
+        public HttpContextAccessor Accessor { get; } = new();
+
+        /// <summary>The search's warnings.</summary>
+        public WarningLogger Logger { get; } = new();
+
+        /// <summary>The site's services: the rule types of this assembly and the Suite, and the test conditions' dependencies.</summary>
+        public ServiceProvider Services => services ??= new ServiceCollection()
+            .AddSingleton(new RuleTypeRegistry([typeof(RuleEvaluationSearchTests).Assembly, typeof(RuleTypeRegistry).Assembly]))
+            .AddSingleton(Options.Create(Configured(Budget)))
+            .AddSingleton<RequestAbort>()
+            .AddSingleton<DisposalLog>()
+            .AddScoped<ScopedMarker>()
+            .BuildServiceProvider();
+
+        private static SuiteSearchOptions Configured(TimeSpan budget)
+        {
+            var options = new SuiteSearchOptions();
+            options.SearchFields[Index] = new() { ["Title"] = 1f };
+            options.Rules.CustomConditionBudget = budget;
+            return options;
+        }
+    }
+
+    /// <summary>Keeps warnings with their exception, so a test sees everything a warning would write.</summary>
+    internal sealed class WarningLogger : ILogger<SuiteSearchService>
+    {
+        public List<string> Warnings { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            if (logLevel == LogLevel.Warning)
+            {
+                Warnings.Add($"{formatter(state, exception)} {exception}");
+            }
+        }
+    }
+
+    /// <summary>The cancellation of the test's request, which a condition triggers.</summary>
+    public sealed class RequestAbort
+    {
+        public CancellationTokenSource Source { get; } = new();
+    }
+
+    /// <summary>Counts disposed <see cref="ScopedMarker"/>s.</summary>
+    public sealed class DisposalLog
+    {
+        public int Count { get; set; }
+    }
+
+    /// <summary>A scoped service that knows whether the test's request scope created it.</summary>
+    /// <param name="log">Counts disposals.</param>
+    public sealed class ScopedMarker(DisposalLog log) : IDisposable
+    {
+        public bool FromRequest { get; set; }
+
+        public void Dispose() => log.Count++;
+    }
+
+    /// <summary>Settings of <see cref="FlagCondition"/>.</summary>
+    public sealed class FlagProperties : IRuleConditionProperties
+    {
+        public bool Matches { get; set; }
+    }
+
+    /// <summary>Matches as its settings say.</summary>
+    public sealed class FlagCondition : RuleCondition<FlagProperties>
+    {
+        public override ValueTask<bool> Evaluate(FlagProperties properties, RuleConditionContext context, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(properties.Matches);
+    }
+
+    /// <summary>Throws with the query in its message.</summary>
+    public sealed class ThrowingCondition : RuleCondition
+    {
+        public override ValueTask<bool> Evaluate(RuleConditionContext context, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException($"Cannot decide {context.Query}");
+    }
+
+    /// <summary>Waits until canceled.</summary>
+    public sealed class WaitingCondition : RuleCondition
+    {
+        public override async ValueTask<bool> Evaluate(RuleConditionContext context, CancellationToken cancellationToken)
+        {
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+            return true;
+        }
+    }
+
+    /// <summary>Never completes and ignores its token.</summary>
+    public sealed class TokenIgnoringCondition : RuleCondition
+    {
+        public override ValueTask<bool> Evaluate(RuleConditionContext context, CancellationToken cancellationToken) =>
+            new(new TaskCompletionSource<bool>().Task);
+    }
+
+    /// <summary>Aborts the test's request, then waits until canceled.</summary>
+    /// <param name="abort">The request's cancellation.</param>
+    public sealed class RequestCancelingCondition(RequestAbort abort) : RuleCondition
+    {
+        public override async ValueTask<bool> Evaluate(RuleConditionContext context, CancellationToken cancellationToken)
+        {
+            await abort.Source.CancelAsync();
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+            return true;
+        }
+    }
+
+    /// <summary>Matches when its scoped service came from the test's request.</summary>
+    /// <param name="marker">The scoped service.</param>
+    public sealed class ScopedCondition(ScopedMarker marker) : RuleCondition
+    {
+        public override ValueTask<bool> Evaluate(RuleConditionContext context, CancellationToken cancellationToken) => ValueTask.FromResult(marker.FromRequest);
+    }
+
+    /// <summary>Settings of <see cref="EffectsAction"/>: each set effect is recorded <see cref="Repeat"/> times.</summary>
+    public sealed class EffectsProperties : IRuleActionProperties
+    {
+        public Guid? Pin { get; set; }
+
+        public int Position { get; set; } = 1;
+
+        public Guid? Hide { get; set; }
+
+        public string? BoostField { get; set; }
+
+        public string? BoostValue { get; set; }
+
+        public int Strength { get; set; }
+
+        public string? FilterField { get; set; }
+
+        public string? FilterValue { get; set; }
+
+        public int Repeat { get; set; } = 1;
+    }
+
+    /// <summary>Records the effects its settings name.</summary>
+    public sealed class EffectsAction : RuleAction<EffectsProperties>
+    {
+        public override ValueTask Apply(EffectsProperties properties, RuleActionContext context, RuleActionBuilder actions, CancellationToken cancellationToken)
+        {
+            for (int i = 0; i < properties.Repeat; i++)
+            {
+                if (properties.Pin is { } pin)
+                {
+                    actions.Pin(pin, properties.Position);
+                }
+
+                if (properties.Hide is { } hide)
+                {
+                    actions.Hide(hide);
+                }
+
+                if (properties.BoostField is { } field)
+                {
+                    actions.Boost(field, properties.BoostValue!, properties.Strength);
+                }
+
+                if (properties.FilterField is { } filter)
+                {
+                    actions.Filter(filter, properties.FilterValue!);
+                }
+            }
+
+            return ValueTask.CompletedTask;
+        }
+    }
+}

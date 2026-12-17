@@ -34,6 +34,10 @@ namespace XperienceCommunity.Lucene.Suite.Search;
 /// <param name="didYouMeanLists">Loads the index's suggestion candidates and blocklist for a Did-you-mean correction, or null to propose none.</param>
 /// <param name="stopwords">The index's stopwords this search removes, removed from a Did-you-mean correction before its results are counted; null for none.</param>
 /// <param name="buildQuery">Wraps the scored query (text, variants and boosts) before pins, hides, filters and the access filter are added, or null to keep it.</param>
+/// <param name="finishRules">
+/// Finishes <paramref name="outcome"/> against the searched index's reader and analyzer when rules hold custom conditions or actions, or null
+/// when the outcome is final.
+/// </param>
 internal sealed class SearchExecutor(
     ISearchQueryFactory queryFactory,
     EffectiveIndexSettings settings,
@@ -42,7 +46,8 @@ internal sealed class SearchExecutor(
     string? searchText = null,
     Func<SuggestionLists>? didYouMeanLists = null,
     StopwordSet? stopwords = null,
-    Func<Query, SuiteSearchRequest, Query>? buildQuery = null)
+    Func<Query, SuiteSearchRequest, Query>? buildQuery = null,
+    Func<IndexReader, Analyzer, RuleOutcome>? finishRules = null)
 {
     internal const int MaxPageSize = 100;
     internal const int MaxResultWindow = 1000;
@@ -66,6 +71,9 @@ internal sealed class SearchExecutor(
     // The request's typed filters and FilterQuery (pins outside them drop only when their rule respects filters), and its AccessFilter AND-ed with its show-only restriction and language (applied to pins always).
     private Query? restrict;
     private Query? access;
+
+    /// <summary>The rules this search applies, finished against the searched index once a search ran; null when it searches without rules.</summary>
+    public RuleOutcome? Outcome => outcome;
 
     /// <summary>True when more than <see cref="MaxBoosts"/> boosts fired and the weakest were left out.</summary>
     public bool BoostsTruncated => outcome?.Boosts.Count > MaxBoosts;
@@ -200,7 +208,7 @@ internal sealed class SearchExecutor(
             throw new ArgumentException($"Index '{request.IndexName}' has no facets, so facet filters cannot be applied.", nameof(request));
         }
 
-        Prepare(request, searcher.IndexReader);
+        Prepare(request, analyzer, searcher.IndexReader);
         Correct(request, analyzer, searcher.IndexReader);
         var query = CreateQuery(request, analyzer);
         var topDocs = request.Sort is { } sort
@@ -213,7 +221,7 @@ internal sealed class SearchExecutor(
     {
         Validate(request);
 
-        Prepare(request, searcher.IndexReader);
+        Prepare(request, analyzer, searcher.IndexReader);
         Correct(request, analyzer, searcher.IndexReader);
         var drillDown = DrillDown(facetsConfig, CreateQuery(request, analyzer), request);
         var result = request.Sort is { } sort
@@ -230,11 +238,15 @@ internal sealed class SearchExecutor(
         return WithDidYouMean(request, WithCorrections(ToResponse(request, searcher, result.Hits, facets, facetFilter)), analyzer, searcher);
     }
 
-    /// <summary>Checks that every filter and sort field is indexed in the searched index, then builds the request's filter queries once.</summary>
+    /// <summary>
+    /// Checks that every filter and sort field is indexed in the searched index, finishes the rules against it, then builds the request's and
+    /// the rules' filter queries once.
+    /// </summary>
     /// <param name="request">The validated request.</param>
+    /// <param name="analyzer">The index analyzer.</param>
     /// <param name="reader">Reader of the searched index.</param>
     /// <exception cref="ArgumentException">When a filter or sort field is not an indexed field of the index.</exception>
-    private void Prepare(SuiteSearchRequest request, IndexReader reader)
+    private void Prepare(SuiteSearchRequest request, Analyzer analyzer, IndexReader reader)
     {
         var fields = MultiFields.GetMergedFieldInfos(reader);
         var named = request.Filters.Select(filter => filter.Field)
@@ -247,13 +259,26 @@ internal sealed class SearchExecutor(
             }
         }
 
+        // Custom rule code runs once, after the request is known to be valid, against the reader this search uses.
+        if (finishRules is not null)
+        {
+            outcome = finishRules(reader, analyzer);
+            finishRules = null;
+        }
+
+        // Rule filters restrict like the request's typed filters, so a pin whose rule respects filters drops outside them too.
+        var ruleFilters = outcome?.Filters ?? [];
         Query? typed = null;
-        if (request.Filters.Count > 0 || request.FilterQuery is not null)
+        if (request.Filters.Count > 0 || request.FilterQuery is not null || ruleFilters.Count > 0)
         {
             var all = new BooleanQuery();
             foreach (var filter in request.Filters)
             {
                 all.Add(filter.ToQuery(), Occur.MUST);
+            }
+            foreach (var filter in ruleFilters)
+            {
+                all.Add(new TermQuery(new Term(filter.Field, filter.Value)), Occur.MUST);
             }
             if (request.FilterQuery is { } filterQuery)
             {

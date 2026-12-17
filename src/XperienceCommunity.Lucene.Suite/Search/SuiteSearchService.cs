@@ -1,5 +1,7 @@
 using System.Diagnostics;
 
+using Lucene.Net.Analysis;
+using Lucene.Net.Index;
 using Lucene.Net.Search;
 
 using Kentico.Xperience.Lucene.Core.Indexing;
@@ -8,6 +10,7 @@ using Kentico.Xperience.Lucene.Core.Search;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.IndexSettings;
@@ -47,6 +50,7 @@ public class SuiteSearchService : ISuiteSearchService
     private readonly LogThrottle typoLogThrottle;
     private readonly LogThrottle didYouMeanLogThrottle;
     private readonly LogThrottle typeAheadLogThrottle;
+    private readonly LogThrottle skippedRuleLogThrottle;
 
     /// <summary>Creates the service from the Suite's registered services; a subclass passes on the instance it receives.</summary>
     /// <param name="dependencies">The Suite's services, resolved from dependency injection.</param>
@@ -91,6 +95,7 @@ public class SuiteSearchService : ISuiteSearchService
         typoLogThrottle = new(timeProvider, TimeSpan.FromMinutes(1));
         didYouMeanLogThrottle = new(timeProvider, TimeSpan.FromMinutes(1));
         typeAheadLogThrottle = new(timeProvider, TimeSpan.FromMinutes(1));
+        skippedRuleLogThrottle = new(timeProvider, TimeSpan.FromMinutes(1));
     }
 
     /// <summary>
@@ -223,19 +228,39 @@ public class SuiteSearchService : ISuiteSearchService
             }
         }
 
+        var requestAborted = httpContextAccessor.HttpContext?.RequestAborted ?? CancellationToken.None;
         bool rulesFailed = false;
         RuleOutcome? outcome = null;
+        Func<IndexReader, Analyzer, RuleOutcome>? finishRules = null;
         if (request.ApplyRules)
         {
             try
             {
                 var rules = ruleProvider.GetRules(request.IndexName);
-                outcome = RuleEngine.Evaluate(rules, new RuleInput(
+                var input = new RuleInput(
                     request.IndexName,
                     request.Query,
                     request.Facets,
                     new HashSet<string>(request.Contexts, StringComparer.Ordinal),
-                    timeProvider.GetUtcNow().UtcDateTime));
+                    timeProvider.GetUtcNow().UtcDateTime);
+                outcome = RuleEngine.Evaluate(rules, input);
+
+                // Only rules with custom conditions or actions need the evaluator; it finishes them against the searched index's reader.
+                if (outcome.UnevaluatedRuleIds.Count > 0)
+                {
+                    finishRules = new RuleEvaluator(
+                        rules,
+                        input,
+                        request.LanguageName,
+                        outcome,
+                        serviceProvider.GetRequiredService<RuleTypeRegistry>(),
+                        httpContextAccessor.HttpContext?.RequestServices,
+                        serviceProvider.GetRequiredService<IServiceScopeFactory>(),
+                        serviceProvider.GetRequiredService<IOptions<SuiteSearchOptions>>().Value.Rules.CustomConditionBudget,
+                        timeProvider,
+                        requestAborted,
+                        skipped => WarnSkippedRule(request.IndexName, skipped)).Finish;
+                }
             }
             catch (Exception exception)
             {
@@ -246,12 +271,11 @@ public class SuiteSearchService : ISuiteSearchService
 
         // The search API is synchronous, so the candidate load (a database read only on a cache miss) waits here, canceled with the HTTP request.
         // Candidates are the past searches of the language searched, so a correction is never a text popular only in another language.
-        var requestAborted = httpContextAccessor.HttpContext?.RequestAborted ?? CancellationToken.None;
         SuggestionLists DidYouMeanLists() => suggestions.LoadListsAsync(request.IndexName, request.LanguageName, requestAborted).GetAwaiter().GetResult();
 
         // Rules above saw request.Query as typed; only the Lucene text query uses the stopword-free text.
         // A Did-you-mean correction is counted with the stopwords a search for it would remove: none when this request opts out or they failed.
-        var executor = new SearchExecutor(queryFactory, settings, outcome, expansion, stopwordsApplied ? searchText : null, DidYouMeanLists, stopwordsFailed ? null : stopwords, BuildQuery);
+        var executor = new SearchExecutor(queryFactory, settings, outcome, expansion, stopwordsApplied ? searchText : null, DidYouMeanLists, stopwordsFailed ? null : stopwords, BuildQuery, finishRules);
         var rewriting = executor;
         bool typoFailed = false;
         SuiteSearchResponse response;
@@ -263,7 +287,7 @@ public class SuiteSearchService : ISuiteSearchService
         catch (Exception exception) when (executor.HookFailure is null && (outcome is not null || expansion.Variants.Count > 0 || stopwordsApplied || executor.TypoVariant is not null) && exception is not ArgumentException)
         {
             Warn(exception, "Lucene Suite could not apply rules, synonyms, stopwords or typo tolerance on index {Index}; searching without them (further failures suppressed for a minute).", request.IndexName);
-            rulesFailed |= outcome is { FiredRuleIds.Count: > 0 };
+            rulesFailed |= executor.Outcome is { FiredRuleIds.Count: > 0 };
             synonymsFailed |= expansion.Variants.Count > 0;
             stopwordsFailed |= stopwordsApplied;
             typoFailed = executor.TypoVariant is not null;
@@ -275,6 +299,9 @@ public class SuiteSearchService : ISuiteSearchService
             executor = new SearchExecutor(queryFactory, settings with { Typos = settings.Typos with { Enabled = false } }, didYouMeanLists: DidYouMeanLists, buildQuery: BuildQuery);
             response = run(executor);
         }
+
+        // The executor holds the outcome finished against the searched index; the plain run after a failure has none.
+        outcome = executor.Outcome;
 
         // A canceled request is not a failure: nobody waits for the correction, so nothing is flagged or logged.
         bool didYouMeanFailed = false;
@@ -305,6 +332,7 @@ public class SuiteSearchService : ISuiteSearchService
             FiredRuleIds = outcome?.FiredRuleIds ?? [],
             UserData = outcome?.UserData.Select(data => new SuiteRuleUserData(data.RuleId, data.Data)).ToArray() ?? [],
             RulesFailed = rulesFailed,
+            SkippedRules = outcome?.Skipped ?? [],
             AppliedSynonyms = [.. expansion.Applied.Select(applied => new SuiteAppliedSynonym(applied.SynonymId, applied.Term, applied.Replacement))],
             SynonymsFailed = synonymsFailed,
             RemovedStopwords = removedStopwords,
@@ -393,6 +421,22 @@ public class SuiteSearchService : ISuiteSearchService
         if (synonymLogThrottle.ShouldLog())
         {
             logger.LogWarning(exception, message, index);
+        }
+    }
+
+    /// <summary>Logs a skipped rule as a warning, at most once a minute; names the index, rule, type and reason, never the query.</summary>
+    /// <param name="index">Index searched.</param>
+    /// <param name="skipped">The skipped rule.</param>
+    private void WarnSkippedRule(string index, SuiteSkippedRule skipped)
+    {
+        if (skippedRuleLogThrottle.ShouldLog())
+        {
+            logger.LogWarning(
+                "Lucene Suite skipped rule {RuleId} on index {Index} because of condition or action {Type} (reason: {Reason}); the search ran without the rule (further skips suppressed for a minute).",
+                skipped.RuleId,
+                index,
+                skipped.Type,
+                skipped.Reason);
         }
     }
 

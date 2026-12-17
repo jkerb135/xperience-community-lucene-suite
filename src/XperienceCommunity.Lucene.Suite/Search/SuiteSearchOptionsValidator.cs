@@ -122,6 +122,11 @@ internal sealed class SuiteSearchOptionsValidator : IValidateOptions<SuiteSearch
             failures.Add($"{rules}{nameof(options.Rules.CacheMinutes)} must be between 0 and 1440 (was {options.Rules.CacheMinutes}).");
         }
 
+        if (options.Rules.CustomConditionBudget <= TimeSpan.Zero)
+        {
+            failures.Add($"{rules}{nameof(options.Rules.CustomConditionBudget)} must be greater than zero (was {options.Rules.CustomConditionBudget}).");
+        }
+
         const string synonyms = SuiteSearchOptions.SectionName + ":Synonyms:";
         if (!(options.Synonyms.Weight > 0 && options.Synonyms.Weight <= 1))
         {

@@ -33,7 +33,8 @@ internal sealed record RuleParseResult(RuleDefinition? Definition, IReadOnlyList
 /// <summary>Strict parsing, validation and serialization of rule conditions and actions JSON; never throws on bad input.</summary>
 internal static partial class RuleSerializer
 {
-    private static readonly JsonSerializerOptions Options = new()
+    /// <summary>The JSON options rules are stored with: camel case, unknown members refused; custom settings are read with them too.</summary>
+    internal static readonly JsonSerializerOptions Options = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,

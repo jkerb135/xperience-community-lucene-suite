@@ -1,5 +1,7 @@
 using System.Text.Json;
 
+using XperienceCommunity.Lucene.Suite.Search;
+
 namespace XperienceCommunity.Lucene.Suite.Rules;
 
 /// <summary>What the engine matches rules against.</summary>
@@ -36,7 +38,20 @@ internal sealed record RuleOutcome(
     IReadOnlyList<Guid> Hides,
     IReadOnlyList<RuleBoost> Boosts,
     IReadOnlyList<RuleUserData> UserData,
-    IReadOnlyList<int> UnevaluatedRuleIds);
+    IReadOnlyList<int> UnevaluatedRuleIds)
+{
+    /// <summary>Restrictions of the results to a field value, from the fired rules' custom actions, in run order without duplicates.</summary>
+    public IReadOnlyList<RuleFilter> Filters { get; init; } = [];
+
+    /// <summary>Rules that applied to the search but were skipped, in the order they were evaluated.</summary>
+    public IReadOnlyList<SuiteSkippedRule> Skipped { get; init; } = [];
+}
+
+/// <summary>A rule that fired, with what it does to the results.</summary>
+/// <param name="Rule">The rule.</param>
+/// <param name="Actions">Its built-in actions together with what its custom actions recorded.</param>
+/// <param name="Filters">The field-value restrictions its custom actions recorded.</param>
+internal sealed record FiredRule(RuleDefinition Rule, RuleActions Actions, IReadOnlyList<RuleFilter> Filters);
 
 /// <summary>Pure, deterministic rule matching and conflict resolution: no I/O, no clock.</summary>
 internal static class RuleEngine
@@ -67,17 +82,28 @@ internal static class RuleEngine
             }
         }
 
-        fired = [.. fired.OrderBy(rule => rule.Priority).ThenBy(rule => rule.Id)];
         unevaluated.Sort();
+        return Resolve(fired.ConvertAll(rule => new FiredRule(rule, rule.Actions, [])), unevaluated);
+    }
 
-        var hides = new SortedSet<Guid>(fired.SelectMany(rule => rule.Actions.Hides));
+    /// <summary>Resolves what the fired rules do together: run order, pin conflicts, hides, summed boosts, user data and filters.</summary>
+    /// <param name="fired">The fired rules in any order.</param>
+    /// <param name="unevaluated">Rules that apply but were not evaluated, by id, ascending.</param>
+    /// <returns>The outcome; rules run by priority, then id.</returns>
+    internal static RuleOutcome Resolve(IEnumerable<FiredRule> fired, IReadOnlyList<int> unevaluated)
+    {
+        var ordered = fired.OrderBy(rule => rule.Rule.Priority).ThenBy(rule => rule.Rule.Id).ToList();
+        var hides = new SortedSet<Guid>(ordered.SelectMany(rule => rule.Actions.Hides));
         return new RuleOutcome(
-            fired.ConvertAll(rule => rule.Id),
-            ResolvePins(fired, hides),
+            ordered.ConvertAll(rule => rule.Rule.Id),
+            ResolvePins(ordered, hides),
             [.. hides],
-            ResolveBoosts(fired),
-            [.. fired.Where(rule => rule.Actions.UserData is not null).Select(rule => new RuleUserData(rule.Id, rule.Actions.UserData!.Value))],
-            unevaluated);
+            ResolveBoosts(ordered),
+            [.. ordered.Where(rule => rule.Actions.UserData is not null).Select(rule => new RuleUserData(rule.Rule.Id, rule.Actions.UserData!.Value))],
+            unevaluated)
+        {
+            Filters = [.. ordered.SelectMany(rule => rule.Filters).Distinct()],
+        };
     }
 
     /// <summary>Whether the rule's groups match when each built-in condition matches as <paramref name="matches"/> says; typed entries are ignored.</summary>
@@ -104,7 +130,12 @@ internal static class RuleEngine
     private static bool Matches(RuleGroup group, Func<RuleQueryCondition, bool> matches) =>
         group.Conditions.Count == 0 || (group.Match == RuleMatch.Any ? group.Conditions.Any(matches) : group.Conditions.All(matches));
 
-    private static bool Matches(RuleQueryCondition condition, RuleInput input, string query) =>
+    /// <summary>Whether a built-in condition matches the search.</summary>
+    /// <param name="condition">The condition.</param>
+    /// <param name="input">The search.</param>
+    /// <param name="query">The search's query, normalized with <see cref="RuleSerializer.NormalizeText"/>.</param>
+    /// <returns>True when its pattern, facets and contexts all match.</returns>
+    internal static bool Matches(RuleQueryCondition condition, RuleInput input, string query) =>
         MatchesPattern(condition, query)
         && condition.Facets.All(facet => input.Facets.TryGetValue(facet.Dimension, out var values) && values.Contains(facet.Value, StringComparer.Ordinal))
         && (condition.Contexts.Count == 0 || condition.Contexts.Any(input.Contexts.Contains));
@@ -155,7 +186,7 @@ internal static class RuleEngine
         && (start == 0 || query[start - 1] == ' ')
         && (start + length == query.Length || query[start + length] == ' ');
 
-    private static List<ResolvedPin> ResolvePins(List<RuleDefinition> fired, SortedSet<Guid> hides)
+    private static List<ResolvedPin> ResolvePins(List<FiredRule> fired, SortedSet<Guid> hides)
     {
         var bySlot = new ResolvedPin?[RuleLimits.MaxPosition + 2];
         var pinned = new HashSet<Guid>();
@@ -180,7 +211,7 @@ internal static class RuleEngine
                     continue;
                 }
 
-                bySlot[slot] = new ResolvedPin(pin.ItemGuid, slot, pin.RespectFilters ?? rule.Actions.PinsRespectFilters, rule.Id);
+                bySlot[slot] = new ResolvedPin(pin.ItemGuid, slot, pin.RespectFilters ?? rule.Actions.PinsRespectFilters, rule.Rule.Id);
                 pinned.Add(pin.ItemGuid);
             }
         }
@@ -188,7 +219,7 @@ internal static class RuleEngine
         return [.. bySlot.OfType<ResolvedPin>()];
     }
 
-    private static List<RuleBoost> ResolveBoosts(List<RuleDefinition> fired)
+    private static List<RuleBoost> ResolveBoosts(List<FiredRule> fired)
     {
         var sums = new Dictionary<(string Field, string Value), int>();
         foreach (var boost in fired.SelectMany(rule => rule.Actions.Boosts))

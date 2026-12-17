@@ -116,6 +116,13 @@ public sealed class SuiteRulesOptions
 
     /// <summary>How long loaded rules are cached per index; any rule change clears the cache. 0 disables caching. Default 60, range 0–1440.</summary>
     public int CacheMinutes { get; set; } = 60;
+
+    /// <summary>
+    /// Total time one search may spend in custom rule conditions and actions (those registered with <c>RegisterRuleCondition</c> or
+    /// <c>RegisterRuleAction</c>); built-in conditions and actions do not count. When it runs out, the rules still waiting on custom code are
+    /// skipped and the search continues without them. Default 50 ms; must be greater than zero.
+    /// </summary>
+    public TimeSpan CustomConditionBudget { get; set; } = TimeSpan.FromMilliseconds(50);
 }
 
 /// <summary>Search analytics settings; the capture settings sit directly on this class, the rest in groups.</summary>

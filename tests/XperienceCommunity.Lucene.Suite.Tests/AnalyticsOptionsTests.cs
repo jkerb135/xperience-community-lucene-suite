@@ -28,7 +28,7 @@ public sealed class AnalyticsOptionsTests
             (a.Retention.RawRetention, a.Retention.DailyRetention, a.Retention.SubThresholdPruneAfter, a.Retention.RawHardLimit));
         Assert.Equal((5, 2), (a.Surfacing.MinSearches, a.Surfacing.MinDistinctDays));
         Assert.Equal((TimeSpan.FromMinutes(15), 7), (a.Job.RollupInterval, a.Job.MaxDaysPerRun));
-        Assert.Equal((10d, 60), (options.Rules.MaxBoostFactor, options.Rules.CacheMinutes));
+        Assert.Equal((10d, 60, TimeSpan.FromMilliseconds(50)), (options.Rules.MaxBoostFactor, options.Rules.CacheMinutes, options.Rules.CustomConditionBudget));
     }
 
     [Fact]
@@ -57,6 +57,7 @@ public sealed class AnalyticsOptionsTests
             ["LuceneSuite:Analytics:Job:MaxDaysPerRun"] = "3",
             ["LuceneSuite:Rules:MaxBoostFactor"] = "4.5",
             ["LuceneSuite:Rules:CacheMinutes"] = "0",
+            ["LuceneSuite:Rules:CustomConditionBudget"] = "00:00:00.120",
         });
         var a = options.Analytics;
 
@@ -74,7 +75,7 @@ public sealed class AnalyticsOptionsTests
             (a.Retention.RawRetention, a.Retention.DailyRetention, a.Retention.SubThresholdPruneAfter, a.Retention.RawHardLimit));
         Assert.Equal((6, 3), (a.Surfacing.MinSearches, a.Surfacing.MinDistinctDays));
         Assert.Equal((TimeSpan.FromMinutes(5), 3), (a.Job.RollupInterval, a.Job.MaxDaysPerRun));
-        Assert.Equal((4.5, 0), (options.Rules.MaxBoostFactor, options.Rules.CacheMinutes));
+        Assert.Equal((4.5, 0, TimeSpan.FromMilliseconds(120)), (options.Rules.MaxBoostFactor, options.Rules.CacheMinutes, options.Rules.CustomConditionBudget));
     }
 
     [Fact]
@@ -151,6 +152,8 @@ public sealed class AnalyticsOptionsTests
     [InlineData("MaxBoostFactor", "NaN")]
     [InlineData("CacheMinutes", "-1")]
     [InlineData("CacheMinutes", "1441")]
+    [InlineData("CustomConditionBudget", "00:00:00")]
+    [InlineData("CustomConditionBudget", "-00:00:00.050")]
     public void InvalidRuleSetting_FailsNamingTheSetting(string key, string value)
     {
         var error = Assert.Throws<OptionsValidationException>(() => Resolve(new() { ["LuceneSuite:Rules:" + key] = value }));
