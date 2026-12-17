@@ -1,5 +1,7 @@
 using Heartwood.Features.Search.Rules;
 
+using Microsoft.Extensions.Logging.Abstractions;
+
 using XperienceCommunity.Lucene.Suite.Rules;
 
 namespace XperienceCommunity.Lucene.Suite.Tests;
@@ -41,5 +43,64 @@ public sealed class HeartwoodRuleScenarioTests
             new RuleActionContext("Heartwood", null, "lathe", 1), actions, CancellationToken.None);
 
         Assert.Equal([new RuleBoost("Brand", "Stillwater Lathe", 70)], actions.Boosts);
+    }
+
+    // Bug: every start adds another copy of the rule, or a start writes the code's values over an editor's changes.
+    [Fact]
+    public async Task WinterSaleRule_IsCreatedOnce_AndAnEditedRuleIsLeftAsItIs()
+    {
+        var rules = new InMemoryRules();
+        var seeder = new WinterSaleRuleSeeder(rules, NullLogger<WinterSaleRuleSeeder>.Instance);
+
+        await seeder.StartAsync(CancellationToken.None);
+        await seeder.StartAsync(CancellationToken.None);
+
+        var created = Assert.Single(rules.Stored.Values);
+        Assert.Equal((WinterSaleRuleSeeder.RuleGuid, "Winter workshop sale: feature Ironbark"), (created.Guid, created.Name));
+
+        var edited = created with { Name = "Winter sale, edited", Priority = 3 };
+        rules.Stored[edited.Guid] = edited;
+        await seeder.StartAsync(CancellationToken.None);
+
+        Assert.Same(edited, Assert.Single(rules.Stored.Values));
+    }
+
+    /// <summary>Stands in for the rule table: rules kept by GUID, with the service's GUID handling on create and update.</summary>
+    private sealed class InMemoryRules : ISuiteRuleService
+    {
+        /// <summary>The saved rules by GUID.</summary>
+        public Dictionary<Guid, SuiteRule> Stored { get; } = [];
+
+        public Task<IReadOnlyList<SuiteRuleError>> ValidateAsync(SuiteRule rule, CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<SuiteRuleError>>([]);
+
+        public Task<SuiteRuleResult> CreateAsync(SuiteRule rule, CancellationToken cancellationToken = default)
+        {
+            var saved = rule.Guid == Guid.Empty ? rule with { Guid = Guid.NewGuid() } : rule;
+            if (!Stored.TryAdd(saved.Guid, saved))
+            {
+                return Task.FromResult(new SuiteRuleResult(null, [new SuiteRuleError("guid", "rule.guidtaken", "Another rule has this GUID.")]));
+            }
+
+            return Task.FromResult(new SuiteRuleResult(saved, []));
+        }
+
+        public Task<SuiteRuleResult> UpdateAsync(SuiteRule rule, CancellationToken cancellationToken = default)
+        {
+            if (!Stored.ContainsKey(rule.Guid))
+            {
+                return Task.FromResult(new SuiteRuleResult(null, [new SuiteRuleError("guid", "rule.notfound", "No rule has this GUID.")]));
+            }
+
+            Stored[rule.Guid] = rule;
+            return Task.FromResult(new SuiteRuleResult(rule, []));
+        }
+
+        public Task<SuiteRule?> GetAsync(Guid guid, CancellationToken cancellationToken = default) => Task.FromResult(Stored.GetValueOrDefault(guid));
+
+        public Task<IReadOnlyList<SuiteRule>> ListAsync(string indexName, CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<SuiteRule>>([.. Stored.Values]);
+
+        public Task<bool> DeleteAsync(Guid guid, CancellationToken cancellationToken = default) => Task.FromResult(Stored.Remove(guid));
     }
 }
