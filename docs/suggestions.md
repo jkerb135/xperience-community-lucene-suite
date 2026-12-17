@@ -136,7 +136,7 @@ An index without suggestions shows a tip that suggestions added here come first,
 - a 101st suggestion: *This index already has 100 suggestions, the most it can have. Delete one before adding another.*;
 - a suggestion someone else saved since you opened it: *This suggestion was changed by someone else. Reload to see the changes.* Moving it does not count as a change.
 
-**A text that finds nothing is saved with a warning:** *"(text)" finds no results today, so visitors who pick it see none.* Visitors still get the suggestion; check the spelling, or add content or a [synonym](rules-and-synonyms#the-synonym-form). The check searches the suggestion's language and is not recorded in Search reports. When the check itself fails, the suggestion is saved without a warning.
+**A text that finds nothing is saved with a warning:** *"(text)" finds no results today, so visitors who pick it see none. Check the spelling, or add content or a synonym.* Visitors still get the suggestion. To give them results, correct its text (**Edit a suggestion** above) or add a [synonym](rules-and-synonyms#the-synonym-form) that links its words to words of the content. The check searches the suggestion's language and is not recorded in Search reports. When the check itself fails, the suggestion is saved without a warning.
 
 **From Search reports:** **Search terms → Add as suggestion** (the light bulb on a query's row) opens **Add suggestion** with the query already in **Text**. Choose the language and select **Save**; nothing is saved before. The button is disabled, with the reason in its tooltip, for the browse row, for `{email}`/`{number}` rows and without **Manage synonyms**. The **Did you mean** view does not have it.
 

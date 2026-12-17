@@ -273,7 +273,7 @@ To see what a request with filters returns, including its pins, open **Site sear
   - **equals** matches an exact term, like `SuiteFilter.Equal`.
   - **has a value** is `SuiteFilter.Exists`.
   - **between** is a range. Pick its **Type** (Text, Int32, Int64, Single or Double) to match the field your indexing strategy adds (StringField, Int32Field, Int64Field, SingleField or DoubleField), then enter **From**, **To** or both. To match one number, use **between** with the same From and To.
-- **Visitor access.** A row with **Visitor access** ticked is sent as part of `AccessFilter` instead of `Filters`, so it also binds pinned items. Several access rows must all match.
+- **Visitor access.** A row with **Visitor access (applies to pinned items too)** selected is sent as part of `AccessFilter` instead of `Filters`, so it also binds pinned items. Several access rows must all match.
 - **Sort.** Choose **Sort by**, **Sort type** and **Direction**. Leave **Sort by** empty to order by relevance.
 
 **Apply** searches again from page 1. Each filter and the sort show as a tag above the results; remove one with its ×, or remove them all with **Clear all**. **Compare** sends them in both columns. A row the server rejects, for example a field the index doesn't have, shows its message under **Search rejected**. The tester has no equivalent of `FilterQuery`.

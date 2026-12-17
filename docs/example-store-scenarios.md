@@ -537,7 +537,7 @@ They are not in the repository. To add them, open **Site search** → **Heartwoo
 | **Suggestions** | **Move up** on `schwarznuss-rohling` | It is second, `maple bowl blank` third; the storefront follows within 60 seconds |
 | **Blocked suggestions** | **Block suggestion** `steady rest`, **Exact query** | **Suggestions** shows **Blocked** in its **Status**, and the storefront stops offering it. Delete the entry to undo |
 | **Search reports** → **Search terms** → any query row | **Add as suggestion** | **Add suggestion** with the query in **Text**, not saved until **Save** |
-| **Add suggestion** | **Text** `tanzanya`, **Save** | The suggestion is saved with the warning *"tanzanya" finds no results today, so visitors who pick it see none.* Delete it afterwards |
+| **Add suggestion** | **Text** `tanzanya`, **Save** | The suggestion is saved with the warning *"tanzanya" finds no results today, so visitors who pick it see none. Check the spelling, or add content or a synonym.* Delete it afterwards |
 
 ## Popular searches
 
