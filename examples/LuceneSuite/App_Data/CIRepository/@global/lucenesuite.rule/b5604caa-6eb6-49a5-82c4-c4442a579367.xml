@@ -1,0 +1,12 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<lucenesuite.rule>
+  <Actions>
+    <![CDATA[{"pins":[],"hides":["b681e82a-45fb-4dad-8901-a6d2c44fc7c8"],"boosts":[],"pinsRespectFilters":true}]]>
+  </Actions>
+  <Conditions>[]</Conditions>
+  <DisplayName>Retired: hide the Hook-and-Loop Sanding Kit</DisplayName>
+  <Enabled>True</Enabled>
+  <IndexName>Heartwood</IndexName>
+  <Priority>10</Priority>
+  <RuleGuid>b5604caa-6eb6-49a5-82c4-c4442a579367</RuleGuid>
+</lucenesuite.rule>

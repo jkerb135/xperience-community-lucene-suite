@@ -1,0 +1,15 @@
+bin/
+obj/
+*.user
+.vs/
+.idea/
+node_modules/
+src/XperienceCommunity.Lucene.Suite.Admin/Client/dist/
+project-sidecar/
+
+# AEGIS audit state (generated)
+.aegis/
+
+# Local planning notes and per-machine launch settings
+.paul/
+.claude/launch.json

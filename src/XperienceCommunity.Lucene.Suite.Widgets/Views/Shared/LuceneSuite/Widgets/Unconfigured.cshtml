@@ -1,0 +1,4 @@
+@using XperienceCommunity.Lucene.Suite.Widgets.PageBuilder
+@inject ISuiteEditorStrings EditorStrings
+@* The message editors see on a Lucene Suite widget without a declared search, in their admin UI language; visitors never get this view. *@
+<p class="lucene-suite-widget__unconfigured">@EditorStrings.Get(Context, WidgetSearch.UnconfiguredKey)</p>

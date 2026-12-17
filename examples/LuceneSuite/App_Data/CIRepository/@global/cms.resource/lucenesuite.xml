@@ -1,0 +1,10 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.resource>
+  <ResourceDescription>
+    <![CDATA[Storage of XperienceCommunity.Lucene.Suite (search analytics and rules).]]>
+  </ResourceDescription>
+  <ResourceDisplayName>Lucene Suite</ResourceDisplayName>
+  <ResourceGUID>e4cbdacb-978c-40d9-b36c-10523621f1e7</ResourceGUID>
+  <ResourceIsInDevelopment>False</ResourceIsInDevelopment>
+  <ResourceName>LuceneSuite</ResourceName>
+</cms.resource>

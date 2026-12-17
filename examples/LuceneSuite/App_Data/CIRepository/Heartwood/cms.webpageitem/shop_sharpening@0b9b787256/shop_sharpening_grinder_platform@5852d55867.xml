@@ -1,0 +1,26 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.webpageitem>
+  <WebPageItemContentItemID>
+    <CodeName>GrinderPlatform-ygtlq428</CodeName>
+    <GUID>3163bc9b-b125-4ad7-ace0-341d26fe4933</GUID>
+    <ObjectType>cms.contentitem</ObjectType>
+  </WebPageItemContentItemID>
+  <WebPageItemGUID>083e0d62-4743-4b62-9123-db5575839fa4</WebPageItemGUID>
+  <WebPageItemName>GrinderPlatform-ygtlq428</WebPageItemName>
+  <WebPageItemOrder>1</WebPageItemOrder>
+  <WebPageItemParentID>
+    <CodeName>Sharpening-xxte0it1</CodeName>
+    <GUID>f778f9c8-1d02-46c1-96e1-d0472017a8cc</GUID>
+    <ObjectType>cms.webpageitem</ObjectType>
+  </WebPageItemParentID>
+  <WebPageItemTreePath>/Shop/Sharpening/Grinder_Platform</WebPageItemTreePath>
+  <WebPageItemWebsiteChannelID>
+    <GUID>e24065d3-53cf-4191-a152-72b1d08b79ee</GUID>
+    <ObjectType>cms.websitechannel</ObjectType>
+    <Parent>
+      <CodeName>Heartwood</CodeName>
+      <GUID>80d8de16-7846-4292-919e-63af058df877</GUID>
+      <ObjectType>cms.channel</ObjectType>
+    </Parent>
+  </WebPageItemWebsiteChannelID>
+</cms.webpageitem>

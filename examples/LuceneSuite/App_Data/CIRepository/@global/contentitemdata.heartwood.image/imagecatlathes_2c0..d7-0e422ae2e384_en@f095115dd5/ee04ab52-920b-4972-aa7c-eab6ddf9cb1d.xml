@@ -1,0 +1,20 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.image>
+  <ContentItemDataCommonDataID>
+    <GUID>2c04c47c-2052-43b8-90d7-0e422ae2e384</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>ImageCatLathes</CodeName>
+      <GUID>5ffe6f64-f529-44b7-bcc4-44d88196e185</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>ee04ab52-920b-4972-aa7c-eab6ddf9cb1d</ContentItemDataGUID>
+  <ImageAlt>
+    <![CDATA[A man working at a wood lathe in a cluttered workshop]]>
+  </ImageAlt>
+  <ImageCredit>Dhiemas Afif Febriyan on Unsplash</ImageCredit>
+  <ImageFile>
+    <![CDATA[{"Variants":{},"FocalPoint":{"X":700,"Y":525},"Identifier":"108551f0-eb21-4915-8299-8504984346d7","Name":"cat-lathes.jpg","Extension":".jpg","Size":289519,"Width":1400,"Height":1050,"LastModified":"2026-12-09T02:12:47.4378312Z"}]]>
+  </ImageFile>
+</contentitemdata.heartwood.image>

@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.image>
+  <ContentItemDataCommonDataID>
+    <GUID>db9dc6d8-ba57-4104-b481-ad713c6ee2a6</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>ImageArtFinishes</CodeName>
+      <GUID>1f6bc082-59f7-47e3-a3a5-cf64572d9500</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>8174ada0-8b03-4149-ab40-d65b46a6bd5f</ContentItemDataGUID>
+  <ImageAlt>Hands holding a wooden bowl</ImageAlt>
+  <ImageCredit>Collab Media on Unsplash</ImageCredit>
+  <ImageFile>
+    <![CDATA[{"Variants":{},"FocalPoint":{"X":700,"Y":466},"Identifier":"64a3115e-c9c1-4c7c-bd24-c403325cc5e9","Name":"art-finishes.jpg","Extension":".jpg","Size":115455,"Width":1400,"Height":933,"LastModified":"2026-12-09T02:12:50.1409894Z"}]]>
+  </ImageFile>
+</contentitemdata.heartwood.image>

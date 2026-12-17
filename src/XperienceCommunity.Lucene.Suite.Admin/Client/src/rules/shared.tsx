@@ -1,0 +1,135 @@
+import { createRef, useCallback, useEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { usePageCommandProvider, type FormComponentProps, type ValidationRule, type ValidationRuleProps } from "@kentico/xperience-admin-base";
+import { Button, ButtonColor, ButtonSize, FormEditMode, Spacing } from "@kentico/xperience-admin-components";
+import { latestRequest } from "../query-tester/state";
+import { debounce, isShown, submitsPageForm, type RuleError } from "./state";
+
+/** Props the server sends to the rule JSON components (RuleJsonClientProperties). */
+export interface RuleJsonFormComponentProps extends FormComponentProps<string> {
+  readonly maxConditions: number;
+  readonly maxFacets: number;
+  readonly maxContexts: number;
+  readonly maxBoosts: number;
+}
+
+export const isEditable = (props: FormComponentProps<string>) => (props.editMode ?? FormEditMode.Default) === FormEditMode.Default && !props.disabled;
+
+/**
+ * A keydown handler for a form component's or side panel's root: Enter in one of its inputs never reaches the native edit form, whose Enter
+ * would save the form (React events bubble out of side panel portals to the form too). `onEnter` runs the input's own action, such as a search.
+ */
+export const keepEnterInside = (onEnter?: (input: HTMLInputElement) => void) => (event: KeyboardEvent<HTMLElement>) => {
+  if (submitsPageForm(event.key, event.target as HTMLInputElement)) {
+    event.preventDefault();
+    event.stopPropagation();
+    onEnter?.(event.target as HTMLInputElement);
+  }
+};
+
+/** The rule edit pages' ValidateSection command checks one of these. */
+export type RuleSection = "Conditions" | "Boosts" | "Pins" | "Hides";
+
+/**
+ * Asks the page's ValidateSection command for errors 400 ms after the last change; stale answers are dropped.
+ * A page command, because form component commands put the form's Save button in progress on every keystroke.
+ */
+export const useServerErrors = (props: FormComponentProps<string>, json: string, section: RuleSection) => {
+  const { executeCommand } = usePageCommandProvider();
+  const [errors, setErrors] = useState<readonly RuleError[]>([]);
+  const propsRef = useRef(props);
+  propsRef.current = props;
+  // executeCommand's identity changes with the form values; the validator must not, or every component re-validates.
+  const executeRef = useRef(executeCommand);
+  executeRef.current = executeCommand;
+
+  const validate = useMemo(() => {
+    const request = latestRequest();
+    return debounce(async (value: string) => {
+      const { latest, value: result } = await request((abort) =>
+        executeRef.current<{ errors: RuleError[] }, { section: RuleSection; value: string }>("ValidateSection", { section, value }, undefined, abort),
+      );
+      if (latest) {
+        setErrors(result?.errors ?? []);
+      }
+    }, 400);
+  }, [section]);
+
+  useEffect(() => {
+    if (isEditable(propsRef.current)) {
+      validate(json);
+    }
+  }, [json, validate]);
+
+  return errors;
+};
+
+/** Stable refs per control key, and a focus request applied after the next render. */
+export const useFocusTargets = <T extends HTMLElement = HTMLElement>() => {
+  const refs = useRef(new Map<string, RefObject<T>>());
+  const [pending, setPending] = useState<string>();
+  const ref = useCallback((key: string) => {
+    let existing = refs.current.get(key);
+    if (!existing) {
+      existing = createRef<T>();
+      refs.current.set(key, existing);
+    }
+    return existing;
+  }, []);
+
+  useEffect(() => {
+    if (pending !== undefined) {
+      refs.current.get(pending)?.current?.focus();
+      setPending(undefined);
+    }
+  }, [pending]);
+
+  return { ref, focus: setPending };
+};
+
+/**
+ * Server errors show on a control only after the user left it, or once a save failed (the field turns invalid),
+ * so a freshly added row is not flagged before anything was typed.
+ */
+export const useTouched = (props: FormComponentProps<string>) => {
+  const [touched, setTouched] = useState<ReadonlySet<string>>(new Set());
+  const touch = useCallback((path: string) => setTouched((current) => (current.has(path) ? current : new Set(current).add(path))), []);
+  const visible = useCallback((path: string) => isShown(path, touched, props.invalid === true), [props.invalid, touched]);
+  // Focus leaving the group (to another control, Save, or nowhere) marks the whole group as left.
+  const leaveGroup = useCallback(
+    (path: string) => (event: FocusEvent<HTMLElement>) => {
+      const next = event.relatedTarget as Node | null;
+      if (next === null || !event.currentTarget.contains(next)) {
+        touch(path);
+      }
+    },
+    [touch],
+  );
+  return { touch, visible, leaveGroup };
+};
+
+/** Carries a value through the form without rendering anything (RuleHiddenFormComponent). */
+export const RuleHiddenFormComponent = () => null;
+
+/** The server evaluates these rules; the client always passes (ServerValidatedValidationRule). */
+export const ServerValidatedValidationRule: ValidationRule<ValidationRuleProps, string> = () => ({ isValid: true, errorMessage: "" });
+
+/**
+ * An input error under a field group: polite, so the 400 ms re-validation while typing doesn't interrupt a screen reader.
+ * Always rendered (empty when there is nothing to say) so the live region exists before the first message.
+ */
+export const InlineError = ({ id, children }: { id: string; children?: ReactNode }) => (
+  <span id={id} aria-live="polite" style={{ display: children ? "block" : "none", color: "var(--color-alert-text)", fontSize: "smaller" }}>
+    {children}
+  </span>
+);
+
+/** Listing-style icon-only remove; the label names the row it removes. */
+export const RemoveButton = ({ label, buttonRef, onClick }: { label: string; buttonRef: RefObject<HTMLButtonElement>; onClick: () => void }) => (
+  <Button icon="xp-bin" size={ButtonSize.S} color={ButtonColor.Quinary} borderless destructive aria-label={label} title={label} buttonRef={buttonRef} onClick={onClick} />
+);
+
+/**
+ * Rows of labelled inputs align to the top, so a message under one input doesn't push its neighbours down.
+ * This offset (label 26 px + half of 40 − 24) centres the S remove button on the first input box.
+ */
+export const ROW_ACTION_STYLE = { paddingTop: `calc(${Spacing.XXL} + ${Spacing.XXS})` } as const;

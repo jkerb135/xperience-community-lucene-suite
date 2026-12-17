@@ -1,0 +1,15 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<lucenesuite.rule>
+  <Actions>
+    <![CDATA[{"pins":[{"itemGuid":"67226767-1ed1-4d3a-b80e-82c7a04e807f","position":1}],"hides":[],"boosts":[],"pinsRespectFilters":true}]]>
+  </Actions>
+  <Conditions>
+    <![CDATA[[{"anchoring":"contains","pattern":"burl","facets":[],"contexts":[]}]]]>
+  </Conditions>
+  <DisplayName>Scheduled 2099: pin the Maple Burl Cap for burl</DisplayName>
+  <Enabled>True</Enabled>
+  <IndexName>Heartwood</IndexName>
+  <Priority>10</Priority>
+  <RuleGuid>a542bdc0-747c-4179-b43c-d776f2033a6b</RuleGuid>
+  <ValidFromUtc>2099-01-01 00:00:00Z</ValidFromUtc>
+</lucenesuite.rule>

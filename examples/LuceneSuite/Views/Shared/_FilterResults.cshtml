@@ -1,0 +1,58 @@
+@model FilterResultsView
+@* Filter panel and results of a registered-filter search (shop categories, journal, filter search). Every link comes from the bound search. *@
+<div class="hw-grid">
+    <div class="hw-col-3">
+        @if (Model.Panel.Groups.Count > 0)
+        {
+            <details class="hw-filters">
+                <partial name="_FilterSummary" model="Model.Panel.Selected" />
+                <nav class="lucene-suite-facets" aria-label="@Strings.Text(LuceneSuiteStringKeys.FiltersAriaLabel)">
+                    @if (Model.Panel.HasSelection)
+                    {
+                        <p><a href="@Model.Panel.ClearAllHref" rel="nofollow">@Strings.Text(LuceneSuiteStringKeys.FiltersClearAll)</a></p>
+                    }
+                    @foreach (var group in Model.Panel.Groups)
+                    {
+                        <section class="lucene-suite-facets__group">
+                            <h2 class="lucene-suite-facets__title">@group.Heading</h2>
+                            <ul class="lucene-suite-facets__list">
+                                @foreach (var option in group.Options)
+                                {
+                                    <li>
+                                        <a class="lucene-suite-facets__link@(option.Selected ? " lucene-suite-facets__link--selected" : null)" href="@option.Href" rel="nofollow" aria-current="@(option.Selected ? "true" : null)">
+                                            <span class="lucene-suite-facets__label">@option.Label</span>
+                                            @if (option.Count is not null)
+                                            {
+                                                <span class="lucene-suite-facets__count">(@option.Count)</span>
+                                            }
+                                        </a>
+                                    </li>
+                                }
+                            </ul>
+                            @if (group.ClearHref is not null)
+                            {
+                                <p><a href="@group.ClearHref" rel="nofollow">@Strings.Text(LuceneSuiteStringKeys.FilterClear, ("label", group.Heading))</a></p>
+                            }
+                        </section>
+                    }
+                </nav>
+            </details>
+        }
+    </div>
+    <section class="hw-col-9 hw-results" aria-label="@Strings.Text(LuceneSuiteStringKeys.ResultsAriaLabel)">
+        <p class="hw-results__status">@Strings.Count(LuceneSuiteStringKeys.ResultsCount, Model.TotalHits)</p>
+        @if (Model.Hits.Count == 0)
+        {
+            <p class="hw-empty">@StoreStrings["Nothing matches these filters."] <a href="@Model.Panel.ClearAllHref" rel="nofollow">@StoreStrings["Clear the filters"]</a>.</p>
+        }
+        else
+        {
+            <ol class="hw-panels hw-panels--results" role="list">
+                @foreach (var hit in Model.Hits)
+                {
+                    <partial name="~/Views/Search/_Hit.cshtml" model="hit" />
+                }
+            </ol>
+        }
+    </section>
+</div>

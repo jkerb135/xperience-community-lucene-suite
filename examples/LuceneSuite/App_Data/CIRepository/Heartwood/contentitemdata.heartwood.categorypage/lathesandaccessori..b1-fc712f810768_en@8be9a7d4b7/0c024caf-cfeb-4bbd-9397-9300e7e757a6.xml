@@ -1,0 +1,23 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.categorypage>
+  <CategoryPageCategory>
+    <![CDATA[[{"Identifier":"66807ab8-28b5-4bae-b985-fc6504d851c3"}]]]>
+  </CategoryPageCategory>
+  <CategoryPageImage>
+    <![CDATA[[{"Identifier":"5ffe6f64-f529-44b7-bcc4-44d88196e185"}]]]>
+  </CategoryPageImage>
+  <CategoryPageIntro>
+    <![CDATA[Midi and full-size lathes, tool rests, steady rests and bed extensions.]]>
+  </CategoryPageIntro>
+  <CategoryPageTitle>Lathes and Accessories</CategoryPageTitle>
+  <ContentItemDataCommonDataID>
+    <GUID>24a6cf72-0620-49d5-9cb1-fc712f810768</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>LathesAndAccessories-nluubgsv</CodeName>
+      <GUID>5ea6bd5f-cb3c-4fa2-a625-f1495cfe0f67</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>0c024caf-cfeb-4bbd-9397-9300e7e757a6</ContentItemDataGUID>
+</contentitemdata.heartwood.categorypage>

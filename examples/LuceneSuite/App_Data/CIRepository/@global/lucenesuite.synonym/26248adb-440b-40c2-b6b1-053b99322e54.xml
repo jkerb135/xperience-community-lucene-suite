@@ -1,0 +1,11 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<lucenesuite.synonym>
+  <Enabled>True</Enabled>
+  <IndexName>Heartwood</IndexName>
+  <Input />
+  <Kind>twoWay</Kind>
+  <SynonymGuid>26248adb-440b-40c2-b6b1-053b99322e54</SynonymGuid>
+  <Terms>
+    <![CDATA[["blank","billet"]]]>
+  </Terms>
+</lucenesuite.synonym>

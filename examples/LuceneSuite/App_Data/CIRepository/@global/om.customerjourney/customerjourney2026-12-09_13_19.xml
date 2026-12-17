@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<om.customerjourney>
+  <CustomerJourneyDisplayName>Customer journey 2026-12-09_13:19</CustomerJourneyDisplayName>
+  <CustomerJourneyGUID>3986a514-0099-4fd3-9665-b20c2a8bcfd5</CustomerJourneyGUID>
+  <CustomerJourneyIsScheduledRecalculationEnabled>False</CustomerJourneyIsScheduledRecalculationEnabled>
+  <CustomerJourneyName>CustomerJourney2026-12-09_13_19</CustomerJourneyName>
+  <CustomerJourneyStageConditionContactHistoryClassID>
+    <CodeName>CJ.StageConditionContactHistory_CustomerJourney2026_12_09_13_19</CodeName>
+    <GUID>eeaaf3f8-2395-4250-ba99-b972e3519a95</GUID>
+    <ObjectType>om.customerjourneyhistory</ObjectType>
+  </CustomerJourneyStageConditionContactHistoryClassID>
+  <CustomerJourneyStageContactHistoryClassID>
+    <CodeName>CJ.StageContactHistory_CustomerJourney2026_12_09_13_19</CodeName>
+    <GUID>85db0f55-8334-4c73-b083-d348030f9697</GUID>
+    <ObjectType>om.customerjourneyhistory</ObjectType>
+  </CustomerJourneyStageContactHistoryClassID>
+</om.customerjourney>

@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="SearchBox.Label" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="SearchBox.SuggestionsLabel" xml:space="preserve">
+    <value>Suggestions</value>
+  </data>
+  <data name="Results.AriaLabel" xml:space="preserve">
+    <value>Search results</value>
+  </data>
+  <data name="Results.Invalid" xml:space="preserve">
+    <value>This search could not be run. Try different words or remove some filters.</value>
+  </data>
+  <data name="Results.Unavailable" xml:space="preserve">
+    <value>Search is unavailable right now. Please try again later.</value>
+  </data>
+  <data name="Results.EmptyPage" xml:space="preserve">
+    <value>No results on this page.</value>
+  </data>
+  <data name="Results.FirstPage" xml:space="preserve">
+    <value>Go to the first page</value>
+  </data>
+  <data name="Results.Count.One" xml:space="preserve">
+    <value>{count} result</value>
+  </data>
+  <data name="Results.Count.Other" xml:space="preserve">
+    <value>{count} results</value>
+  </data>
+  <data name="Results.CountFor.One" xml:space="preserve">
+    <value>{count} result for “{query}”</value>
+  </data>
+  <data name="Results.CountFor.Other" xml:space="preserve">
+    <value>{count} results for “{query}”</value>
+  </data>
+  <data name="DidYouMean" xml:space="preserve">
+    <value>Did you mean {suggestion}?</value>
+  </data>
+  <data name="Filters.AriaLabel" xml:space="preserve">
+    <value>Filters</value>
+  </data>
+  <data name="Filters.ClearAll" xml:space="preserve">
+    <value>Clear all filters</value>
+  </data>
+  <data name="Filter.Clear" xml:space="preserve">
+    <value>Clear {label}</value>
+  </data>
+  <data name="Filter.Selected" xml:space="preserve">
+    <value>selected</value>
+  </data>
+  <data name="Filter.Count" xml:space="preserve">
+    <value>({count})</value>
+  </data>
+  <data name="Range.From" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="Range.To" xml:space="preserve">
+    <value>To</value>
+  </data>
+  <data name="Filter.Apply" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="Filter.ApplyAriaLabel" xml:space="preserve">
+    <value>Apply {label}</value>
+  </data>
+  <data name="Sort.Relevance" xml:space="preserve">
+    <value>Relevance</value>
+  </data>
+  <data name="Pagination.AriaLabel" xml:space="preserve">
+    <value>Search results pages</value>
+  </data>
+  <data name="Pagination.Previous" xml:space="preserve">
+    <value>Previous</value>
+  </data>
+  <data name="Pagination.Next" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="RuleOutput.AlsoSearched" xml:space="preserve">
+    <value>Also searched: {words}</value>
+  </data>
+  <data name="RuleOutput.Ignored" xml:space="preserve">
+    <value>Ignored: {words}</value>
+  </data>
+  <data name="List.Separator" xml:space="preserve">
+    <value>, </value>
+  </data>
+  <data name="Suggestions.Available.One" xml:space="preserve">
+    <value>{count} suggestion available</value>
+  </data>
+  <data name="Suggestions.Available.Other" xml:space="preserve">
+    <value>{count} suggestions available</value>
+  </data>
+  <data name="Autocomplete.Suggestions" xml:space="preserve">
+    <value>Suggested searches</value>
+  </data>
+  <data name="Autocomplete.Results" xml:space="preserve">
+    <value>Results</value>
+  </data>
+  <data name="Autocomplete.DidYouMeanLabel" xml:space="preserve">
+    <value>Did you mean</value>
+  </data>
+  <data name="Autocomplete.Recent" xml:space="preserve">
+    <value>Recent searches</value>
+  </data>
+  <data name="Autocomplete.RecentCleared" xml:space="preserve">
+    <value>Recent searches cleared</value>
+  </data>
+</root>

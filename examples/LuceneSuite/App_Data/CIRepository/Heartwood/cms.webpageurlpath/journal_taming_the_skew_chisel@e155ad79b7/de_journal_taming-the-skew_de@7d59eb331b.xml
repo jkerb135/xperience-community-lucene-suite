@@ -1,0 +1,31 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.webpageurlpath>
+  <WebPageUrlPath>de/journal/taming-the-skew</WebPageUrlPath>
+  <WebPageUrlPathContentLanguageID>
+    <CodeName>de</CodeName>
+    <GUID>0f9573b8-1844-4289-863c-b094b27864e5</GUID>
+    <ObjectType>cms.contentlanguage</ObjectType>
+  </WebPageUrlPathContentLanguageID>
+  <WebPageUrlPathGUID>6b69b127-a6ff-4a9e-af71-fd3c6d2d1272</WebPageUrlPathGUID>
+  <WebPageUrlPathHash>
+    <![CDATA[3F4C1622E1383D5334BB4979E51D4A015E2E9AA07E86905A8ED61A44BB729E8C]]>
+  </WebPageUrlPathHash>
+  <WebPageUrlPathIsCanonical>True</WebPageUrlPathIsCanonical>
+  <WebPageUrlPathIsDraft>False</WebPageUrlPathIsDraft>
+  <WebPageUrlPathIsLatest>True</WebPageUrlPathIsLatest>
+  <WebPageUrlPathType>0</WebPageUrlPathType>
+  <WebPageUrlPathWebPageItemID>
+    <CodeName>TamingTheSkewChisel-twpe2qdo</CodeName>
+    <GUID>83fbfa6e-3638-4a24-b437-a0c9dca44a86</GUID>
+    <ObjectType>cms.webpageitem</ObjectType>
+  </WebPageUrlPathWebPageItemID>
+  <WebPageUrlPathWebsiteChannelID>
+    <GUID>e24065d3-53cf-4191-a152-72b1d08b79ee</GUID>
+    <ObjectType>cms.websitechannel</ObjectType>
+    <Parent>
+      <CodeName>Heartwood</CodeName>
+      <GUID>80d8de16-7846-4292-919e-63af058df877</GUID>
+      <ObjectType>cms.channel</ObjectType>
+    </Parent>
+  </WebPageUrlPathWebsiteChannelID>
+</cms.webpageurlpath>

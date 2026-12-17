@@ -1,0 +1,41 @@
+@using Heartwood.Features.Search.Setup
+@inject SuiteSearchPages SearchPages
+@{
+    ViewData["Title"] = "Search";
+    // The same search the hits render: a declared search runs once per request, so reading it here searches nothing more.
+    var search = await SearchPages.GetAsync(Context, HeartwoodSearchRegistration.StoreSearchName);
+}
+<partial name="_Head" />
+@* The Suite's server components over the declared store search: the box submits back here, and Did you mean, the count, the filters, the hits
+   and the pages render the search read from the URL. Product hits render with Views/Shared/LuceneSuite/Hits/ProductCard.cshtml, journal hits with Views/Shared/LuceneSuite/Hits/ListingCard.cshtml.
+   The search root around them carries the same search as JSON, from which the heartwood-rule-output plugin (wwwroot/js/heartwood-tag-helpers-page.js)
+   shows the rule banner, "Also searched" and "Ignored" without another request. *@
+<lucene-suite-search search="@HeartwoodSearchRegistration.StoreSearchName">
+<lucene-suite-search-box search="@HeartwoodSearchRegistration.StoreSearchName" action="/search/tag-helpers" placeholder="Gouges, chucks, bowl blanks" />
+<div class="hw-grid">
+    <div class="hw-col-3">
+        @if (search.Status != SuiteSearchPageStatus.NotSearched)
+        {
+            @* Collapsed behind a summary on narrow screens so results come first; always open from 56rem up (CSS). Each filter renders with
+               its type's template: the shipped ones, and Views/Shared/LuceneSuite/Filters/YearFilter.cshtml for the year. *@
+            <details class="hw-filters">
+                <partial name="_FilterSummary" model="FilterPanelView.SelectedCount(search.State, search.Filters)" />
+                <lucene-suite-filters search="@HeartwoodSearchRegistration.StoreSearchName" />
+            </details>
+        }
+    </div>
+    <div class="hw-col-9">
+        @if (search.Status == SuiteSearchPageStatus.NotSearched)
+        {
+            <p class="hw-empty">Search the shop and the journal, or browse the <a href="/shop">shop index</a>.</p>
+            @await Component.InvokeAsync("PopularSearches")
+        }
+        <lucene-suite-did-you-mean search="@HeartwoodSearchRegistration.StoreSearchName" />
+        <div data-lucene-suite-plugin="heartwood-rule-output"></div>
+        <lucene-suite-stats search="@HeartwoodSearchRegistration.StoreSearchName" />
+        <lucene-suite-hits search="@HeartwoodSearchRegistration.StoreSearchName" />
+        <lucene-suite-pagination search="@HeartwoodSearchRegistration.StoreSearchName" />
+    </div>
+</div>
+</lucene-suite-search>
+<script type="module" src="~/js/heartwood-tag-helpers-page.js" asp-append-version="true"></script>

@@ -1,0 +1,6 @@
+@model XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPage
+@* The site's override of the shipped rule output view: a banner per rule from its data. It wins only when the site's views come first. *@
+@foreach (var rule in Model.RuleData)
+{
+    <p class="site-banner">@rule.RuleId: @rule.Data.GetProperty("banner").GetString()</p>
+}

@@ -1,0 +1,7 @@
+@model SuiteSearchPage
+@using Microsoft.AspNetCore.Html
+@* The suggested correction of a declared search; rendered only when the search suggests one. The link starts a new search that analytics credit to this one. *@
+@{
+    Func<object?, IHtmlContent> link = @<a href="@Model.DidYouMeanLink()" rel="nofollow">@Model.DidYouMean!.Text</a>;
+}
+<p class="lucene-suite-did-you-mean">@Strings.Text(LuceneSuiteStringKeys.DidYouMean, ("suggestion", link(null)))</p>

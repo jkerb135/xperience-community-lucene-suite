@@ -1,0 +1,34 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.product>
+  <ContentItemDataCommonDataID>
+    <GUID>ede93398-d197-4c4c-b012-33eebfa0f11e</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>ProductOlivewoodPenBlanks</CodeName>
+      <GUID>433b5387-7978-41c7-8f93-8b4e65ed8461</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>8c931d18-7623-413f-b355-ab5867d5bda1</ContentItemDataGUID>
+  <ProductAddedOn>2026-10-28 04:00:00Z</ProductAddedOn>
+  <ProductBrand>Burlwood Works</ProductBrand>
+  <ProductCategory>
+    <![CDATA[[{"Identifier":"c5c40859-d1b6-41bc-b85d-f1057c82671b"}]]]>
+  </ProductCategory>
+  <ProductDescription>
+    <![CDATA[<p>Dicht, ölig und duftend. Mit Reibungspolitur glänzt es wie Glas.</p>]]>
+  </ProductDescription>
+  <ProductImage>
+    <![CDATA[{"Variants":{},"FocalPoint":{"X":700,"Y":466},"Identifier":"7708b87e-5b07-460a-94e5-607f339f4bb0","Name":"olive-pen-blanks.jpg","Extension":".jpg","Size":107789,"Width":1400,"Height":933,"LastModified":"2026-12-09T02:12:45.9159247Z"}]]>
+  </ProductImage>
+  <ProductInStock>True</ProductInStock>
+  <ProductName>Olivenholz-Stiftrohlinge</ProductName>
+  <ProductPrice>24</ProductPrice>
+  <ProductProjects>
+    <![CDATA[[{"Identifier":"90ca22ba-a9cc-4458-8004-b7ff5d2e6b99"}]]]>
+  </ProductProjects>
+  <ProductSku>HW-TB-403</ProductSku>
+  <ProductSummary>
+    <![CDATA[Fünf Stiftrohlinge aus Olivenholz, 3/4 × 3/4 × 5 Zoll, mit wilder Maserung.]]>
+  </ProductSummary>
+</contentitemdata.heartwood.product>

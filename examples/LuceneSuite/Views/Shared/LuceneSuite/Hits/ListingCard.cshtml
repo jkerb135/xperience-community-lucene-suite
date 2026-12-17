@@ -1,0 +1,16 @@
+@model SuiteSearchPageHit
+@using Heartwood.Features.Search.Setup
+@* A journal (or other Listing card) hit of the store search, as the MVC search's journal panel: image and title inside the hit's link (unlinked
+   when the hit has no safe URL), then the type and the summary. The Suite picks this view by the projected data's type name, ListingCard. *@
+@if (Model.Data is ListingCard card)
+{
+    <partial name="~/Views/Search/_HitPanelHead.cshtml" model="(Model, card.Image, card.Title)" />
+    if (card.Type is not null)
+    {
+        <p class="hw-panel__meta"><span>@card.Type</span></p>
+    }
+    if (card.Summary is not null)
+    {
+        <p class="hw-panel__summary">@card.Summary</p>
+    }
+}

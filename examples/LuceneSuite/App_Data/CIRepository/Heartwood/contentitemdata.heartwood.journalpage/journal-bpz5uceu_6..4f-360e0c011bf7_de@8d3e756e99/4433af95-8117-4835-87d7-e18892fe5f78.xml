@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.journalpage>
+  <ContentItemDataCommonDataID>
+    <GUID>6eddc257-3105-4147-bc4f-360e0c011bf7</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>Journal-bpz5uceu</CodeName>
+      <GUID>ed928a0f-5e33-49a1-81fa-c340ce785e82</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>4433af95-8117-4835-87d7-e18892fe5f78</ContentItemDataGUID>
+  <JournalPageIntro>
+    <![CDATA[Techniken, Projekte und Werkzeugnotizen von Leuten, die mit unseren Produkten drechseln.]]>
+  </JournalPageIntro>
+  <JournalPageTitle>Journal</JournalPageTitle>
+</contentitemdata.heartwood.journalpage>

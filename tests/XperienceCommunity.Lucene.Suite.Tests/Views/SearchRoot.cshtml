@@ -1,0 +1,37 @@
+@model string
+@using XperienceCommunity.Lucene.Suite.Widgets.Assets
+@addTagHelper *, XperienceCommunity.Lucene.Suite.Widgets
+@*
+    A search root page for SuiteSearchComponentsTests, chosen by the route so the query string stays the search's own: "tag" and "html" wrap the
+    count, hits and pagination of "Store" in a root with the tag helper or BeginSearchAsync; "empty" is one empty root; "twice" two; "parts"
+    every part the results widget shows, in its order; "undeclared" a root of a search nobody declared.
+*@
+<!--root-->
+@switch (Model)
+{
+    case "tag":
+        <lucene-suite-search search="Store"><lucene-suite-stats search="Store" /><lucene-suite-hits search="Store" /><lucene-suite-pagination search="Store" /></lucene-suite-search>
+        break;
+    case "html":
+        using (await Html.LuceneSuite().BeginSearchAsync("Store"))
+        {
+            @await Html.LuceneSuite().StatsAsync("Store")
+            @await Html.LuceneSuite().HitsAsync("Store")
+            @await Html.LuceneSuite().PaginationAsync("Store")
+        }
+        break;
+    case "empty":
+        <lucene-suite-search search="Store"></lucene-suite-search>
+        break;
+    case "parts":
+        <lucene-suite-search search="Store"><lucene-suite-rule-output search="Store" /><lucene-suite-did-you-mean search="Store" /><lucene-suite-stats search="Store" /><lucene-suite-hits search="Store" /><lucene-suite-pagination search="Store" /></lucene-suite-search>
+        break;
+    case "twice":
+        <lucene-suite-search search="Store"></lucene-suite-search>
+        <lucene-suite-search search="store"></lucene-suite-search>
+        break;
+    case "undeclared":
+        <lucene-suite-search search="Stroe"></lucene-suite-search>
+        break;
+}
+<!--/root-->

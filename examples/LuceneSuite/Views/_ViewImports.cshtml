@@ -1,0 +1,21 @@
+@using Kentico.Content.Web.Mvc
+@using Kentico.PageBuilder.Web.Mvc
+@using Kentico.Web.Mvc
+@using Heartwood.Features.PageBuilder
+@using Heartwood.Features.Pages
+@using Heartwood.Features.Search
+@using Heartwood.Models
+@using XperienceCommunity.Lucene.Suite.Search
+@using XperienceCommunity.Lucene.Suite.Widgets
+@using XperienceCommunity.Lucene.Suite.Widgets.Components
+@using XperienceCommunity.Lucene.Suite.Widgets.Search
+@using XperienceCommunity.Lucene.Suite.Widgets.Localization
+@using Heartwood.Resources
+@using Microsoft.Extensions.Localization
+@* The Suite's visitor strings, and the store's own strings, in the page's language. *@
+@inject LuceneSuiteText Strings
+@inject IStringLocalizer<HeartwoodSearchStrings> StoreStrings
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@addTagHelper *, Kentico.Content.Web.Mvc
+@addTagHelper *, Kentico.Web.Mvc
+@addTagHelper *, XperienceCommunity.Lucene.Suite.Widgets

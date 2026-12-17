@@ -1,0 +1,21 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.contentitemcommondata>
+  <ContentItemCommonDataAiProvenance>
+    <![CDATA[{"146e94ba-c752-416e-bbd6-e8ff3c46f48f":{"AiProvenanceOrigin":"AiModified"},"f9ed27ee-c9f2-4e5d-920a-c028939154a0":{"AiProvenanceOrigin":"AiModified"},"cecb2d04-1d73-405d-8898-70d77139754a":{"AiProvenanceOrigin":"AiModified"}}]]>
+  </ContentItemCommonDataAiProvenance>
+  <ContentItemCommonDataContentItemID>
+    <CodeName>ProductMapleBurlCap</CodeName>
+    <GUID>0414aa14-bcc0-4a43-a8f5-79a5537dc935</GUID>
+    <ObjectType>cms.contentitem</ObjectType>
+  </ContentItemCommonDataContentItemID>
+  <ContentItemCommonDataContentLanguageID>
+    <CodeName>de</CodeName>
+    <GUID>0f9573b8-1844-4289-863c-b094b27864e5</GUID>
+    <ObjectType>cms.contentlanguage</ObjectType>
+  </ContentItemCommonDataContentLanguageID>
+  <ContentItemCommonDataFirstPublishedWhen>2026-12-14 21:02:37Z</ContentItemCommonDataFirstPublishedWhen>
+  <ContentItemCommonDataGUID>4f38762a-3383-439a-815a-ebd8d19f7a1d</ContentItemCommonDataGUID>
+  <ContentItemCommonDataIsLatest>True</ContentItemCommonDataIsLatest>
+  <ContentItemCommonDataLastPublishedWhen>2026-12-14 21:02:37Z</ContentItemCommonDataLastPublishedWhen>
+  <ContentItemCommonDataVersionStatus>2</ContentItemCommonDataVersionStatus>
+</cms.contentitemcommondata>

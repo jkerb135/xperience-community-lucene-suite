@@ -1,0 +1,34 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.product>
+  <ContentItemDataCommonDataID>
+    <GUID>4bce257b-a086-414c-a9ce-d2c4e1a74887</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>ProductBlackWalnutBlank</CodeName>
+      <GUID>09294651-f962-4f7d-a510-9e57dda7cec6</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>8f6117c3-2e9c-441f-9b4a-3258fd5ede23</ContentItemDataGUID>
+  <ProductAddedOn>2026-01-15 05:00:00Z</ProductAddedOn>
+  <ProductBrand>Heartwood House</ProductBrand>
+  <ProductCategory>
+    <![CDATA[[{"Identifier":"c5c40859-d1b6-41bc-b85d-f1057c82671b"}]]]>
+  </ProductCategory>
+  <ProductDescription>
+    <![CDATA[<p>Schokoladenbraunes Kernholz und cremefarbenes Splintholz. Dreht sich sauber und nimmt Öl wunderbar an.</p>]]>
+  </ProductDescription>
+  <ProductImage>
+    <![CDATA[{"Variants":{},"FocalPoint":{"X":700,"Y":466},"Identifier":"b74e7ce0-e060-4475-a51d-53cd80d41142","Name":"walnut-blank.jpg","Extension":".jpg","Size":220499,"Width":1400,"Height":933,"LastModified":"2026-12-09T02:12:45.8508756Z"}]]>
+  </ProductImage>
+  <ProductInStock>True</ProductInStock>
+  <ProductName>Schwarznuss-Rohling</ProductName>
+  <ProductPrice>42</ProductPrice>
+  <ProductProjects>
+    <![CDATA[[{"Identifier":"22bcd9f5-58a4-4426-bde5-8b8f08da46aa"},{"Identifier":"03eecc5f-25ac-4a68-84e3-dd5191537d08"}]]]>
+  </ProductProjects>
+  <ProductSku>HW-TB-402</ProductSku>
+  <ProductSummary>
+    <![CDATA[Ein Rohling aus Schwarznuss, 9 × 9 × 3 Zoll, mit Splintholz für den Kontrast.]]>
+  </ProductSummary>
+</contentitemdata.heartwood.product>

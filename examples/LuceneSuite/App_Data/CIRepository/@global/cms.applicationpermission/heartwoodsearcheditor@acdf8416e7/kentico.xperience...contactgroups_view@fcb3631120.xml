@@ -1,0 +1,11 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.applicationpermission>
+  <ApplicationName>Kentico.Xperience.Application.ContactGroups</ApplicationName>
+  <ApplicationPermissionGuid>6e261833-b047-4ef3-838c-01da2b9dc2c1</ApplicationPermissionGuid>
+  <PermissionName>View</PermissionName>
+  <RoleID>
+    <CodeName>HeartwoodSearchEditor</CodeName>
+    <GUID>1ce296a0-d43a-4b83-b88d-ff428e20d86c</GUID>
+    <ObjectType>cms.role</ObjectType>
+  </RoleID>
+</cms.applicationpermission>

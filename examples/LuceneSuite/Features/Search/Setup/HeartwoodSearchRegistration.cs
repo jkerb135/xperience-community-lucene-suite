@@ -1,0 +1,65 @@
+using Kentico.Xperience.Lucene.Core;
+
+using Heartwood.Indexing;
+
+using Lucene.Net.Util;
+
+using XperienceCommunity.Lucene.Suite;
+using XperienceCommunity.Lucene.Suite.Widgets;
+
+namespace Heartwood.Features.Search.Setup;
+
+/// <summary>Registers Kentico Lucene, the Lucene Suite, the Suite widgets and the sample's index.</summary>
+public static class HeartwoodSearchRegistration
+{
+    /// <summary>Name of the declared store search, which is also its source in Search reports.</summary>
+    public const string StoreSearchName = "Store";
+
+    /// <summary>Adds search services, <see cref="HeartwoodSearchService"/>, the declared store search and the startup index seeder.</summary>
+    /// <param name="services">The application's services.</param>
+    /// <param name="configuration">Configuration holding the <c>CMSLuceneSearch</c> and <c>LuceneSuite</c> sections.</param>
+    /// <returns>The same service collection.</returns>
+    public static IServiceCollection AddHeartwoodSearch(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddKenticoLucene(builder => builder
+                .RegisterStrategy<HeartwoodIndexingStrategy>(HeartwoodIndexingStrategy.StrategyName)
+                .SetAnalyzerLuceneVersion(LuceneVersion.LUCENE_48),
+            configuration);
+
+        services.AddLuceneSuite(options => options.SearchFields[HeartwoodIndexingStrategy.IndexName] = new()
+        {
+            [HeartwoodIndexingStrategy.TitleField] = 3f,
+            [HeartwoodIndexingStrategy.BodyField] = 1f
+        });
+
+        services.AddLuceneSuiteSearchService<HeartwoodSearchService>();
+
+        // AddLuceneSuiteWidgets requires AddLuceneSuite first.
+        services.AddLuceneSuiteWidgets(options =>
+        {
+            options.SuggestionIndexes = [HeartwoodIndexingStrategy.IndexName];
+            // Twelve fills whole rows of the three- and four-column result grids.
+            options.PageSize = 12;
+            // The layout loads the widgets' scripts and styles once (lucene-suite-styles and lucene-suite-scripts), so the widgets print none.
+            options.AssetsInLayout = true;
+            // The sort control submits on change (the tag-helpers page shows it); this fails WCAG 3.2.2 for keyboard users, which the
+            // example accepts to show the option.
+            options.SortSubmitsOnChange = true;
+        });
+
+        // The store search, declared once by name: /api/search maps it for the JavaScript page, the other interfaces render it on the
+        // server, and Search reports record all of them under "Store". Rule custom data (the banner) is sent to browsers because Heartwood's rules
+        // hold only visitor-facing text. Product and journal hits render with Heartwood's hit templates; the summary field is what a hit of any
+        // other type, without a projector, shows in the shipped template.
+        services.AddLuceneSuiteSearch(StoreSearchName, HeartwoodSearches.Store, o =>
+        {
+            o.PageSize = 12;
+            o.IncludeRuleData = true;
+            o.SummaryField = nameof(HeartwoodDocument.Summary);
+        });
+
+        services.AddHostedService<HeartwoodIndexSeeder>();
+
+        return services;
+    }
+}

@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.tag>
+  <TagGUID>8d4f1680-9627-432f-84e1-07ef206595e0</TagGUID>
+  <TagMetadata />
+  <TagName>Category.FinishesAndAbrasives</TagName>
+  <TagOrder>6</TagOrder>
+  <TagTaxonomyID>
+    <CodeName>Heartwood.Category</CodeName>
+    <GUID>e497b62d-bf67-4d99-80cc-e4d323d65611</GUID>
+    <ObjectType>cms.taxonomy</ObjectType>
+  </TagTaxonomyID>
+  <TagTitle>Finishes and Abrasives</TagTitle>
+</cms.tag>

@@ -1,0 +1,21 @@
+@model LuceneSuiteFiltersModel
+@using XperienceCommunity.Lucene.Suite.Widgets.PageBuilder
+@inject ISuiteEditorStrings EditorStrings
+@* The filters of a declared search: each filter's template inside one nav, and a link that clears every filter once one is applied. *@
+@if (Model.IsEditMode)
+{
+    <p class="lucene-suite-facets__placeholder">@EditorStrings.Get(Context, WidgetSearch.FiltersPlaceholderKey)</p>
+}
+else if (Model.Rendered.Count > 0 || Model.Search.State.Count > 0)
+{
+    <nav class="lucene-suite-facets" aria-label="@Strings.Text(LuceneSuiteStringKeys.FiltersAriaLabel)">
+        @foreach (var filter in Model.Rendered)
+        {
+            @filter
+        }
+        @if (Model.Search.State.Count > 0)
+        {
+            <a class="lucene-suite-facets__clear-all" href="@Model.Search.LinkWithoutFilters()" rel="nofollow">@Strings.Text(LuceneSuiteStringKeys.FiltersClearAll)</a>
+        }
+    </nav>
+}

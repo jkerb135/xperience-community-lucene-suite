@@ -1,0 +1,60 @@
+@using Heartwood.Features.Search.Setup
+@inject SuiteSearchPages SearchPages
+@{
+    ViewData["Title"] = "Search";
+    // The store search's filters this page offers: every one but the sort, which only the tag helpers page shows.
+    var filters = HeartwoodSearches.Store.Filters.Where(filter => filter.Name != "sort").ToList();
+}
+<partial name="_Head" />
+@* The Suite's search core runs this root: it searches the URL's text and filters on the store endpoint on load (the server renders no
+   results here), and Heartwood's plugins render the elements marked data-lucene-suite-plugin or data-lucene-suite-filter. *@
+<div id="hw-js-search"
+     data-lucene-suite-endpoint="@(Context.Request.PathBase + HeartwoodSearches.SearchApiPath)"
+     data-lucene-suite-filters="@string.Join(' ', filters.Select(filter => filter.Name))"
+     data-lucene-suite-events="@SearchPages.EventsUrl(Context)"
+     data-lucene-suite-initial="none"
+     data-suggest="@SearchPages.SuggestUrl(Context)">
+    <form class="hw-form" role="search" method="get" action="/search/js">
+        <label class="hw-form__label" for="hw-js-q">Search</label>
+        <div class="hw-form__field">
+            <input class="hw-form__input" id="hw-js-q" type="search" name="q" maxlength="256" placeholder="Gouges, chucks, bowl blanks" list="hw-js-suggestions" autocomplete="off" data-lucene-suite-plugin="heartwood-query" />
+            <datalist id="hw-js-suggestions"></datalist>
+            <button class="hw-form__submit" type="submit">Search</button>
+        </div>
+    </form>
+    @* Screen readers hear the message and the summary above the hits, not the filters, hits and pages. Both live regions are in the page, shown and
+       empty, before a search fills them: a region that is hidden until it has text may not be announced. *@
+    <div class="hw-js-results">
+        <p data-lucene-suite-plugin="heartwood-status" aria-live="polite"></p>
+        <div class="hw-grid">
+            <div class="hw-col-3">
+                @* Collapsed behind a summary on narrow screens so results come first; always open from 56rem up (CSS). *@
+                <details class="hw-filters" data-lucene-suite-plugin="heartwood-filters" hidden>
+                    <partial name="_FilterSummary" model="0" />
+                    <nav class="lucene-suite-facets" aria-label="@Strings.Text(LuceneSuiteStringKeys.FiltersAriaLabel)">
+                        @foreach (var filter in filters)
+                        {
+                            @* Preset filters (price, year) carry their choices as data; their plugin reads them and renders the links. *@
+                            <section class="lucene-suite-facets__group" data-lucene-suite-filter="@filter.Name" hidden>
+                                @if (HeartwoodSearches.Presets(StoreStrings).TryGetValue(filter.Name, out var choices))
+                                {
+                                    foreach (var (label, value) in choices)
+                                    {
+                                        <span data-hw-preset data-label="@label" data-value="@value"></span>
+                                    }
+                                }
+                            </section>
+                        }
+                    </nav>
+                </details>
+            </div>
+            <section class="hw-col-9 hw-results" aria-label="Search results">
+                <div data-lucene-suite-plugin="heartwood-summary" aria-live="polite"></div>
+                <div data-lucene-suite-plugin="heartwood-hits"></div>
+                <div data-lucene-suite-plugin="heartwood-pages"></div>
+            </section>
+        </div>
+    </div>
+    <noscript><p class="hw-empty">This version needs JavaScript. Use the <a href="/search/mvc">MVC search</a> instead.</p></noscript>
+</div>
+<script type="module" src="~/js/heartwood-search-page.js" asp-append-version="true"></script>

@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.productpage>
+  <ContentItemDataCommonDataID>
+    <GUID>baedb058-3d01-49ac-94d6-650d1f526936</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>FrictionPolish-e0hx6ju3</CodeName>
+      <GUID>89cff619-63ee-4726-a97c-be7d56231b75</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>988abd10-c8fa-4744-bedd-4a8a92d9465b</ContentItemDataGUID>
+  <ProductPageProduct>
+    <![CDATA[[{"Identifier":"1c27a883-e63f-4a2d-80d3-b53dc6b95672"}]]]>
+  </ProductPageProduct>
+</contentitemdata.heartwood.productpage>

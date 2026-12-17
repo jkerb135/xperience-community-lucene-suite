@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.image>
+  <ContentItemDataCommonDataID>
+    <GUID>80271ce5-0291-4dbb-a987-fb60180f1752</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>ImageArtCarbide</CodeName>
+      <GUID>eb547192-52d5-4413-93e8-fcb10a6d443e</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>5de89da5-0aac-41b6-b732-e143354e74af</ContentItemDataGUID>
+  <ImageAlt>Sawdust on a wooden plank</ImageAlt>
+  <ImageCredit>Clem Onojeghuo on Unsplash</ImageCredit>
+  <ImageFile>
+    <![CDATA[{"Variants":{},"FocalPoint":{"X":700,"Y":466},"Identifier":"44975de6-0ae1-4490-bd32-ce5b91275c34","Name":"art-carbide.jpg","Extension":".jpg","Size":275636,"Width":1400,"Height":933,"LastModified":"2026-12-09T02:12:50.3205732Z"}]]>
+  </ImageFile>
+</contentitemdata.heartwood.image>

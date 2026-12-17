@@ -1,0 +1,398 @@
+using System.Diagnostics;
+
+using Lucene.Net.Search;
+
+using Kentico.Xperience.Lucene.Core.Indexing;
+using Kentico.Xperience.Lucene.Core.Search;
+
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+
+using XperienceCommunity.Lucene.Suite.Analytics;
+using XperienceCommunity.Lucene.Suite.IndexSettings;
+using XperienceCommunity.Lucene.Suite.Rules;
+using XperienceCommunity.Lucene.Suite.Stopwords;
+using XperienceCommunity.Lucene.Suite.Suggestions;
+using XperienceCommunity.Lucene.Suite.Synonyms;
+
+namespace XperienceCommunity.Lucene.Suite.Search;
+
+/// <summary>
+/// The Suite's search: rules, synonyms, stopwords, typo tolerance and Did you mean over a Kentico Lucene index. Derive from it to change the
+/// request, the scored query or the response through <see cref="OnSearching"/>, <see cref="BuildQuery"/> and <see cref="OnSearched"/>, and
+/// register the subclass with <see cref="LuceneSuiteServiceCollectionExtensions.AddLuceneSuiteSearchService{TService}"/>.
+/// </summary>
+/// <remarks>
+/// The service is a singleton used by every search, including the admin's query tester and rule previews. A subclass reads per-request
+/// data (such as the signed-in member) through <see cref="IHttpContextAccessor"/>, never from a scoped service, and must be thread-safe.
+/// </remarks>
+public class SuiteSearchService : ISuiteSearchService
+{
+    private readonly ILuceneIndexManager indexManager;
+    private readonly ILuceneSearchService searchService;
+    private readonly IServiceProvider serviceProvider;
+    private readonly ISearchQueryFactory queryFactory;
+    private readonly IndexSettingsProvider indexSettings;
+    private readonly RuleProvider ruleProvider;
+    private readonly SynonymProvider synonymProvider;
+    private readonly StopwordProvider stopwordProvider;
+    private readonly SuggestionSource suggestions;
+    private readonly IHttpContextAccessor httpContextAccessor;
+    private readonly TimeProvider timeProvider;
+    private readonly ILogger logger;
+    private readonly LogThrottle logThrottle;
+    private readonly LogThrottle synonymLogThrottle;
+    private readonly LogThrottle stopwordLogThrottle;
+    private readonly LogThrottle typoLogThrottle;
+    private readonly LogThrottle didYouMeanLogThrottle;
+    private readonly LogThrottle typeAheadLogThrottle;
+
+    /// <summary>Creates the service from the Suite's registered services; a subclass passes on the instance it receives.</summary>
+    /// <param name="dependencies">The Suite's services, resolved from dependency injection.</param>
+    public SuiteSearchService(SuiteSearchServiceDependencies dependencies)
+        : this(
+            (dependencies ?? throw new ArgumentNullException(nameof(dependencies))).IndexManager,
+            dependencies.SearchService,
+            dependencies.ServiceProvider,
+            dependencies.QueryFactory,
+            dependencies.IndexSettings,
+            dependencies.RuleProvider,
+            dependencies.SynonymProvider,
+            dependencies.StopwordProvider,
+            dependencies.Suggestions,
+            dependencies.HttpContextAccessor,
+            dependencies.TimeProvider,
+            dependencies.Logger)
+    {
+    }
+
+    /// <summary>Creates the service from its individual dependencies.</summary>
+    internal SuiteSearchService(
+        ILuceneIndexManager indexManager,
+        ILuceneSearchService searchService,
+        IServiceProvider serviceProvider,
+        ISearchQueryFactory queryFactory,
+        IndexSettingsProvider indexSettings,
+        RuleProvider ruleProvider,
+        SynonymProvider synonymProvider,
+        StopwordProvider stopwordProvider,
+        SuggestionSource suggestions,
+        IHttpContextAccessor httpContextAccessor,
+        TimeProvider timeProvider,
+        ILogger<SuiteSearchService> logger)
+    {
+        (this.indexManager, this.searchService, this.serviceProvider, this.queryFactory) = (indexManager, searchService, serviceProvider, queryFactory);
+        (this.indexSettings, this.ruleProvider, this.synonymProvider, this.stopwordProvider) = (indexSettings, ruleProvider, synonymProvider, stopwordProvider);
+        (this.suggestions, this.httpContextAccessor, this.timeProvider, this.logger) = (suggestions, httpContextAccessor, timeProvider, logger);
+        logThrottle = new(timeProvider, TimeSpan.FromMinutes(1));
+        synonymLogThrottle = new(timeProvider, TimeSpan.FromMinutes(1));
+        stopwordLogThrottle = new(timeProvider, TimeSpan.FromMinutes(1));
+        typoLogThrottle = new(timeProvider, TimeSpan.FromMinutes(1));
+        didYouMeanLogThrottle = new(timeProvider, TimeSpan.FromMinutes(1));
+        typeAheadLogThrottle = new(timeProvider, TimeSpan.FromMinutes(1));
+    }
+
+    /// <summary>
+    /// Runs <see cref="OnSearching"/>, then the search (rules, synonyms, stopwords, typo tolerance, pins, filters, Did you mean, with
+    /// <see cref="BuildQuery"/>), then <see cref="OnSearched"/>.
+    /// </summary>
+    /// <param name="request">The search to run.</param>
+    /// <returns>The response; its <see cref="SuiteSearchResponse.Elapsed"/> covers the hooks too.</returns>
+    /// <exception cref="ArgumentException">When the request (after <see cref="OnSearching"/>) is invalid or names an index that does not exist.</exception>
+    /// <exception cref="InvalidOperationException">When a hook returns null, or <see cref="OnSearching"/> changes the index.</exception>
+    public SuiteSearchResponse Search(SuiteSearchRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var stopwatch = Stopwatch.StartNew();
+
+        // Analytics records the caller's request under its index, so the hook may change anything but the index.
+        var searched = OnSearching(request)
+            ?? throw new InvalidOperationException("OnSearching returned null; return the request to search.");
+        if (!string.Equals(searched.IndexName, request.IndexName, StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException("OnSearching must not change IndexName.");
+        }
+
+        // The caller's show-only restriction survives a hook that returns a new request.
+        request = searched with { ShowOnly = request.ShowOnly };
+        SearchExecutor.Validate(request);
+
+        var index = indexManager.GetIndex(request.IndexName)
+            ?? throw new ArgumentException($"Lucene index '{request.IndexName}' does not exist.", nameof(request));
+        var strategy = (ILuceneIndexingStrategy)serviceProvider.GetRequiredService(index.LuceneIndexingStrategyType);
+        var facetsConfig = strategy.FacetsConfigFactory();
+
+        var response = SearchWithRules(request, executor => facetsConfig is not null
+            ? searchService.UseSearcherWithDrillSideways(index, (searcher, drillSideways) =>
+                executor.Search(request, index.LuceneAnalyzer, searcher, drillSideways, facetsConfig))
+            : searchService.UseSearcher(index, searcher =>
+                executor.Search(request, index.LuceneAnalyzer, searcher)));
+
+        var mapped = OnSearched(request, response)
+            ?? throw new InvalidOperationException("OnSearched returned null; return the response.");
+        return mapped with { Elapsed = stopwatch.Elapsed };
+    }
+
+    /// <summary>
+    /// Called before the request is validated and searched; returns the request to search. Rules, pins, the search and Did you mean all see
+    /// the returned request; analytics records the caller's. Use it to add filters, an access filter, a sort or contexts for the current visitor,
+    /// or to change <see cref="SuiteSearchRequest.LanguageName"/>; the returned language is validated and applied.
+    /// </summary>
+    /// <param name="request">The caller's request.</param>
+    /// <returns>The request to search, by default <paramref name="request"/>; it must keep the same <see cref="SuiteSearchRequest.IndexName"/>.</returns>
+    /// <remarks>Also runs for the admin's query tester and rule previews, where no member is signed in. Exceptions reach the caller.</remarks>
+    protected virtual SuiteSearchRequest OnSearching(SuiteSearchRequest request) => request;
+
+    /// <summary>
+    /// Called with the scored query (text, synonym and typo variants, and rule boosts); returns the query to score with. Pins, hidden
+    /// items, filters and the access filter are applied to the returned query, so it changes scores but cannot show what they exclude.
+    /// </summary>
+    /// <param name="rankedQuery">The scored query the Suite built.</param>
+    /// <param name="request">The request being searched (after <see cref="OnSearching"/>).</param>
+    /// <returns>The query to score with, by default <paramref name="rankedQuery"/>.</returns>
+    /// <remarks>
+    /// Narrow results with filters in <see cref="OnSearching"/> instead: Did you mean and typo correction count matches without this query.
+    /// Exceptions reach the caller; the search is not retried without rules.
+    /// </remarks>
+    protected virtual Query BuildQuery(Query rankedQuery, SuiteSearchRequest request) => rankedQuery;
+
+    /// <summary>Called with the finished response; returns the response the caller gets. Use it to map hits or trim fields.</summary>
+    /// <param name="request">The request that was searched (after <see cref="OnSearching"/>).</param>
+    /// <param name="response">The Suite's response.</param>
+    /// <returns>The response to return, by default <paramref name="response"/>; its <see cref="SuiteSearchResponse.Elapsed"/> is set afterwards.</returns>
+    /// <remarks>Exceptions reach the caller.</remarks>
+    protected virtual SuiteSearchResponse OnSearched(SuiteSearchRequest request, SuiteSearchResponse response) => response;
+
+    /// <summary>
+    /// Expands synonyms, removes stopwords, evaluates rules and runs <paramref name="run"/> with all three (the executor adds the typo-corrected variant);
+    /// a failure of any falls back to a plain run.
+    /// </summary>
+    /// <remarks>Request errors (<see cref="ArgumentException"/>) are not rule or synonym failures and still reach the caller.</remarks>
+    internal SuiteSearchResponse SearchWithRules(SuiteSearchRequest request, Func<SearchExecutor, SuiteSearchResponse> run)
+    {
+        // Read once per request; a read failure falls back to the appsettings defaults.
+        var settings = indexSettings.GetOrDefaults(request.IndexName);
+        bool synonymsFailed = false;
+        var expansion = SynonymExpansion.None;
+        if (request.ApplySynonyms && !string.IsNullOrWhiteSpace(request.Query))
+        {
+            try
+            {
+                expansion = SynonymEngine.Expand(synonymProvider.GetSynonyms(request.IndexName), request.Query, settings.SynonymMaxExpansions);
+            }
+            catch (Exception exception)
+            {
+                WarnSynonyms(exception, "Lucene Suite could not load or expand synonyms for index {Index}; searching the original text only (further failures suppressed for a minute).", request.IndexName);
+                synonymsFailed = true;
+            }
+        }
+
+        // Stopwords run after synonyms, so a synonym still matches the visitor's text ("the matrix") before "the" is removed.
+        bool stopwordsFailed = false;
+        bool stopwordsApplied = false;
+        string? searchText = null;
+        StopwordSet? stopwords = null;
+        IReadOnlyList<string> removedStopwords = [];
+        if (request.ApplyStopwords && !string.IsNullOrWhiteSpace(request.Query))
+        {
+            try
+            {
+                stopwords = stopwordProvider.GetStopwords(request.IndexName);
+                if (stopwords.Count > 0)
+                {
+                    var original = StopwordEngine.Remove(stopwords, request.Query);
+                    var (stripped, variantsChanged) = RemoveStopwords(stopwords, original.Text, expansion);
+                    (searchText, removedStopwords, expansion) = (original.Text, original.Removed, stripped);
+
+                    // The engine returns the text unchanged unless it removed a word, so this is "some searched text changed".
+                    stopwordsApplied = original.Removed.Count > 0 || variantsChanged;
+                }
+            }
+            catch (Exception exception)
+            {
+                WarnStopwords(exception, "Lucene Suite could not load or apply stopwords for index {Index}; searching the full text (further failures suppressed for a minute).", request.IndexName);
+                stopwordsFailed = true;
+            }
+        }
+
+        bool rulesFailed = false;
+        RuleOutcome? outcome = null;
+        if (request.ApplyRules)
+        {
+            try
+            {
+                var rules = ruleProvider.GetRules(request.IndexName);
+                outcome = RuleEngine.Evaluate(rules, new RuleInput(
+                    request.IndexName,
+                    request.Query,
+                    request.Facets,
+                    new HashSet<string>(request.Contexts, StringComparer.Ordinal),
+                    timeProvider.GetUtcNow().UtcDateTime));
+            }
+            catch (Exception exception)
+            {
+                Warn(exception, "Lucene Suite could not load or evaluate rules for index {Index}; searching without rules (further failures suppressed for a minute).", request.IndexName);
+                rulesFailed = true;
+            }
+        }
+
+        // The search API is synchronous, so the candidate load (a database read only on a cache miss) waits here, canceled with the HTTP request.
+        var requestAborted = httpContextAccessor.HttpContext?.RequestAborted ?? CancellationToken.None;
+        SuggestionLists DidYouMeanLists() => suggestions.LoadListsAsync(request.IndexName, requestAborted).GetAwaiter().GetResult();
+
+        // Rules above saw request.Query as typed; only the Lucene text query uses the stopword-free text.
+        // A Did-you-mean correction is counted with the stopwords a search for it would remove: none when this request opts out or they failed.
+        var executor = new SearchExecutor(queryFactory, settings, outcome, expansion, stopwordsApplied ? searchText : null, DidYouMeanLists, stopwordsFailed ? null : stopwords, BuildQuery);
+        var rewriting = executor;
+        bool typoFailed = false;
+        SuiteSearchResponse response;
+        try
+        {
+            response = run(executor);
+        }
+        // A failing BuildQuery is the subclass's error, not a rules failure: it reaches the caller and the search is not run again.
+        catch (Exception exception) when (executor.HookFailure is null && (outcome is not null || expansion.Variants.Count > 0 || stopwordsApplied || executor.TypoVariant is not null) && exception is not ArgumentException)
+        {
+            Warn(exception, "Lucene Suite could not apply rules, synonyms, stopwords or typo tolerance on index {Index}; searching without them (further failures suppressed for a minute).", request.IndexName);
+            rulesFailed |= outcome is { FiredRuleIds.Count: > 0 };
+            synonymsFailed |= expansion.Variants.Count > 0;
+            stopwordsFailed |= stopwordsApplied;
+            typoFailed = executor.TypoVariant is not null;
+            outcome = null;
+            expansion = SynonymExpansion.None;
+            removedStopwords = [];
+
+            // The plain run searches the typed text alone, so it builds no typo variant either.
+            executor = new SearchExecutor(queryFactory, settings with { Typos = settings.Typos with { Enabled = false } }, didYouMeanLists: DidYouMeanLists, buildQuery: BuildQuery);
+            response = run(executor);
+        }
+
+        // A canceled request is not a failure: nobody waits for the correction, so nothing is flagged or logged.
+        bool didYouMeanFailed = false;
+        if (executor.DidYouMeanFailure is { } didYouMeanFailure && !requestAborted.IsCancellationRequested)
+        {
+            WarnDidYouMean(didYouMeanFailure, "Lucene Suite could not compute a Did-you-mean correction for index {Index}; the search returned without one (further failures suppressed for a minute).", request.IndexName);
+            didYouMeanFailed = true;
+        }
+
+        if (rewriting.TypoFailure is { } typoFailure)
+        {
+            WarnTypos(typoFailure, "Lucene Suite could not build typo corrections for index {Index}; searching without them (further failures suppressed for a minute).", request.IndexName);
+            typoFailed = true;
+        }
+
+        if (executor.TypeAheadFailure is { } typeAheadFailure && typeAheadLogThrottle.ShouldLog())
+        {
+            logger.LogWarning(typeAheadFailure, "Lucene Suite could not analyze the last word for a type-ahead prefix on index {Index}; searching without the prefix (further failures suppressed for a minute).", request.IndexName);
+        }
+
+        if (executor.BoostsTruncated)
+        {
+            Warn(null, "Lucene Suite applied only the strongest " + SearchExecutor.MaxBoosts + " boosts on index {Index}; weaker fired boosts were left out.", request.IndexName);
+        }
+
+        return response with
+        {
+            FiredRuleIds = outcome?.FiredRuleIds ?? [],
+            UserData = outcome?.UserData.Select(data => new SuiteRuleUserData(data.RuleId, data.Data)).ToArray() ?? [],
+            RulesFailed = rulesFailed,
+            AppliedSynonyms = [.. expansion.Applied.Select(applied => new SuiteAppliedSynonym(applied.SynonymId, applied.Term, applied.Replacement))],
+            SynonymsFailed = synonymsFailed,
+            RemovedStopwords = removedStopwords,
+            StopwordsFailed = stopwordsFailed,
+            TypoToleranceFailed = typoFailed,
+            DidYouMeanFailed = didYouMeanFailed,
+        };
+    }
+
+    /// <summary>Removes stopwords from each synonym variant and drops variants that no longer differ.</summary>
+    /// <param name="stopwords">Stopwords of the index.</param>
+    /// <param name="searchText">The visitor's text with stopwords removed.</param>
+    /// <param name="expansion">Synonym variants of the visitor's text.</param>
+    /// <returns>
+    /// The stripped variants, each still paired with the substitution that produced it (a dropped variant's substitution is dropped
+    /// too), and whether any variant changed or was dropped.
+    /// </returns>
+    private static (SynonymExpansion Expansion, bool Changed) RemoveStopwords(StopwordSet stopwords, string searchText, SynonymExpansion expansion)
+    {
+        if (expansion.Variants.Count == 0)
+        {
+            return (expansion, false);
+        }
+
+        var seen = new HashSet<string>(StringComparer.Ordinal) { SynonymEngine.MatchKey(searchText) };
+        var variants = new List<string>();
+        var applied = new List<SynonymSubstitution>();
+        bool changed = false;
+        for (int i = 0; i < expansion.Variants.Count; i++)
+        {
+            string variant = StopwordEngine.Remove(stopwords, expansion.Variants[i]).Text;
+            changed |= !ReferenceEquals(variant, expansion.Variants[i]);
+
+            // A variant that now equals the searched text or an earlier variant would only score the same document twice.
+            if (!seen.Add(SynonymEngine.MatchKey(variant)))
+            {
+                changed = true;
+                continue;
+            }
+
+            variants.Add(variant);
+            applied.Add(expansion.Applied[i]);
+        }
+
+        return (variants.Count == 0 ? SynonymExpansion.None : new SynonymExpansion(variants, applied), changed);
+    }
+
+    /// <summary>Logs a stopword failure as a warning, at most once a minute.</summary>
+    /// <param name="exception">The failure.</param>
+    /// <param name="message">Log message template with an <c>{Index}</c> placeholder.</param>
+    /// <param name="index">Index searched.</param>
+    private void WarnStopwords(Exception exception, string message, string index)
+    {
+        if (stopwordLogThrottle.ShouldLog())
+        {
+            logger.LogWarning(exception, message, index);
+        }
+    }
+
+    /// <summary>Logs a typo correction failure as a warning, at most once a minute.</summary>
+    /// <param name="exception">The failure.</param>
+    /// <param name="message">Log message template with an <c>{Index}</c> placeholder.</param>
+    /// <param name="index">Index searched.</param>
+    private void WarnTypos(Exception exception, string message, string index)
+    {
+        if (typoLogThrottle.ShouldLog())
+        {
+            logger.LogWarning(exception, message, index);
+        }
+    }
+
+    /// <summary>Logs a Did-you-mean failure as a warning, at most once a minute.</summary>
+    /// <param name="exception">The failure.</param>
+    /// <param name="message">Log message template with an <c>{Index}</c> placeholder.</param>
+    /// <param name="index">Index searched.</param>
+    private void WarnDidYouMean(Exception exception, string message, string index)
+    {
+        if (didYouMeanLogThrottle.ShouldLog())
+        {
+            logger.LogWarning(exception, message, index);
+        }
+    }
+
+    private void WarnSynonyms(Exception exception, string message, string index)
+    {
+        if (synonymLogThrottle.ShouldLog())
+        {
+            logger.LogWarning(exception, message, index);
+        }
+    }
+
+    private void Warn(Exception? exception, string message, string index)
+    {
+        if (logThrottle.ShouldLog())
+        {
+            logger.LogWarning(exception, message, index);
+        }
+    }
+}

@@ -1,0 +1,75 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.contenttype>
+  <ClassContentTypeType>Website</ClassContentTypeType>
+  <ClassDisplayName>Category page</ClassDisplayName>
+  <ClassFormDefinition>
+    <form>
+      <field column="ContentItemDataID" columntype="integer" enabled="true" guid="0ff212d2-6bad-4001-b0e1-27879f829984" isPK="true" />
+      <field column="ContentItemDataCommonDataID" columntype="integer" enabled="true" guid="ed8ecec6-a172-48bb-9abe-d631c58ea061" refobjtype="cms.contentitemcommondata" reftype="Required" system="true" />
+      <field column="ContentItemDataGUID" columntype="guid" enabled="true" guid="5751c273-eac8-439e-9d09-8819f6077050" isunique="true" system="true" />
+      <field column="CategoryPageTitle" columnsize="200" columntype="text" enabled="true" guid="3f37532c-63c2-46ab-957e-06702c8757d3" visible="true">
+        <properties>
+          <explanationtextashtml>False</explanationtextashtml>
+          <fieldcaption>Title</fieldcaption>
+          <fielddescriptionashtml>False</fielddescriptionashtml>
+          <includeincontentgeneration>True</includeincontentgeneration>
+        </properties>
+        <settings>
+          <controlname>Kentico.Administration.TextInput</controlname>
+        </settings>
+      </field>
+      <field allowempty="true" column="CategoryPageIntro" columntype="longtext" enabled="true" guid="236f9621-1e81-425c-bcf6-4e6e69fc8261" visible="true">
+        <properties>
+          <explanationtextashtml>False</explanationtextashtml>
+          <fieldcaption>Introduction</fieldcaption>
+          <fielddescriptionashtml>False</fielddescriptionashtml>
+          <includeincontentgeneration>True</includeincontentgeneration>
+        </properties>
+        <settings>
+          <controlname>Kentico.Administration.TextArea</controlname>
+          <CopyButtonVisible>False</CopyButtonVisible>
+          <MaxRowsNumber>6</MaxRowsNumber>
+          <MinRowsNumber>2</MinRowsNumber>
+        </settings>
+      </field>
+      <field column="CategoryPageCategory" columntype="taxonomy" enabled="true" guid="fdabaa89-dd51-4fc0-8b36-3acd51e7b5d1" visible="true">
+        <properties>
+          <explanationtextashtml>False</explanationtextashtml>
+          <fieldcaption>Category</fieldcaption>
+          <fielddescriptionashtml>False</fielddescriptionashtml>
+        </properties>
+        <settings>
+          <controlname>Kentico.Administration.TagSelector</controlname>
+          <MaxSelectedTagsCount>1</MaxSelectedTagsCount>
+          <TaxonomyGroup>
+            <![CDATA[["e497b62d-bf67-4d99-80cc-e4d323d65611"]]]>
+          </TaxonomyGroup>
+        </settings>
+      </field>
+      <field allowempty="true" column="CategoryPageImage" columntype="contentitemreference" enabled="true" guid="05e84320-77e6-4fa9-950c-ae76d582a1a8" visible="true">
+        <properties>
+          <explanationtextashtml>False</explanationtextashtml>
+          <fieldcaption>Image</fieldcaption>
+          <fielddescriptionashtml>False</fielddescriptionashtml>
+          <includeincontentgeneration>True</includeincontentgeneration>
+        </properties>
+        <settings>
+          <AllowedContentItemTypeIdentifiers>
+            <![CDATA[["201d5656-bef8-4b8d-b9cb-335fa0bd8bb4"]]]>
+          </AllowedContentItemTypeIdentifiers>
+          <controlname>Kentico.Administration.ContentItemSelector</controlname>
+          <MaximumItems>1</MaximumItems>
+          <SelectionType>contentTypes</SelectionType>
+        </settings>
+      </field>
+    </form>
+  </ClassFormDefinition>
+  <ClassGUID>cd879924-696f-4b6e-b6b7-dce5c0ee0649</ClassGUID>
+  <ClassHasUnmanagedDbSchema>False</ClassHasUnmanagedDbSchema>
+  <ClassIconClass>xp-folder</ClassIconClass>
+  <ClassName>Heartwood.CategoryPage</ClassName>
+  <ClassShortName>HeartwoodCategoryPageXzfjn2fr</ClassShortName>
+  <ClassTableName>Heartwood_CategoryPage</ClassTableName>
+  <ClassType>Content</ClassType>
+  <ClassWebPageHasUrl>True</ClassWebPageHasUrl>
+</cms.contenttype>

@@ -1,0 +1,17 @@
+@model SuiteSearchPageHit
+@* The shipped hit template, for hits whose projected data type has no LuceneSuite/Hits/{TypeName} view: title linked to the safe href, then the summary. *@
+@{
+    string title = Model.Title ?? Model.Url ?? Model.ItemGuid?.ToString() ?? string.Empty;
+}
+@if (Model.Href is null)
+{
+    <span class="lucene-suite-results__title">@title</span>
+}
+else
+{
+    <a class="lucene-suite-results__title" lucene-suite-hit="Model">@title</a>
+}
+@if (Model.Summary is not null)
+{
+    <p class="lucene-suite-results__summary">@Model.Summary</p>
+}

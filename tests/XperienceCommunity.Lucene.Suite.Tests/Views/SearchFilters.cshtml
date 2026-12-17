@@ -1,0 +1,38 @@
+@using XperienceCommunity.Lucene.Suite.Widgets.Assets
+@using XperienceCommunity.Lucene.Suite.Widgets.Search
+@addTagHelper *, XperienceCommunity.Lucene.Suite.Widgets
+@inject SuiteSearchPages SearchPages
+@{
+    // A search page for SuiteSearchFilterComponentsTests: the filters of "Store" with the tag helper or the HTML helper (?helper=html), the
+    // single filters named in ?single= (comma-separated), the hits, and a component of its own that reads the same search.
+    bool html = Context.Request.Query["helper"] == "html";
+    string[] single = Context.Request.Query["single"].ToString().Split(',', StringSplitOptions.RemoveEmptyEntries);
+    var search = await SearchPages.GetAsync(Context, "Store");
+}
+<!--filters-->
+@if (html)
+{
+    @await Html.LuceneSuite().FiltersAsync("Store")
+}
+else
+{
+    <lucene-suite-filters search="Store" />
+}
+<!--/filters-->
+<!--single-->
+@foreach (var name in single)
+{
+    try
+    {
+        @await Html.LuceneSuite().FilterAsync("Store", name)
+    }
+    catch (InvalidOperationException error)
+    {
+        <p class="error">@error.Message</p>
+    }
+}
+<!--/single-->
+<!--hits-->
+<lucene-suite-hits search="Store" />
+<!--/hits-->
+<p class="own">@search.Status</p>

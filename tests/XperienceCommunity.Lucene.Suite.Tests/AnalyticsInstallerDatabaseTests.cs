@@ -1,0 +1,1200 @@
+using System.Globalization;
+using System.Runtime.CompilerServices;
+
+using CMS.Activities;
+using CMS.Core;
+using CMS.DataEngine;
+using CMS.FormEngine;
+using CMS.Modules;
+
+using Kentico.Xperience.Lucene.Core;
+
+using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+using XperienceCommunity.Lucene.Suite.Activities;
+using XperienceCommunity.Lucene.Suite.Analytics;
+using XperienceCommunity.Lucene.Suite.IndexSettings;
+using XperienceCommunity.Lucene.Suite.Rules;
+using XperienceCommunity.Lucene.Suite.Searches;
+using XperienceCommunity.Lucene.Suite.Suggestions;
+using XperienceCommunity.Lucene.Suite.Stopwords;
+using XperienceCommunity.Lucene.Suite.Synonyms;
+
+using static XperienceCommunity.Lucene.Suite.Tests.DatabaseTestHost;
+
+namespace XperienceCommunity.Lucene.Suite.Tests;
+
+/// <summary>Runs only when LUCENESUITE_TEST_CONNECTIONSTRING points at a disposable Xperience database whose name contains "test".</summary>
+/// <remarks>These tests delete and recreate the Suite objects, so they refuse any other database.</remarks>
+public sealed class DatabaseFactAttribute : FactAttribute
+{
+    internal const string Variable = "LUCENESUITE_TEST_CONNECTIONSTRING";
+
+    public DatabaseFactAttribute() => Skip = SkipReason();
+
+    /// <summary>Why database tests cannot run here, or null when the variable names a disposable test database.</summary>
+    internal static string? SkipReason()
+    {
+        string? connectionString = Environment.GetEnvironmentVariable(Variable);
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            return $"Set {Variable} to a disposable Xperience database connection string to run.";
+        }
+
+        return new SqlConnectionStringBuilder(connectionString).InitialCatalog.Contains("test", StringComparison.OrdinalIgnoreCase)
+            ? null
+            : $"{Variable} must name a disposable database (catalog name containing 'test'); these tests drop Suite objects.";
+    }
+}
+
+/// <summary>A theory that runs only where a <see cref="DatabaseFactAttribute"/> runs.</summary>
+public sealed class DatabaseTheoryAttribute : TheoryAttribute
+{
+    public DatabaseTheoryAttribute() => Skip = DatabaseFactAttribute.SkipReason();
+}
+
+/// <summary>Shared Kentico initialization and raw SQL helpers for the database tests.</summary>
+internal static class DatabaseTestHost
+{
+    public static readonly Lazy<IServiceProvider> KenticoServices = new(InitializeKentico);
+
+    /// <summary>Awaited first in a test that reads the database asynchronously: the rest of the test then runs on thread-pool threads, as a site does.</summary>
+    /// <returns>An awaitable that continues without xUnit's synchronization context.</returns>
+    /// <remarks>
+    /// That context runs every continuation on a new thread that ends at the next await. A SQL read started on such a thread was sometimes aborted
+    /// ("because of either a thread exit or an application request").
+    /// </remarks>
+    public static ConfiguredTaskAwaitable LeaveTestContext() => Task.CompletedTask.ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
+
+    public static int Scalar(string sql)
+    {
+        using var connection = Open();
+        using var command = new SqlCommand(sql, connection);
+        return (int)command.ExecuteScalar();
+    }
+
+    public static void Execute(string sql)
+    {
+        using var connection = Open();
+        using var command = new SqlCommand(sql, connection);
+        command.ExecuteNonQuery();
+    }
+
+    public static SqlConnection Open()
+    {
+        var connection = new SqlConnection(Environment.GetEnvironmentVariable(DatabaseFactAttribute.Variable));
+        connection.Open();
+        return connection;
+    }
+
+    // Kentico's documented external-application initialization; without AddLuceneSuite the module installs nothing itself.
+    private static IServiceProvider InitializeKentico()
+    {
+        var builder = Host.CreateApplicationBuilder();
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["ConnectionStrings:CMSConnectionString"] = Environment.GetEnvironmentVariable(DatabaseFactAttribute.Variable),
+        });
+        // Kentico Lucene's module, discovered from the referenced packages, needs its own services.
+        builder.Services.AddKenticoLucene();
+        CMSApplication.PreInit(false);
+        Service.MergeDescriptors(builder.Services);
+        var host = builder.Build();
+        Service.SetProvider(host.Services);
+        CMSApplication.Init();
+        return host.Services;
+    }
+}
+
+/// <summary>Database tests must not run in parallel: some drop and recreate the Suite tables.</summary>
+[CollectionDefinition(Name, DisableParallelization = true)]
+public sealed class DatabaseCollection
+{
+    internal const string Name = "Database";
+}
+
+/// <summary>Timing tests run alone, so other tests competing for the CPU cannot push them over their limits.</summary>
+[CollectionDefinition(Name, DisableParallelization = true)]
+public sealed class PerformanceCollection
+{
+    internal const string Name = "Performance";
+}
+
+[Collection(DatabaseCollection.Name)]
+public sealed class AnalyticsInstallerDatabaseTests
+{
+    [DatabaseFact]
+    public void FreshDatabase_ConcurrentInstalls_CreateEachObjectOnce_AndRerunIsIdempotent()
+    {
+        var services = KenticoServices.Value;
+        RemoveSuiteObjects(keep: []);
+        var installers = Enumerable.Range(0, 4).Select(_ => CreateInstaller(services)).ToArray();
+        using var start = new Barrier(installers.Length);
+
+        Task.WaitAll(installers.Select(installer => Task.Run(() =>
+        {
+            start.SignalAndWait();
+            installer.Install();
+        })).ToArray());
+        AssertInstalledOnce();
+        AssertDidYouMeanColumns();
+
+        installers[0].Install();
+        AssertInstalledOnce();
+    }
+
+    [DatabaseFact]
+    public void Version1Database_UpgradesToCurrent_LeavingVersion1ObjectsUntouched()
+    {
+        var services = KenticoServices.Value;
+        CreateInstaller(services).Install();
+        RemoveSuiteObjects(keep: [SearchEventInfo.CLASS_NAME]);
+        SetInstalledVersion(1);
+        Execute(
+            """
+            INSERT INTO LuceneSuite_SearchEvent (SearchId, Sequence, ReceivedUtc, IndexName, QueryText, Page, PageSize, FacetFilterCount, ResultCount, LatencyMs, IsSubmit, Origin)
+            VALUES (NEWID(), 1, SYSUTCDATETIME(), 'upgrade-test', 'kept', 1, 10, 0, 0, 0, 0, 1)
+            """);
+        string searchEventDefinition = ClassDefinition(SearchEventInfo.CLASS_NAME);
+        int searchEventRows = Scalar("SELECT COUNT(*) FROM LuceneSuite_SearchEvent");
+
+        CreateInstaller(services).Install();
+
+        AssertInstalledOnce();
+        Assert.Equal(searchEventDefinition, ClassDefinition(SearchEventInfo.CLASS_NAME));
+        Assert.Equal(searchEventRows, Scalar("SELECT COUNT(*) FROM LuceneSuite_SearchEvent"));
+    }
+
+    [DatabaseFact]
+    public void Version2Database_UpgradesToVersion3_LeavingVersion2ObjectsUntouched()
+    {
+        var services = KenticoServices.Value;
+        CreateInstaller(services).Install();
+        RemoveSuiteObjects(keep: [SearchEventInfo.CLASS_NAME, SearchInteractionInfo.CLASS_NAME]);
+        SetInstalledVersion(2);
+        Execute(
+            """
+            INSERT INTO LuceneSuite_SearchEvent (SearchId, Sequence, ReceivedUtc, IndexName, QueryText, Page, PageSize, FacetFilterCount, ResultCount, LatencyMs, IsSubmit, Origin)
+            VALUES (NEWID(), 1, SYSUTCDATETIME(), 'upgrade-test', 'kept', 1, 10, 0, 0, 0, 0, 1);
+            INSERT INTO LuceneSuite_SearchInteraction (SearchId, Sequence, ItemGuid, Position, Type, EventId, ReceivedUtc)
+            VALUES (NEWID(), 1, NEWID(), 1, 1, NEWID(), SYSUTCDATETIME());
+            """);
+        string[] definitions = [ClassDefinition(SearchEventInfo.CLASS_NAME), ClassDefinition(SearchInteractionInfo.CLASS_NAME)];
+        int[] rows = [Scalar("SELECT COUNT(*) FROM LuceneSuite_SearchEvent"), Scalar("SELECT COUNT(*) FROM LuceneSuite_SearchInteraction")];
+
+        CreateInstaller(services).Install();
+
+        AssertInstalledOnce();
+        Assert.Equal(definitions, new[] { ClassDefinition(SearchEventInfo.CLASS_NAME), ClassDefinition(SearchInteractionInfo.CLASS_NAME) });
+        Assert.Equal(rows, new[] { Scalar("SELECT COUNT(*) FROM LuceneSuite_SearchEvent"), Scalar("SELECT COUNT(*) FROM LuceneSuite_SearchInteraction") });
+    }
+
+    [DatabaseFact]
+    public void Version3Database_UpgradesToVersion4_LeavingVersion3ObjectsUntouched()
+    {
+        var services = KenticoServices.Value;
+        CreateInstaller(services).Install();
+        string[] kept = [SearchEventInfo.CLASS_NAME, SearchInteractionInfo.CLASS_NAME, SearchDailyInfo.CLASS_NAME];
+        RemoveSuiteObjects(keep: kept);
+        SetInstalledVersion(3);
+        string[] definitions = kept.Select(ClassDefinition).ToArray();
+
+        CreateInstaller(services).Install();
+
+        AssertInstalledOnce();
+        Assert.Equal(definitions, kept.Select(ClassDefinition).ToArray());
+        Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_Class WHERE ClassName = '{RuleInfo.CLASS_NAME}' AND ClassDisplayName = 'Lucene Suite search rule'"));
+    }
+
+    [DatabaseFact]
+    public void Version4Database_UpgradesToVersion5_LeavingVersion4ObjectsUntouched()
+    {
+        var services = KenticoServices.Value;
+        CreateInstaller(services).Install();
+        string[] kept = [SearchEventInfo.CLASS_NAME, SearchInteractionInfo.CLASS_NAME, SearchDailyInfo.CLASS_NAME, RuleInfo.CLASS_NAME];
+        RemoveSuiteObjects(keep: kept);
+        SetInstalledVersion(4);
+        string[] definitions = kept.Select(ClassDefinition).ToArray();
+
+        CreateInstaller(services).Install();
+        CreateInstaller(services).Install();
+
+        AssertInstalledOnce();
+        Assert.Equal(definitions, kept.Select(ClassDefinition).ToArray());
+        Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_Class WHERE ClassName = '{SynonymInfo.CLASS_NAME}' AND ClassDisplayName = 'Lucene Suite synonym'"));
+        Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM sys.indexes WHERE name = '{AnalyticsModuleInstaller.SynonymIndexName}'"));
+    }
+
+    [DatabaseFact]
+    public void Version5Database_UpgradesToVersion6_LeavingVersion5ObjectsUntouched()
+    {
+        var services = KenticoServices.Value;
+        CreateInstaller(services).Install();
+        string[] kept = [SearchEventInfo.CLASS_NAME, SearchInteractionInfo.CLASS_NAME, SearchDailyInfo.CLASS_NAME, RuleInfo.CLASS_NAME, SynonymInfo.CLASS_NAME];
+        RemoveSuiteObjects(keep: kept);
+        SetInstalledVersion(5);
+        string[] definitions = kept.Select(ClassDefinition).ToArray();
+
+        CreateInstaller(services).Install();
+        CreateInstaller(services).Install();
+
+        AssertInstalledOnce();
+        Assert.Equal(definitions, kept.Select(ClassDefinition).ToArray());
+        Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_Class WHERE ClassName = '{BlockedSuggestionInfo.CLASS_NAME}' AND ClassDisplayName = 'Lucene Suite blocked suggestion'"));
+        Assert.Equal(6, Scalar($"SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID('LuceneSuite_BlockedSuggestion') AND name IN ('BlockedSuggestionID', 'BlockedSuggestionGuid', 'IndexName', 'Text', 'MatchKey', 'MatchMode')"));
+        Assert.True(BlockedSuggestionInfo.TYPEINFO.ContinuousIntegrationSettings.Enabled);
+    }
+
+    [DatabaseFact]
+    public void Version6Database_UpgradesToVersion7_CreatingDisabledActivityTypes_AndNeverChangesThemAfterwards()
+    {
+        var services = KenticoServices.Value;
+        CreateInstaller(services).Install();
+        RemoveActivityTypes();
+        SetInstalledVersion(6);
+
+        CreateInstaller(services).Install();
+
+        AssertInstalledOnce();
+        Assert.Equal(
+            [
+                (SuiteActivityTypes.ResultClick, "Search result clicked", true, false),
+                (SuiteActivityTypes.Search, "Search performed", true, false),
+                (SuiteActivityTypes.SearchNoResults, "Search without results", true, false),
+            ],
+            SuiteTypes().Select(t => (t.ActivityTypeName, t.ActivityTypeDisplayName, t.ActivityTypeIsCustom, t.ActivityTypeEnabled)));
+        Assert.All(SuiteTypes(), t => Assert.Contains("consent", t.ActivityTypeDescription, StringComparison.Ordinal));
+
+        // A marketer enables a type and renames it; neither a re-run nor a repeated v7 step changes it back.
+        var types = services.GetRequiredService<IInfoProvider<ActivityTypeInfo>>();
+        var search = types.Get(SuiteActivityTypes.Search);
+        search.ActivityTypeEnabled = true;
+        search.ActivityTypeDisplayName = "Site search";
+        types.Set(search);
+        CreateInstaller(services).Install();
+        SetInstalledVersion(6);
+        CreateInstaller(services).Install();
+
+        AssertInstalledOnce();
+        var kept = Assert.Single(SuiteTypes(), t => t.ActivityTypeName == SuiteActivityTypes.Search);
+        Assert.Equal((true, "Site search"), (kept.ActivityTypeEnabled, kept.ActivityTypeDisplayName));
+        Assert.True(SearchActivityLogger.IsEnabled(types, SuiteActivityTypes.Search));
+        RemoveActivityTypes();
+        CreateInstaller(services).Install();
+    }
+
+    [DatabaseFact]
+    public void FreshDatabase_WithCustomerDataPlatformOn_InstallsEverythingButTheActivityTypes()
+    {
+        var services = KenticoServices.Value;
+        RemoveSuiteObjects(keep: []);
+        var logger = new RecordingLogger();
+
+        CreateInstaller(services, logger, cdpEnabled: true).Install();
+
+        AssertInstalledOnce(activityTypes: false);
+        Assert.Equal(0, Scalar("SELECT COUNT(*) FROM OM_ActivityType WHERE ActivityTypeName LIKE 'lucenesuite[_]%'"));
+        var (level, message) = Assert.Single(logger.Entries);
+        Assert.Equal(LogLevel.Information, level);
+        Assert.Equal(
+            $"Lucene Suite activity types {SuiteActivityTypes.Search}, {SuiteActivityTypes.SearchNoResults} and {SuiteActivityTypes.ResultClick} were not installed because the customer data platform is enabled.",
+            message);
+
+        // Leave the database fully installed for the other tests.
+        CreateInstaller(services).Install();
+        AssertInstalledOnce();
+    }
+
+    [DatabaseFact]
+    public void ExistingActivityTypes_WithCustomerDataPlatformOn_AreNeitherChangedNorDeleted()
+    {
+        var services = KenticoServices.Value;
+        CreateInstaller(services).Install();
+        var types = services.GetRequiredService<IInfoProvider<ActivityTypeInfo>>();
+        var search = types.Get(SuiteActivityTypes.Search);
+        search.ActivityTypeEnabled = true;
+        types.Set(search);
+        const string snapshot =
+            """
+            SELECT CONCAT(ActivityTypeID, '|', ActivityTypeName, '|', ActivityTypeDisplayName, '|', ActivityTypeEnabled, '|', ActivityTypeIsCustom, '|', ActivityTypeDescription)
+            FROM OM_ActivityType WHERE ActivityTypeName LIKE 'lucenesuite[_]%' ORDER BY ActivityTypeName
+            """;
+        var before = Strings(snapshot);
+        SetInstalledVersion(6);
+
+        CreateInstaller(services, cdpEnabled: true).Install();
+
+        Assert.Equal(3, before.Count);
+        Assert.Equal(before, Strings(snapshot));
+        AssertInstalledOnce();
+
+        RemoveActivityTypes();
+        CreateInstaller(services).Install();
+    }
+
+    [DatabaseFact]
+    public void Version7Database_UpgradesToVersion8_CreatingItemDaily_LeavingVersion7ObjectsUntouched()
+    {
+        var services = KenticoServices.Value;
+        CreateInstaller(services).Install();
+        string[] kept = [SearchEventInfo.CLASS_NAME, SearchInteractionInfo.CLASS_NAME, SearchDailyInfo.CLASS_NAME, RuleInfo.CLASS_NAME, SynonymInfo.CLASS_NAME, BlockedSuggestionInfo.CLASS_NAME];
+        RemoveSuiteObjects(keep: kept);
+        SetInstalledVersion(7);
+        string[] definitions = kept.Select(ClassDefinition).ToArray();
+
+        CreateInstaller(services).Install();
+        CreateInstaller(services).Install();
+
+        AssertInstalledOnce();
+        Assert.Equal(definitions, kept.Select(ClassDefinition).ToArray());
+        Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_Class WHERE ClassName = '{ItemDailyInfo.CLASS_NAME}' AND ClassDisplayName = 'Lucene Suite item daily popularity'"));
+        Assert.Equal(
+            "ClickedSearches:int,ClickPositionSum:bigint,Conversions:int,Day:date,IndexName:nvarchar,ItemDailyID:int,ItemGuid:uniqueidentifier",
+            string.Join(',', Strings(
+                """
+                SELECT c.name + ':' + t.name FROM sys.columns c JOIN sys.types t ON t.user_type_id = c.user_type_id
+                WHERE c.object_id = OBJECT_ID('LuceneSuite_ItemDaily') AND c.is_nullable = 0 ORDER BY c.name
+                """)));
+        Assert.Equal(
+            "Day,IndexName,Endpoint,ItemGuid",
+            string.Join(',', Strings(
+                $"""
+                SELECT c.name FROM sys.indexes i JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
+                JOIN sys.columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id
+                WHERE i.name = '{AnalyticsModuleInstaller.ItemDailyKeyIndexName}' AND i.is_unique = 1 ORDER BY ic.key_ordinal
+                """)));
+        Assert.False(ItemDailyInfo.TYPEINFO.ContinuousIntegrationSettings.Enabled);
+        Assert.False(ItemDailyInfo.TYPEINFO.LogEvents);
+    }
+
+    [DatabaseFact]
+    public void Version8Database_UpgradesToVersion9_CreatingStopwordSet_LeavingVersion8ObjectsUntouched()
+    {
+        var services = KenticoServices.Value;
+        CreateInstaller(services).Install();
+        string[] kept = [SearchEventInfo.CLASS_NAME, SearchInteractionInfo.CLASS_NAME, SearchDailyInfo.CLASS_NAME, RuleInfo.CLASS_NAME, SynonymInfo.CLASS_NAME, BlockedSuggestionInfo.CLASS_NAME, ItemDailyInfo.CLASS_NAME];
+        RemoveSuiteObjects(keep: kept);
+        SetInstalledVersion(8);
+        string[] definitions = kept.Select(ClassDefinition).ToArray();
+        string[] indexes = [.. Strings("SELECT name FROM sys.indexes WHERE name LIKE 'IX[_]LuceneSuite[_]%'")];
+
+        CreateInstaller(services).Install();
+        CreateInstaller(services).Install();
+
+        AssertInstalledOnce();
+        Assert.Equal(definitions, kept.Select(ClassDefinition).ToArray());
+        Assert.Equal(
+            indexes.Append(AnalyticsModuleInstaller.StopwordSetIndexName).Append(AnalyticsModuleInstaller.IndexSettingsIndexName).Append(AnalyticsModuleInstaller.SearchDefinitionIndexName).Order(StringComparer.Ordinal),
+            Strings("SELECT name FROM sys.indexes WHERE name LIKE 'IX[_]LuceneSuite[_]%'").Order(StringComparer.Ordinal));
+        Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_Class WHERE ClassName = '{StopwordSetInfo.CLASS_NAME}' AND ClassDisplayName = 'Lucene Suite stopword set'"));
+        Assert.Equal(
+            "Enabled:bit,IndexName:nvarchar,LastModified:datetime2,Name:nvarchar,StopwordSetGuid:uniqueidentifier,StopwordSetID:int,Words:nvarchar",
+            string.Join(',', Strings(
+                """
+                SELECT c.name + ':' + t.name FROM sys.columns c JOIN sys.types t ON t.user_type_id = c.user_type_id
+                WHERE c.object_id = OBJECT_ID('LuceneSuite_StopwordSet') AND c.is_nullable = 0 ORDER BY c.name
+                """)));
+        Assert.True(StopwordSetInfo.TYPEINFO.ContinuousIntegrationSettings.Enabled);
+        Assert.True(StopwordSetInfo.TYPEINFO.LogEvents);
+        Assert.True(StopwordSetInfo.TYPEINFO.TouchCacheDependencies);
+    }
+
+    [DatabaseFact]
+    public void Version9Database_UpgradesToVersion10_CreatingIndexSettings_LeavingVersion9ObjectsUntouched()
+    {
+        var services = KenticoServices.Value;
+        CreateInstaller(services).Install();
+        string[] kept = [SearchEventInfo.CLASS_NAME, SearchInteractionInfo.CLASS_NAME, SearchDailyInfo.CLASS_NAME, RuleInfo.CLASS_NAME, SynonymInfo.CLASS_NAME, BlockedSuggestionInfo.CLASS_NAME, ItemDailyInfo.CLASS_NAME, StopwordSetInfo.CLASS_NAME];
+        RemoveSuiteObjects(keep: kept);
+        SetInstalledVersion(9);
+        string[] definitions = kept.Select(ClassDefinition).ToArray();
+        string[] indexes = [.. Strings("SELECT name FROM sys.indexes WHERE name LIKE 'IX[_]LuceneSuite[_]%'")];
+
+        CreateInstaller(services).Install();
+        CreateInstaller(services).Install();
+
+        AssertInstalledOnce();
+        Assert.Equal(definitions, kept.Select(ClassDefinition).ToArray());
+        Assert.Equal(
+            indexes.Append(AnalyticsModuleInstaller.IndexSettingsIndexName).Append(AnalyticsModuleInstaller.SearchDefinitionIndexName).Order(StringComparer.Ordinal),
+            Strings("SELECT name FROM sys.indexes WHERE name LIKE 'IX[_]LuceneSuite[_]%'").Order(StringComparer.Ordinal));
+        Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_Class WHERE ClassName = '{IndexSettingsInfo.CLASS_NAME}' AND ClassDisplayName = 'Lucene Suite index settings'"));
+        Assert.Equal(
+            "IndexName:nvarchar,IndexSettingsGuid:uniqueidentifier,IndexSettingsID:int,LastModified:datetime2",
+            string.Join(',', Strings(
+                """
+                SELECT c.name + ':' + t.name FROM sys.columns c JOIN sys.types t ON t.user_type_id = c.user_type_id
+                WHERE c.object_id = OBJECT_ID('LuceneSuite_IndexSettings') AND c.is_nullable = 0 ORDER BY c.name
+                """)));
+        Assert.Equal(
+            "FacetValuesPerDimension:int,FieldWeights:nvarchar,RuleMaxBoostFactor:float,SuggestionDidYouMeanBelow:int,SuggestionMaxResults:int,SuggestionMinInputLength:int,SynonymMaxExpansions:int,SynonymWeight:float,TypoEnabled:bit,TypoMinWordLength:int,TypoTwoEditMinLength:int,TypoWeight:float",
+            string.Join(',', Strings(
+                """
+                SELECT c.name + ':' + t.name FROM sys.columns c JOIN sys.types t ON t.user_type_id = c.user_type_id
+                WHERE c.object_id = OBJECT_ID('LuceneSuite_IndexSettings') AND c.is_nullable = 1 ORDER BY c.name
+                """)));
+        Assert.Equal(
+            "IndexName",
+            string.Join(',', Strings(
+                $"""
+                SELECT c.name FROM sys.indexes i JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
+                JOIN sys.columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id
+                WHERE i.name = '{AnalyticsModuleInstaller.IndexSettingsIndexName}' AND i.is_unique = 1 ORDER BY ic.key_ordinal
+                """)));
+        Assert.True(IndexSettingsInfo.TYPEINFO.ContinuousIntegrationSettings.Enabled);
+        Assert.True(IndexSettingsInfo.TYPEINFO.LogEvents);
+        Assert.True(IndexSettingsInfo.TYPEINFO.TouchCacheDependencies);
+    }
+
+    [DatabaseFact]
+    public void Version10Database_UpgradesToVersion11_AddingNullableTypoColumns_LeavingVersion10DataUntouched()
+    {
+        var services = KenticoServices.Value;
+        CreateInstaller(services).Install();
+        string[] typoColumns = [nameof(IndexSettingsInfo.TypoEnabled), nameof(IndexSettingsInfo.TypoMinWordLength), nameof(IndexSettingsInfo.TypoTwoEditMinLength), nameof(IndexSettingsInfo.TypoWeight)];
+
+        // Put the index settings class back in its version 10 shape: the typo columns gone from both the table and the class definition.
+        var form = new FormInfo(ClassDefinition(IndexSettingsInfo.CLASS_NAME));
+        foreach (string column in typoColumns)
+        {
+            form.RemoveFormField(column);
+        }
+
+        Execute($"DELETE FROM LuceneSuite_IndexSettings WHERE IndexName = 'upgrade-test'; ALTER TABLE LuceneSuite_IndexSettings DROP COLUMN {string.Join(", ", typoColumns)};");
+        using (var connection = Open())
+        using (var command = new SqlCommand("UPDATE CMS_Class SET ClassFormDefinition = @definition WHERE ClassName = @className", connection))
+        {
+            command.Parameters.AddWithValue("@definition", form.GetXmlDefinition());
+            command.Parameters.AddWithValue("@className", IndexSettingsInfo.CLASS_NAME);
+            command.ExecuteNonQuery();
+        }
+
+        ProviderHelper.ClearHashtables(DataClassInfo.OBJECT_TYPE, false);
+        ClassStructureInfo.Remove(IndexSettingsInfo.CLASS_NAME, false);
+        SetInstalledVersion(10);
+        Assert.Equal(0, Scalar("SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID('LuceneSuite_IndexSettings') AND name LIKE 'Typo%'"));
+        Execute(
+            """
+            INSERT INTO LuceneSuite_IndexSettings (IndexSettingsGuid, IndexName, FieldWeights, SynonymWeight, SuggestionMaxResults, LastModified)
+            VALUES (NEWID(), 'upgrade-test', '{"Title":2}', 0.5, 4, SYSUTCDATETIME())
+            """);
+        string[] others = [SearchEventInfo.CLASS_NAME, SearchInteractionInfo.CLASS_NAME, SearchDailyInfo.CLASS_NAME, RuleInfo.CLASS_NAME, SynonymInfo.CLASS_NAME, BlockedSuggestionInfo.CLASS_NAME, ItemDailyInfo.CLASS_NAME, StopwordSetInfo.CLASS_NAME];
+        string[] definitions = others.Select(ClassDefinition).ToArray();
+
+        CreateInstaller(services).Install();
+        CreateInstaller(services).Install();
+
+        AssertInstalledOnce();
+        Assert.Equal(definitions, others.Select(ClassDefinition).ToArray());
+        Assert.Equal(
+            "TypoEnabled:bit:1,TypoMinWordLength:int:1,TypoTwoEditMinLength:int:1,TypoWeight:float:1",
+            string.Join(',', Strings(
+                """
+                SELECT c.name + ':' + t.name + ':' + CAST(c.is_nullable AS nvarchar(1)) FROM sys.columns c JOIN sys.types t ON t.user_type_id = c.user_type_id
+                WHERE c.object_id = OBJECT_ID('LuceneSuite_IndexSettings') AND c.name LIKE 'Typo%' ORDER BY c.name
+                """)));
+        Assert.Equal(1, Scalar(
+            """
+            SELECT COUNT(*) FROM LuceneSuite_IndexSettings WHERE IndexName = 'upgrade-test' AND FieldWeights = '{"Title":2}' AND SynonymWeight = 0.5 AND SuggestionMaxResults = 4
+            AND TypoEnabled IS NULL AND TypoMinWordLength IS NULL AND TypoTwoEditMinLength IS NULL AND TypoWeight IS NULL
+            """));
+        Execute("DELETE FROM LuceneSuite_IndexSettings WHERE IndexName = 'upgrade-test'");
+    }
+
+    [DatabaseFact]
+    public void Version11Database_UpgradesToVersion12_AddingTheNullableDidYouMeanColumn_LeavingVersion11DataUntouched()
+    {
+        var services = KenticoServices.Value;
+        CreateInstaller(services).Install();
+        const string column = nameof(IndexSettingsInfo.SuggestionDidYouMeanBelow);
+
+        // Put the index settings class back in its version 11 shape: the column gone from both the table and the class definition.
+        var form = new FormInfo(ClassDefinition(IndexSettingsInfo.CLASS_NAME));
+        form.RemoveFormField(column);
+        Execute($"DELETE FROM LuceneSuite_IndexSettings WHERE IndexName = 'upgrade-test'; ALTER TABLE LuceneSuite_IndexSettings DROP COLUMN {column};");
+        using (var connection = Open())
+        using (var command = new SqlCommand("UPDATE CMS_Class SET ClassFormDefinition = @definition WHERE ClassName = @className", connection))
+        {
+            command.Parameters.AddWithValue("@definition", form.GetXmlDefinition());
+            command.Parameters.AddWithValue("@className", IndexSettingsInfo.CLASS_NAME);
+            command.ExecuteNonQuery();
+        }
+
+        ProviderHelper.ClearHashtables(DataClassInfo.OBJECT_TYPE, false);
+        ClassStructureInfo.Remove(IndexSettingsInfo.CLASS_NAME, false);
+        SetInstalledVersion(11);
+        Assert.Equal(0, Scalar($"SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID('LuceneSuite_IndexSettings') AND name = '{column}'"));
+        Execute(
+            """
+            INSERT INTO LuceneSuite_IndexSettings (IndexSettingsGuid, IndexName, SuggestionMinInputLength, TypoEnabled, TypoWeight, LastModified)
+            VALUES (NEWID(), 'upgrade-test', 3, 1, 0.25, SYSUTCDATETIME())
+            """);
+        string[] others = [SearchEventInfo.CLASS_NAME, SearchInteractionInfo.CLASS_NAME, SearchDailyInfo.CLASS_NAME, RuleInfo.CLASS_NAME, SynonymInfo.CLASS_NAME, BlockedSuggestionInfo.CLASS_NAME, ItemDailyInfo.CLASS_NAME, StopwordSetInfo.CLASS_NAME];
+        string[] definitions = others.Select(ClassDefinition).ToArray();
+
+        CreateInstaller(services).Install();
+        CreateInstaller(services).Install();
+
+        AssertInstalledOnce();
+        Assert.Equal(definitions, others.Select(ClassDefinition).ToArray());
+        Assert.Equal(
+            $"{column}:int:1",
+            string.Join(',', Strings(
+                $"""
+                SELECT c.name + ':' + t.name + ':' + CAST(c.is_nullable AS nvarchar(1)) FROM sys.columns c JOIN sys.types t ON t.user_type_id = c.user_type_id
+                WHERE c.object_id = OBJECT_ID('LuceneSuite_IndexSettings') AND c.name = '{column}'
+                """)));
+        Assert.Equal(1, Scalar(
+            $"""
+            SELECT COUNT(*) FROM LuceneSuite_IndexSettings WHERE IndexName = 'upgrade-test' AND SuggestionMinInputLength = 3 AND TypoEnabled = 1 AND TypoWeight = 0.25
+            AND {column} IS NULL
+            """));
+        Execute("DELETE FROM LuceneSuite_IndexSettings WHERE IndexName = 'upgrade-test'");
+    }
+
+    [DatabaseFact]
+    public void Version12Database_UpgradesToVersion13_AddingNullableDidYouMeanColumns_LeavingVersion12DataUntouched()
+    {
+        var services = KenticoServices.Value;
+        CreateInstaller(services).Install();
+        Assert.True(AnalyticsModuleInstaller.Version >= 13);
+
+        // Put SearchEvent and SearchDaily back in their version 12 shape: the new columns gone from both the tables and the class definitions.
+        foreach (var (className, columns) in DidYouMeanColumns)
+        {
+            var form = new FormInfo(ClassDefinition(className));
+            foreach (string column in columns.Keys)
+            {
+                form.RemoveFormField(column);
+            }
+
+            Execute($"ALTER TABLE {className.Replace('.', '_')} DROP COLUMN {string.Join(", ", columns.Keys)};");
+            using (var connection = Open())
+            using (var command = new SqlCommand("UPDATE CMS_Class SET ClassFormDefinition = @definition WHERE ClassName = @className", connection))
+            {
+                command.Parameters.AddWithValue("@definition", form.GetXmlDefinition());
+                command.Parameters.AddWithValue("@className", className);
+                command.ExecuteNonQuery();
+            }
+
+            ClassStructureInfo.Remove(className, false);
+        }
+
+        ProviderHelper.ClearHashtables(DataClassInfo.OBJECT_TYPE, false);
+        SetInstalledVersion(12);
+        Assert.Equal(0, Scalar("SELECT COUNT(*) FROM sys.columns WHERE object_id IN (OBJECT_ID('LuceneSuite_SearchEvent'), OBJECT_ID('LuceneSuite_SearchDaily')) AND name LIKE 'DidYouMean%'"));
+        Execute(
+            """
+            DELETE FROM LuceneSuite_SearchEvent WHERE IndexName = 'upgrade-test';
+            DELETE FROM LuceneSuite_SearchDaily WHERE IndexName = 'upgrade-test';
+            INSERT INTO LuceneSuite_SearchEvent (SearchId, Sequence, ReceivedUtc, IndexName, QueryText, Page, PageSize, FacetFilterCount, ResultCount, LatencyMs, IsSubmit, Origin)
+            VALUES (NEWID(), 1, SYSUTCDATETIME(), 'upgrade-test', 'kept', 1, 10, 0, 0, 0, 0, 1);
+            INSERT INTO LuceneSuite_SearchDaily (Day, IndexName, QueryText, Searches, ZeroResultSearches, SubmittedSearches, ClickedSearches, Clicks, ClickPositionSum, ConvertedSearches, Conversions, SessionCount,
+                LatencyBucket0, LatencyBucket1, LatencyBucket2, LatencyBucket3, LatencyBucket4, LatencyBucket5, LatencyBucket6, LatencyBucket7, LatencyBucket8, LatencyBucket9)
+            VALUES ('2026-12-01', 'upgrade-test', 'kept', 5, 1, 2, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+            """);
+        string[] others = [SearchInteractionInfo.CLASS_NAME, RuleInfo.CLASS_NAME, SynonymInfo.CLASS_NAME, BlockedSuggestionInfo.CLASS_NAME, ItemDailyInfo.CLASS_NAME, StopwordSetInfo.CLASS_NAME, IndexSettingsInfo.CLASS_NAME];
+        string[] definitions = others.Select(ClassDefinition).ToArray();
+
+        CreateInstaller(services).Install();
+        CreateInstaller(services).Install();
+
+        AssertInstalledOnce();
+        Assert.Equal(definitions, others.Select(ClassDefinition).ToArray());
+        AssertDidYouMeanColumns();
+        Assert.Equal(1, Scalar(
+            """
+            SELECT COUNT(*) FROM LuceneSuite_SearchEvent WHERE IndexName = 'upgrade-test' AND QueryText = 'kept'
+            AND DidYouMeanText IS NULL AND DidYouMeanSource IS NULL AND DidYouMeanOf IS NULL
+            """));
+        Assert.Equal(1, Scalar(
+            """
+            SELECT COUNT(*) FROM LuceneSuite_SearchDaily WHERE IndexName = 'upgrade-test' AND QueryText = 'kept' AND Searches = 5 AND ZeroResultSearches = 1
+            AND DidYouMeanShownSearches IS NULL AND DidYouMeanAcceptedSearches IS NULL AND DidYouMeanHelpedSearches IS NULL
+            AND DidYouMeanPopularShownSearches IS NULL AND DidYouMeanPopularAcceptedSearches IS NULL AND DidYouMeanPopularHelpedSearches IS NULL AND DidYouMeanText IS NULL
+            """));
+
+        // A version 12 daily row reads as no Did you mean activity.
+        var daily = services.GetRequiredService<IInfoProvider<SearchDailyInfo>>().Get().WhereEquals(nameof(SearchDailyInfo.IndexName), "upgrade-test").Single();
+        Assert.Equal((0, 0, 0, 0, 0, 0, (string?)null), (daily.DidYouMeanShownSearches, daily.DidYouMeanAcceptedSearches, daily.DidYouMeanHelpedSearches, daily.DidYouMeanPopularShownSearches, daily.DidYouMeanPopularAcceptedSearches, daily.DidYouMeanPopularHelpedSearches, daily.DidYouMeanText));
+        Execute("DELETE FROM LuceneSuite_SearchEvent WHERE IndexName = 'upgrade-test'; DELETE FROM LuceneSuite_SearchDaily WHERE IndexName = 'upgrade-test';");
+    }
+
+    [DatabaseFact]
+    public void SearchEvent_DidYouMeanColumns_RoundTripThroughBulkInsert()
+    {
+        var services = KenticoServices.Value;
+        CreateInstaller(services).Install();
+        var events = services.GetRequiredService<IInfoProvider<SearchEventInfo>>();
+        Execute("DELETE FROM LuceneSuite_SearchEvent WHERE IndexName = 'roundtrip-test'");
+        var shownBy = Guid.NewGuid();
+        SearchEventInfo Row(string query) => new()
+        {
+            SearchId = Guid.NewGuid(),
+            Sequence = 1,
+            ReceivedUtc = DateTime.UtcNow,
+            IndexName = "roundtrip-test",
+            QueryText = query,
+            Page = 1,
+            PageSize = 10,
+            FacetFilterCount = 0,
+            ResultCount = 3,
+            LatencyMs = 5,
+            IsSubmit = true,
+            Origin = SearchEventOrigin.Server,
+        };
+        var shown = Row("colombia");
+        shown.DidYouMeanText = "columbia";
+        shown.DidYouMeanSource = SearchEventInfo.DidYouMeanSourceIndexTerms;
+        var accepting = Row("columbia");
+        accepting.DidYouMeanOf = shownBy;
+
+        events.BulkInsert([shown, accepting, Row("plain")], new BulkInsertSettings());
+
+        var stored = events.Get().WhereEquals(nameof(SearchEventInfo.IndexName), "roundtrip-test").ToDictionary(row => row.QueryText);
+        Assert.Equal(("columbia", (int?)2, (Guid?)null), (stored["colombia"].DidYouMeanText, stored["colombia"].DidYouMeanSource, stored["colombia"].DidYouMeanOf));
+        Assert.Equal(((string?)null, (int?)null, (Guid?)shownBy), (stored["columbia"].DidYouMeanText, stored["columbia"].DidYouMeanSource, stored["columbia"].DidYouMeanOf));
+        Assert.Equal(((string?)null, (int?)null, (Guid?)null), (stored["plain"].DidYouMeanText, stored["plain"].DidYouMeanSource, stored["plain"].DidYouMeanOf));
+        Execute("DELETE FROM LuceneSuite_SearchEvent WHERE IndexName = 'roundtrip-test'");
+    }
+
+    [DatabaseFact]
+    public void IndexSettings_RejectsASecondRowForTheSameIndex()
+    {
+        CreateInstaller(KenticoServices.Value).Install();
+        const string insert =
+            """
+            INSERT INTO LuceneSuite_IndexSettings (IndexSettingsGuid, IndexName, LastModified)
+            VALUES (NEWID(), 'unique-test', SYSUTCDATETIME())
+            """;
+        Execute(insert);
+
+        Assert.Throws<SqlException>(() => Execute(insert));
+        Execute("DELETE FROM LuceneSuite_IndexSettings WHERE IndexName = 'unique-test'");
+    }
+
+    [DatabaseFact]
+    public void ItemDaily_RejectsADuplicateDayIndexAndItem()
+    {
+        CreateInstaller(KenticoServices.Value).Install();
+        Execute("DELETE FROM LuceneSuite_ItemDaily WHERE IndexName = 'unique-test'");
+        const string insert =
+            """
+            INSERT INTO LuceneSuite_ItemDaily (Day, IndexName, ItemGuid, ClickedSearches, ClickPositionSum, Conversions)
+            VALUES ('2026-10-09', 'unique-test', '00000000-0000-0000-0000-000000000001', 1, 1, 0)
+            """;
+        Execute(insert);
+
+        Assert.Throws<SqlException>(() => Execute(insert));
+        Execute("DELETE FROM LuceneSuite_ItemDaily WHERE IndexName = 'unique-test'");
+    }
+
+    [DatabaseFact]
+    public void ActivityLookups_WorkOnKenticosProviders()
+    {
+        var services = KenticoServices.Value;
+        CreateInstaller(services).Install();
+        var types = services.GetRequiredService<IInfoProvider<ActivityTypeInfo>>();
+        var pages = services.GetRequiredService<IInfoProvider<CMS.Websites.Internal.WebPageItemInfo>>();
+
+        Assert.False(SearchActivityLogger.IsEnabled(types, SuiteActivityTypes.ResultClick));
+        Assert.False(SearchActivityLogger.IsEnabled(types, "lucenesuite_missing"));
+        Assert.False(SearchActivityLogger.IsWebPage(pages, Guid.NewGuid()));
+        var existing = pages.Get().TopN(1).FirstOrDefault();
+        if (existing is not null)
+        {
+            Assert.True(SearchActivityLogger.IsWebPage(pages, existing.WebPageItemGUID));
+        }
+    }
+
+    [DatabaseFact]
+    public void ActivityLogger_OnEnabledTypes_LogsWithCustomerDataPlatformOff_AndNothingWithItOn()
+    {
+        var services = KenticoServices.Value;
+        CreateInstaller(services).Install();
+        var types = services.GetRequiredService<IInfoProvider<ActivityTypeInfo>>();
+        var pages = services.GetRequiredService<IInfoProvider<CMS.Websites.Internal.WebPageItemInfo>>();
+        string[] codeNames = [SuiteActivityTypes.Search, SuiteActivityTypes.SearchNoResults, SuiteActivityTypes.ResultClick];
+        var original = codeNames.ToDictionary(c => c, c => types.Get(c).ActivityTypeEnabled);
+        try
+        {
+            foreach (string codeName in codeNames)
+            {
+                var type = types.Get(codeName);
+                type.ActivityTypeEnabled = true;
+                types.Set(type);
+            }
+
+            var logged = new Dictionary<bool, List<string>>();
+            foreach (bool cdpEnabled in new[] { false, true })
+            {
+                var activities = new SearchActivityLoggerTests.RecordingActivities();
+                using var provider = SearchActivityLoggerTests.CreateServices(activities, types, pages, cdpEnabled);
+                var logger = SearchActivityLogger.Create(provider);
+                logger.LogSearch("products", "coffee", 3);
+                logger.LogSearch("products", "coffee", 0);
+                logger.LogClick(Guid.NewGuid(), 1, "coffee", "Grinder");
+                logged[cdpEnabled] = [.. activities.Logged.Select(a => a.Code)];
+            }
+
+            Assert.Equal([SuiteActivityTypes.Search, SuiteActivityTypes.Search, SuiteActivityTypes.SearchNoResults, SuiteActivityTypes.ResultClick], logged[false]);
+            Assert.Empty(logged[true]);
+        }
+        finally
+        {
+            foreach (var (codeName, enabled) in original)
+            {
+                var type = types.Get(codeName);
+                type.ActivityTypeEnabled = enabled;
+                types.Set(type);
+            }
+        }
+    }
+
+    [DatabaseFact]
+    public void RuleInfo_RoundTripsThroughToDefinition()
+    {
+        var services = KenticoServices.Value;
+        CreateInstaller(services).Install();
+        var rules = services.GetRequiredService<IInfoProvider<RuleInfo>>();
+        Execute("DELETE FROM LuceneSuite_Rule WHERE IndexName = 'rule-test'");
+        var pinned = Guid.NewGuid();
+        var rule = new RuleInfo
+        {
+            IndexName = "rule-test",
+            DisplayName = "Pin the grinder guide",
+            Enabled = true,
+            Priority = 2,
+            ValidFromUtc = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc),
+            Conditions = """[{"anchoring":"contains","pattern":"Coffee Grinder"}]""",
+            Actions = $$"""{"pins":[{"itemGuid":"{{pinned}}","position":1}]}""",
+        };
+
+        rules.Set(rule);
+        var stored = rules.Get().WhereEquals(nameof(RuleInfo.RuleID), rule.RuleID).First();
+        var result = stored.ToDefinition();
+
+        Assert.NotEqual(Guid.Empty, stored.RuleGuid);
+        Assert.Null(stored.Description);
+        Assert.Null(stored.ValidUntilUtc);
+        Assert.Empty(result.Errors);
+        var definition = Assert.IsType<RuleDefinition>(result.Definition);
+        Assert.Equal((rule.RuleID, "rule-test", 2, true), (definition.Id, definition.IndexName, definition.Priority, definition.Enabled));
+        Assert.Equal(new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc), definition.ValidFromUtc);
+        Assert.Equal(DateTimeKind.Utc, definition.ValidFromUtc!.Value.Kind);
+        Assert.Equal("coffee grinder", Assert.Single(definition.Conditions).Pattern);
+        Assert.Equal(new RulePin(pinned, 1), Assert.Single(definition.Actions.Pins));
+        Execute("DELETE FROM LuceneSuite_Rule WHERE IndexName = 'rule-test'");
+    }
+
+    [DatabaseFact]
+    public void StoredRuleWithInvalidJson_YieldsErrors_NotAnException()
+    {
+        var services = KenticoServices.Value;
+        CreateInstaller(services).Install();
+        var rules = services.GetRequiredService<IInfoProvider<RuleInfo>>();
+        Execute("DELETE FROM LuceneSuite_Rule WHERE IndexName = 'rule-test'");
+        Execute(
+            """
+            INSERT INTO LuceneSuite_Rule (RuleGuid, IndexName, DisplayName, Enabled, Priority, Conditions, Actions, LastModified)
+            VALUES (NEWID(), 'rule-test', 'Hand-edited', 1, 1, '[]', '{"pins":[{"itemGuid":', SYSUTCDATETIME())
+            """);
+
+        var stored = rules.Get().WhereEquals(nameof(RuleInfo.IndexName), "rule-test").First();
+        var result = stored.ToDefinition();
+
+        Assert.Null(result.Definition);
+        Assert.Equal("actions", Assert.Single(result.Errors).Path);
+        Execute("DELETE FROM LuceneSuite_Rule WHERE IndexName = 'rule-test'");
+    }
+
+    [DatabaseFact]
+    public void SearchDaily_RejectsADuplicateDayIndexAndQuery()
+    {
+        CreateInstaller(KenticoServices.Value).Install();
+        Execute("DELETE FROM LuceneSuite_SearchDaily WHERE IndexName = 'unique-test'");
+        const string insert =
+            """
+            INSERT INTO LuceneSuite_SearchDaily (Day, IndexName, QueryText, Searches, ZeroResultSearches, SubmittedSearches, ClickedSearches, Clicks, ClickPositionSum, ConvertedSearches, Conversions, SessionCount,
+                LatencyBucket0, LatencyBucket1, LatencyBucket2, LatencyBucket3, LatencyBucket4, LatencyBucket5, LatencyBucket6, LatencyBucket7, LatencyBucket8, LatencyBucket9)
+            VALUES ('2026-10-09', 'unique-test', 'coffee', 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+            """;
+        Execute(insert);
+
+        Assert.Throws<SqlException>(() => Execute(insert));
+        Execute("DELETE FROM LuceneSuite_SearchDaily WHERE IndexName = 'unique-test'");
+    }
+
+    [DatabaseFact]
+    public void Version13Database_UpgradesToVersion14_MakingHitsAndLatencyNullable_LeavingVersion13DataUntouched()
+    {
+        var services = KenticoServices.Value;
+        CreateInstaller(services).Install();
+        Assert.True(AnalyticsModuleInstaller.Version >= 14);
+
+        // Put SearchEvent back in its version 13 shape: ResultCount and LatencyMs required in both the table and the class definition.
+        var form = new FormInfo(ClassDefinition(SearchEventInfo.CLASS_NAME));
+        foreach (string column in HitAndLatencyColumns)
+        {
+            var field = form.GetFormField(column);
+            field.AllowEmpty = false;
+            form.UpdateFormField(column, field);
+        }
+
+        Execute(
+            """
+            DELETE FROM LuceneSuite_SearchEvent WHERE IndexName = 'upgrade-test' OR ResultCount IS NULL OR LatencyMs IS NULL;
+            ALTER TABLE LuceneSuite_SearchEvent ALTER COLUMN ResultCount int NOT NULL;
+            ALTER TABLE LuceneSuite_SearchEvent ALTER COLUMN LatencyMs int NOT NULL;
+            INSERT INTO LuceneSuite_SearchEvent (SearchId, Sequence, ReceivedUtc, IndexName, QueryText, Page, PageSize, FacetFilterCount, ResultCount, LatencyMs, IsSubmit, Origin)
+            VALUES (NEWID(), 1, SYSUTCDATETIME(), 'upgrade-test', 'kept', 1, 10, 0, 7, 31, 0, 1);
+            """);
+        using (var connection = Open())
+        using (var command = new SqlCommand("UPDATE CMS_Class SET ClassFormDefinition = @definition WHERE ClassName = @className", connection))
+        {
+            command.Parameters.AddWithValue("@definition", form.GetXmlDefinition());
+            command.Parameters.AddWithValue("@className", SearchEventInfo.CLASS_NAME);
+            command.ExecuteNonQuery();
+        }
+
+        ClassStructureInfo.Remove(SearchEventInfo.CLASS_NAME, false);
+        ProviderHelper.ClearHashtables(DataClassInfo.OBJECT_TYPE, false);
+        SetInstalledVersion(13);
+        Assert.Equal(0, NullableHitAndLatencyColumns());
+        string[] others = [SearchInteractionInfo.CLASS_NAME, SearchDailyInfo.CLASS_NAME, RuleInfo.CLASS_NAME, SynonymInfo.CLASS_NAME, BlockedSuggestionInfo.CLASS_NAME, ItemDailyInfo.CLASS_NAME, StopwordSetInfo.CLASS_NAME, IndexSettingsInfo.CLASS_NAME];
+        string[] definitions = others.Select(ClassDefinition).ToArray();
+
+        CreateInstaller(services).Install();
+        string upgraded = ClassDefinition(SearchEventInfo.CLASS_NAME);
+        CreateInstaller(services).Install();
+
+        AssertInstalledOnce();
+        Assert.Equal(definitions, others.Select(ClassDefinition).ToArray());
+        Assert.Equal(upgraded, ClassDefinition(SearchEventInfo.CLASS_NAME));
+        Assert.Equal(2, NullableHitAndLatencyColumns());
+        Assert.Equal(1, Scalar("SELECT COUNT(*) FROM LuceneSuite_SearchEvent WHERE IndexName = 'upgrade-test' AND QueryText = 'kept' AND ResultCount = 7 AND LatencyMs = 31"));
+        Execute("DELETE FROM LuceneSuite_SearchEvent WHERE IndexName = 'upgrade-test';");
+    }
+
+    [DatabaseFact]
+    public void Version14Database_UpgradesToVersion15_AddingNullableEndpoints_AndReplacingTheDailyKeys()
+    {
+        var services = KenticoServices.Value;
+        CreateInstaller(services).Install();
+        Assert.True(AnalyticsModuleInstaller.Version >= 15);
+
+        // Put the three classes back in their version 14 shape: no Endpoint column or field, and the daily keys without it.
+        foreach (var (className, newKey, legacyKey, keyColumns) in EndpointKeys)
+        {
+            string table = className.Replace('.', '_');
+            var form = new FormInfo(ClassDefinition(className));
+            form.RemoveFormField(nameof(SearchEventInfo.Endpoint));
+            Execute(
+                (newKey is null ? string.Empty : $"DROP INDEX [{newKey}] ON [{table}];") +
+                $"ALTER TABLE [{table}] DROP COLUMN Endpoint;" +
+                (legacyKey is null ? string.Empty : $"CREATE UNIQUE INDEX [{legacyKey}] ON [{table}] ({keyColumns});"));
+            using (var connection = Open())
+            using (var command = new SqlCommand("UPDATE CMS_Class SET ClassFormDefinition = @definition WHERE ClassName = @className", connection))
+            {
+                command.Parameters.AddWithValue("@definition", form.GetXmlDefinition());
+                command.Parameters.AddWithValue("@className", className);
+                command.ExecuteNonQuery();
+            }
+
+            ClassStructureInfo.Remove(className, false);
+        }
+
+        ProviderHelper.ClearHashtables(DataClassInfo.OBJECT_TYPE, false);
+        SetInstalledVersion(14);
+        Execute(
+            $"""
+            DELETE FROM LuceneSuite_SearchEvent WHERE IndexName = 'upgrade-test';
+            DELETE FROM LuceneSuite_SearchDaily WHERE IndexName = 'upgrade-test';
+            DELETE FROM LuceneSuite_ItemDaily WHERE IndexName = 'upgrade-test';
+            INSERT INTO LuceneSuite_SearchEvent (SearchId, Sequence, ReceivedUtc, IndexName, QueryText, Page, PageSize, FacetFilterCount, ResultCount, LatencyMs, IsSubmit, Origin)
+            VALUES (NEWID(), 1, SYSUTCDATETIME(), 'upgrade-test', 'kept', 1, 10, 0, 7, 31, 0, 1);
+            {DailyInsert(null)}
+            {ItemInsert(null)}
+            """);
+
+        CreateInstaller(services).Install();
+        CreateInstaller(services).Install();
+
+        AssertInstalledOnce();
+        Assert.Equal(0, Scalar(
+            $"""
+            SELECT COUNT(*) FROM sys.indexes
+            WHERE name IN ('{AnalyticsModuleInstaller.LegacyDailyKeyIndexName}', '{AnalyticsModuleInstaller.LegacyItemDailyKeyIndexName}')
+            """));
+        Assert.Equal(
+            ["LuceneSuite_ItemDaily:nvarchar:200:1", "LuceneSuite_SearchDaily:nvarchar:200:1", "LuceneSuite_SearchEvent:nvarchar:200:1"],
+            Strings(
+                """
+                SELECT OBJECT_NAME(c.object_id) + ':' + t.name + ':' + CAST(c.max_length AS nvarchar(10)) + ':' + CAST(c.is_nullable AS nvarchar(1))
+                FROM sys.columns c JOIN sys.types t ON t.user_type_id = c.user_type_id
+                WHERE c.name = 'Endpoint' AND c.object_id IN (OBJECT_ID('LuceneSuite_SearchEvent'), OBJECT_ID('LuceneSuite_SearchDaily'), OBJECT_ID('LuceneSuite_ItemDaily'))
+                ORDER BY 1
+                """));
+        foreach (string table in new[] { "LuceneSuite_SearchEvent", "LuceneSuite_SearchDaily", "LuceneSuite_ItemDaily" })
+        {
+            Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM {table} WHERE IndexName = 'upgrade-test' AND Endpoint IS NULL"));
+        }
+
+        // A second source's row of the same day, index and query or item is no longer a duplicate key.
+        Execute(DailyInsert("'/api/store'") + ItemInsert("'/api/store'"));
+        Assert.Equal(2, Scalar("SELECT COUNT(*) FROM LuceneSuite_SearchDaily WHERE IndexName = 'upgrade-test'"));
+        Assert.Equal(2, Scalar("SELECT COUNT(*) FROM LuceneSuite_ItemDaily WHERE IndexName = 'upgrade-test'"));
+        Execute(
+            """
+            DELETE FROM LuceneSuite_SearchEvent WHERE IndexName = 'upgrade-test';
+            DELETE FROM LuceneSuite_SearchDaily WHERE IndexName = 'upgrade-test';
+            DELETE FROM LuceneSuite_ItemDaily WHERE IndexName = 'upgrade-test';
+            """);
+    }
+
+    /// <summary>Per class with an Endpoint column: its current unique key, its key before version 15 and that key's columns (null when the class has no key).</summary>
+    private static readonly (string ClassName, string? Key, string? LegacyKey, string? LegacyColumns)[] EndpointKeys =
+    [
+        (SearchEventInfo.CLASS_NAME, null, null, null),
+        (SearchDailyInfo.CLASS_NAME, AnalyticsModuleInstaller.DailyKeyIndexName, AnalyticsModuleInstaller.LegacyDailyKeyIndexName, "Day, IndexName, QueryText"),
+        (ItemDailyInfo.CLASS_NAME, AnalyticsModuleInstaller.ItemDailyKeyIndexName, AnalyticsModuleInstaller.LegacyItemDailyKeyIndexName, "Day, IndexName, ItemGuid"),
+    ];
+
+    /// <summary>An INSERT of one 'upgrade-test' SearchDaily row; <paramref name="endpoint"/> is a SQL literal, or null to leave the column out.</summary>
+    private static string DailyInsert(string? endpoint) =>
+        $"""
+        INSERT INTO LuceneSuite_SearchDaily (Day, IndexName, QueryText, Searches, ZeroResultSearches, SubmittedSearches, ClickedSearches, Clicks, ClickPositionSum, ConvertedSearches, Conversions, SessionCount,
+            LatencyBucket0, LatencyBucket1, LatencyBucket2, LatencyBucket3, LatencyBucket4, LatencyBucket5, LatencyBucket6, LatencyBucket7, LatencyBucket8, LatencyBucket9{(endpoint is null ? "" : ", Endpoint")})
+        VALUES ('2026-12-01', 'upgrade-test', 'kept', 5, 1, 2, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0{(endpoint is null ? "" : ", " + endpoint)});
+        """;
+
+    /// <summary>An INSERT of one 'upgrade-test' ItemDaily row; <paramref name="endpoint"/> is a SQL literal, or null to leave the column out.</summary>
+    private static string ItemInsert(string? endpoint) =>
+        $"""
+        INSERT INTO LuceneSuite_ItemDaily (Day, IndexName, ItemGuid, ClickedSearches, ClickPositionSum, Conversions{(endpoint is null ? "" : ", Endpoint")})
+        VALUES ('2026-12-01', 'upgrade-test', '00000000-0000-0000-0000-000000000001', 1, 1, 0{(endpoint is null ? "" : ", " + endpoint)});
+        """;
+
+    private static readonly string[] HitAndLatencyColumns = [nameof(SearchEventInfo.ResultCount), nameof(SearchEventInfo.LatencyMs)];
+
+    /// <summary>How many of SearchEvent's ResultCount and LatencyMs columns allow NULL.</summary>
+    private static int NullableHitAndLatencyColumns() => Scalar(
+        """
+        SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_NAME = 'LuceneSuite_SearchEvent' AND COLUMN_NAME IN ('ResultCount', 'LatencyMs') AND IS_NULLABLE = 'YES'
+        """);
+
+    [DatabaseFact]
+    public void Version15Database_UpgradesToVersion16_CreatingSearchDefinition_LeavingVersion15ObjectsUntouched()
+    {
+        var services = KenticoServices.Value;
+        CreateInstaller(services).Install();
+        string[] kept = [SearchEventInfo.CLASS_NAME, SearchInteractionInfo.CLASS_NAME, SearchDailyInfo.CLASS_NAME, RuleInfo.CLASS_NAME, SynonymInfo.CLASS_NAME, BlockedSuggestionInfo.CLASS_NAME, ItemDailyInfo.CLASS_NAME, StopwordSetInfo.CLASS_NAME, IndexSettingsInfo.CLASS_NAME];
+        RemoveSuiteObjects(keep: kept);
+        SetInstalledVersion(15);
+        string[] definitions = kept.Select(ClassDefinition).ToArray();
+
+        CreateInstaller(services).Install();
+        CreateInstaller(services).Install();
+
+        AssertInstalledOnce();
+        Assert.Equal(definitions, kept.Select(ClassDefinition).ToArray());
+        Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_Class WHERE ClassName = '{SearchDefinitionInfo.CLASS_NAME}' AND ClassDisplayName = 'Lucene Suite search definition'"));
+        Assert.Equal(
+            "Definition:nvarchar,IndexName:nvarchar,LastModified:datetime2,SearchDefinitionGuid:uniqueidentifier,SearchDefinitionID:int,SearchName:nvarchar",
+            string.Join(',', Strings(
+                """
+                SELECT c.name + ':' + t.name FROM sys.columns c JOIN sys.types t ON t.user_type_id = c.user_type_id
+                WHERE c.object_id = OBJECT_ID('LuceneSuite_SearchDefinition') AND c.is_nullable = 0 ORDER BY c.name
+                """)));
+        Assert.True(SearchDefinitionInfo.TYPEINFO.ContinuousIntegrationSettings.Enabled);
+        Assert.True(SearchDefinitionInfo.TYPEINFO.LogEvents);
+        Assert.True(SearchDefinitionInfo.TYPEINFO.TouchCacheDependencies);
+    }
+
+    [DatabaseFact]
+    public void NewerInstalledVersion_LogsWarning_AndChangesNothing()
+    {
+        var services = KenticoServices.Value;
+        CreateInstaller(services).Install();
+        RemoveSuiteObjects(keep: [SearchEventInfo.CLASS_NAME]);
+        SetInstalledVersion(AnalyticsModuleInstaller.Version + 1);
+        var logger = new RecordingLogger();
+
+        CreateInstaller(services, logger).Install();
+
+        Assert.Contains(logger.Entries, entry => entry.Level == LogLevel.Warning);
+        Assert.Equal(0, Scalar($"SELECT COUNT(*) FROM CMS_Class WHERE ClassName IN ('{SearchInteractionInfo.CLASS_NAME}', '{SearchDailyInfo.CLASS_NAME}', '{RuleInfo.CLASS_NAME}', '{ItemDailyInfo.CLASS_NAME}', '{StopwordSetInfo.CLASS_NAME}', '{IndexSettingsInfo.CLASS_NAME}')"));
+        Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_SettingsKey WHERE KeyName = '{AnalyticsModuleInstaller.VersionKeyName}' AND KeyValue = '{AnalyticsModuleInstaller.Version + 1}'"));
+
+        // Leave the database fully installed for the other tests.
+        SetInstalledVersion(1);
+        CreateInstaller(services).Install();
+    }
+
+    /// <summary>An installer on Kentico's providers; <paramref name="cdpEnabled"/> sets whether the customer data platform reads as enabled.</summary>
+    private static AnalyticsModuleInstaller CreateInstaller(IServiceProvider services, ILogger<AnalyticsModuleInstaller>? logger = null, bool cdpEnabled = false) =>
+        new(
+            services.GetRequiredService<IInfoProvider<ResourceInfo>>(),
+            services.GetRequiredService<IInfoProvider<SettingsKeyInfo>>(),
+            services.GetRequiredService<IInfoProvider<CMS.Activities.ActivityTypeInfo>>(),
+            new CustomerDataPlatformGuard(cdpEnabled),
+            ReadOnly.Writable,
+            logger ?? NullLogger<AnalyticsModuleInstaller>.Instance);
+
+    private static List<ActivityTypeInfo> SuiteTypes() =>
+        [.. KenticoServices.Value.GetRequiredService<IInfoProvider<ActivityTypeInfo>>().Get()
+            .WhereStartsWith(nameof(ActivityTypeInfo.ActivityTypeName), "lucenesuite_")
+            .OrderBy(nameof(ActivityTypeInfo.ActivityTypeName))];
+
+    private static void RemoveActivityTypes()
+    {
+        Execute("DELETE FROM OM_ActivityType WHERE ActivityTypeName LIKE 'lucenesuite[_]%'");
+        ProviderHelper.ClearHashtables(ActivityTypeInfo.OBJECT_TYPE, false);
+    }
+
+    // Raw SQL because Kentico refuses to delete a class whose Info type is compiled in; the caches are cleared afterwards.
+    private static void RemoveSuiteObjects(string[] keep)
+    {
+        string[] all = [SearchDefinitionInfo.CLASS_NAME, IndexSettingsInfo.CLASS_NAME, StopwordSetInfo.CLASS_NAME, ItemDailyInfo.CLASS_NAME, BlockedSuggestionInfo.CLASS_NAME, SynonymInfo.CLASS_NAME, RuleInfo.CLASS_NAME, SearchDailyInfo.CLASS_NAME, SearchInteractionInfo.CLASS_NAME, SearchEventInfo.CLASS_NAME];
+        foreach (string className in all.Except(keep))
+        {
+            Execute($"DROP TABLE IF EXISTS [{className.Replace('.', '_')}]; DELETE FROM CMS_Class WHERE ClassName = '{className}';");
+            ClassStructureInfo.Remove(className, false);
+        }
+
+        if (keep.Length == 0)
+        {
+            RemoveActivityTypes();
+            Execute(
+                $"""
+                DELETE FROM CMS_SettingsKey WHERE KeyName IN ('{AnalyticsModuleInstaller.VersionKeyName}', '{AnalyticsModuleInstaller.WatermarkKeyName}');
+                DELETE FROM CMS_Resource WHERE ResourceName = '{AnalyticsModuleInstaller.ResourceName}';
+                """);
+        }
+
+        foreach (string objectType in new[] { DataClassInfo.OBJECT_TYPE, ResourceInfo.OBJECT_TYPE, SettingsKeyInfo.OBJECT_TYPE })
+        {
+            ProviderHelper.ClearHashtables(objectType, false);
+        }
+
+        Assert.Equal(keep.Length, Scalar("SELECT COUNT(*) FROM sys.tables WHERE name LIKE 'LuceneSuite[_]%'"));
+    }
+
+    private static void SetInstalledVersion(int version)
+    {
+        var keys = KenticoServices.Value.GetRequiredService<IInfoProvider<SettingsKeyInfo>>();
+        var key = keys.Get().WhereEquals(nameof(SettingsKeyInfo.KeyName), AnalyticsModuleInstaller.VersionKeyName).First();
+        key.KeyValue = version.ToString(CultureInfo.InvariantCulture);
+        keys.Set(key);
+    }
+
+    private static List<string> Strings(string sql)
+    {
+        using var connection = Open();
+        using var command = new SqlCommand(sql, connection);
+        using var reader = command.ExecuteReader();
+        var values = new List<string>();
+        while (reader.Read())
+        {
+            values.Add(reader.GetString(0));
+        }
+
+        return values;
+    }
+
+    private static string ClassDefinition(string className)
+    {
+        using var connection = Open();
+        using var command = new SqlCommand($"SELECT ClassFormDefinition FROM CMS_Class WHERE ClassName = '{className}'", connection);
+        return (string)command.ExecuteScalar();
+    }
+
+    /// <summary>Asserts every Suite object exists exactly once at the current version; <paramref name="activityTypes"/> includes the activity types.</summary>
+    private static void AssertInstalledOnce(bool activityTypes = true)
+    {
+        Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_Resource WHERE ResourceName = '{AnalyticsModuleInstaller.ResourceName}'"));
+        Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_SettingsKey WHERE KeyName = '{AnalyticsModuleInstaller.VersionKeyName}' AND KeyValue = '{AnalyticsModuleInstaller.Version}'"));
+        Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_SettingsKey WHERE KeyName = '{AnalyticsModuleInstaller.WatermarkKeyName}'"));
+        foreach (string codeName in activityTypes ? new[] { SuiteActivityTypes.Search, SuiteActivityTypes.SearchNoResults, SuiteActivityTypes.ResultClick } : [])
+        {
+            Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM OM_ActivityType WHERE ActivityTypeName = '{codeName}' AND ActivityTypeIsCustom = 1"));
+        }
+        foreach (var (className, indexName, columns, unique) in new[]
+        {
+            (SearchEventInfo.CLASS_NAME, AnalyticsModuleInstaller.ReceivedIndexName, 2, 0),
+            (SearchInteractionInfo.CLASS_NAME, AnalyticsModuleInstaller.InteractionReceivedIndexName, 2, 0),
+            (SearchDailyInfo.CLASS_NAME, AnalyticsModuleInstaller.DailyKeyIndexName, 4, 1),
+            (RuleInfo.CLASS_NAME, AnalyticsModuleInstaller.RuleIndexName, 1, 0),
+            (SynonymInfo.CLASS_NAME, AnalyticsModuleInstaller.SynonymIndexName, 1, 0),
+            (BlockedSuggestionInfo.CLASS_NAME, AnalyticsModuleInstaller.BlockedSuggestionIndexName, 1, 0),
+            (ItemDailyInfo.CLASS_NAME, AnalyticsModuleInstaller.ItemDailyKeyIndexName, 4, 1),
+            (StopwordSetInfo.CLASS_NAME, AnalyticsModuleInstaller.StopwordSetIndexName, 1, 0),
+            (IndexSettingsInfo.CLASS_NAME, AnalyticsModuleInstaller.IndexSettingsIndexName, 1, 1),
+            (SearchDefinitionInfo.CLASS_NAME, AnalyticsModuleInstaller.SearchDefinitionIndexName, 1, 1),
+        })
+        {
+            Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_Class WHERE ClassName = '{className}'"));
+            Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM sys.tables WHERE name = '{className.Replace('.', '_')}'"));
+            Assert.Equal(columns, Scalar(
+                $"""
+                SELECT COUNT(*) FROM sys.indexes i JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
+                WHERE i.name = '{indexName}' AND ic.is_descending_key = 0 AND i.is_unique = {unique}
+                """));
+        }
+    }
+
+    /// <summary>The version 13 Did you mean columns per class, with their expected SQL type.</summary>
+    private static readonly (string ClassName, Dictionary<string, string> Columns)[] DidYouMeanColumns =
+    [
+        (SearchEventInfo.CLASS_NAME, new()
+        {
+            [nameof(SearchEventInfo.DidYouMeanText)] = "nvarchar",
+            [nameof(SearchEventInfo.DidYouMeanSource)] = "int",
+            [nameof(SearchEventInfo.DidYouMeanOf)] = "uniqueidentifier",
+        }),
+        (SearchDailyInfo.CLASS_NAME, new()
+        {
+            [nameof(SearchDailyInfo.DidYouMeanShownSearches)] = "int",
+            [nameof(SearchDailyInfo.DidYouMeanAcceptedSearches)] = "int",
+            [nameof(SearchDailyInfo.DidYouMeanHelpedSearches)] = "int",
+            [nameof(SearchDailyInfo.DidYouMeanPopularShownSearches)] = "int",
+            [nameof(SearchDailyInfo.DidYouMeanPopularAcceptedSearches)] = "int",
+            [nameof(SearchDailyInfo.DidYouMeanPopularHelpedSearches)] = "int",
+            [nameof(SearchDailyInfo.DidYouMeanText)] = "nvarchar",
+        }),
+    ];
+
+    /// <summary>Asserts every version 13 Did you mean column exists, nullable, with its type.</summary>
+    private static void AssertDidYouMeanColumns()
+    {
+        foreach (var (className, columns) in DidYouMeanColumns)
+        {
+            Assert.Equal(
+                string.Join(',', columns.OrderBy(column => column.Key, StringComparer.Ordinal).Select(column => $"{column.Key}:{column.Value}:1")),
+                string.Join(',', Strings(
+                    $"""
+                    SELECT c.name + ':' + t.name + ':' + CAST(c.is_nullable AS nvarchar(1)) FROM sys.columns c JOIN sys.types t ON t.user_type_id = c.user_type_id
+                    WHERE c.object_id = OBJECT_ID('{className.Replace('.', '_')}') AND c.name LIKE 'DidYouMean%' ORDER BY c.name COLLATE Latin1_General_BIN
+                    """)));
+        }
+    }
+
+    private sealed class RecordingLogger : ILogger<AnalyticsModuleInstaller>
+    {
+        public List<(LogLevel Level, string Message)> Entries { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            Entries.Add((logLevel, formatter(state, exception)));
+    }
+}

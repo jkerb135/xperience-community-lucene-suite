@@ -1,0 +1,139 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.contentitemcommondata>
+  <ContentItemCommonDataContentItemID>
+    <CodeName>FindAnArticle-r47mysry</CodeName>
+    <GUID>95878c24-9ad8-43e3-bb04-ed44c3c6c285</GUID>
+    <ObjectType>cms.contentitem</ObjectType>
+  </ContentItemCommonDataContentItemID>
+  <ContentItemCommonDataContentLanguageID>
+    <CodeName>en</CodeName>
+    <GUID>e4a8fb12-ebc2-45d0-930f-c9fba2780c85</GUID>
+    <ObjectType>cms.contentlanguage</ObjectType>
+  </ContentItemCommonDataContentLanguageID>
+  <ContentItemCommonDataFirstPublishedWhen>2026-12-14 04:33:01Z</ContentItemCommonDataFirstPublishedWhen>
+  <ContentItemCommonDataGUID>762bd5e5-1db9-4200-bd25-89fe5fe43eda</ContentItemCommonDataGUID>
+  <ContentItemCommonDataIsLatest>True</ContentItemCommonDataIsLatest>
+  <ContentItemCommonDataLastPublishedWhen>2026-12-14 04:33:32Z</ContentItemCommonDataLastPublishedWhen>
+  <ContentItemCommonDataVersionStatus>2</ContentItemCommonDataVersionStatus>
+  <ContentItemCommonDataVisualBuilderTemplateConfiguration />
+  <ContentItemCommonDataVisualBuilderWidgets>
+<![CDATA[
+{
+  "editableAreas": [
+    {
+      "identifier": "main",
+      "sections": [
+        {
+          "identifier": "cbea5966-6247-4feb-8d5e-d4f9be0f4998",
+          "type": "Heartwood.Band",
+          "properties": {
+            "heading": null
+          },
+          "zones": [
+            {
+              "identifier": "74e2708c-cd9c-4403-99d6-6d99e96f4b94",
+              "widgets": [
+                {
+                  "identifier": "8e375d16-0754-48b4-989a-9c802221669e",
+                  "type": "XperienceCommunity.LuceneSuite.SearchBox",
+                  "variants": [
+                    {
+                      "identifier": "065d514a-cbc3-4b0b-ac8f-d4b35802f041",
+                      "properties": {
+                        "search": "Journal finder",
+                        "resultsPage": [
+                          {
+                            "webPageGuid": "6e0089d8-a790-4916-aeff-0a7e60c075c0"
+                          }
+                        ],
+                        "label": "Search the journal",
+                        "placeholder": "Bowls, sharpening, finishes"
+                      },
+                      "fieldIdentifiers": {
+                        "search": "1a95aa96-86c8-48c4-88c3-2da96d163547",
+                        "resultsPage": "113adc35-c0d1-4469-be06-88299a400b49",
+                        "label": "196e87e3-5006-4390-a563-8430dda15b58",
+                        "placeholder": "ed1dbae9-7d47-487e-8e00-589fc995a0d2"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "fieldIdentifiers": {
+            "heading": "ef406b67-3669-4579-b7bb-a542c01f238c"
+          }
+        },
+        {
+          "identifier": "24263b46-0d77-40b0-a796-d2fabd0d96b7",
+          "type": "Heartwood.Sidebar",
+          "properties": null,
+          "zones": [
+            {
+              "identifier": "0e4f8cb7-1bdb-4f27-957a-6c3a2b290187",
+              "widgets": [
+                {
+                  "identifier": "a83988fc-f0a1-4379-93fc-f43ae2bd7a08",
+                  "type": "XperienceCommunity.LuceneSuite.SearchFilters",
+                  "variants": [
+                    {
+                      "identifier": "1005f302-9f26-43b9-ad01-a538d09dfb1c",
+                      "properties": {
+                        "search": "Journal finder"
+                      },
+                      "fieldIdentifiers": {
+                        "search": "6664a3ab-6995-4f72-b908-4be914598912"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "identifier": "d93a40e7-82dd-4abc-b498-c58baee3a77c",
+              "widgets": [
+                {
+                  "identifier": "73057aba-b22a-49c6-a928-e7aed8015014",
+                  "type": "XperienceCommunity.LuceneSuite.SearchResults",
+                  "variants": [
+                    {
+                      "identifier": "e5fbdb03-70bf-486b-8bd5-e307484806e8",
+                      "properties": {
+                        "search": "Journal finder",
+                        "showRuleOutput": true,
+                        "showDidYouMean": true,
+                        "showCount": true,
+                        "showPagination": true
+                      },
+                      "fieldIdentifiers": {}
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "fieldIdentifiers": {}
+        }
+      ]
+    }
+  ]
+}
+]]>
+  </ContentItemCommonDataVisualBuilderWidgets>
+  <ContentItemReferences>
+    <cms.contentitemreference>
+      <ContentItemReferenceGroupGUID>113adc35-c0d1-4469-be06-88299a400b49</ContentItemReferenceGroupGUID>
+      <ContentItemReferenceGUID>d172d4b5-baa2-4961-944a-51cf9821c2fd</ContentItemReferenceGUID>
+      <ContentItemReferenceSourceCommonDataID>
+        <GUID>762bd5e5-1db9-4200-bd25-89fe5fe43eda</GUID>
+        <ObjectType>cms.contentitemcommondata</ObjectType>
+      </ContentItemReferenceSourceCommonDataID>
+      <ContentItemReferenceTargetItemID>
+        <CodeName>FindAnArticle-r47mysry</CodeName>
+        <GUID>95878c24-9ad8-43e3-bb04-ed44c3c6c285</GUID>
+        <ObjectType>cms.contentitem</ObjectType>
+      </ContentItemReferenceTargetItemID>
+    </cms.contentitemreference>
+  </ContentItemReferences>
+</cms.contentitemcommondata>

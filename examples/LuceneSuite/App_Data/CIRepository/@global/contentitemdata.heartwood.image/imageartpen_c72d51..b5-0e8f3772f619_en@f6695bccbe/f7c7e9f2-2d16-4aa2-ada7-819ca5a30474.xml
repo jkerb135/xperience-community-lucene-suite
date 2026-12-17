@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.image>
+  <ContentItemDataCommonDataID>
+    <GUID>c72d51b6-0848-41ba-87b5-0e8f3772f619</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>ImageArtPen</CodeName>
+      <GUID>ff1457f7-e2cc-4994-a308-7abda7673c57</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>f7c7e9f2-2d16-4aa2-ada7-819ca5a30474</ContentItemDataGUID>
+  <ImageAlt>A woodworker using a lathe</ImageAlt>
+  <ImageCredit>Maria Baranova on Unsplash</ImageCredit>
+  <ImageFile>
+    <![CDATA[{"Variants":{},"FocalPoint":{"X":700,"Y":466},"Identifier":"f99ef16a-a852-404e-ab18-fd11a83fa531","Name":"art-pen.jpg","Extension":".jpg","Size":148272,"Width":1400,"Height":933,"LastModified":"2026-12-09T02:12:49.3940697Z"}]]>
+  </ImageFile>
+</contentitemdata.heartwood.image>

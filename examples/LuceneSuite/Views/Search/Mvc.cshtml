@@ -1,0 +1,169 @@
+@model SuiteSearchPage
+@using Microsoft.AspNetCore.Html
+@using Heartwood.Features.Search.Setup
+@using XperienceCommunity.Lucene.Suite.Filters
+@{
+    ViewData["Title"] = "Search";
+    var search = Model;
+    // The box starts a new search for its text and keeps the filters; the query text and the continuation (sid, seq) are left out, so a
+    // submit is recorded as the visitor's new search.
+    var carried = search.FormFields(SuiteSearchUrl.QueryParameter, SuiteSearchUrl.SearchIdParameter, SuiteSearchUrl.SequenceParameter);
+    var storeChoices = HeartwoodSearches.Presets(StoreStrings);
+}
+<partial name="_Head" />
+@* A fully custom server page over the declared store search: everything below is Heartwood's own markup, read from the page model
+   (SuiteSearchPages.GetAsync). Only the click-tracking contract comes from the Suite's attribute helpers: lucene-suite-results on the list and
+   lucene-suite-hit on each hit's link. *@
+<form class="hw-form" role="search" method="get">
+    @foreach (var field in carried)
+    {
+        <input type="hidden" name="@field.Key" value="@field.Value" />
+    }
+    <label class="hw-form__label" for="hw-page-q">Search</label>
+    <div class="hw-form__field">
+        <input class="hw-form__input" id="hw-page-q" type="search" name="@SuiteSearchUrl.QueryParameter" value="@search.RawQuery" maxlength="256" placeholder="Gouges, chucks, bowl blanks" />
+        <button class="hw-form__submit" type="submit">Search</button>
+    </div>
+</form>
+@if (search.Status == SuiteSearchPageStatus.NotSearched)
+{
+    <p class="hw-empty">Search the shop and the journal, or browse the <a href="/shop">shop index</a>.</p>
+    @await Component.InvokeAsync("PopularSearches")
+}
+else if (search.Status == SuiteSearchPageStatus.Invalid)
+{
+    <p class="hw-results__status">@Strings.Text(LuceneSuiteStringKeys.ResultsInvalid)</p>
+}
+else if (search.Status == SuiteSearchPageStatus.Unavailable)
+{
+    <p class="hw-results__status">@Strings.Text(LuceneSuiteStringKeys.ResultsUnavailable)</p>
+}
+else
+{
+    <div class="hw-grid">
+        <div class="hw-col-3">
+            @* Collapsed behind a summary on narrow screens so results come first; always open from 56rem up (CSS). *@
+            <details class="hw-filters">
+                <partial name="_FilterSummary" model="FilterPanelView.SelectedCount(search.State, search.Filters)" />
+                <nav class="lucene-suite-facets" aria-label="@Strings.Text(LuceneSuiteStringKeys.FiltersAriaLabel)">
+                    @foreach (var filter in search.Filters.Where(filter => filter.Visible))
+                    {
+                        var chosen = search.State.TryGetValue(filter.Name, out var values) ? values : [];
+                        if (storeChoices.TryGetValue(filter.Name, out var presets))
+                        {
+                            @* Price and year: the store's fixed choices, each choosing its value or, when chosen, clearing the filter. *@
+                            <section class="lucene-suite-facets__group">
+                                <h2 class="lucene-suite-facets__title">@filter.Label</h2>
+                                <ul class="lucene-suite-facets__list">
+                                    @foreach (var (label, value) in presets)
+                                    {
+                                        bool on = chosen.Contains(value);
+                                        <li class="lucene-suite-facets__item">
+                                            <a class="lucene-suite-facets__link@(on ? " lucene-suite-facets__link--selected" : null)" href="@search.LinkWith(filter.Name, on ? null : [value])" rel="nofollow" aria-current="@(on ? "true" : null)">
+                                                <span class="lucene-suite-facets__label">@label</span>
+                                            </a>
+                                        </li>
+                                    }
+                                </ul>
+                            </section>
+                        }
+                        else if (filter.Identifier == SortFilter.Identifier && filter.Options is { Count: > 0 } orders)
+                        {
+                            @* The sort: a GET form carrying the rest of the search, so choosing an order keeps the query and the filters. *@
+                            <form class="lucene-suite-sort" method="get">
+                                @foreach (var field in search.FormFields(filter.Name))
+                                {
+                                    <input type="hidden" name="@field.Key" value="@field.Value" />
+                                }
+                                <label class="lucene-suite-sort__label" for="hw-mvc-sort">@filter.Label</label>
+                                <select class="lucene-suite-sort__select" id="hw-mvc-sort" name="@filter.Name">
+                                    @foreach (var order in orders)
+                                    {
+                                        <option value="@order.Value" selected="@order.Selected">@order.Label</option>
+                                    }
+                                </select>
+                                <button class="lucene-suite-sort__submit" type="submit" aria-label="@Strings.Text(LuceneSuiteStringKeys.FilterApplyAriaLabel, ("label", filter.Label))">@Strings.Text(LuceneSuiteStringKeys.FilterApply)</button>
+                            </form>
+                        }
+                        else if (filter.Options is { Count: > 0 } options)
+                        {
+                            @* Section and brand: each value with its count, toggled in or out of the selection. *@
+                            <section class="lucene-suite-facets__group">
+                                <h2 class="lucene-suite-facets__title">@filter.Label</h2>
+                                <ul class="lucene-suite-facets__list">
+                                    @foreach (var option in options)
+                                    {
+                                        <li class="lucene-suite-facets__item">
+                                            <a class="lucene-suite-facets__link@(option.Selected ? " lucene-suite-facets__link--selected" : null)" href="@search.LinkToggled(filter.Name, option.Value)" rel="nofollow" aria-current="@(option.Selected ? "true" : null)">
+                                                <span class="lucene-suite-facets__label">@option.Label</span>
+                                                @if (option.Count is { } count)
+                                                {
+                                                    <span class="lucene-suite-facets__count">@Strings.Text(LuceneSuiteStringKeys.FilterCount, ("count", count))</span>
+                                                }
+                                            </a>
+                                        </li>
+                                    }
+                                </ul>
+                            </section>
+                        }
+                    }
+                    @if (search.State.Count > 0)
+                    {
+                        <a class="lucene-suite-facets__clear-all" href="@search.LinkWithoutFilters()" rel="nofollow">@Strings.Text(LuceneSuiteStringKeys.FiltersClearAll)</a>
+                    }
+                </nav>
+            </details>
+        </div>
+        <section class="hw-col-9 hw-results" aria-label="@Strings.Text(LuceneSuiteStringKeys.ResultsAriaLabel)">
+            <partial name="_RuleOutput" model="RuleOutputView.From(search)" />
+            @if (search.DidYouMean is { } suggestion)
+            {
+                Func<object?, IHtmlContent> link = @<a href="@search.DidYouMeanLink()" rel="nofollow">@suggestion.Text</a>;
+                <p class="hw-dym">@Strings.Text(LuceneSuiteStringKeys.DidYouMean, ("suggestion", link(null)))</p>
+            }
+            <p class="hw-results__status">@(search.RawQuery.Length > 0 ? Strings.Count(LuceneSuiteStringKeys.ResultsCountFor, search.TotalHits, ("query", search.RawQuery)) : Strings.Count(LuceneSuiteStringKeys.ResultsCount, search.TotalHits))</p>
+            @if (search.Hits.Count > 0)
+            {
+                <ol class="hw-panels hw-panels--results" role="list" lucene-suite-results="search">
+                    @foreach (var hit in search.Hits)
+                    {
+                        <li class="hw-panel">
+                            @* Heartwood's own hit templates, the ones the tag helpers page also uses, picked by the projected card type. *@
+                            @switch (hit.Data)
+                            {
+                                case ProductCard:
+                                    <partial name="~/Views/Shared/LuceneSuite/Hits/ProductCard.cshtml" model="hit" />
+                                    break;
+                                case ListingCard:
+                                    <partial name="~/Views/Shared/LuceneSuite/Hits/ListingCard.cshtml" model="hit" />
+                                    break;
+                                default:
+                                    <partial name="_HitPanelHead" model="(hit, (string?)null, (string?)null)" />
+                                    break;
+                            }
+                        </li>
+                    }
+                </ol>
+            }
+            else if (search.TotalHits > 0)
+            {
+                @* A page past the last result, as an old link can ask for; page 1 gets no link to itself. *@
+                <p class="hw-empty">@Strings.Text(LuceneSuiteStringKeys.ResultsEmptyPage)@if (search.Page > 1) {<text> </text><a href="@search.LinkToPage(1)" rel="nofollow">@Strings.Text(LuceneSuiteStringKeys.ResultsFirstPage)</a>}</p>
+            }
+            else
+            {
+                <p class="hw-empty">Nothing matched. Check the spelling, use fewer words, or browse the <a href="/shop">shop index</a>.</p>
+            }
+            @if (search.TotalPages > 1 && search.Page <= search.TotalPages)
+            {
+                @* Two pages on each side of the current one. *@
+                <nav class="hw-pages" aria-label="@Strings.Text(LuceneSuiteStringKeys.PaginationAriaLabel)">
+                    @for (int number = Math.Max(1, search.Page - 2); number <= Math.Min(search.TotalPages, search.Page + 2); number++)
+                    {
+                        <a href="@search.LinkToPage(number)" rel="nofollow" aria-current="@(number == search.Page ? "page" : null)">@number</a>
+                    }
+                </nav>
+            }
+        </section>
+    </div>
+}

@@ -1,0 +1,41 @@
+<Project>
+  <!--
+    Restores and compiles the npm client in a project's Client folder. The project sets:
+      SuiteClientName         What messages call the client.
+      SuiteClientStamp        File touched after each compile; inputs newer than it compile again.
+      SuiteClientNpmCi        The npm command that restores the packages.
+      SuiteClientWithoutNode  What a Debug build does without Node.js, for the error message.
+      SuiteClientInput        Items: the files the compiled output depends on.
+    Every configuration except Debug restores and compiles; a project sets BuildSuiteClientEnabled to true to compile in Debug too.
+  -->
+  <PropertyGroup>
+    <SuiteClientDir>$(MSBuildProjectDirectory)\Client\</SuiteClientDir>
+    <BuildSuiteClientEnabled Condition="'$(Configuration)' != 'Debug'">true</BuildSuiteClientEnabled>
+  </PropertyGroup>
+
+  <Target Name="CheckSuiteClientNode" Condition="'$(Configuration)' != 'Debug'">
+    <Exec Command="node --version" IgnoreExitCode="true" IgnoreStandardErrorWarningFormat="true" StandardOutputImportance="low" StandardErrorImportance="low">
+      <Output TaskParameter="ExitCode" PropertyName="_SuiteClientNodeExitCode" />
+    </Exec>
+    <Error Condition="'$(_SuiteClientNodeExitCode)' != '0'" Text="Node.js is required to build the $(SuiteClientName) ($(SuiteClientDir)) for configuration '$(Configuration)'. Install Node.js, or build with -c Debug$(SuiteClientWithoutNode)." />
+  </Target>
+
+  <!-- node_modules/.package-lock.json is written by npm ci, so it is missing or older when a restore is due. -->
+  <Target Name="RestoreSuiteClient" Condition="'$(Configuration)' != 'Debug'" DependsOnTargets="CheckSuiteClientNode"
+          Inputs="$(SuiteClientDir)package.json;$(SuiteClientDir)package-lock.json" Outputs="$(SuiteClientDir)node_modules\.package-lock.json">
+    <Exec Command="$(SuiteClientNpmCi)" WorkingDirectory="$(SuiteClientDir)" IgnoreExitCode="true" IgnoreStandardErrorWarningFormat="true">
+      <Output TaskParameter="ExitCode" PropertyName="_SuiteClientNpmCiExitCode" />
+    </Exec>
+    <Error Condition="'$(_SuiteClientNpmCiExitCode)' != '0'" Text="'$(SuiteClientNpmCi)' failed in $(SuiteClientDir) (exit code $(_SuiteClientNpmCiExitCode))." />
+    <Touch Files="$(SuiteClientDir)node_modules\.package-lock.json" />
+  </Target>
+
+  <Target Name="BuildSuiteClient" Condition="'$(BuildSuiteClientEnabled)' == 'true'" DependsOnTargets="RestoreSuiteClient"
+          Inputs="@(SuiteClientInput)" Outputs="$(SuiteClientStamp)">
+    <Exec Command="npm run build" WorkingDirectory="$(SuiteClientDir)" IgnoreExitCode="true" IgnoreStandardErrorWarningFormat="true">
+      <Output TaskParameter="ExitCode" PropertyName="_SuiteClientNpmBuildExitCode" />
+    </Exec>
+    <Error Condition="'$(_SuiteClientNpmBuildExitCode)' != '0'" Text="'npm run build' failed in $(SuiteClientDir) (exit code $(_SuiteClientNpmBuildExitCode)); run '$(SuiteClientNpmCi)' and 'npm run build' there to see the error." />
+    <Touch Files="$(SuiteClientStamp)" AlwaysCreate="true" />
+  </Target>
+</Project>

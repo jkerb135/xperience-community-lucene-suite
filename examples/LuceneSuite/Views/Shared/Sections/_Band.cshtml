@@ -1,0 +1,8 @@
+@model ComponentViewModel<BandSectionProperties>
+<section class="hw-section">
+    @if (!string.IsNullOrWhiteSpace(Model.Properties.Heading))
+    {
+        <h2 class="hw-rule-title">@Model.Properties.Heading</h2>
+    }
+    <widget-zone />
+</section>

@@ -1,0 +1,139 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-08T00:00:00Z",
+  "title": "Design System: Heartwood Supply",
+  "extensions": {
+    "colorMeta": {
+      "maple-ground": { "role": "neutral", "displayName": "Maple Ground", "canonical": "#f7f3ec", "tonalRamp": ["#544f49", "#807b74", "#aba6a0", "#d6d2cb", "#f8f4ee", "#f9f6f1", "#fbf8f3", "#fcf9f5"] },
+      "maple-raised": { "role": "neutral", "displayName": "Maple Raised", "canonical": "#fffdf9", "tonalRamp": ["#56514c", "#837f7a", "#b0ada8", "#dddbd6", "#fefcf8", "#fefcf8", "#fdfbf7", "#fcfaf6"] },
+      "maple-sunk": { "role": "neutral", "displayName": "Maple Sunk", "canonical": "#efe8dd", "tonalRamp": ["#524c45", "#7c766d", "#a69f96", "#d0c9bf", "#f2ece2", "#f5f0e8", "#f8f5ef", "#fbf8f4"] },
+      "walnut-ink": { "role": "neutral", "displayName": "Walnut Ink", "canonical": "#3a2a1e", "tonalRamp": ["#251d15", "#2b2017", "#30241a", "#36271c", "#615449", "#91887f", "#c2bcb5", "#e9e5e0"] },
+      "walnut-soft": { "role": "neutral", "displayName": "Walnut Soft", "canonical": "#6c5d50", "tonalRamp": ["#322922", "#41372e", "#51453a", "#605347", "#897c71", "#ada49b", "#d1cbc4", "#eeeae5"] },
+      "rule": { "role": "neutral", "displayName": "Rule", "canonical": "#d9cebf", "tonalRamp": ["#4d463d", "#726a60", "#988e82", "#bdb3a5", "#e0d7ca", "#e9e2d8", "#f2ede6", "#f9f6f1"] },
+      "hairline": { "role": "neutral", "displayName": "Hairline", "canonical": "#e6ddd0", "tonalRamp": ["#504942", "#787167", "#a0988e", "#c8bfb4", "#eae3d8", "#f0eae1", "#f5f1eb", "#faf7f2"] },
+      "photo-bed": { "role": "neutral", "displayName": "Photo Bed", "canonical": "#ece4d8", "tonalRamp": ["#524b44", "#7b746b", "#a49d93", "#cdc5ba", "#efe8de", "#f3eee6", "#f7f3ed", "#faf8f3"] },
+      "sage": { "role": "primary", "displayName": "Sage Marker", "canonical": "#4c6a47", "tonalRamp": ["#2a2d1f", "#333d2a", "#3c4d34", "#455e3f", "#6f876a", "#9bab96", "#c7cfc2", "#eaece5"] },
+      "sage-tint": { "role": "primary", "displayName": "Sage Tint", "canonical": "#e9efe5", "tonalRamp": ["#514e47", "#797971", "#a2a49b", "#cbcfc5", "#edf1e8", "#f2f4ed", "#f6f7f1", "#faf9f4"] },
+      "caption-ink": { "role": "neutral", "displayName": "Caption Ink", "canonical": "#fbf8f3", "tonalRamp": ["#55504a", "#817d77", "#aeaaa4", "#dad6d1", "#fbf8f4", "#fbf9f4", "#fcf9f5", "#fcfaf6"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Page titles (h1)." },
+      "headline": { "displayName": "Headline", "purpose": "The title set on the feature photograph." },
+      "title": { "displayName": "Title", "purpose": "h2 in prose and journal entries; product detail price." },
+      "section-title": { "displayName": "Section title", "purpose": "Italic section and facet-group titles on a 1px rule." },
+      "item-name": { "displayName": "Item name", "purpose": "Product panel names, category index names, shelf titles." },
+      "body": { "displayName": "Body", "purpose": "Running text with tabular figures." },
+      "lede": { "displayName": "Lede", "purpose": "Page intros in Walnut Soft; search input text." },
+      "label": { "displayName": "Label", "purpose": "Meta, counts, field labels and switcher pills." }
+    },
+    "shadows": [
+      { "name": "autocomplete-lift", "value": "0 20px 44px rgb(58 42 30 / 0.16)", "purpose": "The autocomplete layer only; the page's one shadow." }
+    ],
+    "motion": [
+      { "name": "photo-settle", "value": "transform 420ms cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Linked feature photo image transition, only under prefers-reduced-motion: no-preference." }
+    ],
+    "breakpoints": [
+      { "name": "wide", "value": "56rem" }
+    ],
+    "focus": [
+      { "name": "focus-ring", "value": "outline: 2px solid #4c6a47; outline-offset: 3px", "purpose": "Every focusable element." },
+      { "name": "field-focus", "value": "border-color: #4c6a47; box-shadow: 0 0 0 2px #4c6a47; outline: none", "purpose": "Search inputs, drawn as a ring hugging the pill." }
+    ]
+  },
+  "components": [
+    {
+      "name": "Search Field",
+      "kind": "input",
+      "refersTo": "search-input",
+      "description": "The pill search control: raised maple input and walnut submit read as one pill.",
+      "html": "<div class=\"ds-search\"><input class=\"ds-search__input\" type=\"search\" placeholder=\"Gouges, chucks, bowl blanks\" aria-label=\"Search\"><button class=\"ds-search__submit\" type=\"button\">Search</button></div>",
+      "css": ".ds-search { display: flex; max-width: 40rem; font-family: 'Public Sans', 'Helvetica Neue', Arial, sans-serif; } .ds-search__input { flex: 1; min-width: 0; font: inherit; font-size: 1.25rem; block-size: 3.25rem; padding: 0 1.1rem; border: 1px solid #d9cebf; border-right: 0; border-radius: 999px 0 0 999px; background: #fffdf9; color: #3a2a1e; } .ds-search__input::placeholder { color: #6c5d50; opacity: 1; } .ds-search__input:focus-visible { outline: none; border-color: #4c6a47; box-shadow: 0 0 0 2px #4c6a47; } .ds-search__submit { font: inherit; font-weight: 600; block-size: 3.25rem; padding: 0 1.4rem; border: 1px solid #3a2a1e; border-radius: 0 999px 999px 0; background: #3a2a1e; color: #f7f3ec; cursor: pointer; } .ds-search__submit:focus-visible { outline: 2px solid #4c6a47; outline-offset: 3px; }"
+    },
+    {
+      "name": "Autocomplete Layer",
+      "kind": "custom",
+      "refersTo": "autocomplete-layer",
+      "description": "Grouped suggestions under the header search; carries the site's only shadow.",
+      "html": "<div class=\"ds-ac\" role=\"listbox\"><p class=\"ds-ac__heading\">Products</p><div class=\"ds-ac__option ds-ac__option--active\" role=\"option\"><span class=\"ds-ac__thumb\"></span><span class=\"ds-ac__title\">Ironbark 5/8\" Bowl Gouge</span><span class=\"ds-ac__meta\">Turning Tools</span><span class=\"ds-ac__price\">$129</span></div><div class=\"ds-ac__option\" role=\"option\"><span class=\"ds-ac__thumb\"></span><span class=\"ds-ac__title\">Ironbark 1\" Oval Skew</span><span class=\"ds-ac__meta\">Turning Tools</span><span class=\"ds-ac__price\">$89</span></div></div>",
+      "css": ".ds-ac { max-width: 40rem; background: #fffdf9; color: #3a2a1e; border: 1px solid #d9cebf; border-radius: 10px; box-shadow: 0 20px 44px rgb(58 42 30 / 0.16); padding-block: 0.25rem; font-family: 'Public Sans', 'Helvetica Neue', Arial, sans-serif; font-variant-numeric: tabular-nums; } .ds-ac__heading { margin: 0; padding: 0.75rem 1rem 0.25rem; font-family: 'Newsreader', Georgia, serif; font-style: italic; color: #6c5d50; } .ds-ac__option { display: grid; grid-template-columns: 4rem 1fr auto; grid-template-rows: auto auto; align-items: center; gap: 0 0.85rem; padding: 0.5rem 1rem; cursor: pointer; } .ds-ac__option--active { background: #e9efe5; } .ds-ac__thumb { grid-row: 1 / span 2; width: 4rem; height: 3rem; border-radius: 10px; background: #ece4d8; } .ds-ac__title { font-weight: 600; } .ds-ac__meta { grid-column: 2; font-size: 0.875rem; color: #6c5d50; } .ds-ac__price { grid-column: 3; grid-row: 1 / span 2; font-weight: 600; }"
+    },
+    {
+      "name": "Product Panel",
+      "kind": "card",
+      "refersTo": "product-panel-image",
+      "description": "Photo first, Newsreader name, category and price beneath; no box, no badges.",
+      "html": "<a class=\"ds-panel\" href=\"#\"><span class=\"ds-panel__img\"></span><span class=\"ds-panel__name\">Carbide Finisher Set</span><span class=\"ds-panel__meta\"><span>Turning Tools</span><span class=\"ds-panel__price\">$149</span></span></a>",
+      "css": ".ds-panel { display: block; width: 16rem; text-decoration: none; color: #3a2a1e; font-family: 'Public Sans', 'Helvetica Neue', Arial, sans-serif; font-variant-numeric: tabular-nums; } .ds-panel__img { display: block; aspect-ratio: 4 / 3; border-radius: 10px; background: #ece4d8; } .ds-panel__name { display: block; margin-top: 0.75rem; font-family: 'Newsreader', Georgia, serif; font-size: 1.25rem; line-height: 1.2; } .ds-panel:hover .ds-panel__name { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; } .ds-panel:focus-visible { outline: 2px solid #4c6a47; outline-offset: 3px; } .ds-panel__meta { display: flex; justify-content: space-between; gap: 1rem; margin-top: 0.25rem; font-size: 0.875rem; color: #6c5d50; } .ds-panel__price { font-weight: 600; color: #3a2a1e; }"
+    },
+    {
+      "name": "Interface Switcher",
+      "kind": "chip",
+      "refersTo": "switcher-pill",
+      "description": "Pills naming the search interface; the one in use is filled walnut, the rest outlined.",
+      "html": "<nav class=\"ds-switcher\"><p class=\"ds-switcher__label\">Built with</p><a class=\"ds-pill\" aria-current=\"page\" href=\"#\">Widgets</a><a class=\"ds-pill\" href=\"#\">MVC</a><a class=\"ds-pill\" href=\"#\">Tag helpers</a><a class=\"ds-pill\" href=\"#\">htmx</a></nav>",
+      "css": ".ds-switcher { display: flex; align-items: baseline; gap: 0.35rem; flex-wrap: wrap; font-family: 'Public Sans', 'Helvetica Neue', Arial, sans-serif; } .ds-switcher__label { margin: 0 0.4rem 0 0; font-size: 0.875rem; color: #6c5d50; } .ds-pill { padding: 0.35rem 0.85rem; border: 1px solid #d9cebf; border-radius: 999px; text-decoration: none; font-weight: 500; font-size: 0.875rem; color: #3a2a1e; } .ds-pill:hover { text-decoration: underline; } .ds-pill:focus-visible { outline: 2px solid #4c6a47; outline-offset: 3px; } .ds-pill[aria-current='page'] { background: #3a2a1e; border-color: #3a2a1e; color: #f7f3ec; }"
+    },
+    {
+      "name": "Facet List",
+      "kind": "nav",
+      "refersTo": "facet-link-selected",
+      "description": "Italic group title on a rule, hairline-divided options; the selected option is sage.",
+      "html": "<nav class=\"ds-facets\"><h2 class=\"ds-facets__title\">Category</h2><a class=\"ds-facets__link ds-facets__link--selected\" aria-current=\"true\" href=\"#\"><span>Turning Tools</span><span class=\"ds-facets__count\">(4)</span></a><a class=\"ds-facets__link\" href=\"#\"><span>Sharpening</span><span class=\"ds-facets__count\">(4)</span></a></nav>",
+      "css": ".ds-facets { width: 16rem; color: #3a2a1e; font-family: 'Public Sans', 'Helvetica Neue', Arial, sans-serif; } .ds-facets__title { margin: 0 0 0.5rem; font-family: 'Newsreader', Georgia, serif; font-weight: 400; font-style: italic; font-size: 1.5rem; border-top: 1px solid #d9cebf; padding-top: 0.75rem; } .ds-facets__link { display: flex; gap: 0.5rem; padding: 0.45rem 0; border-bottom: 1px solid #e6ddd0; text-decoration: none; color: inherit; } .ds-facets__link:hover { text-decoration: underline; } .ds-facets__link:focus-visible { outline: 2px solid #4c6a47; outline-offset: 3px; } .ds-facets__link--selected { color: #4c6a47; font-weight: 600; border-bottom: 2px solid #4c6a47; } .ds-facets__count { margin-left: auto; color: #6c5d50; }"
+    },
+    {
+      "name": "Did You Mean",
+      "kind": "custom",
+      "refersTo": "did-you-mean",
+      "description": "A correction line between two rules; the corrected term is the sage link.",
+      "html": "<p class=\"ds-dym\">Did you mean <a href=\"#\">gouge</a>?</p>",
+      "css": ".ds-dym { font-family: 'Public Sans', 'Helvetica Neue', Arial, sans-serif; font-size: 1.25rem; color: #3a2a1e; border-block: 1px solid #d9cebf; padding: 0.75rem 0; } .ds-dym a { font-weight: 600; color: #4c6a47; text-decoration-thickness: 1px; text-underline-offset: 0.2em; } .ds-dym a:focus-visible { outline: 2px solid #4c6a47; outline-offset: 3px; }"
+    },
+    {
+      "name": "Header Navigation",
+      "kind": "nav",
+      "refersTo": "navigation",
+      "description": "Serif wordmark with an italic soft half, and two plain sans links that underline on hover.",
+      "html": "<header class=\"ds-band\"><a class=\"ds-wordmark\" href=\"#\">Heartwood <span>Supply</span></a><nav class=\"ds-nav\"><a href=\"#\">Shop</a><a href=\"#\">Journal</a></nav></header>",
+      "css": ".ds-band { display: flex; justify-content: space-between; align-items: center; padding: 1.25rem 0; border-bottom: 1px solid #d9cebf; background: #f7f3ec; color: #3a2a1e; } .ds-wordmark { font-family: 'Newsreader', Georgia, serif; font-weight: 600; font-size: 1.6rem; letter-spacing: -0.01em; text-decoration: none; color: inherit; line-height: 1; } .ds-wordmark span { font-style: italic; font-weight: 400; color: #6c5d50; } .ds-nav { display: flex; gap: 1.5rem; font-family: 'Public Sans', 'Helvetica Neue', Arial, sans-serif; font-weight: 500; } .ds-nav a { color: inherit; text-decoration: none; } .ds-nav a:hover { text-decoration: underline; text-underline-offset: 0.2em; } .ds-nav a:focus-visible, .ds-wordmark:focus-visible { outline: 2px solid #4c6a47; outline-offset: 3px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "End Grain",
+    "overview": "The store is a quiet gallery of turned work. A pale maple ground, walnut ink and wide margins hold the page still so the photographs carry all the color. Display and titles are set in a reading serif (Newsreader); text, prices and data in a plain grotesque (Public Sans) with tabular figures. Structure comes from thin rules and the 12-column module, not from boxes, fills or shadows.\n\nSearch is the product, so the pill search field is the strongest control on every page, sitting at full measure in the header. One quiet accent, sage, appears only where the visitor has made or is making a choice. Everything else is walnut on maple.\n\nThe world refuses the category default of a hero carousel over a row of equal product cards, and the hardware-store default of dense badges and prices in red.",
+    "keyCharacteristics": [
+      "Pale maple ground, walnut ink, no colored surfaces; photographs supply the color.",
+      "Newsreader for display and titles, italic for section titles; Public Sans for text and data.",
+      "Thin rules divide; nothing is boxed.",
+      "Rounded corners belong to photographs; pills belong to search fields, the interface switcher and the pager.",
+      "One shadow on the whole site, under the autocomplete layer."
+    ],
+    "rules": [
+      { "name": "The Three Sage Uses Rule", "body": "Sage is used for exactly three things: the selected facet, the 2px focus ring, and the Did you mean link. A fourth use is a defect.", "section": "colors" },
+      { "name": "The Photographs Carry Color Rule", "body": "No surface, badge or price is colored. If a screen needs color, it comes from a photograph.", "section": "colors" },
+      { "name": "The Italic Section Rule", "body": "A section is introduced by an italic Newsreader title sitting on a 1px rule. That rule-and-italic pair is the only section device.", "section": "typography" },
+      { "name": "The No Label Above Headings Rule", "body": "Nothing sits above a heading: no kicker, no eyebrow, no category tag. Meta (dates, counts, categories) goes under the title it describes.", "section": "typography" },
+      { "name": "The Results First Rule", "body": "Below 56rem, filters collapse behind a \"Filters\" disclosure (with the selected count) so the first result is near the top; from 56rem up they are always open and the summary is hidden.", "section": "layout" },
+      { "name": "The One Search Box Rule", "body": "On search pages under 56rem the header search box is hidden; the page's own search form is the interface being shown.", "section": "layout" },
+      { "name": "The Single Shadow Rule", "body": "The autocomplete layer carries the page's only shadow. Any other shadow is a defect.", "section": "elevation" },
+      { "name": "The Photo Corner Rule", "body": "The 10px radius goes on photographs only. Pills are the exception: search fields, switcher and pager.", "section": "shapes" }
+    ],
+    "dos": [
+      "Do keep sage (#4c6a47) to its three uses: the selected facet, the 2px focus ring, the Did you mean link.",
+      "Do show hover as an underline only (1px, offset 0.2em) on text links, panel names and photo titles.",
+      "Do put the 10px radius on photographs and the pill on search fields, the switcher and the pager; leave everything else square.",
+      "Do introduce sections with an italic Newsreader title on a 1px rule.",
+      "Do align every block to the 12-column module and the shared gutter.",
+      "Do show prices in full in weight 600 walnut, with tabular figures.",
+      "Do collapse filters behind a \"Filters\" disclosure below 56rem, and hide the header search box on search pages there."
+    ],
+    "donts": [
+      "Don't add a shadow anywhere except the autocomplete layer.",
+      "Don't place a label, kicker or eyebrow above a heading.",
+      "Don't number products or results, or add sale badges, urgency, stock counts or social-proof counters.",
+      "Don't color surfaces, prices or badges; color comes from photographs.",
+      "Don't box content in cards or mark it with colored side stripes; divide with rules.",
+      "Don't open a page with a hero carousel above a row of equal product cards."
+    ]
+  }
+}

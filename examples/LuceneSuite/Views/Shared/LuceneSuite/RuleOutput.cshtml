@@ -1,0 +1,4 @@
+@model SuiteSearchPage
+@* Replaces the Suite's rule output on every page that renders it (the widget page included): a rule's banner from its custom data, then the
+   words synonyms added and the stopwords left out, through the same partial as the MVC and htmx search pages. *@
+<partial name="~/Views/Search/_RuleOutput.cshtml" model="RuleOutputView.From(Model)" />

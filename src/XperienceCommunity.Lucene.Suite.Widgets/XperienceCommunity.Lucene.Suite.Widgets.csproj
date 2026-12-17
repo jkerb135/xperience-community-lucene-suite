@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <PropertyGroup>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <AddRazorSupportForMvc>true</AddRazorSupportForMvc>
+    <!-- The script and stylesheet sources: only their compiled output in wwwroot belongs to the package. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);Client\**</DefaultItemExcludes>
+    <SuiteClientName>Suite widgets client</SuiteClientName>
+    <!-- In node_modules, so a restore compiles again and git ignores it. -->
+    <SuiteClientStamp>$(MSBuildThisFileDirectory)Client\node_modules\.suite-build.stamp</SuiteClientStamp>
+    <SuiteClientNpmCi>npm ci --ignore-scripts --omit=optional</SuiteClientNpmCi>
+    <SuiteClientWithoutNode>, which uses the compiled files in wwwroot</SuiteClientWithoutNode>
+    <BuildSuiteClientEnabled Condition="Exists('$(MSBuildThisFileDirectory)Client\node_modules\.package-lock.json')">true</BuildSuiteClientEnabled>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\XperienceCommunity.Lucene.Suite\XperienceCommunity.Lucene.Suite.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="XperienceCommunity.Lucene.Suite.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The plural rules compiled into this assembly come from Unicode CLDR, whose license travels with the package. -->
+    <None Include="..\..\THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="" Visible="false" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all" />
+    <AdditionalFiles Include="PublicAPI.Shipped.txt;PublicAPI.Unshipped.txt" />
+  </ItemGroup>
+  <ItemGroup>
+    <SuiteClientInput Include="Client\src\**;Client\package.json;Client\package-lock.json;Client\tsconfig.json" />
+  </ItemGroup>
+
+  <!--
+    The compiled scripts and stylesheet are committed in wwwroot: static web assets are collected when the project is evaluated, so a file
+    the build creates would miss the first build. Debug compiles only where the client's packages are installed.
+  -->
+  <Import Project="..\SuiteClient.targets" />
+  <Target Name="CompileSuiteWidgetsClient" Condition="'$(DesignTimeBuild)' != 'true'" DependsOnTargets="BuildSuiteClient" BeforeTargets="ResolveProjectStaticWebAssets" />
+</Project>

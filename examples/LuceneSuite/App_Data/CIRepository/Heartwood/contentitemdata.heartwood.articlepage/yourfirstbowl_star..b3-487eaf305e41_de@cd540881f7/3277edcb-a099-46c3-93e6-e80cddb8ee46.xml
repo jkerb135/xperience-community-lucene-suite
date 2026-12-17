@@ -1,0 +1,30 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.articlepage>
+  <ArticleBody>
+    <![CDATA[<p>Beginne mit einem trockenen Ahornrohling von etwa zehn Zoll Durchmesser. Schraube ihn auf eine Planscheibe, drehe ihn rund und drehe einen Zapfen für das Futter.</p><h2>Die Außenform</h2><p>Nimm eine Schalenröhre mit zurückgezogenem Schliff und schneide vom kleinen zum großen Durchmesser, mit der Faser bergab.</p><h2>Aushöhlen</h2><p>Spanne die Schale im Futter um und höhle sie schrittweise aus, mit etwa 3/8 Zoll Wandstärke. Schleife von Körnung 120 bis 400 mit einem Rotationsschleifer und öle sie dann.</p>]]>
+  </ArticleBody>
+  <ArticleDate>2026-11-20 05:00:00Z</ArticleDate>
+  <ArticleImage>
+    <![CDATA[[{"Identifier":"e3c230e3-2c2e-40f8-8848-087fd1a2c0a0"}]]]>
+  </ArticleImage>
+  <ArticleProducts>
+    <![CDATA[[{"Identifier":"24ffab62-7a5e-4d1d-a254-8251bff8b968"},{"Identifier":"bebaa060-c308-429d-b0d3-96a9c5990db0"},{"Identifier":"4bbee25e-2689-4332-9d2c-0d4b5afee103"},{"Identifier":"763733b4-163d-48aa-85be-f42d045afdbb"}]]]>
+  </ArticleProducts>
+  <ArticleProjects>
+    <![CDATA[[{"Identifier":"22bcd9f5-58a4-4426-bde5-8b8f08da46aa"}]]]>
+  </ArticleProjects>
+  <ArticleSummary>
+    <![CDATA[Rohling aufspannen, außen formen, aushöhlen und eine einfache Ahornschale an einem Nachmittag fertigstellen.]]>
+  </ArticleSummary>
+  <ArticleTitle>Deine erste Schale, von Anfang bis Ende</ArticleTitle>
+  <ContentItemDataCommonDataID>
+    <GUID>91825a46-fdbe-4c04-b1b3-487eaf305e41</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>YourFirstBowl_StartToFinish-dt5cdvhl</CodeName>
+      <GUID>109536c9-2b59-4c33-b2ab-d8fef22cfa98</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>3277edcb-a099-46c3-93e6-e80cddb8ee46</ContentItemDataGUID>
+</contentitemdata.heartwood.articlepage>

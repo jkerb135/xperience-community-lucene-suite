@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- AdminOrgName + AdminClientPath ProjectName must match RegisterClientModule and Client/webpack.config.js. -->
+    <AdminOrgName>xperience-community</AdminOrgName>
+    <DefaultItemExcludes>$(DefaultItemExcludes);Client\node_modules\**;Client\dist\**</DefaultItemExcludes>
+    <SuiteClientName>Suite admin client</SuiteClientName>
+    <SuiteClientStamp>$(MSBuildThisFileDirectory)Client\dist\.suite-build.stamp</SuiteClientStamp>
+    <SuiteClientNpmCi>npm ci --ignore-scripts</SuiteClientNpmCi>
+    <SuiteClientWithoutNode> and serve the client in Proxy mode</SuiteClientWithoutNode>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Kentico.Xperience.Admin" />
+    <PackageReference Include="Kentico.Xperience.Lucene.Admin" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\XperienceCommunity.Lucene.Suite\XperienceCommunity.Lucene.Suite.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="XperienceCommunity.Lucene.Suite.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all" />
+    <AdditionalFiles Include="PublicAPI.Shipped.txt;PublicAPI.Unshipped.txt" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AdminClientPath Include="Client\dist\**" Exclude="$(SuiteClientStamp)">
+      <ProjectName>lucene-suite</ProjectName>
+    </AdminClientPath>
+    <SuiteClientInput Include="Client\src\**;Client\package.json;Client\package-lock.json;Client\webpack.config.js;Client\babel.config.json;Client\tsconfig.json" />
+  </ItemGroup>
+
+  <!-- Every configuration except Debug builds the client and embeds it; Debug relies on Proxy mode. -->
+  <Import Project="..\SuiteClient.targets" />
+
+  <!-- Re-globs dist after the npm build, because AdminClientPath was evaluated before the bundle existed. -->
+  <Target Name="IncludeSuiteAdminClient" Condition="'$(Configuration)' != 'Debug' And '$(DesignTimeBuild)' != 'true'" DependsOnTargets="BuildSuiteClient" BeforeTargets="IncludeEmbededResource">
+    <ItemGroup>
+      <AdminClientPath Remove="@(AdminClientPath)" />
+      <AdminClientPath Include="$(SuiteClientDir)dist\**" Exclude="$(SuiteClientStamp)">
+        <ProjectName>lucene-suite</ProjectName>
+      </AdminClientPath>
+      <_SuiteAdminClientBundle Include="$(SuiteClientDir)dist\*.js" />
+    </ItemGroup>
+    <Error Condition="'@(_SuiteAdminClientBundle)' == ''" Text="The Suite admin client bundle is missing: no .js in $(SuiteClientDir)dist. Run 'npm ci --ignore-scripts &amp;&amp; npm run build' in $(SuiteClientDir)." />
+  </Target>
+</Project>

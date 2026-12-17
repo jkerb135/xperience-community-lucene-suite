@@ -1,0 +1,21 @@
+@model Heartwood.Features.QuickOrder.QuickOrderModel
+@{
+    ViewData["Title"] = "Quick order";
+}
+<section class="hw-quick">
+    <h1>Quick order</h1>
+    <p class="hw-lede">Know the SKU? Go straight to the product.</p>
+    <form class="hw-form" method="post" action="/quick-order">
+        @Html.AntiForgeryToken()
+        <label class="hw-form__label" for="hw-sku">SKU</label>
+        <div class="hw-form__field">
+            <input class="hw-form__input" id="hw-sku" name="sku" value="@Model.Sku" maxlength="@Heartwood.Features.QuickOrder.QuickOrderController.MaxSkuLength"
+                   autocomplete="off" spellcheck="false" placeholder="HW-TT-103" aria-describedby="@(Model.Message is null ? null : "hw-sku-message")" />
+            <button class="hw-form__submit" type="submit">Go to product</button>
+        </div>
+        @if (Model.Message is not null)
+        {
+            <p class="hw-results__note" id="hw-sku-message" role="alert">@Model.Message</p>
+        }
+    </form>
+</section>

@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<lucenesuite.rule>
+  <Actions>
+    <![CDATA[{"pins":[],"hides":[],"boosts":[],"userData":{"banner":"Free sharpening with every gouge"},"pinsRespectFilters":true}]]>
+  </Actions>
+  <Conditions>
+    <![CDATA[[{"anchoring":"contains","pattern":"gouge","facets":[],"contexts":[]}]]]>
+  </Conditions>
+  <DisplayName>Gouge searches: free sharpening banner</DisplayName>
+  <Enabled>True</Enabled>
+  <IndexName>Heartwood</IndexName>
+  <Priority>10</Priority>
+  <RuleGuid>f6ec70fd-eaae-4051-8a2e-237df258291a</RuleGuid>
+</lucenesuite.rule>

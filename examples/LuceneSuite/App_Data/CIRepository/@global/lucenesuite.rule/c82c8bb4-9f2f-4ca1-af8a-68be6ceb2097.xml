@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<lucenesuite.rule>
+  <Actions>
+    <![CDATA[{"pins":[{"itemGuid":"0b20e82c-5187-458b-8601-ecce39cac6a5","position":1}],"hides":[],"boosts":[],"pinsRespectFilters":true}]]>
+  </Actions>
+  <Conditions>
+    <![CDATA[[{"facets":[{"dimension":"Brand","value":"Copperleaf Finishing"}],"contexts":[]}]]]>
+  </Conditions>
+  <DisplayName>Copperleaf filter: pin the Walnut Oil Finish</DisplayName>
+  <Enabled>True</Enabled>
+  <IndexName>Heartwood</IndexName>
+  <Priority>10</Priority>
+  <RuleGuid>c82c8bb4-9f2f-4ca1-af8a-68be6ceb2097</RuleGuid>
+</lucenesuite.rule>

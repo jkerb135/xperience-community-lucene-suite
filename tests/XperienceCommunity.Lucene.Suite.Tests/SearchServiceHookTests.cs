@@ -1,0 +1,327 @@
+using Kentico.Xperience.Lucene.Core;
+using Kentico.Xperience.Lucene.Core.Indexing;
+
+using Lucene.Net.Analysis;
+using Lucene.Net.Analysis.Standard;
+using Lucene.Net.Documents;
+using Lucene.Net.Index;
+using Lucene.Net.Queries;
+using Lucene.Net.Search;
+using Lucene.Net.Store;
+using Lucene.Net.Util;
+
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+
+using XperienceCommunity.Lucene.Suite.Rules;
+using XperienceCommunity.Lucene.Suite.Search;
+
+namespace XperienceCommunity.Lucene.Suite.Tests;
+
+public sealed class SearchServiceHookTests
+{
+    private const string Index = "hooks-test";
+    private static readonly Analyzer Analyzer = new StandardAnalyzer(LuceneVersion.LUCENE_48);
+
+    // Ten products: i = 0..9, Title "product i", Kind tools for even i and toys for odd i, Stock = i.
+    private static readonly Guid[] Items = [.. Enumerable.Range(0, 10).Select(_ => Guid.NewGuid())];
+    private static readonly IndexSearcher Searcher = Build();
+
+    [Fact]
+    public void OnSearching_ChangesWhatRulesThePinsAndTheSearchSee()
+    {
+        // The context rule boosts "product 8" and pins a toy; only the hook adds the context and the tools-only access filter.
+        var rule = new RuleDefinition(1, Index, 1, true, null, null, [new RuleCondition(null, null, [], ["member"])],
+            new RuleActions([new RulePin(Items[1], 1)], [], [new RuleBoost("Title", "8", 100)], null, false));
+        var service = Service([rule]);
+        service.Searching = request => request with { Contexts = ["member"], AccessFilter = Kind("tools") };
+
+        var response = service.Search(Request("product"));
+
+        Assert.Equal(5, response.TotalHits);
+        Assert.All(response.Hits, hit => Assert.Equal(0, Array.IndexOf(Items, hit.ItemGuid!.Value) % 2));
+        Assert.Equal(Items[8], response.Hits[0].ItemGuid);
+        Assert.Equal([1], response.FiredRuleIds);
+
+        // Without the hook the rule's context is missing: nothing fires and every product is found.
+        var plain = Service([rule]).Search(Request("product"));
+        Assert.Empty(plain.FiredRuleIds);
+        Assert.Equal(10, plain.TotalHits);
+    }
+
+    [Fact]
+    public void OnSearching_ThatBreaksTheRequest_FailsLikeACallerWould()
+    {
+        var service = Service([]);
+
+        service.Searching = request => request with { PageSize = 0 };
+        Assert.ThrowsAny<ArgumentException>(() => service.Search(Request("product")));
+
+        service.Searching = request => request with { IndexName = "other" };
+        Assert.Contains("IndexName", Assert.Throws<InvalidOperationException>(() => service.Search(Request("product"))).Message);
+
+        service.Searching = _ => null!;
+        Assert.Contains("OnSearching", Assert.Throws<InvalidOperationException>(() => service.Search(Request("product"))).Message);
+    }
+
+    [Fact]
+    public void BuildQuery_ChangesScores()
+    {
+        var service = Service([]);
+        service.Build = (ranked, _) => new BoostingQuery(ranked, new TermQuery(new Term("Title", "3")), 100f);
+
+        Assert.Equal(Items[3], service.Search(Request("product")).Hits[0].ItemGuid);
+        Assert.Equal(1, service.BuildCalls);
+    }
+
+    [Fact]
+    public void BuildQuery_CannotWidenPastFiltersAccessOrHides_NorDropPins()
+    {
+        // tools with Stock <= 7 are 0, 2, 4, 6; the rule hides 2 and pins 4 first, so 0, 4 and 6 remain.
+        var rule = new RuleDefinition(1, Index, 1, true, null, null, [],
+            new RuleActions([new RulePin(Items[4], 1)], [Items[2]], [], null, true));
+        var request = Request("product") with { AccessFilter = Kind("tools"), Filters = [SuiteFilter.IntRange("Stock", null, 7)] };
+        var expected = Service([rule]).Search(request);
+        var service = Service([rule]);
+
+        // The custom query matches everything except the pinned item, so neither filters nor pins come from it.
+        service.Build = (_, _) => new BooleanQuery
+        {
+            { new MatchAllDocsQuery(), Occur.MUST },
+            { new TermQuery(new Term(BaseDocumentProperties.ITEM_GUID, Items[4].ToString())), Occur.MUST_NOT },
+        };
+        var response = service.Search(request);
+
+        Assert.Equal(3, expected.TotalHits);
+        Assert.Equal(expected.TotalHits, response.TotalHits);
+        Assert.Equal(Items[4], response.Hits[0].ItemGuid);
+        Assert.Equal(1, response.Hits[0].PinnedByRuleId);
+        Assert.Equal(expected.Hits.Select(hit => hit.ItemGuid).Order(), response.Hits.Select(hit => hit.ItemGuid).Order());
+    }
+
+    [Fact]
+    public void FallbackSearch_AlsoUsesBuildQuery()
+    {
+        // The first query build fails with a rule fired, so the Suite searches again without rules; that search still runs the hook.
+        var rule = new RuleDefinition(1, Index, 1, true, null, null, [], new RuleActions([], [], [new RuleBoost("Title", "8", 100)], null, true));
+        var service = Service([rule], new FailFirst());
+        service.Build = (ranked, _) => new BoostingQuery(ranked, new TermQuery(new Term("Title", "3")), 100f);
+
+        var response = service.Search(Request("product"));
+
+        Assert.True(response.RulesFailed);
+        Assert.Equal(Items[3], response.Hits[0].ItemGuid);
+        Assert.Equal(1, service.BuildCalls);
+    }
+
+    [Fact]
+    public void FailingBuildQuery_ReachesTheCaller_OnceAndWithoutARulesWarning()
+    {
+        var rule = new RuleDefinition(1, Index, 1, true, null, null, [], new RuleActions([], [], [new RuleBoost("Title", "8", 100)], null, true));
+        var logger = new RecordingLogger<SuiteSearchService>();
+        var service = Service([rule], logger: logger);
+
+        service.Build = (_, _) => throw new FormatException("custom query failed");
+        Assert.Equal("custom query failed", Assert.Throws<FormatException>(() => service.Search(Request("product"))).Message);
+        Assert.Equal(1, service.BuildCalls);
+
+        service.Build = (_, _) => null!;
+        Assert.Contains("BuildQuery", Assert.Throws<InvalidOperationException>(() => service.Search(Request("product"))).Message);
+        Assert.Equal(2, service.BuildCalls);
+
+        Assert.Empty(logger.Entries);
+    }
+
+    [Fact]
+    public void OnSearched_MapsTheResponse_AndElapsedStillCoversTheSearch()
+    {
+        var service = Service([]);
+        service.Searched = (_, response) => response with { Hits = [.. response.Hits.Select(hit => hit with { Fields = new Dictionary<string, IReadOnlyList<string>>() })] };
+
+        var response = service.Search(Request("product"));
+
+        Assert.All(response.Hits, hit => Assert.Empty(hit.Fields));
+        Assert.True(response.Elapsed > TimeSpan.Zero);
+
+        service.Searched = (_, _) => null!;
+        Assert.Contains("OnSearched", Assert.Throws<InvalidOperationException>(() => service.Search(Request("product"))).Message);
+    }
+
+    [Theory]
+    [InlineData("replaces the access filter")]
+    [InlineData("returns a new request")]
+    public void OnSearching_CannotRemoveTheShowOnlyRestriction(string hook)
+    {
+        var service = Service([]);
+        service.Searching = hook == "returns a new request"
+            ? request => new SuiteSearchRequest { IndexName = request.IndexName, Query = request.Query, TrackAnalytics = false, PageSize = 20 }
+            : request => request with { AccessFilter = new MatchAllDocsQuery() };
+
+        var response = service.Search(Request("product") with { ShowOnly = Kind("tools") });
+
+        Assert.Equal(5, response.TotalHits);
+        Assert.All(response.Hits, hit => Assert.Equal(0, Array.IndexOf(Items, hit.ItemGuid!.Value) % 2));
+    }
+
+    [Fact]
+    public void ShowOnly_HidesAPinOutsideIt_EvenWhenItsRuleIgnoresFilters()
+    {
+        // The rule pins a toy and turns "Pins respect filters" off, so a typed filter alone would still show it.
+        var rule = new RuleDefinition(1, Index, 1, true, null, null, [], new RuleActions([new RulePin(Items[1], 1)], [], [], null, false));
+        var filtered = Service([rule]).Search(Request("product") with { Filters = [SuiteFilter.Equal("Kind", "tools")] });
+
+        var scoped = Service([rule]).Search(Request("product") with { ShowOnly = Kind("tools") });
+
+        Assert.Equal(Items[1], filtered.Hits[0].ItemGuid);
+        Assert.Equal(5, scoped.TotalHits);
+        Assert.DoesNotContain(scoped.Hits, hit => hit.ItemGuid == Items[1]);
+    }
+
+    [Fact]
+    public void FailingOnSearching_ReachesTheCaller()
+    {
+        var service = Service([]);
+        service.Searching = _ => throw new FormatException("member lookup failed");
+
+        Assert.Throws<FormatException>(() => service.Search(Request("product")));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Registration_ReplacesTheDefaultService_InEitherOrder(bool subclassFirst)
+    {
+        var services = new ServiceCollection();
+        if (subclassFirst)
+        {
+            services.AddLuceneSuiteSearchService<HookedSearch>();
+        }
+
+        services.AddLuceneSuite();
+        if (!subclassFirst)
+        {
+            services.AddLuceneSuiteSearchService<HookedSearch>();
+        }
+
+        var descriptor = Assert.Single(services, service => service.ServiceType == typeof(SuiteSearchService));
+        Assert.Equal(typeof(HookedSearch), descriptor.ImplementationType);
+        Assert.Equal(ServiceLifetime.Singleton, descriptor.Lifetime);
+
+        // The analytics wrapper is built around whatever SuiteSearchService resolves to.
+        Assert.Single(services, service => service.ServiceType == typeof(ISuiteSearchService));
+        Assert.Single(services, service => service.ServiceType == typeof(SuiteSearchServiceDependencies));
+    }
+
+    private static SuiteSearchRequest Request(string query) => new() { IndexName = Index, Query = query, TrackAnalytics = false, PageSize = 20 };
+
+    private static TermQuery Kind(string kind) => new(new Term("Kind", kind));
+
+    private static HookedSearch Service(RuleDefinition[] rules, ISearchQueryFactory? factory = null, ILogger<SuiteSearchService>? logger = null)
+    {
+        var options = Options();
+        var provider = new ServiceCollection().AddSingleton<DefaultLuceneIndexingStrategy>().BuildServiceProvider();
+        return new HookedSearch(new SuiteSearchServiceDependencies(
+            new OneIndex(TestIndexes.Named(Index, typeof(DefaultLuceneIndexingStrategy), Analyzer)),
+            new CountingSearch(Searcher),
+            provider,
+            factory ?? new DefaultSearchQueryFactory(Microsoft.Extensions.Options.Options.Create(options)),
+            new FixedIndexSettings(options),
+            new FixedRules(rules),
+            FixedSynonyms.None,
+            FixedStopwords.None,
+            FixedSuggestionLists.None,
+            new HttpContextAccessor(),
+            TimeProvider.System,
+            logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger<SuiteSearchService>.Instance));
+    }
+
+    private static SuiteSearchOptions Options()
+    {
+        var options = new SuiteSearchOptions();
+        options.SearchFields[Index] = new() { ["Title"] = 1f };
+        return options;
+    }
+
+    private static IndexSearcher Build()
+    {
+        var directory = new RAMDirectory();
+        using (var writer = new IndexWriter(directory, new IndexWriterConfig(LuceneVersion.LUCENE_48, Analyzer)))
+        {
+            for (int i = 0; i < Items.Length; i++)
+            {
+                writer.AddDocument(new Document
+                {
+                    new StringField(BaseDocumentProperties.ITEM_GUID, Items[i].ToString(), Field.Store.YES),
+                    new TextField("Title", $"product {i}", Field.Store.YES),
+                    new StringField("Kind", i % 2 == 0 ? "tools" : "toys", Field.Store.YES),
+                    new Int32Field("Stock", i, Field.Store.YES),
+                });
+            }
+        }
+
+        return new IndexSearcher(DirectoryReader.Open(directory));
+    }
+
+    /// <summary>A subclass whose hooks run the delegates the test sets, counting BuildQuery calls.</summary>
+    /// <param name="dependencies">The Suite's services.</param>
+    private sealed class HookedSearch(SuiteSearchServiceDependencies dependencies) : SuiteSearchService(dependencies)
+    {
+        public Func<SuiteSearchRequest, SuiteSearchRequest>? Searching { get; set; }
+
+        public Func<Query, SuiteSearchRequest, Query>? Build { get; set; }
+
+        public Func<SuiteSearchRequest, SuiteSearchResponse, SuiteSearchResponse>? Searched { get; set; }
+
+        public int BuildCalls { get; private set; }
+
+        /// <inheritdoc/>
+        protected override SuiteSearchRequest OnSearching(SuiteSearchRequest request) =>
+            Searching is null ? base.OnSearching(request) : Searching(request);
+
+        /// <inheritdoc/>
+        protected override Query BuildQuery(Query rankedQuery, SuiteSearchRequest request)
+        {
+            BuildCalls++;
+            return Build is null ? base.BuildQuery(rankedQuery, request) : Build(rankedQuery, request);
+        }
+
+        /// <inheritdoc/>
+        protected override SuiteSearchResponse OnSearched(SuiteSearchRequest request, SuiteSearchResponse response) =>
+            Searched is null ? base.OnSearched(request, response) : Searched(request, response);
+    }
+
+    /// <summary>A query factory whose first query fails, standing in for a rule-dependent failure.</summary>
+    private sealed class FailFirst : ISearchQueryFactory
+    {
+        private readonly DefaultSearchQueryFactory inner = new(Microsoft.Extensions.Options.Options.Create(Options()));
+        private bool failed;
+
+        /// <inheritdoc/>
+        public Query Create(string indexName, string queryText, Analyzer analyzer)
+        {
+            if (!failed)
+            {
+                failed = true;
+                throw new InvalidOperationException("first query failed");
+            }
+
+            return inner.Create(indexName, queryText, analyzer);
+        }
+    }
+
+    /// <summary>Resolves one index by name.</summary>
+    private sealed class OneIndex(LuceneIndex index) : ILuceneIndexManager
+    {
+        public LuceneIndex? GetIndex(string indexName) => string.Equals(indexName, index.IndexName, StringComparison.OrdinalIgnoreCase) ? index : null;
+
+        public LuceneIndex? GetIndex(int identifier) => throw new NotSupportedException();
+
+        public IEnumerable<LuceneIndex> GetAllIndices() => throw new NotSupportedException();
+
+        public LuceneIndex GetRequiredIndex(string indexName) => throw new NotSupportedException();
+
+        public void AddIndex(LuceneIndexModel indexConfiguration) => throw new NotSupportedException();
+    }
+}

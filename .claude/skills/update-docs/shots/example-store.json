@@ -1,0 +1,338 @@
+[
+  {
+    "name": "home-desktop",
+    "url": "http://heartwood.localhost:41413/",
+    "path": "docs/assets/images/example-store/home-desktop.png",
+    "viewport": "desktop",
+    "scale": 0.75
+  },
+  {
+    "name": "home-mobile",
+    "url": "http://heartwood.localhost:41413/",
+    "path": "docs/assets/images/example-store/home-mobile.png",
+    "viewport": "mobile"
+  },
+  {
+    "name": "search-widget-desktop",
+    "url": "http://heartwood.localhost:41413/search?q=lathe",
+    "path": "docs/assets/images/example-store/search-widget-desktop.png",
+    "viewport": "desktop",
+    "steps": [
+      {
+        "waitFor": ".hw-panel__name"
+      }
+    ],
+    "scale": 0.75
+  },
+  {
+    "name": "search-widget-mobile",
+    "url": "http://heartwood.localhost:41413/search?q=lathe",
+    "path": "docs/assets/images/example-store/search-widget-mobile.png",
+    "viewport": "mobile",
+    "steps": [
+      {
+        "click": "summary.hw-filters__summary"
+      }
+    ]
+  },
+  {
+    "name": "search-js-desktop",
+    "url": "http://heartwood.localhost:41413/search/js?q=lathe",
+    "path": "docs/assets/images/example-store/search-js-desktop.png",
+    "viewport": "desktop",
+    "steps": [
+      {
+        "waitFor": "#hw-js-search .hw-panel__name"
+      }
+    ],
+    "scale": 0.75
+  },
+  {
+    "name": "search-tag-helpers-desktop",
+    "url": "http://heartwood.localhost:41413/search/tag-helpers?q=lathe",
+    "path": "docs/assets/images/example-store/search-tag-helpers-desktop.png",
+    "viewport": "desktop",
+    "steps": [
+      {
+        "waitFor": ".hw-panel__name"
+      }
+    ],
+    "scale": 0.75
+  },
+  {
+    "name": "search-mvc-desktop",
+    "url": "http://heartwood.localhost:41413/search/mvc?q=lathe",
+    "path": "docs/assets/images/example-store/search-mvc-desktop.png",
+    "viewport": "desktop",
+    "steps": [
+      {
+        "waitFor": ".hw-panel__name"
+      }
+    ],
+    "scale": 0.75
+  },
+  {
+    "name": "search-htmx-desktop",
+    "url": "http://heartwood.localhost:41413/search/htmx?q=lathe",
+    "path": "docs/assets/images/example-store/search-htmx-desktop.png",
+    "viewport": "desktop",
+    "steps": [
+      {
+        "waitFor": ".hw-panel__name"
+      }
+    ],
+    "scale": 0.75
+  },
+  {
+    "name": "sections-desktop",
+    "url": "http://heartwood.localhost:41413/search/sections?q=bowl",
+    "path": "docs/assets/images/example-store/sections-desktop.png",
+    "viewport": "desktop",
+    "steps": [
+      {
+        "waitFor": "#hw-sections-journal .hw-panel__name"
+      }
+    ],
+    "scale": 0.75
+  },
+  {
+    "name": "sections-mobile",
+    "url": "http://heartwood.localhost:41413/search/sections?q=bowl",
+    "path": "docs/assets/images/example-store/sections-mobile.png",
+    "viewport": "mobile",
+    "steps": [
+      {
+        "waitFor": "#hw-sections-journal .hw-panel__name"
+      },
+      {
+        "scrollTo": "#hw-sections-journal"
+      }
+    ]
+  },
+  {
+    "name": "autocomplete-desktop",
+    "url": "http://heartwood.localhost:41413/",
+    "path": "docs/assets/images/example-store/autocomplete-desktop.png",
+    "viewport": "desktop",
+    "steps": [
+      {
+        "type": "#hw-q",
+        "text": "bow"
+      },
+      {
+        "waitFor": "#hw-q-listbox .hw-ac__option--product"
+      }
+    ],
+    "scale": 0.75
+  },
+  {
+    "name": "autocomplete-mobile",
+    "url": "http://heartwood.localhost:41413/",
+    "path": "docs/assets/images/example-store/autocomplete-mobile.png",
+    "viewport": "mobile",
+    "steps": [
+      {
+        "type": "#hw-q",
+        "text": "bow"
+      },
+      {
+        "waitFor": "#hw-q-listbox .hw-ac__option--product"
+      }
+    ]
+  },
+  {
+    "name": "search-tuning-finish-desktop",
+    "url": "http://heartwood.localhost:41413/search?q=finish",
+    "path": "docs/assets/images/example-store/search-tuning-finish-desktop.png",
+    "viewport": "desktop",
+    "steps": [
+      {
+        "waitFor": ".hw-panel__name"
+      }
+    ],
+    "scale": 0.75
+  },
+  {
+    "name": "rule-output-gouge-desktop",
+    "url": "http://heartwood.localhost:41413/search?q=gouge",
+    "path": "docs/assets/images/example-store/rule-output-gouge-desktop.png",
+    "viewport": "desktop",
+    "steps": [
+      {
+        "waitFor": ".hw-banner"
+      }
+    ],
+    "scale": 0.75
+  },
+  {
+    "name": "german-shop-desktop",
+    "url": "http://heartwood.localhost:41413/de/shop/turning-blanks?brand=Burlwood%20Works",
+    "path": "docs/assets/images/example-store/german-shop-desktop.png",
+    "viewport": "desktop",
+    "scale": 0.75
+  },
+  {
+    "name": "shop-category-desktop",
+    "url": "http://heartwood.localhost:41413/shop/turning-tools?price=50..150&in-stock=true",
+    "path": "docs/assets/images/example-store/shop-category-desktop.png",
+    "viewport": "desktop",
+    "scale": 0.75
+  },
+  {
+    "name": "shop-category-mobile",
+    "url": "http://heartwood.localhost:41413/shop/turning-tools?price=50..150&in-stock=true",
+    "path": "docs/assets/images/example-store/shop-category-mobile.png",
+    "viewport": "mobile",
+    "steps": [
+      {
+        "click": "summary.hw-filters__summary"
+      }
+    ]
+  },
+  {
+    "name": "journal-desktop",
+    "url": "http://heartwood.localhost:41413/journal?published=2026-09-01..2026-11-30",
+    "path": "docs/assets/images/example-store/journal-desktop.png",
+    "viewport": "desktop",
+    "scale": 0.75
+  },
+  {
+    "name": "journal-mobile",
+    "url": "http://heartwood.localhost:41413/journal?published=2026-09-01..2026-11-30",
+    "path": "docs/assets/images/example-store/journal-mobile.png",
+    "viewport": "mobile",
+    "steps": [
+      {
+        "click": "summary.hw-filters__summary"
+      }
+    ]
+  },
+  {
+    "name": "filter-search-desktop",
+    "url": "http://heartwood.localhost:41413/search/filters?q=lathe",
+    "path": "docs/assets/images/example-store/filter-search-desktop.png",
+    "viewport": "desktop",
+    "scale": 0.75
+  },
+  {
+    "name": "filter-search-mobile",
+    "url": "http://heartwood.localhost:41413/search/filters?q=lathe",
+    "path": "docs/assets/images/example-store/filter-search-mobile.png",
+    "viewport": "mobile",
+    "steps": [
+      {
+        "click": "summary.hw-filters__summary"
+      }
+    ]
+  },
+  {
+    "name": "wishlist-product-desktop",
+    "url": "http://heartwood.localhost:41413/shop/turning-tools/ironbark-5-8-bowl-gouge",
+    "path": "docs/assets/images/example-store/wishlist-product-desktop.png",
+    "viewport": "desktop",
+    "steps": [
+      {
+        "waitFor": ".hw-wish"
+      }
+    ],
+    "scale": 0.75
+  },
+  {
+    "name": "wishlist-saved-desktop",
+    "url": "http://heartwood.localhost:41413/shop/turning-tools/ironbark-5-8-bowl-gouge",
+    "path": "docs/assets/images/example-store/wishlist-saved-desktop.png",
+    "viewport": "desktop",
+    "steps": [
+      {
+        "click": ".hw-wish"
+      },
+      {
+        "waitFor": ".hw-wish[aria-pressed=true]"
+      }
+    ],
+    "scale": 0.75
+  },
+  {
+    "name": "wishlist-two-desktop",
+    "url": "http://heartwood.localhost:41413/shop/turning-tools/ironbark-5-8-bowl-gouge",
+    "path": "docs/assets/images/example-store/wishlist-two-desktop.png",
+    "viewport": "desktop",
+    "steps": [
+      {
+        "click": ".hw-wish"
+      },
+      {
+        "waitFor": ".hw-wish[aria-pressed=true]"
+      },
+      {
+        "type": "#hw-q",
+        "text": "maple"
+      },
+      {
+        "waitFor": "#hw-q-listbox .hw-ac__option--product a"
+      },
+      {
+        "click": "#hw-q-listbox .hw-ac__option--product a"
+      },
+      {
+        "waitFor": ".hw-wish[aria-pressed=false]"
+      },
+      {
+        "click": ".hw-wish"
+      },
+      {
+        "waitFor": ".hw-wish[aria-pressed=true]"
+      },
+      {
+        "click": "[data-hw-wishlist-link]"
+      },
+      {
+        "waitFor": "[data-hw-wishlist-page] .hw-panel__name"
+      }
+    ],
+    "scale": 0.75
+  },
+  {
+    "name": "quick-order-desktop",
+    "url": "http://heartwood.localhost:41413/quick-order",
+    "path": "docs/assets/images/example-store/quick-order-desktop.png",
+    "viewport": "desktop",
+    "steps": [
+      {
+        "type": "#hw-sku",
+        "text": "HW-ZZ-999"
+      },
+      {
+        "click": ".hw-quick .hw-form__submit"
+      },
+      {
+        "waitFor": "#hw-sku-message"
+      }
+    ],
+    "scale": 0.75
+  },
+  {
+    "name": "popular-searches-desktop",
+    "url": "http://heartwood.localhost:41413/search/mvc",
+    "path": "docs/assets/images/example-store/popular-searches-desktop.png",
+    "viewport": "desktop",
+    "steps": [
+      {
+        "waitFor": ".hw-popular__list li"
+      }
+    ],
+    "scale": 0.75
+  },
+  {
+    "name": "search-dym-desktop",
+    "url": "http://heartwood.localhost:41413/search?q=gogue",
+    "path": "docs/assets/images/example-store/search-dym-desktop.png",
+    "viewport": "desktop",
+    "steps": [
+      {
+        "waitFor": ".lucene-suite-did-you-mean"
+      }
+    ],
+    "scale": 0.75
+  }
+]

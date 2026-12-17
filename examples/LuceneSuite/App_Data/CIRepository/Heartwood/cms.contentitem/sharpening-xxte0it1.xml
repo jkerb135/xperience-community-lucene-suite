@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.contentitem>
+  <ContentItemChannelID>
+    <CodeName>Heartwood</CodeName>
+    <GUID>80d8de16-7846-4292-919e-63af058df877</GUID>
+    <ObjectType>cms.channel</ObjectType>
+  </ContentItemChannelID>
+  <ContentItemContentTypeID>
+    <CodeName>Heartwood.CategoryPage</CodeName>
+    <GUID>cd879924-696f-4b6e-b6b7-dce5c0ee0649</GUID>
+    <ObjectType>cms.contenttype</ObjectType>
+  </ContentItemContentTypeID>
+  <ContentItemGUID>28c0a380-84c7-468e-bb36-858184e6c33d</ContentItemGUID>
+  <ContentItemIsReusable>False</ContentItemIsReusable>
+  <ContentItemIsSecured>False</ContentItemIsSecured>
+  <ContentItemName>Sharpening-xxte0it1</ContentItemName>
+</cms.contentitem>

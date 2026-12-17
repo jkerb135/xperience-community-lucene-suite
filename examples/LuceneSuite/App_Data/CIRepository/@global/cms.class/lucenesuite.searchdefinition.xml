@@ -1,0 +1,24 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.class>
+  <ClassDisplayName>Lucene Suite search definition</ClassDisplayName>
+  <ClassFormDefinition>
+    <form>
+      <field column="SearchDefinitionID" columntype="integer" enabled="true" guid="c93a9d37-8108-42a6-aa42-eb1f173c1f6c" isPK="true" />
+      <field column="SearchDefinitionGuid" columntype="guid" enabled="true" guid="2eb9ce55-b0b6-4c9b-8d39-a47cde0f1adf" visible="true" />
+      <field column="IndexName" columnsize="200" columntype="text" enabled="true" guid="4af0ec47-a9f6-4577-9f07-db9f7ff38cc4" visible="true" />
+      <field column="SearchName" columnsize="100" columntype="text" enabled="true" guid="bba8e7c2-0826-4307-9fd2-4f454ee20152" visible="true" />
+      <field column="Definition" columntype="longtext" enabled="true" guid="d08f51d8-00b0-4456-b60f-e924949c23c6" visible="true" />
+      <field column="LastModified" columntype="datetime" enabled="true" guid="b75fbd4a-caf1-4b63-bb07-1749f4f1aedd" visible="true" />
+    </form>
+  </ClassFormDefinition>
+  <ClassGUID>0fd25059-afc2-408f-9c4c-9150d1a1f1aa</ClassGUID>
+  <ClassHasUnmanagedDbSchema>False</ClassHasUnmanagedDbSchema>
+  <ClassName>LuceneSuite.SearchDefinition</ClassName>
+  <ClassResourceID>
+    <CodeName>LuceneSuite</CodeName>
+    <GUID>e4cbdacb-978c-40d9-b36c-10523621f1e7</GUID>
+    <ObjectType>cms.resource</ObjectType>
+  </ClassResourceID>
+  <ClassTableName>LuceneSuite_SearchDefinition</ClassTableName>
+  <ClassType>Other</ClassType>
+</cms.class>

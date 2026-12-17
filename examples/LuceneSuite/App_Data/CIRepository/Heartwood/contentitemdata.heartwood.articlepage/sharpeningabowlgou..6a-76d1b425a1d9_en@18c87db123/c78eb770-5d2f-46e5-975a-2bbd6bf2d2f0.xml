@@ -1,0 +1,30 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.articlepage>
+  <ArticleBody>
+    <![CDATA[<p>Set the gouge to protrude two inches and the jig leg to 45 degrees. Roll the gouge from one wing across the nose to the other.</p><p>A CBN wheel removes little steel and never needs dressing, so the grind stays consistent for years.</p>]]>
+  </ArticleBody>
+  <ArticleDate>2026-10-08 04:00:00Z</ArticleDate>
+  <ArticleImage>
+    <![CDATA[[{"Identifier":"008025d0-90b6-43fa-875b-1dd6e6ec2683"}]]]>
+  </ArticleImage>
+  <ArticleProducts>
+    <![CDATA[[{"Identifier":"0752e386-c4e3-4a7c-9a18-49fc9afab336"},{"Identifier":"17aec0f1-08c2-4e88-8006-d27dec57f76a"},{"Identifier":"24ffab62-7a5e-4d1d-a254-8251bff8b968"}]]]>
+  </ArticleProducts>
+  <ArticleProjects>
+    <![CDATA[[{"Identifier":"22bcd9f5-58a4-4426-bde5-8b8f08da46aa"}]]]>
+  </ArticleProjects>
+  <ArticleSummary>
+    <![CDATA[Setting up a grinding jig for a repeatable swept-back grind.]]>
+  </ArticleSummary>
+  <ArticleTitle>Sharpening a bowl gouge on a jig</ArticleTitle>
+  <ContentItemDataCommonDataID>
+    <GUID>e671488b-f5c6-4da6-a36a-76d1b425a1d9</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>SharpeningABowlGougeOnAJig-o04itjuc</CodeName>
+      <GUID>f39b817f-b195-40ef-a742-f162fbef7608</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>c78eb770-5d2f-46e5-975a-2bbd6bf2d2f0</ContentItemDataGUID>
+</contentitemdata.heartwood.articlepage>

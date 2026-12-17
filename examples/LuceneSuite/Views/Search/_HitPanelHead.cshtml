@@ -1,0 +1,20 @@
+@model (SuiteSearchPageHit Hit, string? Image, string? Title)
+@* The top of a hit card of the Suite's hits component: photo and name inside the hit's tracked link, or unlinked when the hit has no safe URL.
+   Title falls back to the hit's stored title. *@
+@{
+    Func<object?, object> head = @<text>
+        @if (Model.Image is not null)
+        {
+            <img class="hw-panel__img" src="@Model.Image" alt="" width="600" height="450" loading="lazy" />
+        }
+        <span class="hw-panel__name">@(Model.Title ?? Model.Hit.Title)</span>
+    </text>;
+}
+@if (Model.Hit.Href is null)
+{
+    @head(null)
+}
+else
+{
+    <a class="hw-panel__link" lucene-suite-hit="Model.Hit">@head(null)</a>
+}

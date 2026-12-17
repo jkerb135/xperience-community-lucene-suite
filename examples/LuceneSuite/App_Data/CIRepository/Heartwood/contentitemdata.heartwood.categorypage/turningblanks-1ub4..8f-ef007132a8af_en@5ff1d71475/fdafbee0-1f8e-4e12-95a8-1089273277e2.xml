@@ -1,0 +1,23 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.categorypage>
+  <CategoryPageCategory>
+    <![CDATA[[{"Identifier":"c5c40859-d1b6-41bc-b85d-f1057c82671b"}]]]>
+  </CategoryPageCategory>
+  <CategoryPageImage>
+    <![CDATA[[{"Identifier":"6dd287c7-9801-45b9-8e81-c21821bfe5f8"}]]]>
+  </CategoryPageImage>
+  <CategoryPageIntro>
+    <![CDATA[Kiln-dried and green blanks: maple, walnut, cherry, olivewood and the occasional burl.]]>
+  </CategoryPageIntro>
+  <CategoryPageTitle>Turning Blanks</CategoryPageTitle>
+  <ContentItemDataCommonDataID>
+    <GUID>301992a8-bbf5-4c05-828f-ef007132a8af</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>TurningBlanks-1ub455r8</CodeName>
+      <GUID>0983c0be-d353-48ed-9bfd-682d18672d25</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>fdafbee0-1f8e-4e12-95a8-1089273277e2</ContentItemDataGUID>
+</contentitemdata.heartwood.categorypage>

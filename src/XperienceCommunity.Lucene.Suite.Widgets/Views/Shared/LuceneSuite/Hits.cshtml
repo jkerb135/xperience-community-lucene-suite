@@ -1,0 +1,60 @@
+@model LuceneSuiteHitsModel
+@using XperienceCommunity.Lucene.Suite.Widgets.PageBuilder
+@inject ISuiteEditorStrings EditorStrings
+@{
+    var search = Model.Search;
+    // Only a tracked search carries the click-tracking contract, so preview clicks are never recorded.
+    bool tracked = search.SearchId is not null;
+}
+@if (search.Status == SuiteSearchPageStatus.NotSearched)
+{
+    if (Model.IsEditMode)
+    {
+        <p class="lucene-suite-results__placeholder">@EditorStrings.Get(Context, WidgetSearch.ResultsPlaceholderKey)</p>
+    }
+}
+else
+{
+    <section class="lucene-suite-results" aria-label="@Strings.Text(LuceneSuiteStringKeys.ResultsAriaLabel)">
+        @if (search.Status == SuiteSearchPageStatus.Invalid)
+        {
+            <p class="lucene-suite-results__status">@Strings.Text(LuceneSuiteStringKeys.ResultsInvalid)</p>
+        }
+        else if (search.Status == SuiteSearchPageStatus.Unavailable)
+        {
+            <p class="lucene-suite-results__status">@Strings.Text(LuceneSuiteStringKeys.ResultsUnavailable)</p>
+        }
+        else if (search.Hits.Count == 0 && search.TotalHits > 0)
+        {
+            // A page past the last result (an old link), or a page whose hits a projector all left out; page 1 gets no link to itself.
+            <p class="lucene-suite-results__status">@Strings.Text(LuceneSuiteStringKeys.ResultsEmptyPage)@if (search.Page > 1) {<text> </text><a href="@search.LinkToPage(1)" rel="nofollow">@Strings.Text(LuceneSuiteStringKeys.ResultsFirstPage)</a>}</p>
+        }
+        else if (search.Hits.Count == 0)
+        {
+            <p class="lucene-suite-results__status">@(Model.Query.Length > 0 ? Strings.Count(LuceneSuiteStringKeys.ResultsCountFor, 0, ("query", Model.Query)) : Strings.Count(LuceneSuiteStringKeys.ResultsCount, 0))</p>
+        }
+        else
+        {
+            // Razor writes data- attributes even when their value is null, so an untracked list gets a tag without the tracking contract.
+            if (tracked)
+            {
+            @:<ol class="lucene-suite-results__list" start="@Model.FirstPosition" data-lucene-suite-results data-lucene-suite-events="@Model.EventsUrl" data-lucene-suite-search="@search.SearchId" data-lucene-suite-sequence="@search.Sequence" data-lucene-suite-query="@(search.Query.Length > 0 ? search.Query : null)">
+            }
+            else
+            {
+            @:<ol class="lucene-suite-results__list" start="@Model.FirstPosition">
+            }
+            foreach (var hit in search.Hits)
+            {
+                <li class="lucene-suite-results__item">
+                    @await Html.PartialAsync(Model.TemplateFor(hit), hit)
+                </li>
+            }
+            @Html.Raw("</ol>")
+        }
+    </section>
+    @if (Model.IncludeScript)
+    {
+        <script type="module" src="~/_content/XperienceCommunity.Lucene.Suite.Widgets/lucene-suite-results.js" asp-append-version="true"></script>
+    }
+}

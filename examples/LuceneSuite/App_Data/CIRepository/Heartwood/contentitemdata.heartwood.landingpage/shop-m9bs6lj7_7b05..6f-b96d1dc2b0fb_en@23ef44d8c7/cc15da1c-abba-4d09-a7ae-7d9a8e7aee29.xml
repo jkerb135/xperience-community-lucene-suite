@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.landingpage>
+  <ContentItemDataCommonDataID>
+    <GUID>7b052d66-2318-4805-966f-b96d1dc2b0fb</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>Shop-m9bs6lj7</CodeName>
+      <GUID>eee108fe-7af8-4396-bfe0-f3065971ecdb</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>cc15da1c-abba-4d09-a7ae-7d9a8e7aee29</ContentItemDataGUID>
+  <LandingPageTitle>Shop</LandingPageTitle>
+</contentitemdata.heartwood.landingpage>

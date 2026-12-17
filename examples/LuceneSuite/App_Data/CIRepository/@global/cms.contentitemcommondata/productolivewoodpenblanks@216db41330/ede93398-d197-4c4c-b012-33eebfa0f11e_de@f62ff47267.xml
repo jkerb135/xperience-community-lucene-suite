@@ -1,0 +1,21 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.contentitemcommondata>
+  <ContentItemCommonDataAiProvenance>
+    <![CDATA[{"146e94ba-c752-416e-bbd6-e8ff3c46f48f":{"AiProvenanceOrigin":"AiModified"},"f9ed27ee-c9f2-4e5d-920a-c028939154a0":{"AiProvenanceOrigin":"AiModified"},"cecb2d04-1d73-405d-8898-70d77139754a":{"AiProvenanceOrigin":"AiModified"}}]]>
+  </ContentItemCommonDataAiProvenance>
+  <ContentItemCommonDataContentItemID>
+    <CodeName>ProductOlivewoodPenBlanks</CodeName>
+    <GUID>433b5387-7978-41c7-8f93-8b4e65ed8461</GUID>
+    <ObjectType>cms.contentitem</ObjectType>
+  </ContentItemCommonDataContentItemID>
+  <ContentItemCommonDataContentLanguageID>
+    <CodeName>de</CodeName>
+    <GUID>0f9573b8-1844-4289-863c-b094b27864e5</GUID>
+    <ObjectType>cms.contentlanguage</ObjectType>
+  </ContentItemCommonDataContentLanguageID>
+  <ContentItemCommonDataFirstPublishedWhen>2026-12-14 21:02:37Z</ContentItemCommonDataFirstPublishedWhen>
+  <ContentItemCommonDataGUID>ede93398-d197-4c4c-b012-33eebfa0f11e</ContentItemCommonDataGUID>
+  <ContentItemCommonDataIsLatest>True</ContentItemCommonDataIsLatest>
+  <ContentItemCommonDataLastPublishedWhen>2026-12-14 21:02:37Z</ContentItemCommonDataLastPublishedWhen>
+  <ContentItemCommonDataVersionStatus>2</ContentItemCommonDataVersionStatus>
+</cms.contentitemcommondata>

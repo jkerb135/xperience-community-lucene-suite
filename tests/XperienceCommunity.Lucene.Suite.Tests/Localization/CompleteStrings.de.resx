@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="SearchBox.Label" xml:space="preserve">
+    <value>de SearchBox.Label</value>
+  </data>
+  <data name="SearchBox.SuggestionsLabel" xml:space="preserve">
+    <value>de SearchBox.SuggestionsLabel</value>
+  </data>
+  <data name="Results.AriaLabel" xml:space="preserve">
+    <value>de Results.AriaLabel</value>
+  </data>
+  <data name="Results.Invalid" xml:space="preserve">
+    <value>de Results.Invalid</value>
+  </data>
+  <data name="Results.Unavailable" xml:space="preserve">
+    <value>de Results.Unavailable</value>
+  </data>
+  <data name="Results.EmptyPage" xml:space="preserve">
+    <value>de Results.EmptyPage</value>
+  </data>
+  <data name="Results.FirstPage" xml:space="preserve">
+    <value>de Results.FirstPage</value>
+  </data>
+  <data name="Results.Count.Other" xml:space="preserve">
+    <value>de Results.Count.Other</value>
+  </data>
+  <data name="Results.CountFor.One" xml:space="preserve">
+    <value>de Results.CountFor.One</value>
+  </data>
+  <data name="Results.CountFor.Other" xml:space="preserve">
+    <value>de Results.CountFor.Other</value>
+  </data>
+  <data name="DidYouMean" xml:space="preserve">
+    <value>de DidYouMean</value>
+  </data>
+  <data name="Filters.AriaLabel" xml:space="preserve">
+    <value>de Filters.AriaLabel</value>
+  </data>
+  <data name="Filters.ClearAll" xml:space="preserve">
+    <value>de Filters.ClearAll</value>
+  </data>
+  <data name="Filter.Clear" xml:space="preserve">
+    <value>de Filter.Clear</value>
+  </data>
+  <data name="Filter.Selected" xml:space="preserve">
+    <value>de Filter.Selected</value>
+  </data>
+  <data name="Filter.Count" xml:space="preserve">
+    <value>de Filter.Count</value>
+  </data>
+  <data name="Range.From" xml:space="preserve">
+    <value>de Range.From</value>
+  </data>
+  <data name="Filter.Apply" xml:space="preserve">
+    <value>de Filter.Apply</value>
+  </data>
+  <data name="Filter.ApplyAriaLabel" xml:space="preserve">
+    <value>de Filter.ApplyAriaLabel</value>
+  </data>
+  <data name="Sort.Relevance" xml:space="preserve">
+    <value>de Sort.Relevance</value>
+  </data>
+  <data name="Pagination.AriaLabel" xml:space="preserve">
+    <value>de Pagination.AriaLabel</value>
+  </data>
+  <data name="Pagination.Previous" xml:space="preserve">
+    <value>de Pagination.Previous</value>
+  </data>
+  <data name="RuleOutput.AlsoSearched" xml:space="preserve">
+    <value>de RuleOutput.AlsoSearched</value>
+  </data>
+  <data name="RuleOutput.Ignored" xml:space="preserve">
+    <value>de RuleOutput.Ignored</value>
+  </data>
+  <data name="List.Separator" xml:space="preserve">
+    <value>de List.Separator</value>
+  </data>
+  <data name="Suggestions.Available.One" xml:space="preserve">
+    <value>de Suggestions.Available.One</value>
+  </data>
+  <data name="Suggestions.Available.Other" xml:space="preserve">
+    <value>de Suggestions.Available.Other</value>
+  </data>
+  <data name="Autocomplete.Suggestions" xml:space="preserve">
+    <value>de Autocomplete.Suggestions</value>
+  </data>
+  <data name="Autocomplete.Results" xml:space="preserve">
+    <value>de Autocomplete.Results</value>
+  </data>
+  <data name="Autocomplete.DidYouMeanLabel" xml:space="preserve">
+    <value>de Autocomplete.DidYouMeanLabel</value>
+  </data>
+  <data name="Autocomplete.Recent" xml:space="preserve">
+    <value>de Autocomplete.Recent</value>
+  </data>
+  <data name="Autocomplete.RecentCleared" xml:space="preserve">
+    <value>de Autocomplete.RecentCleared</value>
+  </data>
+</root>

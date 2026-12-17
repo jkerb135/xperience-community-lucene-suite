@@ -1,0 +1,26 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.articlepage>
+  <ArticleBody>
+    <![CDATA[<p>A cold shop slows glue and finish, so pick projects that need neither for long. Ornaments, spinning tops and small lidded boxes all finish in an evening.</p>]]>
+  </ArticleBody>
+  <ArticleDate>2027-01-15 05:00:00Z</ArticleDate>
+  <ArticleImage>
+    <![CDATA[[{"Identifier":"8d5386f7-f550-4ea3-bb97-ab98a4deb00c"}]]]>
+  </ArticleImage>
+  <ArticleProducts>[]</ArticleProducts>
+  <ArticleProjects>[]</ArticleProjects>
+  <ArticleSummary>
+    <![CDATA[Small turnings for a cold shop: ornaments, tops and lidded boxes that finish in an evening.]]>
+  </ArticleSummary>
+  <ArticleTitle>Winter projects</ArticleTitle>
+  <ContentItemDataCommonDataID>
+    <GUID>008005e0-8452-4fd8-8c07-900162ea0a0a</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>WinterProjects-66zma2vp</CodeName>
+      <GUID>206ca4e7-ef9d-4737-82b5-b707e2ff9412</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>6f4adf1a-0850-4ed3-a9eb-dc141aa876f3</ContentItemDataGUID>
+</contentitemdata.heartwood.articlepage>

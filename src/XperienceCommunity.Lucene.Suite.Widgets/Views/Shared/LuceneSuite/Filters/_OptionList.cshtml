@@ -1,0 +1,36 @@
+@model (LuceneSuiteFilterModel Filter, Func<SuiteFilterOption, string> Link)
+@using XperienceCommunity.Lucene.Suite.Filters
+@* The option list of a facet or Boolean filter: links with counts, the selected ones marked for sight and screen readers, and a link that
+   clears the filter while it has a value. Nothing without options. *@
+@{
+    var filter = Model.Filter.Filter;
+    var search = Model.Filter.Search;
+}
+@if (filter.Options is { Count: > 0 } options)
+{
+    <section class="lucene-suite-facets__group">
+        <h2 class="lucene-suite-facets__title">@filter.Label</h2>
+        <ul class="lucene-suite-facets__list">
+            @foreach (var option in options)
+            {
+                <li class="lucene-suite-facets__item">
+                    <a class="lucene-suite-facets__link@(option.Selected ? " lucene-suite-facets__link--selected" : null)" href="@Model.Link(option)" rel="nofollow" aria-current="@(option.Selected ? "true" : null)">
+                        <span class="lucene-suite-facets__label">@option.Label</span>
+                        @if (option.Count is { } count)
+                        {
+                            <span class="lucene-suite-facets__count">@Strings.Text(LuceneSuiteStringKeys.FilterCount, ("count", count))</span>
+                        }
+                        @if (option.Selected)
+                        {
+                            <span class="lucene-suite-facets__state">@Strings.Text(LuceneSuiteStringKeys.FilterSelected)</span>
+                        }
+                    </a>
+                </li>
+            }
+        </ul>
+        @if (search.State.ContainsKey(filter.Name))
+        {
+            <a class="lucene-suite-facets__clear" href="@search.LinkWith(filter.Name, null)" rel="nofollow">@Strings.Text(LuceneSuiteStringKeys.FilterClear, ("label", filter.Label))</a>
+        }
+    </section>
+}

@@ -1,0 +1,9 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.role>
+  <RoleDescription>
+    <![CDATA[Site search editor for Heartwood: views reports and the query tester, edits rules, synonyms and blocked suggestions, and picks contact groups in rule conditions. Cannot change index settings.]]>
+  </RoleDescription>
+  <RoleDisplayName>Search editor</RoleDisplayName>
+  <RoleGUID>1ce296a0-d43a-4b83-b88d-ff428e20d86c</RoleGUID>
+  <RoleName>HeartwoodSearchEditor</RoleName>
+</cms.role>

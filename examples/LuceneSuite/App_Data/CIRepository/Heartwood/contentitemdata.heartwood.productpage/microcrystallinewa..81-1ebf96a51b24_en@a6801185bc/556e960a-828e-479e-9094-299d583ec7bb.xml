@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.productpage>
+  <ContentItemDataCommonDataID>
+    <GUID>b9466587-1cad-4689-b881-1ebf96a51b24</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>MicrocrystallineWax-ba6pwq5l</CodeName>
+      <GUID>29747510-a1f6-4fe1-b179-78b4bf0849c6</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>556e960a-828e-479e-9094-299d583ec7bb</ContentItemDataGUID>
+  <ProductPageProduct>
+    <![CDATA[[{"Identifier":"e35e7e12-c87f-4ba4-8576-5ce9a26dd160"}]]]>
+  </ProductPageProduct>
+</contentitemdata.heartwood.productpage>

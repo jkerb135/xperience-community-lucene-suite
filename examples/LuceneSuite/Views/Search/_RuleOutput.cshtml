@@ -1,0 +1,15 @@
+@model RuleOutputView
+@* What the Suite's tuning did to the search: a rule's banner, the words synonyms added, the stopwords left out, in the page's
+   language. The Suite's text service encodes each word. *@
+@if (Model.Banner is not null)
+{
+    <p class="hw-banner" role="note">@Model.Banner</p>
+}
+@if (Model.Synonyms.Count > 0)
+{
+    <p class="hw-results__note">@Strings.Text(LuceneSuiteStringKeys.RuleOutputAlsoSearched, ("words", Strings.List(Model.Synonyms)))</p>
+}
+@if (Model.Stopwords.Count > 0)
+{
+    <p class="hw-results__note">@Strings.Text(LuceneSuiteStringKeys.RuleOutputIgnored, ("words", Strings.List(Model.Stopwords)))</p>
+}

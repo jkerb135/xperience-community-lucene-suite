@@ -1,0 +1,35 @@
+@model ProductViewModel
+@inject SuiteSearchPages SearchPages
+@{
+    var product = Model.Product;
+    ViewData["Title"] = product.ProductName;
+}
+<article class="hw-grid hw-product">
+    <div class="hw-col-7 hw-photo">
+        <img src="@product.ProductImage?.Url" alt="" width="1200" height="900" fetchpriority="high" />
+    </div>
+    <div class="hw-col-5 hw-product__text">
+        <h1>@product.ProductName</h1>
+        <p class="hw-product__price">@Heartwood.HeartwoodFormat.FormatPrice(product.ProductPrice, System.Globalization.CultureInfo.CurrentCulture)</p>
+        @if (!product.ProductInStock)
+        {
+            <p class="hw-product__stock">@StoreStrings["Out of stock"]</p>
+        }
+        <p class="hw-lede">@product.ProductSummary</p>
+        @* The wishlist module renders its button here with the texts of the data attributes, filling {0} in data-full with the list's limit;
+           without JavaScript nothing is shown. *@
+        <div class="hw-wish-box" data-hw-wishlist data-sku="@product.ProductSku" data-item="@Model.ItemGuid" data-events="@SearchPages.EventsUrl(Context)"
+             data-save="@StoreStrings["Save to wishlist"]" data-saved="@StoreStrings["Saved to wishlist"]"
+             data-full="@StoreStrings["Your wishlist holds {0} products. Remove one to save this."]"></div>
+        <dl class="hw-facts">
+            <dt>@StoreStrings["Category"]</dt><dd>@Model.Category</dd>
+            <dt>@StoreStrings["Brand"]</dt><dd>@product.ProductBrand</dd>
+            <dt>@StoreStrings["SKU"]</dt><dd>@product.ProductSku</dd>
+            @if (Model.Projects.Count > 0)
+            {
+                <dt>@StoreStrings["Projects"]</dt><dd>@string.Join(", ", Model.Projects)</dd>
+            }
+        </dl>
+        <div class="hw-prose">@Html.Raw(product.ProductDescription)</div>
+    </div>
+</article>

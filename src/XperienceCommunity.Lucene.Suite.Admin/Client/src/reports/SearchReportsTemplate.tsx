@@ -1,0 +1,846 @@
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { usePageCommandProvider } from "@kentico/xperience-admin-base";
+import {
+  BorderRadius,
+  Button,
+  ButtonColor,
+  ButtonSize,
+  Callout,
+  CalloutPlacementType,
+  CalloutType,
+  Card,
+  CellType,
+  ColumnContentType,
+  DateTimeRangeInput,
+  FormItemWrapper,
+  Headline,
+  HeadlineSize,
+  Icon,
+  MenuItem,
+  NameToggleButtons,
+  NotificationBarAlert,
+  NotificationBarInfo,
+  Pagination,
+  Select,
+  SidePanel,
+  SidePanelSize,
+  Spacing,
+  Stack,
+  Switch,
+  SwitchSize,
+  Table,
+  TextWithLabel,
+  Tooltip,
+  TooltipPlacement,
+  type StringCell,
+  type TableColumn,
+  type TableRow,
+} from "@kentico/xperience-admin-components";
+import { adminHref, latestRequest } from "../query-tester/state.ts";
+import { returnFocus } from "../query-tester/focus.ts";
+import {
+  ALL_SEARCHES,
+  CUSTOM,
+  METRICS,
+  PAGE_SEARCHES,
+  PRESETS,
+  addDays,
+  bucketLabels,
+  dayLabel,
+  defaultRange,
+  deltaOf,
+  deltaTone,
+  formatCount,
+  formatMetric,
+  formatMetricDelta,
+  formatRate,
+  insights,
+  isAllowed,
+  lengthOf,
+  measuredSinceNote,
+  metricById,
+  offeredSource,
+  percentileLabel,
+  presetForLength,
+  presetOf,
+  presetRange,
+  previousRange,
+  rangeLabel,
+  rollingAverage,
+  series,
+  shiftRange,
+  sourceFromValue,
+  sourceValue,
+  trendSummary,
+  toDay,
+  toPickerDate,
+  valueOf,
+  type DayRange,
+  type KpiDay,
+  type KpiTotals,
+  type Metric,
+  type Percentile,
+  type ReportScope,
+  type Source,
+} from "./report.ts";
+import { ACCENT, BORDER, DeltaText, Eyebrow, SectionTitle, TONE_COLOR, focusOnMount, visuallyHidden } from "./dashboard.tsx";
+import { BarChart } from "./TrendChart.tsx";
+import { LoadFailed, Loading, PageBusy, Sparkline, Stale } from "./patterns.tsx";
+import { indexFromPath, loadReportState, saveReportState } from "./handoff.ts";
+import { AllInsights, NeedsAttention, type ActionProps } from "./NeedsAttention.tsx";
+import type { InsightsResult } from "./insights.ts";
+import { QueryTable, SORTS } from "./QueryTable.tsx";
+import { TopItems } from "./TopItems.tsx";
+import { SearchFunnel } from "./SearchFunnel.tsx";
+import { pageStyle } from "../layout.ts";
+
+interface SearchReportsProps {
+  readonly today: string;
+  readonly maxDays: number;
+  readonly canManageRules: boolean;
+  readonly canManageSynonyms: boolean;
+  readonly queryTesterPath: string;
+  readonly ruleCreatePath: string;
+  readonly synonymCreatePath: string;
+  /** Admin-root-relative path of the index's Index settings page. */
+  readonly indexSettingsPath: string;
+  /** Whether Did you mean is off for the index (its "Did you mean below" is 0). */
+  readonly didYouMeanOff: boolean;
+  /** First day with a shown Did you mean suggestion, or null when none was recorded. */
+  readonly didYouMeanSince: string | null;
+  /** Endpoints with searches of the index in the retention window; empty hides the source choice. */
+  readonly endpoints: readonly string[];
+  /** Admin-root-relative path of the index's Blocked suggestions listing. */
+  readonly blockedSuggestionsPath: string;
+}
+
+interface BlockSuggestionResult {
+  readonly blocked: boolean;
+  readonly alreadyBlocked: boolean;
+  readonly error?: string | null;
+  readonly message?: string | null;
+  /** The stored entry, when blocked; Undo sends it back. */
+  readonly id: number;
+}
+
+interface UnblockSuggestionResult {
+  readonly unblocked: boolean;
+  readonly alreadyRemoved: boolean;
+  readonly error?: string | null;
+  readonly message?: string | null;
+}
+
+/** The confirmation of the last Block suggestion; `undoId` is set while Undo is still offered. */
+interface BlockNotice {
+  readonly text: string;
+  readonly undoId: number | null;
+}
+
+interface ReportResult {
+  readonly error?: string | null;
+  readonly current: KpiTotals;
+  readonly previous: KpiTotals;
+  readonly previousIsPartial: boolean;
+  readonly firstDataDay: string | null;
+  readonly completeThrough: string | null;
+  readonly days: KpiDay[];
+  readonly latency: {
+    readonly p50: Percentile | null;
+    readonly p95: Percentile | null;
+    readonly p99: Percentile | null;
+    readonly buckets: number[];
+    readonly bucketUpperBoundsMs: number[];
+  };
+}
+
+/** Days per page of the trend table: one week, newest first. */
+const TREND_PAGE = 7;
+
+const VOLUME = METRICS.filter((m) => m.kind === "count");
+const QUALITY = METRICS.filter((m) => m.kind !== "count");
+
+/**
+ * Equal tile tracks: four per row (seven tiles fill rows of four and three), fewer only when a track would get narrower
+ * than a tile's content needs.
+ */
+const TILE_GRID = `repeat(auto-fill, minmax(max(9.5rem, calc((100% - 3 * ${Spacing.S}) / 4)), 1fr))`;
+
+const column = (name: string, caption: string): TableColumn => ({
+  name,
+  caption,
+  visible: true,
+  minWidth: 8,
+  maxWidth: 24,
+  contentType: ColumnContentType.Text,
+  sortable: false,
+  searchable: false,
+});
+
+const cell = (value: string, columnName: string): StringCell => ({ type: CellType.String, value, columnName });
+
+/**
+ * A compact KPI tile; selecting it charts the metric. A metric's detail line, when it has one, replaces the delta.
+ * The definition is the tile's description for screen readers and a tooltip on the info icon, shown while the icon is
+ * hovered or the tile has keyboard focus; the icon itself is decorative, so the button holds no second control.
+ */
+const MetricTile = ({ metric, selected, result, note, onSelect }: { metric: Metric; selected: boolean; result: ReportResult; note: string | null; onSelect: () => void }) => {
+  const value = valueOf(metric, result.current);
+  const previous = valueOf(metric, result.previous);
+  const delta = deltaOf(metric, value, previous, result.previousIsPartial);
+  const tone = deltaTone(metric, delta);
+  const detail = metric.detail?.(result.current) ?? null;
+  // The definition describes the tile instead of naming it, so the name stays caption, value and change.
+  const descriptionId = useId();
+  const [hovered, setHovered] = useState(false);
+  const [keyboardFocus, setKeyboardFocus] = useState(false);
+  return (
+    <>
+    <button
+      type="button"
+      aria-pressed={selected}
+      aria-describedby={descriptionId}
+      onClick={onSelect}
+      onFocus={(e) => setKeyboardFocus(e.currentTarget.matches(":focus-visible"))}
+      onBlur={() => setKeyboardFocus(false)}
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        gap: Spacing.XXS,
+        textAlign: "left",
+        padding: Spacing.M,
+        borderRadius: BorderRadius.RadiusM,
+        border: selected ? `${Spacing.Micro} solid transparent` : BORDER,
+        background: selected ? ACCENT : "var(--color-paper-background)",
+        color: selected ? "var(--color-text-default-on-dark)" : "var(--color-text-default-on-light)",
+        font: "inherit",
+        cursor: "pointer",
+      }}
+    >
+      <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: Spacing.XS }}>
+        <Eyebrow color={selected ? "inherit" : undefined}>{metric.caption}</Eyebrow>
+        <Tooltip tooltipText={metric.definition} placement={TooltipPlacement.Top} visible={hovered || keyboardFocus}>
+          <span aria-hidden="true" style={{ display: "flex", flexShrink: 0 }} onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>
+            <Icon name="xp-i-circle" />
+          </span>
+        </Tooltip>
+      </span>
+      {/* Wraps on a narrow tile; the sparkline then stays at the right. */}
+      <span style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: Spacing.S }}>
+        <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+          <span style={{ fontSize: "x-large", fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{formatMetric(metric, value)}</span>
+          <span style={{ fontSize: "smaller" }}>
+            {detail !== null ? (
+              <span style={{ color: selected ? "inherit" : "var(--color-text-low-emphasis)" }}>{detail}</span>
+            ) : (
+              <DeltaText text={formatMetricDelta(metric, value, previous, result.previousIsPartial, delta)} tone={tone} onAccent={selected} />
+            )}
+          </span>
+        </span>
+        <span style={{ marginLeft: "auto" }}>
+          <Sparkline values={series(result.days, metric)} color={selected ? "var(--color-text-default-on-dark)" : TONE_COLOR[tone]} />
+        </span>
+      </span>
+      {note && <span style={{ fontSize: "smaller", color: selected ? "inherit" : "var(--color-text-low-emphasis)" }}>{note}</span>}
+    </button>
+    <span id={descriptionId} style={visuallyHidden}>
+      {metric.definition}
+    </span>
+    </>
+  );
+};
+
+/**
+ * One group of tiles inside the shared tile grid. The group box is not a grid box of its own (display: contents), so all
+ * tiles share the grid's equal tracks; each tile takes two subgrid rows, a label row (the group label above the group's
+ * first tile, empty elsewhere) and the tile, so tiles in one row line up at the same height.
+ */
+const MetricGroup = ({ label, metrics, children }: { label: string; metrics: readonly Metric[]; children: (metric: Metric) => ReactNode }) => (
+  <div role="group" aria-label={`${label} metrics`} style={{ display: "contents" }}>
+    {metrics.map((m, i) => (
+      <div key={m.id} style={{ display: "grid", gridRow: "span 2", gridTemplateRows: "subgrid", minWidth: 0 }}>
+        <span style={{ alignSelf: "end" }}>{i === 0 && <Eyebrow>{label}</Eyebrow>}</span>
+        {children(m)}
+      </div>
+    ))}
+  </div>
+);
+
+const Fact = ({ label, value, detail }: { label: string; value: string; detail: ReactNode }) => (
+  <div style={{ border: BORDER, borderRadius: BorderRadius.RadiusM, padding: Spacing.L, display: "flex", flexDirection: "column", gap: Spacing.XXS }}>
+    <Eyebrow>{label}</Eyebrow>
+    <span style={{ fontSize: "x-large", fontWeight: 700, color: "var(--color-text-default-on-light)" }}>{value}</span>
+    <span style={{ fontSize: "smaller", color: "var(--color-text-low-emphasis)" }}>{detail}</span>
+  </div>
+);
+
+export const SearchReportsTemplate = (props: SearchReportsProps) => {
+  const { today, maxDays } = props;
+  const [index] = useState(() => indexFromPath(window.location.pathname));
+  // The page restores its last state for this index (e.g. after a row action), never from the URL.
+  const [saved] = useState(() => {
+    const state = loadReportState(index);
+    return state && isAllowed(state, today, maxDays) && SORTS.some((s) => s.id === state.sort) ? state : null;
+  });
+  const { executeCommand } = usePageCommandProvider();
+  const [request] = useState(latestRequest);
+  const [range, setRange] = useState<DayRange>(() => (saved ? { from: saved.from, to: saved.to } : defaultRange(today, maxDays)));
+  // A stepped range keeps its preset ("7 days" one week back is still a 7-day view).
+  const [preset, setPreset] = useState(() =>
+    saved?.preset === CUSTOM ? CUSTOM : (presetForLength(range, saved?.preset, maxDays) ?? presetOf(range, today, maxDays)),
+  );
+  const [sort, setSort] = useState<string>(() => saved?.sort ?? SORTS[0].id);
+  const [page, setPage] = useState(() => saved?.page ?? 1);
+  const [pageSize, setPageSize] = useState<number>(() => saved?.pageSize ?? 25);
+  const [metric, setMetric] = useState<Metric>(() => metricById(saved?.metric));
+  // A saved endpoint that no longer has searches in the retention window falls back to All searches.
+  const [source, setSource] = useState<Source>(() => offeredSource(saved?.source, props.endpoints));
+  // One object per range and source: the report's sections reload when it changes.
+  const scope = useMemo<ReportScope>(() => ({ ...range, source }), [range, source]);
+  // The caption of the tile that switched Search terms to its view, until the view is changed another way.
+  const [viewFrom, setViewFrom] = useState<string | null>(null);
+  const [result, setResult] = useState<ReportResult>();
+  const [error, setError] = useState<string>();
+  const [failed, setFailed] = useState(false);
+  const [inProgress, setInProgress] = useState(false);
+  const [trendTable, setTrendTable] = useState(false);
+  const [trendPage, setTrendPage] = useState(1);
+  const [latencyTable, setLatencyTable] = useState(false);
+  const [panel, setPanel] = useState<"breakdown" | "latency" | "insights">();
+  const [insightResult, setInsightResult] = useState<InsightsResult>();
+  // A ref, not state: re-rendering the table while a request runs would remount the pressed button and drop focus.
+  const blocking = useRef(false);
+  const [blockError, setBlockError] = useState<string>();
+  const [blockNotice, setBlockNotice] = useState<BlockNotice>();
+  const [undoing, setUndoing] = useState(false);
+  const breakdownButton = useRef<HTMLButtonElement>(null);
+  const latencyButton = useRef<HTMLButtonElement>(null);
+  const insightsButton = useRef<HTMLButtonElement>(null);
+
+  const load = useCallback(
+    async (target: ReportScope) => {
+      setInProgress(true);
+      const { latest, value } = await request((abort) => executeCommand<ReportResult, ReportScope>("Report", target, undefined, abort));
+      if (!latest) {
+        return;
+      }
+      setInProgress(false);
+      setFailed(value === undefined);
+      setError(value?.error ?? undefined);
+      // A failed or rejected request keeps the last good report on screen.
+      if (value !== undefined && !value.error) {
+        setResult(value);
+      }
+    },
+    [executeCommand, request],
+  );
+
+  // The outcome is shown in the page's alert region: a confirmation with Undo, or the error. Focus stays on the row's button.
+  const block = useCallback(
+    async (query: string) => {
+      if (blocking.current) {
+        return;
+      }
+      blocking.current = true;
+      setBlockError(undefined);
+      let value: BlockSuggestionResult | undefined;
+      try {
+        value = await executeCommand<BlockSuggestionResult, { query: string }>("BlockSuggestion", { query });
+      } catch {
+        value = undefined;
+      }
+      blocking.current = false;
+      setBlockError(value === undefined ? `"${query}" could not be blocked. Try again.` : (value.error ?? undefined));
+      if (value !== undefined && !value.error && value.message) {
+        // Undo is offered only for an entry this block created, never for one that already existed.
+        setBlockNotice({ text: value.message, undoId: value.blocked ? value.id : null });
+      }
+    },
+    [executeCommand],
+  );
+
+  // Deletes the entry the last block created; the same single-flight guard as block.
+  const undoBlock = useCallback(
+    async (id: number) => {
+      if (blocking.current) {
+        return;
+      }
+      blocking.current = true;
+      setUndoing(true);
+      setBlockError(undefined);
+      let value: UnblockSuggestionResult | undefined;
+      try {
+        value = await executeCommand<UnblockSuggestionResult, { id: number }>("UnblockSuggestion", { id });
+      } catch {
+        value = undefined;
+      }
+      blocking.current = false;
+      setUndoing(false);
+      if (value === undefined || value.error) {
+        setBlockError(value?.error ?? "The block could not be undone. Try again.");
+        return;
+      }
+      setBlockNotice({ text: value.message ?? "", undoId: null });
+    },
+    [executeCommand],
+  );
+
+  useEffect(() => {
+    saveReportState(index, { from: range.from, to: range.to, preset, sort, page, metric: metric.id, pageSize, source });
+  }, [index, range, preset, sort, page, metric, pageSize, source]);
+
+  useEffect(() => {
+    void load(scope);
+  }, [load, scope]);
+
+  useEffect(() => {
+    setTrendPage(1);
+  }, [scope, metric]);
+
+  const choosePreset = (id: string) => {
+    setPreset(id);
+    const match = PRESETS.find((p) => p.id === id);
+    if (match) {
+      setRange(presetRange(match.days, today, maxDays));
+      setPage(1);
+    }
+  };
+
+  const chooseCustom = (value: { from: Date; to: Date } | null) => {
+    if (!value) {
+      return;
+    }
+    const picked = { from: toDay(value.from), to: toDay(value.to) };
+    if (isAllowed(picked, today, maxDays)) {
+      setRange(picked);
+      setPage(1);
+    }
+  };
+
+  const chooseSource = (value: string | undefined) => {
+    if (value) {
+      setSource(sourceFromValue(value));
+      setPage(1);
+    }
+  };
+
+  const step = (direction: -1 | 1) => {
+    const next = shiftRange(range, direction, today, maxDays);
+    if (next) {
+      setRange(next);
+      setPage(1);
+    }
+  };
+
+  // A tile charts its metric and, when a view lists the queries behind it, switches Search terms to that view.
+  const selectMetric = (m: Metric) => {
+    setMetric(m);
+    if (m.view !== undefined && SORTS.some((s) => s.id === m.view)) {
+      setSort(m.view);
+      setPage(1);
+      setViewFrom(m.caption);
+    }
+  };
+
+  const closePanel = () => {
+    const opener = panel === "latency" ? latencyButton : panel === "insights" ? insightsButton : breakdownButton;
+    setPanel(undefined);
+    returnFocus(() => opener.current);
+  };
+
+  const minDay = addDays(today, 1 - maxDays);
+  // A failed or rejected request leaves the last report on screen: its graphics fade, its text keeps full contrast.
+  const stale = failed || error !== undefined;
+  const previous = previousRange(range);
+  const current = result?.current;
+  const partial = result?.previousIsPartial ?? false;
+  const notFinal = result?.days.filter((day) => !day.isComplete).length ?? 0;
+  const bounds = result?.latency.bucketUpperBoundsMs ?? [];
+  const values = result ? series(result.days, metric) : [];
+  const rolling = rollingAverage(values);
+  const facts = result && insights(result.days, metric, result.current, result.previous, partial);
+  const format = (value: number | null) => formatMetric(metric, value);
+  const actions: ActionProps = {
+    canManageRules: props.canManageRules,
+    canManageSynonyms: props.canManageSynonyms,
+    queryTesterPath: props.queryTesterPath,
+    ruleCreatePath: props.ruleCreatePath,
+    synonymCreatePath: props.synonymCreatePath,
+    onBlock: block,
+  };
+  const tile = (m: Metric) =>
+    result && (
+      <MetricTile
+        key={m.id}
+        metric={m}
+        selected={m.id === metric.id}
+        result={result}
+        note={m.measuredSince ? measuredSinceNote(props.didYouMeanSince, range) : null}
+        onSelect={() => selectMetric(m)}
+      />
+    );
+
+  return (
+    <div style={pageStyle}>
+      <Stack spacing={Spacing.XL}>
+        <div role="heading" aria-level={1}>
+          <Headline size={HeadlineSize.M}>Search reports</Headline>
+        </div>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: Spacing.M }}>
+          <NameToggleButtons
+            selectedItemId={preset}
+            items={[...PRESETS.map((p) => ({ id: p.id, label: p.label })), { id: CUSTOM, label: "Custom" }]}
+            onChange={choosePreset}
+          />
+          <div style={{ display: "flex", alignItems: "center", gap: Spacing.XS }}>
+            <Button
+              icon="xp-chevron-left"
+              size={ButtonSize.S}
+              color={ButtonColor.Quinary}
+              borderless
+              aria-label={`Previous ${lengthOf(range)} days`}
+              title={`Previous ${lengthOf(range)} days`}
+              disabled={shiftRange(range, -1, today, maxDays) === null}
+              onClick={() => step(-1)}
+            />
+            <span aria-live="polite" style={{ color: "var(--color-text-default-on-light)" }}>
+              {`${rangeLabel(range)} (UTC)`}
+              <span style={{ color: "var(--color-text-low-emphasis)" }}>{`, compared with ${rangeLabel(previous)}`}</span>
+            </span>
+            <Button
+              icon="xp-chevron-right"
+              size={ButtonSize.S}
+              color={ButtonColor.Quinary}
+              borderless
+              aria-label={`Next ${lengthOf(range)} days`}
+              title={`Next ${lengthOf(range)} days`}
+              disabled={shiftRange(range, 1, today, maxDays) === null}
+              onClick={() => step(1)}
+            />
+          </div>
+          {props.endpoints.length > 0 && (
+            <div style={{ minWidth: "14rem" }}>
+              <Select label="Source" value={sourceValue(source)} onChange={chooseSource}>
+                <MenuItem primaryLabel="All searches" value={sourceValue(ALL_SEARCHES)} selected={source.kind === "all"} />
+                <MenuItem primaryLabel="Page searches" value={sourceValue(PAGE_SEARCHES)} selected={source.kind === "pages"} />
+                {props.endpoints.map((endpoint) => (
+                  <MenuItem
+                    key={endpoint}
+                    primaryLabel={endpoint}
+                    value={sourceValue({ kind: "endpoint", endpoint })}
+                    selected={source.kind === "endpoint" && source.endpoint === endpoint}
+                  />
+                ))}
+              </Select>
+            </div>
+          )}
+          {inProgress && result !== undefined && <Loading label="Loading search reports" />}
+        </div>
+        {preset === CUSTOM && (
+          <FormItemWrapper label="Custom range">
+            <DateTimeRangeInput
+              value={{ from: toPickerDate(range.from), to: toPickerDate(range.to) }}
+              minDate={toPickerDate(minDay)}
+              maxDate={toPickerDate(today)}
+              onChange={chooseCustom}
+            />
+          </FormItemWrapper>
+        )}
+        {failed && <LoadFailed subject="report" stale={result !== undefined} inProgress={inProgress} onRetry={() => void load(scope)} />}
+        {error && <NotificationBarAlert>{error}</NotificationBarAlert>}
+        {error && result !== undefined && <span style={{ color: "var(--color-text-low-emphasis)" }}>Showing the last loaded report.</span>}
+        {blockError && <NotificationBarAlert>{blockError}</NotificationBarAlert>}
+        {blockNotice && (
+          <div role="status">
+            <NotificationBarInfo
+              onDismiss={() => setBlockNotice(undefined)}
+              actions={
+                <div style={{ display: "flex", alignItems: "center", gap: Spacing.M, marginLeft: Spacing.M }}>
+                  {blockNotice.undoId !== null && (
+                    <Button
+                      label="Undo"
+                      size={ButtonSize.S}
+                      color={ButtonColor.Secondary}
+                      disabled={undoing}
+                      inProgress={undoing}
+                      onClick={() => blockNotice.undoId !== null && void undoBlock(blockNotice.undoId)}
+                    />
+                  )}
+                  {/* Kentico's Link keeps its purple on the bar's blue, which is too faint to read. */}
+                  <a href={adminHref(props.blockedSuggestionsPath, window.location.pathname)} style={{ color: "var(--color-text-default-on-dark)", textDecoration: "underline" }}>
+                    Blocked suggestions
+                  </a>
+                </div>
+              }
+            >
+              {blockNotice.text}
+            </NotificationBarInfo>
+          </div>
+        )}
+        {result === undefined && !failed && !error && <Loading label="Loading search reports" />}
+        {result !== undefined && current !== undefined && facts && (
+          <PageBusy.Provider value={inProgress}>
+          <Stale.Provider value={stale}>
+            {partial && (
+              <Callout type={CalloutType.QuickTip} placement={CalloutPlacementType.OnDesk} headline="No comparison">
+                {`The previous period starts before the first data${result.firstDataDay ? ` (${dayLabel(result.firstDataDay)})` : ""}, so changes are not shown.`}
+              </Callout>
+            )}
+            {notFinal > 0 && (
+              <Callout type={CalloutType.QuickTip} placement={CalloutPlacementType.OnDesk} headline="Recent days are not final">
+                {result.completeThrough
+                  ? `Days after ${dayLabel(result.completeThrough)} have not been rolled up yet; their numbers can still grow.`
+                  : "No day has been rolled up yet, so every day can still change."}
+              </Callout>
+            )}
+            {current.searches === 0 ? (
+              // Not while stale: an empty report on screen then belongs to an earlier period.
+              !stale && (
+                <Callout
+                  type={CalloutType.QuickTip}
+                  placement={CalloutPlacementType.OnDesk}
+                  headline="No searches in this period"
+                  actionButton={
+                    <Button
+                      label="Open query tester"
+                      color={ButtonColor.Secondary}
+                      onClick={() => window.location.assign(adminHref(props.queryTesterPath, window.location.pathname))}
+                    />
+                  }
+                >
+                  Reports fill in once visitors search the site. Searches made in the query tester are not tracked.
+                </Callout>
+              )
+            ) : (
+              <>
+                <Card
+                  headline={<SectionTitle title="Key metrics" />}
+                  description="Select a metric to chart it below. The info icon on a tile explains the metric."
+                >
+                  <div style={{ display: "grid", gridTemplateColumns: TILE_GRID, columnGap: Spacing.S, rowGap: Spacing.XS }}>
+                    <MetricGroup label="Volume" metrics={VOLUME}>
+                      {tile}
+                    </MetricGroup>
+                    <MetricGroup label="Quality" metrics={QUALITY}>
+                      {tile}
+                    </MetricGroup>
+                  </div>
+                </Card>
+                <Card headline={<SectionTitle eyebrow="Trend" title={`${metric.caption} per day`} />} description={metric.definition}>
+                  <Stack spacing={Spacing.L}>
+                    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: Spacing.M }}>
+                      <Switch label="Show as table" size={SwitchSize.M} value={trendTable} onChange={setTrendTable} />
+                      <Button
+                        label="Show breakdown"
+                        icon="xp-list"
+                        size={ButtonSize.S}
+                        color={ButtonColor.Secondary}
+                        buttonRef={breakdownButton}
+                        aria-label={`Show the ${metric.caption.toLowerCase()} breakdown for this period`}
+                        onClick={() => setPanel("breakdown")}
+                      />
+                    </div>
+                    {trendTable ? (
+                      <Stack spacing={Spacing.M}>
+                        <Table
+                          columns={[column("day", "Day"), column("value", metric.caption), column("average", "7-day average"), column("final", "Final")]}
+                          rows={result.days
+                            .map((day, i) => ({ day, i }))
+                            .reverse()
+                            .slice((trendPage - 1) * TREND_PAGE, trendPage * TREND_PAGE)
+                            .map(
+                              ({ day, i }): TableRow => ({
+                                identifier: i,
+                                disabled: false,
+                                cells: [
+                                  cell(dayLabel(day.day), "day"),
+                                  cell(format(values[i]), "value"),
+                                  cell(format(rolling[i]), "average"),
+                                  cell(day.isComplete ? "Yes" : "Not yet", "final"),
+                                ],
+                              }),
+                            )}
+                        />
+                        {result.days.length > TREND_PAGE && (
+                          <Pagination selectedPage={trendPage} totalPages={Math.ceil(result.days.length / TREND_PAGE)} onPageChange={setTrendPage} />
+                        )}
+                      </Stack>
+                    ) : (
+                      <BarChart
+                        bars={result.days.map((day, i) => ({ label: dayLabel(day.day, undefined, true), value: values[i] ?? 0, muted: !day.isComplete }))}
+                        line={rolling}
+                        lineLabel="7-day rolling average"
+                        fractional={metric.kind !== "count"}
+                        summary={trendSummary(metric.caption, rangeLabel(range), format(facts.value), facts.peak ? { day: dayLabel(facts.peak.day), value: format(facts.peak.value) } : null, notFinal)}
+                        valueLabel={metric.caption}
+                        mutedLabel="Not final yet"
+                        formatValue={(v) => format(v)}
+                      />
+                    )}
+                  </Stack>
+                </Card>
+                <SearchFunnel totals={current} />
+                <Card headline={<SectionTitle eyebrow="Needs attention" title="Fix these first" />}>
+                  <NeedsAttention
+                    range={scope}
+                    bucketBounds={bounds}
+                    insights={insightResult}
+                    onInsights={setInsightResult}
+                    onShowAll={() => setPanel("insights")}
+                    showAllButton={insightsButton}
+                    {...actions}
+                  />
+                </Card>
+                <Card
+                  headline={<SectionTitle eyebrow="Performance" title="Response time" />}
+                  footer={
+                    <Button
+                      label="Response-time details"
+                      icon="xp-graph"
+                      size={ButtonSize.S}
+                      color={ButtonColor.Tertiary}
+                      buttonRef={latencyButton}
+                      onClick={() => setPanel("latency")}
+                    />
+                  }
+                >
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: Spacing.XL }}>
+                    <TextWithLabel label="Median" value={percentileLabel(result.latency.p50, bounds)} />
+                    <TextWithLabel label="p95" value={percentileLabel(result.latency.p95, bounds)} />
+                    <TextWithLabel label="p99" value={percentileLabel(result.latency.p99, bounds)} />
+                  </div>
+                </Card>
+                <QueryTable
+                  range={scope}
+                  sort={sort}
+                  page={page}
+                  pageSize={pageSize}
+                  onSortChange={(next) => {
+                    setSort(next);
+                    setPage(1);
+                    setViewFrom(null);
+                  }}
+                  viewFrom={viewFrom}
+                  onPageChange={setPage}
+                  onPageSizeChange={(next) => {
+                    setPageSize(next);
+                    setPage(1);
+                  }}
+                  bucketBounds={bounds}
+                  canManageRules={props.canManageRules}
+                  canManageSynonyms={props.canManageSynonyms}
+                  queryTesterPath={props.queryTesterPath}
+                  ruleCreatePath={props.ruleCreatePath}
+                  synonymCreatePath={props.synonymCreatePath}
+                  indexSettingsPath={props.indexSettingsPath}
+                  didYouMeanOff={props.didYouMeanOff}
+                  onBlock={block}
+                />
+                <TopItems range={scope} canManageRules={props.canManageRules} ruleCreatePath={props.ruleCreatePath} />
+                <SidePanel
+                  headline={`${metric.caption}: period breakdown`}
+                  size={SidePanelSize.Stackable}
+                  isVisible={panel === "breakdown"}
+                  tooltips={{ close: "Close" }}
+                  onClose={closePanel}
+                >
+                  {panel === "breakdown" && (
+                    <div ref={focusOnMount} tabIndex={-1} style={{ outline: "none" }}>
+                      <Stack spacing={Spacing.XL}>
+                        <Stack spacing={Spacing.M}>
+                          <SectionTitle eyebrow="At a glance" title={rangeLabel(range)} level={3} size={HeadlineSize.S} />
+                          <Fact label={metric.kind === "count" ? "Total for the period" : "For the period"} value={format(facts.value)} detail={metric.definition} />
+                          <Fact
+                            label="Previous period"
+                            value={format(facts.previous)}
+                            detail={<DeltaText text={formatMetricDelta(metric, facts.value, facts.previous, partial, facts.delta)} tone={facts.tone} />}
+                          />
+                          <Fact
+                            label="Average per day"
+                            value={format(facts.dailyAverage)}
+                            detail={metric.kind === "count" ? `Over all ${facts.totalDays} days` : "Over the days that had searches"}
+                          />
+                        </Stack>
+                        <Stack spacing={Spacing.M}>
+                          <SectionTitle eyebrow="Highest and lowest days" title="Final days only" level={3} size={HeadlineSize.S} />
+                          <Fact label="Highest day" value={format(facts.peak?.value ?? null)} detail={facts.peak ? dayLabel(facts.peak.day) : "No final day yet"} />
+                          <Fact label="Lowest day" value={format(facts.lowest?.value ?? null)} detail={facts.lowest ? dayLabel(facts.lowest.day) : "No final day yet"} />
+                        </Stack>
+                        <div
+                          style={{
+                            background: "var(--color-info-background-low-emphasis)",
+                            border: `${Spacing.Micro} dashed var(--color-background-selected)`,
+                            borderRadius: BorderRadius.RadiusM,
+                            padding: Spacing.L,
+                          }}
+                        >
+                          <Stack spacing={Spacing.S}>
+                            <SectionTitle eyebrow="Patterns" title="What stands out" level={3} size={HeadlineSize.S} />
+                            <TextWithLabel label="Days with searches" value={`${facts.activeDays} of ${facts.totalDays}`} />
+                            <TextWithLabel
+                              label="Latest final day vs its 7-day average"
+                              value={facts.latest ? `${format(facts.latest.value)} vs ${format(facts.latest.average)} (${dayLabel(facts.latest.day)})` : "No final day yet"}
+                            />
+                            <TextWithLabel label="Searches with no results" value={formatRate(facts.noResultShare)} />
+                          </Stack>
+                        </div>
+                      </Stack>
+                    </div>
+                  )}
+                </SidePanel>
+                <SidePanel
+                  headline="Response time"
+                  size={SidePanelSize.Stackable}
+                  isVisible={panel === "latency"}
+                  tooltips={{ close: "Close" }}
+                  onClose={closePanel}
+                >
+                  {panel === "latency" && (
+                    <div ref={focusOnMount} tabIndex={-1} style={{ outline: "none" }}>
+                      <Stack spacing={Spacing.M}>
+                        <span style={{ color: "var(--color-text-low-emphasis)" }}>{`How long searches took, ${rangeLabel(range)}.`}</span>
+                        <Switch label="Show as table" size={SwitchSize.M} value={latencyTable} onChange={setLatencyTable} />
+                        {latencyTable ? (
+                          <Table
+                            columns={[column("bucket", "Response time"), column("searches", "Searches")]}
+                            rows={bucketLabels(bounds).map(
+                              (label, i): TableRow => ({
+                                identifier: i,
+                                disabled: false,
+                                cells: [cell(label, "bucket"), cell(formatCount(result.latency.buckets[i] ?? 0), "searches")],
+                              }),
+                            )}
+                          />
+                        ) : (
+                          <BarChart
+                            bars={bucketLabels(bounds).map((label, i) => ({ label, value: result.latency.buckets[i] ?? 0 }))}
+                            summary={`Searches by response time: median ${percentileLabel(result.latency.p50, bounds)}, p95 ${percentileLabel(result.latency.p95, bounds)}. Use "Show as table" for each bucket.`}
+                            valueLabel="Searches"
+                            formatValue={formatCount}
+                          />
+                        )}
+                      </Stack>
+                    </div>
+                  )}
+                </SidePanel>
+                <SidePanel
+                  headline="All insights"
+                  size={SidePanelSize.Stackable}
+                  isVisible={panel === "insights"}
+                  tooltips={{ close: "Close" }}
+                  onClose={closePanel}
+                >
+                  {panel === "insights" && insightResult && (
+                    <div ref={focusOnMount} tabIndex={-1} style={{ outline: "none" }}>
+                      <AllInsights result={insightResult} bounds={bounds} actions={actions} />
+                    </div>
+                  )}
+                </SidePanel>
+              </>
+            )}
+          </Stale.Provider>
+          </PageBusy.Provider>
+        )}
+      </Stack>
+    </div>
+  );
+};

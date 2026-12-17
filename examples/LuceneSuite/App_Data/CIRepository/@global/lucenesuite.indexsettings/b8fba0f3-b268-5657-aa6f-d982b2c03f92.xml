@@ -1,0 +1,9 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<lucenesuite.indexsettings>
+  <FieldWeights>
+    <![CDATA[{"Title":3,"Body":1}]]>
+  </FieldWeights>
+  <IndexName>Heartwood</IndexName>
+  <IndexSettingsGuid>b8fba0f3-b268-5657-aa6f-d982b2c03f92</IndexSettingsGuid>
+  <SuggestionDidYouMeanBelow>3</SuggestionDidYouMeanBelow>
+</lucenesuite.indexsettings>

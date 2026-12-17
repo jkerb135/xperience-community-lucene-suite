@@ -1,0 +1,544 @@
+using System.Text.Json;
+
+using CMS.ContactManagement;
+using CMS.DataEngine;
+using CMS.Membership;
+using CMS.Membership.Internal;
+
+using Kentico.Xperience.Admin.Base;
+using Kentico.Xperience.Admin.Base.Authentication;
+using Kentico.Xperience.Lucene.Core.Indexing;
+
+using Microsoft.Extensions.DependencyInjection;
+
+using XperienceCommunity.Lucene.Suite.Activities;
+using XperienceCommunity.Lucene.Suite.Admin.IndexSettings;
+using XperienceCommunity.Lucene.Suite.Admin.Rules;
+using XperienceCommunity.Lucene.Suite.Admin.UIPages;
+using XperienceCommunity.Lucene.Suite.IndexSettings;
+using XperienceCommunity.Lucene.Suite.Rules;
+using XperienceCommunity.Lucene.Suite.Search;
+using XperienceCommunity.Lucene.Suite.Stopwords;
+using XperienceCommunity.Lucene.Suite.Suggestions;
+using XperienceCommunity.Lucene.Suite.Synonyms;
+
+[assembly: UIPage(
+    parentType: typeof(SearchTuningSectionPage),
+    slug: "query-tester",
+    uiPageType: typeof(QueryTesterPage),
+    name: "Query tester",
+    templateName: "@xperience-community/lucene-suite/QueryTester",
+    order: 100,
+    Icon = Icons.Magnifier)]
+
+namespace XperienceCommunity.Lucene.Suite.Admin.UIPages;
+
+/// <summary>Runs ad-hoc searches against one index through <see cref="ISuiteSearchService"/>.</summary>
+[UIEvaluatePermission(SystemPermissions.VIEW)]
+public sealed class QueryTesterPage(
+    ILuceneIndexManager indexManager,
+    IServiceProvider serviceProvider,
+    ISuiteSearchService searchService,
+    IInfoProvider<RuleInfo> rules,
+    IInfoProvider<SynonymInfo> synonyms,
+    IInfoProvider<StopwordSetInfo> stopwordSets,
+    IInfoProvider<ContactGroupInfo> contactGroups,
+    IAuthenticatedUserAccessor userAccessor,
+    IApplicationPermissionEvaluator applicationPermissionEvaluator,
+    IPageLinkGenerator pageLinkGenerator) : Page<QueryTesterClientProperties>
+{
+    // Mirror SearchExecutor's limits so the pager never requests a rejected window.
+    private const int PageSize = 10;
+    internal const int MaxPageSize = 50;
+
+    private const int MaxResultWindow = 1000;
+
+    /// <summary>Longest draft field weights JSON accepted; refused before parsing.</summary>
+    internal const int MaxDraftLength = 16_384;
+
+    /// <summary>Shown when a draft is longer than <see cref="MaxDraftLength"/>.</summary>
+    internal const string DraftTooLongMessage = "The draft field weights are too long.";
+
+    /// <summary>Shown when the host replaced the query factory, which then ignores index settings and drafts.</summary>
+    internal const string DraftFactoryMessage = "Draft field weights need the built-in query factory";
+
+    /// <summary>Identifier of the searched Lucene index, bound from the parent section.</summary>
+    [PageParameter(typeof(IntPageModelBinder), typeof(SearchTuningSectionPage))]
+    public int IndexIdentifier { get; set; }
+
+    /// <summary>Repeats the section's index check: Kentico validates only the requested page, never its parents, for page loads and commands alike.</summary>
+    public override Task<PageValidationResult> ValidatePage() =>
+        Task.FromResult(SearchTuningSectionPage.Validate(indexManager, IndexIdentifier));
+
+    /// <inheritdoc />
+    public override Task<QueryTesterClientProperties> ConfigureTemplateProperties(QueryTesterClientProperties properties)
+    {
+        var index = GetIndex();
+        var strategy = (ILuceneIndexingStrategy)serviceProvider.GetRequiredService(index.LuceneIndexingStrategyType);
+
+        properties.IsFaceted = strategy.FacetsConfigFactory() is not null;
+        properties.PageSize = PageSize;
+        properties.MaxResultWindow = MaxResultWindow;
+        // The provider is internal to the Suite, so it is resolved here rather than injected through the public constructor.
+        var settings = serviceProvider.GetRequiredService<IndexSettingsProvider>().GetOrDefaults(index.IndexName);
+        properties.KeyFields = [.. settings.FieldWeights.Select(field => field.Key)];
+        properties.TypoToleranceEnabled = settings.Typos.Enabled;
+        properties.MaxContexts = SearchExecutor.MaxContexts;
+        properties.MaxContextLength = SearchExecutor.MaxContextLength;
+        properties.DraftSupported = DraftSupported();
+        var fields = serviceProvider.GetRequiredService<IndexFieldCatalog>().Read(index);
+        properties.IndexFields = fields.Fields;
+        properties.FieldsReadable = fields.Readable;
+        properties.MaxFilters = SearchExecutor.MaxFilters;
+        properties.IndexSettingsPath = pageLinkGenerator.GetPath<IndexSettingsEditPage>(new PageParameterValues { { typeof(SearchTuningSectionPage), IndexIdentifier } });
+        return Task.FromResult(properties);
+    }
+
+    /// <summary>
+    /// Searches the index; invalid input comes back as <see cref="QueryTesterResult.Error"/> instead of a server error.
+    /// With <see cref="QueryTesterArguments.DraftFieldWeights"/>, the draft is checked first and the search runs as if it were saved, without saving it.
+    /// With <see cref="QueryTesterArguments.ApplyTypoTolerance"/> true, this search runs with typo tolerance on even when the index has it off; nothing is saved.
+    /// </summary>
+    [PageCommand(Permission = SystemPermissions.VIEW)]
+    public Task<ICommandResponse<QueryTesterResult>> Search(QueryTesterArguments arguments)
+    {
+        try
+        {
+            var index = GetIndex();
+            string indexName = index.IndexName;
+            IReadOnlyList<KeyValuePair<string, float>>? draft = null;
+            if (arguments.DraftFieldWeights is { } draftJson)
+            {
+                (draft, string? error) = CheckDraft(draftJson, index);
+                if (draft is null)
+                {
+                    return Task.FromResult(ResponseFrom(new QueryTesterResult { Error = error }));
+                }
+            }
+
+            // Only forcing on needs the override: off is the request flag, and null (older clients) keeps the saved state.
+            bool? forceTypos = arguments.ApplyTypoTolerance == true ? true : null;
+
+            // Read before the override applies, so the hint reflects the saved state at search time, not when the page loaded.
+            bool typoPreview = forceTypos == true && !serviceProvider.GetRequiredService<IndexSettingsProvider>().GetOrDefaults(indexName).Typos.Enabled;
+            SuiteSearchResponse response;
+            using (draft is null && forceTypos is null ? null : IndexSettingsProvider.UseDraft(indexName, draft, forceTypos))
+            {
+                response = searchService.Search(Request(arguments, indexName));
+            }
+
+            return Task.FromResult(ResponseFrom(new QueryTesterResult
+            {
+                Hits = response.Hits,
+                TotalHits = response.TotalHits,
+                Facets = response.Facets,
+                ElapsedMilliseconds = response.Elapsed.TotalMilliseconds,
+                RulesFailed = response.RulesFailed,
+                FiredRules = FiredRules(response, RuleNames(response.FiredRuleIds, indexName), EditUrl),
+                SynonymsFailed = response.SynonymsFailed,
+                AppliedSynonyms = AppliedSynonyms(response, ExistingSynonyms(response.AppliedSynonyms, indexName), SynonymEditUrl),
+                StopwordsFailed = response.StopwordsFailed,
+                RemovedStopwords = RemovedStopwords(response.RemovedStopwords, EnabledStopwordSets(response.RemovedStopwords, indexName), StopwordSetEditUrl),
+                TypoToleranceFailed = response.TypoToleranceFailed,
+                AppliedCorrections = [.. response.AppliedCorrections.Select(correction => new QueryTesterCorrection(correction.Word, correction.Correction))],
+                TypoTolerancePreview = typoPreview,
+                DidYouMean = response.DidYouMean is { } didYouMean ? new QueryTesterDidYouMean(didYouMean.Text, SourceName(didYouMean.Source)) : null,
+                DidYouMeanFailed = response.DidYouMeanFailed,
+            }));
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
+        {
+            return Task.FromResult(ResponseFrom(new QueryTesterResult { Error = ValidationMessage(exception) }));
+        }
+    }
+
+    /// <summary>
+    /// Checks draft field weights before any search: length, the query factory, the stored-value rules and the index's fields.
+    /// View-only users can send drafts, so nothing here trusts the client.
+    /// </summary>
+    /// <param name="json">Draft field weights JSON (an object of field name → weight).</param>
+    /// <param name="index">The searched index.</param>
+    /// <returns>The parsed draft and no error, or no draft and the message to show.</returns>
+    internal (IReadOnlyList<KeyValuePair<string, float>>? Draft, string? Error) CheckDraft(string json, LuceneIndex index)
+    {
+        if (json.Length > MaxDraftLength)
+        {
+            return (null, DraftTooLongMessage);
+        }
+
+        if (!DraftSupported())
+        {
+            return (null, DraftFactoryMessage);
+        }
+
+        var parsed = IndexSettingsSerializer.ParseFieldWeights(json);
+        if (parsed.Weights is not { } weights)
+        {
+            return (null, IndexSettingsEditMapping.FieldWeightsMessage(json, parsed.Errors));
+        }
+
+        var catalogErrors = IndexSettingsEditMapping.CatalogErrors(weights, serviceProvider.GetRequiredService<IndexFieldCatalog>().Read(index));
+        return catalogErrors.Count > 0 ? (null, IndexSettingsEditMapping.FieldWeightsMessage(json, catalogErrors)) : (weights, null);
+    }
+
+    /// <summary>True when the registered query factory is the built-in one that reads index settings, so draft field weights reach it.</summary>
+    /// <returns>Whether draft comparison works.</returns>
+    private bool DraftSupported() =>
+        serviceProvider.GetService<ISearchQueryFactory>() is DefaultSearchQueryFactory { ReadsIndexSettings: true };
+
+    /// <summary>Contact groups the compare mode can simulate; empty unless the user may view Kentico's Contact groups application, and empty under the customer data platform.</summary>
+    [PageCommand(Permission = SystemPermissions.VIEW)]
+    public async Task<ICommandResponse<QueryTesterContactGroups>> ContactGroups() =>
+        ResponseFrom(await ContactGroupAccess.Get(serviceProvider.GetRequiredService<CustomerDataPlatformGuard>(), userAccessor, applicationPermissionEvaluator, contactGroups));
+
+    /// <summary>Builds the suite request; the tester never records analytics. Developer filter rows marked Access form the access filter.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">PageSize is outside 1–<see cref="MaxPageSize"/>.</exception>
+    /// <exception cref="ArgumentException">A filter row or the sort is invalid; the message names the field.</exception>
+    internal static SuiteSearchRequest Request(QueryTesterArguments arguments, string indexName)
+    {
+        if (arguments.PageSize is < 1 or > MaxPageSize)
+        {
+            throw new ArgumentOutOfRangeException(nameof(arguments), arguments.PageSize, $"PageSize must be between 1 and {MaxPageSize}.");
+        }
+
+        var (filters, access) = QueryTesterFilters.Map(arguments.Filters);
+        return new SuiteSearchRequest
+        {
+            IndexName = indexName,
+            Filters = filters,
+            AccessFilter = access,
+            Sort = QueryTesterFilters.MapSort(arguments.Sort),
+            Query = arguments.Query,
+            Facets = (arguments.Facets ?? []).ToDictionary(f => f.Key, f => (IReadOnlyList<string>)(f.Value ?? [])),
+            Page = arguments.Page,
+            PageSize = arguments.PageSize,
+            TrackAnalytics = false,
+            ApplyRules = arguments.ApplyRules,
+            ApplySynonyms = arguments.ApplySynonyms,
+            ApplyStopwords = arguments.ApplyStopwords,
+            ApplyTypoTolerance = arguments.ApplyTypoTolerance != false,
+            Contexts = arguments.Contexts ?? [],
+        };
+    }
+
+    /// <summary>The name the client shows a "Did you mean" source by.</summary>
+    /// <param name="source">The source of the correction.</param>
+    /// <returns><c>popularSearch</c> or <c>indexTerms</c>.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The source is not a defined value.</exception>
+    internal static string SourceName(SuiteDidYouMeanSource source) => source switch
+    {
+        SuiteDidYouMeanSource.PopularSearch => "popularSearch",
+        SuiteDidYouMeanSource.IndexTerms => "indexTerms",
+        _ => throw new ArgumentOutOfRangeException(nameof(source), source, null),
+    };
+
+    /// <summary>The exception's own message, without the runtime-appended parameter name and actual value.</summary>
+    internal static string ValidationMessage(Exception exception)
+    {
+        // Rebuilding the suffix from an empty-message twin keeps this correct under any runtime resource language.
+        var suffix = exception switch
+        {
+            ArgumentOutOfRangeException e => new ArgumentOutOfRangeException(e.ParamName, e.ActualValue, string.Empty).Message,
+            ArgumentException e => new ArgumentException(string.Empty, e.ParamName).Message,
+            _ => string.Empty,
+        };
+
+        return suffix.Length > 0 && exception.Message.EndsWith(suffix, StringComparison.Ordinal)
+            ? exception.Message[..^suffix.Length]
+            : exception.Message;
+    }
+
+    /// <summary>Fired rules in run order, with their custom data and action summary; a rule missing from <paramref name="rules"/> was deleted since and gets no name, link or summary.</summary>
+    internal static IReadOnlyList<QueryTesterFiredRule> FiredRules(SuiteSearchResponse response, IReadOnlyDictionary<int, (string Name, string? Actions)> rules, Func<int, string> editUrl) =>
+        [.. response.FiredRuleIds.Select(id =>
+        {
+            bool exists = rules.TryGetValue(id, out var rule);
+            return new QueryTesterFiredRule(
+                id,
+                exists ? rule.Name : null,
+                exists ? editUrl(id) : null,
+                response.UserData.FirstOrDefault(data => data.RuleId == id)?.Data,
+                exists ? RuleSummaries.Actions(rule.Actions) : null,
+                exists ? RuleSummaries.PrimaryAction(rule.Actions) : null);
+        })];
+
+    /// <summary>Applied synonyms in order; one missing from <paramref name="existing"/> was deleted since and gets no link.</summary>
+    internal static IReadOnlyList<QueryTesterAppliedSynonym> AppliedSynonyms(SuiteSearchResponse response, IReadOnlySet<int> existing, Func<int, string> editUrl) =>
+        [.. response.AppliedSynonyms.Select(applied => new QueryTesterAppliedSynonym(
+            applied.SynonymId,
+            applied.Term,
+            applied.Replacement,
+            existing.Contains(applied.SynonymId) ? editUrl(applied.SynonymId) : null))];
+
+    /// <summary>
+    /// Each removed word with the set that removed it: the first enabled, valid set (by name, then ID) whose words contain it by match key.
+    /// A word whose set was deleted or disabled since the search gets no set and no link.
+    /// </summary>
+    /// <param name="removed">Removed words as typed, in query order.</param>
+    /// <param name="enabledSets">The index's enabled sets, in any order.</param>
+    /// <param name="editUrl">Builds a set's edit page path from its ID.</param>
+    /// <returns>One entry per removed word, in query order.</returns>
+    internal static IReadOnlyList<QueryTesterRemovedStopword> RemovedStopwords(IReadOnlyList<string> removed, IEnumerable<StopwordSetInfo> enabledSets, Func<int, string> editUrl)
+    {
+        // Invalid sets are skipped by the search, so they never explain a removed word.
+        var sets = enabledSets
+            .OrderBy(set => set.Name, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(set => set.StopwordSetID)
+            .Select(set => (set.StopwordSetID, set.Name, Words: set.ToWords().Words?.ToHashSet(StringComparer.Ordinal)))
+            .Where(set => set.Words is not null)
+            .ToList();
+
+        return [.. removed.Select(word =>
+        {
+            string key = SynonymEngine.MatchKey(word);
+            var owner = sets.FirstOrDefault(set => set.Words!.Contains(key));
+            return owner.Words is null
+                ? new QueryTesterRemovedStopword(word, null, null)
+                : new QueryTesterRemovedStopword(word, owner.Name, editUrl(owner.StopwordSetID));
+        })];
+    }
+
+    /// <summary>Reads the index's enabled stopword sets, only when a search removed words.</summary>
+    /// <param name="removed">Words the search removed.</param>
+    /// <param name="indexName">Searched index.</param>
+    /// <returns>The sets; empty without a database read when nothing was removed.</returns>
+    private List<StopwordSetInfo> EnabledStopwordSets(IReadOnlyList<string> removed, string indexName) =>
+        removed.Count == 0 ? [] : EnabledStopwordSets(stopwordSets, indexName);
+
+    /// <summary>Reads the enabled stopword sets of an index (one query).</summary>
+    /// <param name="sets">Kentico provider of stopword set rows.</param>
+    /// <param name="indexName">Index whose sets are read.</param>
+    /// <returns>The sets' ID, index, name and words.</returns>
+    internal static List<StopwordSetInfo> EnabledStopwordSets(IInfoProvider<StopwordSetInfo> sets, string indexName) =>
+        sets.Get()
+            .WhereEquals(nameof(StopwordSetInfo.IndexName), indexName)
+            .WhereTrue(nameof(StopwordSetInfo.Enabled))
+            .Columns(nameof(StopwordSetInfo.StopwordSetID), nameof(StopwordSetInfo.IndexName), nameof(StopwordSetInfo.Name), nameof(StopwordSetInfo.Words))
+            .ToList();
+
+    /// <summary>Admin path of a stopword set's edit page in the searched index; the page needs only View, like the tester.</summary>
+    /// <param name="setId">Identifier of the set.</param>
+    /// <returns>The path.</returns>
+    private string StopwordSetEditUrl(int setId) => StopwordSetEditPageBase.StopwordSetEditUrl(pageLinkGenerator, IndexIdentifier, setId);
+
+    private HashSet<int> ExistingSynonyms(IReadOnlyList<SuiteAppliedSynonym> applied, string indexName) =>
+        applied.Count == 0
+            ? []
+            : [.. synonyms.Get()
+                .WhereIn(nameof(SynonymInfo.SynonymID), [.. applied.Select(synonym => synonym.SynonymId).Distinct()])
+                .WhereEquals(nameof(SynonymInfo.IndexName), indexName)
+                .Columns(nameof(SynonymInfo.SynonymID))
+                .Select(synonym => synonym.SynonymID)];
+
+    private string SynonymEditUrl(int synonymId) => SynonymEditUrl(pageLinkGenerator, IndexIdentifier, synonymId);
+
+    /// <summary>Admin path of a synonym's edit page under the index's Search tuning section.</summary>
+    internal static string SynonymEditUrl(IPageLinkGenerator links, int indexIdentifier, int synonymId) => links.GetPath<SynonymEditPage>(new PageParameterValues
+    {
+        { typeof(SearchTuningSectionPage), indexIdentifier },
+        { typeof(SynonymEditPage), synonymId },
+    });
+
+    private Dictionary<int, (string Name, string? Actions)> RuleNames(IReadOnlyList<int> ids, string indexName) =>
+        ids.Count == 0
+            ? []
+            : rules.Get()
+                .WhereIn(nameof(RuleInfo.RuleID), [.. ids])
+                .WhereEquals(nameof(RuleInfo.IndexName), indexName)
+                .Columns(nameof(RuleInfo.RuleID), nameof(RuleInfo.DisplayName), nameof(RuleInfo.Actions))
+                .ToDictionary(rule => rule.RuleID, rule => (rule.DisplayName, (string?)rule.Actions));
+
+    private string EditUrl(int ruleId) => RuleEditUrl(pageLinkGenerator, IndexIdentifier, ruleId);
+
+    /// <summary>Admin path of a rule's edit page under the index's Search tuning section.</summary>
+    internal static string RuleEditUrl(IPageLinkGenerator links, int indexIdentifier, int ruleId) => links.GetPath<RuleEditPage>(new PageParameterValues
+    {
+        { typeof(SearchTuningSectionPage), indexIdentifier },
+        { typeof(RuleEditPage), ruleId },
+    });
+
+    private LuceneIndex GetIndex() =>
+        indexManager.GetIndex(IndexIdentifier) ?? throw new InvalidOperationException($"Lucene index {IndexIdentifier} does not exist.");
+}
+
+/// <summary>Template properties of the query tester.</summary>
+public sealed class QueryTesterClientProperties : TemplateClientProperties
+{
+    /// <summary>Whether the index's strategy defines facets.</summary>
+    public bool IsFaceted { get; set; }
+
+    /// <summary>Hits per page.</summary>
+    public int PageSize { get; set; }
+
+    /// <summary>Highest reachable hit position (page × page size).</summary>
+    public int MaxResultWindow { get; set; }
+
+    /// <summary>The index's effective searched fields (Index settings, else appsettings), in priority order, shown as result columns.</summary>
+    public IReadOnlyList<string> KeyFields { get; set; } = [];
+
+    /// <summary>Most contexts per search (server limit).</summary>
+    public int MaxContexts { get; set; }
+
+    /// <summary>Most characters per context (server limit).</summary>
+    public int MaxContextLength { get; set; }
+
+    /// <summary>Whether draft field weights can be compared: false when the host registered its own query factory.</summary>
+    public bool DraftSupported { get; set; }
+
+    /// <summary>Admin path of the index's Index settings page, linked from the draft comparison warning and the typo tolerance preview hint.</summary>
+    public string? IndexSettingsPath { get; set; }
+
+    /// <summary>Whether typo tolerance is on for the index (Index settings, else appsettings) when the page loaded; the starting state of the tester's switch.</summary>
+    public bool TypoToleranceEnabled { get; set; }
+
+    /// <summary>The index's indexed field names, ordinal-sorted, offered by the developer filters panel; empty when the index files could not be read.</summary>
+    public IReadOnlyList<string> IndexFields { get; set; } = [];
+
+    /// <summary>False when the index files could not be read, so the panel takes typed field names.</summary>
+    public bool FieldsReadable { get; set; }
+
+    /// <summary>Most developer filter rows per search (server limit).</summary>
+    public int MaxFilters { get; set; }
+}
+
+/// <summary>Arguments of the query tester's Search command.</summary>
+public sealed class QueryTesterArguments
+{
+    /// <summary>Query text; empty lists every document.</summary>
+    public string? Query { get; set; }
+
+    /// <summary>1-based page number.</summary>
+    public int Page { get; set; } = 1;
+
+    /// <summary>Selected facet values per dimension.</summary>
+    public Dictionary<string, List<string>>? Facets { get; set; }
+
+    /// <summary>Whether rules apply to the search.</summary>
+    public bool ApplyRules { get; set; } = true;
+
+    /// <summary>Whether synonyms expand the query.</summary>
+    public bool ApplySynonyms { get; set; } = true;
+
+    /// <summary>Whether the index's stopwords are removed from the query.</summary>
+    public bool ApplyStopwords { get; set; } = true;
+
+    /// <summary>Simulated contexts (contact group code names or free text), sent as the site would.</summary>
+    public List<string>? Contexts { get; set; }
+
+    /// <summary>Hits per page, 1–50.</summary>
+    public int PageSize { get; set; } = 10;
+
+    /// <summary>Unsaved field weights JSON (an object of field name → weight) to search with instead of the saved ones; null searches the saved settings.</summary>
+    public string? DraftFieldWeights { get; set; }
+
+    /// <summary>
+    /// True searches with typo tolerance on, using the saved (or default) lengths and weight, even when the index has it off; false searches without it;
+    /// null (absent) follows the index's saved state.
+    /// </summary>
+    public bool? ApplyTypoTolerance { get; set; }
+
+    /// <summary>Developer filter rows (at most 20); rows with <see cref="QueryTesterFilter.Access"/> form the access filter. Null for none.</summary>
+    public List<QueryTesterFilter?>? Filters { get; set; }
+
+    /// <summary>The sort; null or a blank field sorts by relevance.</summary>
+    public QueryTesterSort? Sort { get; set; }
+}
+
+/// <summary>Contact groups for the compare mode's context picker.</summary>
+/// <param name="Allowed">False when the user may not view Kentico's Contact groups application.</param>
+/// <param name="Truncated">True when more groups exist than were returned.</param>
+/// <param name="Groups">Groups ordered by display name.</param>
+public sealed record QueryTesterContactGroups(bool Allowed, bool Truncated, IReadOnlyList<QueryTesterContactGroup> Groups)
+{
+    /// <summary>True when Kentico's customer data platform is on, which replaces contact groups with segments; Allowed is then false and Groups empty.</summary>
+    public bool CustomerDataPlatform { get; init; }
+}
+
+/// <summary>A contact group as the picker shows it.</summary>
+/// <param name="Name">Code name, sent as the context.</param>
+/// <param name="DisplayName">Name shown to marketers.</param>
+public sealed record QueryTesterContactGroup(string Name, string DisplayName);
+
+/// <summary>Result of the query tester's Search command.</summary>
+public sealed class QueryTesterResult
+{
+    /// <summary>Hits on the requested page.</summary>
+    public IReadOnlyList<SuiteSearchHit> Hits { get; init; } = [];
+
+    /// <summary>Number of matching documents.</summary>
+    public int TotalHits { get; init; }
+
+    /// <summary>Facet counts; empty for non-faceted indexes.</summary>
+    public IReadOnlyList<SuiteFacet> Facets { get; init; } = [];
+
+    /// <summary>Search time in milliseconds.</summary>
+    public double ElapsedMilliseconds { get; init; }
+
+    /// <summary>Validation message when the request was rejected; otherwise null.</summary>
+    public string? Error { get; init; }
+
+    /// <summary>True when rules could not be applied, so these results are unruled.</summary>
+    public bool RulesFailed { get; init; }
+
+    /// <summary>Rules that fired, in run order.</summary>
+    public IReadOnlyList<QueryTesterFiredRule> FiredRules { get; init; } = [];
+
+    /// <summary>True when synonyms could not be applied, so the original text was searched alone.</summary>
+    public bool SynonymsFailed { get; init; }
+
+    /// <summary>Synonym substitutions used by the search, in order.</summary>
+    public IReadOnlyList<QueryTesterAppliedSynonym> AppliedSynonyms { get; init; } = [];
+
+    /// <summary>True when stopwords could not be applied, so the full text was searched.</summary>
+    public bool StopwordsFailed { get; init; }
+
+    /// <summary>Stopwords removed from the query text, as typed, in query order, each with the set that removed it.</summary>
+    public IReadOnlyList<QueryTesterRemovedStopword> RemovedStopwords { get; init; } = [];
+
+    /// <summary>True when typo tolerance could not be applied, so the search ran without corrections.</summary>
+    public bool TypoToleranceFailed { get; init; }
+
+    /// <summary>Typo corrections the search made, in query order; empty when typo tolerance was off or corrected nothing.</summary>
+    public IReadOnlyList<QueryTesterCorrection> AppliedCorrections { get; init; } = [];
+
+    /// <summary>True when this search forced typo tolerance on while the index's saved setting (read at search time) has it off.</summary>
+    public bool TypoTolerancePreview { get; init; }
+
+    /// <summary>The "Did you mean" correction of this search; null when none was proposed.</summary>
+    public QueryTesterDidYouMean? DidYouMean { get; init; }
+
+    /// <summary>True when the "Did you mean" correction could not be computed.</summary>
+    public bool DidYouMeanFailed { get; init; }
+}
+
+/// <summary>A "Did you mean" correction proposed by a query tester search.</summary>
+/// <param name="Text">The corrected query text.</param>
+/// <param name="Source">Where it came from: <c>popularSearch</c> or <c>indexTerms</c>.</param>
+public sealed record QueryTesterDidYouMean(string Text, string Source);
+
+/// <summary>A typo correction made by a query tester search.</summary>
+/// <param name="Word">The word as typed.</param>
+/// <param name="Correction">The index term it was replaced with in the corrected variant.</param>
+public sealed record QueryTesterCorrection(string Word, string Correction);
+
+/// <summary>A stopword removed from a query tester search.</summary>
+/// <param name="Word">The word as typed.</param>
+/// <param name="SetName">Name of the enabled set that removed it; null when no such set exists any more.</param>
+/// <param name="EditUrl">Path of that set's edit page; null when no such set exists any more.</param>
+public sealed record QueryTesterRemovedStopword(string Word, string? SetName, string? EditUrl);
+
+/// <summary>A synonym substitution used by a query tester search.</summary>
+/// <param name="SynonymId">Synonym identifier.</param>
+/// <param name="Term">Query words it matched.</param>
+/// <param name="Replacement">What replaced them in the variant.</param>
+/// <param name="EditUrl">Path of the synonym's edit page; null when it was deleted since.</param>
+public sealed record QueryTesterAppliedSynonym(int SynonymId, string Term, string Replacement, string? EditUrl);
+
+/// <summary>A rule that fired for a query tester search.</summary>
+/// <param name="RuleId">Rule identifier.</param>
+/// <param name="Name">Display name; null when the rule was deleted since.</param>
+/// <param name="EditUrl">Path of the rule's edit page; null when the rule was deleted since.</param>
+/// <param name="UserData">Custom data the rule returned, or null.</param>
+/// <param name="Actions">Summary of the rule's actions, e.g. "2 pins, 1 boost"; null when the rule was deleted since.</param>
+/// <param name="PrimaryAction">"pin", "boost", "hide" or "data" (first that applies, in that order); null when the rule was deleted since, has no actions or invalid action JSON.</param>
+public sealed record QueryTesterFiredRule(int RuleId, string? Name, string? EditUrl, JsonElement? UserData, string? Actions, string? PrimaryAction);

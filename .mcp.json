@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "xperience-management-api": {
+      "command": "npx",
+      "args": ["@kentico/management-api-mcp@latest"],
+      "env": {
+        "MANAGEMENT_API_URL": "http://localhost:41413/kentico-api/management",
+        "MANAGEMENT_API_SECRET": "${XBYK_MANAGEMENT_SECRET}"
+      }
+    }
+  }
+}

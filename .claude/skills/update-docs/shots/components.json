@@ -1,0 +1,131 @@
+[
+  {
+    "name": "search-box-suggestions",
+    "url": "http://heartwood.localhost:41413/search",
+    "path": "docs/assets/images/components/search-box-suggestions.png",
+    "viewport": "desktop",
+    "steps": [
+      {
+        "type": ".lucene-suite-search-box__input",
+        "text": "bow"
+      },
+      {
+        "waitFor": ".lucene-suite-suggest__option"
+      }
+    ],
+    "clip": {
+      "selector": ".lucene-suite-search-box",
+      "padding": 2
+    }
+  },
+  {
+    "name": "hits",
+    "url": "http://heartwood.localhost:41413/search/tag-helpers?q=wood",
+    "path": "docs/assets/images/components/hits.png",
+    "viewport": "desktop",
+    "steps": [
+      {
+        "waitFor": ".hw-panel__name"
+      }
+    ],
+    "clip": {
+      "selector": ".lucene-suite-results",
+      "padding": 16
+    },
+    "scale": 0.75
+  },
+  {
+    "name": "filters",
+    "url": "http://heartwood.localhost:41413/search/tag-helpers?q=bowl&brand=Ironbark%20Tool%20Co.",
+    "path": "docs/assets/images/components/filters.png",
+    "viewport": "desktop",
+    "clip": {
+      "selector": "nav.lucene-suite-facets",
+      "padding": 16
+    }
+  },
+  {
+    "name": "range-filter",
+    "url": "http://heartwood.localhost:41413/search/tag-helpers?q=bowl&price=50..150",
+    "path": "docs/assets/images/components/range-filter.png",
+    "viewport": "desktop",
+    "clip": {
+      "selector": ".lucene-suite-range",
+      "padding": 16
+    }
+  },
+  {
+    "name": "sort",
+    "url": "http://heartwood.localhost:41413/search/tag-helpers?q=bowl&sort=price",
+    "path": "docs/assets/images/components/sort.png",
+    "viewport": "desktop",
+    "clip": {
+      "selector": ".lucene-suite-sort",
+      "padding": 16
+    }
+  },
+  {
+    "name": "stats",
+    "url": "http://heartwood.localhost:41413/search/tag-helpers?q=bowl",
+    "path": "docs/assets/images/components/stats.png",
+    "viewport": "desktop",
+    "clip": {
+      "selector": ".lucene-suite-results__status",
+      "padding": 16
+    }
+  },
+  {
+    "name": "did-you-mean",
+    "url": "http://heartwood.localhost:41413/search/tag-helpers?q=gogue",
+    "path": "docs/assets/images/components/did-you-mean.png",
+    "viewport": "desktop",
+    "clip": {
+      "selector": ".lucene-suite-did-you-mean",
+      "padding": 16
+    }
+  },
+  {
+    "name": "pagination",
+    "url": "http://heartwood.localhost:41413/search/tag-helpers?q=bowl%20lathe&page=2",
+    "path": "docs/assets/images/components/pagination.png",
+    "viewport": "desktop",
+    "clip": {
+      "selector": ".lucene-suite-pagination",
+      "padding": 16
+    }
+  },
+  {
+    "name": "rule-output",
+    "url": "http://heartwood.localhost:41413/search?q=gouge",
+    "path": "docs/assets/images/components/rule-output.png",
+    "viewport": "desktop",
+    "steps": [
+      {
+        "waitFor": ".hw-banner"
+      }
+    ],
+    "clip": {
+      "selector": ".hw-banner",
+      "padding": 16
+    }
+  },
+  {
+    "name": "autocomplete-panel",
+    "url": "http://heartwood.localhost:41413/",
+    "path": "docs/assets/images/components/autocomplete-panel.png",
+    "viewport": "desktop",
+    "steps": [
+      {
+        "type": "#hw-q",
+        "text": "bow"
+      },
+      {
+        "waitFor": "#hw-q-listbox .hw-ac__option--product"
+      }
+    ],
+    "clip": {
+      "selector": "form.hw-search",
+      "padding": 0
+    }
+  }
+]

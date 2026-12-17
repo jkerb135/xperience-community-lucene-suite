@@ -1,0 +1,27 @@
+---
+title: Marketers
+nav_order: 3
+has_children: true
+---
+
+# Marketers
+
+Tune what site search returns and measure how it performs, in the **Site search** application of the Xperience administration.
+
+| To do this | Read this |
+|---|---|
+| Put a page at the top of the results for a search | [Rules and synonyms › Pins](rules-and-synonyms#pins) |
+| Keep a page out of the results | [Rules and synonyms › Hides](rules-and-synonyms#hides) |
+| Move matching content up or down | [Rules and synonyms › Boosts and buries](rules-and-synonyms#boosts-and-buries) |
+| Make a search find other words too | [Rules and synonyms › The synonym form](rules-and-synonyms#the-synonym-form) |
+| Ignore filler words in searches | [Rules and synonyms › Managing stopword sets](rules-and-synonyms#managing-stopword-sets) |
+| Try a search and see why it returns what it does | [Rules and synonyms › Testing in the admin](rules-and-synonyms#testing-in-the-admin) |
+| Make the title count more than the text | [Index settings › Change the field weights](index-settings#change-the-field-weights) |
+| Find results despite typos | [Index settings › Typo tolerance](index-settings#typo-tolerance) |
+| Set up a search with its own filters and sort options | [Searches › Create a search](searches#create-a-search) |
+| Put a search on a page | [Searches › Place the search in the widgets](searches#place-the-search-in-the-widgets) |
+| Keep a text out of the suggestions | [Query suggestions › Blocking suggestions in the admin](suggestions#blocking-suggestions-in-the-admin) |
+| Choose when visitors see Did you mean | [Query suggestions › Setting when suggestions appear](suggestions#setting-when-suggestions-appear) |
+| See searches and clicks in a contact's activity log | [Search activities › Enabling](activities#enabling) |
+| See what visitors search for and click | [Search reports › On the report page](search-reports#on-the-report-page) |
+| Find out which searches to fix first | [Search insights › Where you see them](insights#where-you-see-them) |

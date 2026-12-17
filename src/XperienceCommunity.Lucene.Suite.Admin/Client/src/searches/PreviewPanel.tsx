@@ -1,0 +1,272 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { usePageCommandProvider } from "@kentico/xperience-admin-base";
+import {
+  Button,
+  ButtonColor,
+  Checkbox,
+  Headline,
+  HeadlineSize,
+  Input,
+  MenuItem,
+  NotificationBarAlert,
+  Select,
+  SidePanel,
+  SidePanelSize,
+  Spacing,
+  Spinner,
+  Stack,
+} from "@kentico/xperience-admin-components";
+import { latestRequest } from "../query-tester/state";
+import { keepEnterInside } from "../rules/shared";
+import { debounce } from "../rules/state";
+import { DateBoundInput } from "./DateBoundInput";
+import { HitList, LOW_EMPHASIS, STACKING, TEXT, grid, type HitView } from "./shared";
+import { rangeValue, resultCount, setPreviewValue, type SearchDraftArguments } from "./state";
+
+interface PreviewOption {
+  readonly value: string;
+  readonly label: string;
+  readonly count: number | null;
+  readonly selected: boolean;
+}
+
+/** One filter or the sort control as the default widgets would offer it (SearchPreviewFilter). */
+interface PreviewFilter {
+  readonly name: string;
+  readonly label: string;
+  readonly kind: "values" | "range" | "yesNo" | "sort";
+  readonly options: readonly PreviewOption[] | null;
+  /** Whether a range takes dates. */
+  readonly isDate: boolean;
+}
+
+interface PreviewResult {
+  readonly error: string | null;
+  readonly totalHits: number;
+  readonly hits: readonly HitView[];
+  readonly filters: readonly PreviewFilter[];
+}
+
+const QUERY_ID = "search-preview-query";
+
+const BOUNDS = [
+  { side: "min", label: "From" },
+  { side: "max", label: "To" },
+] as const;
+
+// Module-level so the callback ref is stable: puts focus in the search box once, when the panel content mounts, so typing starts a search.
+const focusQueryOnMount = (element: HTMLElement | null) => element?.querySelector<HTMLInputElement>(`#${QUERY_ID}`)?.focus();
+
+const PREVIEW_FAILED = "Preview failed. The settings were not saved; try again.";
+
+type Values = Readonly<Record<string, readonly string[]>>;
+
+interface PreviewPanelProps {
+  readonly isVisible: boolean;
+  /** The form's unsaved values, read when a search runs. */
+  readonly draft: () => SearchDraftArguments;
+  readonly maxQueryLength: number;
+  /** Every close path (X, Escape, Close) ends here; the opener returns focus. */
+  readonly onClose: () => void;
+}
+
+/**
+ * The Preview side panel: runs the form's unsaved values against the index through the page's Preview command, with a query box, the
+ * filters with counts, the sort control and page 1 of the results. Saves nothing and records nothing (the server runs it untracked).
+ */
+export const PreviewPanel = ({ isVisible, draft, maxQueryLength, onClose }: PreviewPanelProps) => {
+  const { executeCommand } = usePageCommandProvider();
+  const executeRef = useRef(executeCommand);
+  executeRef.current = executeCommand;
+  const request = useMemo(() => latestRequest(), []);
+  const [query, setQuery] = useState("");
+  // The query the shown results are for.
+  const [ran, setRan] = useState("");
+  const [values, setValues] = useState<Values>({});
+  // Range bounds as typed or picked, per filter.
+  const [ranges, setRanges] = useState<Readonly<Record<string, { readonly min: string; readonly max: string }>>>({});
+  const [loading, setLoading] = useState(false);
+  const [result, setResult] = useState<PreviewResult>();
+  const queryInput = useRef<HTMLInputElement>(null);
+
+  const run = async (text: string, next: Values) => {
+    setLoading(true);
+    // Set first, so a filter change while this search runs repeats its query, not the one before.
+    setRan(text);
+    const { latest, value } = await request((abort) =>
+      executeRef.current<PreviewResult, SearchDraftArguments & { query: string; values: Values }>(
+        "Preview",
+        { ...draft(), query: text, values: next },
+        undefined,
+        abort,
+      ),
+    );
+    if (latest) {
+      setLoading(false);
+      setResult(value ?? { error: PREVIEW_FAILED, totalHits: 0, hits: [], filters: [] });
+    }
+  };
+
+  useEffect(() => {
+    if (isVisible) {
+      setQuery("");
+      setValues({});
+      setRanges({});
+      setResult(undefined);
+      void run("", {});
+    }
+    // Each opening starts a fresh preview of the form as it is now.
+  }, [isVisible]);
+
+  // npm Input has no maxLength prop; the server refuses longer queries too.
+  useEffect(() => queryInput.current?.setAttribute("maxlength", String(maxQueryLength)), [isVisible, maxQueryLength]);
+
+  const change = (name: string, next: readonly string[]) => {
+    const updated = setPreviewValue(values, name, next);
+    setValues(updated);
+    void run(ran, updated);
+  };
+
+  // A picker reports every edit of the day, month or year, so a date searches once the edits pause, with the query and filters of that moment.
+  const rerun = useRef(() => {});
+  rerun.current = () => void run(ran, values);
+  const rerunLater = useMemo(() => debounce(() => rerun.current(), 400), []);
+
+  const filter = (item: PreviewFilter) => {
+    const options = item.options ?? [];
+    const selected = values[item.name] ?? [];
+    switch (item.kind) {
+      case "sort":
+        return (
+          <Select label={item.label} value={selected[0] ?? ""} onChange={(next) => change(item.name, next ? [next] : [])}>
+            {options.map((option) => (
+              <MenuItem key={option.value} primaryLabel={option.label} value={option.value} selected={option.value === (selected[0] ?? "")} />
+            ))}
+          </Select>
+        );
+      case "range": {
+        const bounds = ranges[item.name] ?? { min: "", max: "" };
+        const setBounds = (next: typeof bounds) => setRanges({ ...ranges, [item.name]: next });
+        const apply = () => {
+          const value = rangeValue(bounds.min, bounds.max);
+          if ((value ?? undefined) !== selected[0]) {
+            change(item.name, value === null ? [] : [value]);
+          }
+        };
+        const pick = (next: typeof bounds) => {
+          const value = rangeValue(next.min, next.max);
+          setBounds(next);
+          setValues(setPreviewValue(values, item.name, value === null ? [] : [value]));
+          rerunLater();
+        };
+        return (
+          <div role="group" aria-label={item.label}>
+            <Stack spacing={Spacing.S}>
+              <span style={TEXT}>{item.label}</span>
+              <div style={grid(STACKING)}>
+                {BOUNDS.map(({ side, label }) =>
+                  item.isDate ? (
+                    <DateBoundInput key={side} id={`search-preview-${item.name}-${side}`} label={label} value={bounds[side]} onChange={(value) => pick({ ...bounds, [side]: value })} />
+                  ) : (
+                    <Input key={side} label={label} value={bounds[side]} onChange={(event) => setBounds({ ...bounds, [side]: event.target.value })} onBlur={apply} />
+                  ),
+                )}
+              </div>
+            </Stack>
+          </div>
+        );
+      }
+      default:
+        return (
+          <div role="group" aria-label={item.label}>
+            <Stack spacing={Spacing.S}>
+              <span style={TEXT}>{item.label}</span>
+              {options.length === 0 && <span style={LOW_EMPHASIS}>No values in these results.</span>}
+              {options.map((option) => (
+                <Checkbox
+                  key={option.value}
+                  label={option.count === null ? option.label : `${option.label} (${option.count.toLocaleString("en-US")})`}
+                  checked={selected.includes(option.value)}
+                  onChange={(_, checked) =>
+                    change(item.name, checked ? [...selected.filter((v) => v !== option.value), option.value] : selected.filter((v) => v !== option.value))
+                  }
+                />
+              ))}
+            </Stack>
+          </div>
+        );
+    }
+  };
+
+  return (
+    <SidePanel
+      headline={
+        <span role="heading" aria-level={2}>
+          Preview
+        </span>
+      }
+      size={SidePanelSize.Stackable}
+      isVisible={isVisible}
+      tooltips={{ close: "Close" }}
+      onClose={onClose}
+      footer={
+        <div style={{ display: "flex", justifyContent: "flex-end", width: "100%" }}>
+          <Button label="Close" color={ButtonColor.Secondary} onClick={onClose} />
+        </div>
+      }
+    >
+      {isVisible && (
+        <div ref={focusQueryOnMount} onKeyDown={keepEnterInside((input) => input.id === QUERY_ID && void run(query, values))}>
+          <Stack spacing={Spacing.XL}>
+            <span style={LOW_EMPHASIS}>Runs the unsaved settings against this index. Nothing is saved and no search is recorded.</span>
+            {/* Not a <form>: a nested form's submit bubbles to the native edit form and saves the search. Enter runs the search instead. */}
+            <div role="search">
+              <Stack spacing={Spacing.S}>
+                <Input
+                  id={QUERY_ID}
+                  label="Search text"
+                  explanationText="Leave empty to list every document the search covers."
+                  value={query}
+                  inputRef={queryInput}
+                  onChange={(event) => setQuery(event.target.value)}
+                />
+                <div>
+                  <Button label="Search" icon="xp-magnifier" color={ButtonColor.Secondary} disabled={loading} onClick={() => void run(query, values)} />
+                </div>
+              </Stack>
+            </div>
+            {result?.error && <NotificationBarAlert>{result.error}</NotificationBarAlert>}
+            {result && !result.error && result.filters.length > 0 && (
+              <div role="group" aria-labelledby="search-preview-filters">
+                <Stack spacing={Spacing.L}>
+                  <div role="heading" aria-level={3} id="search-preview-filters" style={TEXT}>
+                    <Headline size={HeadlineSize.S}>Filters and sort</Headline>
+                  </div>
+                  {result.filters.map((item) => (
+                    <div key={item.name}>{filter(item)}</div>
+                  ))}
+                </Stack>
+              </div>
+            )}
+            <div aria-live="polite">
+              {loading ? (
+                <Spinner />
+              ) : result && !result.error ? (
+                result.hits.length === 0 ? (
+                  <span role="status" style={LOW_EMPHASIS}>{ran ? `No results for "${ran}" with these settings.` : "No results with these settings."}</span>
+                ) : (
+                  <Stack spacing={Spacing.M}>
+                    <span role="status" style={LOW_EMPHASIS}>
+                      {resultCount(result.totalHits, result.hits.length)}
+                    </span>
+                    <HitList hits={result.hits} label="Results" />
+                  </Stack>
+                )
+              ) : null}
+            </div>
+          </Stack>
+        </div>
+      )}
+    </SidePanel>
+  );
+};

@@ -1,0 +1,432 @@
+---
+title: Custom search code
+parent: Developers
+nav_order: 45
+---
+
+# Custom search code
+
+Search from your own code: call `ISuiteSearchService`, change how the query text matches, and customize the Suite's search. The walkthroughs assume the setup in [Getting started](getting-started#register-the-services) and use an index named `SiteSearch` with the stored field `Title`. Replace both with your own.
+
+The C# files compile against the Suite (.NET 10, `ImplicitUsings` on, as in the `Microsoft.NET.Sdk.Web` template).
+
+## Call `ISuiteSearchService` from your own code
+
+`ISuiteSearchService.Search(SuiteSearchRequest)` is synchronous and returns a `SuiteSearchResponse`. It records the search in analytics unless `TrackAnalytics = false`.
+
+### A JSON endpoint
+
+`Search/SiteSearchApi.cs`; add `app.MapSiteSearchApi();` to `Program.cs`:
+
+```csharp
+using Kentico.Xperience.Lucene.Core;
+
+using XperienceCommunity.Lucene.Suite.Search;
+
+namespace MySite.Search;
+
+public static class SiteSearchApi
+{
+    private const string IndexName = "SiteSearch";
+    private const int PageSize = 10;
+
+    /// <summary>GET /api/search?q=&amp;page=&amp;searchId=&amp;sequence=&amp;submit=&amp;f.ContentType=</summary>
+    public static IEndpointRouteBuilder MapSiteSearchApi(this IEndpointRouteBuilder endpoints)
+    {
+        endpoints.MapGet("/api/search", (HttpRequest http, ISuiteSearchService search,
+            string? q, int? page, Guid? searchId, int? sequence, bool? submit) =>
+        {
+            // f.{dimension}=value, repeatable: values of one dimension are OR'd, dimensions AND'd.
+            var facets = http.Query
+                .Where(p => p.Key.StartsWith("f.", StringComparison.Ordinal) && p.Key.Length > 2)
+                .ToDictionary(p => p.Key[2..], p => (IReadOnlyList<string>)[.. p.Value.OfType<string>()]);
+
+            SuiteSearchResponse response;
+            try
+            {
+                response = search.Search(new SuiteSearchRequest
+                {
+                    IndexName = IndexName,
+                    Query = q,
+                    Facets = facets,
+                    Page = page ?? 1,
+                    PageSize = PageSize,
+                    SearchId = searchId,
+                    Sequence = searchId is null ? null : sequence,
+                    IsSubmit = submit ?? false,
+                });
+            }
+            catch (ArgumentException exception)
+            {
+                // Page out of the 1000-result window, query over 256 characters, facets on an index without facets, ...
+                return Results.BadRequest(exception.Message);
+            }
+
+            return Results.Ok(new
+            {
+                response.SearchId,
+                // A server-minted search id starts at sequence 1.
+                Sequence = searchId is null ? 1 : sequence ?? 1,
+                Page = page ?? 1,
+                PageSize,
+                response.TotalHits,
+                Hits = response.Hits.Select(hit => new
+                {
+                    hit.ItemGuid,
+                    Title = hit.Fields.GetValueOrDefault("Title")?.FirstOrDefault(),
+                    Href = Href(http, hit.Fields.GetValueOrDefault(BaseDocumentProperties.URL)?.FirstOrDefault()),
+                    Pinned = hit.PinnedByRuleId is not null,
+                }),
+                Facets = response.Facets,
+                response.UserData,
+            });
+        });
+
+        return endpoints;
+    }
+
+    /// <summary>A link for the browser: Kentico stores page URLs as "~/path", which resolves against the app's path base; other values pass through.</summary>
+    private static string? Href(HttpRequest http, string? url) =>
+        url is not null && url.StartsWith("~/", StringComparison.Ordinal) ? http.PathBase + url[1..] : url;
+}
+```
+
+`GET /api/search?q=coffee` answers with this shape (ASP.NET Core serializes camelCase; values elided):
+
+```json
+{ "searchId": "…", "sequence": 1, "page": 1, "pageSize": 10, "totalHits": 0, "hits": [ { "itemGuid": "…", "title": "…", "href": "…", "pinned": false } ], "facets": [ { "dimension": "ContentType", "values": [ { "label": "…", "count": 0 } ] } ], "userData": [ { "ruleId": 0, "data": { } } ] }
+```
+
+`href` is the page's URL resolved for the browser: Kentico stores `Url` as a `~/` path, which a browser would resolve against the current page. `Href` replaces the `~` with the request's path base, as `Url.Content` does in a controller or view. It is null for documents without `Url`, such as reusable content items.
+
+The request fields:
+
+| Field | Default | Notes |
+|---|---|---|
+| `IndexName` | required | An unknown index throws `ArgumentException` |
+| `Query` | null | Null, empty or whitespace matches every document (browse). At most 256 characters. |
+| `Facets` | empty | Dimension → values. At most 20 dimensions and 50 values in total. Facet filters on an index without facets throw `ArgumentException`. |
+| `Page`, `PageSize` | 1, 10 | `PageSize` 1–100; `Page × PageSize` ≤ 1 000 |
+| `SearchId`, `Sequence`, `IsSubmit` | null, null, false | Analytics: see [Analytics client contract](analytics-client-contract) §1. Not `Guid.Empty`; `Sequence` ≥ 1. |
+| `TrackAnalytics` | true | `false` for probes, previews and admin tools |
+| `Contexts` | empty | Visitor contexts for rule conditions; at most 50, each 1–100 characters |
+| `ApplyRules`, `ApplySynonyms` | true, true | See [Rules and synonyms](rules-and-synonyms) |
+| `ApplyStopwords` | true | `false` searches the full text, without the index's stopword sets |
+| `ApplyTypoTolerance` | true | `false` searches without the typo-corrected variant on an index that has typo tolerance on |
+
+`InvalidOperationException` means configuration is missing (no `SearchFields` for the index). Let it surface as a 500 rather than a 400.
+
+### Response fields
+
+What the rules, synonyms, stopwords and typo tolerance that marketers set up in the admin did to a search:
+
+| Member | Meaning |
+|---|---|
+| `Hits`, `TotalHits`, `Facets`, `Elapsed`, `SearchId` | The page of hits, best first; all matching documents; facet counts; wall-clock time; the logical search id |
+| `FiredRuleIds` | Ids of the rules that fired, in run order |
+| `UserData` | One `SuiteRuleUserData` (`RuleId`, `Data` as `JsonElement`) per fired rule with custom data, in run order. The JSON object is returned unchanged. |
+| `SuiteSearchHit.PinnedByRuleId` | The rule that pinned this hit, or null for an organic hit. A pinned hit that did not rank by itself within the fetched window has `Score` 0. |
+| `AppliedSynonyms` | One `SuiteAppliedSynonym` per synonym variant searched: `SynonymId`, `Term` (the query words as typed) and `Replacement` |
+| `RemovedStopwords` | Stopwords removed from the visitor's text, as typed, in query order, without duplicates. Words removed only from synonym variants are not listed. |
+| `AppliedCorrections` | One `SuiteAppliedCorrection` per corrected word, in query order: `Word` (as typed) and `Correction` (the index term). Empty when typo tolerance is off or nothing was corrected. |
+| `RulesFailed`, `SynonymsFailed`, `StopwordsFailed`, `TypoToleranceFailed` | The feature could not be loaded or applied, so the search ran without it. A warning is logged at most once a minute. |
+| `DidYouMean` | A `SuiteDidYouMean` (`Text`, `Source`: `PopularSearch` or `IndexTerms`) to offer as "Did you mean …?", or null. Set only for a search with text whose `TotalHits` is below the index's **Did you mean below** threshold ([Configuration › Suggestions](configuration#suggestions)); the hits are never replaced. Render `Text` as text. Where it comes from: [Query suggestions › Did you mean](suggestions#did-you-mean). |
+| `DidYouMeanFailed` | A correction was due but could not be computed; the search itself succeeded and `DidYouMean` is null. A warning is logged at most once a minute. A canceled request is not flagged. |
+
+Invalid requests (`ArgumentException`) still reach the caller; they are not rule failures. Reading `UserData` and `AppliedSynonyms` is shown in [Reading rule output](#reading-rule-output).
+
+### An MVC controller
+
+Server-rendered, without JavaScript. With no `SearchId`, the server mints one and records the search as submitted:
+
+```csharp
+using Microsoft.AspNetCore.Mvc;
+
+using XperienceCommunity.Lucene.Suite.Search;
+
+namespace MySite.Controllers;
+
+public sealed class SearchController(ISuiteSearchService search) : Controller
+{
+    [HttpGet("/search")]
+    public IActionResult Index(string? q, int page = 1)
+    {
+        if (string.IsNullOrWhiteSpace(q))
+        {
+            return View((SuiteSearchResponse?)null);
+        }
+
+        try
+        {
+            // No SearchId: the server mints one and records the search as submitted.
+            var response = search.Search(new SuiteSearchRequest { IndexName = "SiteSearch", Query = q, Page = page });
+            return View(response);
+        }
+        catch (ArgumentException)
+        {
+            return BadRequest();
+        }
+    }
+}
+```
+
+The view needs a model of type `SuiteSearchResponse?`. If you render paging links yourself, keep in mind that each page then counts as a new search, unless the links carry the search id. A [declared search](components#declare-a-search) handles that for you: its links carry it ([Server components › Your own search page](components#your-own-search-page)).
+
+### Reading rule output
+
+See it in the example store: [Example store scenarios › Rule output on results](example-store-scenarios#rule-output-on-results).
+
+Custom data and applied synonyms come back with every response:
+
+```csharp
+using XperienceCommunity.Lucene.Suite.Search;
+
+namespace MySite.Search;
+
+public sealed record SearchPage(SuiteSearchResponse Response, string? BannerText, IReadOnlyList<string> UsedSynonyms);
+
+public sealed class CampaignSearch(ISuiteSearchService search)
+{
+    public SearchPage Run(string query, IReadOnlyCollection<string> contactGroups)
+    {
+        var response = search.Search(new SuiteSearchRequest
+        {
+            IndexName = "SiteSearch",
+            Query = query,
+            Contexts = contactGroups, // e.g. ["VipCustomers"]; rule conditions can require one of them
+        });
+
+        // Custom data of every fired rule, in run order; take the first "banner".
+        string? banner = response.UserData
+            .Select(data => data.Data.TryGetProperty("banner", out var value) ? value.GetString() : null)
+            .FirstOrDefault(text => text is not null);
+
+        // "laptop → notebook" for each synonym variant that was searched.
+        var synonyms = response.AppliedSynonyms.Select(s => $"{s.Term} → {s.Replacement}").ToList();
+
+        return new SearchPage(response, banner, synonyms);
+    }
+}
+```
+
+Register it with `builder.Services.AddSingleton<CampaignSearch>();` (`ISuiteSearchService` is a singleton).
+
+### Filters, access filter and sort
+
+`SuiteSearchRequest` narrows and orders results beyond facets. Rules, synonyms, typo tolerance, analytics and pins keep working:
+
+| Member | What it does |
+|---|---|
+| `Filters` | Typed filters (at most 20), created with `SuiteFilter.Equal`, `Exists`, `IntRange`, `LongRange`, `FloatRange`, `DoubleRange` and `TextRange`. They combine with AND, with each other and with `Facets`, and leave scores unchanged. |
+| `FilterQuery` | A raw Lucene `Query`, treated exactly like `Filters`. |
+| `AccessFilter` | A raw Lucene `Query` for what the visitor may see. It always applies, to pins too. |
+| `Sort` | A Lucene `Sort`. `null` (the default) orders by relevance. Pins keep their positions, and every hit still carries its score. |
+
+```csharp
+using Lucene.Net.Index;
+using Lucene.Net.Search;
+
+using XperienceCommunity.Lucene.Suite.Search;
+
+namespace MySite.Search;
+
+public sealed class ProductSearch(ISuiteSearchService search)
+{
+    public SuiteSearchResponse Run(string? query, double? maxPrice, bool isMember, int page)
+    {
+        return search.Search(new SuiteSearchRequest
+        {
+            IndexName = "Products",
+            Query = query,
+            Page = page,
+            Filters =
+            [
+                SuiteFilter.IntRange("Stock", 1, null),          // in stock: an Int32Field
+                SuiteFilter.DoubleRange("Price", null, maxPrice), // a DoubleField; null leaves the end open
+            ],
+            // Guests see only public products; members see everything.
+            AccessFilter = isMember ? null : new TermQuery(new Term("Audience", "public")),
+            Sort = new Sort(new SortField("Price", SortFieldType.DOUBLE)),
+        });
+    }
+}
+```
+
+- **The numeric type must match the field.** Lucene does not record which numeric type a field holds. Use `IntRange` for a field your indexing strategy adds as `Int32Field`, `LongRange` for `Int64Field`, `FloatRange` for `SingleField` and `DoubleRange` for `DoubleField`. A range of the wrong type matches nothing and raises no error. The same applies to the `SortFieldType` of a sort.
+- **`Equal` matches an exact term.** Use it on untokenized fields, such as a `StringField`. It is case-sensitive.
+- **Unknown fields throw.** A filter or sort field that is not an indexed field of the index throws `ArgumentException` naming the field. So do more than 20 filters and a blank field name. A text value over 256 characters throws `ArgumentOutOfRangeException`. A range whose minimum is greater than its maximum throws `ArgumentException` when it is created.
+- **No unfiltered fallback.** If a `FilterQuery` or `AccessFilter` fails while searching, the search throws. It never returns unfiltered results.
+- **Pins.** A pinned item outside `Filters` or `FilterQuery` is left out unless its rule turns off **Pinned items must match the applied filters**, as with facet filters (see [Rules and synonyms › Pins](rules-and-synonyms#pins)). An item outside `AccessFilter` is never pinned or counted, whatever the rule says.
+- **Did you mean.** The result check behind a Did-you-mean correction counts only documents the `AccessFilter` allows.
+- **Reports.** Search reports count typed filters together with facet values in the filter count. `FilterQuery` and `AccessFilter` are not counted.
+- **Sorting needs an untokenized, single-value field**, such as a `StringField` or a numeric field. A tokenized `TextField` sorts by one of its terms, not by its full text, and raises no error.
+
+#### Reproduce in the query tester
+
+To see what a request with filters returns, including its pins, open **Site search → Indexes → (index) → Query tester** and select **Developer filters**:
+
+- **Field.** Choose the field from the index's indexed fields. If the index files can't be read, type the field name instead.
+- **Condition.**
+  - **equals** matches an exact term, like `SuiteFilter.Equal`.
+  - **has a value** is `SuiteFilter.Exists`.
+  - **between** is a range. Pick its **Type** (Text, Int32, Int64, Single or Double) to match the field your indexing strategy adds (StringField, Int32Field, Int64Field, SingleField or DoubleField), then enter **From**, **To** or both. To match one number, use **between** with the same From and To.
+- **Visitor access.** A row with **Visitor access** ticked is sent as part of `AccessFilter` instead of `Filters`, so it also binds pinned items. Several access rows must all match.
+- **Sort.** Choose **Sort by**, **Sort type** and **Direction**. Leave **Sort by** empty to order by relevance.
+
+**Apply** searches again from page 1. Each filter and the sort show as a tag above the results; remove one with its ×, or remove them all with **Clear all**. **Compare** sends them in both columns. A row the server rejects, for example a field the index doesn't have, shows its message under **Search rejected**. The tester has no equivalent of `FilterQuery`.
+
+## Change how the query text matches
+
+See it in the example store: [Example store scenarios › Hiding future articles](example-store-scenarios#hiding-future-articles) demotes out-of-stock products this way.
+
+To add clauses to every search, derive from `SuiteSearchService` (namespace `XperienceCommunity.Lucene.Suite.Search`), override `protected virtual Query BuildQuery(Query rankedQuery, SuiteSearchRequest request)`, and register the class with `AddLuceneSuiteSearchService<T>()`. `rankedQuery` is the query the Suite built from the index's field weights, with synonym and typo variants and rule boosts, so field weights saved in the admin keep applying, and the Query tester's draft field weights keep working.
+
+This service keeps the Suite's query and scores out-of-stock products lower, so in-stock products rank first for similar text. `Search/StockSearchService.cs`:
+
+```csharp
+using Lucene.Net.Index;
+using Lucene.Net.Queries;
+using Lucene.Net.Search;
+
+using XperienceCommunity.Lucene.Suite.Search;
+
+namespace MySite.Search;
+
+/// <summary>The Suite's search, with out-of-stock products scored at a fifth, so in-stock products rank first for similar text.</summary>
+public sealed class StockSearchService(SuiteSearchServiceDependencies dependencies) : SuiteSearchService(dependencies)
+{
+    protected override Query BuildQuery(Query rankedQuery, SuiteSearchRequest request) =>
+        // InStock is a bool field, indexed as the keyword "true" or "false"; documents without it keep their scores.
+        new BoostingQuery(rankedQuery, new TermQuery(new Term("InStock", "false")), 0.2f);
+}
+```
+
+Register it in `Program.cs`, before or after `AddLuceneSuite`:
+
+```csharp
+builder.Services.AddLuceneSuiteSearchService<StockSearchService>();
+```
+
+**What you see when it worked:** in **Site search → Indexes → SiteSearch → Query tester**, a search that matches an in-stock and an out-of-stock product with similar text lists the in-stock one first. This is a demotion, not a strict order: the out-of-stock product's score is multiplied by 0.2, so a much stronger match, such as the only product with the word in its title, can still rank first.
+
+`BoostingQuery` matches the same documents as `rankedQuery`; only the scores change.
+
+To match the last typed word as a prefix while the visitor types, map a type-ahead endpoint ([Search endpoint › Type-ahead](search-endpoint#type-ahead)) rather than adding a prefix clause here: a `BuildQuery` clause changes every search, the search page included.
+
+- **Did you mean and typo correction count matches without `BuildQuery`.** Whether a search gets a Did you mean line depends on its result count, which counts what the returned query matches. A proposed correction is then checked by counting the Suite's query for it, without `BuildQuery`. A demotion matches the same documents, so it changes neither count; a hook that adds matching clauses raises the first count only. To leave documents out of results, use filters in `OnSearching` ([Customize the Suite's search](#customize-the-suites-search)), not `BuildQuery`.
+- **Pins, hides, filters and the access filter** apply to the returned query, so it changes scores but cannot show what they exclude.
+- The other hooks, the constructor and the service's lifetime are described in [Customize the Suite's search](#customize-the-suites-search).
+
+### Replacing `ISearchQueryFactory`
+
+`ISearchQueryFactory.Create(string indexName, string queryText, Analyzer analyzer)` turns query text into the Lucene query that `BuildQuery` later receives. Replace it only to parse query text a different way altogether.
+
+Replacing it has two costs:
+- **A factory built as `new DefaultSearchQueryFactory(options)` ignores the field weights saved in the admin** (Index settings). That public constructor reads `LuceneSuite:SearchFields` only; the default the Suite registers reads the saved weights first.
+- **Any registered factory other than the Suite's default turns off the Query tester's draft weight comparison**: the **Draft field weights** switch is disabled ([Configuration › Per-index settings](configuration#per-index-settings)).
+
+To replace it, implement `ISearchQueryFactory` and register it as a **singleton**, before or after `AddLuceneSuite` (the Suite only adds its default when none is registered, and the last registration wins anyway):
+
+```csharp
+builder.Services.AddSingleton<ISearchQueryFactory, MyQueryFactory>();
+```
+
+What to know when you write one:
+
+- **When it is called:** only for non-empty query text. Browse searches use a match-all query.
+- **Called per variant:** it is called once more for each synonym variant, and the Suite multiplies that query's `Boost` by `Synonyms:Weight`. Do not rely on `Boost` staying 1.
+- **Index name:** `indexName` is the request's, as given (case preserved).
+- **Lifetime:** the search service is a singleton and keeps the factory for the life of the app. A scoped or transient factory is captured once.
+- **Errors:** an exception from the factory fails the search. The search is retried without rules and synonyms only when rules or synonyms were active.
+
+## Customize the Suite's search
+
+See it in the example store: [Example store scenarios › Hiding future articles](example-store-scenarios#hiding-future-articles).
+
+To change every search the Suite runs, derive from `SuiteSearchService` (namespace `XperienceCommunity.Lucene.Suite.Search`) and override one or more hooks:
+
+| Hook | Runs | Use it to |
+|---|---|---|
+| `OnSearching(request)` | First, before the request is checked | Return a changed request: add `Filters`, an `AccessFilter`, a `Sort` or `Contexts` for the current visitor. Rules, pins, the search and Did you mean all use the returned request. |
+| `BuildQuery(rankedQuery, request)` | After the text query, synonym and typo variants, and rule boosts are built | Return a query that scores differently. Pins, rule hides, `Filters`, `FilterQuery` and `AccessFilter` are applied to what you return, so it cannot show what they exclude or drop a pinned item. |
+| `OnSearched(request, response)` | Last | Return a changed response: map hits, remove fields. `Elapsed` is set afterwards and includes all three hooks. |
+
+`Search/SiteSearchService.cs`:
+
+```csharp
+using Lucene.Net.Index;
+using Lucene.Net.Queries;
+using Lucene.Net.Search;
+
+using Microsoft.AspNetCore.Http;
+
+using XperienceCommunity.Lucene.Suite.Search;
+
+namespace MySite.Search;
+
+/// <summary>The Suite's search, limited to what the visitor may see, favoring new products, without internal fields in the response.</summary>
+public sealed class SiteSearchService(SuiteSearchServiceDependencies dependencies, IHttpContextAccessor httpContextAccessor)
+    : SuiteSearchService(dependencies)
+{
+    /// <summary>Members see public and members-only documents; everyone else sees public ones only.</summary>
+    protected override SuiteSearchRequest OnSearching(SuiteSearchRequest request)
+    {
+        bool member = httpContextAccessor.HttpContext?.User.Identity?.IsAuthenticated == true;
+        var audience = new BooleanQuery
+        {
+            { new TermQuery(new Term("Audience", "public")), Occur.SHOULD },
+        };
+        if (member)
+        {
+            audience.Add(new TermQuery(new Term("Audience", "members")), Occur.SHOULD);
+        }
+
+        // AccessFilter also binds pinned items; keep a filter the caller already set.
+        if (request.AccessFilter is { } existing)
+        {
+            audience = new BooleanQuery { { existing, Occur.MUST }, { audience, Occur.MUST } };
+        }
+
+        return request with { AccessFilter = audience };
+    }
+
+    /// <summary>Scores new products 1.5 times higher; filters, pins and hides still apply afterwards.</summary>
+    protected override Query BuildQuery(Query rankedQuery, SuiteSearchRequest request) =>
+        new BoostingQuery(rankedQuery, new TermQuery(new Term("IsNew", "true")), 1.5f);
+
+    /// <summary>Removes the stored InternalNotes field from every hit.</summary>
+    protected override SuiteSearchResponse OnSearched(SuiteSearchRequest request, SuiteSearchResponse response) =>
+        response with
+        {
+            Hits = [.. response.Hits.Select(hit => hit with
+            {
+                Fields = hit.Fields.Where(field => field.Key != "InternalNotes").ToDictionary(field => field.Key, field => field.Value),
+            })],
+        };
+}
+```
+
+Register it in `Program.cs`, before or after `AddLuceneSuite`:
+
+```csharp
+builder.Services.AddLuceneSuiteSearchService<SiteSearchService>();
+```
+
+Every `ISuiteSearchService` call then runs through `SiteSearchService`, including the Search box and Search results widgets, the admin's query tester and the rule editor's preview.
+
+- **Constructor.** Take `SuiteSearchServiceDependencies` and pass it to the base constructor. Add your own services after it.
+- **Lifetime.** The service is a singleton, shared by all requests. Read per-request data, such as the signed-in member, through `IHttpContextAccessor` in the hook. Do not inject a scoped service: the first request's instance would be used for every later search.
+- **Admin searches.** In the query tester and rule previews, `HttpContext` is the admin's request and no member is signed in, so `OnSearching` must handle an anonymous visitor.
+- **Narrow with filters, score with `BuildQuery`.** Did you mean and typo correction count matches without `BuildQuery`. To leave documents out, add `Filters` or an `AccessFilter` in `OnSearching`; use `BuildQuery` only to change the order.
+- **Errors.** An exception thrown by a hook reaches the caller; the search is not retried without it. A hook that returns null throws `InvalidOperationException`, and so does an `OnSearching` that changes `IndexName`.
+- **Analytics.** Search reports record the request as the caller sent it. Filters added in `OnSearching` are not in its filter count.
+- **Compared with `ISearchQueryFactory`.** [Replacing `ISearchQueryFactory`](#replacing-isearchqueryfactory) changes only how the query text becomes a Lucene query. The hooks see the whole request, the final scored query and the response.
+
+### Related pages
+
+- [Getting started](getting-started)
+- [Configuration](configuration)
+- [Search endpoint](search-endpoint)
+- [Rules and synonyms](rules-and-synonyms)
+- [Analytics from code](analytics-from-code)
+- [Public API](public-api)

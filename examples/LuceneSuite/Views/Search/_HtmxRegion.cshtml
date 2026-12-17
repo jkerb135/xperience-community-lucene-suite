@@ -1,0 +1,44 @@
+@using Heartwood.Features.Search.Setup
+@using XperienceCommunity.Lucene.Suite.Widgets.Assets
+@inject SuiteSearchPages SearchPages
+@{
+    // The same search the components render: a declared search runs once per request, so reading it here searches nothing more.
+    var search = await SearchPages.GetAsync(Context, HeartwoodSearchRegistration.StoreSearchName);
+    var suite = Html.LuceneSuite();
+}
+@* The region htmx swaps: the Suite's server components over the declared store search inside its search root, rendered with the HTML helper and
+   laid out as the tag helpers page. Hits render with Heartwood's hit templates (Views/Shared/LuceneSuite/Hits), the rule output with its override
+   of the Suite's view. *@
+<div id="hw-region" class="hw-region">
+@using (await suite.BeginSearchAsync(HeartwoodSearchRegistration.StoreSearchName))
+{
+@await suite.SearchBoxAsync(HeartwoodSearchRegistration.StoreSearchName, action: "/search/htmx", placeholder: "Gouges, chucks, bowl blanks")
+<div class="hw-grid">
+    <div class="hw-col-3">
+        @if (search.Status != SuiteSearchPageStatus.NotSearched)
+        {
+            @* Collapsed behind a summary on narrow screens so results come first; always open from 56rem up (CSS). *@
+            <details class="hw-filters">
+                <partial name="_FilterSummary" model="FilterPanelView.SelectedCount(search.State, search.Filters)" />
+                @await suite.FiltersAsync(HeartwoodSearchRegistration.StoreSearchName)
+            </details>
+        }
+    </div>
+    <div class="hw-col-9">
+        @if (search.Status == SuiteSearchPageStatus.NotSearched)
+        {
+            <p class="hw-empty">Search the shop and the journal, or browse the <a href="/shop" hx-boost="false">shop index</a>.</p>
+            @await Component.InvokeAsync("PopularSearches")
+        }
+        @await suite.RuleOutputAsync(HeartwoodSearchRegistration.StoreSearchName)
+        @await suite.DidYouMeanAsync(HeartwoodSearchRegistration.StoreSearchName)
+        @await suite.StatsAsync(HeartwoodSearchRegistration.StoreSearchName)
+        @* Hit links go to other pages, so htmx leaves them as plain navigation instead of swapping the region from them. *@
+        <div hx-boost="false">
+            @await suite.HitsAsync(HeartwoodSearchRegistration.StoreSearchName)
+        </div>
+        @await suite.PaginationAsync(HeartwoodSearchRegistration.StoreSearchName)
+    </div>
+</div>
+}
+</div>

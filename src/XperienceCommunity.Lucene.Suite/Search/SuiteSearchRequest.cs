@@ -1,0 +1,100 @@
+using Lucene.Net.Search;
+
+namespace XperienceCommunity.Lucene.Suite.Search;
+
+/// <summary>A search request against one Kentico Lucene index.</summary>
+public sealed record SuiteSearchRequest
+{
+    /// <summary>Name of the Kentico Lucene index to search.</summary>
+    public required string IndexName { get; init; }
+
+    /// <summary>Query text; null, empty or whitespace matches every document.</summary>
+    public string? Query { get; init; }
+
+    /// <summary>Facet filters: dimension → values; values within a dimension are OR'd, dimensions are AND'd.</summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<string>> Facets { get; init; } = new Dictionary<string, IReadOnlyList<string>>();
+
+    /// <summary>
+    /// Typed filters (at most 20), AND'd with each other and with <see cref="Facets"/>; they narrow results without changing scores.
+    /// A pin outside them is dropped unless its rule turns off "Pinned items must match the applied filters". Each field must be indexed in the searched index.
+    /// </summary>
+    public IReadOnlyList<SuiteFilter> Filters { get; init; } = [];
+
+    /// <summary>
+    /// A raw Lucene filter, treated like <see cref="Filters"/>: AND'd with them, never scored, and dropping pins outside it unless their rule
+    /// turns off "Pinned items must match the applied filters". Null for none.
+    /// </summary>
+    public Query? FilterQuery { get; init; }
+
+    /// <summary>
+    /// A permission filter, for example the content a member may see: AND'd with everything else and always applied to pins, whatever the
+    /// rule's "Pinned items must match the applied filters" option says, so an excluded item is never shown or counted. Null for none.
+    /// </summary>
+    public Query? AccessFilter { get; init; }
+
+    /// <summary>
+    /// Code name of the Kentico language (for example <c>de</c>) the search is limited to, matched exactly against the documents' language as
+    /// Kentico indexes it; null searches every language. It binds like <see cref="AccessFilter"/>: hits, every pin whatever the rule's
+    /// "Pinned items must match the applied filters" option says, the total, facet counts and the Did you mean result check. A language the index does not hold finds nothing.
+    /// It is a relevance choice the caller makes, not an access restriction: the Suite's search endpoints derive it from a tag the visitor sends,
+    /// so content a visitor must not see belongs in <see cref="AccessFilter"/>.
+    /// </summary>
+    public string? LanguageName { get; init; }
+
+    /// <summary>Order of the results, for example by price; null orders by relevance. Pins keep their positions, and hits still carry their scores. Each sort field must be indexed in the searched index.</summary>
+    public Sort? Sort { get; init; }
+
+    /// <summary>1-based page number.</summary>
+    public int Page { get; init; } = 1;
+
+    /// <summary>Hits per page (1–100).</summary>
+    public int PageSize { get; init; } = 10;
+
+    /// <summary>Browser-minted id of the logical search; null lets the server mint one (server-rendered / no-JS request).</summary>
+    public Guid? SearchId { get; init; }
+
+    /// <summary>1-based position of this request within <see cref="SearchId"/>; ignored when <see cref="SearchId"/> is null.</summary>
+    public int? Sequence { get; init; }
+
+    /// <summary>Whether the visitor explicitly submitted (Enter / button) rather than typed, paged or filtered.</summary>
+    public bool IsSubmit { get; init; }
+
+    /// <summary>
+    /// The <see cref="SuiteSearchResponse.SearchId"/> of the search whose "Did you mean" suggestion the visitor followed to start this search, or null.
+    /// Analytics count that search's suggestion as accepted; this search is otherwise an ordinary search with its own id.
+    /// </summary>
+    public Guid? DidYouMeanOf { get; init; }
+
+    /// <summary>Whether to record this search in analytics; false for admin tools, previews and probes.</summary>
+    public bool TrackAnalytics { get; init; } = true;
+
+    /// <summary>Visitor contexts rules can target, such as contact group code names; matched ordinally.</summary>
+    public IReadOnlyCollection<string> Contexts { get; init; } = [];
+
+    /// <summary>Whether search rules apply; false shows the unruled results (for example in a preview).</summary>
+    public bool ApplyRules { get; init; } = true;
+
+    /// <summary>Whether the index's synonyms expand the query text. Default true.</summary>
+    public bool ApplySynonyms { get; init; } = true;
+
+    /// <summary>Whether the index's stopword sets are removed from the query text before it is searched. Default true.</summary>
+    public bool ApplyStopwords { get; init; } = true;
+
+    /// <summary>Whether misspelled words are also searched as the closest term the index holds, below exact matches, where the index has typo tolerance on. Default true.</summary>
+    public bool ApplyTypoTolerance { get; init; } = true;
+
+    /// <summary>Name of the search endpoint that runs this search, recorded as its analytics source; null for page searches. Set only by the endpoint mapping.</summary>
+    internal string? Endpoint { get; init; }
+
+    /// <summary>
+    /// Field the last typed word also matches as a prefix (type-ahead), or null for an ordinary search. Set only by a type-ahead endpoint mapping.
+    /// </summary>
+    internal string? TypeAheadField { get; init; }
+
+    /// <summary>
+    /// The search's show-only restriction, which every result must match, or null for none. It binds like <see cref="AccessFilter"/> and is AND-ed
+    /// with it, and the request <c>OnSearching</c> returns keeps the caller's. It is never a filter: filter counts, the bound state and analytics
+    /// do not see it. Set only by a search with show-only values.
+    /// </summary>
+    internal Query? ShowOnly { get; init; }
+}

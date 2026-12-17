@@ -1,0 +1,9 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<lucenesuite.searchdefinition>
+  <Definition>
+    <![CDATA[{"v":1,"pageSize":6,"track":true,"hits":{"title":"Title","url":"Url","summary":"Summary"},"showOnly":[{"field":"Type","values":["Journal"]}],"filters":[{"key":"project","field":"Project","kind":"values","label":"Project"},{"key":"published","field":"Published","kind":"range"}],"sorts":[{"key":"published","field":"Published","direction":"descending","label":"Newest first"},{"key":"published-2","field":"Published","direction":"ascending","label":"Oldest first"}]}]]>
+  </Definition>
+  <IndexName>Heartwood</IndexName>
+  <SearchDefinitionGuid>e4536968-784f-49a8-9278-ca6fcc39505c</SearchDefinitionGuid>
+  <SearchName>Journal finder</SearchName>
+</lucenesuite.searchdefinition>

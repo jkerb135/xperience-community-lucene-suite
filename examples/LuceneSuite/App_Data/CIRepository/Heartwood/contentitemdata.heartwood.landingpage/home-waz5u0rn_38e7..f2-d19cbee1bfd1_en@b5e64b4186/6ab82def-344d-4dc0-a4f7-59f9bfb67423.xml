@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.landingpage>
+  <ContentItemDataCommonDataID>
+    <GUID>38e749c5-c5f0-4f03-a2f2-d19cbee1bfd1</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>Home-waz5u0rn</CodeName>
+      <GUID>d3718ad4-2191-4b10-8248-79f275a2a7f4</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>6ab82def-344d-4dc0-a4f7-59f9bfb67423</ContentItemDataGUID>
+  <LandingPageTitle>Heartwood Supply</LandingPageTitle>
+</contentitemdata.heartwood.landingpage>

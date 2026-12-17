@@ -1,0 +1,1505 @@
+#nullable enable
+XperienceCommunity.Lucene.Suite.Analytics.ISuiteSearchMetrics.Latency(string! indexName, System.DateOnly from, System.DateOnly to, XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource source = default(XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource)) -> XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatency!
+XperienceCommunity.Lucene.Suite.Analytics.ISuiteSearchMetrics.Overview(string! indexName, System.DateOnly from, System.DateOnly to, XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource source = default(XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource)) -> XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsOverview!
+XperienceCommunity.Lucene.Suite.Analytics.ISuiteSearchMetrics.Queries(string! indexName, System.DateOnly from, System.DateOnly to, XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuerySort sort, int skip, int take, XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource source = default(XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource)) -> XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQueryPage!
+XperienceCommunity.Lucene.Suite.Analytics.ISuiteSearchMetrics.Sources(string! indexName, System.DateOnly from, System.DateOnly to) -> XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsSources!
+XperienceCommunity.Lucene.Suite.Analytics.ISuiteSearchMetrics.TopItems(string! indexName, System.DateOnly from, System.DateOnly to, XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItemSort sort, int skip, int take, XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource source = default(XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource)) -> XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItemPage!
+XperienceCommunity.Lucene.Suite.Analytics.ISuiteSearchMetrics.Trend(string! indexName, System.DateOnly from, System.DateOnly to, XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource source = default(XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource)) -> XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTrend!
+XperienceCommunity.Lucene.Suite.Analytics.SearchRecord.Endpoint.get -> string?
+XperienceCommunity.Lucene.Suite.Analytics.SearchRecord.Endpoint.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsSources
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsSources.<Clone>$() -> XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsSources!
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsSources.Deconstruct(out System.Collections.Generic.IReadOnlyList<string!>! Endpoints, out bool HasPageSearches) -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsSources.Endpoints.get -> System.Collections.Generic.IReadOnlyList<string!>!
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsSources.Endpoints.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsSources.Equals(XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsSources? other) -> bool
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsSources.HasPageSearches.get -> bool
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsSources.HasPageSearches.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsSources.SuiteMetricsSources(System.Collections.Generic.IReadOnlyList<string!>! Endpoints, bool HasPageSearches) -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource
+XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource.Equals(XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource other) -> bool
+XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource.SuiteSearchSource() -> void
+const XperienceCommunity.Lucene.Suite.Activities.SuiteActivityTypes.ResultClick = "lucenesuite_resultclick" -> string!
+const XperienceCommunity.Lucene.Suite.Activities.SuiteActivityTypes.Search = "lucenesuite_search" -> string!
+const XperienceCommunity.Lucene.Suite.Activities.SuiteActivityTypes.SearchNoResults = "lucenesuite_search_noresults" -> string!
+const XperienceCommunity.Lucene.Suite.Analytics.ItemDailyInfo.CLASS_NAME = "LuceneSuite.ItemDaily" -> string!
+const XperienceCommunity.Lucene.Suite.Analytics.ItemDailyInfo.OBJECT_TYPE = "lucenesuite.itemdaily" -> string!
+const XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.CLASS_NAME = "LuceneSuite.SearchDaily" -> string!
+const XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.LatencyBucketCount = 10 -> int
+const XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.OBJECT_TYPE = "lucenesuite.searchdaily" -> string!
+const XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.CLASS_NAME = "LuceneSuite.SearchEvent" -> string!
+const XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.EndpointMaxLength = 100 -> int
+const XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.IndexNameMaxLength = 200 -> int
+const XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.OBJECT_TYPE = "lucenesuite.searchevent" -> string!
+const XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.QueryTextMaxLength = 256 -> int
+const XperienceCommunity.Lucene.Suite.Analytics.SearchInteractionInfo.CLASS_NAME = "LuceneSuite.SearchInteraction" -> string!
+const XperienceCommunity.Lucene.Suite.Analytics.SearchInteractionInfo.OBJECT_TYPE = "lucenesuite.searchinteraction" -> string!
+const XperienceCommunity.Lucene.Suite.Rules.RuleInfo.CLASS_NAME = "LuceneSuite.Rule" -> string!
+const XperienceCommunity.Lucene.Suite.Rules.RuleInfo.DisplayNameMaxLength = 200 -> int
+const XperienceCommunity.Lucene.Suite.Rules.RuleInfo.OBJECT_TYPE = "lucenesuite.rule" -> string!
+const XperienceCommunity.Lucene.Suite.Search.SuiteSearchOptions.SectionName = "LuceneSuite" -> string!
+const XperienceCommunity.Lucene.Suite.Suggestions.BlockedSuggestionInfo.CLASS_NAME = "LuceneSuite.BlockedSuggestion" -> string!
+const XperienceCommunity.Lucene.Suite.Suggestions.BlockedSuggestionInfo.MatchModeExact = "exact" -> string!
+const XperienceCommunity.Lucene.Suite.Suggestions.BlockedSuggestionInfo.MatchModeMaxLength = 10 -> int
+const XperienceCommunity.Lucene.Suite.Suggestions.BlockedSuggestionInfo.MatchModeWord = "word" -> string!
+const XperienceCommunity.Lucene.Suite.Suggestions.BlockedSuggestionInfo.OBJECT_TYPE = "lucenesuite.blockedsuggestion" -> string!
+const XperienceCommunity.Lucene.Suite.Suggestions.BlockedSuggestionInfo.TextMaxLength = 100 -> int
+const XperienceCommunity.Lucene.Suite.Suggestions.ISuiteSuggestions.MaxInputLength = 100 -> int
+const XperienceCommunity.Lucene.Suite.Suggestions.ISuiteSuggestions.MaxResultsLimit = 20 -> int
+const XperienceCommunity.Lucene.Suite.Synonyms.SynonymInfo.CLASS_NAME = "LuceneSuite.Synonym" -> string!
+const XperienceCommunity.Lucene.Suite.Synonyms.SynonymInfo.KindMaxLength = 20 -> int
+const XperienceCommunity.Lucene.Suite.Synonyms.SynonymInfo.OBJECT_TYPE = "lucenesuite.synonym" -> string!
+override XperienceCommunity.Lucene.Suite.Analytics.SearchClick.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Analytics.SearchClick.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Analytics.SearchClick.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsSources.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsSources.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsSources.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Rules.RuleError.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Rules.RuleError.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Rules.RuleError.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Search.SuiteAppliedSynonym.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Search.SuiteAppliedSynonym.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Search.SuiteAppliedSynonym.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Search.SuiteFacet.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Search.SuiteFacet.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Search.SuiteFacet.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Search.SuiteFacetValue.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Search.SuiteFacetValue.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Search.SuiteFacetValue.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Search.SuiteRuleUserData.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Search.SuiteRuleUserData.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Search.SuiteRuleUserData.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Search.SuiteSearchHit.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Search.SuiteSearchHit.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Search.SuiteSearchHit.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.ToString() -> string!
+static XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsSources.operator !=(XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsSources? left, XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsSources? right) -> bool
+static XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsSources.operator ==(XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsSources? left, XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsSources? right) -> bool
+static XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource.All.get -> XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource
+static XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource.Endpoint(string! name) -> XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource
+static XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource.Pages.get -> XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource
+static XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource.operator !=(XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource left, XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource right) -> bool
+static XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource.operator ==(XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource left, XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource right) -> bool
+static readonly XperienceCommunity.Lucene.Suite.Analytics.ItemDailyInfo.TYPEINFO -> CMS.DataEngine.ObjectTypeInfo!
+static readonly XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.TYPEINFO -> CMS.DataEngine.ObjectTypeInfo!
+static readonly XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.TYPEINFO -> CMS.DataEngine.ObjectTypeInfo!
+static readonly XperienceCommunity.Lucene.Suite.Analytics.SearchInteractionInfo.TYPEINFO -> CMS.DataEngine.ObjectTypeInfo!
+static readonly XperienceCommunity.Lucene.Suite.Rules.RuleInfo.TYPEINFO -> CMS.DataEngine.ObjectTypeInfo!
+static readonly XperienceCommunity.Lucene.Suite.Suggestions.BlockedSuggestionInfo.TYPEINFO -> CMS.DataEngine.ObjectTypeInfo!
+static readonly XperienceCommunity.Lucene.Suite.Synonyms.SynonymInfo.TYPEINFO -> CMS.DataEngine.ObjectTypeInfo!
+static XperienceCommunity.Lucene.Suite.Analytics.SearchClick.operator !=(XperienceCommunity.Lucene.Suite.Analytics.SearchClick? left, XperienceCommunity.Lucene.Suite.Analytics.SearchClick? right) -> bool
+static XperienceCommunity.Lucene.Suite.Analytics.SearchClick.operator ==(XperienceCommunity.Lucene.Suite.Analytics.SearchClick? left, XperienceCommunity.Lucene.Suite.Analytics.SearchClick? right) -> bool
+static XperienceCommunity.Lucene.Suite.LuceneSuiteServiceCollectionExtensions.AddLuceneSuite(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<XperienceCommunity.Lucene.Suite.Search.SuiteSearchOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static XperienceCommunity.Lucene.Suite.Rules.RuleError.operator !=(XperienceCommunity.Lucene.Suite.Rules.RuleError? left, XperienceCommunity.Lucene.Suite.Rules.RuleError? right) -> bool
+static XperienceCommunity.Lucene.Suite.Rules.RuleError.operator ==(XperienceCommunity.Lucene.Suite.Rules.RuleError? left, XperienceCommunity.Lucene.Suite.Rules.RuleError? right) -> bool
+static XperienceCommunity.Lucene.Suite.Search.SuiteAppliedSynonym.operator !=(XperienceCommunity.Lucene.Suite.Search.SuiteAppliedSynonym? left, XperienceCommunity.Lucene.Suite.Search.SuiteAppliedSynonym? right) -> bool
+static XperienceCommunity.Lucene.Suite.Search.SuiteAppliedSynonym.operator ==(XperienceCommunity.Lucene.Suite.Search.SuiteAppliedSynonym? left, XperienceCommunity.Lucene.Suite.Search.SuiteAppliedSynonym? right) -> bool
+static XperienceCommunity.Lucene.Suite.Search.SuiteFacet.operator !=(XperienceCommunity.Lucene.Suite.Search.SuiteFacet? left, XperienceCommunity.Lucene.Suite.Search.SuiteFacet? right) -> bool
+static XperienceCommunity.Lucene.Suite.Search.SuiteFacet.operator ==(XperienceCommunity.Lucene.Suite.Search.SuiteFacet? left, XperienceCommunity.Lucene.Suite.Search.SuiteFacet? right) -> bool
+static XperienceCommunity.Lucene.Suite.Search.SuiteFacetValue.operator !=(XperienceCommunity.Lucene.Suite.Search.SuiteFacetValue? left, XperienceCommunity.Lucene.Suite.Search.SuiteFacetValue? right) -> bool
+static XperienceCommunity.Lucene.Suite.Search.SuiteFacetValue.operator ==(XperienceCommunity.Lucene.Suite.Search.SuiteFacetValue? left, XperienceCommunity.Lucene.Suite.Search.SuiteFacetValue? right) -> bool
+static XperienceCommunity.Lucene.Suite.Search.SuiteRuleUserData.operator !=(XperienceCommunity.Lucene.Suite.Search.SuiteRuleUserData? left, XperienceCommunity.Lucene.Suite.Search.SuiteRuleUserData? right) -> bool
+static XperienceCommunity.Lucene.Suite.Search.SuiteRuleUserData.operator ==(XperienceCommunity.Lucene.Suite.Search.SuiteRuleUserData? left, XperienceCommunity.Lucene.Suite.Search.SuiteRuleUserData? right) -> bool
+static XperienceCommunity.Lucene.Suite.Search.SuiteSearchHit.operator !=(XperienceCommunity.Lucene.Suite.Search.SuiteSearchHit? left, XperienceCommunity.Lucene.Suite.Search.SuiteSearchHit? right) -> bool
+static XperienceCommunity.Lucene.Suite.Search.SuiteSearchHit.operator ==(XperienceCommunity.Lucene.Suite.Search.SuiteSearchHit? left, XperienceCommunity.Lucene.Suite.Search.SuiteSearchHit? right) -> bool
+static XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.operator !=(XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest? left, XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest? right) -> bool
+static XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.operator ==(XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest? left, XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest? right) -> bool
+static XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.operator !=(XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse? left, XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse? right) -> bool
+static XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.operator ==(XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse? left, XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse? right) -> bool
+virtual XperienceCommunity.Lucene.Suite.Analytics.ItemDailyInfo.ClickedSearches.get -> int
+virtual XperienceCommunity.Lucene.Suite.Analytics.ItemDailyInfo.ClickedSearches.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.ItemDailyInfo.ClickPositionSum.get -> long
+virtual XperienceCommunity.Lucene.Suite.Analytics.ItemDailyInfo.ClickPositionSum.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.ItemDailyInfo.Conversions.get -> int
+virtual XperienceCommunity.Lucene.Suite.Analytics.ItemDailyInfo.Conversions.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.ItemDailyInfo.Day.get -> System.DateTime
+virtual XperienceCommunity.Lucene.Suite.Analytics.ItemDailyInfo.Day.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.ItemDailyInfo.Endpoint.get -> string?
+virtual XperienceCommunity.Lucene.Suite.Analytics.ItemDailyInfo.Endpoint.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.ItemDailyInfo.IndexName.get -> string!
+virtual XperienceCommunity.Lucene.Suite.Analytics.ItemDailyInfo.IndexName.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.ItemDailyInfo.ItemDailyID.get -> int
+virtual XperienceCommunity.Lucene.Suite.Analytics.ItemDailyInfo.ItemDailyID.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.ItemDailyInfo.ItemGuid.get -> System.Guid
+virtual XperienceCommunity.Lucene.Suite.Analytics.ItemDailyInfo.ItemGuid.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.ClickedSearches.get -> int
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.ClickedSearches.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.ClickPositionSum.get -> long
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.ClickPositionSum.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.Clicks.get -> int
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.Clicks.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.Conversions.get -> int
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.Conversions.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.ConvertedSearches.get -> int
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.ConvertedSearches.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.Day.get -> System.DateTime
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.Day.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.Endpoint.get -> string?
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.Endpoint.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.IndexName.get -> string!
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.IndexName.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.LatencyBucket0.get -> int
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.LatencyBucket0.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.LatencyBucket1.get -> int
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.LatencyBucket1.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.LatencyBucket2.get -> int
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.LatencyBucket2.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.LatencyBucket3.get -> int
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.LatencyBucket3.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.LatencyBucket4.get -> int
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.LatencyBucket4.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.LatencyBucket5.get -> int
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.LatencyBucket5.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.LatencyBucket6.get -> int
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.LatencyBucket6.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.LatencyBucket7.get -> int
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.LatencyBucket7.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.LatencyBucket8.get -> int
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.LatencyBucket8.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.LatencyBucket9.get -> int
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.LatencyBucket9.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.QueryText.get -> string!
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.QueryText.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.SearchDailyID.get -> int
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.SearchDailyID.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.Searches.get -> int
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.Searches.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.SessionCount.get -> int
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.SessionCount.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.SubmittedSearches.get -> int
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.SubmittedSearches.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.ZeroResultSearches.get -> int
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.ZeroResultSearches.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.Endpoint.get -> string?
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.Endpoint.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.FacetFilterCount.get -> int
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.FacetFilterCount.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.IndexName.get -> string!
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.IndexName.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.IsSubmit.get -> bool
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.IsSubmit.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.LatencyMs.get -> int?
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.LatencyMs.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.Origin.get -> XperienceCommunity.Lucene.Suite.Analytics.SearchEventOrigin
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.Origin.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.Page.get -> int
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.Page.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.PageSize.get -> int
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.PageSize.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.QueryText.get -> string!
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.QueryText.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.ReceivedUtc.get -> System.DateTime
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.ReceivedUtc.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.ResultCount.get -> int?
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.ResultCount.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.SearchEventID.get -> int
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.SearchEventID.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.SearchId.get -> System.Guid
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.SearchId.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.Sequence.get -> int
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.Sequence.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.SessionId.get -> System.Guid?
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.SessionId.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchInteractionInfo.EventId.get -> System.Guid
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchInteractionInfo.EventId.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchInteractionInfo.ItemGuid.get -> System.Guid
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchInteractionInfo.ItemGuid.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchInteractionInfo.Position.get -> int?
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchInteractionInfo.Position.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchInteractionInfo.ReceivedUtc.get -> System.DateTime
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchInteractionInfo.ReceivedUtc.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchInteractionInfo.SearchId.get -> System.Guid
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchInteractionInfo.SearchId.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchInteractionInfo.SearchInteractionID.get -> int
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchInteractionInfo.SearchInteractionID.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchInteractionInfo.Sequence.get -> int
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchInteractionInfo.Sequence.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchInteractionInfo.SessionId.get -> System.Guid?
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchInteractionInfo.SessionId.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchInteractionInfo.Type.get -> XperienceCommunity.Lucene.Suite.Analytics.SearchInteractionType
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchInteractionInfo.Type.set -> void
+virtual XperienceCommunity.Lucene.Suite.Rules.RuleInfo.Actions.get -> string!
+virtual XperienceCommunity.Lucene.Suite.Rules.RuleInfo.Actions.set -> void
+virtual XperienceCommunity.Lucene.Suite.Rules.RuleInfo.Conditions.get -> string!
+virtual XperienceCommunity.Lucene.Suite.Rules.RuleInfo.Conditions.set -> void
+virtual XperienceCommunity.Lucene.Suite.Rules.RuleInfo.Description.get -> string?
+virtual XperienceCommunity.Lucene.Suite.Rules.RuleInfo.Description.set -> void
+virtual XperienceCommunity.Lucene.Suite.Rules.RuleInfo.DisplayName.get -> string!
+virtual XperienceCommunity.Lucene.Suite.Rules.RuleInfo.DisplayName.set -> void
+virtual XperienceCommunity.Lucene.Suite.Rules.RuleInfo.Enabled.get -> bool
+virtual XperienceCommunity.Lucene.Suite.Rules.RuleInfo.Enabled.set -> void
+virtual XperienceCommunity.Lucene.Suite.Rules.RuleInfo.IndexName.get -> string!
+virtual XperienceCommunity.Lucene.Suite.Rules.RuleInfo.IndexName.set -> void
+virtual XperienceCommunity.Lucene.Suite.Rules.RuleInfo.LastModified.get -> System.DateTime
+virtual XperienceCommunity.Lucene.Suite.Rules.RuleInfo.LastModified.set -> void
+virtual XperienceCommunity.Lucene.Suite.Rules.RuleInfo.Priority.get -> int
+virtual XperienceCommunity.Lucene.Suite.Rules.RuleInfo.Priority.set -> void
+virtual XperienceCommunity.Lucene.Suite.Rules.RuleInfo.RuleGuid.get -> System.Guid
+virtual XperienceCommunity.Lucene.Suite.Rules.RuleInfo.RuleGuid.set -> void
+virtual XperienceCommunity.Lucene.Suite.Rules.RuleInfo.RuleID.get -> int
+virtual XperienceCommunity.Lucene.Suite.Rules.RuleInfo.RuleID.set -> void
+virtual XperienceCommunity.Lucene.Suite.Rules.RuleInfo.ValidFromUtc.get -> System.DateTime?
+virtual XperienceCommunity.Lucene.Suite.Rules.RuleInfo.ValidFromUtc.set -> void
+virtual XperienceCommunity.Lucene.Suite.Rules.RuleInfo.ValidUntilUtc.get -> System.DateTime?
+virtual XperienceCommunity.Lucene.Suite.Rules.RuleInfo.ValidUntilUtc.set -> void
+virtual XperienceCommunity.Lucene.Suite.Suggestions.BlockedSuggestionInfo.BlockedSuggestionGuid.get -> System.Guid
+virtual XperienceCommunity.Lucene.Suite.Suggestions.BlockedSuggestionInfo.BlockedSuggestionGuid.set -> void
+virtual XperienceCommunity.Lucene.Suite.Suggestions.BlockedSuggestionInfo.BlockedSuggestionID.get -> int
+virtual XperienceCommunity.Lucene.Suite.Suggestions.BlockedSuggestionInfo.BlockedSuggestionID.set -> void
+virtual XperienceCommunity.Lucene.Suite.Suggestions.BlockedSuggestionInfo.IndexName.get -> string!
+virtual XperienceCommunity.Lucene.Suite.Suggestions.BlockedSuggestionInfo.IndexName.set -> void
+virtual XperienceCommunity.Lucene.Suite.Suggestions.BlockedSuggestionInfo.LastModified.get -> System.DateTime
+virtual XperienceCommunity.Lucene.Suite.Suggestions.BlockedSuggestionInfo.LastModified.set -> void
+virtual XperienceCommunity.Lucene.Suite.Suggestions.BlockedSuggestionInfo.MatchKey.get -> string!
+virtual XperienceCommunity.Lucene.Suite.Suggestions.BlockedSuggestionInfo.MatchKey.set -> void
+virtual XperienceCommunity.Lucene.Suite.Suggestions.BlockedSuggestionInfo.MatchMode.get -> string!
+virtual XperienceCommunity.Lucene.Suite.Suggestions.BlockedSuggestionInfo.MatchMode.set -> void
+virtual XperienceCommunity.Lucene.Suite.Suggestions.BlockedSuggestionInfo.Text.get -> string!
+virtual XperienceCommunity.Lucene.Suite.Suggestions.BlockedSuggestionInfo.Text.set -> void
+virtual XperienceCommunity.Lucene.Suite.Synonyms.SynonymInfo.Enabled.get -> bool
+virtual XperienceCommunity.Lucene.Suite.Synonyms.SynonymInfo.Enabled.set -> void
+virtual XperienceCommunity.Lucene.Suite.Synonyms.SynonymInfo.IndexName.get -> string!
+virtual XperienceCommunity.Lucene.Suite.Synonyms.SynonymInfo.IndexName.set -> void
+virtual XperienceCommunity.Lucene.Suite.Synonyms.SynonymInfo.Input.get -> string!
+virtual XperienceCommunity.Lucene.Suite.Synonyms.SynonymInfo.Input.set -> void
+virtual XperienceCommunity.Lucene.Suite.Synonyms.SynonymInfo.Kind.get -> string!
+virtual XperienceCommunity.Lucene.Suite.Synonyms.SynonymInfo.Kind.set -> void
+virtual XperienceCommunity.Lucene.Suite.Synonyms.SynonymInfo.LastModified.get -> System.DateTime
+virtual XperienceCommunity.Lucene.Suite.Synonyms.SynonymInfo.LastModified.set -> void
+virtual XperienceCommunity.Lucene.Suite.Synonyms.SynonymInfo.SynonymGuid.get -> System.Guid
+virtual XperienceCommunity.Lucene.Suite.Synonyms.SynonymInfo.SynonymGuid.set -> void
+virtual XperienceCommunity.Lucene.Suite.Synonyms.SynonymInfo.SynonymID.get -> int
+virtual XperienceCommunity.Lucene.Suite.Synonyms.SynonymInfo.SynonymID.set -> void
+virtual XperienceCommunity.Lucene.Suite.Synonyms.SynonymInfo.Terms.get -> string!
+virtual XperienceCommunity.Lucene.Suite.Synonyms.SynonymInfo.Terms.set -> void
+XperienceCommunity.Lucene.Suite.Activities.SuiteActivityTypes
+XperienceCommunity.Lucene.Suite.Analytics.ISearchInteractionLogger
+XperienceCommunity.Lucene.Suite.Analytics.ISearchInteractionLogger.LogClick(XperienceCommunity.Lucene.Suite.Analytics.SearchClick! click) -> void
+XperienceCommunity.Lucene.Suite.Analytics.ISearchInteractionLogger.LogConversion(System.Guid searchId, int sequence, System.Guid itemGuid, int? position = null, System.Guid? eventId = null) -> void
+XperienceCommunity.Lucene.Suite.Analytics.ItemDailyInfo
+XperienceCommunity.Lucene.Suite.Analytics.ItemDailyInfo.ItemDailyInfo() -> void
+XperienceCommunity.Lucene.Suite.Analytics.ItemDailyInfo.ItemDailyInfo(System.Data.DataRow! dr) -> void
+XperienceCommunity.Lucene.Suite.Analytics.SearchClick
+XperienceCommunity.Lucene.Suite.Analytics.SearchClick.<Clone>$() -> XperienceCommunity.Lucene.Suite.Analytics.SearchClick!
+XperienceCommunity.Lucene.Suite.Analytics.SearchClick.Deconstruct(out System.Guid SearchId, out int Sequence, out System.Guid ItemGuid, out int Position, out System.Guid? EventId, out string? QueryText, out string? ResultTitle) -> void
+XperienceCommunity.Lucene.Suite.Analytics.SearchClick.Equals(XperienceCommunity.Lucene.Suite.Analytics.SearchClick? other) -> bool
+XperienceCommunity.Lucene.Suite.Analytics.SearchClick.EventId.get -> System.Guid?
+XperienceCommunity.Lucene.Suite.Analytics.SearchClick.EventId.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SearchClick.ItemGuid.get -> System.Guid
+XperienceCommunity.Lucene.Suite.Analytics.SearchClick.ItemGuid.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SearchClick.Position.get -> int
+XperienceCommunity.Lucene.Suite.Analytics.SearchClick.Position.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SearchClick.QueryText.get -> string?
+XperienceCommunity.Lucene.Suite.Analytics.SearchClick.QueryText.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SearchClick.ResultTitle.get -> string?
+XperienceCommunity.Lucene.Suite.Analytics.SearchClick.ResultTitle.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SearchClick.SearchClick(System.Guid SearchId, int Sequence, System.Guid ItemGuid, int Position, System.Guid? EventId = null, string? QueryText = null, string? ResultTitle = null) -> void
+XperienceCommunity.Lucene.Suite.Analytics.SearchClick.SearchId.get -> System.Guid
+XperienceCommunity.Lucene.Suite.Analytics.SearchClick.SearchId.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SearchClick.Sequence.get -> int
+XperienceCommunity.Lucene.Suite.Analytics.SearchClick.Sequence.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo
+XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.SearchDailyInfo() -> void
+XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.SearchDailyInfo(System.Data.DataRow! dr) -> void
+XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo
+XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.SearchEventInfo() -> void
+XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.SearchEventInfo(System.Data.DataRow! dr) -> void
+XperienceCommunity.Lucene.Suite.Analytics.SearchEventOrigin
+XperienceCommunity.Lucene.Suite.Analytics.SearchEventOrigin.Client = 1 -> XperienceCommunity.Lucene.Suite.Analytics.SearchEventOrigin
+XperienceCommunity.Lucene.Suite.Analytics.SearchEventOrigin.Server = 2 -> XperienceCommunity.Lucene.Suite.Analytics.SearchEventOrigin
+XperienceCommunity.Lucene.Suite.Analytics.SearchInteractionInfo
+XperienceCommunity.Lucene.Suite.Analytics.SearchInteractionInfo.SearchInteractionInfo() -> void
+XperienceCommunity.Lucene.Suite.Analytics.SearchInteractionInfo.SearchInteractionInfo(System.Data.DataRow! dr) -> void
+XperienceCommunity.Lucene.Suite.Analytics.SearchInteractionType
+XperienceCommunity.Lucene.Suite.Analytics.SearchInteractionType.Click = 1 -> XperienceCommunity.Lucene.Suite.Analytics.SearchInteractionType
+XperienceCommunity.Lucene.Suite.Analytics.SearchInteractionType.Conversion = 2 -> XperienceCommunity.Lucene.Suite.Analytics.SearchInteractionType
+XperienceCommunity.Lucene.Suite.LuceneSuiteServiceCollectionExtensions
+XperienceCommunity.Lucene.Suite.Rules.RuleError
+XperienceCommunity.Lucene.Suite.Rules.RuleError.<Clone>$() -> XperienceCommunity.Lucene.Suite.Rules.RuleError!
+XperienceCommunity.Lucene.Suite.Rules.RuleError.Deconstruct(out string! Path, out string! Message) -> void
+XperienceCommunity.Lucene.Suite.Rules.RuleError.Equals(XperienceCommunity.Lucene.Suite.Rules.RuleError? other) -> bool
+XperienceCommunity.Lucene.Suite.Rules.RuleError.Message.get -> string!
+XperienceCommunity.Lucene.Suite.Rules.RuleError.Message.init -> void
+XperienceCommunity.Lucene.Suite.Rules.RuleError.Path.get -> string!
+XperienceCommunity.Lucene.Suite.Rules.RuleError.Path.init -> void
+XperienceCommunity.Lucene.Suite.Rules.RuleError.RuleError(string! Path, string! Message) -> void
+XperienceCommunity.Lucene.Suite.Rules.RuleInfo
+XperienceCommunity.Lucene.Suite.Rules.RuleInfo.RuleInfo() -> void
+XperienceCommunity.Lucene.Suite.Rules.RuleInfo.RuleInfo(System.Data.DataRow! dr) -> void
+XperienceCommunity.Lucene.Suite.Search.DefaultSearchQueryFactory
+XperienceCommunity.Lucene.Suite.Search.DefaultSearchQueryFactory.Create(string! indexName, string! queryText, Lucene.Net.Analysis.Analyzer! analyzer) -> Lucene.Net.Search.Query!
+XperienceCommunity.Lucene.Suite.Search.DefaultSearchQueryFactory.DefaultSearchQueryFactory(Microsoft.Extensions.Options.IOptions<XperienceCommunity.Lucene.Suite.Search.SuiteSearchOptions!>! options) -> void
+XperienceCommunity.Lucene.Suite.Search.ISearchQueryFactory
+XperienceCommunity.Lucene.Suite.Search.ISearchQueryFactory.Create(string! indexName, string! queryText, Lucene.Net.Analysis.Analyzer! analyzer) -> Lucene.Net.Search.Query!
+XperienceCommunity.Lucene.Suite.Search.ISuiteSearchService
+XperienceCommunity.Lucene.Suite.Search.ISuiteSearchService.Search(XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest! request) -> XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse!
+XperienceCommunity.Lucene.Suite.Search.SuiteAnalyticsOptions
+XperienceCommunity.Lucene.Suite.Search.SuiteAnalyticsOptions.Attribution.get -> XperienceCommunity.Lucene.Suite.Search.SuiteAttributionOptions!
+XperienceCommunity.Lucene.Suite.Search.SuiteAnalyticsOptions.BatchSize.get -> int
+XperienceCommunity.Lucene.Suite.Search.SuiteAnalyticsOptions.BatchSize.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteAnalyticsOptions.Enabled.get -> bool
+XperienceCommunity.Lucene.Suite.Search.SuiteAnalyticsOptions.Enabled.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteAnalyticsOptions.FlushInterval.get -> System.TimeSpan
+XperienceCommunity.Lucene.Suite.Search.SuiteAnalyticsOptions.FlushInterval.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteAnalyticsOptions.Insights.get -> XperienceCommunity.Lucene.Suite.Search.SuiteInsightsOptions!
+XperienceCommunity.Lucene.Suite.Search.SuiteAnalyticsOptions.Job.get -> XperienceCommunity.Lucene.Suite.Search.SuiteJobOptions!
+XperienceCommunity.Lucene.Suite.Search.SuiteAnalyticsOptions.Merge.get -> XperienceCommunity.Lucene.Suite.Search.SuiteMergeOptions!
+XperienceCommunity.Lucene.Suite.Search.SuiteAnalyticsOptions.QueueCapacity.get -> int
+XperienceCommunity.Lucene.Suite.Search.SuiteAnalyticsOptions.QueueCapacity.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteAnalyticsOptions.Retention.get -> XperienceCommunity.Lucene.Suite.Search.SuiteRetentionOptions!
+XperienceCommunity.Lucene.Suite.Search.SuiteAnalyticsOptions.SuiteAnalyticsOptions() -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteAnalyticsOptions.Surfacing.get -> XperienceCommunity.Lucene.Suite.Search.SuiteSurfacingOptions!
+XperienceCommunity.Lucene.Suite.Search.SuiteAppliedSynonym
+XperienceCommunity.Lucene.Suite.Search.SuiteAppliedSynonym.<Clone>$() -> XperienceCommunity.Lucene.Suite.Search.SuiteAppliedSynonym!
+XperienceCommunity.Lucene.Suite.Search.SuiteAppliedSynonym.Deconstruct(out int SynonymId, out string! Term, out string! Replacement) -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteAppliedSynonym.Equals(XperienceCommunity.Lucene.Suite.Search.SuiteAppliedSynonym? other) -> bool
+XperienceCommunity.Lucene.Suite.Search.SuiteAppliedSynonym.Replacement.get -> string!
+XperienceCommunity.Lucene.Suite.Search.SuiteAppliedSynonym.Replacement.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteAppliedSynonym.SuiteAppliedSynonym(int SynonymId, string! Term, string! Replacement) -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteAppliedSynonym.SynonymId.get -> int
+XperienceCommunity.Lucene.Suite.Search.SuiteAppliedSynonym.SynonymId.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteAppliedSynonym.Term.get -> string!
+XperienceCommunity.Lucene.Suite.Search.SuiteAppliedSynonym.Term.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteAttributionOptions
+XperienceCommunity.Lucene.Suite.Search.SuiteAttributionOptions.AttributionWindow.get -> System.TimeSpan
+XperienceCommunity.Lucene.Suite.Search.SuiteAttributionOptions.AttributionWindow.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteAttributionOptions.SuiteAttributionOptions() -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteFacet
+XperienceCommunity.Lucene.Suite.Search.SuiteFacet.<Clone>$() -> XperienceCommunity.Lucene.Suite.Search.SuiteFacet!
+XperienceCommunity.Lucene.Suite.Search.SuiteFacet.Deconstruct(out string! Dimension, out System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Search.SuiteFacetValue!>! Values) -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteFacet.Dimension.get -> string!
+XperienceCommunity.Lucene.Suite.Search.SuiteFacet.Dimension.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteFacet.Equals(XperienceCommunity.Lucene.Suite.Search.SuiteFacet? other) -> bool
+XperienceCommunity.Lucene.Suite.Search.SuiteFacet.SuiteFacet(string! Dimension, System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Search.SuiteFacetValue!>! Values) -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteFacet.Values.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Search.SuiteFacetValue!>!
+XperienceCommunity.Lucene.Suite.Search.SuiteFacet.Values.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteFacetValue
+XperienceCommunity.Lucene.Suite.Search.SuiteFacetValue.<Clone>$() -> XperienceCommunity.Lucene.Suite.Search.SuiteFacetValue!
+XperienceCommunity.Lucene.Suite.Search.SuiteFacetValue.Count.get -> int
+XperienceCommunity.Lucene.Suite.Search.SuiteFacetValue.Count.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteFacetValue.Deconstruct(out string! Label, out int Count) -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteFacetValue.Equals(XperienceCommunity.Lucene.Suite.Search.SuiteFacetValue? other) -> bool
+XperienceCommunity.Lucene.Suite.Search.SuiteFacetValue.Label.get -> string!
+XperienceCommunity.Lucene.Suite.Search.SuiteFacetValue.Label.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteFacetValue.SuiteFacetValue(string! Label, int Count) -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteInsightsOptions
+XperienceCommunity.Lucene.Suite.Search.SuiteInsightsOptions.BuriedMinAvgPosition.get -> double
+XperienceCommunity.Lucene.Suite.Search.SuiteInsightsOptions.BuriedMinAvgPosition.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteInsightsOptions.BuriedMinClickedSearches.get -> int
+XperienceCommunity.Lucene.Suite.Search.SuiteInsightsOptions.BuriedMinClickedSearches.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteInsightsOptions.ContentGapMinNoResultRate.get -> double
+XperienceCommunity.Lucene.Suite.Search.SuiteInsightsOptions.ContentGapMinNoResultRate.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteInsightsOptions.MaxFindings.get -> int
+XperienceCommunity.Lucene.Suite.Search.SuiteInsightsOptions.MaxFindings.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteInsightsOptions.MaxQueries.get -> int
+XperienceCommunity.Lucene.Suite.Search.SuiteInsightsOptions.MaxQueries.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteInsightsOptions.MinAffected.get -> int
+XperienceCommunity.Lucene.Suite.Search.SuiteInsightsOptions.MinAffected.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteInsightsOptions.MinSearches.get -> int
+XperienceCommunity.Lucene.Suite.Search.SuiteInsightsOptions.MinSearches.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteInsightsOptions.RegressionMinPoints.get -> double
+XperienceCommunity.Lucene.Suite.Search.SuiteInsightsOptions.RegressionMinPoints.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteInsightsOptions.RelevanceMissMaxCtr.get -> double
+XperienceCommunity.Lucene.Suite.Search.SuiteInsightsOptions.RelevanceMissMaxCtr.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteInsightsOptions.SlowMinP95Ms.get -> int
+XperienceCommunity.Lucene.Suite.Search.SuiteInsightsOptions.SlowMinP95Ms.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteInsightsOptions.SuiteInsightsOptions() -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteJobOptions
+XperienceCommunity.Lucene.Suite.Search.SuiteJobOptions.MaxDaysPerRun.get -> int
+XperienceCommunity.Lucene.Suite.Search.SuiteJobOptions.MaxDaysPerRun.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteJobOptions.RollupInterval.get -> System.TimeSpan
+XperienceCommunity.Lucene.Suite.Search.SuiteJobOptions.RollupInterval.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteJobOptions.SuiteJobOptions() -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteMergeOptions
+XperienceCommunity.Lucene.Suite.Search.SuiteMergeOptions.DeepBackspaceRatio.get -> double
+XperienceCommunity.Lucene.Suite.Search.SuiteMergeOptions.DeepBackspaceRatio.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteMergeOptions.SuiteMergeOptions() -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteMergeOptions.TextChangeWindow.get -> System.TimeSpan
+XperienceCommunity.Lucene.Suite.Search.SuiteMergeOptions.TextChangeWindow.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteMergeOptions.TypoOneEditMinLength.get -> int
+XperienceCommunity.Lucene.Suite.Search.SuiteMergeOptions.TypoOneEditMinLength.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteMergeOptions.TypoTwoEditMinLength.get -> int
+XperienceCommunity.Lucene.Suite.Search.SuiteMergeOptions.TypoTwoEditMinLength.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteRetentionOptions
+XperienceCommunity.Lucene.Suite.Search.SuiteRetentionOptions.DailyRetention.get -> System.TimeSpan
+XperienceCommunity.Lucene.Suite.Search.SuiteRetentionOptions.DailyRetention.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteRetentionOptions.RawHardLimit.get -> System.TimeSpan
+XperienceCommunity.Lucene.Suite.Search.SuiteRetentionOptions.RawHardLimit.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteRetentionOptions.RawRetention.get -> System.TimeSpan
+XperienceCommunity.Lucene.Suite.Search.SuiteRetentionOptions.RawRetention.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteRetentionOptions.SubThresholdPruneAfter.get -> System.TimeSpan
+XperienceCommunity.Lucene.Suite.Search.SuiteRetentionOptions.SubThresholdPruneAfter.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteRetentionOptions.SuiteRetentionOptions() -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteRulesOptions
+XperienceCommunity.Lucene.Suite.Search.SuiteRulesOptions.CacheMinutes.get -> int
+XperienceCommunity.Lucene.Suite.Search.SuiteRulesOptions.CacheMinutes.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteRulesOptions.MaxBoostFactor.get -> double
+XperienceCommunity.Lucene.Suite.Search.SuiteRulesOptions.MaxBoostFactor.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteRulesOptions.SuiteRulesOptions() -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteRuleUserData
+XperienceCommunity.Lucene.Suite.Search.SuiteRuleUserData.<Clone>$() -> XperienceCommunity.Lucene.Suite.Search.SuiteRuleUserData!
+XperienceCommunity.Lucene.Suite.Search.SuiteRuleUserData.Data.get -> System.Text.Json.JsonElement
+XperienceCommunity.Lucene.Suite.Search.SuiteRuleUserData.Data.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteRuleUserData.Deconstruct(out int RuleId, out System.Text.Json.JsonElement Data) -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteRuleUserData.Equals(XperienceCommunity.Lucene.Suite.Search.SuiteRuleUserData? other) -> bool
+XperienceCommunity.Lucene.Suite.Search.SuiteRuleUserData.RuleId.get -> int
+XperienceCommunity.Lucene.Suite.Search.SuiteRuleUserData.RuleId.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteRuleUserData.SuiteRuleUserData(int RuleId, System.Text.Json.JsonElement Data) -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchHit
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchHit.<Clone>$() -> XperienceCommunity.Lucene.Suite.Search.SuiteSearchHit!
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchHit.Deconstruct(out System.Guid? ItemGuid, out float Score, out System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<string!>!>! Fields) -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchHit.Equals(XperienceCommunity.Lucene.Suite.Search.SuiteSearchHit? other) -> bool
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchHit.Fields.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<string!>!>!
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchHit.Fields.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchHit.ItemGuid.get -> System.Guid?
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchHit.ItemGuid.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchHit.PinnedByRuleId.get -> int?
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchHit.PinnedByRuleId.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchHit.Score.get -> float
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchHit.Score.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchHit.SuiteSearchHit(System.Guid? ItemGuid, float Score, System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<string!>!>! Fields) -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchOptions
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchOptions.Analytics.get -> XperienceCommunity.Lucene.Suite.Search.SuiteAnalyticsOptions!
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchOptions.FacetValuesPerDimension.get -> int
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchOptions.FacetValuesPerDimension.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchOptions.Rules.get -> XperienceCommunity.Lucene.Suite.Search.SuiteRulesOptions!
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchOptions.SearchFields.get -> System.Collections.Generic.Dictionary<string!, System.Collections.Generic.Dictionary<string!, float>!>!
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchOptions.Suggestions.get -> XperienceCommunity.Lucene.Suite.Search.SuiteSuggestionOptions!
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchOptions.SuiteSearchOptions() -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchOptions.Synonyms.get -> XperienceCommunity.Lucene.Suite.Search.SuiteSynonymsOptions!
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.<Clone>$() -> XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest!
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.ApplyRules.get -> bool
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.ApplyRules.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.ApplySynonyms.get -> bool
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.ApplySynonyms.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.Contexts.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.Contexts.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.Equals(XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest? other) -> bool
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.Facets.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<string!>!>!
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.Facets.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.IndexName.get -> string!
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.IndexName.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.IsSubmit.get -> bool
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.IsSubmit.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.Page.get -> int
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.Page.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.PageSize.get -> int
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.PageSize.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.Query.get -> string?
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.Query.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.SearchId.get -> System.Guid?
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.SearchId.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.Sequence.get -> int?
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.Sequence.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.SuiteSearchRequest() -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.TrackAnalytics.get -> bool
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.TrackAnalytics.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.<Clone>$() -> XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse!
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.AppliedSynonyms.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Search.SuiteAppliedSynonym!>!
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.AppliedSynonyms.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.Deconstruct(out System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Search.SuiteSearchHit!>! Hits, out int TotalHits, out System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Search.SuiteFacet!>! Facets, out System.TimeSpan Elapsed) -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.Elapsed.get -> System.TimeSpan
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.Elapsed.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.Equals(XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse? other) -> bool
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.Facets.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Search.SuiteFacet!>!
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.Facets.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.FiredRuleIds.get -> System.Collections.Generic.IReadOnlyList<int>!
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.FiredRuleIds.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.Hits.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Search.SuiteSearchHit!>!
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.Hits.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.RulesFailed.get -> bool
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.RulesFailed.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.SearchId.get -> System.Guid
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.SearchId.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.SuiteSearchResponse(System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Search.SuiteSearchHit!>! Hits, int TotalHits, System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Search.SuiteFacet!>! Facets, System.TimeSpan Elapsed) -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.SynonymsFailed.get -> bool
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.SynonymsFailed.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.TotalHits.get -> int
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.TotalHits.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.UserData.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Search.SuiteRuleUserData!>!
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.UserData.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSuggestionOptions
+XperienceCommunity.Lucene.Suite.Search.SuiteSuggestionOptions.CacheMinutes.get -> int
+XperienceCommunity.Lucene.Suite.Search.SuiteSuggestionOptions.CacheMinutes.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSuggestionOptions.MaxCandidates.get -> int
+XperienceCommunity.Lucene.Suite.Search.SuiteSuggestionOptions.MaxCandidates.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSuggestionOptions.MaxNoResultRate.get -> double
+XperienceCommunity.Lucene.Suite.Search.SuiteSuggestionOptions.MaxNoResultRate.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSuggestionOptions.MaxResults.get -> int
+XperienceCommunity.Lucene.Suite.Search.SuiteSuggestionOptions.MaxResults.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSuggestionOptions.MinInputLength.get -> int
+XperienceCommunity.Lucene.Suite.Search.SuiteSuggestionOptions.MinInputLength.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSuggestionOptions.MinSearches.get -> int
+XperienceCommunity.Lucene.Suite.Search.SuiteSuggestionOptions.MinSearches.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSuggestionOptions.SuiteSuggestionOptions() -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSuggestionOptions.WindowDays.get -> int
+XperienceCommunity.Lucene.Suite.Search.SuiteSuggestionOptions.WindowDays.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSurfacingOptions
+XperienceCommunity.Lucene.Suite.Search.SuiteSurfacingOptions.MinDistinctDays.get -> int
+XperienceCommunity.Lucene.Suite.Search.SuiteSurfacingOptions.MinDistinctDays.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSurfacingOptions.MinSearches.get -> int
+XperienceCommunity.Lucene.Suite.Search.SuiteSurfacingOptions.MinSearches.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSurfacingOptions.SuiteSurfacingOptions() -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSynonymsOptions
+XperienceCommunity.Lucene.Suite.Search.SuiteSynonymsOptions.CacheMinutes.get -> int
+XperienceCommunity.Lucene.Suite.Search.SuiteSynonymsOptions.CacheMinutes.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSynonymsOptions.MaxExpansions.get -> int
+XperienceCommunity.Lucene.Suite.Search.SuiteSynonymsOptions.MaxExpansions.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSynonymsOptions.SuiteSynonymsOptions() -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSynonymsOptions.Weight.get -> double
+XperienceCommunity.Lucene.Suite.Search.SuiteSynonymsOptions.Weight.set -> void
+XperienceCommunity.Lucene.Suite.Suggestions.BlockedSuggestionInfo
+XperienceCommunity.Lucene.Suite.Suggestions.BlockedSuggestionInfo.BlockedSuggestionInfo() -> void
+XperienceCommunity.Lucene.Suite.Suggestions.BlockedSuggestionInfo.BlockedSuggestionInfo(System.Data.DataRow! dr) -> void
+XperienceCommunity.Lucene.Suite.Suggestions.ISuiteSuggestions
+XperienceCommunity.Lucene.Suite.Suggestions.ISuiteSuggestions.SuggestAsync(string! indexName, string? input, int? maxResults = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
+XperienceCommunity.Lucene.Suite.Synonyms.SynonymInfo
+XperienceCommunity.Lucene.Suite.Synonyms.SynonymInfo.SynonymInfo() -> void
+XperienceCommunity.Lucene.Suite.Synonyms.SynonymInfo.SynonymInfo(System.Data.DataRow! dr) -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchOptions.Stopwords.get -> XperienceCommunity.Lucene.Suite.Search.SuiteStopwordsOptions!
+XperienceCommunity.Lucene.Suite.Search.SuiteStopwordsOptions
+XperienceCommunity.Lucene.Suite.Search.SuiteStopwordsOptions.CacheMinutes.get -> int
+XperienceCommunity.Lucene.Suite.Search.SuiteStopwordsOptions.CacheMinutes.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteStopwordsOptions.SuiteStopwordsOptions() -> void
+XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo
+XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.StopwordSetInfo() -> void
+XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.StopwordSetInfo(System.Data.DataRow! dr) -> void
+const XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.CLASS_NAME = "LuceneSuite.StopwordSet" -> string!
+const XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.NameMaxLength = 200 -> int
+const XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.OBJECT_TYPE = "lucenesuite.stopwordset" -> string!
+static readonly XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.TYPEINFO -> CMS.DataEngine.ObjectTypeInfo!
+virtual XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.Enabled.get -> bool
+virtual XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.Enabled.set -> void
+virtual XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.IndexName.get -> string!
+virtual XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.IndexName.set -> void
+virtual XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.LastModified.get -> System.DateTime
+virtual XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.LastModified.set -> void
+virtual XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.Name.get -> string!
+virtual XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.Name.set -> void
+virtual XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.StopwordSetGuid.get -> System.Guid
+virtual XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.StopwordSetGuid.set -> void
+virtual XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.StopwordSetID.get -> int
+virtual XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.StopwordSetID.set -> void
+virtual XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.Words.get -> string!
+virtual XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.Words.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.ApplyStopwords.get -> bool
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.ApplyStopwords.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.RemovedStopwords.get -> System.Collections.Generic.IReadOnlyList<string!>!
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.RemovedStopwords.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.StopwordsFailed.get -> bool
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.StopwordsFailed.init -> void
+XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo
+XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.IndexSettingsInfo() -> void
+XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.IndexSettingsInfo(System.Data.DataRow! dr) -> void
+const XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.CLASS_NAME = "LuceneSuite.IndexSettings" -> string!
+const XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.OBJECT_TYPE = "lucenesuite.indexsettings" -> string!
+static readonly XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.TYPEINFO -> CMS.DataEngine.ObjectTypeInfo!
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.FacetValuesPerDimension.get -> int?
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.FacetValuesPerDimension.set -> void
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.FieldWeights.get -> string?
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.FieldWeights.set -> void
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.IndexName.get -> string!
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.IndexName.set -> void
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.IndexSettingsGuid.get -> System.Guid
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.IndexSettingsGuid.set -> void
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.IndexSettingsID.get -> int
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.IndexSettingsID.set -> void
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.LastModified.get -> System.DateTime
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.LastModified.set -> void
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.RuleMaxBoostFactor.get -> double?
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.RuleMaxBoostFactor.set -> void
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.SuggestionMaxResults.get -> int?
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.SuggestionMaxResults.set -> void
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.SuggestionMinInputLength.get -> int?
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.SuggestionMinInputLength.set -> void
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.SynonymMaxExpansions.get -> int?
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.SynonymMaxExpansions.set -> void
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.SynonymWeight.get -> double?
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.SynonymWeight.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchOptions.IndexSettings.get -> XperienceCommunity.Lucene.Suite.Search.SuiteIndexSettingsOptions!
+XperienceCommunity.Lucene.Suite.Search.SuiteIndexSettingsOptions
+XperienceCommunity.Lucene.Suite.Search.SuiteIndexSettingsOptions.CacheMinutes.get -> int
+XperienceCommunity.Lucene.Suite.Search.SuiteIndexSettingsOptions.CacheMinutes.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteIndexSettingsOptions.SuiteIndexSettingsOptions() -> void
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.TypoEnabled.get -> bool?
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.TypoEnabled.set -> void
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.TypoMinWordLength.get -> int?
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.TypoMinWordLength.set -> void
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.TypoTwoEditMinLength.get -> int?
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.TypoTwoEditMinLength.set -> void
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.TypoWeight.get -> double?
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.TypoWeight.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchOptions.Typos.get -> XperienceCommunity.Lucene.Suite.Search.SuiteTyposOptions!
+XperienceCommunity.Lucene.Suite.Search.SuiteTyposOptions
+XperienceCommunity.Lucene.Suite.Search.SuiteTyposOptions.Enabled.get -> bool
+XperienceCommunity.Lucene.Suite.Search.SuiteTyposOptions.Enabled.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteTyposOptions.MaxCandidatesPerWord.get -> int
+XperienceCommunity.Lucene.Suite.Search.SuiteTyposOptions.MaxCandidatesPerWord.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteTyposOptions.MinWordLength.get -> int
+XperienceCommunity.Lucene.Suite.Search.SuiteTyposOptions.MinWordLength.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteTyposOptions.SuiteTyposOptions() -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteTyposOptions.TwoEditMinLength.get -> int
+XperienceCommunity.Lucene.Suite.Search.SuiteTyposOptions.TwoEditMinLength.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteTyposOptions.Weight.get -> double
+XperienceCommunity.Lucene.Suite.Search.SuiteTyposOptions.Weight.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.ApplyTypoTolerance.get -> bool
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.ApplyTypoTolerance.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.AppliedCorrections.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Search.SuiteAppliedCorrection!>!
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.AppliedCorrections.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.TypoToleranceFailed.get -> bool
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.TypoToleranceFailed.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteAppliedCorrection
+XperienceCommunity.Lucene.Suite.Search.SuiteAppliedCorrection.<Clone>$() -> XperienceCommunity.Lucene.Suite.Search.SuiteAppliedCorrection!
+XperienceCommunity.Lucene.Suite.Search.SuiteAppliedCorrection.Correction.get -> string!
+XperienceCommunity.Lucene.Suite.Search.SuiteAppliedCorrection.Correction.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteAppliedCorrection.Deconstruct(out string! Word, out string! Correction) -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteAppliedCorrection.Equals(XperienceCommunity.Lucene.Suite.Search.SuiteAppliedCorrection? other) -> bool
+XperienceCommunity.Lucene.Suite.Search.SuiteAppliedCorrection.SuiteAppliedCorrection(string! Word, string! Correction) -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteAppliedCorrection.Word.get -> string!
+XperienceCommunity.Lucene.Suite.Search.SuiteAppliedCorrection.Word.init -> void
+override XperienceCommunity.Lucene.Suite.Search.SuiteAppliedCorrection.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Search.SuiteAppliedCorrection.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Search.SuiteAppliedCorrection.ToString() -> string!
+static XperienceCommunity.Lucene.Suite.Search.SuiteAppliedCorrection.operator !=(XperienceCommunity.Lucene.Suite.Search.SuiteAppliedCorrection? left, XperienceCommunity.Lucene.Suite.Search.SuiteAppliedCorrection? right) -> bool
+static XperienceCommunity.Lucene.Suite.Search.SuiteAppliedCorrection.operator ==(XperienceCommunity.Lucene.Suite.Search.SuiteAppliedCorrection? left, XperienceCommunity.Lucene.Suite.Search.SuiteAppliedCorrection? right) -> bool
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.DidYouMean.get -> XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean?
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.DidYouMean.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.DidYouMeanFailed.get -> bool
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.DidYouMeanFailed.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSuggestionOptions.DidYouMeanBelow.get -> int
+XperienceCommunity.Lucene.Suite.Search.SuiteSuggestionOptions.DidYouMeanBelow.set -> void
+XperienceCommunity.Lucene.Suite.Suggestions.ISuiteSuggestions.DidYouMeanAsync(string! indexName, string? queryText, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean?>!
+XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean
+XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean.<Clone>$() -> XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean!
+XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean.Deconstruct(out string! Text, out XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMeanSource Source) -> void
+XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean.Equals(XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean? other) -> bool
+XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean.Source.get -> XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMeanSource
+XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean.Source.init -> void
+XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean.SuiteDidYouMean(string! Text, XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMeanSource Source) -> void
+XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean.Text.get -> string!
+XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean.Text.init -> void
+XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMeanSource
+XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMeanSource.IndexTerms = 1 -> XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMeanSource
+XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMeanSource.PopularSearch = 0 -> XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMeanSource
+override XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean.ToString() -> string!
+static XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean.operator !=(XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean? left, XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean? right) -> bool
+static XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean.operator ==(XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean? left, XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean? right) -> bool
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.SuggestionDidYouMeanBelow.get -> int?
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.SuggestionDidYouMeanBelow.set -> void
+const XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.DidYouMeanSourceIndexTerms = 2 -> int
+const XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.DidYouMeanSourcePopularSearch = 1 -> int
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.DidYouMeanAcceptedSearches.get -> int
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.DidYouMeanAcceptedSearches.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.DidYouMeanHelpedSearches.get -> int
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.DidYouMeanHelpedSearches.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.DidYouMeanPopularAcceptedSearches.get -> int
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.DidYouMeanPopularAcceptedSearches.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.DidYouMeanPopularHelpedSearches.get -> int
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.DidYouMeanPopularHelpedSearches.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.DidYouMeanPopularShownSearches.get -> int
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.DidYouMeanPopularShownSearches.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.DidYouMeanShownSearches.get -> int
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.DidYouMeanShownSearches.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.DidYouMeanText.get -> string?
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.DidYouMeanText.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.DidYouMeanOf.get -> System.Guid?
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.DidYouMeanOf.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.DidYouMeanSource.get -> int?
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.DidYouMeanSource.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.DidYouMeanText.get -> string?
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.DidYouMeanText.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.DidYouMeanOf.get -> System.Guid?
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.DidYouMeanOf.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.ISearchEventRecorder
+XperienceCommunity.Lucene.Suite.Analytics.ISearchEventRecorder.Record(XperienceCommunity.Lucene.Suite.Analytics.SearchRecord! search) -> System.Guid
+XperienceCommunity.Lucene.Suite.Analytics.SearchRecord
+XperienceCommunity.Lucene.Suite.Analytics.SearchRecord.DidYouMeanOf.get -> System.Guid?
+XperienceCommunity.Lucene.Suite.Analytics.SearchRecord.DidYouMeanOf.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SearchRecord.Elapsed.get -> System.TimeSpan?
+XperienceCommunity.Lucene.Suite.Analytics.SearchRecord.Elapsed.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SearchRecord.FacetFilterCount.get -> int
+XperienceCommunity.Lucene.Suite.Analytics.SearchRecord.FacetFilterCount.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SearchRecord.IndexName.get -> string!
+XperienceCommunity.Lucene.Suite.Analytics.SearchRecord.IndexName.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SearchRecord.IsSubmit.get -> bool
+XperienceCommunity.Lucene.Suite.Analytics.SearchRecord.IsSubmit.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SearchRecord.LogActivity.get -> bool
+XperienceCommunity.Lucene.Suite.Analytics.SearchRecord.LogActivity.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SearchRecord.Page.get -> int
+XperienceCommunity.Lucene.Suite.Analytics.SearchRecord.Page.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SearchRecord.PageSize.get -> int
+XperienceCommunity.Lucene.Suite.Analytics.SearchRecord.PageSize.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SearchRecord.Query.get -> string!
+XperienceCommunity.Lucene.Suite.Analytics.SearchRecord.Query.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SearchRecord.SearchId.get -> System.Guid?
+XperienceCommunity.Lucene.Suite.Analytics.SearchRecord.SearchId.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SearchRecord.SearchRecord() -> void
+XperienceCommunity.Lucene.Suite.Analytics.SearchRecord.Sequence.get -> int?
+XperienceCommunity.Lucene.Suite.Analytics.SearchRecord.Sequence.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SearchRecord.TotalHits.get -> int?
+XperienceCommunity.Lucene.Suite.Analytics.SearchRecord.TotalHits.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SearchRecord.<Clone>$() -> XperienceCommunity.Lucene.Suite.Analytics.SearchRecord!
+XperienceCommunity.Lucene.Suite.Analytics.SearchRecord.Equals(XperienceCommunity.Lucene.Suite.Analytics.SearchRecord? other) -> bool
+override XperienceCommunity.Lucene.Suite.Analytics.SearchRecord.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Analytics.SearchRecord.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Analytics.SearchRecord.ToString() -> string!
+static XperienceCommunity.Lucene.Suite.Analytics.SearchRecord.operator !=(XperienceCommunity.Lucene.Suite.Analytics.SearchRecord? left, XperienceCommunity.Lucene.Suite.Analytics.SearchRecord? right) -> bool
+static XperienceCommunity.Lucene.Suite.Analytics.SearchRecord.operator ==(XperienceCommunity.Lucene.Suite.Analytics.SearchRecord? left, XperienceCommunity.Lucene.Suite.Analytics.SearchRecord? right) -> bool
+XperienceCommunity.Lucene.Suite.Search.SuiteEqualFilter
+XperienceCommunity.Lucene.Suite.Search.SuiteEqualFilter.Equals(XperienceCommunity.Lucene.Suite.Search.SuiteEqualFilter? other) -> bool
+XperienceCommunity.Lucene.Suite.Search.SuiteEqualFilter.Value.get -> string!
+XperienceCommunity.Lucene.Suite.Search.SuiteExistsFilter
+XperienceCommunity.Lucene.Suite.Search.SuiteExistsFilter.Equals(XperienceCommunity.Lucene.Suite.Search.SuiteExistsFilter? other) -> bool
+XperienceCommunity.Lucene.Suite.Search.SuiteFilter
+XperienceCommunity.Lucene.Suite.Search.SuiteFilter.Field.get -> string!
+XperienceCommunity.Lucene.Suite.Search.SuiteFilter.SuiteFilter(XperienceCommunity.Lucene.Suite.Search.SuiteFilter! original) -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteRangeFilter<T>
+XperienceCommunity.Lucene.Suite.Search.SuiteRangeFilter<T>.Equals(XperienceCommunity.Lucene.Suite.Search.SuiteRangeFilter<T>? other) -> bool
+XperienceCommunity.Lucene.Suite.Search.SuiteRangeFilter<T>.Max.get -> T?
+XperienceCommunity.Lucene.Suite.Search.SuiteRangeFilter<T>.MaxInclusive.get -> bool
+XperienceCommunity.Lucene.Suite.Search.SuiteRangeFilter<T>.Min.get -> T?
+XperienceCommunity.Lucene.Suite.Search.SuiteRangeFilter<T>.MinInclusive.get -> bool
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.AccessFilter.get -> Lucene.Net.Search.Query?
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.AccessFilter.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.FilterQuery.get -> Lucene.Net.Search.Query?
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.FilterQuery.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.Filters.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Search.SuiteFilter!>!
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.Filters.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.Sort.get -> Lucene.Net.Search.Sort?
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.Sort.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteTextRangeFilter
+XperienceCommunity.Lucene.Suite.Search.SuiteTextRangeFilter.Equals(XperienceCommunity.Lucene.Suite.Search.SuiteTextRangeFilter? other) -> bool
+XperienceCommunity.Lucene.Suite.Search.SuiteTextRangeFilter.Max.get -> string?
+XperienceCommunity.Lucene.Suite.Search.SuiteTextRangeFilter.MaxInclusive.get -> bool
+XperienceCommunity.Lucene.Suite.Search.SuiteTextRangeFilter.Min.get -> string?
+XperienceCommunity.Lucene.Suite.Search.SuiteTextRangeFilter.MinInclusive.get -> bool
+abstract XperienceCommunity.Lucene.Suite.Search.SuiteFilter.<Clone>$() -> XperienceCommunity.Lucene.Suite.Search.SuiteFilter!
+override XperienceCommunity.Lucene.Suite.Search.SuiteEqualFilter.<Clone>$() -> XperienceCommunity.Lucene.Suite.Search.SuiteEqualFilter!
+override XperienceCommunity.Lucene.Suite.Search.SuiteEqualFilter.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Search.SuiteEqualFilter.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Search.SuiteEqualFilter.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Search.SuiteExistsFilter.<Clone>$() -> XperienceCommunity.Lucene.Suite.Search.SuiteExistsFilter!
+override XperienceCommunity.Lucene.Suite.Search.SuiteExistsFilter.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Search.SuiteExistsFilter.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Search.SuiteExistsFilter.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Search.SuiteFilter.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Search.SuiteFilter.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Search.SuiteFilter.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Search.SuiteRangeFilter<T>.<Clone>$() -> XperienceCommunity.Lucene.Suite.Search.SuiteRangeFilter<T>!
+override XperienceCommunity.Lucene.Suite.Search.SuiteRangeFilter<T>.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Search.SuiteRangeFilter<T>.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Search.SuiteRangeFilter<T>.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Search.SuiteTextRangeFilter.<Clone>$() -> XperienceCommunity.Lucene.Suite.Search.SuiteTextRangeFilter!
+override XperienceCommunity.Lucene.Suite.Search.SuiteTextRangeFilter.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Search.SuiteTextRangeFilter.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Search.SuiteTextRangeFilter.ToString() -> string!
+override sealed XperienceCommunity.Lucene.Suite.Search.SuiteEqualFilter.Equals(XperienceCommunity.Lucene.Suite.Search.SuiteFilter? other) -> bool
+override sealed XperienceCommunity.Lucene.Suite.Search.SuiteExistsFilter.Equals(XperienceCommunity.Lucene.Suite.Search.SuiteFilter? other) -> bool
+override sealed XperienceCommunity.Lucene.Suite.Search.SuiteRangeFilter<T>.Equals(XperienceCommunity.Lucene.Suite.Search.SuiteFilter? other) -> bool
+override sealed XperienceCommunity.Lucene.Suite.Search.SuiteTextRangeFilter.Equals(XperienceCommunity.Lucene.Suite.Search.SuiteFilter? other) -> bool
+static XperienceCommunity.Lucene.Suite.Search.SuiteEqualFilter.operator !=(XperienceCommunity.Lucene.Suite.Search.SuiteEqualFilter? left, XperienceCommunity.Lucene.Suite.Search.SuiteEqualFilter? right) -> bool
+static XperienceCommunity.Lucene.Suite.Search.SuiteEqualFilter.operator ==(XperienceCommunity.Lucene.Suite.Search.SuiteEqualFilter? left, XperienceCommunity.Lucene.Suite.Search.SuiteEqualFilter? right) -> bool
+static XperienceCommunity.Lucene.Suite.Search.SuiteExistsFilter.operator !=(XperienceCommunity.Lucene.Suite.Search.SuiteExistsFilter? left, XperienceCommunity.Lucene.Suite.Search.SuiteExistsFilter? right) -> bool
+static XperienceCommunity.Lucene.Suite.Search.SuiteExistsFilter.operator ==(XperienceCommunity.Lucene.Suite.Search.SuiteExistsFilter? left, XperienceCommunity.Lucene.Suite.Search.SuiteExistsFilter? right) -> bool
+static XperienceCommunity.Lucene.Suite.Search.SuiteFilter.DoubleRange(string! field, double? min, double? max, bool minInclusive = true, bool maxInclusive = true) -> XperienceCommunity.Lucene.Suite.Search.SuiteRangeFilter<double>!
+static XperienceCommunity.Lucene.Suite.Search.SuiteFilter.Equal(string! field, string! value) -> XperienceCommunity.Lucene.Suite.Search.SuiteEqualFilter!
+static XperienceCommunity.Lucene.Suite.Search.SuiteFilter.Exists(string! field) -> XperienceCommunity.Lucene.Suite.Search.SuiteExistsFilter!
+static XperienceCommunity.Lucene.Suite.Search.SuiteFilter.FloatRange(string! field, float? min, float? max, bool minInclusive = true, bool maxInclusive = true) -> XperienceCommunity.Lucene.Suite.Search.SuiteRangeFilter<float>!
+static XperienceCommunity.Lucene.Suite.Search.SuiteFilter.IntRange(string! field, int? min, int? max, bool minInclusive = true, bool maxInclusive = true) -> XperienceCommunity.Lucene.Suite.Search.SuiteRangeFilter<int>!
+static XperienceCommunity.Lucene.Suite.Search.SuiteFilter.LongRange(string! field, long? min, long? max, bool minInclusive = true, bool maxInclusive = true) -> XperienceCommunity.Lucene.Suite.Search.SuiteRangeFilter<long>!
+static XperienceCommunity.Lucene.Suite.Search.SuiteFilter.TextRange(string! field, string? min, string? max, bool minInclusive = true, bool maxInclusive = true) -> XperienceCommunity.Lucene.Suite.Search.SuiteTextRangeFilter!
+static XperienceCommunity.Lucene.Suite.Search.SuiteFilter.operator !=(XperienceCommunity.Lucene.Suite.Search.SuiteFilter? left, XperienceCommunity.Lucene.Suite.Search.SuiteFilter? right) -> bool
+static XperienceCommunity.Lucene.Suite.Search.SuiteFilter.operator ==(XperienceCommunity.Lucene.Suite.Search.SuiteFilter? left, XperienceCommunity.Lucene.Suite.Search.SuiteFilter? right) -> bool
+static XperienceCommunity.Lucene.Suite.Search.SuiteRangeFilter<T>.operator !=(XperienceCommunity.Lucene.Suite.Search.SuiteRangeFilter<T>? left, XperienceCommunity.Lucene.Suite.Search.SuiteRangeFilter<T>? right) -> bool
+static XperienceCommunity.Lucene.Suite.Search.SuiteRangeFilter<T>.operator ==(XperienceCommunity.Lucene.Suite.Search.SuiteRangeFilter<T>? left, XperienceCommunity.Lucene.Suite.Search.SuiteRangeFilter<T>? right) -> bool
+static XperienceCommunity.Lucene.Suite.Search.SuiteTextRangeFilter.operator !=(XperienceCommunity.Lucene.Suite.Search.SuiteTextRangeFilter? left, XperienceCommunity.Lucene.Suite.Search.SuiteTextRangeFilter? right) -> bool
+static XperienceCommunity.Lucene.Suite.Search.SuiteTextRangeFilter.operator ==(XperienceCommunity.Lucene.Suite.Search.SuiteTextRangeFilter? left, XperienceCommunity.Lucene.Suite.Search.SuiteTextRangeFilter? right) -> bool
+virtual XperienceCommunity.Lucene.Suite.Search.SuiteFilter.EqualityContract.get -> System.Type!
+virtual XperienceCommunity.Lucene.Suite.Search.SuiteFilter.Equals(XperienceCommunity.Lucene.Suite.Search.SuiteFilter? other) -> bool
+virtual XperienceCommunity.Lucene.Suite.Search.SuiteFilter.PrintMembers(System.Text.StringBuilder! builder) -> bool
+static XperienceCommunity.Lucene.Suite.LuceneSuiteServiceCollectionExtensions.AddLuceneSuiteSearchService<TService>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static XperienceCommunity.Lucene.Suite.LuceneSuiteServiceCollectionExtensions.AddLuceneSuiteStrategyDocument<TStrategy, TDocument>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<XperienceCommunity.Lucene.Suite.Documents.SuiteStrategyDocumentOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+XperienceCommunity.Lucene.Suite.Documents.SuiteStrategyDocumentOptions
+XperienceCommunity.Lucene.Suite.Documents.SuiteStrategyDocumentOptions.SuiteStrategyDocumentOptions() -> void
+XperienceCommunity.Lucene.Suite.Documents.SuiteStrategyDocumentOptions.UseSearch<TService>() -> XperienceCommunity.Lucene.Suite.Documents.SuiteStrategyDocumentOptions!
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchService
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchService.SuiteSearchService(XperienceCommunity.Lucene.Suite.Search.SuiteSearchServiceDependencies! dependencies) -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchService.Search(XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest! request) -> XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse!
+virtual XperienceCommunity.Lucene.Suite.Search.SuiteSearchService.OnSearching(XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest! request) -> XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest!
+virtual XperienceCommunity.Lucene.Suite.Search.SuiteSearchService.BuildQuery(Lucene.Net.Search.Query! rankedQuery, XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest! request) -> Lucene.Net.Search.Query!
+virtual XperienceCommunity.Lucene.Suite.Search.SuiteSearchService.OnSearched(XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest! request, XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse! response) -> XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse!
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchServiceDependencies
+XperienceCommunity.Lucene.Suite.Analytics.ISuiteSearchMetrics
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDay
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDay.<Clone>$() -> XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDay!
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDay.AvgClickPosition.get -> double?
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDay.AvgClickPosition.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDay.ClickedSearches.get -> long
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDay.ClickedSearches.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDay.Clicks.get -> long
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDay.Clicks.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDay.ConvertedSearches.get -> long
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDay.ConvertedSearches.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDay.Ctr.get -> double?
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDay.Ctr.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDay.Day.get -> System.DateOnly
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDay.Day.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDay.Deconstruct(out System.DateOnly Day, out long Searches, out long ZeroResultSearches, out long ClickedSearches, out long ConvertedSearches, out long Clicks, out long SessionDays, out double? Ctr, out double? AvgClickPosition, out bool IsComplete, out long DidYouMeanShownSearches, out long DidYouMeanAcceptedSearches, out long DidYouMeanHelpedSearches) -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDay.DidYouMeanAcceptedSearches.get -> long
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDay.DidYouMeanAcceptedSearches.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDay.DidYouMeanHelpedSearches.get -> long
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDay.DidYouMeanHelpedSearches.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDay.DidYouMeanShownSearches.get -> long
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDay.DidYouMeanShownSearches.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDay.Equals(XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDay? other) -> bool
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDay.IsComplete.get -> bool
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDay.IsComplete.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDay.Searches.get -> long
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDay.Searches.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDay.SessionDays.get -> long
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDay.SessionDays.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDay.SuiteMetricsDay(System.DateOnly Day, long Searches, long ZeroResultSearches, long ClickedSearches, long ConvertedSearches, long Clicks, long SessionDays, double? Ctr, double? AvgClickPosition, bool IsComplete, long DidYouMeanShownSearches, long DidYouMeanAcceptedSearches, long DidYouMeanHelpedSearches) -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDay.ZeroResultSearches.get -> long
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDay.ZeroResultSearches.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDeltas
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDeltas.<Clone>$() -> XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDeltas!
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDeltas.AvgClickPosition.get -> double?
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDeltas.AvgClickPosition.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDeltas.ClickedSearches.get -> double?
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDeltas.ClickedSearches.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDeltas.Clicks.get -> double?
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDeltas.Clicks.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDeltas.ConversionRate.get -> double?
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDeltas.ConversionRate.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDeltas.Conversions.get -> double?
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDeltas.Conversions.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDeltas.Ctr.get -> double?
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDeltas.Ctr.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDeltas.Deconstruct(out double? Searches, out double? ZeroResultSearches, out double? ClickedSearches, out double? Clicks, out double? Conversions, out double? SessionDays, out double? NoResultRate, out double? Ctr, out double? ConversionRate, out double? AvgClickPosition) -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDeltas.Equals(XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDeltas? other) -> bool
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDeltas.NoResultRate.get -> double?
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDeltas.NoResultRate.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDeltas.Searches.get -> double?
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDeltas.Searches.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDeltas.SessionDays.get -> double?
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDeltas.SessionDays.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDeltas.SuiteMetricsDeltas(double? Searches, double? ZeroResultSearches, double? ClickedSearches, double? Clicks, double? Conversions, double? SessionDays, double? NoResultRate, double? Ctr, double? ConversionRate, double? AvgClickPosition) -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDeltas.ZeroResultSearches.get -> double?
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDeltas.ZeroResultSearches.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItem
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItem.<Clone>$() -> XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItem!
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItem.AvgClickPosition.get -> double?
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItem.AvgClickPosition.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItem.ClickedSearches.get -> long
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItem.ClickedSearches.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItem.Conversions.get -> long
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItem.Conversions.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItem.Deconstruct(out System.Guid ItemGuid, out long ClickedSearches, out long Conversions, out double? AvgClickPosition) -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItem.Equals(XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItem? other) -> bool
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItem.ItemGuid.get -> System.Guid
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItem.ItemGuid.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItem.SuiteMetricsItem(System.Guid ItemGuid, long ClickedSearches, long Conversions, double? AvgClickPosition) -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItemPage
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItemPage.<Clone>$() -> XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItemPage!
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItemPage.ClickedSearches.get -> long
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItemPage.ClickedSearches.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItemPage.Conversions.get -> long
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItemPage.Conversions.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItemPage.Deconstruct(out System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItem!>! Rows, out int TotalCount, out long ClickedSearches, out long Conversions) -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItemPage.Equals(XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItemPage? other) -> bool
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItemPage.Rows.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItem!>!
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItemPage.Rows.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItemPage.SuiteMetricsItemPage(System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItem!>! Rows, int TotalCount, long ClickedSearches, long Conversions) -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItemPage.TotalCount.get -> int
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItemPage.TotalCount.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItemSort
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItemSort.AvgPosition = 2 -> XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItemSort
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItemSort.ClickedSearches = 0 -> XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItemSort
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItemSort.Conversions = 1 -> XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItemSort
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatency
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatency.<Clone>$() -> XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatency!
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatency.CompleteThrough.get -> System.DateOnly?
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatency.CompleteThrough.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatency.Deconstruct(out XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatencyValue? P50, out XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatencyValue? P95, out XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatencyValue? P99, out System.DateOnly? CompleteThrough) -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatency.Equals(XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatency? other) -> bool
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatency.P50.get -> XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatencyValue?
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatency.P50.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatency.P95.get -> XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatencyValue?
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatency.P95.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatency.P99.get -> XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatencyValue?
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatency.P99.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatency.SuiteMetricsLatency(XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatencyValue? P50, XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatencyValue? P95, XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatencyValue? P99, System.DateOnly? CompleteThrough) -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatencyValue
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatencyValue.<Clone>$() -> XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatencyValue!
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatencyValue.Deconstruct(out int? Milliseconds, out bool IsOverTopBucket) -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatencyValue.Equals(XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatencyValue? other) -> bool
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatencyValue.IsOverTopBucket.get -> bool
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatencyValue.IsOverTopBucket.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatencyValue.Milliseconds.get -> int?
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatencyValue.Milliseconds.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatencyValue.SuiteMetricsLatencyValue(int? Milliseconds, bool IsOverTopBucket) -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsOverview
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsOverview.<Clone>$() -> XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsOverview!
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsOverview.CompleteThrough.get -> System.DateOnly?
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsOverview.CompleteThrough.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsOverview.Current.get -> XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals!
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsOverview.Current.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsOverview.Deconstruct(out XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals! Current, out XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals! Previous, out XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDeltas! Deltas, out System.DateOnly? FirstDataDay, out bool PreviousIsPartial, out System.DateOnly? CompleteThrough) -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsOverview.Deltas.get -> XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDeltas!
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsOverview.Deltas.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsOverview.Equals(XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsOverview? other) -> bool
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsOverview.FirstDataDay.get -> System.DateOnly?
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsOverview.FirstDataDay.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsOverview.Previous.get -> XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals!
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsOverview.Previous.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsOverview.PreviousIsPartial.get -> bool
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsOverview.PreviousIsPartial.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsOverview.SuiteMetricsOverview(XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals! Current, XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals! Previous, XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDeltas! Deltas, System.DateOnly? FirstDataDay, bool PreviousIsPartial, System.DateOnly? CompleteThrough) -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery.<Clone>$() -> XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery!
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery.AvgClickPosition.get -> double?
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery.AvgClickPosition.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery.ClickedSearches.get -> long
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery.ClickedSearches.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery.Clicks.get -> long
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery.Clicks.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery.Ctr.get -> double?
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery.Ctr.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery.Deconstruct(out string? QueryText, out bool IsBrowse, out bool HasPlaceholder, out long Searches, out long ZeroResultSearches, out long ClickedSearches, out long Clicks, out double? Ctr, out double? NoResultRate, out double? AvgClickPosition, out XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatencyValue? LatencyP50, out XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatencyValue? LatencyP95, out long DidYouMeanShownSearches, out long DidYouMeanAcceptedSearches, out long DidYouMeanHelpedSearches, out string? DidYouMeanText, out System.Collections.Generic.IReadOnlyList<string!>! DidYouMeanOtherTexts) -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery.DidYouMeanAcceptedSearches.get -> long
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery.DidYouMeanAcceptedSearches.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery.DidYouMeanHelpedSearches.get -> long
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery.DidYouMeanHelpedSearches.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery.DidYouMeanOtherTexts.get -> System.Collections.Generic.IReadOnlyList<string!>!
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery.DidYouMeanOtherTexts.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery.DidYouMeanShownSearches.get -> long
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery.DidYouMeanShownSearches.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery.DidYouMeanText.get -> string?
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery.DidYouMeanText.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery.Equals(XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery? other) -> bool
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery.HasPlaceholder.get -> bool
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery.HasPlaceholder.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery.IsBrowse.get -> bool
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery.IsBrowse.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery.LatencyP50.get -> XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatencyValue?
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery.LatencyP50.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery.LatencyP95.get -> XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatencyValue?
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery.LatencyP95.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery.NoResultRate.get -> double?
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery.NoResultRate.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery.QueryText.get -> string?
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery.QueryText.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery.Searches.get -> long
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery.Searches.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery.SuiteMetricsQuery(string? QueryText, bool IsBrowse, bool HasPlaceholder, long Searches, long ZeroResultSearches, long ClickedSearches, long Clicks, double? Ctr, double? NoResultRate, double? AvgClickPosition, XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatencyValue? LatencyP50, XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatencyValue? LatencyP95, long DidYouMeanShownSearches, long DidYouMeanAcceptedSearches, long DidYouMeanHelpedSearches, string? DidYouMeanText, System.Collections.Generic.IReadOnlyList<string!>! DidYouMeanOtherTexts) -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery.ZeroResultSearches.get -> long
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery.ZeroResultSearches.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQueryPage
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQueryPage.<Clone>$() -> XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQueryPage!
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQueryPage.CompleteThrough.get -> System.DateOnly?
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQueryPage.CompleteThrough.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQueryPage.Deconstruct(out System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery!>! Rows, out XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery? Other, out int TotalCount, out System.DateOnly? CompleteThrough) -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQueryPage.Equals(XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQueryPage? other) -> bool
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQueryPage.Other.get -> XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery?
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQueryPage.Other.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQueryPage.Rows.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery!>!
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQueryPage.Rows.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQueryPage.SuiteMetricsQueryPage(System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery!>! Rows, XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery? Other, int TotalCount, System.DateOnly? CompleteThrough) -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQueryPage.TotalCount.get -> int
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQueryPage.TotalCount.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuerySort
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuerySort.DidYouMean = 4 -> XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuerySort
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuerySort.LowestCtr = 2 -> XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuerySort
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuerySort.NoResults = 1 -> XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuerySort
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuerySort.Searches = 0 -> XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuerySort
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuerySort.Slowest = 3 -> XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuerySort
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals.<Clone>$() -> XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals!
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals.AvgClickPosition.get -> double?
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals.AvgClickPosition.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals.ClickedSearches.get -> long
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals.ClickedSearches.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals.Clicks.get -> long
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals.Clicks.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals.ConversionRate.get -> double?
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals.ConversionRate.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals.Conversions.get -> long
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals.Conversions.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals.ConvertedSearches.get -> long
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals.ConvertedSearches.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals.Ctr.get -> double?
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals.Ctr.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals.Deconstruct(out long Searches, out long ZeroResultSearches, out long SubmittedSearches, out long ClickedSearches, out long Clicks, out long ConvertedSearches, out long Conversions, out long SessionDays, out long DidYouMeanShownSearches, out long DidYouMeanAcceptedSearches, out long DidYouMeanHelpedSearches, out double? NoResultRate, out double? Ctr, out double? ConversionRate, out double? AvgClickPosition, out double? DidYouMeanHelpedRate) -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals.DidYouMeanAcceptedSearches.get -> long
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals.DidYouMeanAcceptedSearches.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals.DidYouMeanHelpedRate.get -> double?
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals.DidYouMeanHelpedRate.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals.DidYouMeanHelpedSearches.get -> long
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals.DidYouMeanHelpedSearches.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals.DidYouMeanShownSearches.get -> long
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals.DidYouMeanShownSearches.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals.Equals(XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals? other) -> bool
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals.NoResultRate.get -> double?
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals.NoResultRate.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals.Searches.get -> long
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals.Searches.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals.SessionDays.get -> long
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals.SessionDays.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals.SubmittedSearches.get -> long
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals.SubmittedSearches.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals.SuiteMetricsTotals(long Searches, long ZeroResultSearches, long SubmittedSearches, long ClickedSearches, long Clicks, long ConvertedSearches, long Conversions, long SessionDays, long DidYouMeanShownSearches, long DidYouMeanAcceptedSearches, long DidYouMeanHelpedSearches, double? NoResultRate, double? Ctr, double? ConversionRate, double? AvgClickPosition, double? DidYouMeanHelpedRate) -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals.ZeroResultSearches.get -> long
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals.ZeroResultSearches.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTrend
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTrend.<Clone>$() -> XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTrend!
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTrend.CompleteThrough.get -> System.DateOnly?
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTrend.CompleteThrough.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTrend.Days.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDay!>!
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTrend.Days.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTrend.Deconstruct(out System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDay!>! Days, out System.DateOnly? CompleteThrough) -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTrend.Equals(XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTrend? other) -> bool
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTrend.SuiteMetricsTrend(System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDay!>! Days, System.DateOnly? CompleteThrough) -> void
+override XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDay.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDay.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDay.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDeltas.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDeltas.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDeltas.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItem.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItem.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItem.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItemPage.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItemPage.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItemPage.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatency.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatency.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatency.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatencyValue.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatencyValue.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatencyValue.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsOverview.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsOverview.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsOverview.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQueryPage.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQueryPage.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQueryPage.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTrend.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTrend.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTrend.ToString() -> string!
+static XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDay.operator !=(XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDay? left, XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDay? right) -> bool
+static XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDay.operator ==(XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDay? left, XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDay? right) -> bool
+static XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDeltas.operator !=(XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDeltas? left, XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDeltas? right) -> bool
+static XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDeltas.operator ==(XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDeltas? left, XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsDeltas? right) -> bool
+static XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItem.operator !=(XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItem? left, XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItem? right) -> bool
+static XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItem.operator ==(XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItem? left, XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItem? right) -> bool
+static XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItemPage.operator !=(XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItemPage? left, XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItemPage? right) -> bool
+static XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItemPage.operator ==(XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItemPage? left, XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItemPage? right) -> bool
+static XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatency.operator !=(XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatency? left, XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatency? right) -> bool
+static XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatency.operator ==(XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatency? left, XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatency? right) -> bool
+static XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatencyValue.operator !=(XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatencyValue? left, XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatencyValue? right) -> bool
+static XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatencyValue.operator ==(XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatencyValue? left, XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatencyValue? right) -> bool
+static XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsOverview.operator !=(XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsOverview? left, XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsOverview? right) -> bool
+static XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsOverview.operator ==(XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsOverview? left, XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsOverview? right) -> bool
+static XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery.operator !=(XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery? left, XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery? right) -> bool
+static XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery.operator ==(XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery? left, XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuery? right) -> bool
+static XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQueryPage.operator !=(XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQueryPage? left, XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQueryPage? right) -> bool
+static XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQueryPage.operator ==(XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQueryPage? left, XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQueryPage? right) -> bool
+static XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals.operator !=(XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals? left, XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals? right) -> bool
+static XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals.operator ==(XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals? left, XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals? right) -> bool
+static XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTrend.operator !=(XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTrend? left, XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTrend? right) -> bool
+static XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTrend.operator ==(XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTrend? left, XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTrend? right) -> bool
+XperienceCommunity.Lucene.Suite.Documents.SuiteDocument
+XperienceCommunity.Lucene.Suite.Documents.SuiteDocument.ContentTypeName.get -> string?
+XperienceCommunity.Lucene.Suite.Documents.SuiteDocument.ContentTypeName.init -> void
+XperienceCommunity.Lucene.Suite.Documents.SuiteDocument.ItemGuid.get -> System.Guid
+XperienceCommunity.Lucene.Suite.Documents.SuiteDocument.ItemGuid.init -> void
+XperienceCommunity.Lucene.Suite.Documents.SuiteDocument.LanguageName.get -> string?
+XperienceCommunity.Lucene.Suite.Documents.SuiteDocument.LanguageName.init -> void
+XperienceCommunity.Lucene.Suite.Documents.SuiteDocument.SuiteDocument() -> void
+XperienceCommunity.Lucene.Suite.Documents.SuiteDocument.Url.get -> string?
+XperienceCommunity.Lucene.Suite.Documents.SuiteDocument.Url.init -> void
+XperienceCommunity.Lucene.Suite.Documents.SuiteDocumentWriter<T>
+XperienceCommunity.Lucene.Suite.Documents.SuiteDocumentWriter<T>.CreateFacetsConfig() -> Lucene.Net.Facet.FacetsConfig!
+XperienceCommunity.Lucene.Suite.Documents.SuiteDocumentWriter<T>.IncludeContentTypeFacet.get -> bool
+XperienceCommunity.Lucene.Suite.Documents.SuiteDocumentWriter<T>.IncludeContentTypeFacet.init -> void
+XperienceCommunity.Lucene.Suite.Documents.SuiteDocumentWriter<T>.SuiteDocumentWriter() -> void
+XperienceCommunity.Lucene.Suite.Documents.SuiteDocumentWriter<T>.Write(T! document, Kentico.Xperience.Lucene.Core.Indexing.IIndexEventItemModel! item) -> Lucene.Net.Documents.Document!
+XperienceCommunity.Lucene.Suite.Documents.SuiteFieldAttribute
+XperienceCommunity.Lucene.Suite.Documents.SuiteFieldAttribute.Name.get -> string?
+XperienceCommunity.Lucene.Suite.Documents.SuiteIgnoreAttribute
+XperienceCommunity.Lucene.Suite.Documents.SuiteIgnoreAttribute.SuiteIgnoreAttribute() -> void
+XperienceCommunity.Lucene.Suite.Documents.SuiteKeywordFieldAttribute
+XperienceCommunity.Lucene.Suite.Documents.SuiteKeywordFieldAttribute.Facet.get -> bool
+XperienceCommunity.Lucene.Suite.Documents.SuiteKeywordFieldAttribute.Facet.set -> void
+XperienceCommunity.Lucene.Suite.Documents.SuiteKeywordFieldAttribute.Display.get -> bool
+XperienceCommunity.Lucene.Suite.Documents.SuiteKeywordFieldAttribute.Display.set -> void
+XperienceCommunity.Lucene.Suite.Documents.SuiteKeywordFieldAttribute.Stored.get -> bool
+XperienceCommunity.Lucene.Suite.Documents.SuiteKeywordFieldAttribute.Stored.set -> void
+XperienceCommunity.Lucene.Suite.Documents.SuiteKeywordFieldAttribute.SuiteKeywordFieldAttribute(string? name = null) -> void
+XperienceCommunity.Lucene.Suite.Documents.SuiteNumberFieldAttribute
+XperienceCommunity.Lucene.Suite.Documents.SuiteNumberFieldAttribute.Stored.get -> bool
+XperienceCommunity.Lucene.Suite.Documents.SuiteNumberFieldAttribute.Stored.set -> void
+XperienceCommunity.Lucene.Suite.Documents.SuiteNumberFieldAttribute.SuiteNumberFieldAttribute(string? name = null) -> void
+XperienceCommunity.Lucene.Suite.Documents.SuiteStoredFieldAttribute
+XperienceCommunity.Lucene.Suite.Documents.SuiteStoredFieldAttribute.Display.get -> bool
+XperienceCommunity.Lucene.Suite.Documents.SuiteStoredFieldAttribute.Display.set -> void
+XperienceCommunity.Lucene.Suite.Documents.SuiteStoredFieldAttribute.SuiteStoredFieldAttribute(string? name = null) -> void
+XperienceCommunity.Lucene.Suite.Documents.SuiteTextFieldAttribute
+XperienceCommunity.Lucene.Suite.Documents.SuiteTextFieldAttribute.Display.get -> bool
+XperienceCommunity.Lucene.Suite.Documents.SuiteTextFieldAttribute.Display.set -> void
+XperienceCommunity.Lucene.Suite.Documents.SuiteTextFieldAttribute.Stored.get -> bool
+XperienceCommunity.Lucene.Suite.Documents.SuiteTextFieldAttribute.Stored.set -> void
+XperienceCommunity.Lucene.Suite.Documents.SuiteTextFieldAttribute.SuiteTextFieldAttribute(string? name = null) -> void
+XperienceCommunity.Lucene.Suite.Documents.SuiteFieldKind
+XperienceCommunity.Lucene.Suite.Documents.SuiteFieldKind.Keyword = 2 -> XperienceCommunity.Lucene.Suite.Documents.SuiteFieldKind
+XperienceCommunity.Lucene.Suite.Documents.SuiteFieldKind.Number = 3 -> XperienceCommunity.Lucene.Suite.Documents.SuiteFieldKind
+XperienceCommunity.Lucene.Suite.Documents.SuiteFieldKind.StoredOnly = 4 -> XperienceCommunity.Lucene.Suite.Documents.SuiteFieldKind
+XperienceCommunity.Lucene.Suite.Documents.SuiteFieldKind.Text = 1 -> XperienceCommunity.Lucene.Suite.Documents.SuiteFieldKind
+XperienceCommunity.Lucene.Suite.Documents.SuiteSearchHit<T>
+XperienceCommunity.Lucene.Suite.Documents.SuiteSearchHit<T>.Deconstruct(out T! Document, out XperienceCommunity.Lucene.Suite.Search.SuiteSearchHit! Hit) -> void
+XperienceCommunity.Lucene.Suite.Documents.SuiteSearchHit<T>.Document.get -> T!
+XperienceCommunity.Lucene.Suite.Documents.SuiteSearchHit<T>.Document.init -> void
+XperienceCommunity.Lucene.Suite.Documents.SuiteSearchHit<T>.Hit.get -> XperienceCommunity.Lucene.Suite.Search.SuiteSearchHit!
+XperienceCommunity.Lucene.Suite.Documents.SuiteSearchHit<T>.Hit.init -> void
+XperienceCommunity.Lucene.Suite.Documents.SuiteSearchHit<T>.SuiteSearchHit(T! Document, XperienceCommunity.Lucene.Suite.Search.SuiteSearchHit! Hit) -> void
+XperienceCommunity.Lucene.Suite.Documents.SuiteSearchHitExtensions
+override XperienceCommunity.Lucene.Suite.Documents.SuiteSearchHit<T>.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Documents.SuiteSearchHit<T>.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Documents.SuiteSearchHit<T>.ToString() -> string!
+static XperienceCommunity.Lucene.Suite.Documents.SuiteSearchHitExtensions.Bind<T>(this System.Collections.Generic.IEnumerable<XperienceCommunity.Lucene.Suite.Search.SuiteSearchHit!>! hits, Microsoft.Extensions.Logging.ILogger? logger = null) -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Documents.SuiteSearchHit<T!>!>!
+~XperienceCommunity.Lucene.Suite.Documents.SuiteSearchHit<T>.<Clone>$() -> XperienceCommunity.Lucene.Suite.Documents.SuiteSearchHit<T>!
+~XperienceCommunity.Lucene.Suite.Documents.SuiteSearchHit<T>.Equals(XperienceCommunity.Lucene.Suite.Documents.SuiteSearchHit<T>? other) -> bool
+~override XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource.Equals(object obj) -> bool
+~override XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource.ToString() -> string
+~static XperienceCommunity.Lucene.Suite.Documents.SuiteSearchHit<T>.operator !=(XperienceCommunity.Lucene.Suite.Documents.SuiteSearchHit<T>? left, XperienceCommunity.Lucene.Suite.Documents.SuiteSearchHit<T>? right) -> bool
+~static XperienceCommunity.Lucene.Suite.Documents.SuiteSearchHit<T>.operator ==(XperienceCommunity.Lucene.Suite.Documents.SuiteSearchHit<T>? left, XperienceCommunity.Lucene.Suite.Documents.SuiteSearchHit<T>? right) -> bool
+XperienceCommunity.Lucene.Suite.Documents.SuiteFieldInfo
+XperienceCommunity.Lucene.Suite.Documents.SuiteFieldInfo.<Clone>$() -> XperienceCommunity.Lucene.Suite.Documents.SuiteFieldInfo!
+XperienceCommunity.Lucene.Suite.Documents.SuiteFieldInfo.Deconstruct(out string! Name, out string! PropertyName, out XperienceCommunity.Lucene.Suite.Documents.SuiteFieldKind Kind, out XperienceCommunity.Lucene.Suite.Documents.SuiteValueType ValueType, out bool Stored, out bool Facet, out bool MultiValued) -> void
+XperienceCommunity.Lucene.Suite.Documents.SuiteFieldInfo.Equals(XperienceCommunity.Lucene.Suite.Documents.SuiteFieldInfo? other) -> bool
+XperienceCommunity.Lucene.Suite.Documents.SuiteFieldInfo.Display.get -> bool
+XperienceCommunity.Lucene.Suite.Documents.SuiteFieldInfo.Display.init -> void
+XperienceCommunity.Lucene.Suite.Documents.SuiteFieldInfo.Facet.get -> bool
+XperienceCommunity.Lucene.Suite.Documents.SuiteFieldInfo.Facet.init -> void
+XperienceCommunity.Lucene.Suite.Documents.SuiteFieldInfo.Kind.get -> XperienceCommunity.Lucene.Suite.Documents.SuiteFieldKind
+XperienceCommunity.Lucene.Suite.Documents.SuiteFieldInfo.Kind.init -> void
+XperienceCommunity.Lucene.Suite.Documents.SuiteFieldInfo.MultiValued.get -> bool
+XperienceCommunity.Lucene.Suite.Documents.SuiteFieldInfo.MultiValued.init -> void
+XperienceCommunity.Lucene.Suite.Documents.SuiteFieldInfo.Name.get -> string!
+XperienceCommunity.Lucene.Suite.Documents.SuiteFieldInfo.Name.init -> void
+XperienceCommunity.Lucene.Suite.Documents.SuiteFieldInfo.PropertyName.get -> string!
+XperienceCommunity.Lucene.Suite.Documents.SuiteFieldInfo.PropertyName.init -> void
+XperienceCommunity.Lucene.Suite.Documents.SuiteFieldInfo.Stored.get -> bool
+XperienceCommunity.Lucene.Suite.Documents.SuiteFieldInfo.Stored.init -> void
+XperienceCommunity.Lucene.Suite.Documents.SuiteFieldInfo.SuiteFieldInfo(string! Name, string! PropertyName, XperienceCommunity.Lucene.Suite.Documents.SuiteFieldKind Kind, XperienceCommunity.Lucene.Suite.Documents.SuiteValueType ValueType, bool Stored, bool Facet, bool MultiValued) -> void
+XperienceCommunity.Lucene.Suite.Documents.SuiteFieldInfo.ValueType.get -> XperienceCommunity.Lucene.Suite.Documents.SuiteValueType
+XperienceCommunity.Lucene.Suite.Documents.SuiteFieldInfo.ValueType.init -> void
+XperienceCommunity.Lucene.Suite.Documents.SuiteValueType
+XperienceCommunity.Lucene.Suite.Documents.SuiteValueType.Boolean = 1 -> XperienceCommunity.Lucene.Suite.Documents.SuiteValueType
+XperienceCommunity.Lucene.Suite.Documents.SuiteValueType.DateTime = 8 -> XperienceCommunity.Lucene.Suite.Documents.SuiteValueType
+XperienceCommunity.Lucene.Suite.Documents.SuiteValueType.Decimal = 7 -> XperienceCommunity.Lucene.Suite.Documents.SuiteValueType
+XperienceCommunity.Lucene.Suite.Documents.SuiteValueType.Double = 6 -> XperienceCommunity.Lucene.Suite.Documents.SuiteValueType
+XperienceCommunity.Lucene.Suite.Documents.SuiteValueType.Guid = 2 -> XperienceCommunity.Lucene.Suite.Documents.SuiteValueType
+XperienceCommunity.Lucene.Suite.Documents.SuiteValueType.Int32 = 3 -> XperienceCommunity.Lucene.Suite.Documents.SuiteValueType
+XperienceCommunity.Lucene.Suite.Documents.SuiteValueType.Int64 = 4 -> XperienceCommunity.Lucene.Suite.Documents.SuiteValueType
+XperienceCommunity.Lucene.Suite.Documents.SuiteValueType.Single = 5 -> XperienceCommunity.Lucene.Suite.Documents.SuiteValueType
+XperienceCommunity.Lucene.Suite.Documents.SuiteValueType.String = 0 -> XperienceCommunity.Lucene.Suite.Documents.SuiteValueType
+XperienceCommunity.Lucene.Suite.Filters.BooleanFilter
+XperienceCommunity.Lucene.Suite.Filters.BooleanFilter.BooleanFilter() -> void
+XperienceCommunity.Lucene.Suite.Filters.CustomFilter
+XperienceCommunity.Lucene.Suite.Filters.CustomFilter.CustomFilter(System.TimeProvider! timeProvider, System.IServiceProvider! services) -> void
+XperienceCommunity.Lucene.Suite.Filters.CustomFilterProperties
+XperienceCommunity.Lucene.Suite.Filters.CustomFilterProperties.Apply.get -> System.Func<XperienceCommunity.Lucene.Suite.Filters.CustomFilterContext!, XperienceCommunity.Lucene.Suite.Filters.SearchFilterContribution?>?
+XperienceCommunity.Lucene.Suite.Filters.CustomFilterProperties.Apply.set -> void
+XperienceCommunity.Lucene.Suite.Filters.CustomFilterProperties.CustomFilterProperties() -> void
+XperienceCommunity.Lucene.Suite.Filters.FacetFilter
+XperienceCommunity.Lucene.Suite.Filters.FacetFilter.FacetFilter() -> void
+XperienceCommunity.Lucene.Suite.Filters.ISuiteSearchBinder
+XperienceCommunity.Lucene.Suite.Filters.ISuiteSearchBinder.Bind(XperienceCommunity.Lucene.Suite.Filters.SuiteSearchDefinition! definition, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string!, Microsoft.Extensions.Primitives.StringValues>>! values, XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest? baseRequest = null) -> XperienceCommunity.Lucene.Suite.Filters.SuiteBoundSearch!
+XperienceCommunity.Lucene.Suite.Filters.NoFilterProperties
+XperienceCommunity.Lucene.Suite.Filters.NoFilterProperties.NoFilterProperties() -> void
+XperienceCommunity.Lucene.Suite.Filters.RangeFilter
+XperienceCommunity.Lucene.Suite.Filters.RangeFilter.RangeFilter() -> void
+XperienceCommunity.Lucene.Suite.Filters.RangeFilterProperties
+XperienceCommunity.Lucene.Suite.Filters.RangeFilterProperties.Max.get -> decimal?
+XperienceCommunity.Lucene.Suite.Filters.RangeFilterProperties.Max.set -> void
+XperienceCommunity.Lucene.Suite.Filters.RangeFilterProperties.Min.get -> decimal?
+XperienceCommunity.Lucene.Suite.Filters.RangeFilterProperties.Min.set -> void
+XperienceCommunity.Lucene.Suite.Filters.RangeFilterProperties.RangeFilterProperties() -> void
+XperienceCommunity.Lucene.Suite.Filters.RangeFilterValue
+XperienceCommunity.Lucene.Suite.Filters.RangeFilterValue.<Clone>$() -> XperienceCommunity.Lucene.Suite.Filters.RangeFilterValue!
+XperienceCommunity.Lucene.Suite.Filters.RangeFilterValue.Deconstruct(out decimal? Min, out decimal? Max) -> void
+XperienceCommunity.Lucene.Suite.Filters.RangeFilterValue.Equals(XperienceCommunity.Lucene.Suite.Filters.RangeFilterValue? other) -> bool
+XperienceCommunity.Lucene.Suite.Filters.RangeFilterValue.Max.get -> decimal?
+XperienceCommunity.Lucene.Suite.Filters.RangeFilterValue.Max.init -> void
+XperienceCommunity.Lucene.Suite.Filters.RangeFilterValue.Min.get -> decimal?
+XperienceCommunity.Lucene.Suite.Filters.RangeFilterValue.Min.init -> void
+XperienceCommunity.Lucene.Suite.Filters.RangeFilterValue.RangeFilterValue(decimal? Min, decimal? Max) -> void
+XperienceCommunity.Lucene.Suite.Filters.RegisterSearchFilterAttribute
+XperienceCommunity.Lucene.Suite.Filters.RegisterSearchFilterAttribute.DisplayName.get -> string!
+XperienceCommunity.Lucene.Suite.Filters.RegisterSearchFilterAttribute.Identifier.get -> string!
+XperienceCommunity.Lucene.Suite.Filters.RegisterSearchFilterAttribute.RegisterSearchFilterAttribute(string! identifier, System.Type! type, string! displayName) -> void
+XperienceCommunity.Lucene.Suite.Filters.RegisterSearchFilterAttribute.Type.get -> System.Type!
+XperienceCommunity.Lucene.Suite.Filters.SearchFilterContribution
+XperienceCommunity.Lucene.Suite.Filters.SearchFilterContribution.<Clone>$() -> XperienceCommunity.Lucene.Suite.Filters.SearchFilterContribution!
+XperienceCommunity.Lucene.Suite.Filters.SearchFilterContribution.Equals(XperienceCommunity.Lucene.Suite.Filters.SearchFilterContribution? other) -> bool
+XperienceCommunity.Lucene.Suite.Filters.SearchFilterContribution.Facets.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<string!>!>!
+XperienceCommunity.Lucene.Suite.Filters.SearchFilterContribution.Facets.init -> void
+XperienceCommunity.Lucene.Suite.Filters.SearchFilterContribution.Filters.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Search.SuiteFilter!>!
+XperienceCommunity.Lucene.Suite.Filters.SearchFilterContribution.Filters.init -> void
+XperienceCommunity.Lucene.Suite.Filters.SearchFilterContribution.Query.get -> Lucene.Net.Search.Query?
+XperienceCommunity.Lucene.Suite.Filters.SearchFilterContribution.Query.init -> void
+XperienceCommunity.Lucene.Suite.Filters.SearchFilterContribution.SearchFilterContribution() -> void
+XperienceCommunity.Lucene.Suite.Filters.SearchFilterContribution.Sort.get -> Lucene.Net.Search.Sort?
+XperienceCommunity.Lucene.Suite.Filters.SearchFilterContribution.Sort.init -> void
+XperienceCommunity.Lucene.Suite.Filters.SearchFilterDeclaration
+XperienceCommunity.Lucene.Suite.Filters.SearchFilterDeclaration.DocumentFields.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Documents.SuiteFieldInfo!>!
+XperienceCommunity.Lucene.Suite.Filters.SearchFilterDeclaration.Field.get -> XperienceCommunity.Lucene.Suite.Documents.SuiteFieldInfo?
+XperienceCommunity.Lucene.Suite.Filters.SearchFilterDeclaration.FilterType.get -> System.Type!
+XperienceCommunity.Lucene.Suite.Filters.SearchFilterDeclaration.Name.get -> string!
+XperienceCommunity.Lucene.Suite.Filters.SearchFilterDeclaration<TProperties>
+XperienceCommunity.Lucene.Suite.Filters.SearchFilterDeclaration<TProperties>.Properties.get -> TProperties!
+XperienceCommunity.Lucene.Suite.Filters.SearchFilterType
+XperienceCommunity.Lucene.Suite.Filters.SearchFilterType.SearchFilterType() -> void
+XperienceCommunity.Lucene.Suite.Filters.SearchFilterType<TValue, TProperties>
+XperienceCommunity.Lucene.Suite.Filters.SearchFilterType<TValue, TProperties>.SearchFilterType() -> void
+XperienceCommunity.Lucene.Suite.Filters.SortFilter
+XperienceCommunity.Lucene.Suite.Filters.SortFilter.SortFilter() -> void
+XperienceCommunity.Lucene.Suite.Filters.SortFilterOption
+XperienceCommunity.Lucene.Suite.Filters.SortFilterOption.<Clone>$() -> XperienceCommunity.Lucene.Suite.Filters.SortFilterOption!
+XperienceCommunity.Lucene.Suite.Filters.SortFilterOption.Deconstruct(out string! Key, out string! Field, out bool Descending) -> void
+XperienceCommunity.Lucene.Suite.Filters.SortFilterOption.Descending.get -> bool
+XperienceCommunity.Lucene.Suite.Filters.SortFilterOption.Descending.init -> void
+XperienceCommunity.Lucene.Suite.Filters.SortFilterOption.Equals(XperienceCommunity.Lucene.Suite.Filters.SortFilterOption? other) -> bool
+XperienceCommunity.Lucene.Suite.Filters.SortFilterOption.Field.get -> string!
+XperienceCommunity.Lucene.Suite.Filters.SortFilterOption.Field.init -> void
+XperienceCommunity.Lucene.Suite.Filters.SortFilterOption.Key.get -> string!
+XperienceCommunity.Lucene.Suite.Filters.SortFilterOption.Key.init -> void
+XperienceCommunity.Lucene.Suite.Filters.SortFilterOption.SortFilterOption(string! Key, string! Field, bool Descending) -> void
+XperienceCommunity.Lucene.Suite.Filters.SortFilterProperties
+XperienceCommunity.Lucene.Suite.Filters.SortFilterProperties.Options.get -> System.Collections.Generic.List<XperienceCommunity.Lucene.Suite.Filters.SortFilterOption!>!
+XperienceCommunity.Lucene.Suite.Filters.SortFilterProperties.SortFilterProperties() -> void
+XperienceCommunity.Lucene.Suite.Filters.SuiteBoundSearch
+XperienceCommunity.Lucene.Suite.Filters.SuiteBoundSearch.<Clone>$() -> XperienceCommunity.Lucene.Suite.Filters.SuiteBoundSearch!
+XperienceCommunity.Lucene.Suite.Filters.SuiteBoundSearch.Equals(XperienceCommunity.Lucene.Suite.Filters.SuiteBoundSearch? other) -> bool
+XperienceCommunity.Lucene.Suite.Filters.SuiteBoundSearch.Filters.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Filters.SuiteFilterManifestEntry!>!
+XperienceCommunity.Lucene.Suite.Filters.SuiteBoundSearch.Filters.init -> void
+XperienceCommunity.Lucene.Suite.Filters.SuiteBoundSearch.Request.get -> XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest!
+XperienceCommunity.Lucene.Suite.Filters.SuiteBoundSearch.Request.init -> void
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterManifestEntry
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterManifestEntry.<Clone>$() -> XperienceCommunity.Lucene.Suite.Filters.SuiteFilterManifestEntry!
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterManifestEntry.Data.get -> object?
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterManifestEntry.Data.init -> void
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterManifestEntry.DisplayName.get -> string!
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterManifestEntry.DisplayName.init -> void
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterManifestEntry.Equals(XperienceCommunity.Lucene.Suite.Filters.SuiteFilterManifestEntry? other) -> bool
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterManifestEntry.Field.get -> string?
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterManifestEntry.Field.init -> void
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterManifestEntry.Identifier.get -> string!
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterManifestEntry.Identifier.init -> void
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterManifestEntry.Name.get -> string!
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterManifestEntry.Name.init -> void
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterManifestEntry.Value.get -> object?
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterManifestEntry.Value.init -> void
+XperienceCommunity.Lucene.Suite.Filters.SuiteSearchDefinition
+XperienceCommunity.Lucene.Suite.Filters.SuiteSearchDefinition.Filters.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Filters.SearchFilterDeclaration!>!
+XperienceCommunity.Lucene.Suite.Filters.SuiteSearchDefinition.IndexName.get -> string!
+XperienceCommunity.Lucene.Suite.Filters.SuiteSearchDefinition<TDocument>
+XperienceCommunity.Lucene.Suite.Filters.SuiteSearchDefinitionBuilder<TDocument>
+XperienceCommunity.Lucene.Suite.Filters.SuiteSearchDefinitionBuilder<TDocument>.Filter<TFilter>(string! name, System.Linq.Expressions.Expression<System.Func<TDocument!, object?>!>! field) -> XperienceCommunity.Lucene.Suite.Filters.SuiteSearchDefinitionBuilder<TDocument!>!
+XperienceCommunity.Lucene.Suite.Filters.SuiteSearchDefinitionBuilder<TDocument>.Filter<TFilter>(string! name, System.Linq.Expressions.Expression<System.Func<TDocument!, object?>!>! field, object? properties) -> XperienceCommunity.Lucene.Suite.Filters.SuiteSearchDefinitionBuilder<TDocument!>!
+XperienceCommunity.Lucene.Suite.Filters.SuiteSearchDefinitionBuilder<TDocument>.Filter<TFilter>(string! name, object? properties) -> XperienceCommunity.Lucene.Suite.Filters.SuiteSearchDefinitionBuilder<TDocument!>!
+XperienceCommunity.Lucene.Suite.Filters.TermFilter
+XperienceCommunity.Lucene.Suite.Filters.TermFilter.TermFilter() -> void
+abstract XperienceCommunity.Lucene.Suite.Filters.SearchFilterType<TValue, TProperties>.Apply(XperienceCommunity.Lucene.Suite.Filters.SearchFilterDeclaration<TProperties!>! declaration, TValue value) -> XperienceCommunity.Lucene.Suite.Filters.SearchFilterContribution!
+abstract XperienceCommunity.Lucene.Suite.Filters.SearchFilterType<TValue, TProperties>.TryBind(XperienceCommunity.Lucene.Suite.Filters.SearchFilterDeclaration<TProperties!>! declaration, System.Collections.Generic.IReadOnlyList<string!>! raw, out TValue value) -> bool
+abstract XperienceCommunity.Lucene.Suite.Filters.SuiteSearchDefinition.DocumentType.get -> System.Type!
+const XperienceCommunity.Lucene.Suite.Filters.BooleanFilter.Identifier = "XperienceCommunity.LuceneSuite.Boolean" -> string!
+const XperienceCommunity.Lucene.Suite.Filters.CustomFilter.Identifier = "XperienceCommunity.LuceneSuite.Custom" -> string!
+const XperienceCommunity.Lucene.Suite.Filters.FacetFilter.Identifier = "XperienceCommunity.LuceneSuite.Facet" -> string!
+const XperienceCommunity.Lucene.Suite.Filters.RangeFilter.Identifier = "XperienceCommunity.LuceneSuite.Range" -> string!
+const XperienceCommunity.Lucene.Suite.Filters.SortFilter.Identifier = "XperienceCommunity.LuceneSuite.Sort" -> string!
+const XperienceCommunity.Lucene.Suite.Filters.TermFilter.Identifier = "XperienceCommunity.LuceneSuite.Term" -> string!
+override XperienceCommunity.Lucene.Suite.Documents.SuiteFieldInfo.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Documents.SuiteFieldInfo.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Documents.SuiteFieldInfo.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Filters.BooleanFilter.Apply(XperienceCommunity.Lucene.Suite.Filters.SearchFilterDeclaration<XperienceCommunity.Lucene.Suite.Filters.NoFilterProperties!>! declaration, bool value) -> XperienceCommunity.Lucene.Suite.Filters.SearchFilterContribution!
+override XperienceCommunity.Lucene.Suite.Filters.BooleanFilter.TryBind(XperienceCommunity.Lucene.Suite.Filters.SearchFilterDeclaration<XperienceCommunity.Lucene.Suite.Filters.NoFilterProperties!>! declaration, System.Collections.Generic.IReadOnlyList<string!>! raw, out bool value) -> bool
+override XperienceCommunity.Lucene.Suite.Filters.BooleanFilter.Validate(XperienceCommunity.Lucene.Suite.Filters.SearchFilterDeclaration<XperienceCommunity.Lucene.Suite.Filters.NoFilterProperties!>! declaration, System.Collections.Generic.ICollection<string!>! errors) -> void
+override XperienceCommunity.Lucene.Suite.Filters.CustomFilter.Apply(XperienceCommunity.Lucene.Suite.Filters.SearchFilterDeclaration<XperienceCommunity.Lucene.Suite.Filters.CustomFilterProperties!>! declaration, XperienceCommunity.Lucene.Suite.Filters.SearchFilterContribution! value) -> XperienceCommunity.Lucene.Suite.Filters.SearchFilterContribution!
+override XperienceCommunity.Lucene.Suite.Filters.CustomFilter.TryBind(XperienceCommunity.Lucene.Suite.Filters.SearchFilterDeclaration<XperienceCommunity.Lucene.Suite.Filters.CustomFilterProperties!>! declaration, System.Collections.Generic.IReadOnlyList<string!>! raw, out XperienceCommunity.Lucene.Suite.Filters.SearchFilterContribution! value) -> bool
+override XperienceCommunity.Lucene.Suite.Filters.CustomFilter.Validate(XperienceCommunity.Lucene.Suite.Filters.SearchFilterDeclaration<XperienceCommunity.Lucene.Suite.Filters.CustomFilterProperties!>! declaration, System.Collections.Generic.ICollection<string!>! errors) -> void
+override XperienceCommunity.Lucene.Suite.Filters.FacetFilter.Apply(XperienceCommunity.Lucene.Suite.Filters.SearchFilterDeclaration<XperienceCommunity.Lucene.Suite.Filters.NoFilterProperties!>! declaration, System.Collections.Generic.IReadOnlyList<string!>! value) -> XperienceCommunity.Lucene.Suite.Filters.SearchFilterContribution!
+override XperienceCommunity.Lucene.Suite.Filters.FacetFilter.TryBind(XperienceCommunity.Lucene.Suite.Filters.SearchFilterDeclaration<XperienceCommunity.Lucene.Suite.Filters.NoFilterProperties!>! declaration, System.Collections.Generic.IReadOnlyList<string!>! raw, out System.Collections.Generic.IReadOnlyList<string!>! value) -> bool
+override XperienceCommunity.Lucene.Suite.Filters.FacetFilter.Validate(XperienceCommunity.Lucene.Suite.Filters.SearchFilterDeclaration<XperienceCommunity.Lucene.Suite.Filters.NoFilterProperties!>! declaration, System.Collections.Generic.ICollection<string!>! errors) -> void
+override XperienceCommunity.Lucene.Suite.Filters.RangeFilter.Apply(XperienceCommunity.Lucene.Suite.Filters.SearchFilterDeclaration<XperienceCommunity.Lucene.Suite.Filters.RangeFilterProperties!>! declaration, XperienceCommunity.Lucene.Suite.Filters.RangeFilterValue! value) -> XperienceCommunity.Lucene.Suite.Filters.SearchFilterContribution!
+override XperienceCommunity.Lucene.Suite.Filters.RangeFilter.Data(XperienceCommunity.Lucene.Suite.Filters.SearchFilterDeclaration<XperienceCommunity.Lucene.Suite.Filters.RangeFilterProperties!>! declaration) -> object?
+override XperienceCommunity.Lucene.Suite.Filters.RangeFilter.TryBind(XperienceCommunity.Lucene.Suite.Filters.SearchFilterDeclaration<XperienceCommunity.Lucene.Suite.Filters.RangeFilterProperties!>! declaration, System.Collections.Generic.IReadOnlyList<string!>! raw, out XperienceCommunity.Lucene.Suite.Filters.RangeFilterValue! value) -> bool
+override XperienceCommunity.Lucene.Suite.Filters.RangeFilter.Validate(XperienceCommunity.Lucene.Suite.Filters.SearchFilterDeclaration<XperienceCommunity.Lucene.Suite.Filters.RangeFilterProperties!>! declaration, System.Collections.Generic.ICollection<string!>! errors) -> void
+override XperienceCommunity.Lucene.Suite.Filters.RangeFilterValue.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Filters.RangeFilterValue.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Filters.RangeFilterValue.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Filters.SearchFilterContribution.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Filters.SearchFilterContribution.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Filters.SearchFilterContribution.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Filters.SortFilter.Apply(XperienceCommunity.Lucene.Suite.Filters.SearchFilterDeclaration<XperienceCommunity.Lucene.Suite.Filters.SortFilterProperties!>! declaration, XperienceCommunity.Lucene.Suite.Filters.SortFilterOption! value) -> XperienceCommunity.Lucene.Suite.Filters.SearchFilterContribution!
+override XperienceCommunity.Lucene.Suite.Filters.SortFilter.Data(XperienceCommunity.Lucene.Suite.Filters.SearchFilterDeclaration<XperienceCommunity.Lucene.Suite.Filters.SortFilterProperties!>! declaration) -> object?
+override XperienceCommunity.Lucene.Suite.Filters.SortFilter.TryBind(XperienceCommunity.Lucene.Suite.Filters.SearchFilterDeclaration<XperienceCommunity.Lucene.Suite.Filters.SortFilterProperties!>! declaration, System.Collections.Generic.IReadOnlyList<string!>! raw, out XperienceCommunity.Lucene.Suite.Filters.SortFilterOption! value) -> bool
+override XperienceCommunity.Lucene.Suite.Filters.SortFilter.Validate(XperienceCommunity.Lucene.Suite.Filters.SearchFilterDeclaration<XperienceCommunity.Lucene.Suite.Filters.SortFilterProperties!>! declaration, System.Collections.Generic.ICollection<string!>! errors) -> void
+override XperienceCommunity.Lucene.Suite.Filters.SortFilterOption.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Filters.SortFilterOption.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Filters.SortFilterOption.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Filters.SuiteBoundSearch.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Filters.SuiteBoundSearch.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Filters.SuiteBoundSearch.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Filters.SuiteFilterManifestEntry.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Filters.SuiteFilterManifestEntry.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Filters.SuiteFilterManifestEntry.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Filters.SuiteSearchDefinition<TDocument>.DocumentType.get -> System.Type!
+override XperienceCommunity.Lucene.Suite.Filters.TermFilter.Apply(XperienceCommunity.Lucene.Suite.Filters.SearchFilterDeclaration<XperienceCommunity.Lucene.Suite.Filters.NoFilterProperties!>! declaration, System.Collections.Generic.IReadOnlyList<string!>! value) -> XperienceCommunity.Lucene.Suite.Filters.SearchFilterContribution!
+override XperienceCommunity.Lucene.Suite.Filters.TermFilter.TryBind(XperienceCommunity.Lucene.Suite.Filters.SearchFilterDeclaration<XperienceCommunity.Lucene.Suite.Filters.NoFilterProperties!>! declaration, System.Collections.Generic.IReadOnlyList<string!>! raw, out System.Collections.Generic.IReadOnlyList<string!>! value) -> bool
+override XperienceCommunity.Lucene.Suite.Filters.TermFilter.Validate(XperienceCommunity.Lucene.Suite.Filters.SearchFilterDeclaration<XperienceCommunity.Lucene.Suite.Filters.NoFilterProperties!>! declaration, System.Collections.Generic.ICollection<string!>! errors) -> void
+static XperienceCommunity.Lucene.Suite.Documents.SuiteFieldInfo.operator !=(XperienceCommunity.Lucene.Suite.Documents.SuiteFieldInfo? left, XperienceCommunity.Lucene.Suite.Documents.SuiteFieldInfo? right) -> bool
+static XperienceCommunity.Lucene.Suite.Documents.SuiteFieldInfo.operator ==(XperienceCommunity.Lucene.Suite.Documents.SuiteFieldInfo? left, XperienceCommunity.Lucene.Suite.Documents.SuiteFieldInfo? right) -> bool
+static XperienceCommunity.Lucene.Suite.Filters.RangeFilterValue.operator !=(XperienceCommunity.Lucene.Suite.Filters.RangeFilterValue? left, XperienceCommunity.Lucene.Suite.Filters.RangeFilterValue? right) -> bool
+static XperienceCommunity.Lucene.Suite.Filters.RangeFilterValue.operator ==(XperienceCommunity.Lucene.Suite.Filters.RangeFilterValue? left, XperienceCommunity.Lucene.Suite.Filters.RangeFilterValue? right) -> bool
+static XperienceCommunity.Lucene.Suite.Filters.SearchFilterContribution.None.get -> XperienceCommunity.Lucene.Suite.Filters.SearchFilterContribution!
+static XperienceCommunity.Lucene.Suite.Filters.SearchFilterContribution.operator !=(XperienceCommunity.Lucene.Suite.Filters.SearchFilterContribution? left, XperienceCommunity.Lucene.Suite.Filters.SearchFilterContribution? right) -> bool
+static XperienceCommunity.Lucene.Suite.Filters.SearchFilterContribution.operator ==(XperienceCommunity.Lucene.Suite.Filters.SearchFilterContribution? left, XperienceCommunity.Lucene.Suite.Filters.SearchFilterContribution? right) -> bool
+static XperienceCommunity.Lucene.Suite.Filters.SortFilterOption.operator !=(XperienceCommunity.Lucene.Suite.Filters.SortFilterOption? left, XperienceCommunity.Lucene.Suite.Filters.SortFilterOption? right) -> bool
+static XperienceCommunity.Lucene.Suite.Filters.SortFilterOption.operator ==(XperienceCommunity.Lucene.Suite.Filters.SortFilterOption? left, XperienceCommunity.Lucene.Suite.Filters.SortFilterOption? right) -> bool
+static XperienceCommunity.Lucene.Suite.Filters.SuiteBoundSearch.operator !=(XperienceCommunity.Lucene.Suite.Filters.SuiteBoundSearch? left, XperienceCommunity.Lucene.Suite.Filters.SuiteBoundSearch? right) -> bool
+static XperienceCommunity.Lucene.Suite.Filters.SuiteBoundSearch.operator ==(XperienceCommunity.Lucene.Suite.Filters.SuiteBoundSearch? left, XperienceCommunity.Lucene.Suite.Filters.SuiteBoundSearch? right) -> bool
+static XperienceCommunity.Lucene.Suite.Filters.SuiteFilterManifestEntry.operator !=(XperienceCommunity.Lucene.Suite.Filters.SuiteFilterManifestEntry? left, XperienceCommunity.Lucene.Suite.Filters.SuiteFilterManifestEntry? right) -> bool
+static XperienceCommunity.Lucene.Suite.Filters.SuiteFilterManifestEntry.operator ==(XperienceCommunity.Lucene.Suite.Filters.SuiteFilterManifestEntry? left, XperienceCommunity.Lucene.Suite.Filters.SuiteFilterManifestEntry? right) -> bool
+static XperienceCommunity.Lucene.Suite.Filters.SuiteSearchDefinition<TDocument>.Create(string! indexName, System.Action<XperienceCommunity.Lucene.Suite.Filters.SuiteSearchDefinitionBuilder<TDocument!>!>! configure) -> XperienceCommunity.Lucene.Suite.Filters.SuiteSearchDefinition<TDocument!>!
+virtual XperienceCommunity.Lucene.Suite.Filters.SearchFilterType<TValue, TProperties>.Data(XperienceCommunity.Lucene.Suite.Filters.SearchFilterDeclaration<TProperties!>! declaration) -> object?
+virtual XperienceCommunity.Lucene.Suite.Filters.SearchFilterType<TValue, TProperties>.Validate(XperienceCommunity.Lucene.Suite.Filters.SearchFilterDeclaration<TProperties!>! declaration, System.Collections.Generic.ICollection<string!>! errors) -> void
+XperienceCommunity.Lucene.Suite.Filters.SuiteSearchDefinitionBuilder<TDocument>.Filter<TFilter>(string! name) -> XperienceCommunity.Lucene.Suite.Filters.SuiteSearchDefinitionBuilder<TDocument!>!
+XperienceCommunity.Lucene.Suite.Filters.ISuiteSearchBinder.Describe(XperienceCommunity.Lucene.Suite.Filters.SuiteBoundSearch! bound, XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse! response) -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Filters.SuiteFilterManifestEntry!>!
+XperienceCommunity.Lucene.Suite.Filters.SearchFilterDeclaration.ContentTypes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterManifestEntry.ContentTypes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterManifestEntry.ContentTypes.init -> void
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterManifestEntry.Visible.get -> bool
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterManifestEntry.Visible.init -> void
+XperienceCommunity.Lucene.Suite.Filters.SuiteSearchDefinitionBuilder<TDocument>.ForContentTypes(string![]! contentTypes, System.Action<XperienceCommunity.Lucene.Suite.Filters.SuiteSearchDefinitionBuilder<TDocument!>!>! configure) -> XperienceCommunity.Lucene.Suite.Filters.SuiteSearchDefinitionBuilder<TDocument!>!
+XperienceCommunity.Lucene.Suite.Filters.SuiteSearchDefinitionBuilder<TDocument>.ForSchema(string! schemaName, System.Action<XperienceCommunity.Lucene.Suite.Filters.SuiteSearchDefinitionBuilder<TDocument!>!>! configure) -> XperienceCommunity.Lucene.Suite.Filters.SuiteSearchDefinitionBuilder<TDocument!>!
+XperienceCommunity.Lucene.Suite.Filters.SearchFilterCondition
+XperienceCommunity.Lucene.Suite.Filters.SearchFilterDeclaration.Condition.get -> XperienceCommunity.Lucene.Suite.Filters.SearchFilterCondition?
+XperienceCommunity.Lucene.Suite.Filters.SuiteBoundSearch.Deconstruct(out XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest! Request, out System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Filters.SuiteFilterManifestEntry!>! Filters, out System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<string!>!>! State) -> void
+XperienceCommunity.Lucene.Suite.Filters.SuiteBoundSearch.State.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<string!>!>!
+XperienceCommunity.Lucene.Suite.Filters.SuiteBoundSearch.State.init -> void
+XperienceCommunity.Lucene.Suite.Filters.SuiteBoundSearch.SuiteBoundSearch(XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest! Request, System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Filters.SuiteFilterManifestEntry!>! Filters, System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<string!>!>! State) -> void
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterManifestEntry.Active.get -> bool
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterManifestEntry.Active.init -> void
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterManifestEntry.Deconstruct(out string! Name, out string! Identifier, out string! DisplayName, out string? Field, out System.Collections.Generic.IReadOnlyList<string!>! ContentTypes, out object? Value, out object? Data, out bool Active, out bool Visible) -> void
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterManifestEntry.SuiteFilterManifestEntry(string! Name, string! Identifier, string! DisplayName, string? Field, System.Collections.Generic.IReadOnlyList<string!>! ContentTypes, object? Value, object? Data, bool Active, bool Visible) -> void
+XperienceCommunity.Lucene.Suite.Filters.SuiteSearchDefinitionBuilder<TDocument>.AppliesWhen(XperienceCommunity.Lucene.Suite.Filters.SearchFilterCondition! condition, System.Action<XperienceCommunity.Lucene.Suite.Filters.SuiteSearchDefinitionBuilder<TDocument!>!>! configure) -> XperienceCommunity.Lucene.Suite.Filters.SuiteSearchDefinitionBuilder<TDocument!>!
+static XperienceCommunity.Lucene.Suite.Filters.SearchFilterCondition.All(params XperienceCommunity.Lucene.Suite.Filters.SearchFilterCondition![]! conditions) -> XperienceCommunity.Lucene.Suite.Filters.SearchFilterCondition!
+static XperienceCommunity.Lucene.Suite.Filters.SearchFilterCondition.Any(params XperienceCommunity.Lucene.Suite.Filters.SearchFilterCondition![]! conditions) -> XperienceCommunity.Lucene.Suite.Filters.SearchFilterCondition!
+static XperienceCommunity.Lucene.Suite.Filters.SearchFilterCondition.AnyOf(string! filter, params string![]! values) -> XperienceCommunity.Lucene.Suite.Filters.SearchFilterCondition!
+static XperienceCommunity.Lucene.Suite.Filters.SearchFilterCondition.HasValue(string! filter) -> XperienceCommunity.Lucene.Suite.Filters.SearchFilterCondition!
+static XperienceCommunity.Lucene.Suite.Filters.SearchFilterCondition.Is(string! filter, string! value) -> XperienceCommunity.Lucene.Suite.Filters.SearchFilterCondition!
+XperienceCommunity.Lucene.Suite.Filters.SuiteBoundSearch.StateToggled(string! name, string! value) -> System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string!, string?>>!
+XperienceCommunity.Lucene.Suite.Filters.SuiteBoundSearch.StateWith(string! name, System.Collections.Generic.IEnumerable<string!>? values) -> System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string!, string?>>!
+override XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.DeleteObject() -> void
+override XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.SetObject() -> void
+override XperienceCommunity.Lucene.Suite.Rules.RuleInfo.DeleteObject() -> void
+override XperienceCommunity.Lucene.Suite.Rules.RuleInfo.SetObject() -> void
+override XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.DeleteObject() -> void
+override XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.SetObject() -> void
+override XperienceCommunity.Lucene.Suite.Suggestions.BlockedSuggestionInfo.DeleteObject() -> void
+override XperienceCommunity.Lucene.Suite.Suggestions.BlockedSuggestionInfo.SetObject() -> void
+override XperienceCommunity.Lucene.Suite.Synonyms.SynonymInfo.DeleteObject() -> void
+override XperienceCommunity.Lucene.Suite.Synonyms.SynonymInfo.SetObject() -> void
+XperienceCommunity.Lucene.Suite.Filters.CustomFilterContext
+XperienceCommunity.Lucene.Suite.Filters.CustomFilterContext.<Clone>$() -> XperienceCommunity.Lucene.Suite.Filters.CustomFilterContext!
+XperienceCommunity.Lucene.Suite.Filters.CustomFilterContext.CustomFilterContext(System.Collections.Generic.IReadOnlyList<string!>! Values, System.TimeProvider! TimeProvider, System.IServiceProvider! Services) -> void
+XperienceCommunity.Lucene.Suite.Filters.CustomFilterContext.Deconstruct(out System.Collections.Generic.IReadOnlyList<string!>! Values, out System.TimeProvider! TimeProvider, out System.IServiceProvider! Services) -> void
+XperienceCommunity.Lucene.Suite.Filters.CustomFilterContext.Equals(XperienceCommunity.Lucene.Suite.Filters.CustomFilterContext? other) -> bool
+XperienceCommunity.Lucene.Suite.Filters.CustomFilterContext.Services.get -> System.IServiceProvider!
+XperienceCommunity.Lucene.Suite.Filters.CustomFilterContext.Services.init -> void
+XperienceCommunity.Lucene.Suite.Filters.CustomFilterContext.TimeProvider.get -> System.TimeProvider!
+XperienceCommunity.Lucene.Suite.Filters.CustomFilterContext.TimeProvider.init -> void
+XperienceCommunity.Lucene.Suite.Filters.CustomFilterContext.Values.get -> System.Collections.Generic.IReadOnlyList<string!>!
+XperienceCommunity.Lucene.Suite.Filters.CustomFilterContext.Values.init -> void
+XperienceCommunity.Lucene.Suite.Filters.SuiteBoundSearch.Rejected.get -> System.Collections.Generic.IReadOnlyList<string!>!
+XperienceCommunity.Lucene.Suite.Filters.SuiteBoundSearch.Rejected.init -> void
+override XperienceCommunity.Lucene.Suite.Filters.CustomFilterContext.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Filters.CustomFilterContext.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Filters.CustomFilterContext.ToString() -> string!
+static XperienceCommunity.Lucene.Suite.Filters.CustomFilterContext.operator !=(XperienceCommunity.Lucene.Suite.Filters.CustomFilterContext? left, XperienceCommunity.Lucene.Suite.Filters.CustomFilterContext? right) -> bool
+static XperienceCommunity.Lucene.Suite.Filters.CustomFilterContext.operator ==(XperienceCommunity.Lucene.Suite.Filters.CustomFilterContext? left, XperienceCommunity.Lucene.Suite.Filters.CustomFilterContext? right) -> bool
+XperienceCommunity.Lucene.Suite.Filters.SearchFilterDeclaration.Label.get -> string!
+XperienceCommunity.Lucene.Suite.Filters.SortFilterOption.Label.get -> string?
+XperienceCommunity.Lucene.Suite.Filters.SortFilterOption.Label.init -> void
+XperienceCommunity.Lucene.Suite.Filters.SortFilterProperties.Option(string! key, string! field, bool descending = false, string? label = null) -> XperienceCommunity.Lucene.Suite.Filters.SortFilterProperties!
+XperienceCommunity.Lucene.Suite.Filters.SortFilterProperties.RelevanceLabel.get -> string?
+XperienceCommunity.Lucene.Suite.Filters.SortFilterProperties.RelevanceLabel.set -> void
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterManifestEntry.Label.get -> string!
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterManifestEntry.Label.init -> void
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterManifestEntry.Options.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Filters.SuiteFilterOption!>?
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterManifestEntry.Options.init -> void
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterOption
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterOption.<Clone>$() -> XperienceCommunity.Lucene.Suite.Filters.SuiteFilterOption!
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterOption.Count.get -> int?
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterOption.Count.init -> void
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterOption.Deconstruct(out string! Value, out string! Label, out int? Count, out bool Selected) -> void
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterOption.Equals(XperienceCommunity.Lucene.Suite.Filters.SuiteFilterOption? other) -> bool
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterOption.Label.get -> string!
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterOption.Label.init -> void
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterOption.Selected.get -> bool
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterOption.Selected.init -> void
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterOption.SuiteFilterOption(string! Value, string! Label, int? Count, bool Selected) -> void
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterOption.Value.get -> string!
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterOption.Value.init -> void
+XperienceCommunity.Lucene.Suite.Filters.SuiteSearchDefinitionBuilder<TDocument>.Label(string! filterName, string! heading) -> XperienceCommunity.Lucene.Suite.Filters.SuiteSearchDefinitionBuilder<TDocument!>!
+override XperienceCommunity.Lucene.Suite.Filters.BooleanFilter.Options(XperienceCommunity.Lucene.Suite.Filters.SearchFilterDeclaration<XperienceCommunity.Lucene.Suite.Filters.NoFilterProperties!>! declaration, bool value, XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse! response) -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Filters.SuiteFilterOption!>?
+override XperienceCommunity.Lucene.Suite.Filters.FacetFilter.Options(XperienceCommunity.Lucene.Suite.Filters.SearchFilterDeclaration<XperienceCommunity.Lucene.Suite.Filters.NoFilterProperties!>! declaration, System.Collections.Generic.IReadOnlyList<string!>? value, XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse! response) -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Filters.SuiteFilterOption!>?
+override XperienceCommunity.Lucene.Suite.Filters.SortFilter.Options(XperienceCommunity.Lucene.Suite.Filters.SearchFilterDeclaration<XperienceCommunity.Lucene.Suite.Filters.SortFilterProperties!>! declaration, XperienceCommunity.Lucene.Suite.Filters.SortFilterOption? value, XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse! response) -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Filters.SuiteFilterOption!>?
+override XperienceCommunity.Lucene.Suite.Filters.SuiteFilterOption.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Filters.SuiteFilterOption.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Filters.SuiteFilterOption.ToString() -> string!
+static XperienceCommunity.Lucene.Suite.Filters.SuiteFilterOption.operator !=(XperienceCommunity.Lucene.Suite.Filters.SuiteFilterOption? left, XperienceCommunity.Lucene.Suite.Filters.SuiteFilterOption? right) -> bool
+static XperienceCommunity.Lucene.Suite.Filters.SuiteFilterOption.operator ==(XperienceCommunity.Lucene.Suite.Filters.SuiteFilterOption? left, XperienceCommunity.Lucene.Suite.Filters.SuiteFilterOption? right) -> bool
+virtual XperienceCommunity.Lucene.Suite.Filters.SearchFilterType<TValue, TProperties>.Options(XperienceCommunity.Lucene.Suite.Filters.SearchFilterDeclaration<TProperties!>! declaration, TValue? value, XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse! response) -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Filters.SuiteFilterOption!>?
+XperienceCommunity.Lucene.Suite.Searches.SearchDefinitionInfo
+XperienceCommunity.Lucene.Suite.Searches.SearchDefinitionInfo.SearchDefinitionInfo() -> void
+XperienceCommunity.Lucene.Suite.Searches.SearchDefinitionInfo.SearchDefinitionInfo(System.Data.DataRow! dr) -> void
+const XperienceCommunity.Lucene.Suite.Searches.SearchDefinitionInfo.CLASS_NAME = "LuceneSuite.SearchDefinition" -> string!
+const XperienceCommunity.Lucene.Suite.Searches.SearchDefinitionInfo.OBJECT_TYPE = "lucenesuite.searchdefinition" -> string!
+const XperienceCommunity.Lucene.Suite.Searches.SearchDefinitionInfo.SearchNameMaxLength = 100 -> int
+static readonly XperienceCommunity.Lucene.Suite.Searches.SearchDefinitionInfo.TYPEINFO -> CMS.DataEngine.ObjectTypeInfo!
+override XperienceCommunity.Lucene.Suite.Searches.SearchDefinitionInfo.DeleteObject() -> void
+override XperienceCommunity.Lucene.Suite.Searches.SearchDefinitionInfo.SetObject() -> void
+virtual XperienceCommunity.Lucene.Suite.Searches.SearchDefinitionInfo.Definition.get -> string!
+virtual XperienceCommunity.Lucene.Suite.Searches.SearchDefinitionInfo.Definition.set -> void
+virtual XperienceCommunity.Lucene.Suite.Searches.SearchDefinitionInfo.IndexName.get -> string!
+virtual XperienceCommunity.Lucene.Suite.Searches.SearchDefinitionInfo.IndexName.set -> void
+virtual XperienceCommunity.Lucene.Suite.Searches.SearchDefinitionInfo.LastModified.get -> System.DateTime
+virtual XperienceCommunity.Lucene.Suite.Searches.SearchDefinitionInfo.LastModified.set -> void
+virtual XperienceCommunity.Lucene.Suite.Searches.SearchDefinitionInfo.SearchDefinitionGuid.get -> System.Guid
+virtual XperienceCommunity.Lucene.Suite.Searches.SearchDefinitionInfo.SearchDefinitionGuid.set -> void
+virtual XperienceCommunity.Lucene.Suite.Searches.SearchDefinitionInfo.SearchDefinitionID.get -> int
+virtual XperienceCommunity.Lucene.Suite.Searches.SearchDefinitionInfo.SearchDefinitionID.set -> void
+virtual XperienceCommunity.Lucene.Suite.Searches.SearchDefinitionInfo.SearchName.get -> string!
+virtual XperienceCommunity.Lucene.Suite.Searches.SearchDefinitionInfo.SearchName.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.LanguageName.get -> string?
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.LanguageName.init -> void

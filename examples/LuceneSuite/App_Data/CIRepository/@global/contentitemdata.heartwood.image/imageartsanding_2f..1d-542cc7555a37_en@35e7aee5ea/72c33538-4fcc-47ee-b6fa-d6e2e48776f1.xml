@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.image>
+  <ContentItemDataCommonDataID>
+    <GUID>2f51a848-5703-4980-8b1d-542cc7555a37</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>ImageArtSanding</CodeName>
+      <GUID>9de1bd1b-5373-47c0-bb19-ed63e2d533b9</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>72c33538-4fcc-47ee-b6fa-d6e2e48776f1</ContentItemDataGUID>
+  <ImageAlt>A man finishing a piece of wood</ImageAlt>
+  <ImageCredit>Bailey Alexander on Unsplash</ImageCredit>
+  <ImageFile>
+    <![CDATA[{"Variants":{},"FocalPoint":{"X":700,"Y":466},"Identifier":"de9886b0-4e42-4911-a8e7-86f583c46134","Name":"art-sanding.jpg","Extension":".jpg","Size":154225,"Width":1400,"Height":933,"LastModified":"2026-12-09T02:12:50.0362045Z"}]]>
+  </ImageFile>
+</contentitemdata.heartwood.image>

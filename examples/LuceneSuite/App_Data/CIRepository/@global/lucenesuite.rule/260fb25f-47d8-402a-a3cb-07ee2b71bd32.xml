@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<lucenesuite.rule>
+  <Actions>
+    <![CDATA[{"pins":[],"hides":[],"boosts":[{"field":"Brand","value":"Ironbark Tool Co.","strength":50}],"pinsRespectFilters":true}]]>
+  </Actions>
+  <Conditions>
+    <![CDATA[[{"anchoring":"contains","pattern":"bowl","facets":[],"contexts":[]}]]]>
+  </Conditions>
+  <DisplayName>Bowl searches: boost Ironbark Tool Co.</DisplayName>
+  <Enabled>True</Enabled>
+  <IndexName>Heartwood</IndexName>
+  <Priority>10</Priority>
+  <RuleGuid>260fb25f-47d8-402a-a3cb-07ee2b71bd32</RuleGuid>
+</lucenesuite.rule>

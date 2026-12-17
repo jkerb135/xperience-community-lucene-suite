@@ -1,0 +1,26 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.class>
+  <ClassDisplayName>Lucene Suite synonym</ClassDisplayName>
+  <ClassFormDefinition>
+    <form>
+      <field column="SynonymID" columntype="integer" enabled="true" guid="301f8d9c-4f2f-4d54-a10b-d3e618a7cc31" isPK="true" />
+      <field column="SynonymGuid" columntype="guid" enabled="true" guid="ed23e89d-832c-49fa-8a39-d1991ea9797b" visible="true" />
+      <field column="IndexName" columnsize="200" columntype="text" enabled="true" guid="a0166282-a699-4a2f-80dd-878204502b72" visible="true" />
+      <field column="Kind" columnsize="20" columntype="text" enabled="true" guid="cb0cfaeb-e12b-4ea9-9581-0e0481a76f6e" visible="true" />
+      <field allowempty="true" column="Input" columnsize="100" columntype="text" enabled="true" guid="20a74e51-4ee8-4675-b526-7252c08edf77" visible="true" />
+      <field column="Terms" columntype="longtext" enabled="true" guid="2867b1f0-8d6f-4913-8b6c-470d8ea2daa0" visible="true" />
+      <field column="Enabled" columntype="boolean" enabled="true" guid="ee4c7b22-24e4-4711-b0da-bf566fc6c9ad" visible="true" />
+      <field column="LastModified" columntype="datetime" enabled="true" guid="add301ca-272c-4a1c-88a2-70277f8c8e1a" visible="true" />
+    </form>
+  </ClassFormDefinition>
+  <ClassGUID>77b0a2c0-1902-4d30-bc2e-537e60752fd4</ClassGUID>
+  <ClassHasUnmanagedDbSchema>False</ClassHasUnmanagedDbSchema>
+  <ClassName>LuceneSuite.Synonym</ClassName>
+  <ClassResourceID>
+    <CodeName>LuceneSuite</CodeName>
+    <GUID>e4cbdacb-978c-40d9-b36c-10523621f1e7</GUID>
+    <ObjectType>cms.resource</ObjectType>
+  </ClassResourceID>
+  <ClassTableName>LuceneSuite_Synonym</ClassTableName>
+  <ClassType>Other</ClassType>
+</cms.class>

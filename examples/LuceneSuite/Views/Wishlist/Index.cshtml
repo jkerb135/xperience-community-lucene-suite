@@ -1,0 +1,21 @@
+@using Heartwood.Features.Search.Setup
+@{
+    ViewData["Title"] = "Wishlist";
+}
+@* The list lives in this browser's storage, so heartwood-wishlist-page.js has the Suite's search core search the store endpoint for the
+   saved SKUs. The endpoint URL fixes the section; the root is untracked (no events URL) and ignores the page URL. *@
+<section class="hw-wishlist" aria-labelledby="hw-wishlist-title">
+    <h1 id="hw-wishlist-title">Wishlist</h1>
+    <noscript>
+        <p class="hw-empty">Your wishlist is kept in this browser and needs JavaScript to show. <a href="/shop">Browse the shop</a>.</p>
+    </noscript>
+    <div data-hw-wishlist-page
+         data-lucene-suite-endpoint="@(Context.Request.PathBase + HeartwoodSearches.StoreApiPath)?section=Product"
+         data-lucene-suite-filters="@HeartwoodSearches.SkuFilter"
+         data-lucene-suite-history="ignore"
+         data-lucene-suite-initial="none">
+        <p class="hw-results__status" role="status" data-lucene-suite-plugin="heartwood-wishlist-status"></p>
+        <div data-lucene-suite-plugin="heartwood-wishlist-hits"></div>
+    </div>
+</section>
+<script type="module" src="~/js/heartwood-wishlist-page.js" asp-append-version="true"></script>

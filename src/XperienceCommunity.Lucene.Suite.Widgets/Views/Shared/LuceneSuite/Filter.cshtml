@@ -1,0 +1,15 @@
+@model LuceneSuiteFiltersModel
+@using XperienceCommunity.Lucene.Suite.Widgets.PageBuilder
+@inject ISuiteEditorStrings EditorStrings
+@* One filter of a declared search through its template, without the filters' nav. *@
+@if (Model.IsEditMode)
+{
+    <p class="lucene-suite-facets__placeholder">@EditorStrings.Get(Context, WidgetSearch.FiltersPlaceholderKey)</p>
+}
+else
+{
+    foreach (var filter in Model.Rendered)
+    {
+        @filter
+    }
+}

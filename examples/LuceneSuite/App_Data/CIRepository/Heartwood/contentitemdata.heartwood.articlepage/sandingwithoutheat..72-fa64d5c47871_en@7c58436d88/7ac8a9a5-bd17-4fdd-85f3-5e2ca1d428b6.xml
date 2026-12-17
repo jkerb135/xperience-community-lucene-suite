@@ -1,0 +1,30 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.articlepage>
+  <ArticleBody>
+    <![CDATA[<p>Heat checks are tiny cracks from friction heat. Sand at a lower speed, change discs often and never skip a grit.</p>]]>
+  </ArticleBody>
+  <ArticleDate>2026-07-30 04:00:00Z</ArticleDate>
+  <ArticleImage>
+    <![CDATA[[{"Identifier":"9de1bd1b-5373-47c0-bb19-ed63e2d533b9"}]]]>
+  </ArticleImage>
+  <ArticleProducts>
+    <![CDATA[[{"Identifier":"ae08af9c-1a0c-41e5-8c71-1155ee194ea7"}]]]>
+  </ArticleProducts>
+  <ArticleProjects>
+    <![CDATA[[{"Identifier":"22bcd9f5-58a4-4426-bde5-8b8f08da46aa"},{"Identifier":"5e33c45a-5858-48a7-b524-41cd54431392"}]]]>
+  </ArticleProjects>
+  <ArticleSummary>
+    <![CDATA[Lower the speed, keep the abrasive moving and let an inertia sander do the work.]]>
+  </ArticleSummary>
+  <ArticleTitle>Sanding without heat checks</ArticleTitle>
+  <ContentItemDataCommonDataID>
+    <GUID>3578890d-3188-42fb-b172-fa64d5c47871</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>SandingWithoutHeatChecks-75u5ha0x</CodeName>
+      <GUID>f354646b-d1f0-4b83-ad11-7f63efefee8a</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>7ac8a9a5-bd17-4fdd-85f3-5e2ca1d428b6</ContentItemDataGUID>
+</contentitemdata.heartwood.articlepage>

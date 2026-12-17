@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<lucenesuite.rule>
+  <Actions>
+    <![CDATA[{"pins":[{"itemGuid":"0076c179-de2d-414b-8b4b-1909f2f7b167","position":1}],"hides":[],"boosts":[],"pinsRespectFilters":true}]]>
+  </Actions>
+  <Conditions>
+    <![CDATA[[{"anchoring":"contains","pattern":"gift","facets":[],"contexts":[]}]]]>
+  </Conditions>
+  <DisplayName>Gift searches: pin the Diamond Hone Set</DisplayName>
+  <Enabled>True</Enabled>
+  <IndexName>Heartwood</IndexName>
+  <Priority>10</Priority>
+  <RuleGuid>fa9b46fa-ecb6-41cd-aad3-4a889eba35e0</RuleGuid>
+</lucenesuite.rule>

@@ -1,0 +1,4 @@
+@model int
+@* The filter panel's disclosure summary: "Filters", with the number of applied filter values once there are any, in the page's language.
+   The data attributes carry the same two words for the JavaScript pages, which rewrite the summary as filters change. *@
+<summary class="hw-filters__summary" data-label="@Strings.Text(LuceneSuiteStringKeys.FiltersAriaLabel)" data-selected="@Strings.Text(LuceneSuiteStringKeys.FilterSelected)">@Strings.Text(LuceneSuiteStringKeys.FiltersAriaLabel)@if (Model > 0) {<text> (@Model @Strings.Text(LuceneSuiteStringKeys.FilterSelected))</text>}</summary>

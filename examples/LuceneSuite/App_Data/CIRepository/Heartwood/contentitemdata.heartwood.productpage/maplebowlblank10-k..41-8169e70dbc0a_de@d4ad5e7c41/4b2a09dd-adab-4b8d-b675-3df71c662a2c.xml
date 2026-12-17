@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.productpage>
+  <ContentItemDataCommonDataID>
+    <GUID>f06aedad-724f-4f23-a541-8169e70dbc0a</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>MapleBowlBlank10-k0fgtyhn</CodeName>
+      <GUID>31094e1f-40ac-4438-be29-8c33c222f5a3</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>4b2a09dd-adab-4b8d-b675-3df71c662a2c</ContentItemDataGUID>
+  <ProductPageProduct>
+    <![CDATA[[{"Identifier":"4bbee25e-2689-4332-9d2c-0d4b5afee103"}]]]>
+  </ProductPageProduct>
+</contentitemdata.heartwood.productpage>

@@ -1,0 +1,20 @@
+@model CategoryViewModel
+@inject PageLanguage Language
+@{
+    ViewData["Title"] = Model.Page.CategoryPageTitle;
+}
+<header class="hw-page-head">
+    <h1>@Model.Page.CategoryPageTitle</h1>
+    @if (!string.IsNullOrWhiteSpace(Model.Page.CategoryPageIntro))
+    {
+        <p class="hw-lede">@Model.Page.CategoryPageIntro</p>
+    }
+</header>
+@if (Model.Results is null)
+{
+    <p class="hw-empty">@StoreStrings["Nothing in this category yet."] <a href="@(Language.PathPrefix())/search">@StoreStrings["Search the whole store"]</a>.</p>
+}
+else
+{
+    <partial name="_FilterResults" model="Model.Results" />
+}

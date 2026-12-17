@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.image>
+  <ContentItemDataCommonDataID>
+    <GUID>3f37a82a-2a80-44ba-a3e9-6e37952f91e3</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>ImageArtFirstBowl</CodeName>
+      <GUID>e3c230e3-2c2e-40f8-8848-087fd1a2c0a0</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>9e4fd690-379f-4d9b-b503-bcd413342535</ContentItemDataGUID>
+  <ImageAlt>A round wooden bowl on a white table</ImageAlt>
+  <ImageCredit>Max Letek on Unsplash</ImageCredit>
+  <ImageFile>
+    <![CDATA[{"Variants":{},"FocalPoint":{"X":700,"Y":466},"Identifier":"94e29bc5-a23b-44d7-8a2f-a18a5b994262","Name":"art-first-bowl.jpg","Extension":".jpg","Size":186259,"Width":1400,"Height":933,"LastModified":"2026-12-09T02:12:49.1601623Z"}]]>
+  </ImageFile>
+</contentitemdata.heartwood.image>

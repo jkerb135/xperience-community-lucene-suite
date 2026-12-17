@@ -1,0 +1,21 @@
+@model FilterSearchModel
+@{
+    ViewData["Title"] = "Search with filters";
+}
+<header class="hw-page-head">
+    <h1>Search with filters</h1>
+    <p class="hw-lede">Price and brand appear while products are in the results, the year while journal articles are.</p>
+</header>
+<form class="hw-form" role="search" method="get">
+    <label class="hw-form__label" for="hw-filters-q">Search</label>
+    <div class="hw-form__field">
+        <input class="hw-form__input" id="hw-filters-q" type="search" name="q" value="@Model.Query" maxlength="256" placeholder="Gouges, chucks, bowl blanks" />
+        @* A new search keeps the filters that took effect. *@
+        @foreach (var pair in Model.Results.Panel.State)
+        {
+            <input type="hidden" name="@pair.Key" value="@pair.Value" />
+        }
+        <button class="hw-form__submit" type="submit">Search</button>
+    </div>
+</form>
+<partial name="_FilterResults" model="Model.Results" />

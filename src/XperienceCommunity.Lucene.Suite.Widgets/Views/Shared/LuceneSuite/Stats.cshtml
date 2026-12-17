@@ -1,0 +1,3 @@
+@model SuiteSearchPage
+@* The result count of a declared search, with the query as the visitor typed it; rendered only when the search found something. *@
+<p class="lucene-suite-results__status">@(Model.RawQuery.Length > 0 ? Strings.Count(LuceneSuiteStringKeys.ResultsCountFor, Model.TotalHits, ("query", Model.RawQuery)) : Strings.Count(LuceneSuiteStringKeys.ResultsCount, Model.TotalHits))</p>

@@ -1,0 +1,554 @@
+---
+title: Example store scenarios
+parent: Developers
+nav_order: 25
+---
+
+# Example store scenarios
+
+Each feature the [example store](example-store) shows, scenario by scenario: where it lives in the code, what to try and what you see.
+
+## Global autocomplete
+
+The header search box runs on the Suite's [autocomplete](autocomplete). `wwwroot/js/heartwood-search.js` holds only Heartwood's renderers and one `createAutocomplete` call with three sources; the Suite does the combobox, the requests, the tracking, the click beacons and the recent-search storage. On screens at least 56rem wide the list has two columns (`wwwroot/css/heartwood.css`); on narrower screens they stack.
+
+| Left column | Right column |
+|---|---|
+| **Recent searches:** the visitor's last 5 searches from this browser, newest first, shown as soon as the empty box gets focus and narrowed to those that start with the typed text. The last line, **Clear recent searches**, removes them. | **Shop:** product previews with image, name, category and price (hits of type `Heartwood.ProductPage`). |
+| **Searches:** past searches that start with the typed text, then past searches in which a later word starts with it (`bow` also lists `ironbark 5/8" bowl gouge`), in the order of [Query suggestions › Matching and order](suggestions#matching-and-order), from the Suite's suggest endpoint (`/lucenesuite/suggest?index=Heartwood&q=…`, mapped with `MapLuceneSuiteSuggestions`; [Suggestions and Did you mean UI › Serve suggestions from an endpoint](suggestions-ui#serve-suggestions-from-an-endpoint)), so the [suggestion privacy](configuration#suggestion-privacy) settings and blocked suggestions apply. At most 4 are listed. | **Pages:** every other hit, such as journal articles, with name, summary and type. |
+
+Searches and previews appear once two characters are typed. In both query groups the typed part is bold and the completion plain; a past search matched at a later word is all plain. When the type-ahead finds nothing but has a correction, the right column shows one line, "Did you mean gouge?", instead.
+
+Heartwood lists recent searches for every visitor; it has no consent check. A site that needs one adds the source only after agreement: [Autocomplete › Recent searches and consent](autocomplete#recent-searches-and-consent).
+
+The previews come from `/api/autocomplete` (`HeartwoodSearches.HeaderApiPath`), a [type-ahead endpoint](search-endpoint#type-ahead) on the store's search definition, mapped in `Program.cs`. One request fills both Shop and Pages: the source splits the hits by type with its `groups` option.
+
+```csharp
+app.MapLuceneSuiteSearch(HeartwoodSearches.HeaderApiPath, HeartwoodSearches.Store, o =>
+{
+    o.PageSize = 6;
+    o.UseTypeAhead(HeartwoodIndexingStrategy.TitleField);
+}).WithName("Header search");
+```
+
+- **Prefix matching.** The last typed word also matches the start of a title word, so `gou` lists gouges. The search page matches words as typed: `/search?q=gou` does not find them.
+- **Tuning.** The endpoint runs the site's search service, so rules, synonyms, typo tolerance and the example's [search tuning](#search-tuning) apply, and so do the [future-article filter and stock demotion](#hiding-future-articles).
+- **Cards.** Each hit's `data` comes from the store's projectors: products from the [product projector](#product-projector) (`Category` is the product's first category) and journal articles from the [Listing card projector](#listing-card-schema) (`Type` labels the hit). The renderers build each preview with DOM APIs from the JSON, never as markup, inside the link the Suite builds for the hit.
+- **Failures.** When the suggest or type-ahead request fails, is rejected or is rate-limited, the other groups are listed alone and the plain search form keeps working.
+
+The layout (`Views/Shared/_Layout.cshtml`) loads the Suite widgets' stylesheet and scripts with `<lucene-suite-styles />` and `<lucene-suite-scripts />`, and the site sets `AssetsInLayout` ([Server components › Load them from the layout](components#load-them-from-the-layout)). It passes the paths to the script on the form: `data-hw-autocomplete` (the type-ahead endpoint), `data-hw-suggest` and `data-hw-index` (the suggest endpoint and the index), and `data-hw-events` (the Suite's events URL). The form submits to the path in the `Heartwood:SearchPath` setting of `appsettings.json`, `/search` by default. Any of `/search`, `/search/mvc`, `/search/tag-helpers`, `/search/htmx` and `/search/js` works, and each continues the header's search: the four server-rendered pages read `sid`, `seq` and `submit` on the server ([Server components › Declare a search](components#declare-a-search)), and `/search/js` continues it in the browser ([A search handed over in the URL](javascript#a-search-handed-over-in-the-url)). To try it with `/search/js`, set `"Heartwood": { "SearchPath": "/search/js" }` and restart the site.
+
+![The header autocomplete after typing "bow": Searches on the left, Shop previews with image and price, then Pages, on the right](assets/images/example-store/autocomplete-desktop.png)
+
+![The header autocomplete on a phone after typing "bow": Searches, Shop and Pages stacked in one column](assets/images/example-store/autocomplete-mobile.png)
+
+### Header search analytics
+
+The header box records its search through the Suite's autocomplete ([Autocomplete › What the box records](autocomplete#what-the-box-records)); `heartwood-search.js` has no tracking code of its own:
+
+- **Type-ahead steps.** Each `/api/autocomplete` request carries the box's `sid` and `seq`, and the endpoint records it as a step of that search under **Header search**, never as its submit ([Search endpoint › What is recorded](search-endpoint#what-is-recorded)). Suggestion requests carry nothing, and recent searches never leave the browser.
+- **Submit on the search page.** Enter, the Search button, a chosen suggestion or a chosen recent search submits the form with `sid`, `seq` and `submit=1`, so the search page records its search as the submit of the header's search.
+- **Preview clicks.** A product or page preview chosen with the mouse or with Down and Enter sends one click beacon for the header's search at the hit's position, and the page opens with `sr` in its URL.
+- **Did you mean.** "Did you mean gouge?" opens the search page with `q=gouge` and `dym` set to the search that offered it, so the correction is credited ([Did you mean](#did-you-mean)).
+
+| Do | What Search reports count |
+|---|---|
+| Type `gou`, then `gouge`, press Enter | One search for `gouge`, submitted: two type-ahead steps and the search page's submit, with one search id. It counts under the source **Header search**, because a search takes the source of its first step ([Search endpoint › Tracking](search-endpoint#tracking)) |
+| Type `chuck` and choose the Talon 4-Jaw Scroll Chuck | One search for `chuck` with a click at the product's position |
+| Type `gogue` and choose "Did you mean gouge?" | A search for `gogue` that showed a correction, then a search for `gouge` that accepted it |
+| Search `lathe`, then focus the empty box | `lathe` is first under **Recent searches**. Nothing about the list is recorded |
+
+Whether a request is recorded follows the endpoint's rules ([Search endpoint › Tracking](search-endpoint#tracking)): bots, prefetches, cross-site requests, preview and a site with analytics turned off get the list without recording. Without the settings endpoint the box sends no `sid` and `seq`, so it works and records nothing.
+
+## Search tuning
+
+The repository holds a curated set of tuning, restored with the database. Each item shows one feature; search for the word in the first column to see it.
+
+| Search | Tuning | What you see |
+|---|---|---|
+| `gift` | Rule: pin the Diamond Hone Set at position 1 when the query contains "gift" | The Diamond Hone Set first |
+| any | Rule with no condition: hide the Hook-and-Loop Sanding Kit | The kit never appears, even for `sanding` |
+| `bowl` | Rule: boost Brand = Ironbark Tool Co. by 50 | Ironbark products first |
+| `lathe` | Rule: bury Type = Journal by 40 | Products above journal articles |
+| `burl` | Rule scheduled to start on 2099-01-01: pin the Maple Burl Cap | No pin yet; the Rules listing shows it as Scheduled |
+| `gouge` | Rule with custom data `{"banner":"Free sharpening with every gouge"}` | The banner "Free sharpening with every gouge" above the result count ([Rule output on results](#rule-output-on-results)) |
+| filter Brand = Copperleaf Finishing | Rule with a facet condition: pin the Walnut Oil Finish | The Walnut Oil Finish first |
+| `billet` | Two-way synonym blank ↔ billet | Turning blanks |
+| `finish` | One-way synonym finish → oil, wax | Oil and wax finishes |
+| type `tha` in the header box | Blocked suggestion "that" (exact query) | "lidded boxes that fit with a pop" but not the stray word "that" |
+
+![The widgets page after searching "finish": "Also searched: oil, wax" above "6 results for “finish”", with the wax and oil finishes first](assets/images/example-store/search-tuning-finish-desktop.png)
+
+The stopword set "English" is the admin's English preset: the same 33 words as Lucene's built-in English stopword list, so results do not change; the words it leaves out are listed on the results page (see [Rule output on results](#rule-output-on-results)). Index settings set the field weights to Title 3, Body 1. Change any of these in the admin under **Digital marketing › Site search › Indexes › Heartwood**; with Continuous Integration on ([turn it on](example-store#restore-the-example-database)), each save rewrites its file in `App_Data/CIRepository`, and a delete removes it.
+
+## Rule output on results
+
+Every search response says what the tuning did. `RuleOutputView.From` in `Features/Search/RuleOutputView.cs` reads it from the declared search's page model, and `Views/Search/_RuleOutput.cshtml` shows it above the result count on the widgets, MVC and htmx interfaces; on the widgets page through Heartwood's override of the Suite's rule output view ([The widgets interface](example-store#the-widgets-interface)). The [JavaScript interface](example-store#the-javascript-interface) shows the same lines from the endpoint's `rules`, and [the tag helpers interface](example-store#the-tag-helpers-interface) from its search root's data ([Search endpoint › Rule output](search-endpoint#rule-output)). How to read these fields: [Custom search code › Reading rule output](custom-search-code#reading-rule-output).
+
+| Try | What you see | From |
+|---|---|---|
+| `/search/mvc?q=gouge` | The banner "Free sharpening with every gouge" | The gouge rule's custom data `{"banner":"…"}` (`UserData`) |
+| `/search/mvc?q=finish` | "Also searched: oil, wax" | The one-way synonym finish → oil, wax (`AppliedSynonyms`) |
+| `/search/mvc?q=the bowl` | "Ignored: the" | The English stopword set (`RemovedStopwords`) |
+| `/search/mvc?q=bowl` | None of these lines | |
+| `/search?q=gouge` | The same banner, on the widgets page | The Suite's rule output component, rendered through Heartwood's `Views/Shared/LuceneSuite/RuleOutput.cshtml` |
+
+![The widgets page after searching "gouge": the banner "Free sharpening with every gouge" above "3 results for “gouge”"](assets/images/example-store/rule-output-gouge-desktop.png)
+
+Custom data that is not a JSON object with a non-blank string `banner` is skipped.
+
+## Hiding future articles
+
+`HeartwoodSearchService` (`Features/Search/Setup/HeartwoodSearchService.cs`) overrides two [service hooks](custom-search-code#customize-the-suites-search):
+- `BuildQuery` wraps the Suite's query in a `BoostingQuery` that multiplies the score of out-of-stock products (`InStock` = `false`) by 0.2, so they rank below in-stock products with similar text. It is a demotion, not a strict order: for `maple` and `jaw` the out-of-stock product ranks below the in-stock one, but for `wheel` the out-of-stock CBN Wheel 180 Grit still ranks first, as the only strong title match. Journal articles have no `InStock` field and keep their scores. Prefix matching while typing comes from the header's [type-ahead endpoint](#global-autocomplete), not from this hook.
+- `OnSearching` adds an `AccessFilter` that leaves out documents whose `Published` date is after today (UTC). Products have no date, so the filter excludes future dates rather than requiring a past one, and a caller's own `AccessFilter` still applies.
+
+The journal article "Winter projects" is dated 2027-01-15.
+
+| Try | What you see |
+|---|---|
+| `/search/mvc?q=winter` | No results |
+| `/journal` | 12 articles; "Winter projects" is not listed |
+| `/search/filters?section=Product` | All 23 products |
+| Admin › Site search › Heartwood › query tester, `winter` | No results: the query tester runs the site's search service, hooks included |
+
+The article appears by itself on 2027-01-15, without a rebuild: the filter is applied at search time.
+
+## Registered filters
+
+Three pages run a [registered-filter search](registered-filters): the definitions are in `Features/Search/Setup/HeartwoodSearches.cs`. `FilterSearch.Run` in `Features/Search/FilterSearch.cs` binds the query string, runs the search with analytics off (browsing a category is not a search) in the page's language, and builds the filter panel from `Describe`. Code that runs a bound search itself sets the language on the request, as the Suite's own components do for theirs ([Localization › Where the language comes from](localization#where-the-language-comes-from)):
+
+```csharp
+var bound = binder.Bind(definition, values, baseRequest with { TrackAnalytics = false, PageSize = PageSize, LanguageName = baseRequest.LanguageName ?? (language.Get() is { Length: > 0 } name ? name : null) });
+```
+
+`language` is Kentico's `IPreferredLanguageRetriever`, so `/de/journal` lists the German articles only and `/journal` the English ones. Every filter link comes from `StateWith` or `StateToggled`. `Views/Shared/_FilterResults.cshtml` renders the panel and the results.
+
+![The German turning blanks page with the Burlwood Works brand chosen: German headings, filter labels and prices, and "2 Ergebnisse"](assets/images/example-store/german-shop-desktop.png)
+
+### Labels and the filter panel
+
+Each definition declares its headings and sort labels next to its filters ([Registered filters › Labels](registered-filters#labels)). The end of the `Shop` definition (reduced):
+
+```csharp
+.Filter<SortFilter>("sort", new SortFilterProperties { RelevanceLabel = BestMatch }
+    .Option("price", nameof(HeartwoodDocument.Price), label: "Price: low to high")
+    .Option("price-desc", nameof(HeartwoodDocument.Price), descending: true, label: "Price: high to low"))
+// …
+.Label(CategoryFilter, "Category")
+.Label("brand", "Brand")
+.Label("price", "Price")
+.Label("in-stock", "Availability")
+.Label("new", "New arrivals")
+.Label("sort", "Sort")
+.Label("project", "Project"));
+```
+
+`FilterSearch.Run` passes the manifest `Describe` returns through `LuceneSuiteText.Filters`, which puts the headings and sort labels in the page's language ([Localization › Translate your labels](localization#translate-your-labels)), and passes the store's own choices labeled in the same language ([Localization › The store's own text](localization#the-stores-own-text)):
+
+```csharp
+var panel = FilterPanelView.Build(bound, strings.Filters(bound, binder.Describe(bound, response)).Where(entry => entry.Visible),
+    HeartwoodSearches.Presets(storeStrings), path, bound.Request.Query, fixedFilter);
+```
+
+`FilterPanelView.Build` in `Features/Search/FilterPanel.cs` reads everything else from that manifest:
+
+- the group heading from `Label`;
+- facet values, counts and selection from `Options`, each linked with `StateToggled`;
+- sort choices from `Options`, each linked with `StateWith`. "Best match" (relevance order, value empty) is shown only when the search has query text, because without text there is nothing to rank by;
+- price, date and year presets, "In stock only" and "Added in the last 90 days" from `HeartwoodSearches.Presets(storeStrings)`, which take the place of a filter's options. The `in-stock` Boolean filter's own option is labeled with its heading, "Availability", so the preset keeps the panel's "In stock only";
+- chosen SKUs from the bound state, each with a link that removes it.
+
+### Shop category pages
+
+Every page under `/shop` (for example `/shop/turning-tools`) uses the `Shop` definition: brand, price, a price sort, and the page's own category. Its filters (reduced: the stock and new-arrival filters are in [Stock, SKU and new arrivals](#stock-sku-and-new-arrivals)):
+
+```csharp
+.Filter<FacetFilter>(CategoryFilter, d => d.Category)
+.Filter<FacetFilter>("brand", d => d.Brand)
+.Filter<RangeFilter>("price", d => d.Price, new RangeFilterProperties { Min = 0, Max = 5000 })
+// …
+.Filter<SortFilter>("sort", new SortFilterProperties { RelevanceLabel = BestMatch }
+    .Option("price", nameof(HeartwoodDocument.Price), label: "Price: low to high")
+    .Option("price-desc", nameof(HeartwoodDocument.Price), descending: true, label: "Price: high to low"))
+// Project types (bowls, pens…) only help where products are made for a project.
+.AppliesWhen(AnyOf(CategoryFilter, "Turning Tools", "Turning Blanks"), tools => tools
+    .Filter<FacetFilter>("project", d => d.Projects))
+```
+
+The controller adds the page's category as the `category` value and drops any `category` the URL sends, so the URL cannot change it. Links leave it out too.
+
+| Try | What you see |
+|---|---|
+| `/shop/turning-tools` | 4 products; Brand, Price, Sort and Project filters |
+| `/shop/chucks-faceplates` | No Project filter: the `AppliesWhen` condition does not hold |
+| `/shop/turning-tools?sort=price-desc` | Most expensive first |
+| `/shop/turning-tools?price=..50` | "Nothing matches these filters" with a link that clears them |
+| `/shop/turning-tools?price=abc&category=Sharpening` | The unfiltered turning tools: values that do not bind are ignored |
+
+![The Turning Tools page with the $50 – $150 price chosen: Clear all filters, Brand and Price on the left, 4 results on the right](assets/images/example-store/shop-category-desktop.png)
+
+![The Turning Tools page on a phone with the Filters disclosure open, showing "Filters (2 selected)" and Clear all filters](assets/images/example-store/shop-category-mobile.png)
+
+### Stock, SKU and new arrivals
+
+Products have two more fields: **In stock** (a check box) and **Added on** (a date). Heartwood indexes them with the SKU and filters on them with the three remaining shipped filter types (`Features/Search/Setup/HeartwoodSearches.cs`, reduced to those lines; the comments name the definitions):
+
+```csharp
+// Shop: category pages
+.Filter<BooleanFilter>("in-stock", d => d.InStock)
+.Filter<CustomFilter>("new", new CustomFilterProperties { Apply = NewArrivals })
+
+// Store: the filter search's product group
+.ForContentTypes([ProductPage.CONTENT_TYPE_NAME], products => products
+    // …
+    .Filter<TermFilter>(SkuFilter, d => d.Sku))
+```
+
+- **In stock only** (`BooleanFilter`) keeps products whose `InStock` is true. Out-of-stock products are still listed without it, and their page says "Out of stock".
+- **New arrivals** (`CustomFilter`) keeps products added in the last 90 days. A `RangeFilter` takes its bounds from the URL; this cutoff moves with today's date, so `NewArrivals` computes it on every search from the application's clock (`CustomFilterContext.TimeProvider`, see [Registered filters › Custom filters](registered-filters#custom-filters)) and returns a `LongRange` on `AddedOn`.
+- **SKU** (`TermFilter`) matches exact SKUs, any of them. Nothing on the page lists SKUs: a link with `sku` values shows the chosen ones in the filter panel, each with a link that removes it. The [wishlist](#wishlist-and-conversions) uses the same filter through the store endpoint.
+
+The newest products were added between 2026-09-30 and 2026-12-01. New arrivals lists fewer of them as those dates pass the 90-day mark, and none after 2027-03-01, until the dates are changed in the admin.
+
+| Try | What you see |
+|---|---|
+| `/shop/lathes-accessories?in-stock=true` | 3 of the 4 products: the Stillwater 20" Floor Lathe is out of stock |
+| `/shop/turning-tools?new=1` | The Carbide Finisher Set, added 2026-11-20 (until 2027-02-18) |
+| `/search/filters?section=Product&sku=HW-LA-302&sku=HW-SH-502` | The two products with those SKUs |
+| `/search/filters?section=Product&sku=HW-ZZ-999` | No results |
+| `/shop/lathes-accessories?in-stock=maybe` | All 4 products: a value that does not bind is ignored |
+
+### Journal
+
+`/journal` uses the `Journal` definition on the article's publication date (`HeartwoodDocument.Published`). The base request selects `Type = Journal`, and the page sorts newest first unless the URL has a `sort`.
+
+```csharp
+.Filter<RangeFilter>("published", d => d.Published)
+.Filter<YearFilter>("year", d => d.Published)
+.ForSchema(IListingCard.REUSABLE_FIELD_SCHEMA_NAME, cards => cards
+    .Filter<FacetFilter>("project", d => d.Projects))
+.Filter<SortFilter>("sort", new SortFilterProperties { RelevanceLabel = BestMatch }
+    .Option("newest", nameof(HeartwoodDocument.Published), descending: true, label: "Newest first")
+    .Option("oldest", nameof(HeartwoodDocument.Published), label: "Oldest first"))
+```
+
+`year` is Heartwood's own filter type, `YearFilter` in `Features/Search/Setup/YearFilter.cs`, registered as `Heartwood.Year` ([how to write one](registered-filters#write-your-own-filter-type)). It binds a four-digit year and keeps dates from January 1 up to the next January 1, UTC.
+
+The Project facet is scoped to the [Listing card schema](#listing-card-schema). Product pages and articles both use it, so the facet shows wherever there are results, as it did unscoped.
+
+| Try | What you see |
+|---|---|
+| `/journal` | 12 articles, newest first |
+| `/journal?sort=oldest` | Oldest first |
+| `/journal?published=2026-09-01..2026-11-30` | The 6 autumn articles: the maximum, a date alone, keeps all of November 30 |
+| `/journal?year=2025` | No articles |
+
+![The journal with Autumn 2026 chosen under Published: 6 results, newest first, with their dates](assets/images/example-store/journal-desktop.png)
+
+![The journal on a phone with Autumn 2026 chosen and the Filters disclosure open: Clear all filters, then Published with Autumn 2026 selected and Clear Published](assets/images/example-store/journal-mobile.png)
+
+### Filter search
+
+`/search/filters` searches products and articles together with the `Store` definition. It is not part of the search page's interface switcher.
+
+```csharp
+.Filter<FacetFilter>("section", d => d.Type)
+.ForContentTypes([ProductPage.CONTENT_TYPE_NAME], products => products
+    .Filter<RangeFilter>("price", d => d.Price, new RangeFilterProperties { Min = 0, Max = 5000 })
+    .Filter<FacetFilter>("brand", d => d.Brand)
+    .Filter<TermFilter>(SkuFilter, d => d.Sku))
+.ForContentTypes([ArticlePage.CONTENT_TYPE_NAME], articles => articles
+    .Filter<YearFilter>("year", d => d.Published))
+.Filter<SortFilter>("sort", new SortFilterProperties { RelevanceLabel = BestMatch }
+    .Option("price", nameof(HeartwoodDocument.Price), label: "Price: low to high")
+    .Option("price-desc", nameof(HeartwoodDocument.Price), descending: true, label: "Price: high to low"))
+```
+
+The index writer sets `IncludeContentTypeFacet = true` (`Indexing/HeartwoodIndexingStrategy.cs`), so `Describe` can tell which content types are in the results ([how it works](registered-filters#show-only-the-filters-that-can-match)). The search pages show only the declared filters, so none of them lists the content type facet.
+
+| Try | What you see |
+|---|---|
+| `/search/filters?q=lathe` | Products and articles: Section, Price, Brand, Year and Sort |
+| `/search/filters?q=wax` | Only products: no Year filter |
+| `/search/filters?section=Journal` | Only articles: no Price or Brand filter |
+| `/search/filters?section=Product&year=2026` | The Year filter stays, because it has a value the visitor can clear |
+
+![The filter search after searching "lathe": Section and Price filters on the left, 8 product and journal results](assets/images/example-store/filter-search-desktop.png)
+
+![The filter search on a phone after searching "lathe", with the Filters disclosure open: Section with Product (6) and Journal (2), then the Price presets](assets/images/example-store/filter-search-mobile.png)
+
+## Admin-defined search
+
+`/find-an-article` (**Find an article**, a root-level page after **Search**) searches the journal with *Journal finder*, a search a marketer sets up in the admin ([Searches](searches)). No code declares it: `HeartwoodDocument` is registered for `HeartwoodIndexingStrategy` (`Program.cs`, [Register the document for its indexing strategy](typed-documents#register-the-document-for-its-indexing-strategy)), which is all the editor needs to offer the fields. `Title` and `Summary` carry `Display = true` (`Indexing/HeartwoodDocument.cs`), so the editor offers them as result fields ([Fields in the search editor](typed-documents#fields-in-the-search-editor)). The journal's access rule, hiding articles dated in the future, lives in the site-wide `HeartwoodSearchService`, so *Journal finder* applies it without `UseSearch` ([Access filtering for searches created in the admin](typed-documents#access-filtering-for-searches-created-in-the-admin)).
+
+How *Journal finder* was made, in **Site search → Indexes → Heartwood → Searches → New search**:
+
+1. **Search:** **Name** `Journal finder`, **Results per page** `6`, **Record searches in Search reports** on.
+2. **Results:** **Title field** `Title`, **Link field** `Url`, **Summary field** `Summary`.
+3. **Show only:** **Add condition**, **Field** *Type*, **Choose values** → `Journal`. The index also holds products; this keeps them out.
+4. **Filters for visitors:** **Add filter** with **Field** *Projects*, **Kind** *List of values* and **Label** `Project`; **Add filter** with **Field** *Published* and **Kind** *Range*, without a label or bounds.
+5. **Sort:** **Add sort option** with **Field** *Published*, **Direction** *Descending* and **Label** `Newest first`; another with **Direction** *Ascending* and **Label** `Oldest first`.
+6. **Save**.
+
+The page holds the three [Page Builder widgets](widgets#page-builder-widgets), each with **Search** set to `Journal finder`: the search box (label "Search the journal", placeholder "Bowls, sharpening, finishes", **Results page** the page itself), the filters and the results.
+
+The editor named the filters and sort options from their fields: the URL keys are `project` and `published`, and the sort values `published` (Newest first) and `published-2` (Oldest first).
+
+| Try | What you see |
+|---|---|
+| `/find-an-article?q=bowl` | "5 results for “bowl”", journal articles only; the Project filter lists Bowls (5), Spindles (1) and Pens (1), the Published filter has **From** and **To** dates, and **Sort by** offers Relevance, Newest first and Oldest first |
+| `/find-an-article?q=bowl&project=Spindles` | "1 result for “bowl”": *Choosing a first lathe* |
+| `/find-an-article?published=2026-09-01..2026-11-30` | "6 results": the autumn articles, the same as choosing those dates in **From** and **To** and selecting **Apply** |
+| `/find-an-article?q=bowl&sort=published-2` | The same 5 articles, oldest first: *Food-safe finishes, explained* first, *Your first bowl, start to finish* last. The same as choosing *Oldest first* under **Sort by**, which reloads the page at once: the site sets `SortSubmitsOnChange`, so the filters widget's Sort form has no **Apply** button ([Example store › The widgets interface](example-store#the-widgets-interface)) |
+| **Search reports** for Heartwood, **Source** *Journal finder* | The page's searches, recorded under the search's name |
+| **Searches** → *Journal finder* → **Preview** | The same results for the unsaved settings, without recording a search |
+
+*Journal finder* and the page are in the example's CI repository (`App_Data/CIRepository/@global/lucenesuite.searchdefinition/` and the `Heartwood` channel's content), so [restoring the example database](example-store#restore-the-example-database) brings both back.
+
+## Wishlist and conversions
+
+A product page has a **Save to wishlist** button. The wishlist lives in the browser only (`localStorage`, no cookie, nothing on the server) and holds at most 20 products, the most one filter reads. Once it holds any, the header shows **Wishlist (n)**, a link to `/wishlist`.
+
+![A product page before saving: the Save to wishlist button under the price and summary, and no Wishlist link in the header](assets/images/example-store/wishlist-product-desktop.png)
+
+![The same product page after saving: the button reads Saved to wishlist and the header shows Wishlist (1)](assets/images/example-store/wishlist-saved-desktop.png)
+
+The wishlist page lists the saved products in the browser. The server cannot list them, so `Views/Wishlist/Index.cshtml` renders a root of the Suite's [JavaScript search core](javascript) and `wwwroot/js/heartwood-wishlist-page.js` has the core ask a [search endpoint](search-endpoint) for them: one request `GET /api/store?section=Product&sku=…&sku=…`, one `sku` value per saved product. The root:
+
+```cshtml
+<div data-hw-wishlist-page
+     data-lucene-suite-endpoint="@(Context.Request.PathBase + HeartwoodSearches.StoreApiPath)?section=Product"
+     data-lucene-suite-filters="@HeartwoodSearches.SkuFilter"
+     data-lucene-suite-history="ignore"
+     data-lucene-suite-initial="none">
+    <p class="hw-results__status" role="status" data-lucene-suite-plugin="heartwood-wishlist-status"></p>
+    <div data-lucene-suite-plugin="heartwood-wishlist-hits"></div>
+</div>
+```
+
+- **`section=Product` is part of the endpoint URL.** The core adds its own keys after it, so every request lists products only. Only `sku` (`HeartwoodSearches.SkuFilter`) is declared.
+- **Untracked.** The root has no `data-lucene-suite-events` and the endpoint has `Track` off, so nothing is recorded and the browser console stays quiet ([What is recorded](javascript#what-is-recorded)).
+- **`data-lucene-suite-history="ignore"`.** The root never reads or writes the page URL ([URL and history](javascript#url-and-history)): `/wishlist?sku=HW-LA-302` shows only what this browser saved, and the URL never changes.
+- **One request, or none.** When the browser holds saved products, the script calls `start(root).refine("sku", saved)`, which sends the only request. With none saved it calls nothing: the root sends no request and the status line shows the empty text.
+
+The status plugin shows "Loading your wishlist…", then "1 saved product" or "n saved products", "Your wishlist is empty." with a link to the shop (nothing saved, or no saved product is still in the catalog), or "Your wishlist could not be loaded. Try again in a moment." The cards come from the Suite's hits plugin ([Render hits](javascript#render-hits)) with the `wishlistCard` renderer of `wwwroot/js/heartwood-cards.js`; their links are plain, without `sr`, because the endpoint does not track.
+
+`Program.cs` maps the endpoint on the `Store` definition:
+
+```csharp
+app.MapLuceneSuiteSearch(HeartwoodSearches.StoreApiPath, HeartwoodSearches.Store, o =>
+{
+    o.Track = false;
+    o.PageSize = 20;
+});
+```
+
+`Track` is off because listing saved products is not a search, so it never appears in Search reports. The page size is 20, the most the wishlist holds, so one page lists them all. `HeartwoodSearches.StoreApiPath` (`/api/store`) holds the path for both the mapping and the view. The view does not build the link from an endpoint name: the Management API in this site maps its endpoint names more than once, so `LinkGenerator.GetPathByName` throws for any name.
+
+| Try | What you see |
+|---|---|
+| Save two products, then open **Wishlist (2)** | Both products, each linked to its page, with its image, brand, price and "In stock" or "Ships later" |
+| Open a saved product, press **Saved to wishlist** to remove it, then reload `/wishlist` | One product |
+| Remove every product, then open `/wishlist` | "Your wishlist is empty." with a link to the shop; no request to `/api/store` |
+| With an empty wishlist, open `/wishlist?sku=HW-LA-302` | "Your wishlist is empty.": the page ignores search keys in its URL |
+| Open `/wishlist` with JavaScript off | A note that the wishlist needs JavaScript, with a link to the shop |
+| `/api/store?colour=red` | 400: `colour` is not a parameter of the `Store` definition |
+| `/api/store?section=Product&sku=HW-LA-302&sku=HW-SH-502` | JSON with the two products with those SKUs |
+| `/api/store?q=lathe` | JSON whose `section` and `brand` filters list their values with counts in `options`, under the labels "Section" and "Brand"; product hits carry product cards, article hits [listing cards](#listing-card-schema) |
+
+![The wishlist page after saving two products: "2 saved products", the Maple Bowl Blank 10" and Ironbark 5/8" Bowl Gouge cards with brand, price and In stock, and Wishlist (2) in the header](assets/images/example-store/wishlist-two-desktop.png)
+
+### Product projector
+
+The store endpoint sends a product card for each product hit, so the wishlist can show the image, price and stock without asking the server again. `Features/Search/Setup/ProductProjector.cs` builds it from the indexed document only, with no extra content queries. The price is written in the culture of the document's language ("$130" in English, "130 $" in German), because the endpoint's route has no language (reduced):
+
+```csharp
+public sealed record ProductCard(string? Title, string? Url, string? Image, string? Price, string? Brand, bool InStock, string? Category);
+
+// …
+private ProductCard Card(HeartwoodDocument document, SuiteProjectionContext context) => new(
+    document.Title,
+    context.Link(document.Url),
+    context.Link(document.Image),
+    document.Price is { } price ? HeartwoodFormat.FormatPrice(price, Culture(document)) : null,
+    document.Brand,
+    document.InStock == true,
+    document.Category.FirstOrDefault());
+```
+
+`Program.cs` registers it for the `ProductPage` content type on the Heartwood index ([Search endpoint › Projectors](search-endpoint#projectors)):
+
+```csharp
+builder.Services.AddLuceneSuiteProjector<ProductProjector, Heartwood.Models.ProductPage>(HeartwoodIndexingStrategy.IndexName);
+```
+
+Article hits get the [Listing card projector](#listing-card-schema). `wishlistCard` in `wwwroot/js/heartwood-cards.js` renders the card with text nodes only and the same panel classes as the search results (`hw-panel__img`, `hw-panel__name`, `hw-panel__meta`, `hw-price`).
+
+Saving also counts as a conversion for the search that led to the product. Search result links carry `sr=<searchId>.<sequence>.<position>` ([Conversions on a later page](analytics-from-code#conversions-on-a-later-page)); `wwwroot/js/heartwood-wishlist.js` reads it from the product page's URL and sends the conversion with `sendConversion` from the Suite's `lucene-suite.js`. The item GUID is the page's web page item GUID, which is the hit's `ItemGuid` in the index (`ProductViewModel.ItemGuid`).
+
+| Do | What is sent |
+|---|---|
+| Search `floor lathe` on `/search/mvc`, open the first result, press Save | A click (opening the result), then one conversion for position 1 |
+| Press the button again, then once more | Nothing: the second press removes the product, and a page view sends at most one conversion |
+| Open `/shop/sharpening/varigrind-jig` directly and press Save | Nothing: without `sr` there is no search to credit |
+
+The button is rendered by the script, so the page shows none without JavaScript. Conversions count in [Search reports](search-reports) only within the attribution window, 1 hour after the search by default.
+
+### Listing card schema
+
+Product pages and journal articles share the reusable field schema **Listing card** (code name `ListingCard`). It holds optional overrides for how a page looks in result lists:
+
+| Field | Type | Overrides |
+|---|---|---|
+| `ListingCardTitle` | Text | The product name or article title |
+| `ListingCardSummary` | Long text | The product or article summary |
+| `ListingCardImage` | Content items of the reusable type **Image**; the first is used | The product or article image |
+
+The image is a reference to an Image item because Kentico does not allow asset fields in a reusable field schema. Kentico's code generator writes the schema's interface, `IListingCard` in `Models/ReusableFieldSchemas/ListingCard/`, and both page classes implement it.
+
+`Indexing/HeartwoodIndexingStrategy.cs` stores the override in the document when the page sets it, else the type's own field, so no page needs the fields filled in. The overrides change what is stored for display; the searched text stays the type's own. The journal article "Food-safe finishes, explained" has a card summary, so its result shows that summary on every search page and endpoint.
+
+`Features/Search/Setup/ListingCardProjector.cs` sends `title`, `url`, `summary` and `image` from the indexed document. `Program.cs` registers it for the schema ([Search endpoint › Projectors for a reusable field schema](search-endpoint#projectors-for-a-reusable-field-schema)):
+
+```csharp
+builder.Services.AddLuceneSuiteSchemaProjector<ListingCardProjector>(HeartwoodIndexingStrategy.IndexName,
+    Heartwood.Models.IListingCard.REUSABLE_FIELD_SCHEMA_NAME);
+```
+
+Product pages use the schema too, but they keep the product projector: a content type's own projector comes before its schema's. The journal's Project facet is [scoped to the schema](registered-filters#filters-for-a-reusable-field-schema) with `ForSchema`.
+
+| Try | What you see |
+|---|---|
+| `/api/store?q=oil` | Walnut Oil Finish and Microcrystalline Wax with product cards; "Your first bowl, start to finish" with a listing card holding its own summary and image |
+| `/api/store?q=food` | "Food-safe finishes, explained" with a listing card whose `summary` is its card summary, not the article summary; Walnut Oil Finish with a product card |
+| `/journal` | The same article lists its card summary; every other summary is unchanged |
+
+## Quick order
+
+`/quick-order` (in the header) takes a SKU and opens its product. The lookup reads the catalog through Kentico's content retriever, not the Lucene index, so the Suite would not see it. `Features/QuickOrder/QuickOrderController.cs` records it with `ISearchEventRecorder` ([Record searches from your own search code](analytics-from-code#record-searches-from-your-own-search-code)):
+
+```csharp
+recorder.Record(new SearchRecord
+{
+    IndexName = HeartwoodIndexingStrategy.IndexName,
+    Query = text,
+    TotalHits = product is null ? 0 : 1,
+    Elapsed = clock.GetElapsedTime(started),
+    IsSubmit = true,
+});
+```
+
+| Try | What you see | Recorded |
+|---|---|---|
+| `HW-TT-103` (any case, spaces trimmed) | The Carbide Finisher Set page | A search with 1 result |
+| `HW-ZZ-999` | "No product has SKU HW-ZZ-999." | A search with 0 results. It counts in the no-result rate; Search reports name it under No results only once it has 5 searches on 2 days ([Queries and "(other)"](search-reports#queries-and-other)) |
+| Nothing | "Enter a SKU, for example HW-TT-103." | Nothing |
+
+![Quick order after submitting HW-ZZ-999: "No product has SKU HW-ZZ-999." under the SKU box](assets/images/example-store/quick-order-desktop.png)
+
+Input is cut to 64 characters. The form posts with an antiforgery token. The recorder skips bots and prefetch requests like the Suite's own search; like the search box, the form has no rate limit of its own (the site's rate limiting applies).
+
+## Suggestions on the JavaScript page
+
+The search box on `/search/js` offers past searches in a native `<datalist>` ([Your own suggestions UI](suggestions-ui#your-own-suggestions-ui)). `wwwroot/js/heartwood-search-page.js` calls `fetchSuggestions(url, "Heartwood", q, { signal })` from the Suite's `lucene-suite-suggest.js` 150 ms after the last keystroke, cancels the previous request, and sets up to 5 options as text. The URL comes from `SuiteSearchPages.SuggestUrl(Context)` (`data-suggest`); without the suggest endpoint the page has no list and sends no request.
+
+| Do | What you see |
+|---|---|
+| Type `bo` on `/search/js` | The browser's list offers `bowl`, `bowls`, `boxes` and two more past searches |
+| Type one character | No request and no list (2 characters minimum) |
+
+## Returning searchers
+
+The rule *Returning searchers: sharpening guide* (priority 5, so it runs before *Gouge searches: free sharpening banner* at 10 and its banner wins) fires for a `gouge` search only when the search carries the visitor context `HeartwoodSearchers`. It pins the article "Sharpening a bowl gouge on a jig" first and adds the banner "Back again? Our sharpening guide keeps your gouges keen." The widgets and `/search/mvc`, `/search/htmx` and `/search/tag-helpers` send the current contact's contact group code names as contexts, because `SuiteWidgetsOptions.ContactGroupContexts` is `true` by default ([Visitor contexts](rules-and-synonyms#visitor-contexts)). No contact is created to read them.
+
+| Try | What you see |
+|---|---|
+| `/search/mvc?q=gouge` as a visitor outside the group | The *Free sharpening with every gouge* banner |
+| `/search/mvc?q=gouge` after searching once in this browser, once the group is recalculated | The *Back again? Our sharpening guide keeps your gouges keen.* banner |
+| **Query tester** → **Compare**, query `gouge`, **Apply rules** on in both columns, **Contact groups…** → *Heartwood searchers* in Tuned | Tuned's **Fired rules** adds *Returning searchers: sharpening guide · 1 pin, data*; Baseline's does not |
+
+The jig article is the first result for `gouge` either way, so the banner is what tells a member from a visitor.
+
+The contact group *Heartwood searchers* (`HeartwoodSearchers`) is in the repository: **Contact groups** → **Heartwood searchers**, condition *Contact has performed any of the following activities in the last 30 days: Search performed*. Kentico signs the condition with the hash salt in `appsettings.json` (`CMSHashStringSalt`), so it stays valid after a restore; with a different salt it has to be re-signed ([Kentico: Macro signatures](https://docs.kentico.com/documentation/developers-and-admins/configuration/macro-expressions/macro-signatures)). Membership is not restored: open the group and select **Recalculate contact group**. Contacts who searched join it then; a visitor who searches later joins at the next recalculation.
+
+## Search editor role
+
+The **Search editor** role (`HeartwoodSearchEditor`) holds:
+
+| Application | Permissions |
+|---|---|
+| Site search | View, Manage rules, Manage synonyms |
+| Contact groups | View, so the rule editor lists contact groups by name under **Add context** |
+
+![The Permissions page of the Search editor role in Role management: Site search allows View, Manage rules and Manage synonyms, and Contact groups allows View](assets/images/admin/search-editor-role.png)
+
+It does not hold **Manage index settings** or **Manage searches**: field weights, tuning values and the [searches](searches) stay with administrators. A user with only this role opens reports and the query tester, edits rules, synonyms and blocked suggestions, and sees Index settings and Searches read-only.
+
+No user is in the repository, because a user file carries a password hash. To try the role, sign in as an administrator, create a user in **Users**, and select **Search editor** in its **Roles**.
+
+## Try it in the admin
+
+Sign in to `/admin` and open **Site search** → **Heartwood**. Each row is one feature with the example's data; nothing in it saves anything unless the row says so.
+
+| Where | Do | What you see |
+|---|---|---|
+| **Rules** → *Returning searchers: sharpening guide* | Change **Priority** and select **Save** | *Rule saved.* If you [turned on Continuous Integration](example-store#restore-the-example-database), the change is written to the repository file of the rule at once |
+| **Development** → **Event log** | Filter by source `LuceneSuite` | A `RULE_UPDATE` entry with the signed-in user, the index and the rule name ([audit trail](rules-and-synonyms#authoring-in-the-admin)) |
+| **Search reports** → **Fix these first** | Read the card, then **Show all insights** | Findings grouped as *No results*, *Results not clicked* and *Got worse*, from the example's search history; `steay`, `stedy`, `stady` and `seady` are misspellings of `steady` ([Insights](insights)) |
+| **Search reports** → any finding or query row | **Create rule for "…"** | A new rule with condition *Is* and the query, not saved until **Save** |
+| **Search reports** → **Top clicked items** | **Pin "Steady Rest" in a new rule** | A new rule with *Steady Rest* in **Pinned items** at position 1 and no conditions, not saved until **Save** |
+| **Query tester** | `gogue bowel`, then turn on **Typo tolerance** | Off: 0 results and *Did you mean gouge bowl?*. On: 11 results, **Corrections (2)** `gogue → gouge`, `bowel → bowl`, and a note that typo tolerance is off for this index ([Typo tolerance](rules-and-synonyms#typo-tolerance)) |
+| **Query tester** → **Developer filters** | `bowl`; **Add filter**: field `Price`, condition *between*, type *Double*, from `0` to `50`; **Apply** | 11 results become 1: *Maple Bowl Blank 10"* |
+| **Query tester** → **Compare** | See [Returning searchers](#returning-searchers) | The context changes which rules fire |
+
+Typo tolerance stays off in **Index settings** on purpose, so the Did you mean examples keep working; the tester's switch previews it without saving.
+
+## Popular searches
+
+An empty search page (`/search`, `/search/mvc`, `/search/htmx`, `/search/tag-helpers`) lists up to 6 **Popular searches**: the most searched queries of the last 30 complete UTC days, from `ISuiteSearchMetrics.Queries` ([Read search metrics](analytics-from-code#read-search-metrics)). `Features/Search/PopularSearchesViewComponent.cs` keeps a query only when:
+
+- it has text, is not a browse and has no `{email}` or `{number}` placeholder;
+- `ISuiteSuggestions.SuggestAsync` returns that exact text, so blocked suggestions and the suggestion minimum apply. Report rows pass only the surfacing threshold, which is meant for the admin, not for a public page.
+
+The list is cached for 1 hour. If it cannot be read, the page shows none. `/search/js` builds its empty state in the script and has no list.
+
+![The empty MVC search page with six Popular searches under the search box](assets/images/example-store/popular-searches-desktop.png)
+
+## Settings
+
+| Setting | Where | Value | What it does here |
+|---|---|---|---|
+| `PageSize` | `Features/Search/Setup/HeartwoodSearchRegistration.cs`, in `AddLuceneSuiteWidgets` and in the `Store` declaration | 12 | Twelve results per page: whole rows of the result grid. The `Store` declaration sets it for the four server-rendered interfaces and `/api/search`; the site-wide option covers the endpoints that set none, such as the sections page's products (`/api/search/shop`) |
+| `SearchOnEmptyQuery` | not set | `false` | `/search` without text shows "Search the shop and the journal" rather than every document; browsing everything is `/search/filters` |
+| `LuceneSuite:Suggestions:MinSearches`, `WindowDays` | `appsettings.json` | 10, 60 days | [Suggestion privacy](configuration#suggestion-privacy): a query is suggested only after 10 searches in 60 days |
+| Did you mean below | Admin › Site search › Heartwood › Index settings (in CI) | 3 | A search with fewer than 3 results gets a correction, not only one with none |
+| `FacetValuesPerDimension` | not set | 10 | No Heartwood facet has more than 6 values, so the default shows them all |
+| `LuceneSuite:Analytics:Job:RollupInterval` | `appsettings.Development.json` | 5 minutes | A finished day reaches [Search reports](search-reports) within 5 minutes of becoming complete instead of 15. A day is complete at 02:05 UTC the next day ([When a day appears](search-reports#days-and-ranges)), so a demo search shows the next day |
+| `LuceneSuite:Analytics:Insights:MinSearches` | `appsettings.json` | 10 | A small store: a query needs 10 searches in the range, not 20, before [Search insights](insights) judge it |
+| `Heartwood:SearchPath` | `appsettings.json` | `/search` | The page the header search box submits to; any of the five interfaces continues the header's search ([Global autocomplete](#global-autocomplete)) |
+| `ContactGroupContexts` | not set | `true` | Contact group code names go with each page search, so [Returning searchers](#returning-searchers) can target `HeartwoodSearchers` |
+| Other `LuceneSuite:Analytics:*` settings | not set | [defaults](configuration#analytics) | The merge rules, attribution window and retention suit a store this size |
+
+## Did you mean
+
+A search with fewer than 3 results (the index's **Did you mean below** setting) offers a correction from index words, and from past searches once the site has search history.
+
+| Try | What you see |
+|---|---|
+| `/search?q=gogue` | 0 results; "Did you mean gouge?" |
+| `/search?q=sharpning jig` | 2 results; "Did you mean sharpening jig?" |
+| Type `gogue` in the header search box | "Did you mean gouge?" as the first option; choosing it searches "gouge" |
+
+The header box shows the `didYouMean` of its type-ahead response ([Search endpoint › Response](search-endpoint#response)), and only when the response has no item hits. When the keystroke was recorded, the option carries the response's `searchId`, and choosing it opens `/search` with `dym` set to it, so the correction is credited to the search that offered it.
+
+The widget page's line uses the shipped `lucene-suite-did-you-mean` class, and the search box suggestions are themed through the shipped `--lucene-suite-suggest-*` custom properties, both in `wwwroot/css/heartwood.css` ([Suggestion classes and theming](suggestions-ui#suggestion-classes-and-theming), [Styling the Did you mean line](suggestions-ui#styling-the-did-you-mean-line)).
+
+![The widgets page after searching "gogue": "Did you mean gouge?" above "0 results for “gogue”"](assets/images/example-store/search-dym-desktop.png)
+
+### Related pages
+
+- [Example store](example-store)
+- [Example store › Run it](example-store#run-it)
+- [Search reports](search-reports)
+- [Rules and synonyms](rules-and-synonyms)

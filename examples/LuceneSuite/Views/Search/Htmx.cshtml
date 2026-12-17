@@ -1,0 +1,18 @@
+@{
+    ViewData["Title"] = "Search";
+}
+@section Head {
+    @* No history snapshots: htmx would keep each page's markup, typed queries and search IDs in localStorage. Back and Forward reload the
+       page from the server instead. *@
+    <meta name="htmx-config" content='{"historyCacheSize":0,"refreshOnHistoryMiss":true}' />
+}
+<partial name="_Head" />
+@* Boosting turns the form, filter and page links inside into htmx requests: the server answers with the region partial, htmx swaps it and
+   pushes the URL, so Back and Forward still retrace the search. Without JavaScript the same links and forms load full pages. *@
+<div hx-boost="true" hx-target="#hw-region" hx-select="#hw-region" hx-swap="outerHTML show:window:top">
+    <partial name="_HtmxRegion" />
+</div>
+<script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js" integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg" crossorigin="anonymous"></script>
+@* Starts the Suite's search core on each region htmx swaps in or restores; the layout's results module records hit clicks from the document,
+   so swapped-in hits are tracked once. *@
+<script type="module" src="~/js/heartwood-htmx-page.js" asp-append-version="true"></script>

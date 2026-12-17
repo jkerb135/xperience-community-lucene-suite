@@ -1,0 +1,15 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<om.contactgroup>
+  <ContactGroupDescription>
+    <![CDATA[Contacts who searched the Heartwood site in the last 30 days. Used as the visitor context HeartwoodSearchers in search rules.]]>
+  </ContactGroupDescription>
+  <ContactGroupDisplayName>Heartwood searchers</ContactGroupDisplayName>
+  <ContactGroupDynamicCondition>
+    <![CDATA[{%Rule("(Contact.DidActivities(\"lucenesuite_search\", ToInt(30), false))", "<rules><r pos=\"0\" par=\"\" op=\"and\" /><r pos=\"0\" par=\"0\" op=\"and\" n=\"CMSContactHasDoneFollowingActivitiesInTheLastXDays\" ><p n=\"activities\"><t>#activities</t><v>lucenesuite_search</v><r>1</r><d>activities</d><vt>objectcodenames</vt><tv>0</tv></p><p n=\"_any\"><t>any</t><v>false</v><r>1</r><d>select operation</d><vt>text</vt><tv>0</tv></p><p n=\"days\"><t>#enter days</t><v>30</v><r>0</r><d>enter days</d><vt>integer</vt><tv>0</tv></p><p n=\"_perfectum\"><t>#select operation</t><v></v><r>1</r><d>select operation</d><vt>text</vt><tv>0</tv></p></r></rules>")|(identity)GlobalAdministrator|(hash)27f78c8c6c826cbd4ba5c79317c0a012b520fdf126291b7c21f429d3607b9462%}]]>
+  </ContactGroupDynamicCondition>
+  <ContactGroupEnabled>True</ContactGroupEnabled>
+  <ContactGroupGUID>9385d093-8151-4386-a6f2-473e67190c66</ContactGroupGUID>
+  <ContactGroupIsRecipientList>False</ContactGroupIsRecipientList>
+  <ContactGroupIsSegment>False</ContactGroupIsSegment>
+  <ContactGroupName>HeartwoodSearchers</ContactGroupName>
+</om.contactgroup>

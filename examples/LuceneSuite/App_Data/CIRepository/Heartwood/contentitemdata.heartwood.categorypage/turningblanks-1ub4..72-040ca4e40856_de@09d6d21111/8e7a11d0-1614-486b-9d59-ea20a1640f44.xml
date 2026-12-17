@@ -1,0 +1,23 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.categorypage>
+  <CategoryPageCategory>
+    <![CDATA[[{"Identifier":"c5c40859-d1b6-41bc-b85d-f1057c82671b"}]]]>
+  </CategoryPageCategory>
+  <CategoryPageImage>
+    <![CDATA[[{"Identifier":"6dd287c7-9801-45b9-8e81-c21821bfe5f8"}]]]>
+  </CategoryPageImage>
+  <CategoryPageIntro>
+    <![CDATA[Kammergetrocknete und frische Rohlinge: Ahorn, Nuss, Kirsche, Olivenholz und gelegentlich eine Maserknolle.]]>
+  </CategoryPageIntro>
+  <CategoryPageTitle>Drechselrohlinge</CategoryPageTitle>
+  <ContentItemDataCommonDataID>
+    <GUID>c63ca29c-efc4-4619-9b72-040ca4e40856</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>TurningBlanks-1ub455r8</CodeName>
+      <GUID>0983c0be-d353-48ed-9bfd-682d18672d25</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>8e7a11d0-1614-486b-9d59-ea20a1640f44</ContentItemDataGUID>
+</contentitemdata.heartwood.categorypage>

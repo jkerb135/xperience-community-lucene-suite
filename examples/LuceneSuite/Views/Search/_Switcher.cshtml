@@ -1,0 +1,28 @@
+@using Heartwood.Features.Search.Setup
+@inject SuiteSearchPages SearchPages
+@inject PageLanguage Language
+@{
+    // Every interface reads the declared store search's parameters (q and the filter names), so each link carries the search to the other
+    // interface, back on page 1. On a page that ran the store search while rendering, the link is the search's own page-1 link, which continues
+    // it (sid and the next seq) so moving between interfaces stays one search in the reports; the search runs once per request, so asking for
+    // it here records nothing extra. Elsewhere the query string is carried without the request-only keys, and data-lucene-suite-carry keeps
+    // browser-side pages on the text, filters and search searched since.
+    string current = Context.Request.Path.Value ?? "/search";
+    // The widgets interface is a Kentico page, at /de/search in German; the others are routes with one English page each.
+    string prefix = Language.PathPrefix();
+    bool searchesHere = SearchInterface.All.Any(ui => ui.SearchesOnServer && string.Equals(ui.PathIn(prefix), current, StringComparison.OrdinalIgnoreCase));
+    string[] dropped = [SuiteSearchUrl.PageParameter, SuiteSearchUrl.SearchIdParameter, SuiteSearchUrl.SequenceParameter, SuiteSearchUrl.SubmitParameter, SuiteSearchUrl.DidYouMeanParameter];
+    string query = searchesHere
+        ? (await SearchPages.GetAsync(Context, HeartwoodSearchRegistration.StoreSearchName)).LinkToPage(1)
+        : QueryString.Create(Context.Request.Query.Where(pair => !dropped.Contains(pair.Key, StringComparer.OrdinalIgnoreCase))).Value ?? string.Empty;
+    string carried = string.Join(' ', HeartwoodSearches.Store.Filters.Select(filter => filter.Name).Prepend(SuiteSearchUrl.QueryParameter));
+}
+<nav class="hw-switcher" aria-label="@StoreStrings["Search interface"]">
+    <p class="hw-switcher__label">@StoreStrings["Built with"]</p>
+    <ul class="hw-switcher__list">
+        @foreach (var ui in SearchInterface.All)
+        {
+            <li><a href="@(ui.PathIn(prefix) + query)" data-lucene-suite-carry="@carried" title="@StoreStrings[ui.Description]" aria-current="@(string.Equals(ui.PathIn(prefix), current, StringComparison.OrdinalIgnoreCase) ? "page" : null)">@ui.Name</a></li>
+        }
+    </ul>
+</nav>

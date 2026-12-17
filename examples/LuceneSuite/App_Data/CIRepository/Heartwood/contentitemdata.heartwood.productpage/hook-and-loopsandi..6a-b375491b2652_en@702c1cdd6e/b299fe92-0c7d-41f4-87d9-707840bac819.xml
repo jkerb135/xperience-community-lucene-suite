@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.productpage>
+  <ContentItemDataCommonDataID>
+    <GUID>24502175-8357-49e8-936a-b375491b2652</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>Hook-and-LoopSandingKit-99jafbei</CodeName>
+      <GUID>9276c7c4-5cdd-4f38-8ef4-87004b5b7dac</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>b299fe92-0c7d-41f4-87d9-707840bac819</ContentItemDataGUID>
+  <ProductPageProduct>
+    <![CDATA[[{"Identifier":"ae08af9c-1a0c-41e5-8c71-1155ee194ea7"}]]]>
+  </ProductPageProduct>
+</contentitemdata.heartwood.productpage>

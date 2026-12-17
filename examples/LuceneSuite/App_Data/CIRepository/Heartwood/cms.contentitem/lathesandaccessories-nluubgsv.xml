@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.contentitem>
+  <ContentItemChannelID>
+    <CodeName>Heartwood</CodeName>
+    <GUID>80d8de16-7846-4292-919e-63af058df877</GUID>
+    <ObjectType>cms.channel</ObjectType>
+  </ContentItemChannelID>
+  <ContentItemContentTypeID>
+    <CodeName>Heartwood.CategoryPage</CodeName>
+    <GUID>cd879924-696f-4b6e-b6b7-dce5c0ee0649</GUID>
+    <ObjectType>cms.contenttype</ObjectType>
+  </ContentItemContentTypeID>
+  <ContentItemGUID>5ea6bd5f-cb3c-4fa2-a625-f1495cfe0f67</ContentItemGUID>
+  <ContentItemIsReusable>False</ContentItemIsReusable>
+  <ContentItemIsSecured>False</ContentItemIsSecured>
+  <ContentItemName>LathesAndAccessories-nluubgsv</ContentItemName>
+</cms.contentitem>

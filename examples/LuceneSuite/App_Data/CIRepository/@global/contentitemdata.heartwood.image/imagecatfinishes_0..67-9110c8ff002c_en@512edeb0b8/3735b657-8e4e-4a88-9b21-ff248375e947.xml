@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.image>
+  <ContentItemDataCommonDataID>
+    <GUID>0c824761-6f89-4fcf-9167-9110c8ff002c</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>ImageCatFinishes</CodeName>
+      <GUID>f1d3ef85-a1eb-4b77-b9a7-484a17a07b2e</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>3735b657-8e4e-4a88-9b21-ff248375e947</ContentItemDataGUID>
+  <ImageAlt>Close-up of an oiled wooden board</ImageAlt>
+  <ImageCredit>Brett Jordan on Unsplash</ImageCredit>
+  <ImageFile>
+    <![CDATA[{"Variants":{},"FocalPoint":{"X":700,"Y":525},"Identifier":"7082567c-fe65-4c49-a933-486f5607c6c0","Name":"cat-finishes.jpg","Extension":".jpg","Size":176272,"Width":1400,"Height":1050,"LastModified":"2026-12-09T02:12:47.7636819Z"}]]>
+  </ImageFile>
+</contentitemdata.heartwood.image>

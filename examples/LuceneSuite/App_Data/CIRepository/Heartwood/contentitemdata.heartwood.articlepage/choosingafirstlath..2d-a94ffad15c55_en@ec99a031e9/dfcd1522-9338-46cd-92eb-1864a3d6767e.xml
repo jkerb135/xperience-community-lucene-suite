@@ -1,0 +1,30 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.articlepage>
+  <ArticleBody>
+    <![CDATA[<p>Swing limits bowl diameter; length between centers limits spindles. Electronic variable speed is worth the money, and reverse makes sanding easier.</p>]]>
+  </ArticleBody>
+  <ArticleDate>2026-09-10 04:00:00Z</ArticleDate>
+  <ArticleImage>
+    <![CDATA[[{"Identifier":"c7f86bf0-1f51-4d08-bf79-1d231a4266c9"}]]]>
+  </ArticleImage>
+  <ArticleProducts>
+    <![CDATA[[{"Identifier":"18350709-4aed-47f3-99ac-049bc80ba72a"},{"Identifier":"40d2862e-3963-44dd-a4d0-9c58595a429d"}]]]>
+  </ArticleProducts>
+  <ArticleProjects>
+    <![CDATA[[{"Identifier":"22bcd9f5-58a4-4426-bde5-8b8f08da46aa"},{"Identifier":"7c380dbe-e742-411a-84d6-511268688309"},{"Identifier":"90ca22ba-a9cc-4458-8004-b7ff5d2e6b99"}]]]>
+  </ArticleProjects>
+  <ArticleSummary>
+    <![CDATA[Swing, length between centers, variable speed and reverse: what matters on a first lathe.]]>
+  </ArticleSummary>
+  <ArticleTitle>Choosing a first lathe</ArticleTitle>
+  <ContentItemDataCommonDataID>
+    <GUID>3dbe635c-4c2f-4c44-bf2d-a94ffad15c55</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>ChoosingAFirstLathe-vbveuxa6</CodeName>
+      <GUID>785487ba-b245-41e6-91f9-b523b8fc6d4c</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>dfcd1522-9338-46cd-92eb-1864a3d6767e</ContentItemDataGUID>
+</contentitemdata.heartwood.articlepage>

@@ -1,0 +1,146 @@
+---
+title: Index settings
+parent: Marketers
+nav_order: 35
+---
+
+# Index settings
+
+Decide which fields of an index are searched and how much each one counts, how strongly synonyms, rules and typo corrections affect the order of the results, and how many filter values and suggestions visitors see. Each index has its own settings.
+
+For example, when pages that only mention a word rank above the page about it, give the title field a higher weight, compare the results in the query tester, and save.
+
+## Open and save the settings
+
+Open **Site search → Indexes → (index) → Index settings**.
+
+| Action | Permission |
+|---|---|
+| See the settings, read-only, and use **Try in query tester** | Site search → View |
+| Change and save the settings | Site search → **Manage index settings** |
+
+Without **Manage index settings**, the page has no **Save** button.
+
+Every setting may stay empty. An empty setting uses the **site default**, which the text under the field names, for example *Leave empty to use the site default (0.8).* The defaults on this page are the ones the Suite comes with; a site can have others.
+
+Select **Save** to store all settings of the page at once. The page reloads and shows *Index settings saved.* The next search uses the new values, without rebuilding the index or restarting the site. To go back to a site default, clear the field and save.
+
+A developer sets the site defaults, which apply to every index that has no value of its own.
+[Change the site defaults](configuration#per-index-settings)
+{: .developer }
+
+## Ranking
+
+![The Ranking category: Field weights with Title at weight 3 and Body at weight 1, each with move and delete buttons, then Add field, Try in query tester and the help text that starts with “Searched fields in priority order.”]({{ "/assets/images/admin/index-settings-ranking.png" | relative_url }})
+
+| Setting | Default | Allowed values |
+|---|---|---|
+| **Field weights** | The site's fields, named in the text under the list | 1 to 50 fields, each once. Each weight is greater than 0 and at most 100; fractions are allowed. |
+| **Synonym weight** | 0.8 | Greater than 0 and at most 1 |
+| **Synonym max expansions** | 20 | A whole number from 1 to 50, both included |
+| **Rule max boost factor** | 10 | Greater than 1 and at most 1000 |
+
+**Field weights** is the list of fields a search looks in. A field that is not in the list is not searched.
+
+- **Raise a weight** and documents with the searched words in that field move up. With *Title* at 3 and *Body* at 1, matches in the title get three times the weight of matches in the body. What counts is the ratio between the weights: 6 and 2 rank like 3 and 1.
+- **Lower a weight** and matches in that field count for less. They are still found.
+- **Remove a field** and documents that hold the words only in that field are no longer found.
+- **Your list replaces the site's fields; it does not add to them.** A field of the site default that is not in your list is not searched. With an empty list, the page says *No field weights saved. Search uses the site defaults.* When the text under the list names the site defaults as *none configured*, add at least one field: without one, searches with text fail.
+- **The order of the list does not change the ranking**; only the weights do. The first field is the one the admin uses as a document's title: in the query tester's **Title** column, in the pinned and hidden items of a [rule](rules-and-synonyms#pins), and in the [top clicked items](search-reports#top-clicked-items) of Search reports. Keep the field that holds the title first. The title visitors see in the results is not set here: for a search created in the admin, it is the search's [**Title field**](searches#results).
+
+**Synonym weight** decides how much a match through a [synonym](rules-and-synonyms#synonyms) counts, compared with a match of the visitor's own words. Lower it to push synonym matches down; raise it to bring them closer to exact matches. At 1 they count the same.
+
+**Synonym max expansions** limits how many rewordings of one search are tried. Raise it when long searches with many synonyms miss some of them; every extra rewording adds work to the search. Lower it to keep such searches fast.
+
+**Rule max boost factor** is how much a [rule's boost](rules-and-synonyms#boosts-and-buries) of 100 multiplies a document's score; a boost of −100 divides by it. Raise it to make every boost and bury of the index stronger, lower it to make them gentler.
+
+### Change the field weights
+
+1. Open **Index settings** and save any other change you made on the page first. Trying weights opens another page, and unsaved changes on this one are not kept.
+2. Select **Add field**, choose the field in the new row's **Field** list, and type its **Weight**. A new row starts at 1. To start from the site's fields, add each field the text under the list names.
+3. Use **Move up** and **Move down** to put the title field first, and **Remove** (the red bin) to take a field out of the list.
+4. Select **Try in query tester**. When the browser asks whether to leave the page with unsaved changes, confirm: your new weights are passed on. The [query tester](rules-and-synonyms#testing-in-the-admin) opens with **Compare** on and the message *Comparing unsaved field weights. Nothing is saved until you save Index settings.*
+5. Type a search visitors really use and press Enter. Both columns show their first 20 results:
+   - **Baseline** uses the saved field weights.
+   - **Tuned** uses your new ones, while its **Draft field weights** switch is on.
+6. Make the other switches the same in both columns, so that only the weights differ. At the start, **Apply rules**, **Apply synonyms** and **Apply stopwords** are off in Baseline and on in Tuned, and **Typo tolerance** is off in Baseline.
+7. Read the **Moved** column of Tuned: how many places each document went up or down compared with Baseline, or **New** when Baseline does not show it. Repeat with a few more searches.
+8. Select **Back to Index settings**. The page shows the saved weights again, so enter the ones you decided on.
+9. Select **Save**. The page shows *Index settings saved.*, and the next search on the site uses the new weights.
+
+**Try in query tester** is unavailable while the list is empty (*Add a field to try these weights.*) or a row has a problem (*Fix the rows above to try these weights.*). It takes only the field weights with it: the other unsaved settings are not tried.
+
+The **Draft field weights** switch is disabled, with *Draft field weights need the built-in query factory* next to it, when the site's own code chooses the searched fields. The field weights on this page then have no effect; the other settings still apply.
+[Ask a developer how the site chooses the searched fields](configuration#per-index-settings)
+{: .developer }
+
+## Results
+
+| Setting | Default | Allowed values |
+|---|---|---|
+| **Facet values per dimension** | 10 | A whole number from 1 to 100, both included |
+
+**Facet values per dimension** is the most values a filter lists, such as the projects in a *Project* filter. The values with the most results are kept, and a value the visitor has chosen always stays listed. Raise it when visitors miss values in a filter; lower it to keep the filters short. It also limits the values listed in the query tester's **Filter** panel and in a rule's [**Value** list](rules-and-synonyms#conditions).
+
+## Suggestions
+
+| Setting | Default | Allowed values |
+|---|---|---|
+| **Suggestion max results** | 8 | A whole number from 1 to 20, both included |
+| **Suggestion min input length** | 2 | A whole number from 1 to 20, both included |
+| **Did you mean below** | 1 | A whole number from 0 to 1000, both included |
+
+**Suggestion max results** is the most [suggestions](suggestions#matching-and-order) listed under the search box as a visitor types. Raise it for a longer list, lower it for a shorter one.
+
+**Suggestion min input length** is how many characters a visitor types before suggestions appear. Raise it and suggestions come later but fit better; lower it and they appear sooner.
+
+**Did you mean below** decides which searches get a [Did you mean](suggestions#did-you-mean) line: those with fewer results than this number. At 1, only searches without results get one. Raise it to cover searches with few results too; 0 turns Did you mean off for the index. The steps are in [Query suggestions › Setting when suggestions appear](suggestions#setting-when-suggestions-appear).
+
+## Typo tolerance
+
+| Setting | Default | Allowed values |
+|---|---|---|
+| **Typo tolerance** | **Site default (Off)** | **Site default**, **On** or **Off**. The site default names its value in brackets. |
+| **Minimum word length** | 4 | A whole number from 3 to 20, both included |
+| **Two-edit minimum length** | 8 | A whole number from the **Minimum word length** up to 30, both included |
+| **Correction weight** | 0.5 | Greater than 0 and at most 1 |
+
+**Typo tolerance** set to **On** also searches a corrected version of misspelled words. Visitors find more despite typos, and some searches return results for a word they did not mean. How words are corrected is described in [Rules and synonyms › Typo tolerance](rules-and-synonyms#typo-tolerance).
+
+**Minimum word length** is the length, in characters, of the shortest word that is corrected. Raise it to leave short words alone, which gives fewer wrong corrections; lower it to correct shorter words.
+
+**Two-edit minimum length** is the length of the shortest word that may have two wrong letters instead of one. Lower it to catch worse misspellings, with more wrong guesses; raise it to allow only one wrong letter in more words.
+
+**Correction weight** decides how much a match through a corrected word counts, compared with a match of the visitor's own words. Lower it to push such matches down; raise it to bring them closer to exact matches. At 1 they count the same.
+
+The two lengths also limit the spellings [Did you mean](suggestions#where-suggestions-come-from) offers, even while typo tolerance is off.
+
+## When a save is refused
+
+Nothing is saved when one setting has a problem. The page shows *The settings were not saved. Fix the fields marked below.*, and the reason is under each field:
+
+| Message | What to do |
+|---|---|
+| *Must be between 1 and 50.* (with the limits of the setting), *Must be greater than 0 and at most 1.* or *Must be greater than 1 and at most 1000.* | Enter a value in the allowed range, or clear the field. |
+| *Must be at most the two-edit minimum length (site default 8). Set a two-edit minimum length too.* | **Minimum word length** is above the site's two-edit length. Enter a **Two-edit minimum length** that is at least as high. |
+| *Choose Site default, On or Off.* | The **Typo tolerance** list was cleared. Choose one of its options. |
+
+Problems in the field weights show under their row as soon as you leave it. A refused save repeats them under the list with the row's number, for example *Row 2 (Body): …*
+
+| Message | What to do |
+|---|---|
+| *Choose a field.* | Choose a field, or remove the row. |
+| *(field) is already in the list.* | Remove one of the two rows. |
+| *(field) is not a field of this index.* | The index no longer holds the field; the list shows it as *(not in index)*. Choose another field, or remove the row. |
+| *Enter a number greater than 0 and at most 100.* | Enter a weight in that range. |
+
+**Someone else saved first.** When the settings were saved after you opened the page, your save is refused with *These settings were changed by someone else. Reload to see the changes.* Reload the page in the browser, which drops your unsaved changes, then make them again.
+
+**The index is empty or rebuilding.** The field list then has nothing to offer, and the page says *The index has no searchable fields yet (empty or rebuilding). Rebuild it before choosing fields.* A changed field list is refused with the same message. The other settings can still be saved, as long as you leave the field weights as they are or clear them. To fill an empty index, open Kentico's **Lucene Search** application and select **Rebuild** on the index's row. Reload the Index settings page once the index is built; the field list then offers its fields.
+
+### Related pages
+
+- [Rules and synonyms](rules-and-synonyms)
+- [Query suggestions](suggestions)
+- [Searches](searches)
+- [Configuration › Per-index settings](configuration#per-index-settings)

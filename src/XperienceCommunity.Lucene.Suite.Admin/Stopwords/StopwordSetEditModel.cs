@@ -1,0 +1,174 @@
+using System.Globalization;
+
+using Kentico.Xperience.Admin.Base.FormAnnotations;
+
+using XperienceCommunity.Lucene.Suite.Admin.Rules;
+using XperienceCommunity.Lucene.Suite.Rules;
+using XperienceCommunity.Lucene.Suite.Stopwords;
+
+namespace XperienceCommunity.Lucene.Suite.Admin.Stopwords;
+
+/// <summary>The stopword set editor form.</summary>
+public sealed class StopwordSetEditModel
+{
+    /// <summary>Name shown to marketers.</summary>
+    [RequiredValidationRule(ErrorMessage = "Enter a name.")]
+    [MaxLengthValidationRule(StopwordSetInfo.NameMaxLength)]
+    [TextInputComponent(Label = "Name", Order = 1)]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Words JSON (array of strings); empty when there are no words, so Kentico's required check (skipped until save) reports it.</summary>
+    [RequiredValidationRule(ErrorMessage = "Add at least one word.")]
+    [StopwordWordsValidationRule]
+    [StopwordWordsComponent(Label = "Words", Order = 2)]
+    public string Words { get; set; } = string.Empty;
+
+    /// <summary>Whether searches use the set.</summary>
+    [CheckBoxComponent(Label = "Enabled", Order = 3)]
+    public bool Enabled { get; set; } = true;
+
+    /// <summary>The stored row's LastModified when the form was loaded; a mismatch at save means someone else changed the set.</summary>
+    [RuleHiddenComponent(Order = 4)]
+    public string? LoadedVersion { get; set; }
+
+    /// <summary>
+    /// The stored words text when it is not a JSON array of strings (clipped), so the form can explain that saving replaces it;
+    /// null when the stored words were readable. Display only: never written back to the set.
+    /// </summary>
+    [RuleHiddenComponent(Order = 5)]
+    public string? UnreadableWords { get; set; }
+}
+
+/// <summary>The create-from-preset form: a Lucene language list copied into a new set.</summary>
+public sealed class StopwordPresetModel
+{
+    /// <summary>Code of the chosen preset (see <see cref="StopwordPresetOptionsProvider"/>).</summary>
+    [RequiredValidationRule(ErrorMessage = "Choose a language.")]
+    [StopwordPresetValidationRule]
+    [DropDownComponent(Label = "Language", DataProviderType = typeof(StopwordPresetOptionsProvider), Placeholder = "Choose a language", Order = 1)]
+    public string? Language { get; set; }
+
+    /// <summary>Name of the new set.</summary>
+    [RequiredValidationRule(ErrorMessage = "Enter a name.")]
+    [MaxLengthValidationRule(StopwordSetInfo.NameMaxLength)]
+    [TextInputComponent(Label = "Name", Order = 2)]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Whether searches use the new set.</summary>
+    [CheckBoxComponent(Label = "Enabled", Order = 3)]
+    public bool Enabled { get; set; } = true;
+}
+
+/// <summary>The stored fields of a stopword set, decoupled from <see cref="StopwordSetInfo"/> (which needs a running Kentico instance).</summary>
+/// <param name="StopwordSetId">Primary key; 0 for an unsaved set.</param>
+/// <param name="Name">Name shown to marketers.</param>
+/// <param name="Words">Stored words JSON, as written.</param>
+/// <param name="Enabled">Whether searches use the set.</param>
+/// <param name="LastModified">Last change, the concurrency token.</param>
+internal sealed record StoredStopwordSet(int StopwordSetId, string Name, string Words, bool Enabled, DateTime LastModified)
+{
+    /// <summary>An unsaved set.</summary>
+    public static StoredStopwordSet New { get; } = new(0, string.Empty, "[]", true, default);
+
+    /// <summary>Reads the stored fields of a row.</summary>
+    /// <param name="set">The row.</param>
+    /// <returns>Its stored fields.</returns>
+    public static StoredStopwordSet From(StopwordSetInfo set) => new(set.StopwordSetID, set.Name, set.Words, set.Enabled, set.LastModified);
+
+    /// <summary>Writes these fields to a row (in memory; the caller saves it).</summary>
+    /// <param name="set">The row to update.</param>
+    public void CopyTo(StopwordSetInfo set)
+    {
+        set.Name = Name;
+        set.Words = Words;
+        set.Enabled = Enabled;
+    }
+}
+
+/// <summary>Either the validated name and normalized words of an edited set (no errors) or every error found.</summary>
+/// <param name="Name">The trimmed name; null when invalid.</param>
+/// <param name="Words">The normalized words; null when invalid.</param>
+/// <param name="Errors">All errors; empty when valid. Paths: <c>name</c>, <c>words</c>, <c>words[2]</c>.</param>
+internal sealed record StopwordSetEditResult(string? Name, IReadOnlyList<string>? Words, IReadOnlyList<RuleError> Errors);
+
+/// <summary>Maps between <see cref="StoredStopwordSet"/> and <see cref="StopwordSetEditModel"/>.</summary>
+internal static class StopwordSetEditMapping
+{
+    /// <summary>Most characters of unreadable stored words shown in the form.</summary>
+    public const int UnreadableClipLength = 1_000;
+
+    /// <summary>Version token compared at save (round-trip format of LastModified).</summary>
+    /// <param name="set">Stored set.</param>
+    /// <returns>The token.</returns>
+    public static string VersionOf(StoredStopwordSet set) => set.LastModified.ToString("O", CultureInfo.InvariantCulture);
+
+    /// <summary>True when the row changed after the form loaded it (or the form carries no version).</summary>
+    /// <param name="loadedVersion">Token the form loaded with.</param>
+    /// <param name="stored">The row as it is now.</param>
+    /// <returns>Whether saving would overwrite someone else's change.</returns>
+    public static bool IsStale(string? loadedVersion, StoredStopwordSet stored) => loadedVersion != VersionOf(stored);
+
+    /// <summary>
+    /// The form values of a stored set. Words are shown as stored, invalid entries included, so the validation rules flag them;
+    /// words that are not a JSON array of strings load as no chips plus <see cref="StopwordSetEditModel.UnreadableWords"/>, never silently dropped.
+    /// </summary>
+    /// <param name="set">Stored set.</param>
+    /// <returns>The form model.</returns>
+    public static StopwordSetEditModel FromSet(StoredStopwordSet set)
+    {
+        bool readable = StopwordSerializer.ReadWords(set.Words) is not null;
+        return new()
+        {
+            Name = set.Name,
+            Words = !readable || string.IsNullOrWhiteSpace(set.Words) || set.Words.Trim() == "[]" ? string.Empty : set.Words,
+            Enabled = set.Enabled,
+            LoadedVersion = VersionOf(set),
+            UnreadableWords = readable ? null : Clip(set.Words),
+        };
+    }
+
+    /// <summary>Validates an edited set as the search will read it, plus its name.</summary>
+    /// <param name="name">Edited name.</param>
+    /// <param name="words">Edited words JSON.</param>
+    /// <param name="indexName">Index the set belongs to.</param>
+    /// <returns>The trimmed name and normalized words, or every error found.</returns>
+    public static StopwordSetEditResult Validate(string? name, string? words, string indexName)
+    {
+        var errors = new List<RuleError>(NameErrors(name));
+        var parsed = StopwordSerializer.Parse(indexName, words);
+        errors.AddRange(parsed.Errors);
+
+        // A set must hold at least one word; the serializer alone accepts an empty array.
+        if (parsed.Words is { Count: 0 })
+        {
+            errors.Add(new RuleError("words", "Add at least one word."));
+        }
+
+        return errors.Count > 0 ? new StopwordSetEditResult(null, null, errors) : new StopwordSetEditResult(name!.Trim(), parsed.Words, []);
+    }
+
+    /// <summary>The errors of a set name: required, at most <see cref="StopwordSetInfo.NameMaxLength"/> characters.</summary>
+    /// <param name="name">Edited name.</param>
+    /// <returns>Errors at path <c>name</c>; empty when valid.</returns>
+    public static IReadOnlyList<RuleError> NameErrors(string? name) =>
+        string.IsNullOrWhiteSpace(name) ? [new RuleError("name", "Enter a name.")]
+        : name.Trim().Length > StopwordSetInfo.NameMaxLength ? [new RuleError("name", $"At most {StopwordSetInfo.NameMaxLength} characters.")]
+        : [];
+
+    /// <summary>The row's new values: validated name, normalized words and the Enabled flag.</summary>
+    /// <param name="result">A valid <see cref="Validate"/> result.</param>
+    /// <param name="enabled">Whether searches use the set.</param>
+    /// <param name="stored">The row before the change.</param>
+    /// <returns>The new stored fields.</returns>
+    /// <exception cref="ArgumentException"><paramref name="result"/> is invalid.</exception>
+    public static StoredStopwordSet Apply(StopwordSetEditResult result, bool enabled, StoredStopwordSet stored) =>
+        result is { Name: { } name, Words: { } words }
+            ? stored with { Name = name, Words = StopwordSerializer.SerializeWords(words), Enabled = enabled }
+            : throw new ArgumentException("Only a valid result can be applied.", nameof(result));
+
+    /// <summary>Clips stored text for display.</summary>
+    /// <param name="text">Stored text.</param>
+    /// <returns>At most <see cref="UnreadableClipLength"/> characters, with an ellipsis when clipped.</returns>
+    private static string Clip(string? text) =>
+        text is null ? string.Empty : text.Length <= UnreadableClipLength ? text : string.Concat(text.AsSpan(0, UnreadableClipLength), "…");
+}

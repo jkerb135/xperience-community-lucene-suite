@@ -1,0 +1,30 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.articlepage>
+  <ArticleBody>
+    <![CDATA[<p>Start with a dry maple blank about ten inches across. Screw it to a faceplate, true it up and turn a tenon for the chuck.</p><h2>Shaping the outside</h2><p>Use a bowl gouge with a swept-back grind and cut from the small diameter to the large, downhill with the grain.</p><h2>Hollowing</h2><p>Reverse into the chuck and hollow in stages, leaving the wall about 3/8 inch thick. Sand from 120 to 400 grit with an inertia sander, then oil it.</p>]]>
+  </ArticleBody>
+  <ArticleDate>2026-11-20 05:00:00Z</ArticleDate>
+  <ArticleImage>
+    <![CDATA[[{"Identifier":"e3c230e3-2c2e-40f8-8848-087fd1a2c0a0"}]]]>
+  </ArticleImage>
+  <ArticleProducts>
+    <![CDATA[[{"Identifier":"24ffab62-7a5e-4d1d-a254-8251bff8b968"},{"Identifier":"bebaa060-c308-429d-b0d3-96a9c5990db0"},{"Identifier":"4bbee25e-2689-4332-9d2c-0d4b5afee103"},{"Identifier":"763733b4-163d-48aa-85be-f42d045afdbb"}]]]>
+  </ArticleProducts>
+  <ArticleProjects>
+    <![CDATA[[{"Identifier":"22bcd9f5-58a4-4426-bde5-8b8f08da46aa"}]]]>
+  </ArticleProjects>
+  <ArticleSummary>
+    <![CDATA[Mounting a blank, shaping the outside, hollowing and finishing a simple maple bowl in one afternoon.]]>
+  </ArticleSummary>
+  <ArticleTitle>Your first bowl, start to finish</ArticleTitle>
+  <ContentItemDataCommonDataID>
+    <GUID>27362121-9d9c-462e-b503-ab24563107a0</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>YourFirstBowl_StartToFinish-dt5cdvhl</CodeName>
+      <GUID>109536c9-2b59-4c33-b2ab-d8fef22cfa98</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>ab3a1c0e-fe9c-491d-982d-e2652ac69d4a</ContentItemDataGUID>
+</contentitemdata.heartwood.articlepage>

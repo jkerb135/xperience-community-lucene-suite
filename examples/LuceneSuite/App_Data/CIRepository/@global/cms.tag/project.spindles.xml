@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.tag>
+  <TagGUID>7c380dbe-e742-411a-84d6-511268688309</TagGUID>
+  <TagMetadata />
+  <TagName>Project.Spindles</TagName>
+  <TagOrder>2</TagOrder>
+  <TagTaxonomyID>
+    <CodeName>Heartwood.Project</CodeName>
+    <GUID>c9fd1dea-babd-4e23-9681-d8f45fd8ce42</GUID>
+    <ObjectType>cms.taxonomy</ObjectType>
+  </TagTaxonomyID>
+  <TagTitle>Spindles</TagTitle>
+</cms.tag>

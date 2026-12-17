@@ -1,0 +1,5 @@
+@model LuceneSuiteFilterModel
+@using XperienceCommunity.Lucene.Suite.Filters
+@* A facet filter: each value with its count, a link that adds it to the selection or removes it. *@
+@await Html.PartialAsync("~/Views/Shared/LuceneSuite/Filters/_OptionList.cshtml",
+    (Model, (Func<SuiteFilterOption, string>)(option => Model.Search.LinkToggled(Model.Filter.Name, option.Value))))

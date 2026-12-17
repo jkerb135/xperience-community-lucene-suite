@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.tag>
+  <TagGUID>03eecc5f-25ac-4a68-84e3-dd5191537d08</TagGUID>
+  <TagMetadata />
+  <TagName>Project.Boxes</TagName>
+  <TagOrder>5</TagOrder>
+  <TagTaxonomyID>
+    <CodeName>Heartwood.Project</CodeName>
+    <GUID>c9fd1dea-babd-4e23-9681-d8f45fd8ce42</GUID>
+    <ObjectType>cms.taxonomy</ObjectType>
+  </TagTaxonomyID>
+  <TagTitle>Boxes</TagTitle>
+</cms.tag>

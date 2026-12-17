@@ -1,0 +1,418 @@
+#nullable enable
+const XperienceCommunity.Lucene.Suite.Widgets.Events.SuiteResultReference.QueryParameter = "sr" -> string!
+const XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteFiltersWidget.Identifier = "XperienceCommunity.LuceneSuite.SearchFilters" -> string!
+const XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteResultsWidget.Identifier = "XperienceCommunity.LuceneSuite.SearchResults" -> string!
+const XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteSearchBoxWidget.Identifier = "XperienceCommunity.LuceneSuite.SearchBox" -> string!
+const XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchUrl.MaxSequence = 10000 -> int
+const XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchUrl.PageParameter = "page" -> string!
+const XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchUrl.QueryParameter = "q" -> string!
+const XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchUrl.SearchIdParameter = "sid" -> string!
+const XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchUrl.SequenceParameter = "seq" -> string!
+const XperienceCommunity.Lucene.Suite.Widgets.SuiteEventsEndpoints.MaxBodyBytes = 1024 -> int
+override XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuitePageLink.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuitePageLink.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuitePageLink.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxModel.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxModel.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxModel.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Widgets.Events.SuiteResultReference.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Widgets.Events.SuiteResultReference.ToString() -> string!
+static XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuitePageLink.operator !=(XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuitePageLink? left, XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuitePageLink? right) -> bool
+static XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuitePageLink.operator ==(XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuitePageLink? left, XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuitePageLink? right) -> bool
+static XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxModel.operator !=(XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxModel? left, XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxModel? right) -> bool
+static XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxModel.operator ==(XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxModel? left, XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxModel? right) -> bool
+static XperienceCommunity.Lucene.Suite.Widgets.Events.SuiteResultReference.Format(System.Guid searchId, int sequence, int position) -> string!
+static XperienceCommunity.Lucene.Suite.Widgets.Events.SuiteResultReference.operator !=(XperienceCommunity.Lucene.Suite.Widgets.Events.SuiteResultReference left, XperienceCommunity.Lucene.Suite.Widgets.Events.SuiteResultReference right) -> bool
+static XperienceCommunity.Lucene.Suite.Widgets.Events.SuiteResultReference.operator ==(XperienceCommunity.Lucene.Suite.Widgets.Events.SuiteResultReference left, XperienceCommunity.Lucene.Suite.Widgets.Events.SuiteResultReference right) -> bool
+static XperienceCommunity.Lucene.Suite.Widgets.Events.SuiteResultReference.TryParse(string? value, out XperienceCommunity.Lucene.Suite.Widgets.Events.SuiteResultReference reference) -> bool
+static XperienceCommunity.Lucene.Suite.Widgets.LuceneSuiteWidgetsServiceCollectionExtensions.AddLuceneSuiteWidgets(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<XperienceCommunity.Lucene.Suite.Widgets.SuiteWidgetsOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static XperienceCommunity.Lucene.Suite.Widgets.SuiteEventsEndpoints.MapLuceneSuiteEvents(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! pattern = "/lucenesuite/events") -> Microsoft.AspNetCore.Routing.RouteGroupBuilder!
+static XperienceCommunity.Lucene.Suite.Widgets.SuiteSuggestEndpoints.MapLuceneSuiteSuggestions(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! pattern = "/lucenesuite/suggest") -> Microsoft.AspNetCore.Builder.RouteHandlerBuilder!
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuitePageLink
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuitePageLink.<Clone>$() -> XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuitePageLink!
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuitePageLink.Current.get -> bool
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuitePageLink.Current.init -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuitePageLink.Deconstruct(out int Page, out string! Href, out bool Current) -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuitePageLink.Equals(XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuitePageLink? other) -> bool
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuitePageLink.Href.get -> string!
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuitePageLink.Href.init -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuitePageLink.LuceneSuitePageLink(int Page, string! Href, bool Current) -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuitePageLink.Page.get -> int
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuitePageLink.Page.init -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxModel
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxModel.<Clone>$() -> XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxModel!
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxModel.ActionUrl.get -> string!
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxModel.ActionUrl.init -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxModel.Deconstruct(out string! Query, out string! ActionUrl, out string! Label, out string? Placeholder) -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxModel.Equals(XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxModel? other) -> bool
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxModel.IncludeAssets.get -> bool
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxModel.IncludeAssets.init -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxModel.IncludeStyles.get -> bool
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxModel.IncludeStyles.init -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxModel.InputId.get -> string?
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxModel.InputId.init -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxModel.IsEditMode.get -> bool
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxModel.IsEditMode.init -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxModel.IsPreview.get -> bool
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxModel.IsPreview.init -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxModel.Label.get -> string!
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxModel.Label.init -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxModel.LuceneSuiteSearchBoxModel(string! Query, string! ActionUrl, string! Label, string? Placeholder) -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxModel.Placeholder.get -> string?
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxModel.Placeholder.init -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxModel.Query.get -> string!
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxModel.Query.init -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxModel.SuggestIndex.get -> string?
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxModel.SuggestIndex.init -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxModel.SuggestMinLength.get -> int?
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxModel.SuggestMinLength.init -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxModel.SuggestUrl.get -> string?
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxModel.SuggestUrl.init -> void
+XperienceCommunity.Lucene.Suite.Widgets.Events.SuiteResultReference
+XperienceCommunity.Lucene.Suite.Widgets.Events.SuiteResultReference.Deconstruct(out System.Guid SearchId, out int Sequence, out int Position) -> void
+XperienceCommunity.Lucene.Suite.Widgets.Events.SuiteResultReference.Equals(XperienceCommunity.Lucene.Suite.Widgets.Events.SuiteResultReference other) -> bool
+XperienceCommunity.Lucene.Suite.Widgets.Events.SuiteResultReference.Position.get -> int
+XperienceCommunity.Lucene.Suite.Widgets.Events.SuiteResultReference.Position.init -> void
+XperienceCommunity.Lucene.Suite.Widgets.Events.SuiteResultReference.SearchId.get -> System.Guid
+XperienceCommunity.Lucene.Suite.Widgets.Events.SuiteResultReference.SearchId.init -> void
+XperienceCommunity.Lucene.Suite.Widgets.Events.SuiteResultReference.Sequence.get -> int
+XperienceCommunity.Lucene.Suite.Widgets.Events.SuiteResultReference.Sequence.init -> void
+XperienceCommunity.Lucene.Suite.Widgets.Events.SuiteResultReference.SuiteResultReference() -> void
+XperienceCommunity.Lucene.Suite.Widgets.Events.SuiteResultReference.SuiteResultReference(System.Guid SearchId, int Sequence, int Position) -> void
+XperienceCommunity.Lucene.Suite.Widgets.LuceneSuiteWidgetsServiceCollectionExtensions
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteFiltersWidget
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteFiltersWidgetProperties
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteFiltersWidgetProperties.LuceneSuiteFiltersWidgetProperties() -> void
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteResultsWidget
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteResultsWidgetProperties
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteResultsWidgetProperties.LuceneSuiteResultsWidgetProperties() -> void
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteSearchBoxWidget
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteSearchBoxWidgetProperties
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteSearchBoxWidgetProperties.Label.get -> string?
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteSearchBoxWidgetProperties.Label.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteSearchBoxWidgetProperties.LuceneSuiteSearchBoxWidgetProperties() -> void
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteSearchBoxWidgetProperties.Placeholder.get -> string?
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteSearchBoxWidgetProperties.Placeholder.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteSearchBoxWidgetProperties.ResultsPage.get -> System.Collections.Generic.IEnumerable<CMS.Websites.WebPageRelatedItem!>!
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteSearchBoxWidgetProperties.ResultsPage.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchUrl
+XperienceCommunity.Lucene.Suite.Widgets.SuiteEventsEndpoints
+XperienceCommunity.Lucene.Suite.Widgets.SuiteSuggestEndpoints
+XperienceCommunity.Lucene.Suite.Widgets.SuiteWidgetsOptions
+XperienceCommunity.Lucene.Suite.Widgets.SuiteWidgetsOptions.ContactGroupContexts.get -> bool
+XperienceCommunity.Lucene.Suite.Widgets.SuiteWidgetsOptions.ContactGroupContexts.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.SuiteWidgetsOptions.EventsPerMinute.get -> int
+XperienceCommunity.Lucene.Suite.Widgets.SuiteWidgetsOptions.EventsPerMinute.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.SuiteWidgetsOptions.PageSize.get -> int
+XperienceCommunity.Lucene.Suite.Widgets.SuiteWidgetsOptions.PageSize.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.SuiteWidgetsOptions.SearchOnEmptyQuery.get -> bool
+XperienceCommunity.Lucene.Suite.Widgets.SuiteWidgetsOptions.SearchOnEmptyQuery.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.SuiteWidgetsOptions.SuggestionIndexes.get -> string![]!
+XperienceCommunity.Lucene.Suite.Widgets.SuiteWidgetsOptions.SuggestionIndexes.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.SuiteWidgetsOptions.SuggestionsMaxAgeSeconds.get -> int
+XperienceCommunity.Lucene.Suite.Widgets.SuiteWidgetsOptions.SuggestionsMaxAgeSeconds.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.SuiteWidgetsOptions.SuggestionsPerMinute.get -> int
+XperienceCommunity.Lucene.Suite.Widgets.SuiteWidgetsOptions.SuggestionsPerMinute.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.SuiteWidgetsOptions.SuggestionStyles.get -> bool
+XperienceCommunity.Lucene.Suite.Widgets.SuiteWidgetsOptions.SuggestionStyles.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.SuiteWidgetsOptions.SuiteWidgetsOptions() -> void
+~override XperienceCommunity.Lucene.Suite.Widgets.Events.SuiteResultReference.Equals(object obj) -> bool
+const XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchUrl.DidYouMeanParameter = "dym" -> string!
+static XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchUrl.NewSearchLink(string! query, System.Guid? didYouMeanOf = null) -> string!
+const XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchUrl.SubmitParameter = "submit" -> string!
+XperienceCommunity.Lucene.Suite.Widgets.SuiteSearchEndpointOptions
+XperienceCommunity.Lucene.Suite.Widgets.SuiteSearchEndpointOptions.ContactGroupContexts.get -> bool?
+XperienceCommunity.Lucene.Suite.Widgets.SuiteSearchEndpointOptions.ContactGroupContexts.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.SuiteSearchEndpointOptions.PageSize.get -> int?
+XperienceCommunity.Lucene.Suite.Widgets.SuiteSearchEndpointOptions.PageSize.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.SuiteSearchEndpointOptions.SearchOnEmptyQuery.get -> bool?
+XperienceCommunity.Lucene.Suite.Widgets.SuiteSearchEndpointOptions.SearchOnEmptyQuery.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.SuiteSearchEndpointOptions.SuiteSearchEndpointOptions() -> void
+XperienceCommunity.Lucene.Suite.Widgets.SuiteSearchEndpointOptions.SummaryField.get -> string?
+XperienceCommunity.Lucene.Suite.Widgets.SuiteSearchEndpointOptions.SummaryField.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.SuiteSearchEndpointOptions.TitleField.get -> string!
+XperienceCommunity.Lucene.Suite.Widgets.SuiteSearchEndpointOptions.TitleField.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.SuiteSearchEndpointOptions.Track.get -> bool
+XperienceCommunity.Lucene.Suite.Widgets.SuiteSearchEndpointOptions.Track.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.SuiteSearchEndpointOptions.UrlField.get -> string!
+XperienceCommunity.Lucene.Suite.Widgets.SuiteSearchEndpointOptions.UrlField.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.SuiteSearchEndpointOptions.ShowOnly(string! field, params string![]! values) -> XperienceCommunity.Lucene.Suite.Widgets.SuiteSearchEndpointOptions!
+XperienceCommunity.Lucene.Suite.Widgets.SuiteSearchEndpointOptions.UseSearch<TService>() -> XperienceCommunity.Lucene.Suite.Widgets.SuiteSearchEndpointOptions!
+XperienceCommunity.Lucene.Suite.Widgets.SuiteSearchEndpoints
+XperienceCommunity.Lucene.Suite.Widgets.SuiteWidgetsOptions.SearchesPerMinute.get -> int
+XperienceCommunity.Lucene.Suite.Widgets.SuiteWidgetsOptions.SearchesPerMinute.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.SuiteWidgetsOptions.TypeAheadPerMinute.get -> int
+XperienceCommunity.Lucene.Suite.Widgets.SuiteWidgetsOptions.TypeAheadPerMinute.set -> void
+static XperienceCommunity.Lucene.Suite.Widgets.SuiteSearchEndpoints.MapLuceneSuiteSearch<TDocument>(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! pattern, XperienceCommunity.Lucene.Suite.Filters.SuiteSearchDefinition<TDocument!>! definition, System.Action<XperienceCommunity.Lucene.Suite.Widgets.SuiteSearchEndpointOptions!>? configure = null) -> Microsoft.AspNetCore.Builder.RouteHandlerBuilder!
+XperienceCommunity.Lucene.Suite.Widgets.Projection.SuiteHitProjector<TDocument, THit>
+XperienceCommunity.Lucene.Suite.Widgets.Projection.SuiteHitProjector<TDocument, THit>.SuiteHitProjector() -> void
+XperienceCommunity.Lucene.Suite.Widgets.Projection.SuiteProjectionContext
+XperienceCommunity.Lucene.Suite.Widgets.Projection.SuiteProjectionContext.EndpointName.get -> string!
+XperienceCommunity.Lucene.Suite.Widgets.Projection.SuiteProjectionContext.HttpContext.get -> Microsoft.AspNetCore.Http.HttpContext!
+XperienceCommunity.Lucene.Suite.Widgets.Projection.SuiteProjectionContext.IndexName.get -> string!
+XperienceCommunity.Lucene.Suite.Widgets.Projection.SuiteProjectionContext.IsPreview.get -> bool
+XperienceCommunity.Lucene.Suite.Widgets.Projection.SuiteProjectionContext.LanguageName.get -> string?
+XperienceCommunity.Lucene.Suite.Widgets.Projection.SuiteProjectionContext.Link(string? url) -> string?
+XperienceCommunity.Lucene.Suite.Widgets.Projection.SuiteProjectionContext.State.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<string!>!>!
+XperienceCommunity.Lucene.Suite.Widgets.SuiteSearchEndpointOptions.UseProjector<TProjector>() -> XperienceCommunity.Lucene.Suite.Widgets.SuiteSearchEndpointOptions!
+abstract XperienceCommunity.Lucene.Suite.Widgets.Projection.SuiteHitProjector<TDocument, THit>.ProjectAsync(System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Documents.SuiteSearchHit<TDocument!>!>! hits, XperienceCommunity.Lucene.Suite.Widgets.Projection.SuiteProjectionContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<THit?>!>
+static XperienceCommunity.Lucene.Suite.Widgets.LuceneSuiteWidgetsServiceCollectionExtensions.AddLuceneSuiteIndexProjector<TProjector>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, string! indexName) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static XperienceCommunity.Lucene.Suite.Widgets.LuceneSuiteWidgetsServiceCollectionExtensions.AddLuceneSuiteProjector<TProjector, TModel>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, string! indexName) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static XperienceCommunity.Lucene.Suite.Widgets.LuceneSuiteWidgetsServiceCollectionExtensions.AddLuceneSuiteSchemaProjector<TProjector>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, string! indexName, string! schemaName) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+XperienceCommunity.Lucene.Suite.Widgets.SuiteSearchEndpointOptions.UseTypeAhead(string? field = null) -> XperienceCommunity.Lucene.Suite.Widgets.SuiteSearchEndpointOptions!
+XperienceCommunity.Lucene.Suite.Widgets.SuiteSearchEndpointOptions.IncludeRuleData.get -> bool
+XperienceCommunity.Lucene.Suite.Widgets.SuiteSearchEndpointOptions.IncludeRuleData.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.SuiteWidgetsOptions.AssetsInLayout.get -> bool
+XperienceCommunity.Lucene.Suite.Widgets.SuiteWidgetsOptions.AssetsInLayout.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.Assets.HtmlHelperExtensions
+static XperienceCommunity.Lucene.Suite.Widgets.Assets.HtmlHelperExtensions.LuceneSuite(this Microsoft.AspNetCore.Mvc.Rendering.IHtmlHelper! html) -> XperienceCommunity.Lucene.Suite.Widgets.Assets.LuceneSuiteHtmlHelper!
+XperienceCommunity.Lucene.Suite.Widgets.Assets.LuceneSuiteHtmlHelper
+XperienceCommunity.Lucene.Suite.Widgets.Assets.LuceneSuiteHtmlHelper.Scripts(string? nonce = null) -> Microsoft.AspNetCore.Html.IHtmlContent!
+XperienceCommunity.Lucene.Suite.Widgets.Assets.LuceneSuiteHtmlHelper.Styles(string? nonce = null) -> Microsoft.AspNetCore.Html.IHtmlContent!
+XperienceCommunity.Lucene.Suite.Widgets.Assets.LuceneSuiteScriptsTagHelper
+XperienceCommunity.Lucene.Suite.Widgets.Assets.LuceneSuiteScriptsTagHelper.LuceneSuiteScriptsTagHelper() -> void
+XperienceCommunity.Lucene.Suite.Widgets.Assets.LuceneSuiteScriptsTagHelper.Nonce.get -> string?
+XperienceCommunity.Lucene.Suite.Widgets.Assets.LuceneSuiteScriptsTagHelper.Nonce.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.Assets.LuceneSuiteScriptsTagHelper.ViewContext.get -> Microsoft.AspNetCore.Mvc.Rendering.ViewContext!
+XperienceCommunity.Lucene.Suite.Widgets.Assets.LuceneSuiteScriptsTagHelper.ViewContext.set -> void
+override XperienceCommunity.Lucene.Suite.Widgets.Assets.LuceneSuiteScriptsTagHelper.Process(Microsoft.AspNetCore.Razor.TagHelpers.TagHelperContext! context, Microsoft.AspNetCore.Razor.TagHelpers.TagHelperOutput! output) -> void
+XperienceCommunity.Lucene.Suite.Widgets.Assets.LuceneSuiteStylesTagHelper
+XperienceCommunity.Lucene.Suite.Widgets.Assets.LuceneSuiteStylesTagHelper.LuceneSuiteStylesTagHelper() -> void
+XperienceCommunity.Lucene.Suite.Widgets.Assets.LuceneSuiteStylesTagHelper.Nonce.get -> string?
+XperienceCommunity.Lucene.Suite.Widgets.Assets.LuceneSuiteStylesTagHelper.Nonce.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.Assets.LuceneSuiteStylesTagHelper.ViewContext.get -> Microsoft.AspNetCore.Mvc.Rendering.ViewContext!
+XperienceCommunity.Lucene.Suite.Widgets.Assets.LuceneSuiteStylesTagHelper.ViewContext.set -> void
+override XperienceCommunity.Lucene.Suite.Widgets.Assets.LuceneSuiteStylesTagHelper.Process(Microsoft.AspNetCore.Razor.TagHelpers.TagHelperContext! context, Microsoft.AspNetCore.Razor.TagHelpers.TagHelperOutput! output) -> void
+XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPage
+XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPage.Hits.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPageHit!>!
+XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPage.Page.get -> int
+XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPage.PageSize.get -> int
+XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPage.Query.get -> string!
+XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPage.SearchId.get -> System.Guid?
+XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPage.Sequence.get -> int?
+XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPage.State.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<string!>!>!
+XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPage.Status.get -> XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPageStatus
+XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPage.TotalPages.get -> int
+XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPageHit
+XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPageHit.Data.get -> object!
+XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPageHit.Href.get -> string?
+XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPageHit.ItemGuid.get -> System.Guid?
+XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPageHit.Position.get -> int
+XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPageHit.Summary.get -> string?
+XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPageHit.Title.get -> string?
+XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPageHit.Tracked.get -> bool
+XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPageHit.Url.get -> string?
+XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPageStatus
+XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPageStatus.Invalid = 2 -> XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPageStatus
+XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPageStatus.NotSearched = 0 -> XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPageStatus
+XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPageStatus.Ok = 1 -> XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPageStatus
+XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPageStatus.Unavailable = 3 -> XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPageStatus
+XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPages
+XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPages.GetAsync(Microsoft.AspNetCore.Http.HttpContext! context, string! name) -> System.Threading.Tasks.Task<XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPage!>!
+static XperienceCommunity.Lucene.Suite.Widgets.LuceneSuiteWidgetsServiceCollectionExtensions.AddLuceneSuiteSearch<TDocument>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, string! name, XperienceCommunity.Lucene.Suite.Filters.SuiteSearchDefinition<TDocument!>! definition, System.Action<XperienceCommunity.Lucene.Suite.Widgets.SuiteSearchEndpointOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static XperienceCommunity.Lucene.Suite.Widgets.SuiteSearchEndpoints.MapLuceneSuiteSearch(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! pattern, string! searchName) -> Microsoft.AspNetCore.Builder.RouteHandlerBuilder!
+XperienceCommunity.Lucene.Suite.Widgets.Assets.LuceneSuiteHtmlHelper.HitsAsync(string! search) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Html.IHtmlContent!>!
+XperienceCommunity.Lucene.Suite.Widgets.Assets.LuceneSuiteHtmlHelper.SearchBoxAsync(string! search, string? action = null, string? label = null, string? placeholder = null) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Html.IHtmlContent!>!
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteHitTagHelper
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteHitTagHelper.Hit.get -> XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPageHit?
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteHitTagHelper.Hit.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteHitTagHelper.LuceneSuiteHitTagHelper() -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteHitsModel
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteHitsModel.EventsUrl.get -> string?
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteHitsModel.FirstPosition.get -> int
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteHitsModel.IncludeScript.get -> bool
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteHitsModel.IsEditMode.get -> bool
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteHitsModel.Query.get -> string!
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteHitsModel.Search.get -> XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPage!
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteHitsModel.TemplateFor(XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPageHit! hit) -> string!
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteHitsTagHelper
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteHitsTagHelper.LuceneSuiteHitsTagHelper(Microsoft.AspNetCore.Mvc.Rendering.IHtmlHelper! html) -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteHitsTagHelper.Search.get -> string!
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteHitsTagHelper.Search.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteHitsTagHelper.ViewContext.get -> Microsoft.AspNetCore.Mvc.Rendering.ViewContext!
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteHitsTagHelper.ViewContext.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxTagHelper
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxTagHelper.Action.get -> string?
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxTagHelper.Action.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxTagHelper.Label.get -> string?
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxTagHelper.Label.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxTagHelper.LuceneSuiteSearchBoxTagHelper(Microsoft.AspNetCore.Mvc.Rendering.IHtmlHelper! html) -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxTagHelper.Placeholder.get -> string?
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxTagHelper.Placeholder.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxTagHelper.Search.get -> string!
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxTagHelper.Search.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxTagHelper.ViewContext.get -> Microsoft.AspNetCore.Mvc.Rendering.ViewContext!
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxTagHelper.ViewContext.set -> void
+const XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteHitsModel.DefaultTemplate = "LuceneSuite/Hits/Default" -> string!
+override XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteHitTagHelper.Process(Microsoft.AspNetCore.Razor.TagHelpers.TagHelperContext! context, Microsoft.AspNetCore.Razor.TagHelpers.TagHelperOutput! output) -> void
+override XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteHitsTagHelper.ProcessAsync(Microsoft.AspNetCore.Razor.TagHelpers.TagHelperContext! context, Microsoft.AspNetCore.Razor.TagHelpers.TagHelperOutput! output) -> System.Threading.Tasks.Task!
+override XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxTagHelper.ProcessAsync(Microsoft.AspNetCore.Razor.TagHelpers.TagHelperContext! context, Microsoft.AspNetCore.Razor.TagHelpers.TagHelperOutput! output) -> System.Threading.Tasks.Task!
+XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPage.Filters.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Filters.SuiteFilterManifestEntry!>!
+XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPage.FormFields(params string![]! except) -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<string!, string!>>!
+XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPage.LinkToggled(string! name, string! value) -> string!
+XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPage.LinkWith(string! name, System.Collections.Generic.IEnumerable<string!>? values) -> string!
+XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPage.LinkWithoutFilters() -> string!
+XperienceCommunity.Lucene.Suite.Widgets.Assets.LuceneSuiteHtmlHelper.FilterAsync(string! search, string! name) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Html.IHtmlContent!>!
+XperienceCommunity.Lucene.Suite.Widgets.Assets.LuceneSuiteHtmlHelper.FiltersAsync(string! search) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Html.IHtmlContent!>!
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteFilterModel
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteFilterModel.Filter.get -> XperienceCommunity.Lucene.Suite.Filters.SuiteFilterManifestEntry!
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteFilterModel.Format(decimal? bound) -> string?
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteFilterModel.Id.get -> string!
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteFilterModel.IsDate.get -> bool
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteFilterModel.Search.get -> XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPage!
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteFilterTagHelper
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteFilterTagHelper.LuceneSuiteFilterTagHelper(Microsoft.AspNetCore.Mvc.Rendering.IHtmlHelper! html) -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteFilterTagHelper.Name.get -> string!
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteFilterTagHelper.Name.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteFilterTagHelper.Search.get -> string!
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteFilterTagHelper.Search.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteFilterTagHelper.ViewContext.get -> Microsoft.AspNetCore.Mvc.Rendering.ViewContext!
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteFilterTagHelper.ViewContext.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteFiltersModel
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteFiltersModel.IsEditMode.get -> bool
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteFiltersModel.Rendered.get -> System.Collections.Generic.IReadOnlyList<Microsoft.AspNetCore.Html.IHtmlContent!>!
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteFiltersModel.Search.get -> XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPage!
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteFiltersTagHelper
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteFiltersTagHelper.LuceneSuiteFiltersTagHelper(Microsoft.AspNetCore.Mvc.Rendering.IHtmlHelper! html) -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteFiltersTagHelper.Search.get -> string!
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteFiltersTagHelper.Search.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteFiltersTagHelper.ViewContext.get -> Microsoft.AspNetCore.Mvc.Rendering.ViewContext!
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteFiltersTagHelper.ViewContext.set -> void
+override XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteFilterTagHelper.ProcessAsync(Microsoft.AspNetCore.Razor.TagHelpers.TagHelperContext! context, Microsoft.AspNetCore.Razor.TagHelpers.TagHelperOutput! output) -> System.Threading.Tasks.Task!
+override XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteFiltersTagHelper.ProcessAsync(Microsoft.AspNetCore.Razor.TagHelpers.TagHelperContext! context, Microsoft.AspNetCore.Razor.TagHelpers.TagHelperOutput! output) -> System.Threading.Tasks.Task!
+XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPage.DidYouMean.get -> XperienceCommunity.Lucene.Suite.Suggestions.SuiteDidYouMean?
+XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPage.DidYouMeanLink() -> string?
+XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPage.LinkToPage(int page) -> string!
+XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPage.TotalHits.get -> int
+XperienceCommunity.Lucene.Suite.Widgets.Assets.LuceneSuiteHtmlHelper.DidYouMeanAsync(string! search) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Html.IHtmlContent!>!
+XperienceCommunity.Lucene.Suite.Widgets.Assets.LuceneSuiteHtmlHelper.PaginationAsync(string! search) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Html.IHtmlContent!>!
+XperienceCommunity.Lucene.Suite.Widgets.Assets.LuceneSuiteHtmlHelper.StatsAsync(string! search) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Html.IHtmlContent!>!
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuitePaginationModel
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuitePaginationModel.Next.get -> string?
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuitePaginationModel.Pages.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuitePageLink!>!
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuitePaginationModel.Previous.get -> string?
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuitePaginationModel.Search.get -> XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPage!
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteStatsTagHelper
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteStatsTagHelper.LuceneSuiteStatsTagHelper(Microsoft.AspNetCore.Mvc.Rendering.IHtmlHelper! html) -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteStatsTagHelper.Search.get -> string!
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteStatsTagHelper.Search.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteStatsTagHelper.ViewContext.get -> Microsoft.AspNetCore.Mvc.Rendering.ViewContext!
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteStatsTagHelper.ViewContext.set -> void
+override XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteStatsTagHelper.ProcessAsync(Microsoft.AspNetCore.Razor.TagHelpers.TagHelperContext! context, Microsoft.AspNetCore.Razor.TagHelpers.TagHelperOutput! output) -> System.Threading.Tasks.Task!
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteDidYouMeanTagHelper
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteDidYouMeanTagHelper.LuceneSuiteDidYouMeanTagHelper(Microsoft.AspNetCore.Mvc.Rendering.IHtmlHelper! html) -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteDidYouMeanTagHelper.Search.get -> string!
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteDidYouMeanTagHelper.Search.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteDidYouMeanTagHelper.ViewContext.get -> Microsoft.AspNetCore.Mvc.Rendering.ViewContext!
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteDidYouMeanTagHelper.ViewContext.set -> void
+override XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteDidYouMeanTagHelper.ProcessAsync(Microsoft.AspNetCore.Razor.TagHelpers.TagHelperContext! context, Microsoft.AspNetCore.Razor.TagHelpers.TagHelperOutput! output) -> System.Threading.Tasks.Task!
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuitePaginationTagHelper
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuitePaginationTagHelper.LuceneSuitePaginationTagHelper(Microsoft.AspNetCore.Mvc.Rendering.IHtmlHelper! html) -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuitePaginationTagHelper.Search.get -> string!
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuitePaginationTagHelper.Search.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuitePaginationTagHelper.ViewContext.get -> Microsoft.AspNetCore.Mvc.Rendering.ViewContext!
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuitePaginationTagHelper.ViewContext.set -> void
+override XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuitePaginationTagHelper.ProcessAsync(Microsoft.AspNetCore.Razor.TagHelpers.TagHelperContext! context, Microsoft.AspNetCore.Razor.TagHelpers.TagHelperOutput! output) -> System.Threading.Tasks.Task!
+XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPage.RawQuery.get -> string!
+XperienceCommunity.Lucene.Suite.Widgets.Assets.LuceneSuiteHtmlHelper.BeginSearchAsync(string! search) -> System.Threading.Tasks.Task<System.IDisposable!>!
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchTagHelper
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchTagHelper.LuceneSuiteSearchTagHelper() -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchTagHelper.Search.get -> string!
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchTagHelper.Search.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchTagHelper.ViewContext.get -> Microsoft.AspNetCore.Mvc.Rendering.ViewContext!
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchTagHelper.ViewContext.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.SuiteWidgetsOptions.SortSubmitsOnChange.get -> bool
+XperienceCommunity.Lucene.Suite.Widgets.SuiteWidgetsOptions.SortSubmitsOnChange.set -> void
+override XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchTagHelper.ProcessAsync(Microsoft.AspNetCore.Razor.TagHelpers.TagHelperContext! context, Microsoft.AspNetCore.Razor.TagHelpers.TagHelperOutput! output) -> System.Threading.Tasks.Task!
+XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPages.Names.get -> System.Collections.Generic.IReadOnlyList<string!>!
+XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPages.EventsUrl(Microsoft.AspNetCore.Http.HttpContext! context) -> string?
+XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPages.SuggestUrl(Microsoft.AspNetCore.Http.HttpContext! context) -> string?
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteSearchOptionsProvider
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteSearchOptionsProvider.GetOptionItems() -> System.Threading.Tasks.Task<System.Collections.Generic.IEnumerable<Kentico.Xperience.Admin.Base.FormAnnotations.DropDownOptionItem!>!>!
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteSearchOptionsProvider.LuceneSuiteSearchOptionsProvider(XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPages! pages) -> void
+XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPage.Synonyms.get -> System.Collections.Generic.IReadOnlyList<string!>!
+XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPage.Stopwords.get -> System.Collections.Generic.IReadOnlyList<string!>!
+XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPage.RuleData.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Search.SuiteRuleUserData!>!
+XperienceCommunity.Lucene.Suite.Widgets.Assets.LuceneSuiteHtmlHelper.RuleOutputAsync(string! search) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Html.IHtmlContent!>!
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteRuleOutputTagHelper
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteRuleOutputTagHelper.LuceneSuiteRuleOutputTagHelper(Microsoft.AspNetCore.Mvc.Rendering.IHtmlHelper! html) -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteRuleOutputTagHelper.Search.get -> string!
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteRuleOutputTagHelper.Search.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteRuleOutputTagHelper.ViewContext.get -> Microsoft.AspNetCore.Mvc.Rendering.ViewContext!
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteRuleOutputTagHelper.ViewContext.set -> void
+override XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteRuleOutputTagHelper.ProcessAsync(Microsoft.AspNetCore.Razor.TagHelpers.TagHelperContext! context, Microsoft.AspNetCore.Razor.TagHelpers.TagHelperOutput! output) -> System.Threading.Tasks.Task!
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteFiltersWidget.InvokeAsync(Kentico.PageBuilder.Web.Mvc.ComponentViewModel<XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteFiltersWidgetProperties!>! widget) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IViewComponentResult!>!
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteFiltersWidget.LuceneSuiteFiltersWidget(XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPages! pages, Microsoft.AspNetCore.Mvc.Rendering.IHtmlHelper! html, Microsoft.Extensions.Logging.ILogger<XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteFiltersWidget!>! logger) -> void
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteFiltersWidgetProperties.Search.get -> string!
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteFiltersWidgetProperties.Search.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteResultsWidget.InvokeAsync(Kentico.PageBuilder.Web.Mvc.ComponentViewModel<XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteResultsWidgetProperties!>! widget) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IViewComponentResult!>!
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteResultsWidget.LuceneSuiteResultsWidget(XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPages! pages, Microsoft.AspNetCore.Mvc.Rendering.IHtmlHelper! html, Microsoft.Extensions.Logging.ILogger<XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteResultsWidget!>! logger) -> void
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteResultsWidgetProperties.Search.get -> string!
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteResultsWidgetProperties.Search.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteResultsWidgetProperties.ShowRuleOutput.get -> bool
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteResultsWidgetProperties.ShowRuleOutput.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteResultsWidgetProperties.ShowDidYouMean.get -> bool
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteResultsWidgetProperties.ShowDidYouMean.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteResultsWidgetProperties.ShowCount.get -> bool
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteResultsWidgetProperties.ShowCount.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteResultsWidgetProperties.ShowPagination.get -> bool
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteResultsWidgetProperties.ShowPagination.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteSearchBoxWidget.InvokeAsync(Kentico.PageBuilder.Web.Mvc.ComponentViewModel<XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteSearchBoxWidgetProperties!>! widget) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IViewComponentResult!>!
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteSearchBoxWidget.LuceneSuiteSearchBoxWidget(XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPages! pages, Microsoft.AspNetCore.Mvc.Rendering.IHtmlHelper! html, CMS.Websites.IWebPageUrlRetriever! urls, Microsoft.Extensions.Logging.ILogger<XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteSearchBoxWidget!>! logger) -> void
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteSearchBoxWidgetProperties.Search.get -> string!
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteSearchBoxWidgetProperties.Search.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteResultsTagHelper
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteResultsTagHelper.LuceneSuiteResultsTagHelper() -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteResultsTagHelper.Search.get -> XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPage?
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteResultsTagHelper.Search.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteResultsTagHelper.ViewContext.get -> Microsoft.AspNetCore.Mvc.Rendering.ViewContext!
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteResultsTagHelper.ViewContext.set -> void
+override XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteResultsTagHelper.Process(Microsoft.AspNetCore.Razor.TagHelpers.TagHelperContext! context, Microsoft.AspNetCore.Razor.TagHelpers.TagHelperOutput! output) -> void
+static XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchUrl.SafeLink(string? url, Microsoft.AspNetCore.Http.HttpRequest! request) -> string?
+XperienceCommunity.Lucene.Suite.Widgets.Localization.LuceneSuiteStringKeys
+XperienceCommunity.Lucene.Suite.Widgets.Localization.LuceneSuiteStrings
+XperienceCommunity.Lucene.Suite.Widgets.Localization.LuceneSuiteText
+XperienceCommunity.Lucene.Suite.Widgets.Localization.LuceneSuiteText.Count(string! key, long count, params (string! Name, object? Value)[]! arguments) -> Microsoft.AspNetCore.Html.IHtmlContent!
+XperienceCommunity.Lucene.Suite.Widgets.Localization.LuceneSuiteText.Filters(XperienceCommunity.Lucene.Suite.Filters.SuiteBoundSearch! bound, System.Collections.Generic.IEnumerable<XperienceCommunity.Lucene.Suite.Filters.SuiteFilterManifestEntry!>! filters) -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Filters.SuiteFilterManifestEntry!>!
+XperienceCommunity.Lucene.Suite.Widgets.Localization.LuceneSuiteText.List(System.Collections.Generic.IEnumerable<string!>! items) -> Microsoft.AspNetCore.Html.IHtmlContent!
+XperienceCommunity.Lucene.Suite.Widgets.Localization.LuceneSuiteText.Text(string! key, params (string! Name, object? Value)[]! arguments) -> Microsoft.AspNetCore.Html.IHtmlContent!
+const XperienceCommunity.Lucene.Suite.Widgets.Localization.LuceneSuiteStringKeys.DidYouMean = "DidYouMean" -> string!
+const XperienceCommunity.Lucene.Suite.Widgets.Localization.LuceneSuiteStringKeys.FilterApply = "Filter.Apply" -> string!
+const XperienceCommunity.Lucene.Suite.Widgets.Localization.LuceneSuiteStringKeys.FilterApplyAriaLabel = "Filter.ApplyAriaLabel" -> string!
+const XperienceCommunity.Lucene.Suite.Widgets.Localization.LuceneSuiteStringKeys.FilterClear = "Filter.Clear" -> string!
+const XperienceCommunity.Lucene.Suite.Widgets.Localization.LuceneSuiteStringKeys.FilterCount = "Filter.Count" -> string!
+const XperienceCommunity.Lucene.Suite.Widgets.Localization.LuceneSuiteStringKeys.FilterSelected = "Filter.Selected" -> string!
+const XperienceCommunity.Lucene.Suite.Widgets.Localization.LuceneSuiteStringKeys.FiltersAriaLabel = "Filters.AriaLabel" -> string!
+const XperienceCommunity.Lucene.Suite.Widgets.Localization.LuceneSuiteStringKeys.FiltersClearAll = "Filters.ClearAll" -> string!
+const XperienceCommunity.Lucene.Suite.Widgets.Localization.LuceneSuiteStringKeys.ListSeparator = "List.Separator" -> string!
+const XperienceCommunity.Lucene.Suite.Widgets.Localization.LuceneSuiteStringKeys.PaginationAriaLabel = "Pagination.AriaLabel" -> string!
+const XperienceCommunity.Lucene.Suite.Widgets.Localization.LuceneSuiteStringKeys.PaginationNext = "Pagination.Next" -> string!
+const XperienceCommunity.Lucene.Suite.Widgets.Localization.LuceneSuiteStringKeys.PaginationPrevious = "Pagination.Previous" -> string!
+const XperienceCommunity.Lucene.Suite.Widgets.Localization.LuceneSuiteStringKeys.RangeFrom = "Range.From" -> string!
+const XperienceCommunity.Lucene.Suite.Widgets.Localization.LuceneSuiteStringKeys.RangeTo = "Range.To" -> string!
+const XperienceCommunity.Lucene.Suite.Widgets.Localization.LuceneSuiteStringKeys.ResultsAriaLabel = "Results.AriaLabel" -> string!
+const XperienceCommunity.Lucene.Suite.Widgets.Localization.LuceneSuiteStringKeys.ResultsCount = "Results.Count" -> string!
+const XperienceCommunity.Lucene.Suite.Widgets.Localization.LuceneSuiteStringKeys.ResultsCountFor = "Results.CountFor" -> string!
+const XperienceCommunity.Lucene.Suite.Widgets.Localization.LuceneSuiteStringKeys.ResultsEmptyPage = "Results.EmptyPage" -> string!
+const XperienceCommunity.Lucene.Suite.Widgets.Localization.LuceneSuiteStringKeys.ResultsFirstPage = "Results.FirstPage" -> string!
+const XperienceCommunity.Lucene.Suite.Widgets.Localization.LuceneSuiteStringKeys.ResultsInvalid = "Results.Invalid" -> string!
+const XperienceCommunity.Lucene.Suite.Widgets.Localization.LuceneSuiteStringKeys.ResultsUnavailable = "Results.Unavailable" -> string!
+const XperienceCommunity.Lucene.Suite.Widgets.Localization.LuceneSuiteStringKeys.RuleOutputAlsoSearched = "RuleOutput.AlsoSearched" -> string!
+const XperienceCommunity.Lucene.Suite.Widgets.Localization.LuceneSuiteStringKeys.RuleOutputIgnored = "RuleOutput.Ignored" -> string!
+const XperienceCommunity.Lucene.Suite.Widgets.Localization.LuceneSuiteStringKeys.SearchBoxLabel = "SearchBox.Label" -> string!
+const XperienceCommunity.Lucene.Suite.Widgets.Localization.LuceneSuiteStringKeys.SearchBoxSuggestionsLabel = "SearchBox.SuggestionsLabel" -> string!
+const XperienceCommunity.Lucene.Suite.Widgets.Localization.LuceneSuiteStringKeys.SortRelevance = "Sort.Relevance" -> string!
+static XperienceCommunity.Lucene.Suite.Widgets.LuceneSuiteWidgetsServiceCollectionExtensions.AddLuceneSuiteStrings<TResource>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+const XperienceCommunity.Lucene.Suite.Widgets.Localization.LuceneSuiteStringKeys.AutocompleteDidYouMeanLabel = "Autocomplete.DidYouMeanLabel" -> string!
+const XperienceCommunity.Lucene.Suite.Widgets.Localization.LuceneSuiteStringKeys.AutocompleteRecent = "Autocomplete.Recent" -> string!
+const XperienceCommunity.Lucene.Suite.Widgets.Localization.LuceneSuiteStringKeys.AutocompleteRecentCleared = "Autocomplete.RecentCleared" -> string!
+const XperienceCommunity.Lucene.Suite.Widgets.Localization.LuceneSuiteStringKeys.AutocompleteResults = "Autocomplete.Results" -> string!
+const XperienceCommunity.Lucene.Suite.Widgets.Localization.LuceneSuiteStringKeys.AutocompleteSuggestions = "Autocomplete.Suggestions" -> string!
+const XperienceCommunity.Lucene.Suite.Widgets.Localization.LuceneSuiteStringKeys.SuggestionsAvailable = "Suggestions.Available" -> string!
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxModel.Language.get -> string!
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxModel.Language.init -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxModel.ScriptStrings.get -> string!
+XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxModel.ScriptStrings.init -> void
+const XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchUrl.LanguageParameter = "lang" -> string!
+XperienceCommunity.Lucene.Suite.Widgets.SuiteWidgetsOptions.ScopeToLanguage.get -> bool
+XperienceCommunity.Lucene.Suite.Widgets.SuiteWidgetsOptions.ScopeToLanguage.set -> void

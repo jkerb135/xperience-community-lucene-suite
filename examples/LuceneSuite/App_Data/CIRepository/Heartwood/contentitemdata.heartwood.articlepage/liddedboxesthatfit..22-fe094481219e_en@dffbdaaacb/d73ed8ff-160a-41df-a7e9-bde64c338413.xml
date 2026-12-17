@@ -1,0 +1,30 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.articlepage>
+  <ArticleBody>
+    <![CDATA[<p>Part the lid from the body with a thin parting tool so the grain lines up. Turn the lid recess first, then fit the body's tenon to it a little at a time.</p>]]>
+  </ArticleBody>
+  <ArticleDate>2026-08-13 04:00:00Z</ArticleDate>
+  <ArticleImage>
+    <![CDATA[[{"Identifier":"a809021c-35b2-4242-a103-c3f62e110f85"}]]]>
+  </ArticleImage>
+  <ArticleProducts>
+    <![CDATA[[{"Identifier":"b29a3486-e3a4-402e-9c38-f23527004b0f"},{"Identifier":"09294651-f962-4f7d-a510-9e57dda7cec6"},{"Identifier":"e35e7e12-c87f-4ba4-8576-5ce9a26dd160"}]]]>
+  </ArticleProducts>
+  <ArticleProjects>
+    <![CDATA[[{"Identifier":"03eecc5f-25ac-4a68-84e3-dd5191537d08"}]]]>
+  </ArticleProjects>
+  <ArticleSummary>
+    <![CDATA[Grain matching, a snug lid and the satisfying sound of a good fit.]]>
+  </ArticleSummary>
+  <ArticleTitle>Lidded boxes that fit with a pop</ArticleTitle>
+  <ContentItemDataCommonDataID>
+    <GUID>e97f2dff-9c9c-431d-9e22-fe094481219e</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>LiddedBoxesThatFitWithAPop-t9opqcuk</CodeName>
+      <GUID>65e8c6bc-a39c-4e8e-9162-db974cb67c13</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>d73ed8ff-160a-41df-a7e9-bde64c338413</ContentItemDataGUID>
+</contentitemdata.heartwood.articlepage>

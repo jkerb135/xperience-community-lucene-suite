@@ -1,0 +1,27 @@
+@model LuceneSuiteFilterModel
+@using Heartwood.Features.Search.Setup
+@* The year filter's template, found by its filter type's class name: the store's year choices as links, each choosing its year or, when
+   chosen, clearing it, marked like the shipped facet template. *@
+@{
+    var filter = Model.Filter;
+    var search = Model.Search;
+    var chosen = search.State.TryGetValue(filter.Name, out var values) ? values : [];
+}
+<section class="lucene-suite-facets__group">
+    <h2 class="lucene-suite-facets__title">@filter.Label</h2>
+    <ul class="lucene-suite-facets__list">
+        @foreach (var (label, value) in HeartwoodSearches.Presets(StoreStrings)[filter.Name])
+        {
+            bool selected = chosen.Contains(value);
+            <li class="lucene-suite-facets__item">
+                <a class="lucene-suite-facets__link@(selected ? " lucene-suite-facets__link--selected" : null)" href="@search.LinkWith(filter.Name, selected ? null : [value])" rel="nofollow" aria-current="@(selected ? "true" : null)">
+                    <span class="lucene-suite-facets__label">@label</span>
+                    @if (selected)
+                    {
+                        <span class="lucene-suite-facets__state">@Strings.Text(LuceneSuiteStringKeys.FilterSelected)</span>
+                    }
+                </a>
+            </li>
+        }
+    </ul>
+</section>

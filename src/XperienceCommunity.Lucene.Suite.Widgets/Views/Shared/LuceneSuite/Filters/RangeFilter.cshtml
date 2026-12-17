@@ -1,0 +1,34 @@
+@model LuceneSuiteFilterModel
+@using XperienceCommunity.Lucene.Suite.Filters
+@* A range filter: a GET form whose two inputs submit {name}.min and {name}.max with the rest of the search as hidden fields, and a link that
+   clears the range while it has a value. Values and bounds are written in the invariant culture, dates as ISO dates. *@
+@{
+    var filter = Model.Filter;
+    var search = Model.Search;
+    var bounds = filter.Data as RangeFilterValue;
+    // A page whose URL was rejected starts the form empty, so the visitor can enter a value that works.
+    var value = search.Status == SuiteSearchPageStatus.Invalid ? null : filter.Value as RangeFilterValue;
+    string type = Model.IsDate ? "date" : "number";
+    string? step = Model.IsDate ? null : "any";
+    string? inputMode = Model.IsDate ? null : "decimal";
+}
+<section class="lucene-suite-range">
+    <form class="lucene-suite-range__form" method="get">
+        <fieldset class="lucene-suite-range__fields">
+            <legend class="lucene-suite-range__legend">@filter.Label</legend>
+            @foreach (var field in search.FormFields(filter.Name))
+            {
+                <input type="hidden" name="@field.Key" value="@field.Value" />
+            }
+            <label class="lucene-suite-range__label" for="@(Model.Id)-min">@Strings.Text(LuceneSuiteStringKeys.RangeFrom)</label>
+            <input class="lucene-suite-range__input" id="@(Model.Id)-min" type="@type" name="@(filter.Name).min" value="@Model.Format(value?.Min)" min="@Model.Format(bounds?.Min)" max="@Model.Format(bounds?.Max)" step="@step" inputmode="@inputMode" />
+            <label class="lucene-suite-range__label" for="@(Model.Id)-max">@Strings.Text(LuceneSuiteStringKeys.RangeTo)</label>
+            <input class="lucene-suite-range__input" id="@(Model.Id)-max" type="@type" name="@(filter.Name).max" value="@Model.Format(value?.Max)" min="@Model.Format(bounds?.Min)" max="@Model.Format(bounds?.Max)" step="@step" inputmode="@inputMode" />
+            <button class="lucene-suite-range__submit" type="submit" aria-label="@Strings.Text(LuceneSuiteStringKeys.FilterApplyAriaLabel, ("label", filter.Label))">@Strings.Text(LuceneSuiteStringKeys.FilterApply)</button>
+        </fieldset>
+    </form>
+    @if (search.State.ContainsKey(filter.Name))
+    {
+        <a class="lucene-suite-range__clear" href="@search.LinkWith(filter.Name, null)" rel="nofollow">@Strings.Text(LuceneSuiteStringKeys.FilterClear, ("label", filter.Label))</a>
+    }
+</section>

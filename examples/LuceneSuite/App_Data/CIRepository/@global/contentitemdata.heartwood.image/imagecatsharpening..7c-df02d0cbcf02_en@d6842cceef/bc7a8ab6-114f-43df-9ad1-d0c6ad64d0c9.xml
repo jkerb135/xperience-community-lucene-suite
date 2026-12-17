@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.image>
+  <ContentItemDataCommonDataID>
+    <GUID>636f5738-eb9d-4a0f-bf7c-df02d0cbcf02</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>ImageCatSharpening</CodeName>
+      <GUID>786689a0-f9a3-432f-a94e-244e457e4295</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>bc7a8ab6-114f-43df-9ad1-d0c6ad64d0c9</ContentItemDataGUID>
+  <ImageAlt>A person sharpening at a bench grinder</ImageAlt>
+  <ImageCredit>Luke Schobert on Unsplash</ImageCredit>
+  <ImageFile>
+    <![CDATA[{"Variants":{},"FocalPoint":{"X":700,"Y":470},"Identifier":"5f7475d3-0e8d-4d21-a35d-11b6767135e4","Name":"cat-sharpening.jpg","Extension":".jpg","Size":136540,"Width":1400,"Height":941,"LastModified":"2026-12-09T02:12:47.6631512Z"}]]>
+  </ImageFile>
+</contentitemdata.heartwood.image>

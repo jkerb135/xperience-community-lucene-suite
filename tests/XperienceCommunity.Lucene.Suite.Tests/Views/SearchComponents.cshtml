@@ -1,0 +1,123 @@
+@using XperienceCommunity.Lucene.Suite.Widgets.Assets
+@using XperienceCommunity.Lucene.Suite.Widgets.Search
+@addTagHelper *, XperienceCommunity.Lucene.Suite.Widgets
+@inject SuiteSearchPages SearchPages
+@{
+    // A search page for SuiteSearchComponentsTests: the box and the hits of the declared search "Store", with the tag helpers or the HTML
+    // helper (?helper=html); ?part=box or ?part=hits renders only one of them. ?part=stats, did-you-mean or pagination adds that component and
+    // the page model's LinkToPage(n) for every page; ?part=all adds all three and the filters. ?part=rules adds the rule output and the page
+    // model's Synonyms, Stopwords and RuleData as the endpoint's "rules" JSON. ?part=list adds a custom list with the results attribute helper.
+    // ?label=default renders the box without a label, so it takes the visitor string.
+    bool html = Context.Request.Query["helper"] == "html";
+    string? part = Context.Request.Query["part"];
+    bool Shows(string name) => part == name || part == "all";
+    string? label = Context.Request.Query["label"] == "default" ? null : "Search";
+}
+<!--box-->
+@if (part != "hits")
+{
+    if (html)
+    {
+        @await Html.LuceneSuite().SearchBoxAsync("Store", "/search", label, "Find tools")
+    }
+    else
+    {
+        <lucene-suite-search-box search="Store" action="/search" label="@label" placeholder="Find tools" />
+    }
+}
+<!--/box-->
+<!--hits-->
+@if (part != "box")
+{
+    if (html)
+    {
+        @await Html.LuceneSuite().HitsAsync("Store")
+    }
+    else
+    {
+        <lucene-suite-hits search="Store" />
+    }
+}
+<!--/hits-->
+<!--stats-->
+@if (Shows("stats"))
+{
+    if (html)
+    {
+        @await Html.LuceneSuite().StatsAsync("Store")
+    }
+    else
+    {
+        <lucene-suite-stats search="Store" />
+    }
+}
+<!--/stats-->
+<!--did-you-mean-->
+@if (Shows("did-you-mean"))
+{
+    if (html)
+    {
+        @await Html.LuceneSuite().DidYouMeanAsync("Store")
+    }
+    else
+    {
+        <lucene-suite-did-you-mean search="Store" />
+    }
+}
+<!--/did-you-mean-->
+<!--pagination-->
+@if (Shows("pagination"))
+{
+    if (html)
+    {
+        @await Html.LuceneSuite().PaginationAsync("Store")
+    }
+    else
+    {
+        <lucene-suite-pagination search="Store" />
+    }
+}
+<!--/pagination-->
+<!--rules-->
+@if (part == "rules")
+{
+    if (html)
+    {
+        @await Html.LuceneSuite().RuleOutputAsync("Store")
+    }
+    else
+    {
+        <lucene-suite-rule-output search="Store" />
+    }
+}
+<!--/rules-->
+<!--rules-model-->
+@if (part == "rules")
+{
+    var search = await SearchPages.GetAsync(Context, "Store");
+    @System.Text.Json.JsonSerializer.Serialize(new { synonyms = search.Synonyms, stopwords = search.Stopwords, data = search.RuleData }, System.Text.Json.JsonSerializerOptions.Web)
+}
+<!--/rules-model-->
+<!--filters-->
+@if (part == "all")
+{
+    <lucene-suite-filters search="Store" />
+}
+<!--/filters-->
+<!--links-->
+@if (part is "stats" or "did-you-mean" or "pagination" or "all")
+{
+    var search = await SearchPages.GetAsync(Context, "Store");
+    foreach (int number in Enumerable.Range(1, Math.Max(search.TotalPages, 1)))
+    {
+        <a href="@search.LinkToPage(number)">@number</a>
+    }
+}
+<!--/links-->
+<!--list-->
+@if (part == "list")
+{
+    var search = await SearchPages.GetAsync(Context, "Store");
+    <ol class="site-list" lucene-suite-results="search"></ol>
+}
+<!--/list-->

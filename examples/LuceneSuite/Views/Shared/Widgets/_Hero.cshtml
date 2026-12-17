@@ -1,0 +1,23 @@
+@model HeroViewModel
+<div class="hw-grid hw-hero">
+    @if (Model.Article is { } featured)
+    {
+        var image = featured.Article.ArticleImage.FirstOrDefault();
+        <a class="hw-col-7 hw-photo" href="@featured.Url">
+            <img src="@image?.ImageFile?.Url" alt="@image?.ImageAlt" width="1200" height="800" fetchpriority="high" />
+            <span class="hw-photo__caption">
+                <span class="hw-photo__title">@featured.Article.ArticleTitle</span>
+            </span>
+        </a>
+    }
+    <nav class="hw-col-5 hw-index" aria-label="@StoreStrings["Shop categories"]">
+        <h2 class="hw-rule-title">@StoreStrings["Shop index"]</h2>
+        <ol class="hw-index__list">
+            @* The store's languages, English and German, have one singular form, used for exactly 1, and one plural form. *@
+            @foreach (var (url, title, count) in Model.Categories)
+            {
+                <li><a href="@url"><span class="hw-index__name">@title</span> <span class="hw-index__count">@(count == 1 ? StoreStrings["{0} item", count] : StoreStrings["{0} items", count])</span></a></li>
+            }
+        </ol>
+    </nav>
+</div>

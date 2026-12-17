@@ -1,0 +1,259 @@
+using System.Collections.Concurrent;
+
+using CMS.DataEngine;
+using CMS.Helpers;
+
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+
+using XperienceCommunity.Lucene.Suite.Analytics;
+using XperienceCommunity.Lucene.Suite.Rules;
+using XperienceCommunity.Lucene.Suite.Search;
+
+namespace XperienceCommunity.Lucene.Suite.IndexSettings;
+
+/// <summary>Resolves the effective settings of an index (saved value, else appsettings) through Kentico's cache, which any settings change clears (web farms included).</summary>
+/// <param name="rows">Kentico provider of index settings rows.</param>
+/// <param name="cache">Kentico progressive cache.</param>
+/// <param name="options">Suite options; supply the defaults and the cache duration.</param>
+/// <param name="timeProvider">Clock of the warning throttles.</param>
+/// <param name="logger">Receives the invalid-value and read-failure warnings.</param>
+internal class IndexSettingsProvider(
+    IInfoProvider<IndexSettingsInfo> rows,
+    IProgressiveCache cache,
+    IOptions<SuiteSearchOptions> options,
+    TimeProvider timeProvider,
+    ILogger<IndexSettingsProvider> logger)
+{
+    // Static so the draft follows the async flow, not the provider instance; each flow (request, task) sees only the drafts it set itself.
+    private static readonly AsyncLocal<DraftSettings?> Draft = new();
+
+    private readonly ConcurrentDictionary<string, LogThrottle> invalidThrottles = new(StringComparer.OrdinalIgnoreCase);
+    private readonly LogThrottle failureThrottle = new(timeProvider, TimeSpan.FromMinutes(1));
+
+    /// <summary>Returns the effective settings of <paramref name="indexName"/>; reads the database on a cache miss.</summary>
+    /// <param name="indexName">Index whose settings are resolved (case-insensitive).</param>
+    /// <returns>
+    /// The merged settings; exactly the appsettings values when the index has no row. Invalid saved values are logged at most once a minute per index.
+    /// Inside a <see cref="UseDraft"/> scope for this index, the field weights and the typo tolerance switch are the draft's where it sets them.
+    /// </returns>
+    /// <exception cref="Exception">Database or cache failures propagate; use <see cref="GetOrDefaults"/> on request paths.</exception>
+    public virtual EffectiveIndexSettings Get(string indexName) =>
+        // The draft is applied to the cached value on the way out, so the cache only ever holds saved settings.
+        WithDraft(indexName, cache.Load(
+            settings =>
+            {
+                settings.CacheDependency = CacheHelper.GetCacheDependency($"{IndexSettingsInfo.OBJECT_TYPE}|all");
+                return Load(indexName);
+            },
+            new CacheSettings(options.Value.IndexSettings.CacheMinutes, "lucenesuite", "indexsettings", indexName.ToLowerInvariant())));
+
+    /// <summary>
+    /// Makes the current async flow read unsaved settings for <paramref name="indexName"/> until the scope is disposed, so one search can try them:
+    /// <paramref name="weights"/> as the field weights and <paramref name="typoEnabled"/> as whether typo tolerance is on, each only when given.
+    /// Every other setting stays as saved or defaulted. Other indexes and other flows are unaffected, and the cache is never written.
+    /// </summary>
+    /// <param name="indexName">Index the draft applies to (case-insensitive).</param>
+    /// <param name="weights">Draft fields and weights, highest priority first, or null to keep the saved ones; not validated here.</param>
+    /// <param name="typoEnabled">Forces typo tolerance on or off, or null to keep the saved state.</param>
+    /// <returns>A scope whose disposal restores what the flow read before (an enclosing draft, or the saved settings).</returns>
+    internal static IDisposable UseDraft(string indexName, IReadOnlyList<KeyValuePair<string, float>>? weights = null, bool? typoEnabled = null)
+    {
+        var previous = Draft.Value;
+        Draft.Value = new DraftSettings(indexName, weights, typoEnabled);
+        return new DraftScope(previous);
+    }
+
+    /// <summary>Returns the effective settings of <paramref name="indexName"/>, or the appsettings defaults when they cannot be read, so a settings failure never fails a search or suggestion.</summary>
+    /// <param name="indexName">Index whose settings are resolved.</param>
+    /// <returns>The effective settings, or <see cref="EffectiveIndexSettings.Defaults"/> after a failure (logged as a warning at most once a minute); either way with the flow's draft for this index, if any.</returns>
+    public EffectiveIndexSettings GetOrDefaults(string indexName)
+    {
+        try
+        {
+            return Get(indexName);
+        }
+        catch (Exception exception)
+        {
+            if (failureThrottle.ShouldLog())
+            {
+                logger.LogWarning(exception, "Lucene Suite could not read index settings for {Index}; using appsettings defaults (further failures suppressed for a minute).", indexName);
+            }
+
+            return WithDraft(indexName, EffectiveIndexSettings.Defaults(options.Value, indexName));
+        }
+    }
+
+    /// <summary>Applies the current flow's draft to <paramref name="settings"/> when it targets <paramref name="indexName"/>: its field weights and typo tolerance switch, each when set.</summary>
+    /// <param name="indexName">Index the settings belong to.</param>
+    /// <param name="settings">Saved (or default) effective settings.</param>
+    /// <returns>A copy with the draft's values, or <paramref name="settings"/> unchanged when no draft applies.</returns>
+    private static EffectiveIndexSettings WithDraft(string indexName, EffectiveIndexSettings settings) =>
+        Draft.Value is { } draft && string.Equals(draft.IndexName, indexName, StringComparison.OrdinalIgnoreCase)
+            ? settings with
+            {
+                FieldWeights = draft.Weights ?? settings.FieldWeights,
+                Typos = draft.TypoEnabled is { } enabled ? settings.Typos with { Enabled = enabled } : settings.Typos,
+            }
+            : settings;
+
+    /// <summary>Merges a saved row over the appsettings defaults, one setting at a time.</summary>
+    /// <param name="row">The index's saved row, or null when it has none.</param>
+    /// <param name="options">Suite options supplying the defaults.</param>
+    /// <param name="indexName">Index the settings belong to.</param>
+    /// <returns>The effective settings and the error paths of the saved values that were invalid and replaced by their default.</returns>
+    internal static (EffectiveIndexSettings Settings, IReadOnlyList<string> Invalid) Merge(IndexSettingsInfo? row, SuiteSearchOptions options, string indexName)
+    {
+        var defaults = EffectiveIndexSettings.Defaults(options, indexName);
+        if (row is null)
+        {
+            return (defaults, []);
+        }
+
+        var invalid = new List<string>();
+
+        // Each setting stands alone: an invalid value falls back to its own default and leaves the other saved values in force.
+        T Pick<T>(T? saved, T fallback, Func<T, RuleError?> check, string path)
+            where T : struct
+        {
+            if (saved is not { } value)
+            {
+                return fallback;
+            }
+
+            if (check(value) is null)
+            {
+                return value;
+            }
+
+            invalid.Add(path);
+            return fallback;
+        }
+
+        // A saved field list replaces the appsettings list for that index; fields only in appsettings are not searched.
+        var fieldWeights = defaults.FieldWeights;
+        if (!string.IsNullOrWhiteSpace(row.FieldWeights))
+        {
+            var parsed = IndexSettingsSerializer.ParseFieldWeights(row.FieldWeights);
+            if (parsed.Weights is { } weights)
+            {
+                fieldWeights = weights;
+            }
+            else
+            {
+                invalid.Add(IndexSettingsSerializer.FieldWeightsPath);
+            }
+        }
+
+        var settings = new EffectiveIndexSettings(
+            fieldWeights,
+            Pick(row.SynonymWeight, defaults.SynonymWeight, IndexSettingsSerializer.CheckSynonymWeight, IndexSettingsSerializer.SynonymWeightPath),
+            Pick(row.SynonymMaxExpansions, defaults.SynonymMaxExpansions, IndexSettingsSerializer.CheckSynonymMaxExpansions, IndexSettingsSerializer.SynonymMaxExpansionsPath),
+            Pick(row.RuleMaxBoostFactor, defaults.RuleMaxBoostFactor, IndexSettingsSerializer.CheckRuleMaxBoostFactor, IndexSettingsSerializer.RuleMaxBoostFactorPath),
+            Pick(row.FacetValuesPerDimension, defaults.FacetValuesPerDimension, IndexSettingsSerializer.CheckFacetValuesPerDimension, IndexSettingsSerializer.FacetValuesPerDimensionPath),
+            Pick(row.SuggestionMaxResults, defaults.SuggestionMaxResults, IndexSettingsSerializer.CheckSuggestionMaxResults, IndexSettingsSerializer.SuggestionMaxResultsPath),
+            Pick(row.SuggestionMinInputLength, defaults.SuggestionMinInputLength, IndexSettingsSerializer.CheckSuggestionMinInputLength, IndexSettingsSerializer.SuggestionMinInputLengthPath),
+            Pick(row.SuggestionDidYouMeanBelow, defaults.SuggestionDidYouMeanBelow, IndexSettingsSerializer.CheckSuggestionDidYouMeanBelow, IndexSettingsSerializer.SuggestionDidYouMeanBelowPath),
+            MergeTypos(row, defaults.Typos, invalid));
+        return (settings, invalid);
+    }
+
+    /// <summary>Merges the saved typo settings of a row over the appsettings defaults, one setting at a time.</summary>
+    /// <param name="row">The index's saved row.</param>
+    /// <param name="defaults">Appsettings typo settings (validated at startup, so their pair is consistent).</param>
+    /// <param name="invalid">Receives the error path of each saved value that was invalid and replaced by its default.</param>
+    /// <returns>The effective typo settings; the two-edit length is never below the minimum word length.</returns>
+    private static TypoSettings MergeTypos(IndexSettingsInfo row, TypoSettings defaults, List<string> invalid)
+    {
+        int minWordLength = defaults.MinWordLength;
+        bool minSaved = false;
+        if (row.TypoMinWordLength is { } savedMin)
+        {
+            if (IndexSettingsSerializer.CheckTypoMinWordLength(savedMin) is null)
+            {
+                (minWordLength, minSaved) = (savedMin, true);
+            }
+            else
+            {
+                invalid.Add(IndexSettingsSerializer.TypoMinWordLengthPath);
+            }
+        }
+
+        // The two-edit length is checked against the effective minimum; when the pair conflicts, the saved two-edit length falls back first.
+        int twoEditMinLength = defaults.TwoEditMinLength;
+        if (row.TypoTwoEditMinLength is { } savedTwoEdit)
+        {
+            if (IndexSettingsSerializer.CheckTypoTwoEditMinLength(savedTwoEdit, minWordLength) is null)
+            {
+                twoEditMinLength = savedTwoEdit;
+            }
+            else
+            {
+                invalid.Add(IndexSettingsSerializer.TypoTwoEditMinLengthPath);
+            }
+        }
+
+        // A saved minimum above the default two-edit length cannot stand with it, so the minimum falls back too.
+        if (minSaved && twoEditMinLength < minWordLength)
+        {
+            invalid.Add(IndexSettingsSerializer.TypoMinWordLengthPath);
+            minWordLength = defaults.MinWordLength;
+        }
+
+        double weight = defaults.Weight;
+        if (row.TypoWeight is { } savedWeight)
+        {
+            if (IndexSettingsSerializer.CheckTypoWeight(savedWeight) is null)
+            {
+                weight = savedWeight;
+            }
+            else
+            {
+                invalid.Add(IndexSettingsSerializer.TypoWeightPath);
+            }
+        }
+
+        return new TypoSettings(row.TypoEnabled ?? defaults.Enabled, minWordLength, twoEditMinLength, weight, defaults.MaxCandidatesPerWord);
+    }
+
+    /// <summary>Reads the index's row from the database and merges it over the defaults.</summary>
+    /// <param name="indexName">Index whose row is read.</param>
+    /// <returns>The effective settings; invalid saved values are logged by setting name, never by value.</returns>
+    private EffectiveIndexSettings Load(string indexName)
+    {
+        var row = rows.Get()
+            .WhereEquals(nameof(IndexSettingsInfo.IndexName), indexName)
+            .TopN(1)
+            .FirstOrDefault();
+        var (settings, invalid) = Merge(row, options.Value, indexName);
+        if (invalid.Count > 0 && invalidThrottles.GetOrAdd(indexName, _ => new LogThrottle(timeProvider, TimeSpan.FromMinutes(1))).ShouldLog())
+        {
+            logger.LogWarning("Lucene Suite ignored invalid index settings on index {Index} and used the appsettings defaults for: {Settings}.", indexName, string.Join(", ", invalid));
+        }
+
+        return settings;
+    }
+
+    /// <summary>Unsaved settings one async flow reads for one index.</summary>
+    /// <param name="IndexName">Index the draft applies to.</param>
+    /// <param name="Weights">Draft fields and weights, highest priority first; null keeps the saved ones.</param>
+    /// <param name="TypoEnabled">Forced typo tolerance state; null keeps the saved one.</param>
+    private sealed record DraftSettings(string IndexName, IReadOnlyList<KeyValuePair<string, float>>? Weights, bool? TypoEnabled);
+
+    /// <summary>Restores the flow's previous draft when disposed; disposing twice has no further effect.</summary>
+    /// <param name="previous">The draft in force before the scope began, or null.</param>
+    private sealed class DraftScope(DraftSettings? previous) : IDisposable
+    {
+        private bool disposed;
+
+        /// <summary>Restores the previous draft (or none) for the current flow.</summary>
+        public void Dispose()
+        {
+            if (!disposed)
+            {
+                Draft.Value = previous;
+                disposed = true;
+            }
+        }
+    }
+}

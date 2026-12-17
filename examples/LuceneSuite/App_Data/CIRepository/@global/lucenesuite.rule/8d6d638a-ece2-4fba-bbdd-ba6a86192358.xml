@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<lucenesuite.rule>
+  <Actions>
+    <![CDATA[{"pins":[{"itemGuid":"ae78dcee-4bc3-4ee8-b6d8-52c0c09ebece","position":1}],"hides":[],"boosts":[],"userData":{"banner":"Back again? Our sharpening guide keeps your gouges keen."},"pinsRespectFilters":true}]]>
+  </Actions>
+  <Conditions>
+    <![CDATA[[{"anchoring":"contains","pattern":"gouge","facets":[],"contexts":["HeartwoodSearchers"]}]]]>
+  </Conditions>
+  <DisplayName>Returning searchers: sharpening guide</DisplayName>
+  <Enabled>True</Enabled>
+  <IndexName>Heartwood</IndexName>
+  <Priority>5</Priority>
+  <RuleGuid>8d6d638a-ece2-4fba-bbdd-ba6a86192358</RuleGuid>
+</lucenesuite.rule>

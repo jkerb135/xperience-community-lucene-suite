@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.image>
+  <ContentItemDataCommonDataID>
+    <GUID>a233c52e-9751-44d7-b9b1-dde81bbd0f5e</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>ImageArtLathe</CodeName>
+      <GUID>c7f86bf0-1f51-4d08-bf79-1d231a4266c9</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>b99e3a4a-f806-4dbc-a47a-6b12b8cdd59b</ContentItemDataGUID>
+  <ImageAlt>Woodturning in action</ImageAlt>
+  <ImageCredit>Maria Baranova on Unsplash</ImageCredit>
+  <ImageFile>
+    <![CDATA[{"Variants":{},"FocalPoint":{"X":700,"Y":466},"Identifier":"807fd6a8-f56e-4789-8268-86d31c528de0","Name":"art-lathe.jpg","Extension":".jpg","Size":116254,"Width":1400,"Height":933,"LastModified":"2026-12-09T02:12:49.7243617Z"}]]>
+  </ImageFile>
+</contentitemdata.heartwood.image>

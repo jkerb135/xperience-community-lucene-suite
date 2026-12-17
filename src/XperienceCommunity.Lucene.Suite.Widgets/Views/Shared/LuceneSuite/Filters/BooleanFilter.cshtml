@@ -1,0 +1,5 @@
+@model LuceneSuiteFilterModel
+@using XperienceCommunity.Lucene.Suite.Filters
+@* A Boolean filter: its single option, a link that sets the filter or removes it. The filter takes one value, so the link replaces it. *@
+@await Html.PartialAsync("~/Views/Shared/LuceneSuite/Filters/_OptionList.cshtml",
+    (Model, (Func<SuiteFilterOption, string>)(option => Model.Search.LinkWith(Model.Filter.Name, option.Selected ? null : [option.Value]))))

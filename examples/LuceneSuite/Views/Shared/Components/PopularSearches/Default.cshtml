@@ -1,0 +1,15 @@
+@model IReadOnlyList<string>
+@using XperienceCommunity.Lucene.Suite.Widgets.Search
+@* Popular searches on an empty search page; each link searches the query on the current page. *@
+@if (Model.Count > 0)
+{
+    <nav class="hw-popular" aria-labelledby="hw-popular-heading">
+        <h2 class="hw-popular__heading" id="hw-popular-heading">Popular searches</h2>
+        <ul class="hw-popular__list">
+            @foreach (var text in Model)
+            {
+                <li><a href="@SuiteSearchUrl.NewSearchLink(text)">@text</a></li>
+            }
+        </ul>
+    </nav>
+}

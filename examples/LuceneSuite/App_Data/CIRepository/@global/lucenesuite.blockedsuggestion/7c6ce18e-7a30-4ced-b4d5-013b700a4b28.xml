@@ -1,0 +1,8 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<lucenesuite.blockedsuggestion>
+  <BlockedSuggestionGuid>7c6ce18e-7a30-4ced-b4d5-013b700a4b28</BlockedSuggestionGuid>
+  <IndexName>Heartwood</IndexName>
+  <MatchKey>that</MatchKey>
+  <MatchMode>exact</MatchMode>
+  <Text>that</Text>
+</lucenesuite.blockedsuggestion>

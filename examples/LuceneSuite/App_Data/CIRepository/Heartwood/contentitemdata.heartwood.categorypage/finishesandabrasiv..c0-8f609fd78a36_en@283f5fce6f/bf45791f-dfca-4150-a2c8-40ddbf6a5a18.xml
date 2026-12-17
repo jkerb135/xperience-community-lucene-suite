@@ -1,0 +1,23 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.categorypage>
+  <CategoryPageCategory>
+    <![CDATA[[{"Identifier":"8d4f1680-9627-432f-84e1-07ef206595e0"}]]]>
+  </CategoryPageCategory>
+  <CategoryPageImage>
+    <![CDATA[[{"Identifier":"f1d3ef85-a1eb-4b77-b9a7-484a17a07b2e"}]]]>
+  </CategoryPageImage>
+  <CategoryPageIntro>
+    <![CDATA[Sanding discs, friction polish, oils and waxes for a finish that shows the grain.]]>
+  </CategoryPageIntro>
+  <CategoryPageTitle>Finishes and Abrasives</CategoryPageTitle>
+  <ContentItemDataCommonDataID>
+    <GUID>215cbb48-e1af-4e73-bdc0-8f609fd78a36</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>FinishesAndAbrasives-w0qr4c1i</CodeName>
+      <GUID>0e7a3829-56eb-4ad1-8980-e61d5003c92e</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>bf45791f-dfca-4150-a2c8-40ddbf6a5a18</ContentItemDataGUID>
+</contentitemdata.heartwood.categorypage>

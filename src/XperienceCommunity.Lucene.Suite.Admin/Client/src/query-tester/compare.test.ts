@@ -1,0 +1,141 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  CUSTOMER_DATA_PLATFORM_GROUPS,
+  addContext,
+  columnArguments,
+  contextLabel,
+  defaultSides,
+  draftArgument,
+  markerLabel,
+  missingFrom,
+  rankChanges,
+  typedContextHelp,
+  withGroups,
+} from "./compare.ts";
+
+const hits = (...guids: Array<string | null>) => guids.map((itemGuid) => ({ itemGuid }));
+
+test("defaults compare an untuned baseline with a tuned column, no contexts", () => {
+  assert.deepEqual(defaultSides(false, false), {
+    baseline: { applyRules: false, applySynonyms: false, applyStopwords: false, applyTypoTolerance: false, contexts: [], draftWeights: false },
+    tuned: { applyRules: true, applySynonyms: true, applyStopwords: true, applyTypoTolerance: false, contexts: [], draftWeights: false },
+  });
+});
+
+test("typo tolerance starts off for Baseline and at the index's saved state for Tuned", () => {
+  const on = defaultSides(false, true);
+  assert.equal(on.baseline.applyTypoTolerance, false);
+  assert.equal(on.tuned.applyTypoTolerance, true);
+  assert.equal(defaultSides(false, false).tuned.applyTypoTolerance, false);
+});
+
+test("each column sends its typo tolerance switch explicitly, on or off, with the draft only when used", () => {
+  const draft = '{"Summary":5,"Title":1}';
+  const sides = defaultSides(true, true);
+
+  const baseline = columnArguments("runnig", {}, 20, sides.baseline, draft);
+  const tuned = columnArguments("runnig", {}, 20, sides.tuned, draft);
+
+  assert.equal(baseline.applyTypoTolerance, false);
+  assert.ok("applyTypoTolerance" in baseline);
+  assert.equal(tuned.applyTypoTolerance, true);
+  assert.deepEqual(tuned, {
+    query: "runnig",
+    page: 1,
+    pageSize: 20,
+    facets: {},
+    applyRules: true,
+    applySynonyms: true,
+    applyStopwords: true,
+    applyTypoTolerance: true,
+    contexts: [],
+    draftFieldWeights: draft,
+  });
+  assert.equal("draftFieldWeights" in baseline, false);
+});
+
+test("both columns send the shared developer filters and sort", () => {
+  const sides = defaultSides(true, false);
+  const developer = {
+    rows: [{ key: 1, field: "Audience", condition: "equals" as const, type: "text" as const, value: "public", from: "", to: "", access: true }],
+    sort: { field: "Price", type: "double" as const, descending: false },
+  };
+
+  for (const side of [sides.baseline, sides.tuned]) {
+    const args = columnArguments("bowl", {}, 20, side, null, developer);
+    assert.deepEqual(args.filters, [{ field: "Audience", condition: "equals", type: null, value: "public", from: null, to: null, access: true }]);
+    assert.deepEqual(args.sort, { field: "Price", type: "double", descending: false });
+  }
+});
+
+test("a handed-over draft turns on draft weights for Tuned only, and only Tuned sends it", () => {
+  const draft = '{"Summary":5,"Title":1}';
+  const sides = defaultSides(true, false);
+
+  assert.equal(sides.baseline.draftWeights, false);
+  assert.equal(sides.tuned.draftWeights, true);
+  assert.deepEqual(draftArgument(sides.tuned, draft), { draftFieldWeights: draft });
+  assert.deepEqual(draftArgument(sides.baseline, draft), {});
+  // Switched off, or no draft at all: the saved settings are searched.
+  assert.deepEqual(draftArgument({ ...sides.tuned, draftWeights: false }, draft), {});
+  assert.deepEqual(draftArgument(sides.tuned, null), {});
+});
+
+test("rank changes: up, down, new and unchanged", () => {
+  assert.deepEqual(rankChanges(hits("a", "b", "c"), hits("c", "a", "d", "b")), [
+    { kind: "up", by: 2 },
+    { kind: "down", by: 1 },
+    { kind: "new" },
+    { kind: "down", by: 2 },
+  ]);
+  assert.deepEqual(rankChanges(hits("a", "b"), hits("a", "b")), [{ kind: "same" }, { kind: "same" }]);
+});
+
+test("multilingual duplicates neither shift ranks nor count as new; hits without an ItemGuid get no marker", () => {
+  // Baseline returns a's two language documents; Tuned returns them too, plus a pinned b first.
+  assert.deepEqual(rankChanges(hits("a", "A", "c"), hits("b", "a", "A", "c", null)), [
+    { kind: "new" },
+    { kind: "down", by: 1 },
+    { kind: "same" },
+    { kind: "down", by: 1 },
+    { kind: "same" },
+  ]);
+});
+
+test("missing lists Baseline items Tuned did not return, once each", () => {
+  assert.deepEqual(missingFrom(hits("a", "x", "X", "b", null), hits("b", "a")), hits("x"));
+});
+
+test("addContext trims, refuses empty, too long, duplicate and over-limit contexts", () => {
+  assert.deepEqual(addContext(["vip"], "  mobile ", 50, 100), { contexts: ["vip", "mobile"] });
+  assert.ok("error" in addContext([], "  ", 50, 100));
+  assert.ok("error" in addContext([], "x".repeat(101), 50, 100));
+  assert.deepEqual(addContext(["vip"], "vip", 50, 100), { error: '"vip" is already a context.' });
+  assert.deepEqual(addContext(["vip"], "VIP", 50, 100), { contexts: ["vip", "VIP"] });
+  assert.deepEqual(addContext(["a"], "b", 1, 100), { error: "At most 1 contexts." });
+});
+
+test("contact groups merge with free text by code name; chips show display names", () => {
+  const groups = [{ name: "Coffee_lovers", displayName: "Coffee lovers" }, { name: "VIP", displayName: "VIP customers" }];
+  assert.deepEqual(withGroups(["mobile", "VIP"], groups, ["Coffee_lovers"]), ["mobile", "Coffee_lovers"]);
+  assert.equal(contextLabel("Coffee_lovers", groups), "Coffee lovers");
+  assert.equal(contextLabel("mobile", groups), "mobile");
+});
+
+test("marker labels are readable and announced", () => {
+  assert.deepEqual(markerLabel({ kind: "up", by: 1 }), { text: "1", hidden: "1 place up" });
+  assert.deepEqual(markerLabel({ kind: "down", by: 3 }), { text: "3", hidden: "3 places down" });
+  assert.deepEqual(markerLabel({ kind: "new" }), { text: "New", hidden: "Not in Baseline" });
+  assert.deepEqual(markerLabel({ kind: "same" }), { text: "—", hidden: "Unchanged" });
+});
+
+test("typed context help says why groups cannot be picked: customer data platform first, then permission", () => {
+  const help = "For example a contact group code name.";
+  assert.equal(typedContextHelp({ allowed: false, customerDataPlatform: true }, help), `${CUSTOMER_DATA_PLATFORM_GROUPS} ${help}`);
+  assert.equal(typedContextHelp({ allowed: false, customerDataPlatform: false }, help), `You need Contact groups access to pick groups. ${help}`);
+  assert.equal(typedContextHelp({ allowed: false }, help), `You need Contact groups access to pick groups. ${help}`);
+  assert.equal(typedContextHelp({ allowed: true }, help), help);
+  assert.equal(typedContextHelp(undefined, help), help);
+  assert.equal(typedContextHelp(null, help), help);
+});

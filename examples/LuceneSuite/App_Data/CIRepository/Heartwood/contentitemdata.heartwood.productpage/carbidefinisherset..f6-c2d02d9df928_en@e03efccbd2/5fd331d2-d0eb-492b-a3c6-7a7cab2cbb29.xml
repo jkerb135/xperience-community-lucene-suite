@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.productpage>
+  <ContentItemDataCommonDataID>
+    <GUID>8dbb49b0-9460-40f8-b9f6-c2d02d9df928</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>CarbideFinisherSet-lzui9n2l</CodeName>
+      <GUID>972aa3fa-74c7-4484-9b1f-c393c5eedecd</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>5fd331d2-d0eb-492b-a3c6-7a7cab2cbb29</ContentItemDataGUID>
+  <ProductPageProduct>
+    <![CDATA[[{"Identifier":"f8afaa23-88f5-49fa-94d8-165f88cf77cf"}]]]>
+  </ProductPageProduct>
+</contentitemdata.heartwood.productpage>

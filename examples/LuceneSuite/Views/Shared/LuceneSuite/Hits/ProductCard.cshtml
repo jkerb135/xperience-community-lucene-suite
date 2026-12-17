@@ -1,0 +1,9 @@
+@model SuiteSearchPageHit
+@using Heartwood.Features.Search.Setup
+@* A product hit of the store search, in the server-rendered interfaces: photo and name inside the hit's link (unlinked when the hit has no safe
+   URL), then brand, price and stock. The Suite picks this view by the projected data's type name, ProductCard. *@
+@if (Model.Data is ProductCard card)
+{
+    <partial name="~/Views/Search/_HitPanelHead.cshtml" model="(Model, card.Image, card.Title)" />
+    <p class="hw-panel__meta">@if (card.Brand is not null) {<span>@card.Brand</span>} @if (card.Price is not null) {<span class="hw-price">@card.Price</span>} <span>@(card.InStock ? StoreStrings["In stock"] : StoreStrings["Ships later"])</span></p>
+}

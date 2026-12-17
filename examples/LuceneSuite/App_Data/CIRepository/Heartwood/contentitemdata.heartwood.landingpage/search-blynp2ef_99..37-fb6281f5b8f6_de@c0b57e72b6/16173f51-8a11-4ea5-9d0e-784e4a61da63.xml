@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.landingpage>
+  <ContentItemDataCommonDataID>
+    <GUID>994f284b-83ce-4358-9737-fb6281f5b8f6</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>Search-blynp2ef</CodeName>
+      <GUID>41e0b008-2518-4878-a744-f2deb4e86fc2</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>16173f51-8a11-4ea5-9d0e-784e4a61da63</ContentItemDataGUID>
+  <LandingPageTitle>Suche</LandingPageTitle>
+</contentitemdata.heartwood.landingpage>

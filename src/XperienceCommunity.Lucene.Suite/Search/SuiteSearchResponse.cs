@@ -1,0 +1,106 @@
+using System.Text.Json;
+
+using XperienceCommunity.Lucene.Suite.Suggestions;
+
+namespace XperienceCommunity.Lucene.Suite.Search;
+
+/// <summary>The result of a suite search.</summary>
+/// <param name="Hits">Hits on the requested page, best first.</param>
+/// <param name="TotalHits">Number of documents matching the query and facet filters.</param>
+/// <param name="Facets">Facet counts; empty when the index has no facets.</param>
+/// <param name="Elapsed">Wall-clock time of the search.</param>
+public sealed record SuiteSearchResponse(
+    IReadOnlyList<SuiteSearchHit> Hits,
+    int TotalHits,
+    IReadOnlyList<SuiteFacet> Facets,
+    TimeSpan Elapsed)
+{
+    /// <summary>Id of the logical search this request was recorded under (the request's, or a newly minted one).</summary>
+    public Guid SearchId { get; init; }
+
+    /// <summary>Ids of the rules that fired, in the order they ran.</summary>
+    public IReadOnlyList<int> FiredRuleIds { get; init; } = [];
+
+    /// <summary>User data of the fired rules, in the order they ran.</summary>
+    public IReadOnlyList<SuiteRuleUserData> UserData { get; init; } = [];
+
+    /// <summary>True when rules could not be loaded or applied, so these results are unruled.</summary>
+    public bool RulesFailed { get; init; }
+
+    /// <summary>Synonym substitutions the search used, one per query variant.</summary>
+    public IReadOnlyList<SuiteAppliedSynonym> AppliedSynonyms { get; init; } = [];
+
+    /// <summary>True when synonyms could not be loaded or applied, so the original query text was searched alone.</summary>
+    public bool SynonymsFailed { get; init; }
+
+    /// <summary>Stopwords removed from the visitor's query text, as typed, in query order, without duplicates; words removed only from synonym variants are not listed.</summary>
+    public IReadOnlyList<string> RemovedStopwords { get; init; } = [];
+
+    /// <summary>True when stopwords could not be loaded or applied, so the full query text was searched.</summary>
+    public bool StopwordsFailed { get; init; }
+
+    /// <summary>Typo corrections in the extra query variant searched below exact matches, in query order; empty when typo tolerance is off or corrected nothing.</summary>
+    public IReadOnlyList<SuiteAppliedCorrection> AppliedCorrections { get; init; } = [];
+
+    /// <summary>True when typo corrections could not be built or applied, so the search ran without the corrected variant.</summary>
+    public bool TypoToleranceFailed { get; init; }
+
+    /// <summary>
+    /// A corrected query to offer as "Did you mean …?", or null. Set only when the text is not blank and <see cref="TotalHits"/> is below the index's
+    /// "Did you mean below" threshold (Index settings, else <c>LuceneSuite:Suggestions:DidYouMeanBelow</c>), and only when the correction finds more
+    /// documents than the search's text, both counted with their plain text query (stopwords removed; no synonyms, typo variants, rules or facet
+    /// filters); the hits are never replaced.
+    /// </summary>
+    public SuiteDidYouMean? DidYouMean { get; init; }
+
+    /// <summary>True when a Did-you-mean correction should have been proposed but could not be computed; the search itself succeeded.</summary>
+    public bool DidYouMeanFailed { get; init; }
+
+    /// <summary>
+    /// Sequence this search was recorded under: the request's, or a fresh one when the request reused a sequence already recorded for another
+    /// state. Null when the search was not recorded.
+    /// </summary>
+    internal int? RecordedSequence { get; init; }
+
+    // Null when unknown (a replaced inner service); 0 means the index is empty or rebuilding.
+    internal int? IndexDocumentCount { get; init; }
+}
+
+/// <summary>A synonym substitution used by a search.</summary>
+/// <param name="SynonymId">Synonym that supplied it.</param>
+/// <param name="Term">The query words it matched, as typed.</param>
+/// <param name="Replacement">What they were replaced with in the variant.</param>
+public sealed record SuiteAppliedSynonym(int SynonymId, string Term, string Replacement);
+
+/// <summary>A typo correction used by a search.</summary>
+/// <param name="Word">The query word as typed, edge punctuation trimmed.</param>
+/// <param name="Correction">The index term it was replaced with in the corrected variant; for a stemmed field this may be the stem.</param>
+public sealed record SuiteAppliedCorrection(string Word, string Correction);
+
+/// <summary>Custom data returned by a fired rule.</summary>
+/// <param name="RuleId">Rule that returned it.</param>
+/// <param name="Data">A JSON object of at most 1 KB.</param>
+public sealed record SuiteRuleUserData(int RuleId, JsonElement Data);
+
+/// <summary>One search hit.</summary>
+/// <param name="ItemGuid">The document's ItemGuid, or null when missing or unparsable.</param>
+/// <param name="Score">Relevance score; 0 for a pinned hit that did not rank organically within the fetched window.</param>
+/// <param name="Fields">Stored fields; multi-valued fields keep every value.</param>
+public sealed record SuiteSearchHit(
+    Guid? ItemGuid,
+    float Score,
+    IReadOnlyDictionary<string, IReadOnlyList<string>> Fields)
+{
+    /// <summary>Id of the rule that pinned this hit to its position, or null for an organic hit.</summary>
+    public int? PinnedByRuleId { get; init; }
+}
+
+/// <summary>Counts for one facet dimension.</summary>
+/// <param name="Dimension">Facet dimension name.</param>
+/// <param name="Values">Top values with their counts.</param>
+public sealed record SuiteFacet(string Dimension, IReadOnlyList<SuiteFacetValue> Values);
+
+/// <summary>A facet value and its document count.</summary>
+/// <param name="Label">Facet value.</param>
+/// <param name="Count">Number of matching documents.</param>
+public sealed record SuiteFacetValue(string Label, int Count);

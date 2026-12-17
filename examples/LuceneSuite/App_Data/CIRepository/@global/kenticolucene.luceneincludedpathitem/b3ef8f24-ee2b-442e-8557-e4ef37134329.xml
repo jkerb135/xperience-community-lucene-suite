@@ -1,0 +1,11 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<kenticolucene.luceneincludedpathitem>
+  <LuceneIncludedPathItemAliasPath>/%</LuceneIncludedPathItemAliasPath>
+  <LuceneIncludedPathItemChannelName>Heartwood</LuceneIncludedPathItemChannelName>
+  <LuceneIncludedPathItemGuid>b3ef8f24-ee2b-442e-8557-e4ef37134329</LuceneIncludedPathItemGuid>
+  <LuceneIncludedPathItemIndexItemId>
+    <CodeName>Heartwood</CodeName>
+    <GUID>713833b8-dc74-43d9-afe9-f3f7fa77a1e4</GUID>
+    <ObjectType>kenticolucene.luceneindexitem</ObjectType>
+  </LuceneIncludedPathItemIndexItemId>
+</kenticolucene.luceneincludedpathitem>

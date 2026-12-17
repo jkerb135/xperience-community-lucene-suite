@@ -1,0 +1,11 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.applicationpermission>
+  <ApplicationName>XperienceCommunity.Lucene.Suite.SiteSearch</ApplicationName>
+  <ApplicationPermissionGuid>2080f436-d845-47fe-a937-2da550df83ec</ApplicationPermissionGuid>
+  <PermissionName>LuceneSuite.ManageRules</PermissionName>
+  <RoleID>
+    <CodeName>HeartwoodSearchEditor</CodeName>
+    <GUID>1ce296a0-d43a-4b83-b88d-ff428e20d86c</GUID>
+    <ObjectType>cms.role</ObjectType>
+  </RoleID>
+</cms.applicationpermission>

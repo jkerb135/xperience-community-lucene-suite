@@ -1,0 +1,51 @@
+@using Kentico.Content.Web.Mvc
+@using Kentico.PageBuilder.Web.Mvc
+@using XperienceCommunity.Lucene.Suite.Widgets.PageBuilder
+@{
+    // A widget page for SuiteSearchComponentsTests, chosen by the route so the query string stays the search's own: the search box ("box"), results
+    // ("results") or filters ("filters") widget, or all three ("all"), for the search named by the route ("-" for none). For the box, the variant
+    // picks its results page: "page" (the one that resolves), "broken" (throws) or "none"; for the results, "all" shows every part and any other
+    // variant names the one part to hide (rule-output, did-you-mean, count or pagination).
+    var route = ViewContext.RouteData.Values;
+    string kind = (string)route["kind"]!;
+    string search = (string)route["search"]! is "-" ? string.Empty : (string)route["search"]!;
+    string variant = (string)route["variant"]!;
+    var page = new RoutedWebPage { LanguageName = "en" };
+    var box = new LuceneSuiteSearchBoxWidgetProperties
+    {
+        Search = search,
+        Placeholder = "Find tools",
+        ResultsPage = variant switch
+        {
+            "none" => [],
+            "broken" => [new CMS.Websites.WebPageRelatedItem { WebPageGuid = Guid.NewGuid() }],
+            _ => [new CMS.Websites.WebPageRelatedItem { WebPageGuid = XperienceCommunity.Lucene.Suite.Tests.OnePageUrl.Page }],
+        },
+    };
+    var results = new LuceneSuiteResultsWidgetProperties
+    {
+        Search = search,
+        ShowRuleOutput = variant != "rule-output",
+        ShowDidYouMean = variant != "did-you-mean",
+        ShowCount = variant != "count",
+        ShowPagination = variant != "pagination",
+    };
+}
+<!--box-->
+@if (kind is "box" or "all")
+{
+    @await Component.InvokeAsync(typeof(LuceneSuiteSearchBoxWidget), new { widget = ComponentViewModel<LuceneSuiteSearchBoxWidgetProperties>.Create(page, box) })
+}
+<!--/box-->
+<!--filters-->
+@if (kind is "filters" or "all")
+{
+    @await Component.InvokeAsync(typeof(LuceneSuiteFiltersWidget), new { widget = ComponentViewModel<LuceneSuiteFiltersWidgetProperties>.Create(page, new LuceneSuiteFiltersWidgetProperties { Search = search }) })
+}
+<!--/filters-->
+<!--results-->
+@if (kind is "results" or "all")
+{
+    @await Component.InvokeAsync(typeof(LuceneSuiteResultsWidget), new { widget = ComponentViewModel<LuceneSuiteResultsWidgetProperties>.Create(page, results) })
+}
+<!--/results-->

@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="lucenesuite.widget.searchbox.name" xml:space="preserve">
+    <value>Lucene Suite search box</value>
+  </data>
+  <data name="lucenesuite.widget.searchbox.description" xml:space="preserve">
+    <value>Search form that sends visitors to a results page.</value>
+  </data>
+  <data name="lucenesuite.widget.searchbox.search.label" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="lucenesuite.widget.searchbox.search.explain" xml:space="preserve">
+    <value>Search whose suggestions the box shows while visitors type: one declared in the site's code or created in Site search.</value>
+  </data>
+  <data name="lucenesuite.widget.searchbox.resultspage.label" xml:space="preserve">
+    <value>Results page</value>
+  </data>
+  <data name="lucenesuite.widget.searchbox.resultspage.explain" xml:space="preserve">
+    <value>Page with the search results widget. Leave empty to show results on this page.</value>
+  </data>
+  <data name="lucenesuite.widget.searchbox.label.label" xml:space="preserve">
+    <value>Label</value>
+  </data>
+  <data name="lucenesuite.widget.searchbox.label.explain" xml:space="preserve">
+    <value>Text of the input label and the search button. Leave it empty to show "Search" in the visitor's language.</value>
+  </data>
+  <data name="lucenesuite.widget.searchbox.placeholder.label" xml:space="preserve">
+    <value>Placeholder</value>
+  </data>
+  <data name="lucenesuite.widget.searchbox.placeholder.explain" xml:space="preserve">
+    <value>Hint shown in the empty input. Leave empty for none.</value>
+  </data>
+  <data name="lucenesuite.widget.results.name" xml:space="preserve">
+    <value>Lucene Suite search results</value>
+  </data>
+  <data name="lucenesuite.widget.results.description" xml:space="preserve">
+    <value>Results of the visitor's search, with paging and click tracking.</value>
+  </data>
+  <data name="lucenesuite.widget.results.search.label" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="lucenesuite.widget.results.search.explain" xml:space="preserve">
+    <value>Search whose results the widget shows: one declared in the site's code or created in Site search, where its results per page, fields and filters are set.</value>
+  </data>
+  <data name="lucenesuite.widget.results.showruleoutput.label" xml:space="preserve">
+    <value>Show rule output</value>
+  </data>
+  <data name="lucenesuite.widget.results.showruleoutput.explain" xml:space="preserve">
+    <value>Shows the words synonyms added and the words the search ignored, and any banner the site's rule output view shows.</value>
+  </data>
+  <data name="lucenesuite.widget.results.showdidyoumean.label" xml:space="preserve">
+    <value>Show Did you mean</value>
+  </data>
+  <data name="lucenesuite.widget.results.showdidyoumean.explain" xml:space="preserve">
+    <value>Suggests a corrected search when the search has one.</value>
+  </data>
+  <data name="lucenesuite.widget.results.showcount.label" xml:space="preserve">
+    <value>Show result count</value>
+  </data>
+  <data name="lucenesuite.widget.results.showcount.explain" xml:space="preserve">
+    <value>Shows how many results the search found.</value>
+  </data>
+  <data name="lucenesuite.widget.results.showpagination.label" xml:space="preserve">
+    <value>Show pagination</value>
+  </data>
+  <data name="lucenesuite.widget.results.showpagination.explain" xml:space="preserve">
+    <value>Shows links to the other pages of results.</value>
+  </data>
+  <data name="lucenesuite.widget.filters.name" xml:space="preserve">
+    <value>Lucene Suite search filters</value>
+  </data>
+  <data name="lucenesuite.widget.filters.description" xml:space="preserve">
+    <value>Filters for the visitor's search.</value>
+  </data>
+  <data name="lucenesuite.widget.filters.search.label" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="lucenesuite.widget.filters.search.explain" xml:space="preserve">
+    <value>Search whose filters the widget shows: one declared in the site's code or created in Site search. Use the same search as the results widget.</value>
+  </data>
+  <data name="lucenesuite.widget.filters.placeholder" xml:space="preserve">
+    <value>Filters appear here when a visitor searches.</value>
+  </data>
+  <data name="lucenesuite.widget.results.placeholder" xml:space="preserve">
+    <value>Search results appear here when a visitor searches.</value>
+  </data>
+  <data name="lucenesuite.widget.unconfigured" xml:space="preserve">
+    <value>Lucene Suite: choose a search in this widget's properties.</value>
+  </data>
+</root>

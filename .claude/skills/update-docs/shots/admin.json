@@ -1,0 +1,245 @@
+[
+  {
+    "name": "searches-list",
+    "url": "http://heartwood.localhost:41413/admin/site-search/indexes/2/searches",
+    "path": "docs/assets/images/admin/searches-list.png",
+    "viewport": "desktop",
+    "steps": [
+      {
+        "waitFor": "[data-testid=\"table-cell-SearchName\"]"
+      }
+    ],
+    "clip": {
+      "selector": "header[data-testid=\"Header\"] + div",
+      "descendants": false
+    },
+    "redact": [
+      "[data-testid=\"account-panel\"]"
+    ],
+    "scale": 0.75
+  },
+  {
+    "name": "search-editor-search",
+    "url": "http://heartwood.localhost:41413/admin/site-search/indexes/2/searches/4",
+    "path": "docs/assets/images/admin/search-editor-search.png",
+    "viewport": {
+      "width": 1440,
+      "height": 3200
+    },
+    "steps": [
+      {
+        "waitFor": "ul[aria-label=\"Sample results\"]"
+      }
+    ],
+    "clip": {
+      "selector": "form [data-testid=\"Search\"]",
+      "padding": 16
+    },
+    "redact": [
+      "[data-testid=\"account-panel\"]"
+    ],
+    "scale": 0.75
+  },
+  {
+    "name": "search-editor-results",
+    "url": "http://heartwood.localhost:41413/admin/site-search/indexes/2/searches/4",
+    "path": "docs/assets/images/admin/search-editor-results.png",
+    "viewport": {
+      "width": 1440,
+      "height": 3200
+    },
+    "steps": [
+      {
+        "waitFor": "ul[aria-label=\"Sample results\"]"
+      }
+    ],
+    "clip": {
+      "selector": "form [data-testid=\"Results\"]",
+      "padding": 16
+    },
+    "redact": [
+      "[data-testid=\"account-panel\"]"
+    ],
+    "scale": 0.75
+  },
+  {
+    "name": "search-preview",
+    "url": "http://heartwood.localhost:41413/admin/site-search/indexes/2/searches/4",
+    "path": "docs/assets/images/admin/search-preview.png",
+    "viewport": "desktop",
+    "steps": [
+      {
+        "click": "button[aria-label=\"Preview\"]"
+      },
+      {
+        "click": "[role=\"dialog\"] div[role=\"search\"] button[aria-label=\"Search\"]"
+      },
+      {
+        "waitFor": "[role=\"dialog\"] ul[aria-label=\"Results\"]"
+      }
+    ],
+    "clip": {
+      "selector": "[role=\"dialog\"]:has(div[role=\"search\"])",
+      "descendants": false
+    },
+    "redact": [
+      "[data-testid=\"account-panel\"]"
+    ],
+    "scale": 0.75
+  },
+  {
+    "name": "search-editor-show-only",
+    "url": "http://heartwood.localhost:41413/admin/site-search/indexes/2/searches/4",
+    "path": "docs/assets/images/admin/search-editor-show-only.png",
+    "viewport": {
+      "width": 1440,
+      "height": 3200
+    },
+    "steps": [
+      {
+        "waitFor": "ul[aria-label=\"Sample results\"]"
+      }
+    ],
+    "clip": {
+      "selector": "form [data-testid=\"Show only\"]",
+      "padding": 16
+    },
+    "redact": [
+      "[data-testid=\"account-panel\"]"
+    ],
+    "scale": 0.75
+  },
+  {
+    "name": "search-editor-filters",
+    "url": "http://heartwood.localhost:41413/admin/site-search/indexes/2/searches/4",
+    "path": "docs/assets/images/admin/search-editor-filters.png",
+    "viewport": {
+      "width": 1440,
+      "height": 3200
+    },
+    "steps": [
+      {
+        "waitFor": "ul[aria-label=\"Sample results\"]"
+      }
+    ],
+    "clip": {
+      "selector": "form [data-testid=\"Filters for visitors\"]",
+      "descendants": false,
+      "padding": 16
+    },
+    "redact": [
+      "[data-testid=\"account-panel\"]"
+    ],
+    "scale": 0.75
+  },
+  {
+    "name": "search-editor-sort",
+    "url": "http://heartwood.localhost:41413/admin/site-search/indexes/2/searches/4",
+    "path": "docs/assets/images/admin/search-editor-sort.png",
+    "viewport": {
+      "width": 1440,
+      "height": 3200
+    },
+    "steps": [
+      {
+        "waitFor": "ul[aria-label=\"Sample results\"]"
+      }
+    ],
+    "clip": {
+      "selector": "form [data-testid=\"Sort\"]",
+      "padding": 16
+    },
+    "redact": [
+      "[data-testid=\"account-panel\"]"
+    ],
+    "scale": 0.75
+  },
+  {
+    "name": "index-settings-ranking",
+    "url": "http://heartwood.localhost:41413/admin/site-search/indexes/2/settings",
+    "path": "docs/assets/images/admin/index-settings-ranking.png",
+    "viewport": {
+      "width": 1440,
+      "height": 2600
+    },
+    "steps": [
+      {
+        "waitFor": "form [data-testid=\"Ranking\"]"
+      }
+    ],
+    "clip": {
+      "selector": "form [data-testid=\"Ranking\"]",
+      "padding": 16
+    },
+    "redact": [
+      "[data-testid=\"account-panel\"]"
+    ],
+    "scale": 0.75
+  },
+  {
+    "name": "search-reports-overview",
+    "url": "http://heartwood.localhost:41413/admin/site-search/indexes/2/reports",
+    "path": "docs/assets/images/admin/search-reports-overview.png",
+    "viewport": {
+      "width": 1440,
+      "height": 1893
+    },
+    "steps": [
+      {
+        "waitFor": "#chartdiv canvas, #chartdiv svg"
+      },
+      {
+        "click": "[aria-label=\"Quality metrics\"] button"
+      }
+    ],
+    "clip": {
+      "selector": "header[data-testid=\"Header\"] + div",
+      "descendants": false
+    },
+    "redact": [
+      "[data-testid=\"account-panel\"]"
+    ],
+    "scale": 0.75
+  },
+  {
+    "name": "search-reports-source",
+    "url": "http://heartwood.localhost:41413/admin/site-search/indexes/2/reports",
+    "path": "docs/assets/images/admin/search-reports-source.png",
+    "viewport": "desktop",
+    "steps": [
+      {
+        "click": "input[role=\"combobox\"]"
+      },
+      {
+        "waitFor": "[id$=\"-menu\"]"
+      }
+    ],
+    "clip": {
+      "selector": "header[data-testid=\"Header\"] + div",
+      "descendants": false
+    },
+    "redact": [
+      "[data-testid=\"account-panel\"]"
+    ],
+    "scale": 0.75
+  },
+  {
+    "name": "search-editor-role",
+    "url": "http://heartwood.localhost:41413/admin/roles/list/151/permissions",
+    "path": "docs/assets/images/admin/search-editor-role.png",
+    "viewport": "desktop",
+    "steps": [
+      {
+        "waitFor": "[data-testid=\"application-item-selector\"], header[data-testid=\"Header\"] + div input[role=\"combobox\"]"
+      }
+    ],
+    "clip": {
+      "selector": "header[data-testid=\"Header\"] + div",
+      "descendants": false
+    },
+    "redact": [
+      "[data-testid=\"account-panel\"]"
+    ],
+    "scale": 0.75
+  }
+]

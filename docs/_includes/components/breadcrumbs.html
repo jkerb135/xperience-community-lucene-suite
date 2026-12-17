@@ -1,0 +1,15 @@
+{%- comment -%}
+  Replaces the theme's breadcrumbs with the page's field block: its section (parent page),
+  the versions the docs are built against, and a link to the page's source on GitHub.
+  The home page has no field block.
+{%- endcomment -%}
+{%- if page.url != "/" -%}
+<dl class="spec-fields">
+  {%- if page.parent %}
+  {%- assign section_page = site.pages | where: "title", page.parent | first -%}
+  <div><dt>Section</dt><dd><a href="{{ section_page.url | relative_url }}">{{ page.parent }}</a></dd></div>
+  {%- endif %}
+  <div><dt>Built against</dt><dd>{{ site.built_against }}</dd></div>
+  <div><dt>Source</dt><dd><a href="{{ site.repository_url }}/blob/main/docs/{{ page.path }}">docs/{{ page.path }}</a></dd></div>
+</dl>
+{%- endif -%}

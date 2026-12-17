@@ -1,0 +1,18 @@
+{
+  "name": "xperience-community-lucene-suite-widgets",
+  "version": "0.1.0",
+  "description": "Scripts and stylesheet of XperienceCommunity.Lucene.Suite.Widgets, compiled into the package's wwwroot.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit && tsc -p test",
+    "build": "tsc && tsc -p test && sass --no-source-map src:../wwwroot",
+    "test": "node --test \"test/*.test.ts\""
+  },
+  "devDependencies": {
+    "@types/node": "26.6.4",
+    "sass": "2.1.0",
+    "typescript": "5.9.3"
+  }
+}

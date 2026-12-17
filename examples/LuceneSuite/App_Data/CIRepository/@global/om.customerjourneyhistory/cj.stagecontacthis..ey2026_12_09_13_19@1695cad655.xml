@@ -1,0 +1,37 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<om.customerjourneyhistory>
+  <ClassDisplayName>
+    <![CDATA[CJ_StageContactHistory_CustomerJourney2026_12_09_13_19]]>
+  </ClassDisplayName>
+  <ClassFormDefinition>
+    <form>
+      <field column="CustomerJourneyStageContactHistoryID" columntype="integer" enabled="true" guid="ee292d95-803a-477f-9d36-d90e2bdac0b9" isPK="true" />
+      <field column="CustomerJourneyStageContactHistoryContactID" columnprecision="0" columntype="integer" enabled="true" guid="4521aec7-4b37-45c3-9160-e63cd8576d9e" system="true">
+        <properties>
+          <defaultvalue>0</defaultvalue>
+          <fieldcaption>CustomerJourneyStageContactHistoryContactID</fieldcaption>
+        </properties>
+      </field>
+      <field column="CustomerJourneyStageContactHistoryStageID" columnprecision="0" columntype="integer" enabled="true" guid="602c82bb-812a-4072-8f1b-e13ba3f0d21b" system="true">
+        <properties>
+          <defaultvalue>0</defaultvalue>
+          <fieldcaption>CustomerJourneyStageContactHistoryStageID</fieldcaption>
+        </properties>
+      </field>
+      <field allowempty="true" column="CustomerJourneyStageContactHistoryStageReachedWhen" columnprecision="7" columntype="datetime" enabled="true" guid="17a85d3d-e7b3-4229-b63d-9e665d48b2b6" system="true">
+        <properties>
+          <fieldcaption>CustomerJourneyStageContactHistoryStageReachedWhen</fieldcaption>
+        </properties>
+      </field>
+    </form>
+  </ClassFormDefinition>
+  <ClassGUID>85db0f55-8334-4c73-b083-d348030f9697</ClassGUID>
+  <ClassHasUnmanagedDbSchema>False</ClassHasUnmanagedDbSchema>
+  <ClassName>
+    <![CDATA[CJ.StageContactHistory_CustomerJourney2026_12_09_13_19]]>
+  </ClassName>
+  <ClassTableName>
+    <![CDATA[CJ_StageContactHistory_CustomerJourney2026_12_09_13_19]]>
+  </ClassTableName>
+  <ClassType>CJ</ClassType>
+</om.customerjourneyhistory>

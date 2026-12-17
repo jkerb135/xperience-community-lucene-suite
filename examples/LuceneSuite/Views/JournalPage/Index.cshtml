@@ -1,0 +1,12 @@
+@model JournalViewModel
+@{
+    ViewData["Title"] = Model.Page.JournalPageTitle;
+}
+<header class="hw-page-head">
+    <h1>@Model.Page.JournalPageTitle</h1>
+    @if (!string.IsNullOrWhiteSpace(Model.Page.JournalPageIntro))
+    {
+        <p class="hw-lede">@Model.Page.JournalPageIntro</p>
+    }
+</header>
+<partial name="_FilterResults" model="Model.Results" />

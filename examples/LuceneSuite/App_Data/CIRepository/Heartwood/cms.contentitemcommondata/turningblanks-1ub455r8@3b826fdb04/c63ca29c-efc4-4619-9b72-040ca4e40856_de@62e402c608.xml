@@ -1,0 +1,36 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.contentitemcommondata>
+  <ContentItemCommonDataAiProvenance>
+    <![CDATA[{"3f37532c-63c2-46ab-957e-06702c8757d3":{"AiProvenanceOrigin":"AiModified"},"236f9621-1e81-425c-bcf6-4e6e69fc8261":{"AiProvenanceOrigin":"AiModified"}}]]>
+  </ContentItemCommonDataAiProvenance>
+  <ContentItemCommonDataContentItemID>
+    <CodeName>TurningBlanks-1ub455r8</CodeName>
+    <GUID>0983c0be-d353-48ed-9bfd-682d18672d25</GUID>
+    <ObjectType>cms.contentitem</ObjectType>
+  </ContentItemCommonDataContentItemID>
+  <ContentItemCommonDataContentLanguageID>
+    <CodeName>de</CodeName>
+    <GUID>0f9573b8-1844-4289-863c-b094b27864e5</GUID>
+    <ObjectType>cms.contentlanguage</ObjectType>
+  </ContentItemCommonDataContentLanguageID>
+  <ContentItemCommonDataFirstPublishedWhen>2026-12-14 21:02:59Z</ContentItemCommonDataFirstPublishedWhen>
+  <ContentItemCommonDataGUID>c63ca29c-efc4-4619-9b72-040ca4e40856</ContentItemCommonDataGUID>
+  <ContentItemCommonDataIsLatest>True</ContentItemCommonDataIsLatest>
+  <ContentItemCommonDataLastPublishedWhen>2026-12-14 21:02:59Z</ContentItemCommonDataLastPublishedWhen>
+  <ContentItemCommonDataVersionStatus>2</ContentItemCommonDataVersionStatus>
+  <ContentItemReferences>
+    <cms.contentitemreference>
+      <ContentItemReferenceGroupGUID>05e84320-77e6-4fa9-950c-ae76d582a1a8</ContentItemReferenceGroupGUID>
+      <ContentItemReferenceGUID>16232478-edfc-4ae9-b862-c9d7be787cf6</ContentItemReferenceGUID>
+      <ContentItemReferenceSourceCommonDataID>
+        <GUID>c63ca29c-efc4-4619-9b72-040ca4e40856</GUID>
+        <ObjectType>cms.contentitemcommondata</ObjectType>
+      </ContentItemReferenceSourceCommonDataID>
+      <ContentItemReferenceTargetItemID>
+        <CodeName>ImageCatBlanks</CodeName>
+        <GUID>6dd287c7-9801-45b9-8e81-c21821bfe5f8</GUID>
+        <ObjectType>cms.contentitem</ObjectType>
+      </ContentItemReferenceTargetItemID>
+    </cms.contentitemreference>
+  </ContentItemReferences>
+</cms.contentitemcommondata>

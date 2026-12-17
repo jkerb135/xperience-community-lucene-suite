@@ -1,0 +1,23 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.categorypage>
+  <CategoryPageCategory>
+    <![CDATA[[{"Identifier":"16f7c3a6-58d3-47cb-a654-580997601204"}]]]>
+  </CategoryPageCategory>
+  <CategoryPageImage>
+    <![CDATA[[{"Identifier":"da027a65-aab5-4cef-8831-0eb4c39976a1"}]]]>
+  </CategoryPageImage>
+  <CategoryPageIntro>
+    <![CDATA[Bowl and spindle gouges, skews, parting tools and carbide scrapers, ground and ready to cut.]]>
+  </CategoryPageIntro>
+  <CategoryPageTitle>Turning Tools</CategoryPageTitle>
+  <ContentItemDataCommonDataID>
+    <GUID>49f4e594-d40d-46fe-adad-b57730e44428</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>TurningTools-npee6jhe</CodeName>
+      <GUID>3e7f4c25-d19c-42d0-9030-b9589949cc3a</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>8b0af38e-bbc2-4aaf-af61-6e7dafd7c2bb</ContentItemDataGUID>
+</contentitemdata.heartwood.categorypage>

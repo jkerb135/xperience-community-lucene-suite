@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.journalpage>
+  <ContentItemDataCommonDataID>
+    <GUID>6586bfc1-1c58-4139-a6e1-c32c0e6ef105</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>Journal-bpz5uceu</CodeName>
+      <GUID>ed928a0f-5e33-49a1-81fa-c340ce785e82</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>f57fc7dd-31bf-45f1-b56e-2e2d07a6ec24</ContentItemDataGUID>
+  <JournalPageIntro>
+    <![CDATA[Techniques, projects and tool notes from the people who turn with what we sell.]]>
+  </JournalPageIntro>
+  <JournalPageTitle>Journal</JournalPageTitle>
+</contentitemdata.heartwood.journalpage>

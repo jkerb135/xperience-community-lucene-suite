@@ -1,0 +1,30 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.articlepage>
+  <ArticleBody>
+    <![CDATA[<p>A catch happens when the upper half of the edge touches the wood unsupported. Keep the cut in the lower half, near the heel.</p><h2>Planing cut</h2><p>Ride the bevel, raise the handle until the edge cuts and travel along the work. The surface needs no sanding.</p>]]>
+  </ArticleBody>
+  <ArticleDate>2026-11-04 05:00:00Z</ArticleDate>
+  <ArticleImage>
+    <![CDATA[[{"Identifier":"8d5386f7-f550-4ea3-bb97-ab98a4deb00c"}]]]>
+  </ArticleImage>
+  <ArticleProducts>
+    <![CDATA[[{"Identifier":"b17f5964-3768-446c-99d4-c9d526f411ea"},{"Identifier":"557be574-a0db-4fb4-8601-80e71b00583b"},{"Identifier":"7a915413-6d57-4895-93ef-30932ad8c102"}]]]>
+  </ArticleProducts>
+  <ArticleProjects>
+    <![CDATA[[{"Identifier":"7c380dbe-e742-411a-84d6-511268688309"}]]]>
+  </ArticleProjects>
+  <ArticleSummary>
+    <![CDATA[Why the skew catches, and the three cuts that make it the most rewarding tool on the lathe.]]>
+  </ArticleSummary>
+  <ArticleTitle>Taming the skew chisel</ArticleTitle>
+  <ContentItemDataCommonDataID>
+    <GUID>8022aad7-7d45-44b8-afe4-b0b90090c65a</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>TamingTheSkewChisel-twpe2qdo</CodeName>
+      <GUID>797b7fcd-41ed-498e-9e0b-d7b957d84e45</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>00e917a2-a7b1-4a51-83c1-d5d38ad1ac57</ContentItemDataGUID>
+</contentitemdata.heartwood.articlepage>

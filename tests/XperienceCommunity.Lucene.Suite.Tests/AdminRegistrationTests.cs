@@ -1,0 +1,382 @@
+using System.Reflection;
+using System.Runtime.CompilerServices;
+
+using CMS.Membership;
+
+using Kentico.Xperience.Admin.Base;
+using Kentico.Xperience.Admin.Base.UIPages;
+using Kentico.Xperience.Lucene.Admin;
+
+using XperienceCommunity.Lucene.Suite.Admin;
+using XperienceCommunity.Lucene.Suite.Admin.IndexSettings;
+using XperienceCommunity.Lucene.Suite.Admin.Rules;
+using XperienceCommunity.Lucene.Suite.Admin.Searches;
+using XperienceCommunity.Lucene.Suite.Admin.Stopwords;
+using XperienceCommunity.Lucene.Suite.Admin.UIPages;
+
+namespace XperienceCommunity.Lucene.Suite.Tests;
+
+public class AdminRegistrationTests
+{
+    private static readonly Assembly AdminAssembly = typeof(SiteSearchApplication).Assembly;
+
+    private static IEnumerable<UIPageAttribute> Pages =>
+        AdminAssembly.GetCustomAttributes<UIPageAttribute>().Where(p => p is not UIApplicationAttribute);
+
+    [Fact]
+    public void Application_IsSiteSearchInDigitalMarketing()
+    {
+        var application = Assert.Single(AdminAssembly.GetCustomAttributes<UIApplicationAttribute>());
+
+        // Literals, not constants: role grants are stored under these names, so they must never change.
+        Assert.Equal("XperienceCommunity.Lucene.Suite.SiteSearch", application.Identifier);
+        Assert.Equal(typeof(SiteSearchApplication), application.Type);
+        Assert.Equal("site-search", application.Slug);
+        Assert.Equal("Site search", application.Name);
+        Assert.Equal(Icons.Magnifier, application.Icon);
+        Assert.Equal(BaseApplicationCategories.DIGITAL_MARKETING, application.Category);
+    }
+
+    [Fact]
+    public void Application_DeclaresViewAndTheFourCustomPermissions()
+    {
+        var permissions = typeof(SiteSearchApplication).GetCustomAttributes<UIPermissionAttribute>()
+            .ToDictionary(p => p.Name, p => p.DisplayName);
+
+        Assert.Equal(
+            new HashSet<string> { SystemPermissions.VIEW, "LuceneSuite.ManageRules", "LuceneSuite.ManageSynonyms", "LuceneSuite.ManageIndexSettings", "LuceneSuite.ManageSearches" },
+            permissions.Keys.ToHashSet());
+        Assert.Equal("Manage rules", permissions[SiteSearchPermissions.MANAGE_RULES]);
+        Assert.Equal("Manage synonyms", permissions[SiteSearchPermissions.MANAGE_SYNONYMS]);
+        Assert.Equal("Manage index settings", permissions[SiteSearchPermissions.MANAGE_INDEX_SETTINGS]);
+        Assert.Equal("Manage searches", permissions[SiteSearchPermissions.MANAGE_SEARCHES]);
+    }
+
+    [Fact]
+    public void Pages_FormTheChainApplicationListingSectionQueryTester()
+    {
+        var parents = Pages.ToDictionary(p => p.Type, p => p.ParentType);
+
+        Assert.Equal(typeof(SiteSearchApplication), parents[typeof(SiteSearchIndexListingPage)]);
+        Assert.Equal(typeof(SiteSearchIndexListingPage), parents[typeof(SearchTuningSectionPage)]);
+        Assert.Equal(typeof(SearchTuningSectionPage), parents[typeof(QueryTesterPage)]);
+        Assert.Equal(typeof(SearchTuningSectionPage), parents[typeof(RuleListingPage)]);
+        Assert.Equal(typeof(RuleListingPage), parents[typeof(RuleCreatePage)]);
+        Assert.Equal(typeof(RuleListingPage), parents[typeof(RuleEditPage)]);
+        Assert.Equal(typeof(SearchTuningSectionPage), parents[typeof(SynonymListingPage)]);
+        Assert.Equal(typeof(SynonymListingPage), parents[typeof(SynonymCreatePage)]);
+        Assert.Equal(typeof(SynonymListingPage), parents[typeof(SynonymEditPage)]);
+        Assert.Equal(typeof(SearchTuningSectionPage), parents[typeof(SearchReportsPage)]);
+        Assert.Equal(typeof(SearchTuningSectionPage), parents[typeof(BlockedSuggestionListingPage)]);
+        Assert.Equal(typeof(BlockedSuggestionListingPage), parents[typeof(BlockedSuggestionCreatePage)]);
+        Assert.Equal(typeof(SearchTuningSectionPage), parents[typeof(StopwordSetListingPage)]);
+        Assert.Equal(typeof(StopwordSetListingPage), parents[typeof(StopwordSetCreatePage)]);
+        Assert.Equal(typeof(StopwordSetListingPage), parents[typeof(StopwordSetPresetPage)]);
+        Assert.Equal(typeof(StopwordSetListingPage), parents[typeof(StopwordSetEditPage)]);
+        Assert.Equal(typeof(SearchTuningSectionPage), parents[typeof(IndexSettingsEditPage)]);
+        Assert.Equal(typeof(SearchTuningSectionPage), parents[typeof(SearchListingPage)]);
+        Assert.Equal(typeof(SearchListingPage), parents[typeof(SearchCreatePage)]);
+        Assert.Equal(typeof(SearchListingPage), parents[typeof(SearchEditPage)]);
+        Assert.Equal(20, parents.Count);
+    }
+
+    [Fact]
+    public void Pages_AreNeverParentedToLuceneAdminPages()
+    {
+        var luceneAdmin = typeof(IndexListingPage).Assembly;
+
+        Assert.All(Pages, p => Assert.NotEqual(luceneAdmin, p.ParentType.Assembly));
+    }
+
+    [Fact]
+    public void Pages_EvaluateViewAndTheSearchCommandRequiresView()
+    {
+        Type[] createPages = [typeof(RuleCreatePage), typeof(SynonymCreatePage), typeof(BlockedSuggestionCreatePage), typeof(StopwordSetCreatePage), typeof(StopwordSetPresetPage), typeof(SearchCreatePage)];
+        Assert.All(Pages.Where(p => !createPages.Contains(p.Type)), p => Assert.Equal(SystemPermissions.VIEW, p.Type.GetCustomAttribute<UIEvaluatePermissionAttribute>()?.Permission));
+        Assert.Equal(SystemPermissions.VIEW, typeof(QueryTesterPage).GetMethod(nameof(QueryTesterPage.Search))!.GetCustomAttribute<PageCommandAttribute>()!.Permission);
+        Assert.Equal(SystemPermissions.VIEW, typeof(SearchReportsPage).GetMethod(nameof(SearchReportsPage.Report))!.GetCustomAttribute<PageCommandAttribute>()!.Permission);
+        Assert.Equal(SystemPermissions.VIEW, typeof(SearchReportsPage).GetMethod(nameof(SearchReportsPage.Queries))!.GetCustomAttribute<PageCommandAttribute>()!.Permission);
+        Assert.Equal(SystemPermissions.VIEW, typeof(SearchReportsPage).GetMethod(nameof(SearchReportsPage.TopItems))!.GetCustomAttribute<PageCommandAttribute>()!.Permission);
+    }
+
+    [Fact]
+    public void ReportsPage_IsTheFirstSectionPage_WithItsClientTemplate()
+    {
+        var reports = Assert.Single(Pages, p => p.Type == typeof(SearchReportsPage));
+
+        Assert.Equal(("reports", "@xperience-community/lucene-suite/SearchReports", Icons.Graph), (reports.Slug, reports.TemplateName, reports.Icon));
+        Assert.True(reports.Order < Assert.Single(Pages, p => p.Type == typeof(QueryTesterPage)).Order);
+    }
+
+    [Fact]
+    public void RulePages_AreRegistered_TheListingWithItsClientTemplate()
+    {
+        var listing = Assert.Single(Pages, p => p.Type == typeof(RuleListingPage));
+        Assert.Equal(("rules", "@xperience-community/lucene-suite/RuleListing", Icons.ListBullets), (listing.Slug, listing.TemplateName, listing.Icon));
+        Assert.True(listing.Order > Assert.Single(Pages, p => p.Type == typeof(QueryTesterPage)).Order);
+
+        var create = Assert.Single(Pages, p => p.Type == typeof(RuleCreatePage));
+        Assert.Equal(("create", TemplateNames.EDIT), (create.Slug, create.TemplateName));
+
+        var edit = Assert.Single(Pages, p => p.Type == typeof(RuleEditPage));
+        Assert.Equal((PageParameterConstants.PARAMETERIZED_SLUG, TemplateNames.EDIT), (edit.Slug, edit.TemplateName));
+    }
+
+    [Fact]
+    public void RuleChanges_RequireManageRules_NotSystemPermissionsTheAppLacks()
+    {
+        // Literal, not the constant: role grants are stored under this name.
+        const string manageRules = "LuceneSuite.ManageRules";
+
+        Assert.Equal(manageRules, typeof(RuleCreatePage).GetCustomAttribute<UIEvaluatePermissionAttribute>()?.Permission);
+        foreach (string bulk in new[] { nameof(RuleListingPage.Enable), nameof(RuleListingPage.Disable), nameof(RuleListingPage.ChangePriority), nameof(RuleListingPage.Delete) })
+        {
+            Assert.Equal(manageRules, Command(typeof(RuleListingPage), bulk));
+        }
+
+        Assert.Equal(SystemPermissions.VIEW, Command(typeof(RuleListingPage), nameof(RuleListingPage.List)));
+        foreach (var page in new[] { typeof(RuleCreatePage), typeof(RuleEditPage) })
+        {
+            Assert.Equal(manageRules, Command(page, nameof(RuleEditPageBase.Submit)));
+            Assert.Equal(manageRules, Command(page, nameof(RuleEditPageBase.Change)));
+            Assert.Equal(manageRules, Command(page, nameof(RuleEditPageBase.ValidateSection)));
+            // Display only, and shown to read-only viewers of the edit page.
+            Assert.Equal(SystemPermissions.VIEW, Command(page, nameof(RuleEditPageBase.RuleStatus)));
+        }
+
+        static string? Command(Type page, string method) =>
+            page.GetMethods().Single(m => m.Name == method && m.GetCustomAttribute<PageCommandAttribute>() is not null).GetCustomAttribute<PageCommandAttribute>()!.Permission;
+    }
+
+    [Fact]
+    public void RuleFormComponents_HaveTheirClientNames()
+    {
+        // The names must match the exports registered in Client/src/entry.tsx; the components need no state to answer.
+        Assert.Equal("@xperience-community/lucene-suite/RuleConditions", Uninitialized<RuleConditionsFormComponent>().ClientComponentName);
+        Assert.Equal("@xperience-community/lucene-suite/RuleStatus", Uninitialized<RuleStatusFormComponent>().ClientComponentName);
+
+        static T Uninitialized<T>() => (T)RuntimeHelpers.GetUninitializedObject(typeof(T));
+    }
+
+    [Fact]
+    public void SynonymPages_AreRegisteredWithNativeTemplates()
+    {
+        var listing = Assert.Single(Pages, p => p.Type == typeof(SynonymListingPage));
+        Assert.Equal(("synonyms", TemplateNames.LISTING, Icons.ArrowsH), (listing.Slug, listing.TemplateName, listing.Icon));
+        Assert.True(listing.Order > Assert.Single(Pages, p => p.Type == typeof(RuleListingPage)).Order);
+        Assert.Equal(("create", TemplateNames.EDIT), Shape(typeof(SynonymCreatePage)));
+        Assert.Equal((PageParameterConstants.PARAMETERIZED_SLUG, TemplateNames.EDIT), Shape(typeof(SynonymEditPage)));
+
+        static (string, string) Shape(Type page) => Assert.Single(Pages, p => p.Type == page) is var registered ? (registered.Slug, registered.TemplateName) : default;
+    }
+
+    [Fact]
+    public void SynonymChanges_RequireManageSynonyms_NotSystemPermissionsTheAppLacks()
+    {
+        // Literal, not the constant: role grants are stored under this name.
+        const string manageSynonyms = "LuceneSuite.ManageSynonyms";
+
+        Assert.Equal(manageSynonyms, typeof(SynonymCreatePage).GetCustomAttribute<UIEvaluatePermissionAttribute>()?.Permission);
+        Assert.Equal(manageSynonyms, Command(typeof(SynonymListingPage), nameof(SynonymListingPage.Delete)));
+        foreach (var page in new[] { typeof(SynonymCreatePage), typeof(SynonymEditPage) })
+        {
+            Assert.Equal(manageSynonyms, Command(page, nameof(SynonymEditPageBase.Submit)));
+            Assert.Equal(manageSynonyms, Command(page, nameof(SynonymEditPageBase.Change)));
+            Assert.Equal(manageSynonyms, Command(page, nameof(SynonymEditPageBase.ValidateTerms)));
+        }
+
+        static string? Command(Type page, string method) =>
+            page.GetMethods().Single(m => m.Name == method && m.GetCustomAttribute<PageCommandAttribute>() is not null).GetCustomAttribute<PageCommandAttribute>()!.Permission;
+    }
+
+    [Fact]
+    public void BlockedSuggestionPages_AreRegisteredWithNativeTemplates_AfterSynonyms()
+    {
+        var listing = Assert.Single(Pages, p => p.Type == typeof(BlockedSuggestionListingPage));
+        Assert.Equal(("blocked-suggestions", TemplateNames.LISTING, Icons.BanSign, 400), (listing.Slug, listing.TemplateName, listing.Icon, listing.Order));
+        Assert.True(listing.Order > Assert.Single(Pages, p => p.Type == typeof(SynonymListingPage)).Order);
+
+        var create = Assert.Single(Pages, p => p.Type == typeof(BlockedSuggestionCreatePage));
+        Assert.Equal(("create", TemplateNames.EDIT), (create.Slug, create.TemplateName));
+        Assert.DoesNotContain(Pages, p => p.ParentType == typeof(BlockedSuggestionListingPage) && p.Type != typeof(BlockedSuggestionCreatePage));
+    }
+
+    [Fact]
+    public void BlockedSuggestionChanges_RequireManageSynonyms_NotSystemPermissionsTheAppLacks()
+    {
+        // Literal, not the constant: role grants are stored under this name.
+        const string manageSynonyms = "LuceneSuite.ManageSynonyms";
+
+        Assert.Equal(manageSynonyms, typeof(BlockedSuggestionCreatePage).GetCustomAttribute<UIEvaluatePermissionAttribute>()?.Permission);
+        Assert.Equal(manageSynonyms, Command(typeof(BlockedSuggestionListingPage), nameof(BlockedSuggestionListingPage.Delete)));
+        Assert.Equal(manageSynonyms, Command(typeof(BlockedSuggestionCreatePage), nameof(BlockedSuggestionCreatePage.Submit)));
+        Assert.Equal(manageSynonyms, Command(typeof(BlockedSuggestionCreatePage), nameof(BlockedSuggestionCreatePage.Change)));
+        Assert.Equal(manageSynonyms, Command(typeof(SearchReportsPage), nameof(SearchReportsPage.BlockSuggestion)));
+
+        static string? Command(Type page, string method) =>
+            page.GetMethods().Single(m => m.Name == method && m.GetCustomAttribute<PageCommandAttribute>() is not null).GetCustomAttribute<PageCommandAttribute>()!.Permission;
+    }
+
+    [Fact]
+    public void StopwordPages_AreRegisteredWithNativeTemplates_BetweenSynonymsAndBlockedSuggestions()
+    {
+        var listing = Assert.Single(Pages, p => p.Type == typeof(StopwordSetListingPage));
+        Assert.Equal(("stopwords", "Stopwords", TemplateNames.LISTING, Icons.RestrictionList, 350), (listing.Slug, listing.Name, listing.TemplateName, listing.Icon, listing.Order));
+        Assert.True(listing.Order > Assert.Single(Pages, p => p.Type == typeof(SynonymListingPage)).Order);
+        Assert.True(listing.Order < Assert.Single(Pages, p => p.Type == typeof(BlockedSuggestionListingPage)).Order);
+
+        Assert.Equal(("create", TemplateNames.EDIT), Shape(typeof(StopwordSetCreatePage)));
+        Assert.Equal(("preset", TemplateNames.EDIT), Shape(typeof(StopwordSetPresetPage)));
+        Assert.Equal((PageParameterConstants.PARAMETERIZED_SLUG, TemplateNames.EDIT), Shape(typeof(StopwordSetEditPage)));
+
+        // The name must match the export registered in Client/src/entry.tsx.
+        Assert.Equal("@xperience-community/lucene-suite/StopwordWords", ((StopwordWordsFormComponent)RuntimeHelpers.GetUninitializedObject(typeof(StopwordWordsFormComponent))).ClientComponentName);
+
+        static (string, string) Shape(Type page) => Assert.Single(Pages, p => p.Type == page) is var registered ? (registered.Slug, registered.TemplateName) : default;
+    }
+
+    [Fact]
+    public void StopwordChanges_RequireManageSynonyms_AndViewingNeedsOnlyView()
+    {
+        // Literal, not the constant: role grants are stored under this name.
+        const string manageSynonyms = "LuceneSuite.ManageSynonyms";
+
+        Assert.Equal(SystemPermissions.VIEW, typeof(StopwordSetListingPage).GetCustomAttribute<UIEvaluatePermissionAttribute>()?.Permission);
+        Assert.Equal(SystemPermissions.VIEW, typeof(StopwordSetEditPage).GetCustomAttribute<UIEvaluatePermissionAttribute>()?.Permission);
+        Assert.Equal(manageSynonyms, typeof(StopwordSetCreatePage).GetCustomAttribute<UIEvaluatePermissionAttribute>()?.Permission);
+        Assert.Equal(manageSynonyms, typeof(StopwordSetPresetPage).GetCustomAttribute<UIEvaluatePermissionAttribute>()?.Permission);
+        Assert.Equal(manageSynonyms, Command(typeof(StopwordSetListingPage), nameof(StopwordSetListingPage.Delete)));
+        foreach (var page in new[] { typeof(StopwordSetCreatePage), typeof(StopwordSetEditPage) })
+        {
+            Assert.Equal(manageSynonyms, Command(page, nameof(StopwordSetEditPageBase.Submit)));
+            Assert.Equal(manageSynonyms, Command(page, nameof(StopwordSetEditPageBase.Change)));
+            Assert.Equal(manageSynonyms, Command(page, nameof(StopwordSetEditPageBase.ValidateWords)));
+        }
+
+        Assert.Equal(manageSynonyms, Command(typeof(StopwordSetPresetPage), nameof(StopwordSetPresetPage.Submit)));
+        Assert.Equal(manageSynonyms, Command(typeof(StopwordSetPresetPage), nameof(StopwordSetPresetPage.Change)));
+
+        static string? Command(Type page, string method) =>
+            page.GetMethods().Single(m => m.Name == method && m.GetCustomAttribute<PageCommandAttribute>() is not null).GetCustomAttribute<PageCommandAttribute>()!.Permission;
+    }
+
+    [Fact]
+    public void IndexSettingsPage_IsANativeEditPage_AfterTheOtherTuningPages()
+    {
+        var page = Assert.Single(Pages, p => p.Type == typeof(IndexSettingsEditPage));
+
+        Assert.Equal(("settings", "Index settings", TemplateNames.EDIT, Icons.Cogwheel), (page.Slug, page.Name, page.TemplateName, page.Icon));
+        Assert.All(Pages.Where(p => p.ParentType == typeof(SearchTuningSectionPage) && p.Type != typeof(IndexSettingsEditPage) && p.Type != typeof(SearchListingPage)), other => Assert.True(other.Order < page.Order, other.Name));
+
+        // The name must match the export registered in Client/src/entry.tsx.
+        Assert.Equal("@xperience-community/lucene-suite/FieldWeights", ((FieldWeightsFormComponent)RuntimeHelpers.GetUninitializedObject(typeof(FieldWeightsFormComponent))).ClientComponentName);
+    }
+
+    [Fact]
+    public void IndexSettingsChanges_RequireManageIndexSettings_AndNothingElseUsesIt()
+    {
+        // Literal, not the constant: role grants are stored under this name.
+        const string manageIndexSettings = "LuceneSuite.ManageIndexSettings";
+
+        Assert.Equal(SystemPermissions.VIEW, typeof(IndexSettingsEditPage).GetCustomAttribute<UIEvaluatePermissionAttribute>()?.Permission);
+        Assert.Equal(manageIndexSettings, Command(typeof(IndexSettingsEditPage), nameof(IndexSettingsEditPage.Submit)));
+        Assert.Equal(manageIndexSettings, Command(typeof(IndexSettingsEditPage), nameof(IndexSettingsEditPage.Change)));
+
+        // Rule and synonym managers gain nothing here, and the new permission gates nothing else.
+        var users = AdminAssembly.GetTypes()
+            .SelectMany(type => type.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly)
+                .Where(method => method.GetCustomAttribute<PageCommandAttribute>()?.Permission == manageIndexSettings)
+                .Select(method => $"{type.Name}.{method.Name}")
+                .Concat(type.GetCustomAttribute<UIEvaluatePermissionAttribute>()?.Permission == manageIndexSettings ? [type.Name] : []))
+            .Order(StringComparer.Ordinal);
+        Assert.Equal(["IndexSettingsEditPage.Change", "IndexSettingsEditPage.Submit"], users);
+
+        static string? Command(Type page, string method) =>
+            page.GetMethods().Single(m => m.Name == method && m.GetCustomAttribute<PageCommandAttribute>() is not null).GetCustomAttribute<PageCommandAttribute>()!.Permission;
+    }
+
+    [Fact]
+    public void SearchPages_AreRegisteredWithNativeTemplates_AfterIndexSettings()
+    {
+        var listing = Assert.Single(Pages, p => p.Type == typeof(SearchListingPage));
+        Assert.Equal(("searches", "Searches", TemplateNames.LISTING, 500), (listing.Slug, listing.Name, listing.TemplateName, listing.Order));
+        Assert.True(listing.Order > Assert.Single(Pages, p => p.Type == typeof(IndexSettingsEditPage)).Order);
+        Assert.Equal(("create", TemplateNames.EDIT), Shape(typeof(SearchCreatePage)));
+        Assert.Equal((PageParameterConstants.PARAMETERIZED_SLUG, TemplateNames.EDIT), Shape(typeof(SearchEditPage)));
+
+        // The names must match the exports registered in Client/src/entry.tsx.
+        Assert.Equal(
+            ["SearchShowOnly", "SearchFilters", "SearchSorts", "SearchStatus", "SearchSample"],
+            new[] { typeof(SearchShowOnlyFormComponent), typeof(SearchFiltersFormComponent), typeof(SearchSortsFormComponent), typeof(SearchStatusFormComponent), typeof(SearchSampleFormComponent) }
+                .Select(type => ((string)type.GetProperty("ClientComponentName")!.GetValue(RuntimeHelpers.GetUninitializedObject(type))!).Replace("@xperience-community/lucene-suite/", string.Empty, StringComparison.Ordinal)));
+
+        static (string, string) Shape(Type page) => Assert.Single(Pages, p => p.Type == page) is var registered ? (registered.Slug, registered.TemplateName) : default;
+    }
+
+    [Fact]
+    public void SearchCommands_ChangesNeedManageSearches_ReadsNeedView_AndEveryCommandDeclaresOne()
+    {
+        // Literal, not the constant: role grants are stored under this name.
+        const string manageSearches = "LuceneSuite.ManageSearches";
+        var expected = new Dictionary<string, string>
+        {
+            ["Submit"] = manageSearches,
+            ["Change"] = manageSearches,
+            ["Delete"] = manageSearches,
+            ["Validate"] = manageSearches,
+            ["CheckName"] = manageSearches,
+            ["SampleDocuments"] = SystemPermissions.VIEW,
+            ["FieldValues"] = SystemPermissions.VIEW,
+            ["Preview"] = SystemPermissions.VIEW,
+            // Kentico's own listing commands: the rows and the column settings.
+            ["LoadData"] = SystemPermissions.VIEW,
+        };
+
+        Assert.Equal(manageSearches, typeof(SearchCreatePage).GetCustomAttribute<UIEvaluatePermissionAttribute>()?.Permission);
+        foreach (var page in new[] { typeof(SearchListingPage), typeof(SearchCreatePage), typeof(SearchEditPage) })
+        {
+            // Every public command the client can call, declared here or inherited from Kentico; ExportListingData and ComponentCommand
+            // carry no permission in Kentico and are left to its own checks.
+            var commands = page.GetMethods(BindingFlags.Instance | BindingFlags.Public)
+                .Where(method => method.GetCustomAttribute<PageCommandAttribute>() is not null && method.Name is not ("ExportListingData" or "ComponentCommand"))
+                .ToList();
+            Assert.NotEmpty(commands);
+            // The listing's Change is Kentico's filter-form change, a read.
+            Assert.All(commands, command => Assert.Equal(
+                (command.Name, page == typeof(SearchListingPage) && command.Name == "Change" ? SystemPermissions.VIEW : expected.GetValueOrDefault(command.Name)),
+                (command.Name, command.GetCustomAttribute<PageCommandAttribute>()!.Permission)));
+        }
+
+        // Kentico's Submit, Change and Delete check only View, so the pages must override them.
+        Assert.Equal(typeof(SearchEditPageBase), typeof(SearchEditPage).GetMethod("Submit")!.DeclaringType);
+        Assert.Equal(typeof(SearchEditPageBase), typeof(SearchEditPage).GetMethod("Change")!.DeclaringType);
+        Assert.Equal(typeof(SearchListingPage), typeof(SearchListingPage).GetMethod("Delete")!.DeclaringType);
+    }
+
+    [Fact]
+    public void EveryRoutedSuitePage_ValidatesItsIndex()
+    {
+        // Kentico validates only the requested node, so each page below the section must repeat the index check.
+        var routed = Pages.Where(p => p.Type != typeof(SiteSearchIndexListingPage)).Select(p => p.Type);
+
+        Assert.All(routed, page => Assert.Equal(AdminAssembly, page.GetMethod("ValidatePage")!.DeclaringType!.Assembly));
+    }
+
+    [Fact]
+    public void QueryTester_HasAMenuIcon() =>
+        Assert.Equal(Icons.Magnifier, Assert.Single(Pages, p => p.Type == typeof(QueryTesterPage)).Icon);
+
+    [Fact]
+    public void IndexListing_FormatsEntriesByIndexNameAndHasAnEmptyStateCallout()
+    {
+        var entries = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase) { ["dancinggoat"] = 38 };
+
+        Assert.Equal("38", SiteSearchIndexListingPage.FormatEntries(entries, "DancingGoat"));
+        Assert.Equal(string.Empty, SiteSearchIndexListingPage.FormatEntries(entries, "missing"));
+        Assert.Equal(string.Empty, SiteSearchIndexListingPage.FormatEntries(entries, null));
+
+        var callout = SiteSearchIndexListingPage.NoIndexesCallout();
+        Assert.Equal(SiteSearchIndexListingPage.NoIndexesHeadline, callout.Headline);
+        Assert.Equal(CalloutType.QuickTip, callout.Type);
+    }
+}

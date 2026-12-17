@@ -1,0 +1,30 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.class>
+  <ClassDisplayName>Lucene Suite search rule</ClassDisplayName>
+  <ClassFormDefinition>
+    <form>
+      <field column="RuleID" columntype="integer" enabled="true" guid="17a93416-1914-4399-8568-3737532c4a3f" isPK="true" />
+      <field column="RuleGuid" columntype="guid" enabled="true" guid="0bca239a-4bb6-48f3-afff-351bdc22f980" visible="true" />
+      <field column="IndexName" columnsize="200" columntype="text" enabled="true" guid="607dfaa5-1460-4a43-94c0-11a683483b90" visible="true" />
+      <field column="DisplayName" columnsize="200" columntype="text" enabled="true" guid="c63fbcfa-ac63-437a-a00d-21a5106f11f9" visible="true" />
+      <field allowempty="true" column="Description" columntype="longtext" enabled="true" guid="66573b07-abfc-4c44-aea5-039eeb9ddfb7" visible="true" />
+      <field column="Enabled" columntype="boolean" enabled="true" guid="e16302c2-92a6-429f-969b-bbb3b58d8943" visible="true" />
+      <field column="Priority" columntype="integer" enabled="true" guid="983b6b1a-fc68-4d17-8854-3df0df051d43" visible="true" />
+      <field allowempty="true" column="ValidFromUtc" columntype="datetime" enabled="true" guid="1100cd09-e897-400f-a486-fd6c0a8fc079" visible="true" />
+      <field allowempty="true" column="ValidUntilUtc" columntype="datetime" enabled="true" guid="0c55862c-5664-4848-ab8b-c763961260ef" visible="true" />
+      <field column="Conditions" columntype="longtext" enabled="true" guid="a057f518-57f6-4283-aa5b-daed1fae9c29" visible="true" />
+      <field column="Actions" columntype="longtext" enabled="true" guid="3b2d2ef7-33c6-41f5-b517-2140435070cd" visible="true" />
+      <field column="LastModified" columntype="datetime" enabled="true" guid="cdfa8253-3855-46ce-954a-e54ccd8191dd" visible="true" />
+    </form>
+  </ClassFormDefinition>
+  <ClassGUID>b15b2075-4c86-4965-a5c3-f88fc7c7e0df</ClassGUID>
+  <ClassHasUnmanagedDbSchema>False</ClassHasUnmanagedDbSchema>
+  <ClassName>LuceneSuite.Rule</ClassName>
+  <ClassResourceID>
+    <CodeName>LuceneSuite</CodeName>
+    <GUID>e4cbdacb-978c-40d9-b36c-10523621f1e7</GUID>
+    <ObjectType>cms.resource</ObjectType>
+  </ClassResourceID>
+  <ClassTableName>LuceneSuite_Rule</ClassTableName>
+  <ClassType>Other</ClassType>
+</cms.class>

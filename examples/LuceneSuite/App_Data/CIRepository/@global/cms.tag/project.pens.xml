@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.tag>
+  <TagGUID>90ca22ba-a9cc-4458-8004-b7ff5d2e6b99</TagGUID>
+  <TagMetadata />
+  <TagName>Project.Pens</TagName>
+  <TagOrder>3</TagOrder>
+  <TagTaxonomyID>
+    <CodeName>Heartwood.Project</CodeName>
+    <GUID>c9fd1dea-babd-4e23-9681-d8f45fd8ce42</GUID>
+    <ObjectType>cms.taxonomy</ObjectType>
+  </TagTaxonomyID>
+  <TagTitle>Pens</TagTitle>
+</cms.tag>

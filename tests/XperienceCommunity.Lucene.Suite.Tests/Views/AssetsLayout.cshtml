@@ -1,0 +1,41 @@
+@using XperienceCommunity.Lucene.Suite.Widgets.Assets
+@addTagHelper *, XperienceCommunity.Lucene.Suite.Widgets
+@{
+    // A layout-like page for SuiteSearchComponentsTests: each asset helper is called twice, with the tag helper or the HTML helper (?helper=html),
+    // around two search boxes and a search root with hits of the declared search "Store".
+    string? nonce = Context.Request.Query["nonce"];
+    bool html = Context.Request.Query["helper"] == "html";
+}
+<head>
+<!--styles-->
+@if (html)
+{
+@Html.LuceneSuite().Styles(nonce)
+@Html.LuceneSuite().Styles(nonce)
+}
+else
+{
+<lucene-suite-styles nonce="@nonce" />
+<lucene-suite-styles nonce="@nonce" />
+}
+<!--/styles-->
+</head>
+<body>
+<!--components-->
+<lucene-suite-search-box search="Store" />
+<lucene-suite-search-box search="Store" />
+<lucene-suite-search search="Store"><lucene-suite-hits search="Store" /></lucene-suite-search>
+<!--/components-->
+<!--scripts-->
+@if (html)
+{
+@Html.LuceneSuite().Scripts(nonce)
+@Html.LuceneSuite().Scripts(nonce)
+}
+else
+{
+<lucene-suite-scripts nonce="@nonce" />
+<lucene-suite-scripts nonce="@nonce" />
+}
+<!--/scripts-->
+</body>

@@ -1,0 +1,73 @@
+@using Heartwood.Features.Search.Setup
+@using Heartwood.Indexing
+@inject SuiteSearchPages SearchPages
+@{
+    ViewData["Title"] = "Search";
+    string q = Context.Request.Query["q"].ToString();
+    // Lists every journal result on the JavaScript search; the products root keeps its text in step after each change.
+    var journalQuery = new Dictionary<string, string?> { ["section"] = HeartwoodIndexingStrategy.ArticleType };
+    if (q.Length > 0)
+    {
+        journalQuery["q"] = q;
+    }
+    string journalAll = "/search/js" + QueryString.Create(journalQuery);
+}
+<partial name="_Head" />
+@* Two roots of the Suite's search core, each searched and rendered in the browser. The products root owns the URL and records the
+   visitor's search; the journal root follows its text with its own paging, and its requests are never recorded. *@
+<div class="hw-sections">
+    <div id="hw-sections-shop" class="hw-sections__main"
+         data-lucene-suite-endpoint="@(Context.Request.PathBase + HeartwoodSearches.ShopApiPath)"
+         data-lucene-suite-filters="@string.Join(' ', HeartwoodSearches.Shop.Filters.Select(filter => filter.Name))"
+         data-lucene-suite-events="@SearchPages.EventsUrl(Context)"
+         data-lucene-suite-initial="none">
+        <form class="hw-form" role="search" method="get" action="/search/sections">
+            <label class="hw-form__label" for="hw-sections-q">Search</label>
+            <div class="hw-form__field">
+                <input class="hw-form__input" id="hw-sections-q" type="search" name="q" maxlength="256" placeholder="Bowls, gouges, finishes" autocomplete="off" data-lucene-suite-plugin="heartwood-query" />
+                <button class="hw-form__submit" type="submit">Search</button>
+            </div>
+        </form>
+        @* Screen readers hear the message and the summary above the hits, not the filters, hits and pages. Both live regions are in the page, shown and
+           empty, before a search fills them: a region that is hidden until it has text may not be announced. *@
+        <div class="hw-js-results">
+            <p data-lucene-suite-plugin="heartwood-status" aria-live="polite"></p>
+            <div class="hw-grid">
+                <div class="hw-col-3">
+                    <details class="hw-filters" data-lucene-suite-plugin="heartwood-filters" hidden>
+                        <partial name="_FilterSummary" model="0" />
+                        <nav class="lucene-suite-facets" aria-label="Product filters">
+                            <section class="lucene-suite-facets__group" data-lucene-suite-filter="brand" hidden></section>
+                            <section class="lucene-suite-facets__group" data-lucene-suite-filter="price" hidden>
+                                @foreach (var (label, value) in HeartwoodSearches.Presets(StoreStrings)["price"])
+                                {
+                                    <span data-hw-preset data-label="@label" data-value="@value"></span>
+                                }
+                            </section>
+                            <section class="lucene-suite-facets__group" data-lucene-suite-filter="sort" hidden></section>
+                        </nav>
+                    </details>
+                </div>
+                <section class="hw-col-9 hw-results" aria-label="Products">
+                    <div data-lucene-suite-plugin="heartwood-summary" aria-live="polite"></div>
+                    <div data-lucene-suite-plugin="heartwood-hits"></div>
+                    <div data-lucene-suite-plugin="heartwood-pages"></div>
+                </section>
+            </div>
+        </div>
+        <noscript><p class="hw-empty">This version needs JavaScript. Use the <a href="/search/mvc">MVC search</a> instead.</p></noscript>
+    </div>
+    <section id="hw-sections-journal" class="hw-sections__aside" aria-labelledby="hw-sections-journal-title"
+             data-lucene-suite-endpoint="@(Context.Request.PathBase + HeartwoodSearches.JournalApiPath)"
+             data-lucene-suite-filters="@string.Join(' ', HeartwoodSearches.Journal.Filters.Select(filter => filter.Name))"
+             data-lucene-suite-follow="q">
+        <h2 class="hw-sections__title" id="hw-sections-journal-title">From the journal</h2>
+        <div class="hw-js-results">
+            <p data-lucene-suite-plugin="heartwood-status" aria-live="polite"></p>
+            <div data-lucene-suite-plugin="heartwood-journal-hits"></div>
+            <div data-lucene-suite-plugin="heartwood-pages"></div>
+        </div>
+        <p class="hw-sections__more"><a href="@journalAll" data-lucene-suite-carry="q">See all journal results</a></p>
+    </section>
+</div>
+<script type="module" src="~/js/heartwood-sections-page.js" asp-append-version="true"></script>

@@ -1,0 +1,1476 @@
+#nullable enable
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsArguments.Source.get -> XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsSource?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsArguments.Source.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsClientProperties.Endpoints.get -> System.Collections.Generic.IReadOnlyList<string!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsClientProperties.Endpoints.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueriesArguments.Source.get -> XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsSource?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueriesArguments.Source.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsSource
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsSource.Endpoint.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsSource.Endpoint.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsSource.Kind.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsSource.Kind.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsSource.SearchReportsSource() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTopItemsArguments.Source.get -> XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsSource?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTopItemsArguments.Source.set -> void
+abstract XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleEditPageBase.EditedRuleId.get -> int?
+abstract XperienceCommunity.Lucene.Suite.Admin.UIPages.SynonymEditPageBase.EditedSynonymId.get -> int?
+const XperienceCommunity.Lucene.Suite.Admin.SiteSearchPermissions.MANAGE_RULES = "LuceneSuite.ManageRules" -> string!
+const XperienceCommunity.Lucene.Suite.Admin.SiteSearchPermissions.MANAGE_RULES_DISPLAY_NAME = "Manage rules" -> string!
+const XperienceCommunity.Lucene.Suite.Admin.SiteSearchPermissions.MANAGE_SYNONYMS = "LuceneSuite.ManageSynonyms" -> string!
+const XperienceCommunity.Lucene.Suite.Admin.SiteSearchPermissions.MANAGE_SYNONYMS_DISPLAY_NAME = "Manage synonyms" -> string!
+const XperienceCommunity.Lucene.Suite.Admin.UIPages.SiteSearchApplication.IDENTIFIER = "XperienceCommunity.Lucene.Suite.SiteSearch" -> string!
+override XperienceCommunity.Lucene.Suite.Admin.Rules.RuleBoostsFormComponent.ClientComponentName.get -> string!
+override XperienceCommunity.Lucene.Suite.Admin.Rules.RuleConditionsFormComponent.ClientComponentName.get -> string!
+override XperienceCommunity.Lucene.Suite.Admin.Rules.RuleHiddenFormComponent.ClientComponentName.get -> string!
+override XperienceCommunity.Lucene.Suite.Admin.Rules.RuleHidesConflictValidationRule.ClientRuleName.get -> string!
+override XperienceCommunity.Lucene.Suite.Admin.Rules.RuleHidesConflictValidationRule.Validate(string! value, Kentico.Xperience.Admin.Base.Forms.IFormFieldValueProvider! formFieldValueProvider) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.Forms.ValidationResult!>!
+override XperienceCommunity.Lucene.Suite.Admin.Rules.RuleHidesConflictValidationRuleProperties.GetDescriptionText(CMS.Core.ILocalizationService! localizationService) -> string!
+override XperienceCommunity.Lucene.Suite.Admin.Rules.RuleHidesFormComponent.ClientComponentName.get -> string!
+override XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItem.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItem.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItem.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemsResult.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemsResult.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemsResult.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationResult.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationResult.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationResult.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationRule.ClientRuleName.get -> string!
+override XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationRule.Validate(string! value, Kentico.Xperience.Admin.Base.Forms.IFormFieldValueProvider! formFieldValueProvider) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.Forms.ValidationResult!>!
+override XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationRuleProperties.GetDescriptionText(CMS.Core.ILocalizationService! localizationService) -> string!
+override XperienceCommunity.Lucene.Suite.Admin.Rules.RulePinsFormComponent.ClientComponentName.get -> string!
+override XperienceCommunity.Lucene.Suite.Admin.Rules.RuleValidityValidationRule.ClientRuleName.get -> string!
+override XperienceCommunity.Lucene.Suite.Admin.Rules.RuleValidityValidationRule.Validate(System.DateTime? value, Kentico.Xperience.Admin.Base.Forms.IFormFieldValueProvider! formFieldValueProvider) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.Forms.ValidationResult!>!
+override XperienceCommunity.Lucene.Suite.Admin.Rules.RuleValidityValidationRuleProperties.GetDescriptionText(CMS.Core.ILocalizationService! localizationService) -> string!
+override XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymInputValidationRule.ClientRuleName.get -> string!
+override XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymInputValidationRule.Validate(string! value, Kentico.Xperience.Admin.Base.Forms.IFormFieldValueProvider! formFieldValueProvider) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.Forms.ValidationResult!>!
+override XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymKindValidationRule.ClientRuleName.get -> string!
+override XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymKindValidationRule.Validate(string! value, Kentico.Xperience.Admin.Base.Forms.IFormFieldValueProvider! formFieldValueProvider) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.Forms.ValidationResult!>!
+override XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymTermsFormComponent.ClientComponentName.get -> string!
+override XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymTermsValidationRule.ClientRuleName.get -> string!
+override XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymTermsValidationRule.Validate(string! value, Kentico.Xperience.Admin.Base.Forms.IFormFieldValueProvider! formFieldValueProvider) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.Forms.ValidationResult!>!
+override XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymValidationRuleProperties.GetDescriptionText(CMS.Core.ILocalizationService! localizationService) -> string!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.BlockedSuggestionCreatePage.Change(Kentico.Xperience.Admin.Base.FormChangeCommandArguments! args) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<Kentico.Xperience.Admin.Base.FormChangeResult!>!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.BlockedSuggestionCreatePage.Submit(Kentico.Xperience.Admin.Base.FormSubmissionCommandArguments! args) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.BlockedSuggestionCreatePage.ValidatePage() -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.PageValidationResult!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.BlockedSuggestionListingPage.ConfigurePage() -> System.Threading.Tasks.Task!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.BlockedSuggestionListingPage.Delete(int id) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<Kentico.Xperience.Admin.Base.RowActionResult!>!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.BlockedSuggestionListingPage.ValidatePage() -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.PageValidationResult!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.IndexListingPageExtender.ConfigurePage() -> System.Threading.Tasks.Task!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAppliedSynonym.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAppliedSynonym.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAppliedSynonym.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterContactGroup.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterContactGroup.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterContactGroup.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterContactGroups.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterContactGroups.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterContactGroups.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFiredRule.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFiredRule.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFiredRule.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterPage.ConfigureTemplateProperties(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties! properties) -> System.Threading.Tasks.Task<XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterPage.ValidatePage() -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.PageValidationResult!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleEditPageBase.Change(Kentico.Xperience.Admin.Base.FormChangeCommandArguments! args) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<Kentico.Xperience.Admin.Base.FormChangeResult!>!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleEditPageBase.ConfigurePage() -> System.Threading.Tasks.Task!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleEditPageBase.GetFormItems() -> System.Threading.Tasks.Task<System.Collections.Generic.ICollection<Kentico.Xperience.Admin.Base.Forms.IFormItem!>!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleEditPageBase.Model.get -> XperienceCommunity.Lucene.Suite.Admin.Rules.RuleEditModel!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleEditPageBase.ProcessFormData(XperienceCommunity.Lucene.Suite.Admin.Rules.RuleEditModel! model, System.Collections.Generic.ICollection<Kentico.Xperience.Admin.Base.Forms.IFormItem!>! formItems) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleEditPageBase.Submit(Kentico.Xperience.Admin.Base.FormSubmissionCommandArguments! args) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleEditPageBase.ValidatePage() -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.PageValidationResult!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListingPage.ConfigureTemplateProperties(XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListingClientProperties! properties) -> System.Threading.Tasks.Task<XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListingClientProperties!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListingPage.ValidatePage() -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.PageValidationResult!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsPage.ConfigureTemplateProperties(XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsClientProperties! properties) -> System.Threading.Tasks.Task<XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsClientProperties!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsPage.ValidatePage() -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.PageValidationResult!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchTuningSectionPage.ConfigureTemplateProperties(Kentico.Xperience.Admin.Base.TemplateClientProperties! properties) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.TemplateClientProperties!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchTuningSectionPage.ValidatePage() -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.PageValidationResult!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.SiteSearchIndexListingPage.ConfigurePage() -> System.Threading.Tasks.Task!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.SynonymEditPageBase.Change(Kentico.Xperience.Admin.Base.FormChangeCommandArguments! args) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<Kentico.Xperience.Admin.Base.FormChangeResult!>!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.SynonymEditPageBase.ConfigurePage() -> System.Threading.Tasks.Task!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.SynonymEditPageBase.Model.get -> XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymEditModel!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.SynonymEditPageBase.ProcessFormData(XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymEditModel! model, System.Collections.Generic.ICollection<Kentico.Xperience.Admin.Base.Forms.IFormItem!>! formItems) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.SynonymEditPageBase.Submit(Kentico.Xperience.Admin.Base.FormSubmissionCommandArguments! args) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.SynonymEditPageBase.ValidatePage() -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.PageValidationResult!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.SynonymListingPage.ConfigurePage() -> System.Threading.Tasks.Task!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.SynonymListingPage.Delete(int id) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<Kentico.Xperience.Admin.Base.RowActionResult!>!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.SynonymListingPage.ValidatePage() -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.PageValidationResult!>!
+static XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItem.operator !=(XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItem? left, XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItem? right) -> bool
+static XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItem.operator ==(XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItem? left, XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItem? right) -> bool
+static XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemsResult.operator !=(XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemsResult? left, XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemsResult? right) -> bool
+static XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemsResult.operator ==(XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemsResult? left, XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemsResult? right) -> bool
+static XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationResult.operator !=(XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationResult? left, XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationResult? right) -> bool
+static XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationResult.operator ==(XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationResult? left, XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationResult? right) -> bool
+static XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAppliedSynonym.operator !=(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAppliedSynonym? left, XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAppliedSynonym? right) -> bool
+static XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAppliedSynonym.operator ==(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAppliedSynonym? left, XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAppliedSynonym? right) -> bool
+static XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterContactGroup.operator !=(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterContactGroup? left, XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterContactGroup? right) -> bool
+static XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterContactGroup.operator ==(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterContactGroup? left, XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterContactGroup? right) -> bool
+static XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterContactGroups.operator !=(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterContactGroups? left, XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterContactGroups? right) -> bool
+static XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterContactGroups.operator ==(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterContactGroups? left, XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterContactGroups? right) -> bool
+static XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFiredRule.operator !=(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFiredRule? left, XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFiredRule? right) -> bool
+static XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFiredRule.operator ==(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFiredRule? left, XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFiredRule? right) -> bool
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleBoostsComponentAttribute
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleBoostsComponentAttribute.RuleBoostsComponentAttribute() -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleBoostsFormComponent
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleBoostsFormComponent.RuleBoostsFormComponent() -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleConditionsComponentAttribute
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleConditionsComponentAttribute.RuleConditionsComponentAttribute() -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleConditionsFormComponent
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleEditModel
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleEditModel.Boosts.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleEditModel.Boosts.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleEditModel.Conditions.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleEditModel.Conditions.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleEditModel.Description.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleEditModel.Description.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleEditModel.DisplayName.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleEditModel.DisplayName.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleEditModel.Enabled.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleEditModel.Enabled.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleEditModel.Hides.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleEditModel.Hides.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleEditModel.LoadedVersion.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleEditModel.LoadedVersion.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleEditModel.Pins.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleEditModel.Pins.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleEditModel.PinsRespectFilters.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleEditModel.PinsRespectFilters.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleEditModel.Priority.get -> int
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleEditModel.Priority.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleEditModel.RuleEditModel() -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleEditModel.UserData.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleEditModel.UserData.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleEditModel.ValidFrom.get -> System.DateTime?
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleEditModel.ValidFrom.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleEditModel.ValidUntil.get -> System.DateTime?
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleEditModel.ValidUntil.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleHiddenClientProperties
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleHiddenClientProperties.RuleHiddenClientProperties() -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleStatusClientProperties
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleStatusClientProperties.Conflict.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleStatusClientProperties.Conflict.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleStatusClientProperties.RuleStatusClientProperties() -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleHiddenComponentAttribute
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleHiddenComponentAttribute.RuleHiddenComponentAttribute() -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleHiddenFormComponent
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleHiddenFormComponent.RuleHiddenFormComponent() -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleHidesComponentAttribute
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleHidesComponentAttribute.RuleHidesComponentAttribute() -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleHidesConflictValidationRule
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleHidesConflictValidationRule.RuleHidesConflictValidationRule() -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleHidesConflictValidationRuleAttribute
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleHidesConflictValidationRuleAttribute.RuleHidesConflictValidationRuleAttribute() -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleHidesConflictValidationRuleProperties
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleHidesConflictValidationRuleProperties.RuleHidesConflictValidationRuleProperties() -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleHidesFormComponent
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleHidesFormComponent.RuleHidesFormComponent(CMS.Core.ILocalizationService! localizationService, Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, XperienceCommunity.Lucene.Suite.Search.ISuiteSearchService! searchService, System.IServiceProvider! services) -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItem
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItem.<Clone>$() -> XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItem!
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItem.ContentType.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItem.ContentType.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItem.Deconstruct(out System.Guid ItemGuid, out string! Title, out string? ContentType) -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItem.Equals(XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItem? other) -> bool
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItem.ItemGuid.get -> System.Guid
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItem.ItemGuid.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItem.RuleItem(System.Guid ItemGuid, string! Title, string? ContentType) -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItem.Title.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItem.Title.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemDescribeArguments
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemDescribeArguments.Items.get -> System.Collections.Generic.List<System.Guid>?
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemDescribeArguments.Items.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemDescribeArguments.RuleItemDescribeArguments() -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemsClientProperties
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemsClientProperties.MaxHides.get -> int
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemsClientProperties.MaxHides.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemsClientProperties.MaxPins.get -> int
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemsClientProperties.MaxPins.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemsClientProperties.MaxPosition.get -> int
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemsClientProperties.MaxPosition.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemsClientProperties.RuleItemsClientProperties() -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemSearchArguments
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemSearchArguments.Query.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemSearchArguments.Query.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemSearchArguments.RuleItemSearchArguments() -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemsFormComponent
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemsFormComponent.Describe(XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemDescribeArguments! arguments) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemsResult!>!>!
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemsFormComponent.RuleItemsFormComponent(CMS.Core.ILocalizationService! localizationService, Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, XperienceCommunity.Lucene.Suite.Search.ISuiteSearchService! searchService, System.IServiceProvider! services) -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemsFormComponent.Search(XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemSearchArguments! arguments) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemsResult!>!>!
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemsResult
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemsResult.<Clone>$() -> XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemsResult!
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemsResult.Deconstruct(out System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItem!>! Items, out string? Error) -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemsResult.Equals(XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemsResult? other) -> bool
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemsResult.Error.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemsResult.Error.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemsResult.Items.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItem!>!
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemsResult.Items.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemsResult.RuleItemsResult(System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItem!>! Items, string? Error) -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonClientProperties
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonClientProperties.MaxBoosts.get -> int
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonClientProperties.MaxBoosts.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonClientProperties.MaxConditions.get -> int
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonClientProperties.MaxConditions.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonClientProperties.MaxContexts.get -> int
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonClientProperties.MaxContexts.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonClientProperties.MaxFacets.get -> int
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonClientProperties.MaxFacets.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonClientProperties.RuleJsonClientProperties() -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonSection
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonSection.Boosts = 1 -> XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonSection
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonSection.Conditions = 0 -> XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonSection
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonSection.Hides = 4 -> XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonSection
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonSection.Pins = 3 -> XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonSection
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonSection.UserData = 2 -> XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonSection
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationArguments
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationArguments.RuleJsonValidationArguments() -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationArguments.Section.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationArguments.Section.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationArguments.Value.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationArguments.Value.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationResult
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationResult.<Clone>$() -> XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationResult!
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationResult.Deconstruct(out System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Rules.RuleError!>! Errors) -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationResult.Equals(XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationResult? other) -> bool
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationResult.Errors.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Rules.RuleError!>!
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationResult.Errors.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationResult.RuleJsonValidationResult(System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Rules.RuleError!>! Errors) -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationRule
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationRule.RuleJsonValidationRule() -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationRuleAttribute
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationRuleAttribute.RuleJsonValidationRuleAttribute(XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonSection section) -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationRuleAttribute.Section.get -> XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonSection
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationRuleProperties
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationRuleProperties.RuleJsonValidationRuleProperties() -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationRuleProperties.Section.get -> XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonSection
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationRuleProperties.Section.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RulePinsComponentAttribute
+XperienceCommunity.Lucene.Suite.Admin.Rules.RulePinsComponentAttribute.RulePinsComponentAttribute() -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RulePinsFormComponent
+XperienceCommunity.Lucene.Suite.Admin.Rules.RulePinsFormComponent.RulePinsFormComponent(CMS.Core.ILocalizationService! localizationService, Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, XperienceCommunity.Lucene.Suite.Search.ISuiteSearchService! searchService, System.IServiceProvider! services) -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleValidityValidationRule
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleValidityValidationRule.RuleValidityValidationRule() -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleValidityValidationRuleAttribute
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleValidityValidationRuleAttribute.RuleValidityValidationRuleAttribute() -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleValidityValidationRuleProperties
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleValidityValidationRuleProperties.RuleValidityValidationRuleProperties() -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.ServerValidatedClientProperties
+XperienceCommunity.Lucene.Suite.Admin.Rules.ServerValidatedClientProperties.ServerValidatedClientProperties() -> void
+XperienceCommunity.Lucene.Suite.Admin.SiteSearchPermissions
+XperienceCommunity.Lucene.Suite.Admin.Suggestions.BlockedSuggestionEditModel
+XperienceCommunity.Lucene.Suite.Admin.Suggestions.BlockedSuggestionEditModel.BlockedSuggestionEditModel() -> void
+XperienceCommunity.Lucene.Suite.Admin.Suggestions.BlockedSuggestionEditModel.MatchMode.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.Suggestions.BlockedSuggestionEditModel.MatchMode.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Suggestions.BlockedSuggestionEditModel.Text.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Suggestions.BlockedSuggestionEditModel.Text.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymEditModel
+XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymEditModel.Enabled.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymEditModel.Enabled.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymEditModel.Input.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymEditModel.Input.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymEditModel.Kind.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymEditModel.Kind.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymEditModel.LoadedVersion.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymEditModel.LoadedVersion.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymEditModel.SynonymEditModel() -> void
+XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymEditModel.Terms.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymEditModel.Terms.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymInputValidationRule
+XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymInputValidationRule.SynonymInputValidationRule() -> void
+XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymInputValidationRuleAttribute
+XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymInputValidationRuleAttribute.SynonymInputValidationRuleAttribute() -> void
+XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymKindValidationRule
+XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymKindValidationRule.SynonymKindValidationRule() -> void
+XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymKindValidationRuleAttribute
+XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymKindValidationRuleAttribute.SynonymKindValidationRuleAttribute() -> void
+XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymTermsClientProperties
+XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymTermsClientProperties.MaxTermLength.get -> int
+XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymTermsClientProperties.MaxTermLength.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymTermsClientProperties.MaxTerms.get -> int
+XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymTermsClientProperties.MaxTerms.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymTermsClientProperties.SynonymTermsClientProperties() -> void
+XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymTermsComponentAttribute
+XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymTermsComponentAttribute.SynonymTermsComponentAttribute() -> void
+XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymTermsFormComponent
+XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymTermsFormComponent.SynonymTermsFormComponent() -> void
+XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymTermsValidationArguments
+XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymTermsValidationArguments.Input.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymTermsValidationArguments.Input.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymTermsValidationArguments.Kind.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymTermsValidationArguments.Kind.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymTermsValidationArguments.SynonymTermsValidationArguments() -> void
+XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymTermsValidationArguments.Value.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymTermsValidationArguments.Value.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymTermsValidationRule
+XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymTermsValidationRule.SynonymTermsValidationRule() -> void
+XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymTermsValidationRuleAttribute
+XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymTermsValidationRuleAttribute.SynonymTermsValidationRuleAttribute() -> void
+XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymValidationRuleProperties
+XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymValidationRuleProperties.SynonymValidationRuleProperties() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.BlockedSuggestionCreatePage
+XperienceCommunity.Lucene.Suite.Admin.UIPages.BlockedSuggestionCreatePage.BlockedSuggestionCreatePage(Kentico.Xperience.Admin.Base.Forms.Internal.IFormItemCollectionProvider! formItemCollectionProvider, Kentico.Xperience.Admin.Base.Forms.IFormDataBinder! formDataBinder, Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Suggestions.BlockedSuggestionInfo!>! blockedSuggestions, Kentico.Xperience.Admin.Base.IPageLinkGenerator! pageLinkGenerator) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.BlockedSuggestionCreatePage.IndexIdentifier.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.BlockedSuggestionCreatePage.IndexIdentifier.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.BlockedSuggestionListingPage
+XperienceCommunity.Lucene.Suite.Admin.UIPages.BlockedSuggestionListingPage.BlockedSuggestionListingPage(Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Suggestions.BlockedSuggestionInfo!>! blockedSuggestions, Kentico.Xperience.Admin.Base.IUIPermissionEvaluator! permissionEvaluator) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.BlockedSuggestionListingPage.IndexIdentifier.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.BlockedSuggestionListingPage.IndexIdentifier.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.BlockSuggestionArguments
+XperienceCommunity.Lucene.Suite.Admin.UIPages.BlockSuggestionArguments.BlockSuggestionArguments() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.BlockSuggestionArguments.Query.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.BlockSuggestionArguments.Query.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.BlockSuggestionResult
+XperienceCommunity.Lucene.Suite.Admin.UIPages.BlockSuggestionResult.AlreadyBlocked.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.BlockSuggestionResult.AlreadyBlocked.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.BlockSuggestionResult.Blocked.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.BlockSuggestionResult.Blocked.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.BlockSuggestionResult.BlockSuggestionResult() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.BlockSuggestionResult.Error.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.BlockSuggestionResult.Error.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.BlockSuggestionResult.Message.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.BlockSuggestionResult.Message.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.IndexListingPageExtender
+XperienceCommunity.Lucene.Suite.Admin.UIPages.IndexListingPageExtender.IndexListingPageExtender(Kentico.Xperience.Admin.Base.Authentication.IAuthenticatedUserAccessor! userAccessor, CMS.Membership.Internal.IApplicationPermissionEvaluator! applicationPermissionEvaluator) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAppliedSynonym
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAppliedSynonym.<Clone>$() -> XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAppliedSynonym!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAppliedSynonym.Deconstruct(out int SynonymId, out string! Term, out string! Replacement, out string? EditUrl) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAppliedSynonym.EditUrl.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAppliedSynonym.EditUrl.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAppliedSynonym.Equals(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAppliedSynonym? other) -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAppliedSynonym.QueryTesterAppliedSynonym(int SynonymId, string! Term, string! Replacement, string? EditUrl) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAppliedSynonym.Replacement.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAppliedSynonym.Replacement.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAppliedSynonym.SynonymId.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAppliedSynonym.SynonymId.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAppliedSynonym.Term.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAppliedSynonym.Term.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.ApplyRules.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.ApplyRules.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.ApplySynonyms.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.ApplySynonyms.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.Contexts.get -> System.Collections.Generic.List<string!>?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.Contexts.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.Facets.get -> System.Collections.Generic.Dictionary<string!, System.Collections.Generic.List<string!>!>?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.Facets.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.Page.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.Page.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.PageSize.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.PageSize.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.Query.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.Query.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.QueryTesterArguments() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.IsFaceted.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.IsFaceted.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.KeyFields.get -> System.Collections.Generic.IReadOnlyList<string!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.KeyFields.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.MaxContextLength.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.MaxContextLength.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.MaxContexts.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.MaxContexts.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.MaxResultWindow.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.MaxResultWindow.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.PageSize.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.PageSize.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.QueryTesterClientProperties() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterContactGroup
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterContactGroup.<Clone>$() -> XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterContactGroup!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterContactGroup.Deconstruct(out string! Name, out string! DisplayName) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterContactGroup.DisplayName.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterContactGroup.DisplayName.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterContactGroup.Equals(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterContactGroup? other) -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterContactGroup.Name.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterContactGroup.Name.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterContactGroup.QueryTesterContactGroup(string! Name, string! DisplayName) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterContactGroups
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterContactGroups.<Clone>$() -> XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterContactGroups!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterContactGroups.Allowed.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterContactGroups.Allowed.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterContactGroups.CustomerDataPlatform.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterContactGroups.CustomerDataPlatform.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterContactGroups.Deconstruct(out bool Allowed, out bool Truncated, out System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterContactGroup!>! Groups) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterContactGroups.Equals(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterContactGroups? other) -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterContactGroups.Groups.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterContactGroup!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterContactGroups.Groups.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterContactGroups.QueryTesterContactGroups(bool Allowed, bool Truncated, System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterContactGroup!>! Groups) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterContactGroups.Truncated.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterContactGroups.Truncated.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFiredRule
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFiredRule.<Clone>$() -> XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFiredRule!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFiredRule.Actions.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFiredRule.Actions.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFiredRule.Deconstruct(out int RuleId, out string? Name, out string? EditUrl, out System.Text.Json.JsonElement? UserData, out string? Actions, out string? PrimaryAction) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFiredRule.EditUrl.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFiredRule.EditUrl.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFiredRule.Equals(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFiredRule? other) -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFiredRule.Name.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFiredRule.Name.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFiredRule.PrimaryAction.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFiredRule.PrimaryAction.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFiredRule.QueryTesterFiredRule(int RuleId, string? Name, string? EditUrl, System.Text.Json.JsonElement? UserData, string? Actions, string? PrimaryAction) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFiredRule.RuleId.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFiredRule.RuleId.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFiredRule.UserData.get -> System.Text.Json.JsonElement?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFiredRule.UserData.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterPage
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterPage.ContactGroups() -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterContactGroups!>!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterPage.IndexIdentifier.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterPage.IndexIdentifier.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterPage.Search(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments! arguments) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult!>!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.AppliedSynonyms.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAppliedSynonym!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.AppliedSynonyms.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.ElapsedMilliseconds.get -> double
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.ElapsedMilliseconds.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.Error.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.Error.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.Facets.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Search.SuiteFacet!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.Facets.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.FiredRules.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFiredRule!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.FiredRules.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.Hits.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Search.SuiteSearchHit!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.Hits.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.QueryTesterResult() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.RulesFailed.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.RulesFailed.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.SynonymsFailed.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.SynonymsFailed.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.TotalHits.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.TotalHits.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleBulkFailure
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleBulkFailure.Id.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleBulkFailure.Id.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleBulkFailure.Name.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleBulkFailure.Name.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleBulkFailure.Reason.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleBulkFailure.Reason.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleBulkFailure.RuleBulkFailure() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleBulkFilter
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleBulkFilter.ExpectedCount.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleBulkFilter.ExpectedCount.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleBulkFilter.Query.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleBulkFilter.Query.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleBulkFilter.RuleBulkFilter() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleBulkFilter.Status.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleBulkFilter.Status.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleBulkItem
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleBulkItem.Id.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleBulkItem.Id.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleBulkItem.RuleBulkItem() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleBulkItem.Version.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleBulkItem.Version.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleBulkResult
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleBulkResult.Error.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleBulkResult.Error.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleBulkResult.Failed.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleBulkFailure!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleBulkResult.Failed.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleBulkResult.RuleBulkResult() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleBulkResult.Succeeded.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleBulkResult.Succeeded.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleBulkTarget
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleBulkTarget.Filter.get -> XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleBulkFilter?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleBulkTarget.Filter.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleBulkTarget.Items.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleBulkItem!>?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleBulkTarget.Items.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleBulkTarget.RuleBulkTarget() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleCreatePage
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleCreatePage.RuleCreatePage(Kentico.Xperience.Admin.Base.Forms.Internal.IFormItemCollectionProvider! formItemCollectionProvider, Kentico.Xperience.Admin.Base.Forms.IFormDataBinder! formDataBinder, Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Rules.RuleInfo!>! rules, Kentico.Xperience.Admin.Base.IUIPermissionEvaluator! permissionEvaluator, Kentico.Xperience.Admin.Base.IPageLinkGenerator! pageLinkGenerator) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleEditPage
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleEditPage.RuleEditPage(Kentico.Xperience.Admin.Base.Forms.Internal.IFormItemCollectionProvider! formItemCollectionProvider, Kentico.Xperience.Admin.Base.Forms.IFormDataBinder! formDataBinder, Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Rules.RuleInfo!>! rules, Kentico.Xperience.Admin.Base.IUIPermissionEvaluator! permissionEvaluator, Kentico.Xperience.Admin.Base.IPageLinkGenerator! pageLinkGenerator) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleEditPage.RuleId.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleEditPage.RuleId.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleEditPageBase
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleEditPageBase.IndexIdentifier.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleEditPageBase.IndexIdentifier.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleEditPageBase.RuleEditPageBase(Kentico.Xperience.Admin.Base.Forms.Internal.IFormItemCollectionProvider! formItemCollectionProvider, Kentico.Xperience.Admin.Base.Forms.IFormDataBinder! formDataBinder, Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Rules.RuleInfo!>! rules, Kentico.Xperience.Admin.Base.IUIPermissionEvaluator! permissionEvaluator, Kentico.Xperience.Admin.Base.IPageLinkGenerator! pageLinkGenerator) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleEditPageBase.RuleStatus(XperienceCommunity.Lucene.Suite.Admin.Rules.RuleStatusArguments! arguments) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.Rules.RuleStatusResult!>!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleEditPageBase.ValidateSection(XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationArguments! arguments) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationResult!>!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListArguments
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListArguments.Descending.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListArguments.Descending.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListArguments.Page.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListArguments.Page.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListArguments.PageSize.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListArguments.PageSize.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListArguments.Query.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListArguments.Query.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListArguments.RuleListArguments() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListArguments.Sort.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListArguments.Sort.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListArguments.Status.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListArguments.Status.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListingClientProperties
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListingClientProperties.CanManage.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListingClientProperties.CanManage.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListingClientProperties.CreatePath.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListingClientProperties.CreatePath.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListingClientProperties.IndexName.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListingClientProperties.IndexName.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListingClientProperties.RuleListingClientProperties() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListingPage
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListingPage.ChangePriority(XperienceCommunity.Lucene.Suite.Admin.UIPages.RulePriorityArguments! arguments) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleBulkResult!>!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListingPage.Delete(XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleBulkTarget! target) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleBulkResult!>!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListingPage.Disable(XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleBulkTarget! target) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleBulkResult!>!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListingPage.Enable(XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleBulkTarget! target) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleBulkResult!>!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListingPage.IndexIdentifier.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListingPage.IndexIdentifier.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListingPage.List(XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListArguments! arguments) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListResult!>!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListingPage.RuleListingPage(Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Rules.RuleInfo!>! rules, Kentico.Xperience.Admin.Base.IUIPermissionEvaluator! permissionEvaluator, Kentico.Xperience.Admin.Base.IPageLinkGenerator! pageLinkGenerator, CMS.Core.IEventLogService! eventLog, System.TimeProvider! clock) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListItem
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListItem.Actions.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListItem.Actions.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListItem.Conditions.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListItem.Conditions.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListItem.EditPath.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListItem.EditPath.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListItem.Id.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListItem.Id.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListItem.Name.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListItem.Name.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListItem.Priority.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListItem.Priority.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListItem.RuleListItem() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListItem.Status.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListItem.Status.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListItem.ValidFromUtc.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListItem.ValidFromUtc.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListItem.ValidUntilUtc.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListItem.ValidUntilUtc.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListItem.Version.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListItem.Version.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListResult
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListResult.Counts.get -> XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleStatusCounts!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListResult.Counts.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListResult.Error.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListResult.Error.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListResult.Page.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListResult.Page.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListResult.PageSize.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListResult.PageSize.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListResult.Rows.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListItem!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListResult.Rows.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListResult.RuleListResult() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListResult.Total.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListResult.Total.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RulePriorityArguments
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RulePriorityArguments.Mode.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RulePriorityArguments.Mode.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RulePriorityArguments.RulePriorityArguments() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RulePriorityArguments.Value.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RulePriorityArguments.Value.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleStatusCounts
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleStatusCounts.Active.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleStatusCounts.Active.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleStatusCounts.All.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleStatusCounts.All.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleStatusCounts.Disabled.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleStatusCounts.Disabled.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleStatusCounts.Expired.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleStatusCounts.Expired.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleStatusCounts.RuleStatusCounts() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleStatusCounts.Scheduled.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleStatusCounts.Scheduled.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightRow
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightRow.Affected.get -> long
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightRow.Affected.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightRow.AppliedSynonyms.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightSynonym!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightRow.AppliedSynonyms.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightRow.AvgClickPosition.get -> double?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightRow.AvgClickPosition.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightRow.Ctr.get -> double?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightRow.Ctr.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightRow.FiredRules.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightRule!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightRow.FiredRules.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightRow.HasPlaceholder.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightRow.HasPlaceholder.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightRow.Kind.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightRow.Kind.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightRow.LatencyP95.get -> XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsPercentile?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightRow.LatencyP95.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightRow.NoResultRate.get -> double?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightRow.NoResultRate.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightRow.PreviousCtr.get -> double?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightRow.PreviousCtr.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightRow.PreviousNoResultRate.get -> double?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightRow.PreviousNoResultRate.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightRow.PreviousSearches.get -> long
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightRow.PreviousSearches.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightRow.QueryText.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightRow.QueryText.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightRow.Searches.get -> long
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightRow.Searches.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightRow.SearchInsightRow() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightRule
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightRule.EditUrl.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightRule.EditUrl.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightRule.Id.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightRule.Id.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightRule.Name.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightRule.Name.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightRule.SearchInsightRule() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightsResult
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightsResult.AnnotationsFailed.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightsResult.AnnotationsFailed.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightsResult.Considered.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightsResult.Considered.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightsResult.Error.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightsResult.Error.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightsResult.Findings.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightRow!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightsResult.Findings.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightsResult.Omitted.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightsResult.Omitted.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightsResult.PreviousIsPartial.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightsResult.PreviousIsPartial.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightsResult.SearchInsightsResult() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightsResult.Truncated.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightsResult.Truncated.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightSynonym
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightSynonym.EditUrl.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightSynonym.EditUrl.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightSynonym.Id.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightSynonym.Id.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightSynonym.SearchInsightSynonym() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsArguments
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsArguments.From.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsArguments.From.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsArguments.SearchReportsArguments() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsArguments.To.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsArguments.To.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsClientProperties
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsClientProperties.CanManageRules.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsClientProperties.CanManageRules.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsClientProperties.CanManageSynonyms.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsClientProperties.CanManageSynonyms.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsClientProperties.MaxDays.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsClientProperties.MaxDays.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsClientProperties.QueryTesterPath.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsClientProperties.QueryTesterPath.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsClientProperties.RuleCreatePath.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsClientProperties.RuleCreatePath.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsClientProperties.SearchReportsClientProperties() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsClientProperties.SynonymCreatePath.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsClientProperties.SynonymCreatePath.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsClientProperties.Today.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsClientProperties.Today.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsDay
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsDay.ClickedSearches.get -> long
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsDay.ClickedSearches.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsDay.ClickPositionSum.get -> long
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsDay.ClickPositionSum.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsDay.Clicks.get -> long
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsDay.Clicks.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsDay.ConvertedSearches.get -> long
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsDay.ConvertedSearches.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsDay.Ctr.get -> double?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsDay.Ctr.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsDay.Day.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsDay.Day.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsDay.IsComplete.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsDay.IsComplete.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsDay.Searches.get -> long
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsDay.Searches.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsDay.SearchReportsDay() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsDay.SessionDays.get -> long
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsDay.SessionDays.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsDay.ZeroResultSearches.get -> long
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsDay.ZeroResultSearches.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsDeltas
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsDeltas.ClickedSearches.get -> double?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsDeltas.ClickedSearches.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsDeltas.Clicks.get -> double?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsDeltas.Clicks.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsDeltas.Conversions.get -> double?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsDeltas.Conversions.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsDeltas.Searches.get -> double?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsDeltas.Searches.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsDeltas.SearchReportsDeltas() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsDeltas.SessionDays.get -> double?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsDeltas.SessionDays.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsDeltas.ZeroResultSearches.get -> double?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsDeltas.ZeroResultSearches.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsItemRow
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsItemRow.AvgClickPosition.get -> double?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsItemRow.AvgClickPosition.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsItemRow.ClickedSearches.get -> long
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsItemRow.ClickedSearches.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsItemRow.ContentType.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsItemRow.ContentType.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsItemRow.Conversions.get -> long
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsItemRow.Conversions.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsItemRow.ItemGuid.get -> System.Guid
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsItemRow.ItemGuid.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsItemRow.SearchReportsItemRow() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsItemRow.Title.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsItemRow.Title.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsLatency
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsLatency.Buckets.get -> System.Collections.Generic.IReadOnlyList<long>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsLatency.Buckets.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsLatency.BucketUpperBoundsMs.get -> System.Collections.Generic.IReadOnlyList<int>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsLatency.BucketUpperBoundsMs.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsLatency.P50.get -> XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsPercentile?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsLatency.P50.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsLatency.P95.get -> XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsPercentile?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsLatency.P95.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsLatency.P99.get -> XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsPercentile?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsLatency.P99.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsLatency.SearchReportsLatency() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsPage
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsPage.BlockSuggestion(XperienceCommunity.Lucene.Suite.Admin.UIPages.BlockSuggestionArguments! arguments) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.UIPages.BlockSuggestionResult!>!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsPage.IndexIdentifier.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsPage.IndexIdentifier.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsPage.Insights(XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsArguments! arguments) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchInsightsResult!>!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsPage.Queries(XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueriesArguments! arguments) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueriesResult!>!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsPage.Report(XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsArguments! arguments) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsResult!>!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsPage.SearchReportsPage(Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, System.IServiceProvider! serviceProvider, Microsoft.Extensions.Options.IOptions<XperienceCommunity.Lucene.Suite.Search.SuiteSearchOptions!>! options, System.TimeProvider! clock, Kentico.Xperience.Admin.Base.IUIPermissionEvaluator! permissionEvaluator, Kentico.Xperience.Admin.Base.IPageLinkGenerator! pageLinkGenerator) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsPage.TopItems(XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTopItemsArguments! arguments) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTopItemsResult!>!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsPercentile
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsPercentile.IsOverflow.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsPercentile.IsOverflow.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsPercentile.Ms.get -> int?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsPercentile.Ms.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsPercentile.SearchReportsPercentile() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueriesArguments
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueriesArguments.From.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueriesArguments.From.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueriesArguments.Page.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueriesArguments.Page.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueriesArguments.PageSize.get -> int?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueriesArguments.PageSize.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueriesArguments.SearchReportsQueriesArguments() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueriesArguments.Sort.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueriesArguments.Sort.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueriesArguments.To.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueriesArguments.To.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueriesResult
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueriesResult.Error.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueriesResult.Error.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueriesResult.Other.get -> XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueryRow?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueriesResult.Other.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueriesResult.PageSize.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueriesResult.PageSize.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueriesResult.Rows.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueryRow!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueriesResult.Rows.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueriesResult.SearchReportsQueriesResult() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueriesResult.TotalCount.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueriesResult.TotalCount.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueryRow
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueryRow.AvgClickPosition.get -> double?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueryRow.AvgClickPosition.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueryRow.ClickedSearches.get -> long
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueryRow.ClickedSearches.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueryRow.Ctr.get -> double?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueryRow.Ctr.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueryRow.HasPlaceholder.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueryRow.HasPlaceholder.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueryRow.IsBrowse.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueryRow.IsBrowse.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueryRow.LatencyP50.get -> XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsPercentile?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueryRow.LatencyP50.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueryRow.LatencyP95.get -> XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsPercentile?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueryRow.LatencyP95.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueryRow.NoResultRate.get -> double?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueryRow.NoResultRate.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueryRow.QueryText.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueryRow.QueryText.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueryRow.Searches.get -> long
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueryRow.Searches.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueryRow.SearchReportsQueryRow() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueryRow.ZeroResultSearches.get -> long
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueryRow.ZeroResultSearches.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsResult
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsResult.CompleteThrough.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsResult.CompleteThrough.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsResult.Current.get -> XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTotals?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsResult.Current.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsResult.Days.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsDay!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsResult.Days.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsResult.Deltas.get -> XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsDeltas?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsResult.Deltas.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsResult.Error.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsResult.Error.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsResult.FirstDataDay.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsResult.FirstDataDay.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsResult.From.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsResult.From.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsResult.Latency.get -> XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsLatency?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsResult.Latency.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsResult.Previous.get -> XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTotals?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsResult.Previous.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsResult.PreviousFrom.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsResult.PreviousFrom.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsResult.PreviousIsPartial.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsResult.PreviousIsPartial.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsResult.PreviousTo.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsResult.PreviousTo.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsResult.SearchReportsResult() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsResult.To.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsResult.To.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTopItemsArguments
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTopItemsArguments.From.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTopItemsArguments.From.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTopItemsArguments.Page.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTopItemsArguments.Page.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTopItemsArguments.PageSize.get -> int?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTopItemsArguments.PageSize.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTopItemsArguments.SearchReportsTopItemsArguments() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTopItemsArguments.Sort.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTopItemsArguments.Sort.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTopItemsArguments.To.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTopItemsArguments.To.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTopItemsResult
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTopItemsResult.ClickedSearches.get -> long
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTopItemsResult.ClickedSearches.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTopItemsResult.Conversions.get -> long
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTopItemsResult.Conversions.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTopItemsResult.Error.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTopItemsResult.Error.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTopItemsResult.PageSize.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTopItemsResult.PageSize.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTopItemsResult.Rows.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsItemRow!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTopItemsResult.Rows.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTopItemsResult.SearchReportsTopItemsResult() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTopItemsResult.TotalCount.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTopItemsResult.TotalCount.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTotals
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTotals.AvgClickPosition.get -> double?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTotals.AvgClickPosition.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTotals.ClickedSearches.get -> long
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTotals.ClickedSearches.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTotals.ClickPositionSum.get -> long
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTotals.ClickPositionSum.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTotals.Clicks.get -> long
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTotals.Clicks.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTotals.ConversionRate.get -> double?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTotals.ConversionRate.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTotals.Conversions.get -> long
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTotals.Conversions.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTotals.ConvertedSearches.get -> long
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTotals.ConvertedSearches.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTotals.Ctr.get -> double?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTotals.Ctr.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTotals.NoResultRate.get -> double?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTotals.NoResultRate.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTotals.Searches.get -> long
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTotals.Searches.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTotals.SearchReportsTotals() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTotals.SessionDays.get -> long
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTotals.SessionDays.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTotals.SubmittedSearches.get -> long
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTotals.SubmittedSearches.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTotals.ZeroResultSearches.get -> long
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTotals.ZeroResultSearches.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchTuningSectionPage
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchTuningSectionPage.IndexIdentifier.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchTuningSectionPage.IndexIdentifier.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchTuningSectionPage.SearchTuningSectionPage(Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SiteSearchApplication
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SiteSearchApplication.SiteSearchApplication() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SiteSearchIndexListingPage
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SiteSearchIndexListingPage.SiteSearchIndexListingPage(Kentico.Xperience.Lucene.Core.Indexing.ILuceneClient! luceneClient, Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, Microsoft.Extensions.Logging.ILogger<XperienceCommunity.Lucene.Suite.Admin.UIPages.SiteSearchIndexListingPage!>! logger) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SynonymCreatePage
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SynonymCreatePage.SynonymCreatePage(Kentico.Xperience.Admin.Base.Forms.Internal.IFormItemCollectionProvider! formItemCollectionProvider, Kentico.Xperience.Admin.Base.Forms.IFormDataBinder! formDataBinder, Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Synonyms.SynonymInfo!>! synonyms, Kentico.Xperience.Admin.Base.IUIPermissionEvaluator! permissionEvaluator, Kentico.Xperience.Admin.Base.IPageLinkGenerator! pageLinkGenerator) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SynonymEditPage
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SynonymEditPage.SynonymEditPage(Kentico.Xperience.Admin.Base.Forms.Internal.IFormItemCollectionProvider! formItemCollectionProvider, Kentico.Xperience.Admin.Base.Forms.IFormDataBinder! formDataBinder, Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Synonyms.SynonymInfo!>! synonyms, Kentico.Xperience.Admin.Base.IUIPermissionEvaluator! permissionEvaluator, Kentico.Xperience.Admin.Base.IPageLinkGenerator! pageLinkGenerator) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SynonymEditPage.SynonymId.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SynonymEditPage.SynonymId.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SynonymEditPageBase
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SynonymEditPageBase.IndexIdentifier.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SynonymEditPageBase.IndexIdentifier.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SynonymEditPageBase.SynonymEditPageBase(Kentico.Xperience.Admin.Base.Forms.Internal.IFormItemCollectionProvider! formItemCollectionProvider, Kentico.Xperience.Admin.Base.Forms.IFormDataBinder! formDataBinder, Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Synonyms.SynonymInfo!>! synonyms, Kentico.Xperience.Admin.Base.IUIPermissionEvaluator! permissionEvaluator, Kentico.Xperience.Admin.Base.IPageLinkGenerator! pageLinkGenerator) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SynonymEditPageBase.ValidateTerms(XperienceCommunity.Lucene.Suite.Admin.Synonyms.SynonymTermsValidationArguments! arguments) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationResult!>!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SynonymListingPage
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SynonymListingPage.IndexIdentifier.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SynonymListingPage.IndexIdentifier.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SynonymListingPage.SynonymListingPage(Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Synonyms.SynonymInfo!>! synonyms, Kentico.Xperience.Admin.Base.IUIPermissionEvaluator! permissionEvaluator) -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleConditionsFormComponent.ContactGroups() -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterContactGroups!>!>!
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleConditionsFormComponent.FacetValues() -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.Rules.RuleFacetValuesResult!>!>!
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleConditionsFormComponent.RuleConditionsFormComponent(CMS.Core.ILocalizationService! localizationService, Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, XperienceCommunity.Lucene.Suite.Search.ISuiteSearchService! searchService, CMS.DataEngine.IInfoProvider<CMS.ContactManagement.ContactGroupInfo!>! contactGroups, Kentico.Xperience.Admin.Base.Authentication.IAuthenticatedUserAccessor! userAccessor, CMS.Membership.Internal.IApplicationPermissionEvaluator! permissionEvaluator, CMS.Core.IEventLogService! eventLog, System.IServiceProvider! serviceProvider) -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleEditModel.Status.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleEditModel.Status.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleFacetValuesResult
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleFacetValuesResult.Error.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleFacetValuesResult.Error.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleFacetValuesResult.Facets.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Search.SuiteFacet!>!
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleFacetValuesResult.Facets.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleFacetValuesResult.RuleFacetValuesResult() -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleStatusArguments
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleStatusArguments.Enabled.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleStatusArguments.Enabled.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleStatusArguments.RuleStatusArguments() -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleStatusArguments.ValidFromUtc.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleStatusArguments.ValidFromUtc.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleStatusArguments.ValidUntilUtc.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleStatusArguments.ValidUntilUtc.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleStatusComponentAttribute
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleStatusComponentAttribute.RuleStatusComponentAttribute() -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleStatusFormComponent
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleStatusFormComponent.RuleStatusFormComponent() -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleStatusResult
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleStatusResult.Detail.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleStatusResult.Detail.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleStatusResult.RuleStatusResult() -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleStatusResult.Status.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleStatusResult.Status.init -> void
+override XperienceCommunity.Lucene.Suite.Admin.Rules.RuleStatusFormComponent.ClientComponentName.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.ApplyStopwords.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.ApplyStopwords.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.StopwordsFailed.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.StopwordsFailed.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordPresetModel
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordPresetModel.Enabled.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordPresetModel.Enabled.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordPresetModel.Language.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordPresetModel.Language.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordPresetModel.Name.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordPresetModel.Name.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordPresetModel.StopwordPresetModel() -> void
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordPresetOptionsProvider
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordPresetOptionsProvider.GetOptionItems() -> System.Threading.Tasks.Task<System.Collections.Generic.IEnumerable<Kentico.Xperience.Admin.Base.FormAnnotations.DropDownOptionItem!>!>!
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordPresetOptionsProvider.StopwordPresetOptionsProvider() -> void
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordPresetValidationRule
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordPresetValidationRule.StopwordPresetValidationRule() -> void
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordPresetValidationRuleAttribute
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordPresetValidationRuleAttribute.StopwordPresetValidationRuleAttribute() -> void
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordSetEditModel
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordSetEditModel.Enabled.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordSetEditModel.Enabled.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordSetEditModel.LoadedVersion.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordSetEditModel.LoadedVersion.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordSetEditModel.Name.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordSetEditModel.Name.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordSetEditModel.StopwordSetEditModel() -> void
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordSetEditModel.UnreadableWords.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordSetEditModel.UnreadableWords.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordSetEditModel.Words.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordSetEditModel.Words.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordValidationRuleProperties
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordValidationRuleProperties.StopwordValidationRuleProperties() -> void
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordWordsClientProperties
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordWordsClientProperties.MaxWordLength.get -> int
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordWordsClientProperties.MaxWordLength.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordWordsClientProperties.MaxWords.get -> int
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordWordsClientProperties.MaxWords.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordWordsClientProperties.StopwordWordsClientProperties() -> void
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordWordsComponentAttribute
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordWordsComponentAttribute.StopwordWordsComponentAttribute() -> void
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordWordsFormComponent
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordWordsFormComponent.StopwordWordsFormComponent() -> void
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordWordsValidationArguments
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordWordsValidationArguments.StopwordWordsValidationArguments() -> void
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordWordsValidationArguments.Value.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordWordsValidationArguments.Value.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordWordsValidationRule
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordWordsValidationRule.StopwordWordsValidationRule() -> void
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordWordsValidationRuleAttribute
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordWordsValidationRuleAttribute.StopwordWordsValidationRuleAttribute() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetCreatePage
+XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetCreatePage.StopwordSetCreatePage(Kentico.Xperience.Admin.Base.Forms.Internal.IFormItemCollectionProvider! formItemCollectionProvider, Kentico.Xperience.Admin.Base.Forms.IFormDataBinder! formDataBinder, Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo!>! sets, Kentico.Xperience.Admin.Base.IUIPermissionEvaluator! permissionEvaluator, Kentico.Xperience.Admin.Base.IPageLinkGenerator! pageLinkGenerator) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetEditPage
+XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetEditPage.StopwordSetEditPage(Kentico.Xperience.Admin.Base.Forms.Internal.IFormItemCollectionProvider! formItemCollectionProvider, Kentico.Xperience.Admin.Base.Forms.IFormDataBinder! formDataBinder, Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo!>! sets, Kentico.Xperience.Admin.Base.IUIPermissionEvaluator! permissionEvaluator, Kentico.Xperience.Admin.Base.IPageLinkGenerator! pageLinkGenerator) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetEditPage.StopwordSetId.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetEditPage.StopwordSetId.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetEditPageBase
+XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetEditPageBase.IndexIdentifier.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetEditPageBase.IndexIdentifier.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetEditPageBase.StopwordSetEditPageBase(Kentico.Xperience.Admin.Base.Forms.Internal.IFormItemCollectionProvider! formItemCollectionProvider, Kentico.Xperience.Admin.Base.Forms.IFormDataBinder! formDataBinder, Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo!>! sets, Kentico.Xperience.Admin.Base.IUIPermissionEvaluator! permissionEvaluator, Kentico.Xperience.Admin.Base.IPageLinkGenerator! pageLinkGenerator) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetEditPageBase.ValidateWords(XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordWordsValidationArguments! arguments) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationResult!>!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetListingPage
+XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetListingPage.IndexIdentifier.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetListingPage.IndexIdentifier.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetListingPage.StopwordSetListingPage(Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo!>! sets, Kentico.Xperience.Admin.Base.IUIPermissionEvaluator! permissionEvaluator) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetPresetPage
+XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetPresetPage.IndexIdentifier.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetPresetPage.IndexIdentifier.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetPresetPage.StopwordSetPresetPage(Kentico.Xperience.Admin.Base.Forms.Internal.IFormItemCollectionProvider! formItemCollectionProvider, Kentico.Xperience.Admin.Base.Forms.IFormDataBinder! formDataBinder, Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo!>! sets, Kentico.Xperience.Admin.Base.IPageLinkGenerator! pageLinkGenerator) -> void
+abstract XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetEditPageBase.EditedSetId.get -> int?
+override XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordPresetValidationRule.ClientRuleName.get -> string!
+override XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordPresetValidationRule.Validate(string! value, Kentico.Xperience.Admin.Base.Forms.IFormFieldValueProvider! formFieldValueProvider) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.Forms.ValidationResult!>!
+override XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordValidationRuleProperties.GetDescriptionText(CMS.Core.ILocalizationService! localizationService) -> string!
+override XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordWordsFormComponent.ClientComponentName.get -> string!
+override XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordWordsValidationRule.ClientRuleName.get -> string!
+override XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordWordsValidationRule.Validate(string! value, Kentico.Xperience.Admin.Base.Forms.IFormFieldValueProvider! formFieldValueProvider) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.Forms.ValidationResult!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetEditPageBase.Change(Kentico.Xperience.Admin.Base.FormChangeCommandArguments! args) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<Kentico.Xperience.Admin.Base.FormChangeResult!>!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetEditPageBase.ConfigurePage() -> System.Threading.Tasks.Task!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetEditPageBase.Model.get -> XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordSetEditModel!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetEditPageBase.ProcessFormData(XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordSetEditModel! model, System.Collections.Generic.ICollection<Kentico.Xperience.Admin.Base.Forms.IFormItem!>! formItems) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetEditPageBase.Submit(Kentico.Xperience.Admin.Base.FormSubmissionCommandArguments! args) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetEditPageBase.ValidatePage() -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.PageValidationResult!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetListingPage.ConfigurePage() -> System.Threading.Tasks.Task!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetListingPage.Delete(int id) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<Kentico.Xperience.Admin.Base.RowActionResult!>!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetListingPage.ValidatePage() -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.PageValidationResult!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetPresetPage.Change(Kentico.Xperience.Admin.Base.FormChangeCommandArguments! args) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<Kentico.Xperience.Admin.Base.FormChangeResult!>!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetPresetPage.Submit(Kentico.Xperience.Admin.Base.FormSubmissionCommandArguments! args) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetPresetPage.ValidatePage() -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.PageValidationResult!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterPage.QueryTesterPage(Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, System.IServiceProvider! serviceProvider, XperienceCommunity.Lucene.Suite.Search.ISuiteSearchService! searchService, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Rules.RuleInfo!>! rules, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Synonyms.SynonymInfo!>! synonyms, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo!>! stopwordSets, CMS.DataEngine.IInfoProvider<CMS.ContactManagement.ContactGroupInfo!>! contactGroups, Kentico.Xperience.Admin.Base.Authentication.IAuthenticatedUserAccessor! userAccessor, CMS.Membership.Internal.IApplicationPermissionEvaluator! applicationPermissionEvaluator, Kentico.Xperience.Admin.Base.IPageLinkGenerator! pageLinkGenerator) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword.<Clone>$() -> XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword.Deconstruct(out string! Word, out string? SetName, out string? EditUrl) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword.EditUrl.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword.EditUrl.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword.Equals(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword? other) -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword.QueryTesterRemovedStopword(string! Word, string? SetName, string? EditUrl) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword.SetName.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword.SetName.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword.Word.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword.Word.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.RemovedStopwords.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword.ToString() -> string!
+static XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword.operator !=(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword? left, XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword? right) -> bool
+static XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword.operator ==(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword? left, XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword? right) -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.RemovedStopwords.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.AppliedCorrections.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterCorrection!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.AppliedCorrections.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.TypoToleranceFailed.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.TypoToleranceFailed.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.TypoTolerancePreview.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.TypoTolerancePreview.init -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.FieldWeightsClientProperties
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.FieldWeightsClientProperties.AvailableFields.get -> System.Collections.Generic.IReadOnlyList<string!>!
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.FieldWeightsClientProperties.AvailableFields.set -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.FieldWeightsClientProperties.FieldWeightsClientProperties() -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.FieldWeightsClientProperties.MaxFieldNameLength.get -> int
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.FieldWeightsClientProperties.MaxFieldNameLength.set -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.FieldWeightsClientProperties.MaxFields.get -> int
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.FieldWeightsClientProperties.MaxFields.set -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.FieldWeightsClientProperties.MaxWeight.get -> double
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.FieldWeightsClientProperties.MaxWeight.set -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.FieldWeightsClientProperties.TesterPath.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.FieldWeightsClientProperties.TesterPath.set -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.FieldWeightsComponentAttribute
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.FieldWeightsComponentAttribute.FieldWeightsComponentAttribute() -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.FieldWeightsFormComponent
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.FieldWeightsFormComponent.FieldWeightsFormComponent() -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.FacetValuesPerDimension.get -> int?
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.FacetValuesPerDimension.set -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.FieldWeights.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.FieldWeights.set -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.IndexSettingsEditModel() -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.LoadedVersion.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.LoadedVersion.set -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.RuleMaxBoostFactor.get -> decimal?
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.RuleMaxBoostFactor.set -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.SuggestionMaxResults.get -> int?
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.SuggestionMaxResults.set -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.SuggestionMinInputLength.get -> int?
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.SuggestionMinInputLength.set -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.SynonymMaxExpansions.get -> int?
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.SynonymMaxExpansions.set -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.SynonymWeight.get -> decimal?
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.SynonymWeight.set -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.TypoEnabled.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.TypoEnabled.set -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.TypoMinWordLength.get -> int?
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.TypoMinWordLength.set -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.TypoTwoEditMinLength.get -> int?
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.TypoTwoEditMinLength.set -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.TypoWeight.get -> decimal?
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.TypoWeight.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.IndexSettingsEditPage
+XperienceCommunity.Lucene.Suite.Admin.UIPages.IndexSettingsEditPage.IndexIdentifier.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.IndexSettingsEditPage.IndexIdentifier.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.IndexSettingsEditPage.IndexSettingsEditPage(Kentico.Xperience.Admin.Base.Forms.Internal.IFormItemCollectionProvider! formItemCollectionProvider, Kentico.Xperience.Admin.Base.Forms.IFormDataBinder! formDataBinder, Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo!>! rows, Kentico.Xperience.Admin.Base.IUIPermissionEvaluator! permissionEvaluator, Kentico.Xperience.Admin.Base.IPageLinkGenerator! pageLinkGenerator, Microsoft.Extensions.Options.IOptions<XperienceCommunity.Lucene.Suite.Search.SuiteSearchOptions!>! options, System.IServiceProvider! serviceProvider) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.DraftFieldWeights.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.DraftFieldWeights.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.ApplyTypoTolerance.get -> bool?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.ApplyTypoTolerance.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.DraftSupported.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.DraftSupported.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.IndexSettingsPath.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.IndexSettingsPath.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.TypoToleranceEnabled.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.TypoToleranceEnabled.set -> void
+const XperienceCommunity.Lucene.Suite.Admin.SiteSearchPermissions.MANAGE_INDEX_SETTINGS = "LuceneSuite.ManageIndexSettings" -> string!
+const XperienceCommunity.Lucene.Suite.Admin.SiteSearchPermissions.MANAGE_INDEX_SETTINGS_DISPLAY_NAME = "Manage index settings" -> string!
+override XperienceCommunity.Lucene.Suite.Admin.IndexSettings.FieldWeightsFormComponent.ClientComponentName.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.TypoEnabledOptionsProvider
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.TypoEnabledOptionsProvider.GetOptionItems() -> System.Threading.Tasks.Task<System.Collections.Generic.IEnumerable<Kentico.Xperience.Admin.Base.FormAnnotations.DropDownOptionItem!>!>!
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.TypoEnabledOptionsProvider.TypoEnabledOptionsProvider(Microsoft.Extensions.Options.IOptions<XperienceCommunity.Lucene.Suite.Search.SuiteSearchOptions!>! options) -> void
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.IndexSettingsEditPage.Change(Kentico.Xperience.Admin.Base.FormChangeCommandArguments! args) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<Kentico.Xperience.Admin.Base.FormChangeResult!>!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.IndexSettingsEditPage.ConfigurePage() -> System.Threading.Tasks.Task!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.IndexSettingsEditPage.Submit(Kentico.Xperience.Admin.Base.FormSubmissionCommandArguments! args) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.IndexSettingsEditPage.ValidatePage() -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.PageValidationResult!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterCorrection
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterCorrection.<Clone>$() -> XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterCorrection!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterCorrection.Correction.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterCorrection.Correction.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterCorrection.Deconstruct(out string! Word, out string! Correction) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterCorrection.Equals(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterCorrection? other) -> bool
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterCorrection.Equals(object? obj) -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterCorrection.QueryTesterCorrection(string! Word, string! Correction) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterCorrection.Word.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterCorrection.Word.init -> void
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterCorrection.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterCorrection.ToString() -> string!
+static XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterCorrection.operator !=(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterCorrection? left, XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterCorrection? right) -> bool
+static XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterCorrection.operator ==(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterCorrection? left, XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterCorrection? right) -> bool
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.SuggestionDidYouMeanBelow.get -> int?
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.SuggestionDidYouMeanBelow.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterDidYouMean
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterDidYouMean.<Clone>$() -> XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterDidYouMean!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterDidYouMean.Deconstruct(out string! Text, out string! Source) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterDidYouMean.Equals(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterDidYouMean? other) -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterDidYouMean.QueryTesterDidYouMean(string! Text, string! Source) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterDidYouMean.Source.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterDidYouMean.Source.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterDidYouMean.Text.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterDidYouMean.Text.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.DidYouMean.get -> XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterDidYouMean?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.DidYouMean.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.DidYouMeanFailed.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.DidYouMeanFailed.init -> void
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterDidYouMean.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterDidYouMean.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterDidYouMean.ToString() -> string!
+static XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterDidYouMean.operator !=(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterDidYouMean? left, XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterDidYouMean? right) -> bool
+static XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterDidYouMean.operator ==(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterDidYouMean? left, XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterDidYouMean? right) -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsClientProperties.IndexSettingsPath.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsClientProperties.IndexSettingsPath.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsClientProperties.DidYouMeanOff.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsClientProperties.DidYouMeanOff.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsClientProperties.DidYouMeanSince.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsClientProperties.DidYouMeanSince.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueryRow.DidYouMeanShownSearches.get -> long
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueryRow.DidYouMeanShownSearches.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueryRow.DidYouMeanAcceptedSearches.get -> long
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueryRow.DidYouMeanAcceptedSearches.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueryRow.DidYouMeanHelpedSearches.get -> long
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueryRow.DidYouMeanHelpedSearches.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTotals.DidYouMeanShownSearches.get -> long
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTotals.DidYouMeanShownSearches.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTotals.DidYouMeanAcceptedSearches.get -> long
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTotals.DidYouMeanAcceptedSearches.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTotals.DidYouMeanHelpedSearches.get -> long
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTotals.DidYouMeanHelpedSearches.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsDay.DidYouMeanShownSearches.get -> long
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsDay.DidYouMeanShownSearches.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsDay.DidYouMeanAcceptedSearches.get -> long
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsDay.DidYouMeanAcceptedSearches.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsDay.DidYouMeanHelpedSearches.get -> long
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsDay.DidYouMeanHelpedSearches.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueryRow.SuggestedText.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueryRow.SuggestedText.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueryRow.OtherSuggestedTexts.get -> System.Collections.Generic.IReadOnlyList<string!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsQueryRow.OtherSuggestedTexts.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTotals.DidYouMeanHelpedRate.get -> double?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTotals.DidYouMeanHelpedRate.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.Filters.get -> System.Collections.Generic.List<XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFilter?>?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.Filters.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.Sort.get -> XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterSort?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.Sort.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.FieldsReadable.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.FieldsReadable.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.IndexFields.get -> System.Collections.Generic.IReadOnlyList<string!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.IndexFields.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.MaxFilters.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.MaxFilters.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFilter
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFilter.Access.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFilter.Access.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFilter.Condition.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFilter.Condition.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFilter.Field.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFilter.Field.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFilter.From.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFilter.From.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFilter.QueryTesterFilter() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFilter.To.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFilter.To.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFilter.Type.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFilter.Type.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFilter.Value.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFilter.Value.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterSort
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterSort.Descending.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterSort.Descending.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterSort.Field.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterSort.Field.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterSort.QueryTesterSort() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterSort.Type.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterSort.Type.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchDraftArguments
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchDraftArguments.Filters.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchDraftArguments.Filters.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchDraftArguments.Name.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchDraftArguments.Name.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchDraftArguments.PageSize.get -> int?
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchDraftArguments.PageSize.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchDraftArguments.SearchDraftArguments() -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchDraftArguments.ShowOnly.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchDraftArguments.ShowOnly.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchDraftArguments.Sorts.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchDraftArguments.Sorts.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchDraftArguments.SummaryField.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchDraftArguments.SummaryField.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchDraftArguments.TitleField.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchDraftArguments.TitleField.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchDraftArguments.Track.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchDraftArguments.Track.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchDraftArguments.UrlField.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchDraftArguments.UrlField.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchEditModel
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchEditModel.Filters.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchEditModel.Filters.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchEditModel.LoadedVersion.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchEditModel.LoadedVersion.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchEditModel.Name.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchEditModel.Name.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchEditModel.PageSize.get -> int?
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchEditModel.PageSize.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchEditModel.Sample.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchEditModel.Sample.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchEditModel.SearchEditModel() -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchEditModel.ShowOnly.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchEditModel.ShowOnly.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchEditModel.Sorts.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchEditModel.Sorts.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchEditModel.Status.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchEditModel.Status.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchEditModel.SummaryField.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchEditModel.SummaryField.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchEditModel.TitleField.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchEditModel.TitleField.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchEditModel.Track.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchEditModel.Track.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchEditModel.UrlField.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchEditModel.UrlField.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldOption
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldOption.<Clone>$() -> XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldOption!
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldOption.Deconstruct(out string! Name, out string! DisplayName, out System.Collections.Generic.IReadOnlyList<string!>! Kinds, out bool IsDate) -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldOption.DisplayName.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldOption.DisplayName.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldOption.Equals(XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldOption? other) -> bool
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldOption.IsDate.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldOption.IsDate.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldOption.Kinds.get -> System.Collections.Generic.IReadOnlyList<string!>!
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldOption.Kinds.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldOption.Name.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldOption.Name.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldOption.SearchFieldOption(string! Name, string! DisplayName, System.Collections.Generic.IReadOnlyList<string!>! Kinds, bool IsDate) -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldValueView
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldValueView.<Clone>$() -> XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldValueView!
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldValueView.Count.get -> int
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldValueView.Count.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldValueView.Deconstruct(out string! Value, out int Count) -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldValueView.Equals(XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldValueView? other) -> bool
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldValueView.SearchFieldValueView(string! Value, int Count) -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldValueView.Value.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldValueView.Value.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldValuesArguments
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldValuesArguments.Check.get -> string![]?
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldValuesArguments.Check.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldValuesArguments.Field.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldValuesArguments.Field.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldValuesArguments.Search.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldValuesArguments.Search.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldValuesArguments.SearchFieldValuesArguments() -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldValuesResult
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldValuesResult.Error.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldValuesResult.Error.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldValuesResult.Missing.get -> System.Collections.Generic.IReadOnlyList<string!>!
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldValuesResult.Missing.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldValuesResult.SearchFieldValuesResult() -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldValuesResult.Values.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldValueView!>!
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldValuesResult.Values.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFiltersComponentAttribute
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFiltersComponentAttribute.SearchFiltersComponentAttribute() -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFiltersFormComponent
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFiltersFormComponent.SearchFiltersFormComponent() -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchHitView
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchHitView.<Clone>$() -> XperienceCommunity.Lucene.Suite.Admin.Searches.SearchHitView!
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchHitView.Deconstruct(out string! Title, out string? Url, out string? Summary) -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchHitView.Equals(XperienceCommunity.Lucene.Suite.Admin.Searches.SearchHitView? other) -> bool
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchHitView.SearchHitView(string! Title, string? Url, string? Summary) -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchHitView.Summary.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchHitView.Summary.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchHitView.Title.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchHitView.Title.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchHitView.Url.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchHitView.Url.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchNameArguments
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchNameArguments.Name.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchNameArguments.Name.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchNameArguments.SearchNameArguments() -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchNotice
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchNotice.<Clone>$() -> XperienceCommunity.Lucene.Suite.Admin.Searches.SearchNotice!
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchNotice.Deconstruct(out string! Type, out string! Text) -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchNotice.Equals(XperienceCommunity.Lucene.Suite.Admin.Searches.SearchNotice? other) -> bool
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchNotice.SearchNotice(string! Type, string! Text) -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchNotice.Text.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchNotice.Text.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchNotice.Type.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchNotice.Type.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewArguments
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewArguments.Query.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewArguments.Query.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewArguments.SearchPreviewArguments() -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewArguments.Values.get -> System.Collections.Generic.Dictionary<string!, string![]!>!
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewArguments.Values.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewFilter
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewFilter.<Clone>$() -> XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewFilter!
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewFilter.Data.get -> object?
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewFilter.Data.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewFilter.Deconstruct(out string! Name, out string! Label, out string! Kind, out object? Value, out object? Data, out System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Filters.SuiteFilterOption!>? Options, out bool IsDate) -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewFilter.Equals(XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewFilter? other) -> bool
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewFilter.IsDate.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewFilter.IsDate.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewFilter.Kind.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewFilter.Kind.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewFilter.Label.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewFilter.Label.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewFilter.Name.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewFilter.Name.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewFilter.Options.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Filters.SuiteFilterOption!>?
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewFilter.Options.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewFilter.SearchPreviewFilter(string! Name, string! Label, string! Kind, object? Value, object? Data, System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Filters.SuiteFilterOption!>? Options, bool IsDate) -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewFilter.Value.get -> object?
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewFilter.Value.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewResult
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewResult.Error.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewResult.Error.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewResult.Errors.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Rules.RuleError!>!
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewResult.Errors.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewResult.Filters.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewFilter!>!
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewResult.Filters.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewResult.Hits.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.Searches.SearchHitView!>!
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewResult.Hits.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewResult.SearchPreviewResult() -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewResult.TotalHits.get -> int
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewResult.TotalHits.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchRowsClientProperties
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchRowsClientProperties.Errors.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Rules.RuleError!>!
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchRowsClientProperties.Errors.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchRowsClientProperties.Fields.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldOption!>!
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchRowsClientProperties.Fields.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchRowsClientProperties.MaxLabelLength.get -> int
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchRowsClientProperties.MaxLabelLength.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchRowsClientProperties.MaxRows.get -> int
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchRowsClientProperties.MaxRows.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchRowsClientProperties.MaxValueLength.get -> int
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchRowsClientProperties.MaxValueLength.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchRowsClientProperties.MaxValues.get -> int
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchRowsClientProperties.MaxValues.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchRowsClientProperties.SearchRowsClientProperties() -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchRowsClientProperties.Unregistered.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchRowsClientProperties.Unregistered.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchRowsFormComponent
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchRowsFormComponent.SearchRowsFormComponent() -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchSampleClientProperties
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchSampleClientProperties.MaxQueryLength.get -> int
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchSampleClientProperties.MaxQueryLength.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchSampleClientProperties.SearchSampleClientProperties() -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchSampleComponentAttribute
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchSampleComponentAttribute.SearchSampleComponentAttribute() -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchSampleFormComponent
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchSampleFormComponent.SearchSampleFormComponent() -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchSampleResult
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchSampleResult.Error.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchSampleResult.Error.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchSampleResult.Hits.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.Searches.SearchHitView!>!
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchSampleResult.Hits.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchSampleResult.Note.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchSampleResult.Note.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchSampleResult.SearchSampleResult() -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchShowOnlyComponentAttribute
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchShowOnlyComponentAttribute.SearchShowOnlyComponentAttribute() -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchShowOnlyFormComponent
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchShowOnlyFormComponent.SearchShowOnlyFormComponent() -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchSortsComponentAttribute
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchSortsComponentAttribute.SearchSortsComponentAttribute() -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchSortsFormComponent
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchSortsFormComponent.SearchSortsFormComponent() -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchStatusClientProperties
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchStatusClientProperties.Conflict.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchStatusClientProperties.Conflict.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchStatusClientProperties.Notices.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.Searches.SearchNotice!>!
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchStatusClientProperties.Notices.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchStatusClientProperties.SearchStatusClientProperties() -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchStatusComponentAttribute
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchStatusComponentAttribute.SearchStatusComponentAttribute() -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchStatusFormComponent
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchStatusFormComponent.SearchStatusFormComponent() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchCreatePage
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchCreatePage.SearchCreatePage(Kentico.Xperience.Admin.Base.Forms.Internal.IFormItemCollectionProvider! formItemCollectionProvider, Kentico.Xperience.Admin.Base.Forms.IFormDataBinder! formDataBinder, Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Searches.SearchDefinitionInfo!>! searches, Kentico.Xperience.Admin.Base.IUIPermissionEvaluator! permissionEvaluator, Kentico.Xperience.Admin.Base.IPageLinkGenerator! pageLinkGenerator, XperienceCommunity.Lucene.Suite.Search.ISuiteSearchService! searchService, XperienceCommunity.Lucene.Suite.Filters.ISuiteSearchBinder! binder, CMS.Core.IEventLogService! eventLog, System.IServiceProvider! serviceProvider) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchEditPage
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchEditPage.SearchDefinitionId.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchEditPage.SearchDefinitionId.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchEditPage.SearchEditPage(Kentico.Xperience.Admin.Base.Forms.Internal.IFormItemCollectionProvider! formItemCollectionProvider, Kentico.Xperience.Admin.Base.Forms.IFormDataBinder! formDataBinder, Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Searches.SearchDefinitionInfo!>! searches, Kentico.Xperience.Admin.Base.IUIPermissionEvaluator! permissionEvaluator, Kentico.Xperience.Admin.Base.IPageLinkGenerator! pageLinkGenerator, XperienceCommunity.Lucene.Suite.Search.ISuiteSearchService! searchService, XperienceCommunity.Lucene.Suite.Filters.ISuiteSearchBinder! binder, CMS.Core.IEventLogService! eventLog, System.IServiceProvider! serviceProvider) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchEditPageBase
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchEditPageBase.CheckName(XperienceCommunity.Lucene.Suite.Admin.Searches.SearchNameArguments! arguments) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationResult!>!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchEditPageBase.FieldValues(XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldValuesArguments! arguments) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldValuesResult!>!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchEditPageBase.IndexIdentifier.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchEditPageBase.IndexIdentifier.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchEditPageBase.Preview(XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewArguments! arguments) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewResult!>!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchEditPageBase.SampleDocuments(XperienceCommunity.Lucene.Suite.Admin.Searches.SearchDraftArguments! arguments) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.Searches.SearchSampleResult!>!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchEditPageBase.SearchEditPageBase(Kentico.Xperience.Admin.Base.Forms.Internal.IFormItemCollectionProvider! formItemCollectionProvider, Kentico.Xperience.Admin.Base.Forms.IFormDataBinder! formDataBinder, Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Searches.SearchDefinitionInfo!>! searches, Kentico.Xperience.Admin.Base.IUIPermissionEvaluator! permissionEvaluator, Kentico.Xperience.Admin.Base.IPageLinkGenerator! pageLinkGenerator, XperienceCommunity.Lucene.Suite.Search.ISuiteSearchService! searchService, XperienceCommunity.Lucene.Suite.Filters.ISuiteSearchBinder! binder, CMS.Core.IEventLogService! eventLog, System.IServiceProvider! serviceProvider) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchEditPageBase.Validate(XperienceCommunity.Lucene.Suite.Admin.Searches.SearchDraftArguments! arguments) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationResult!>!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchListingPage
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchListingPage.IndexIdentifier.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchListingPage.IndexIdentifier.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchListingPage.SearchListingPage(Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Searches.SearchDefinitionInfo!>! searches, Kentico.Xperience.Admin.Base.IUIPermissionEvaluator! permissionEvaluator, System.IServiceProvider! serviceProvider) -> void
+abstract XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchEditPageBase.EditedSearchId.get -> int?
+const XperienceCommunity.Lucene.Suite.Admin.SiteSearchPermissions.MANAGE_SEARCHES = "LuceneSuite.ManageSearches" -> string!
+const XperienceCommunity.Lucene.Suite.Admin.SiteSearchPermissions.MANAGE_SEARCHES_DISPLAY_NAME = "Manage searches" -> string!
+override XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldOption.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldOption.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldOption.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldValueView.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldValueView.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldValueView.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFiltersFormComponent.ClientComponentName.get -> string!
+override XperienceCommunity.Lucene.Suite.Admin.Searches.SearchHitView.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Admin.Searches.SearchHitView.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Admin.Searches.SearchHitView.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Admin.Searches.SearchNotice.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Admin.Searches.SearchNotice.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Admin.Searches.SearchNotice.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewFilter.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewFilter.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewFilter.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Admin.Searches.SearchRowsFormComponent.ConfigureClientProperties(XperienceCommunity.Lucene.Suite.Admin.Searches.SearchRowsClientProperties! clientProperties) -> System.Threading.Tasks.Task!
+override XperienceCommunity.Lucene.Suite.Admin.Searches.SearchSampleFormComponent.ClientComponentName.get -> string!
+override XperienceCommunity.Lucene.Suite.Admin.Searches.SearchShowOnlyFormComponent.ClientComponentName.get -> string!
+override XperienceCommunity.Lucene.Suite.Admin.Searches.SearchSortsFormComponent.ClientComponentName.get -> string!
+override XperienceCommunity.Lucene.Suite.Admin.Searches.SearchStatusFormComponent.ClientComponentName.get -> string!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchEditPageBase.Change(Kentico.Xperience.Admin.Base.FormChangeCommandArguments! args) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<Kentico.Xperience.Admin.Base.FormChangeResult!>!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchEditPageBase.ConfigurePage() -> System.Threading.Tasks.Task!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchEditPageBase.GetFormItems() -> System.Threading.Tasks.Task<System.Collections.Generic.ICollection<Kentico.Xperience.Admin.Base.Forms.IFormItem!>!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchEditPageBase.Model.get -> XperienceCommunity.Lucene.Suite.Admin.Searches.SearchEditModel!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchEditPageBase.ProcessFormData(XperienceCommunity.Lucene.Suite.Admin.Searches.SearchEditModel! model, System.Collections.Generic.ICollection<Kentico.Xperience.Admin.Base.Forms.IFormItem!>! formItems) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchEditPageBase.Submit(Kentico.Xperience.Admin.Base.FormSubmissionCommandArguments! args) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchEditPageBase.ValidatePage() -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.PageValidationResult!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchListingPage.ConfigurePage() -> System.Threading.Tasks.Task!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchListingPage.Delete(int id) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<Kentico.Xperience.Admin.Base.RowActionResult!>!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchListingPage.ValidatePage() -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.PageValidationResult!>!
+static XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldOption.operator !=(XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldOption? left, XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldOption? right) -> bool
+static XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldOption.operator ==(XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldOption? left, XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldOption? right) -> bool
+static XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldValueView.operator !=(XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldValueView? left, XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldValueView? right) -> bool
+static XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldValueView.operator ==(XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldValueView? left, XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldValueView? right) -> bool
+static XperienceCommunity.Lucene.Suite.Admin.Searches.SearchHitView.operator !=(XperienceCommunity.Lucene.Suite.Admin.Searches.SearchHitView? left, XperienceCommunity.Lucene.Suite.Admin.Searches.SearchHitView? right) -> bool
+static XperienceCommunity.Lucene.Suite.Admin.Searches.SearchHitView.operator ==(XperienceCommunity.Lucene.Suite.Admin.Searches.SearchHitView? left, XperienceCommunity.Lucene.Suite.Admin.Searches.SearchHitView? right) -> bool
+static XperienceCommunity.Lucene.Suite.Admin.Searches.SearchNotice.operator !=(XperienceCommunity.Lucene.Suite.Admin.Searches.SearchNotice? left, XperienceCommunity.Lucene.Suite.Admin.Searches.SearchNotice? right) -> bool
+static XperienceCommunity.Lucene.Suite.Admin.Searches.SearchNotice.operator ==(XperienceCommunity.Lucene.Suite.Admin.Searches.SearchNotice? left, XperienceCommunity.Lucene.Suite.Admin.Searches.SearchNotice? right) -> bool
+static XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewFilter.operator !=(XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewFilter? left, XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewFilter? right) -> bool
+static XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewFilter.operator ==(XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewFilter? left, XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewFilter? right) -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.BlockSuggestionResult.Id.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.BlockSuggestionResult.Id.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.BlockSuggestionResult.Text.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.BlockSuggestionResult.Text.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsClientProperties.BlockedSuggestionsPath.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsClientProperties.BlockedSuggestionsPath.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsPage.UnblockSuggestion(XperienceCommunity.Lucene.Suite.Admin.UIPages.UnblockSuggestionArguments! arguments) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.UIPages.UnblockSuggestionResult!>!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.UnblockSuggestionArguments
+XperienceCommunity.Lucene.Suite.Admin.UIPages.UnblockSuggestionArguments.Id.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.UnblockSuggestionArguments.Id.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.UnblockSuggestionArguments.UnblockSuggestionArguments() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.UnblockSuggestionResult
+XperienceCommunity.Lucene.Suite.Admin.UIPages.UnblockSuggestionResult.AlreadyRemoved.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.UnblockSuggestionResult.AlreadyRemoved.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.UnblockSuggestionResult.Error.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.UnblockSuggestionResult.Error.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.UnblockSuggestionResult.Message.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.UnblockSuggestionResult.Message.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.UnblockSuggestionResult.UnblockSuggestionResult() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.UnblockSuggestionResult.Unblocked.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.UnblockSuggestionResult.Unblocked.set -> void

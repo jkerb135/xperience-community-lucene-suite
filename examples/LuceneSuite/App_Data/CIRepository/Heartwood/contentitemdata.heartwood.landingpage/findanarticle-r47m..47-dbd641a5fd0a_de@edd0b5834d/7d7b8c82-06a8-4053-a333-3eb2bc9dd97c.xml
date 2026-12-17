@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.landingpage>
+  <ContentItemDataCommonDataID>
+    <GUID>74f00640-45b0-45fa-a947-dbd641a5fd0a</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>FindAnArticle-r47mysry</CodeName>
+      <GUID>95878c24-9ad8-43e3-bb04-ed44c3c6c285</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>7d7b8c82-06a8-4053-a333-3eb2bc9dd97c</ContentItemDataGUID>
+  <LandingPageTitle>Artikel finden</LandingPageTitle>
+</contentitemdata.heartwood.landingpage>

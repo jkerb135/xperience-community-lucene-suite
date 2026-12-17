@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noEmit": true,
+    "allowJs": true,
+    "lib": ["DOM", "DOM.Iterable", "ES2022"],
+    "types": [],
+    "paths": { "/_content/XperienceCommunity.Lucene.Suite.Widgets/*": ["../../../wwwroot/*"] }
+  },
+  "files": ["site.ts", "translations.js"]
+}

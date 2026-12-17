@@ -1,0 +1,10 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<lucenesuite.stopwordset>
+  <Enabled>True</Enabled>
+  <IndexName>Heartwood</IndexName>
+  <Name>English</Name>
+  <StopwordSetGuid>6c45b429-1dab-4288-9dc3-b6fb54c875af</StopwordSetGuid>
+  <Words>
+    <![CDATA[["a","an","and","are","as","at","be","but","by","for","if","in","into","is","it","no","not","of","on","or","such","that","the","their","then","there","these","they","this","to","was","will","with"]]]>
+  </Words>
+</lucenesuite.stopwordset>

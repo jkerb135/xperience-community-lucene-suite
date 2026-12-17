@@ -1,0 +1,18 @@
+@model LuceneSuitePaginationModel
+@* Links to nearby pages of a declared search, with Previous and Next; rendered only when the search has more than one page. *@
+<nav class="lucene-suite-pagination" aria-label="@Strings.Text(LuceneSuiteStringKeys.PaginationAriaLabel)">
+    <ul class="lucene-suite-pagination__list">
+        @if (Model.Previous is not null)
+        {
+            <li><a class="lucene-suite-pagination__previous" href="@Model.Previous" rel="prev nofollow">@Strings.Text(LuceneSuiteStringKeys.PaginationPrevious)</a></li>
+        }
+        @foreach (var link in Model.Pages)
+        {
+            <li><a class="lucene-suite-pagination__page" href="@link.Href" rel="nofollow" aria-current="@(link.Current ? "page" : null)">@link.Page</a></li>
+        }
+        @if (Model.Next is not null)
+        {
+            <li><a class="lucene-suite-pagination__next" href="@Model.Next" rel="next nofollow">@Strings.Text(LuceneSuiteStringKeys.PaginationNext)</a></li>
+        }
+    </ul>
+</nav>

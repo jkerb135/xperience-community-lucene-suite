@@ -1,0 +1,36 @@
+using System.Globalization;
+
+namespace Heartwood;
+
+/// <summary>Writes prices and dates the way the store shows them, in the culture of the visitor's page language.</summary>
+public static class HeartwoodFormat
+{
+    /// <summary>
+    /// Formats a price in whole US dollars with the number style of <paramref name="culture"/>: "$1,234" in en-US, "1.234 $" in de-DE.
+    /// Prices are never converted; only the separators and the symbol's position follow the culture.
+    /// </summary>
+    /// <param name="price">The price in US dollars.</param>
+    /// <param name="culture">The culture whose number format is used, usually the page's.</param>
+    /// <returns>The display text.</returns>
+    public static string FormatPrice(decimal price, CultureInfo culture)
+    {
+        // The culture's currency is replaced by the dollar sign, so a German page shows dollars in German number style, never euros.
+        var format = (NumberFormatInfo)culture.NumberFormat.Clone();
+        format.CurrencySymbol = "$";
+        return price.ToString("C0", format);
+    }
+
+    /// <summary>
+    /// Formats a date without a weekday: "December 14, 2026" in English, "14. Dezember 2026" in German, and the culture's long date pattern
+    /// in any other language.
+    /// </summary>
+    /// <param name="date">The date; its time of day is not shown.</param>
+    /// <param name="culture">The culture whose month names and pattern are used, usually the page's.</param>
+    /// <returns>The display text.</returns>
+    public static string FormatDate(DateTime date, CultureInfo culture) => date.ToString(culture.TwoLetterISOLanguageName switch
+    {
+        "en" => "MMMM d, yyyy",
+        "de" => "d. MMMM yyyy",
+        _ => culture.DateTimeFormat.LongDatePattern
+    }, culture);
+}

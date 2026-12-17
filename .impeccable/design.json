@@ -1,0 +1,133 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-08T00:00:00Z",
+  "title": "Design System: Lucene Suite documentation",
+  "extensions": {
+    "colorMeta": {
+      "ink": { "role": "neutral", "displayName": "Ink", "canonical": "#111111", "tonalRamp": ["#111111", "#262626", "#3b3b3b", "#525252", "#6b6b6b", "#8a8a8a", "#b3b3b3", "#e6e6e6"] },
+      "paper": { "role": "neutral", "displayName": "Paper", "canonical": "#ffffff", "tonalRamp": ["#262626", "#474747", "#6b6b6b", "#8f8f8f", "#b3b3b3", "#d4d4d4", "#ededed", "#ffffff"] },
+      "mute-grey": { "role": "neutral", "displayName": "Mute Grey", "canonical": "#5c5c5c", "tonalRamp": ["#1f1f1f", "#333333", "#474747", "#5c5c5c", "#787878", "#999999", "#c2c2c2", "#ebebeb"] },
+      "hairline": { "role": "neutral", "displayName": "Hairline", "canonical": "#d9d9d9", "tonalRamp": ["#2b2b2b", "#4d4d4d", "#707070", "#949494", "#b5b5b5", "#d9d9d9", "#e8e8e8", "#f5f5f5"] },
+      "control-blue": { "role": "primary", "displayName": "Control Blue", "canonical": "#0b3d91", "tonalRamp": ["#04173a", "#072659", "#0b3d91", "#2f5aa8", "#5a7fbf", "#8aa5d4", "#bccde9", "#e6edf7"] },
+      "line-highlight": { "role": "neutral", "displayName": "Line Highlight", "canonical": "#eef2f9", "tonalRamp": ["#1c2738", "#33435e", "#566a8a", "#7d8fad", "#a5b3cb", "#c9d3e4", "#dde4f0", "#eef2f9"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Page title (h1)." },
+      "headline": { "displayName": "Headline", "purpose": "h2 sections, 2.5rem above." },
+      "title": { "displayName": "Title", "purpose": "h3 subsections, 2rem above." },
+      "lede": { "displayName": "Lede", "purpose": "The home page's one-sentence definition." },
+      "body": { "displayName": "Body", "purpose": "Reading text at 68ch." },
+      "site-title": { "displayName": "Site title", "purpose": "Sidebar site name in caps." },
+      "label": { "displayName": "Label", "purpose": "Caps labels: table headers, sidebar groups, h4, figure labels, header link." },
+      "nav": { "displayName": "Navigation", "purpose": "Sidebar links." },
+      "caption": { "displayName": "Caption", "purpose": "Field block and figure captions." },
+      "code": { "displayName": "Code", "purpose": "Code blocks; inline code at 0.875em." },
+      "paragraph-number": { "displayName": "Paragraph number", "purpose": "Margin [0001] anchors on wide screens." }
+    },
+    "shadows": [
+      { "name": "active-bar", "value": "inset 4px 0 0 #111111", "purpose": "The black bar on the current sidebar page. A mark, not elevation; the system has no drop shadows." }
+    ],
+    "motion": [],
+    "breakpoints": [
+      { "name": "sidebar", "value": "50rem" },
+      { "name": "margin-numbers", "value": "66.5rem" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Field block",
+      "kind": "custom",
+      "refersTo": "field-block",
+      "description": "Bibliographic header of every content page: Section, Built against, Source, closed by a double ink rule.",
+      "html": "<dl class=\"ds-fields\"><div><dt>Section</dt><dd><a href=\"#\">Developers</a></dd></div><div><dt>Built against</dt><dd>Xperience by Kentico 31.11.0 · Kentico Lucene 15.0.5</dd></div><div><dt>Source</dt><dd><a href=\"#\">docs/getting-started.md</a></dd></div></dl>",
+      "css": ".ds-fields { display: flex; flex-wrap: wrap; gap: 0.25rem 2.25rem; margin: 0; padding: 0.75rem 0; border-bottom: 4px double #111; font-family: 'Archivo Narrow', 'Arial Narrow', sans-serif; font-size: 0.875rem; line-height: 1.5; color: #111; } .ds-fields div { display: flex; gap: 0.5rem; } .ds-fields dt { color: #5c5c5c; } .ds-fields dd { margin: 0; font-weight: 600; } .ds-fields a { color: #0b3d91; text-underline-offset: 0.18em; } .ds-fields a:focus-visible { outline: 2px solid #0b3d91; outline-offset: 2px; }"
+    },
+    {
+      "name": "Sidebar navigation",
+      "kind": "nav",
+      "refersTo": "nav-link-active",
+      "description": "Grey caps group label over always-expanded links; the current page in bold ink with a 4px ink bar.",
+      "html": "<nav class=\"ds-nav\"><div class=\"ds-nav-group\">Developers</div><a href=\"#\">Getting started</a><a href=\"#\" class=\"ds-nav-active\" aria-current=\"page\">Configuration</a><a href=\"#\">Widgets</a></nav>",
+      "css": ".ds-nav { display: flex; flex-direction: column; width: 17rem; border-right: 1px solid #111; background: #fff; font-family: 'Archivo Narrow', 'Arial Narrow', sans-serif; font-size: 0.9375rem; } .ds-nav-group { font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; font-size: 0.8125rem; color: #5c5c5c; padding: 0.5rem 1rem; } .ds-nav a { color: #0b3d91; padding: 0.25rem 1rem; text-decoration: none; } .ds-nav a:hover { text-decoration: underline; } .ds-nav a:focus-visible { outline: 2px solid #0b3d91; outline-offset: 2px; } .ds-nav a.ds-nav-active { color: #111; font-weight: 700; box-shadow: inset 4px 0 0 #111; }"
+    },
+    {
+      "name": "Search input",
+      "kind": "input",
+      "description": "Header search across the width, Archivo Narrow, square, closed by the header's double rule.",
+      "html": "<div class=\"ds-header\"><input class=\"ds-search\" type=\"search\" placeholder=\"Search Lucene Suite\" aria-label=\"Search Lucene Suite\"><a href=\"#\" class=\"ds-header-link\">GitHub</a></div>",
+      "css": ".ds-header { display: flex; align-items: center; gap: 1rem; border-bottom: 4px double #111; background: #fff; padding: 0.5rem 0; } .ds-search { flex: 1; font-family: 'Archivo Narrow', 'Arial Narrow', sans-serif; font-size: 1rem; border: 0; border-radius: 0; padding: 0.5rem 0.75rem; background: #fff; color: #111; } .ds-search:focus-visible { outline: 2px solid #0b3d91; outline-offset: 2px; } .ds-header-link { font-family: 'Archivo Narrow', 'Arial Narrow', sans-serif; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; font-size: 0.9375rem; color: #0b3d91; text-decoration: none; } .ds-header-link:hover { text-decoration: underline; }"
+    },
+    {
+      "name": "Numbered paragraph",
+      "kind": "custom",
+      "description": "Reading paragraph with its mono margin number, linkable to itself.",
+      "html": "<div class=\"ds-col\"><p class=\"ds-p\" id=\"p-1\"><a class=\"ds-pnum\" href=\"#p-1\" aria-hidden=\"true\" tabindex=\"-1\">[0001]</a>Install the three packages and register the services in Program.cs.</p></div>",
+      "css": ".ds-col { padding-left: 5.5rem; } .ds-p { position: relative; max-width: 68ch; font-family: 'Source Serif 4', Georgia, serif; font-size: 1.0625rem; line-height: 1.65; color: #111; } .ds-pnum { position: absolute; left: -5.25rem; top: 0.25em; font-family: 'JetBrains Mono', Consolas, monospace; font-size: 0.75rem; color: #5c5c5c; text-decoration: none; } .ds-pnum:hover { color: #0b3d91; text-decoration: underline; }"
+    },
+    {
+      "name": "Numbered figure",
+      "kind": "custom",
+      "refersTo": "figure-caption",
+      "description": "Screenshot in a 1px ink frame with a Fig. n caption taken from its alt text.",
+      "html": "<figure class=\"ds-figure\"><div class=\"ds-figure-img\" role=\"presentation\"></div><figcaption><b>Fig. 1</b>The Search reports page with the date range set to the last 30 days.</figcaption></figure>",
+      "css": ".ds-figure { margin: 2rem 0; } .ds-figure-img { height: 120px; border: 1px solid #111; background: #fff; } .ds-figure figcaption { margin-top: 0.5rem; font-family: 'Archivo Narrow', 'Arial Narrow', sans-serif; font-size: 0.875rem; line-height: 1.45; max-width: 68ch; color: #111; } .ds-figure b { font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; margin-right: 0.5rem; }"
+    },
+    {
+      "name": "Reference table",
+      "kind": "custom",
+      "refersTo": "table-header",
+      "description": "Grey caps headers over a 2px ink rule, hairline rows, tabular figures; identifiers keep their case.",
+      "html": "<table class=\"ds-table\"><thead><tr><th>Setting</th><th>Default</th><th><code>MaxResults</code></th></tr></thead><tbody><tr><td><code>LuceneSuite:PageSize</code></td><td>10</td><td>100</td></tr><tr><td><code>LuceneSuite:Retention</code></td><td>365</td><td>1000</td></tr></tbody></table>",
+      "css": ".ds-table { border-collapse: collapse; font-variant-numeric: tabular-nums; font-family: 'Source Serif 4', Georgia, serif; color: #111; } .ds-table th, .ds-table td { border-bottom: 1px solid #d9d9d9; padding: 0.5rem 0.75rem 0.5rem 0; font-size: 0.9375rem; vertical-align: top; text-align: left; } .ds-table th { font-family: 'Archivo Narrow', 'Arial Narrow', sans-serif; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; font-size: 0.8125rem; color: #5c5c5c; border-bottom: 2px solid #111; } .ds-table code { font-family: 'JetBrains Mono', Consolas, monospace; font-size: 0.875em; border: 1px solid #d9d9d9; padding: 0.1em 0.3em; } .ds-table th code { text-transform: none; letter-spacing: 0; font-weight: 400; }"
+    },
+    {
+      "name": "Code block",
+      "kind": "custom",
+      "refersTo": "code-block",
+      "description": "White, ruled top and bottom in ink, square; highlighted lines in the one tint.",
+      "html": "<pre class=\"ds-code\"><code>dotnet add package XperienceCommunity.Lucene.Suite\n<span class=\"ds-hll\">dotnet add package XperienceCommunity.Lucene.Suite.Widgets</span>\ndotnet add package XperienceCommunity.Lucene.Suite.Admin</code></pre>",
+      "css": ".ds-code { margin: 0; background: #fff; border-top: 1px solid #111; border-bottom: 1px solid #111; border-radius: 0; padding: 0.75rem 0; font-family: 'JetBrains Mono', Consolas, monospace; font-size: 0.875rem; line-height: 1.7; color: #111; overflow-x: auto; } .ds-hll { display: block; background: #eef2f9; }"
+    },
+    {
+      "name": "Home path list",
+      "kind": "custom",
+      "refersTo": "path-item",
+      "description": "One audience path: zero-padded mono counters, bold link, grey one-line description, hairline per item.",
+      "html": "<section class=\"ds-path\"><h2>Developers</h2><ol><li><a href=\"#\">Getting started</a><span>Install the three packages and register the services.</span></li><li><a href=\"#\">Configuration</a><span>Every LuceneSuite setting with its default, range and effect.</span></li></ol></section>",
+      "css": ".ds-path { border-top: 4px double #111; padding-top: 1.5rem; font-family: 'Source Serif 4', Georgia, serif; color: #111; } .ds-path h2 { margin: 0; font-size: 1.5rem; font-weight: 600; } .ds-path ol { padding-left: 0; list-style: none; counter-reset: path; } .ds-path li { counter-increment: path; display: grid; grid-template-columns: 2.25rem 1fr; padding: 0.625rem 0; border-bottom: 1px solid #d9d9d9; } .ds-path li::before { content: counter(path, decimal-leading-zero); font-family: 'JetBrains Mono', Consolas, monospace; font-size: 0.8125rem; color: #5c5c5c; padding-top: 0.2em; } .ds-path a { font-weight: 600; color: #0b3d91; text-underline-offset: 0.18em; } .ds-path a:focus-visible { outline: 2px solid #0b3d91; outline-offset: 2px; } .ds-path span { grid-column: 2; display: block; font-size: 0.9375rem; color: #5c5c5c; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Specification Sheet",
+    "overview": "The documentation reads like a published technical specification: black ink on white paper, a bibliographic field block heading every content page, paragraphs numbered in the margin so any statement can be cited by link, and admin screenshots set as numbered figures. Authority comes from exactness and order, not from color or decoration. The site is a skin over Just the Docs v0.12.0 (remote theme): the theme supplies structure and search, and the Specification layer replaces its tints, rounding and shadows.\n\nDensity is that of a reference document: a 68ch reading column, tables with tabular figures, code blocks ruled top and bottom. Two audiences share one frame. The home page splits into two equal numbered paths, Developers and Marketers, and the sidebar lists both groups permanently expanded. Nothing on the site uses Kentico's visual identity; the community status is stated in the sidebar footer.\n\nThe world refuses the default docs look: no tinted brand sidebar, no rounded cards, no hero banner.",
+    "keyCharacteristics": [
+      "Black ink on white; blue only on links and controls.",
+      "Double rules (4px double ink) under the header bar, under the field block and above the home paths.",
+      "Archivo Narrow caps for labels and navigation, Source Serif 4 for reading text and headings, JetBrains Mono for code and paragraph numbers.",
+      "Square corners everywhere; no drop shadows.",
+      "Margin paragraph numbers ([0001]) and numbered figures (Fig. n) generated at load by `docs/assets/js/spec.js`."
+    ],
+    "rules": [
+      { "name": "The Clickable Blue Rule", "body": "Blue marks what can be clicked or operated, and nothing else. A blue heading, rule or label is a defect.", "section": "colors" },
+      { "name": "The One Tint Rule", "body": "Surfaces are white. The only tint is the pale line highlight, used for highlighted code lines and selection.", "section": "colors" },
+      { "name": "The Three Voices Rule", "body": "Read in serif, scan in narrow caps, copy in mono. A family used outside its voice is a defect.", "section": "typography" },
+      { "name": "The Exact Case Rule", "body": "Identifiers keep their case even inside caps labels: code in a table heading drops the caps and tracking.", "section": "typography" },
+      { "name": "The Ruled Not Raised Rule", "body": "Separate with a rule, never with a shadow or a tinted panel. Double rule for the frame, ink rule for structure, hairline for rows.", "section": "elevation" }
+    ],
+    "dos": [
+      "**Do** keep blue on links and controls only.",
+      "**Do** close frame boundaries with the 4px double ink rule and separate rows with hairlines.",
+      "**Do** set labels, table headers and navigation in Archivo Narrow caps (600, 0.06em tracking), and leave identifiers in their exact case.",
+      "**Do** put admin screenshots in their own paragraph with descriptive alt text so they become numbered figures.",
+      "**Do** keep reading text at 68ch and numbers in tables tabular.",
+      "**Do** start every content page with the field block; keep `built_against` in step with Getting started."
+    ],
+    "donts": [
+      "**Don't** use Kentico's logo, colors or visual identity, or style the site as official Kentico documentation.",
+      "**Don't** add drop shadows, rounded corners or tinted panels; the only tint is the code-line highlight and selection.",
+      "**Don't** use a tinted brand sidebar, cards or a hero banner.",
+      "**Don't** add short caps labels above headings; caps labels name table columns, navigation groups, fields and figures.",
+      "**Don't** let field codes or paragraph numbers into the prose; they live in the margin and the field block."
+    ]
+  }
+}

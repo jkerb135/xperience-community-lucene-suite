@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.image>
+  <ContentItemDataCommonDataID>
+    <GUID>61b6829f-e946-4a98-9c08-2472842aea2b</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>ImageArtHollowForm</CodeName>
+      <GUID>879d3b3e-0c7c-4c61-9986-2decc46d3504</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>26b71c49-f9a5-497f-ab58-815f1b947f89</ContentItemDataGUID>
+  <ImageAlt>A round turned wooden form on a white table</ImageAlt>
+  <ImageCredit>Bryan Natanael on Unsplash</ImageCredit>
+  <ImageFile>
+    <![CDATA[{"Variants":{},"FocalPoint":{"X":700,"Y":394},"Identifier":"de22c92f-65ba-4e3a-801b-5b59690a705a","Name":"art-hollow-form.jpg","Extension":".jpg","Size":115964,"Width":1400,"Height":788,"LastModified":"2026-12-09T02:12:49.6320474Z"}]]>
+  </ImageFile>
+</contentitemdata.heartwood.image>

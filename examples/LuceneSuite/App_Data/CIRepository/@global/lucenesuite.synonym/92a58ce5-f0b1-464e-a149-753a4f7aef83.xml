@@ -1,0 +1,11 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<lucenesuite.synonym>
+  <Enabled>True</Enabled>
+  <IndexName>Heartwood</IndexName>
+  <Input>finish</Input>
+  <Kind>oneWay</Kind>
+  <SynonymGuid>92a58ce5-f0b1-464e-a149-753a4f7aef83</SynonymGuid>
+  <Terms>
+    <![CDATA[["oil","wax"]]]>
+  </Terms>
+</lucenesuite.synonym>

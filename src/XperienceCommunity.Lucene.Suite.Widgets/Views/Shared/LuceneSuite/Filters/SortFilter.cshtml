@@ -1,0 +1,32 @@
+@model LuceneSuiteFilterModel
+@inject Microsoft.Extensions.Options.IOptions<XperienceCommunity.Lucene.Suite.Widgets.SuiteWidgetsOptions> Widgets
+@* A sort filter: a GET form with a select of the orders (relevance first, its value empty) and the rest of the search as hidden fields.
+   Nothing until the search has run and offers its options. With SortSubmitsOnChange the form asks the search core to submit it on change. *@
+@{
+    var filter = Model.Filter;
+}
+@if (filter.Options is { Count: > 0 } options)
+{
+    // Razor writes data- attributes even when their value is null, so the form without submit on change gets a tag without the attribute.
+    if (Widgets.Value.SortSubmitsOnChange)
+    {
+    @:<form class="lucene-suite-sort" method="get" data-lucene-suite-submit-on-change>
+    }
+    else
+    {
+    @:<form class="lucene-suite-sort" method="get">
+    }
+    foreach (var field in Model.Search.FormFields(filter.Name))
+    {
+        <input type="hidden" name="@field.Key" value="@field.Value" />
+    }
+    <label class="lucene-suite-sort__label" for="@Model.Id">@filter.Label</label>
+    <select class="lucene-suite-sort__select" id="@Model.Id" name="@filter.Name">
+        @foreach (var option in options)
+        {
+            <option value="@option.Value" selected="@option.Selected">@option.Label</option>
+        }
+    </select>
+    <button class="lucene-suite-sort__submit" type="submit" aria-label="@Strings.Text(LuceneSuiteStringKeys.FilterApplyAriaLabel, ("label", filter.Label))">@Strings.Text(LuceneSuiteStringKeys.FilterApply)</button>
+    @Html.Raw("</form>")
+}

@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.contentlanguage>
+  <ContentLanguageCultureFormat>de-DE</ContentLanguageCultureFormat>
+  <ContentLanguageDisplayName>Deutsch</ContentLanguageDisplayName>
+  <ContentLanguageFallbackContentLanguageID>
+    <CodeName>en</CodeName>
+    <GUID>e4a8fb12-ebc2-45d0-930f-c9fba2780c85</GUID>
+    <ObjectType>cms.contentlanguage</ObjectType>
+  </ContentLanguageFallbackContentLanguageID>
+  <ContentLanguageFlagIconName>xp-flag-germany</ContentLanguageFlagIconName>
+  <ContentLanguageGUID>0f9573b8-1844-4289-863c-b094b27864e5</ContentLanguageGUID>
+  <ContentLanguageIsDefault>False</ContentLanguageIsDefault>
+  <ContentLanguageName>de</ContentLanguageName>
+</cms.contentlanguage>

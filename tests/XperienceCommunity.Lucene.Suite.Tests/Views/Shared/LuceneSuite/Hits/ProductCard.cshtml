@@ -1,0 +1,7 @@
+@model XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPageHit
+@addTagHelper *, XperienceCommunity.Lucene.Suite.Widgets
+@{
+    // The site's hit template for ProductCard data.
+    var card = (XperienceCommunity.Lucene.Suite.Tests.SuiteProjectionTests.ProductCard)Model.Data;
+}
+<a class="test-card" lucene-suite-hit="Model">@card.Name</a> <span class="test-price">@card.Price</span>
