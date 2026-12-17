@@ -19,7 +19,7 @@
     <value>Manage rules</value>
   </data>
   <data name="lucenesuite.admin.permission.managesynonyms" xml:space="preserve">
-    <value>Manage synonyms</value>
+    <value>Manage synonyms, stopwords and suggestions</value>
   </data>
   <data name="lucenesuite.admin.permission.manageindexsettings" xml:space="preserve">
     <value>Manage index settings</value>

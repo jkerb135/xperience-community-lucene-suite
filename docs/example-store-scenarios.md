@@ -478,10 +478,10 @@ The **Search editor** role (`HeartwoodSearchEditor`) holds:
 
 | Application | Permissions |
 |---|---|
-| Site search | View, Manage rules, Manage synonyms |
+| Site search | View; Manage rules; Manage synonyms, stopwords and suggestions |
 | Contact groups | View, so the rule editor lists contact groups by name under **Add context** |
 
-![The Permissions page of the Search editor role in Role management: Site search allows View, Manage rules and Manage synonyms, and Contact groups allows View](assets/images/admin/search-editor-role.png)
+![The Permissions page of the Search editor role in Role management: Site search allows View, Manage rules and "Manage synonyms, stopwords and suggestions", and Contact groups allows View](assets/images/admin/search-editor-role.png)
 
 It does not hold **Manage index settings** or **Manage searches**: field weights, tuning values and the [searches](searches) stay with administrators. A user with only this role opens reports and the query tester, edits rules, synonyms, suggestions and blocked suggestions, and sees Index settings and Searches read-only.
 
@@ -527,7 +527,7 @@ The Heartwood index has three suggestions of its own, in **Suggestions**:
 | 2 | `maple bowl blank` | English | Offered on English pages only |
 | 3 | `schwarznuss-rohling` | Deutsch | Offered on German pages only |
 
-They are not in the repository. To add them, open **Site search** → **Heartwood** → **Suggestions** as a user with **Manage synonyms**, select **Add suggestion** for each row in the order of the table, and save ([Managing suggestions in the admin](suggestions#managing-suggestions-in-the-admin)).
+They are not in the repository. To add them, open **Site search** → **Heartwood** → **Suggestions** as a user with **Manage synonyms, stopwords and suggestions**, select **Add suggestion** for each row in the order of the table, and save ([Managing suggestions in the admin](suggestions#managing-suggestions-in-the-admin)).
 
 | Where | Do | What you see |
 |---|---|---|

@@ -48,7 +48,7 @@ public class AdminRegistrationTests
             new HashSet<string> { SystemPermissions.VIEW, "LuceneSuite.ManageRules", "LuceneSuite.ManageSynonyms", "LuceneSuite.ManageIndexSettings", "LuceneSuite.ManageSearches" },
             permissions.Keys.ToHashSet());
         Assert.Equal("Manage rules", AdminText.Resolve(permissions[SiteSearchPermissions.MANAGE_RULES]));
-        Assert.Equal("Manage synonyms", AdminText.Resolve(permissions[SiteSearchPermissions.MANAGE_SYNONYMS]));
+        Assert.Equal("Manage synonyms, stopwords and suggestions", AdminText.Resolve(permissions[SiteSearchPermissions.MANAGE_SYNONYMS]));
         Assert.Equal("Manage index settings", AdminText.Resolve(permissions[SiteSearchPermissions.MANAGE_INDEX_SETTINGS]));
         Assert.Equal("Manage searches", AdminText.Resolve(permissions[SiteSearchPermissions.MANAGE_SEARCHES]));
     }

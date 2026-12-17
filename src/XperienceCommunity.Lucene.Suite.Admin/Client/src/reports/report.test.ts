@@ -108,7 +108,7 @@ test("ticks cover the maximum with a few round steps", () => {
 test("block suggestion is unavailable for the browse row, placeholder rows and without Manage synonyms", () => {
   const row = { isBrowse: false, hasPlaceholder: false };
   assert.equal(blockSuggestionReason(row, true), null);
-  assert.equal(blockSuggestionReason(row, false), "Requires Site search → Manage synonyms");
+  assert.equal(blockSuggestionReason(row, false), "Requires Site search → Manage synonyms, stopwords and suggestions");
   assert.equal(blockSuggestionReason({ ...row, isBrowse: true }, true), "The browse row has no query text");
   assert.equal(blockSuggestionReason({ ...row, hasPlaceholder: true }, true), "Contains a removed value; it is never suggested");
   // The row's own reason wins over the permission.

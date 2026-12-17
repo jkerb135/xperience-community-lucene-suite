@@ -22,8 +22,8 @@ Open **Site search → Indexes → (index) → Rules**, **→ Synonyms** or **�
 |---|---|
 | See the lists and open a rule or synonym read-only | Site search → View |
 | Create, edit and delete rules | Site search → **Manage rules** |
-| Create, edit and delete synonyms | Site search → **Manage synonyms** |
-| Create, edit and delete stopword sets | Site search → **Manage synonyms** |
+| Create, edit and delete synonyms | Site search → **Manage synonyms, stopwords and suggestions** |
+| Create, edit and delete stopword sets | Site search → **Manage synonyms, stopwords and suggestions** |
 
 Shortcuts from **Search reports**:
 
@@ -53,7 +53,7 @@ The **Terms** field of a synonym and the **Words** field of a stopword set work 
 - **Edit as text:** shows the list as text, one entry per line; a line of a stopword set may also hold several words separated by spaces or commas. **Back to the list**, or moving to another field, applies the text: blank lines and duplicates are removed, and the count line says how many. A line that is not a valid entry, or that goes past the limit, keeps the text open with the line named, for example *Line 3: A word needs a letter or digit.*, and a save is refused until you fix it. A save while the text is open saves what the text holds.
 - **Errors:** an entry the search would refuse is highlighted, and the message under the field names it once you leave the field or after a failed save.
 
-Without **Manage synonyms** you see the entries, the count and, for a synonym, what a search does with it, and you can still filter the list; there is no Add field, no removing and no **Edit as text**.
+Without **Manage synonyms, stopwords and suggestions** you see the entries, the count and, for a synonym, what a search does with it, and you can still filter the list; there is no Add field, no removing and no **Edit as text**.
 
 ### The rules list
 
@@ -258,12 +258,12 @@ The editor checks these with the same rules the search uses, while you type: a m
 
 - **Find a synonym:** type part of a term or of an input term in the list's search box.
 - **Sort:** select the **Kind**, **Enabled** or **Last modified (UTC)** header.
-- **Open a synonym:** select its row. Without **Manage synonyms** it opens read-only.
+- **Open a synonym:** select its row. Without **Manage synonyms, stopwords and suggestions** it opens read-only.
 - **Delete a synonym:** select the delete action (the bin) on its row and confirm. The synonym is removed permanently and its row leaves the list; the next search no longer uses it. To stop using a synonym without losing it, open it, clear **Enabled** and save.
 
 *Invalid — open to fix* in place of the terms marks a synonym whose stored terms break the rules below; searches skip it until you open it, correct it and save.
 
-Without **Manage synonyms**, the list has no **Create synonym** button and no delete action.
+Without **Manage synonyms, stopwords and suggestions**, the list has no **Create synonym** button and no delete action.
 
 ### The synonym form
 
@@ -334,7 +334,7 @@ With the stopwords `buy` and `the` and the synonym `the matrix → matrix film`,
 
 ### Managing stopword sets
 
-Open **Site search → Indexes → (index) → Stopwords**. The list shows each set's **Name**, its **Words** (the count and the first three words, for example `3 words: buy, cheap, shoes`), **Enabled** and **Last modified (UTC)**, newest first. Search the list by a name or by a word. Anyone with Site search → View can open a set read-only; creating, editing and deleting sets needs **Manage synonyms**, the same permission as synonyms.
+Open **Site search → Indexes → (index) → Stopwords**. The list shows each set's **Name**, its **Words** (the count and the first three words, for example `3 words: buy, cheap, shoes`), **Enabled** and **Last modified (UTC)**, newest first. Search the list by a name or by a word. Anyone with Site search → View can open a set read-only; creating, editing and deleting sets needs **Manage synonyms, stopwords and suggestions**, the same permission as synonyms.
 
 To add a set, select **Create stopword set**, fill in the form and select **Save**. The set's edit page opens.
 
@@ -454,7 +454,7 @@ A shortcut you cannot use is disabled, and the reason is in its tooltip and read
 | Reason | When |
 |---|---|
 | *Requires Site search → Manage rules* | Create rule, Pin and Hide, without **Manage rules** |
-| *Requires Site search → Manage synonyms* | Add synonym, without **Manage synonyms** |
+| *Requires Site search → Manage synonyms, stopwords and suggestions* | Add synonym, without **Manage synonyms, stopwords and suggestions** |
 | *Search with a query first* | The search had an empty query |
 | *The query is longer than 200 characters, the most a rule condition holds* | Pin and Hide, for a longer query |
 | *The item has no ItemGuid* | Pin and Hide, for a document the index stores without one |

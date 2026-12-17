@@ -343,13 +343,13 @@ Permissions, assignable per role in **Roles**:
 |---|---|---|
 | View | (system) | Open every page read-only, run the query tester, view reports |
 | Manage rules | `LuceneSuite.ManageRules` | Create, edit and delete rules |
-| Manage synonyms | `LuceneSuite.ManageSynonyms` | Create, edit and delete synonyms and stopword sets; add, order and delete suggestions; block and unblock suggestions |
+| Manage synonyms, stopwords and suggestions | `LuceneSuite.ManageSynonyms` | Create, edit and delete synonyms and stopword sets; add, order and delete suggestions; block and unblock suggestions |
 | Manage index settings | `LuceneSuite.ManageIndexSettings` | Save an index's Index settings (field weights and tuning values) |
 | Manage searches | `LuceneSuite.ManageSearches` | Create, edit and delete [searches](searches) |
 
-The example store's [Search editor role](example-store-scenarios#search-editor-role) grants View, Manage rules and Manage synonyms.
+The example store's [Search editor role](example-store-scenarios#search-editor-role) grants **View**, **Manage rules** and **Manage synonyms, stopwords and suggestions**.
 
-A role holds only the permissions granted to it: Manage rules or Manage synonyms do not include Manage index settings or Manage searches. Grant those in **Roles** to the roles that should change index settings or searches.
+A role holds only the permissions granted to it: **Manage rules** or **Manage synonyms, stopwords and suggestions** do not include **Manage index settings** or **Manage searches**. Grant those in **Roles** to the roles that should change index settings or searches.
 
 ## Next steps
 

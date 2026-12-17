@@ -92,7 +92,7 @@ A change to the list applies as fast as a block: at once on the server, and in v
 
 ### Managing suggestions in the admin
 
-Open **Site search → Indexes → (index) → Suggestions**, the tab above **Blocked suggestions**. Anyone with Site search → View sees the list and opens a suggestion read-only. Adding, editing, moving and deleting need Site search → **Manage synonyms**; without it the list has no **Add suggestion** button and no row actions.
+Open **Site search → Indexes → (index) → Suggestions**, the tab above **Blocked suggestions**. Anyone with Site search → View sees the list and opens a suggestion read-only. Adding, editing, moving and deleting need Site search → **Manage synonyms, stopwords and suggestions**; without it the list has no **Add suggestion** button and no row actions.
 
 The list shows the suggestions in the order visitors get them:
 
@@ -138,7 +138,7 @@ An index without suggestions shows a tip that suggestions added here come first,
 
 **A text that finds nothing is saved with a warning:** *"(text)" finds no results today, so visitors who pick it see none. Check the spelling, or add content or a synonym.* Visitors still get the suggestion. To give them results, correct its text (**Edit a suggestion** above) or add a [synonym](rules-and-synonyms#the-synonym-form) that links its words to words of the content. The check searches the suggestion's language and is not recorded in Search reports. When the check itself fails, the suggestion is saved without a warning.
 
-**From Search reports:** **Search terms → Add as suggestion** (the light bulb on a query's row) opens **Add suggestion** with the query already in **Text**. Choose the language and select **Save**; nothing is saved before. The button is disabled, with the reason in its tooltip, for the browse row, for `{email}`/`{number}` rows and without **Manage synonyms**. The **Did you mean** view does not have it.
+**From Search reports:** **Search terms → Add as suggestion** (the light bulb on a query's row) opens **Add suggestion** with the query already in **Text**. Choose the language and select **Save**; nothing is saved before. The button is disabled, with the reason in its tooltip, for the browse row, for `{email}`/`{number}` rows and without **Manage synonyms, stopwords and suggestions**. The **Did you mean** view does not have it.
 
 ![The Search terms card of Search reports in the Top view, titled Most searched queries: each query row ends with five actions, the light bulb, Add as suggestion, fourth; on the (browse – no query text) row the light bulb is dimmed]({{ "/assets/images/admin/search-reports-add-as-suggestion.png" | relative_url }})
 
@@ -151,7 +151,7 @@ Each index has its own blocklist. Reports are unaffected: a blocked query still 
 
 ### Blocking suggestions in the admin
 
-You need Site search → **Manage synonyms** to block or unblock a suggestion. With only Site search → View, the list has no **Block suggestion** button and no delete action.
+You need Site search → **Manage synonyms, stopwords and suggestions** to block or unblock a suggestion. With only Site search → View, the list has no **Block suggestion** button and no delete action.
 
 - **Site search → Indexes → (index) → Blocked suggestions** lists the index's entries with their **Text**, **Match** and **Last modified (UTC)**, newest first. From there:
   - **Block suggestion** adds an entry: type the **Blocked text**, choose the **Match** (**Exact query**, the default, or **Contains words**) and select **Save**.

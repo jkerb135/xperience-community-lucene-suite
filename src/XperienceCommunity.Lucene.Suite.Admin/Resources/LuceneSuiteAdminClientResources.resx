@@ -16,7 +16,7 @@
     <value>Visitors always search one language: their page's.</value>
   </data>
   <data name="lucenesuite.client.common.requires.managesynonyms" xml:space="preserve">
-    <value>Requires Site search → Manage synonyms</value>
+    <value>Requires Site search → Manage synonyms, stopwords and suggestions</value>
   </data>
   <data name="lucenesuite.client.common.requires.managerules" xml:space="preserve">
     <value>Requires Site search → Manage rules</value>
