@@ -200,7 +200,7 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
     const id = (suffix: string) => `${props.name}-c${entry.key}-${suffix}`;
     // Left fields are remembered per condition rather than per position, so removing a condition never shows errors on the one that moves up.
     /** The path, below this condition, that a left field is remembered under. */
-    const touchedPath = (field: string) => (field ? `c${entry.key}.${field}` : `c${entry.key}`);
+    const touchedPath = (field: string) => [`c${entry.key}`, field].filter(Boolean).join(".");
     // A field's error shows once that field was left or after a failed save, never on a condition just added.
     const own = errors.entry(g, c).filter((error) => visible(touchedPath(error.field)));
     /** The visible messages at a path below this condition, or undefined. */
