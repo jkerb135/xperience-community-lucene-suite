@@ -64,11 +64,14 @@ internal sealed class SuiteTestAssignment(
     /// delete it when it holds no running test.
     /// </summary>
     /// <param name="indexName">The searched index.</param>
-    /// <param name="assign">False for searches that are not the visitor's own (admin tools, previews): they never read or write the cookie.</param>
+    /// <param name="assign">
+    /// False for untracked searches (admin tools, previews, cross-site requests): they only read the cookie, never assign, write, renew or delete it.
+    /// </param>
     /// <returns>
-    /// Null when the index has no running test. Otherwise the visitor's variant, included in metrics; or the control, excluded, when
-    /// <paramref name="assign"/> is false, there is no HTTP request, the cookie level is too low, the response has started before an
-    /// assignment could be written, or the cookie already holds <see cref="MaxEntries"/> other running tests.
+    /// Null when the index has no running test. Otherwise the visitor's variant, included in metrics unless <paramref name="assign"/> is false;
+    /// or the control, excluded, when there is no HTTP request, the cookie level is too low, <paramref name="assign"/> is false and the cookie
+    /// holds no valid entry for the test, the response has started before an assignment could be written, or the cookie already holds
+    /// <see cref="MaxEntries"/> other running tests.
     /// </returns>
     public SuiteTestVariant? Resolve(string indexName, bool assign = true)
     {
@@ -84,9 +87,15 @@ internal sealed class SuiteTestAssignment(
             return null;
         }
 
-        if (!assign || context is null)
+        if (context is null)
         {
             return Excluded(test);
+        }
+
+        // An untracked search shows the visitor the variant their tracked searches get, but is never counted and never assigns.
+        if (!assign)
+        {
+            return CookieAllowed(context) && Held(Entries(context), test) is { } held ? held with { Included = false } : Excluded(test);
         }
 
         // Several searches in one request (widgets, a search and its suggestions) share one resolution, so the cookie is written once per test.
@@ -109,18 +118,15 @@ internal sealed class SuiteTestAssignment(
     /// <returns>The variant; the excluded control when the visitor cannot hold an assignment for this test.</returns>
     private SuiteTestVariant Assign(HttpContext context, TestDefinition test)
     {
-        // Below the configured level Kentico removes the cookie itself, so a visitor who withdrew consent is not tracked by an old one.
-        if (context.RequestServices?.GetService<ICurrentCookieLevelProvider>() is not { } cookieLevel
-            || cookieLevel.GetCurrentCookieLevel() < options.Value.Tests.CookieLevel)
+        if (!CookieAllowed(context))
         {
             return Excluded(test);
         }
 
         var entries = Entries(context);
-        if (entries.FirstOrDefault(entry => entry.TestGuid == test.TestGuid) is { Key: { } heldKey }
-            && test.Variants.Any(variant => variant.Key == heldKey))
+        if (Held(entries, test) is { } held)
         {
-            return new(test.TestGuid, heldKey, Included: true) { Changes = test.ChangesOf(heldKey) };
+            return held;
         }
 
         // Each test owns only its own entry; entries of tests that stopped, or of variants they no longer have, are dropped on the rewrite.
@@ -187,6 +193,23 @@ internal sealed class SuiteTestAssignment(
     /// <returns>True when the assignment is current.</returns>
     private static bool IsRunning(IReadOnlyList<TestDefinition> running, (Guid TestGuid, string Key) entry) =>
         running.Any(test => test.TestGuid == entry.TestGuid && test.Variants.Any(variant => variant.Key == entry.Key));
+
+    /// <summary>Whether the visitor's cookie level allows the variant cookie at the configured level.</summary>
+    /// <param name="context">The current request.</param>
+    /// <returns>False when the level is lower or Kentico's cookie level provider is not registered.</returns>
+    private bool CookieAllowed(HttpContext context) =>
+        // Below the configured level Kentico removes the cookie itself, so a visitor who withdrew consent is not tracked by an old one.
+        context.RequestServices?.GetService<ICurrentCookieLevelProvider>() is { } cookieLevel
+        && cookieLevel.GetCurrentCookieLevel() >= options.Value.Tests.CookieLevel;
+
+    /// <summary>The variant of <paramref name="test"/> the visitor's cookie entries hold, included in metrics.</summary>
+    /// <param name="entries">The visitor's cookie entries.</param>
+    /// <param name="test">The running test.</param>
+    /// <returns>Null when there is no entry for the test or its variant key is not one of the test's variants.</returns>
+    private static SuiteTestVariant? Held(List<(Guid TestGuid, string Key)> entries, TestDefinition test) =>
+        entries.FirstOrDefault(entry => entry.TestGuid == test.TestGuid) is { Key: { } heldKey } && test.Variants.Any(variant => variant.Key == heldKey)
+            ? new(test.TestGuid, heldKey, Included: true) { Changes = test.ChangesOf(heldKey) }
+            : null;
 
     /// <summary>The control of a test, excluded from its metrics.</summary>
     /// <param name="test">The running test.</param>

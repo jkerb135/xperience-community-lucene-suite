@@ -224,12 +224,18 @@ public sealed class SearchServiceHookTests
         }
     }
 
-    // Bug: the query tester or a rule preview (TrackAnalytics=false) assigns the editor and writes the variant cookie on the admin origin, or
-    // reads the editor's cookie and reports a variant the visitor-facing search would not count.
-    [Fact]
-    public void UntrackedSearch_NeverAssigns_AndRunsAsTheExcludedControl()
+    // Bug: an untracked search (preview, cross-site, the query tester) assigns the visitor, writes or renews the variant cookie, or is counted;
+    // or it ignores the visitor's existing variant and shows control results to a visitor in b; or it uses the cookie below the cookie level.
+    [Theory]
+    [InlineData("b cookie", CookieLevelConstants.VISITOR, "b")]
+    [InlineData("no cookie", CookieLevelConstants.VISITOR, "control")]
+    [InlineData("b cookie", CookieLevelConstants.ESSENTIAL, "control")]
+    public void UntrackedSearch_UsesAnExistingVariant_WithoutAssigningOrCounting(string cookie, int cookieLevel, string expected)
     {
-        var test = new TestDefinition(Guid.NewGuid(), Index, [new("control", "Current", 50), new("b", "New", 50)]);
+        var test = new TestDefinition(Guid.NewGuid(), Index, [new("control", "Current", 50), new("b", "New", 50)])
+        {
+            VariantChanges = new Dictionary<string, TestVariantChanges> { ["b"] = TestVariantChanges.Parse("""{"settings":{"synonymWeight":0.2}}""", "changes").Changes! },
+        };
         var accessor = new HttpContextAccessor();
         int draws = 0;
         var service = Service([], register: services => services.AddSingleton(
@@ -239,15 +245,18 @@ public sealed class SearchServiceHookTests
             }));
         accessor.HttpContext = new DefaultHttpContext
         {
-            RequestServices = new ServiceCollection().AddSingleton<CMS.Helpers.ICurrentCookieLevelProvider>(new FixedCookieLevel(CookieLevelConstants.ALL)).BuildServiceProvider(),
+            RequestServices = new ServiceCollection().AddSingleton<CMS.Helpers.ICurrentCookieLevelProvider>(new FixedCookieLevel(cookieLevel)).BuildServiceProvider(),
         };
         try
         {
-            accessor.HttpContext.Request.Headers.Cookie = $"{SuiteTestAssignment.CookieName}={Guid.NewGuid():N}.b";
+            if (cookie == "b cookie")
+            {
+                accessor.HttpContext.Request.Headers.Cookie = $"{SuiteTestAssignment.CookieName}={test.TestGuid:N}.b";
+            }
 
             var variant = service.Search(Request("product") with { TrackAnalytics = false }).TestVariant;
 
-            Assert.Equal(new SuiteTestVariant(test.TestGuid, "control", Included: false), variant);
+            Assert.Equal(new SuiteTestVariant(test.TestGuid, expected, Included: false) { Changes = test.ChangesOf(expected) }, variant);
             Assert.Equal(0, draws);
             Assert.False(accessor.HttpContext.Response.Headers.ContainsKey("Set-Cookie"));
         }

@@ -521,7 +521,7 @@ public class SuiteSearchService : ISuiteSearchService
     /// Null when the index has no running test (or not the viewed one), the assignment service is not registered, or the tests cannot be loaded
     /// (logged at most once a minute; the search goes on without a test).
     /// </summary>
-    /// <param name="request">The search; an untracked one may not assign the visitor (and the cookie is not read or written), yielding the excluded control.</param>
+    /// <param name="request">The search; an untracked one uses the visitor's existing variant, never counted, and never assigns or writes the cookie.</param>
     /// <returns>The variant, or null.</returns>
     private SuiteTestVariant? ResolveTestVariant(SuiteSearchRequest request)
     {
