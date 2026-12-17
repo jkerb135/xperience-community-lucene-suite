@@ -384,7 +384,7 @@ internal sealed class RuleEvaluator(
     /// <returns>True when a segment of the index has the field indexed.</returns>
     private bool IsIndexed(string field) => (fields ??= MultiFields.GetMergedFieldInfos(reader)).FieldInfo(field) is { IsIndexed: true };
 
-    /// <summary>Runs one custom condition or action under the search's budget.</summary>
+    /// <summary>Runs one custom condition or action on the thread pool under the search's budget.</summary>
     /// <typeparam name="T">What the code returns.</typeparam>
     /// <param name="type">The entry's type identifier, named when the rule is skipped.</param>
     /// <param name="run">Creates and calls the custom code with the budget's token.</param>
@@ -397,9 +397,16 @@ internal sealed class RuleEvaluator(
         {
             token.ThrowIfCancellationRequested();
 
-            // Waiting on the token too stops at the budget even when the code ignores the token; the abandoned call keeps running, and a scope
-            // created for the search is disposed only after it ends.
-            var call = run(token).AsTask();
+            // Created here, on the search thread, so evaluation's end sees the scope any call may use.
+            if (requestServices is null)
+            {
+                scope ??= scopeFactory.CreateAsyncScope();
+            }
+
+            // The call starts off the search thread, so waiting on the token stops at the budget even when the code (its construction included)
+            // blocks synchronously or ignores the token; the abandoned call keeps running, and a scope created for the search is disposed only
+            // after it ends.
+            var call = Task.Run(() => run(token).AsTask(), token);
             started.Add(call);
             return await call.WaitAsync(token);
         }
@@ -463,7 +470,7 @@ internal sealed class RuleEvaluator(
         return linked.Token;
     }
 
-    /// <summary>The search's instance of a registered condition or action, created on first use from the request's services or a new scope.</summary>
+    /// <summary>The search's instance of a registered condition or action, created on first use from the request's services or the search's scope.</summary>
     /// <param name="registration">The registration.</param>
     /// <returns>The instance.</returns>
     /// <exception cref="InvalidOperationException">When a constructor dependency is not registered.</exception>
@@ -471,7 +478,7 @@ internal sealed class RuleEvaluator(
     {
         if (!instances.TryGetValue(registration.Type, out var instance))
         {
-            var services = requestServices ?? (scope ??= scopeFactory.CreateAsyncScope()).ServiceProvider;
+            var services = requestServices ?? scope!.Value.ServiceProvider;
             instance = registration.Create(services);
             instances[registration.Type] = instance;
         }

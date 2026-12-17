@@ -24,6 +24,8 @@ using XperienceCommunity.Lucene.Suite.Tests;
 [assembly: RegisterRuleCondition<RuleEvaluationSearchTests.RequestCancelingCondition>("Tests.Eval.CancelsRequest", "Cancels the request")]
 [assembly: RegisterRuleCondition<RuleEvaluationSearchTests.ScopedCondition>("Tests.Eval.Scoped", "Scoped")]
 [assembly: RegisterRuleCondition<RuleEvaluationSearchTests.ResumingCondition>("Tests.Eval.Resumes", "Resumes after the search")]
+[assembly: RegisterRuleCondition<RuleEvaluationSearchTests.BlockingCondition>("Tests.Eval.Blocks", "Blocks its thread")]
+[assembly: RegisterRuleCondition<RuleEvaluationSearchTests.BlockingConstructionCondition>("Tests.Eval.BlocksInConstructor", "Blocks its thread when created")]
 [assembly: RegisterRuleAction<RuleEvaluationSearchTests.EffectsAction>("Tests.Eval.Effects", "Effects")]
 
 namespace XperienceCommunity.Lucene.Suite.Tests;
@@ -91,6 +93,23 @@ public sealed class RuleEvaluationSearchTests
 
         Assert.Empty(response.FiredRuleIds);
         Assert.Equal([SuiteRuleSkipReason.Timeout, SuiteRuleSkipReason.Timeout], response.SkippedRules.Select(skipped => skipped.Reason));
+    }
+
+    // Bug: code that blocks its thread before its first await (or while it is created) holds the search past the budget.
+    [Theory]
+    [InlineData("Tests.Eval.Blocks")]
+    [InlineData("Tests.Eval.BlocksInConstructor")]
+    public void SynchronouslyBlockingCondition_IsSkippedAtTheBudget(string type)
+    {
+        var setup = new Setup { Budget = TimeSpan.FromMilliseconds(50) };
+        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+
+        var response = Search(setup, Rule(1, Group($$"""{"type":"{{type}}"}"""), Pin(Grinder, 1)));
+        stopwatch.Stop();
+        setup.Services.GetRequiredService<Gate>().Release.SetResult();
+
+        Assert.Equal([new SuiteSkippedRule(1, type, SuiteRuleSkipReason.Timeout)], response.SkippedRules);
+        Assert.InRange(stopwatch.Elapsed, TimeSpan.Zero, TimeSpan.FromSeconds(2));
     }
 
     // Bug: an aborted request leaves custom conditions running until the budget ends (here: never), or logs the abort as a failure.
@@ -483,6 +502,22 @@ public sealed class RuleEvaluationSearchTests
             gate.Resumed.SetResult(marker.IsDisposed);
             return true;
         }
+    }
+
+    /// <summary>Blocks its thread until the test's gate opens (at most 5 seconds), then matches.</summary>
+    /// <param name="gate">The test's gate.</param>
+    public sealed class BlockingCondition(Gate gate) : RuleCondition
+    {
+        public override ValueTask<bool> Evaluate(RuleConditionContext context, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(gate.Release.Task.Wait(TimeSpan.FromSeconds(5)));
+    }
+
+    /// <summary>Blocks its thread while it is created until the test's gate opens (at most 5 seconds), then matches.</summary>
+    public sealed class BlockingConstructionCondition : RuleCondition
+    {
+        public BlockingConstructionCondition(Gate gate) => gate.Release.Task.Wait(TimeSpan.FromSeconds(5));
+
+        public override ValueTask<bool> Evaluate(RuleConditionContext context, CancellationToken cancellationToken) => ValueTask.FromResult(true);
     }
 
     /// <summary>Matches when its scoped service came from the test's request.</summary>
