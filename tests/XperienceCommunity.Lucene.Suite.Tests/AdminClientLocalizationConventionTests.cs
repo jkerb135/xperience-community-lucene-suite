@@ -92,6 +92,7 @@ public sealed partial class AdminClientLocalizationConventionTests
         ["And"] = "a condition operator, worded by operatorText",
         ["Or"] = "a condition operator, worded by operatorText",
         ["Conditions"] = "a rule section the ValidateSection command checks",
+        ["Actions"] = "a rule section the ValidateSection command checks",
         ["Boosts"] = "a rule section the ValidateSection command checks",
         ["Pins"] = "a rule section and form field name",
         ["Hides"] = "a rule section and form field name",

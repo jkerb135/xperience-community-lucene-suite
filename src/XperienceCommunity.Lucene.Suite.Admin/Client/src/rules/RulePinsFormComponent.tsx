@@ -11,7 +11,7 @@ import {
   Tag,
 } from "@kentico/xperience-admin-components";
 import { clear, peek } from "../reports/handoff";
-import { ItemPicker, useItemTitles } from "./ItemPicker";
+import { ItemPicker, itemLabel, useItemTitles } from "./ItemPicker";
 import { AddButton, RemoveButton, fieldError, isEditable, keepEnterInside, useFocusTargets, useServerErrors, useTouched } from "./shared";
 import {
   addPins,
@@ -36,10 +36,6 @@ export interface RuleItemsFormComponentProps extends FormComponentProps<string> 
   readonly maxPosition: number;
   readonly maxHides: number;
 }
-
-/** A stored item's title; null is an item no longer in this index, undefined one still loading. */
-export const itemLabel = (item: { readonly title: string } | null | undefined) =>
-  item?.title ?? (item === null ? text("lucenesuite.client.items.unknown") : text("lucenesuite.client.common.loading"));
 
 /** Lines text up with an input that has a label above it: below the label (26 px), as tall as the input box. */
 const BESIDE_INPUT = { display: "flex", alignItems: "center", gap: Spacing.M, minHeight: Spacing.XXXL, marginTop: `calc(${Spacing.XL} + ${Spacing.XXS})` } as const;

@@ -1,6 +1,7 @@
 export * from "./query-tester/QueryTesterTemplate";
 export * from "./reports/SearchReportsTemplate";
 export * from "./rules/RuleConditionsFormComponent";
+export { RuleActionsFormComponent } from "./rules/RuleActionsFormComponent";
 export { RuleListingTemplate } from "./rules/RuleListingTemplate";
 export * from "./rules/RuleBoostsFormComponent";
 export { RulePinsFormComponent } from "./rules/RulePinsFormComponent";

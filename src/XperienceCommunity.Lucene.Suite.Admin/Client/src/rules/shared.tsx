@@ -1,7 +1,10 @@
 import { createRef, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { usePageCommandProvider, type FormComponentProps, type ValidationRule, type ValidationRuleProps } from "@kentico/xperience-admin-base";
-import { Button, ButtonColor, ButtonSize, FormEditMode, Spacing } from "@kentico/xperience-admin-components";
+import { Button, ButtonColor, ButtonSize, FormEditMode, NotificationBarAlert, Spacing, Spinner } from "@kentico/xperience-admin-components";
 import { latestRequest } from "../query-tester/state";
+import { visuallyHidden } from "../reports/dashboard";
+import type { RuleType } from "./ruleTypes";
+import { text } from "../text.ts";
 import { debounce, isShown, submitsPageForm, type RuleError } from "./state";
 
 /** Props the server sends to the rule JSON components (RuleJsonClientProperties). */
@@ -26,7 +29,7 @@ export const keepEnterInside = (onEnter?: (input: HTMLInputElement) => void) => 
 };
 
 /** The rule edit pages' ValidateSection command checks one of these. */
-export type RuleSection = "Conditions" | "Boosts" | "Pins" | "Hides";
+export type RuleSection = "Conditions" | "Actions" | "Boosts" | "Pins" | "Hides";
 
 /**
  * Asks the page's ValidateSection command for errors 400 ms after the last change; stale answers are dropped.
@@ -144,13 +147,14 @@ export const InlineError = ({ id, children }: { id: string; children?: ReactNode
 );
 
 /**
- * FormItemWrapper's error props: the form's own message after a failed save, then the component's messages that belong to no single control.
+ * FormItemWrapper's error props: the form's own message after a failed save, then the component's messages that belong to no single control
+ * (each once: the save's message may be the same text).
  * @param props The form component's props.
  * @param messages Messages to show under the field; empty when there are none to show yet.
  */
 export const fieldError = (props: FormComponentProps<string>, messages: readonly string[]) => ({
   invalid: props.invalid === true || messages.length > 0,
-  validationMessage: [props.validationMessage, ...messages].filter((message) => !!message).join(" ") || undefined,
+  validationMessage: [...new Set([props.validationMessage, ...messages])].filter((message) => !!message).join(" ") || undefined,
 });
 
 /**
@@ -220,3 +224,72 @@ export const usePageCommand = () => {
   executeRef.current = executeCommand;
   return useCallback(<TResult, TData = void>(name: string, data?: TData, abort?: AbortController) => executeRef.current<TResult, TData>(name, data, undefined, abort), []);
 };
+
+/**
+ * The registered condition and action types from the page's RuleTypes command.
+ * @returns The types (undefined while loading, null when the command failed) and a reload for Retry.
+ */
+export const useRuleTypes = () => {
+  const run = usePageCommand();
+  const [types, setTypes] = useState<readonly RuleType[] | null>();
+  const reload = useCallback(async () => {
+    setTypes(undefined);
+    try {
+      setTypes((await run<{ types: RuleType[] }>("RuleTypes"))?.types ?? null);
+    } catch {
+      setTypes(null);
+    }
+  }, [run]);
+  useEffect(() => {
+    void reload();
+  }, [reload]);
+  return { types, reload };
+};
+
+/**
+ * What an editor shows instead of its entries while the types load (a spinner) or after they failed (an alert with Retry).
+ * @param types The types: undefined while loading, null when the command failed.
+ * @param onRetry Loads the types again.
+ */
+export const RuleTypesStatus = ({ types, onRetry }: { readonly types: readonly RuleType[] | null | undefined; readonly onRetry: () => void }) =>
+  types === undefined ? (
+    <div role="status">
+      <Spinner />
+      <span style={visuallyHidden}>{text("lucenesuite.client.rules.entry.loading")}</span>
+    </div>
+  ) : types === null ? (
+    <NotificationBarAlert actions={<Button label={text("lucenesuite.client.common.retry")} size={ButtonSize.S} color={ButtonColor.Secondary} onClick={onRetry} />}>
+      {text("lucenesuite.client.rules.types.failed")}
+    </NotificationBarAlert>
+  ) : null;
+
+/**
+ * Moves focus inside `root` after the next render, once what it moves to exists, and after a closing type menu or side panel has handed
+ * focus back to its own button.
+ * @param root The editor's root element.
+ * @returns A request: focus the first element matching `selector`, or `fallback` when none does.
+ */
+export const useFocusLater = (root: RefObject<HTMLElement>) => {
+  const [pending, setPending] = useState<{ readonly run: () => void }>();
+  useEffect(() => {
+    if (!pending) {
+      return;
+    }
+    const timer = window.setTimeout(pending.run);
+    return () => window.clearTimeout(timer);
+  }, [pending]);
+  return useCallback(
+    (selector: string, fallback?: string) =>
+      setPending({
+        run: () => (root.current?.querySelector<HTMLElement>(selector) ?? (fallback ? root.current?.querySelector<HTMLElement>(fallback) : null))?.focus(),
+      }),
+    [root],
+  );
+};
+
+/**
+ * The selector of the first control in an entry card's body that takes focus, for focusing an entry just added.
+ * @param card The card's selector.
+ */
+export const firstControl = (card: string) =>
+  ["input", "textarea", "button"].map((tag) => `${card} [data-body] ${tag}:not([disabled]):not([type="hidden"]):not([tabindex="-1"])`).join(", ");

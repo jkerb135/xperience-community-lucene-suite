@@ -163,6 +163,7 @@ public abstract class RuleEditPageBase(
         RuleJsonSection? section = arguments.Section switch
         {
             nameof(RuleJsonSection.Conditions) => RuleJsonSection.Conditions,
+            nameof(RuleJsonSection.Actions) => RuleJsonSection.Actions,
             nameof(RuleJsonSection.Boosts) => RuleJsonSection.Boosts,
             nameof(RuleJsonSection.Pins) => RuleJsonSection.Pins,
             nameof(RuleJsonSection.Hides) => RuleJsonSection.Hides,

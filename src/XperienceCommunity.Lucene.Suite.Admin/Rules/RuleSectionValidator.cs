@@ -14,6 +14,9 @@ public enum RuleJsonSection
     /// <summary>The conditions array.</summary>
     Conditions,
 
+    /// <summary>The actions list of typed entries.</summary>
+    Actions,
+
     /// <summary>The boosts array inside actions.</summary>
     Boosts,
 
@@ -41,6 +44,10 @@ internal static class RuleSectionValidator
                 // A placeholder action keeps the "no actions" rule from firing for a conditions-only check; grouped conditions report at their
                 // own root paths (match, groups), so everything not under actions is the conditions'.
                 return [.. RuleSerializer.Parse(Placeholder, json, """{"userData":{}}""").Errors.Where(error => !Under(error.Path, "actions"))];
+
+            case RuleJsonSection.Actions:
+                // Without conditions a rule is valid, so every error is the actions'.
+                return [.. RuleSerializer.Parse(Placeholder, "[]", json).Errors.Where(error => Under(error.Path, "actions"))];
 
             case RuleJsonSection.Boosts:
                 return ActionArray(json, "boosts", LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.json.boosts"));
@@ -72,7 +79,7 @@ internal static class RuleSectionValidator
 
     /// <summary>
     /// The section's errors as a save finds them: the checks of <see cref="Validate(RuleJsonSection, string?)"/>, and for conditions that pass
-    /// them, each developer's condition's settings checked with its type's form rules.
+    /// them, each developer's condition's or action's settings checked with its type's form rules.
     /// </summary>
     /// <param name="section">The section the JSON holds.</param>
     /// <param name="json">The section's JSON.</param>
@@ -82,10 +89,15 @@ internal static class RuleSectionValidator
     public static async Task<IReadOnlyList<RuleError>> ValidateWithSettings(RuleJsonSection section, string? json, IServiceProvider services, CancellationToken cancellationToken)
     {
         var errors = Validate(section, json);
-        return section != RuleJsonSection.Conditions || errors.Count > 0 || string.IsNullOrWhiteSpace(json)
-            ? errors
-            : await RuleEditMapping.CheckSettings(
-                json, "[]", services.GetRequiredService<RuleTypeRegistry>(), ActivatorUtilities.CreateInstance<RulePropertiesForm>(services), cancellationToken);
+        if (section is not (RuleJsonSection.Conditions or RuleJsonSection.Actions) || errors.Count > 0 || string.IsNullOrWhiteSpace(json))
+        {
+            return errors;
+        }
+
+        // The other section's JSON is empty, so only this section's entries are checked.
+        var (conditions, actions) = section == RuleJsonSection.Conditions ? (json, "[]") : ("[]", json);
+        return await RuleEditMapping.CheckSettings(
+            conditions, actions, services.GetRequiredService<RuleTypeRegistry>(), ActivatorUtilities.CreateInstance<RulePropertiesForm>(services), cancellationToken);
     }
 
     /// <summary>Errors of one action list.</summary>

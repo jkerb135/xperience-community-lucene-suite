@@ -39,6 +39,7 @@ override XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationResult.To
 override XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationRule.ClientRuleName.get -> string!
 override XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationRule.Validate(string! value, Kentico.Xperience.Admin.Base.Forms.IFormFieldValueProvider! formFieldValueProvider) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.Forms.ValidationResult!>!
 override XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationRuleProperties.GetDescriptionText(CMS.Core.ILocalizationService! localizationService) -> string!
+override XperienceCommunity.Lucene.Suite.Admin.Rules.RuleActionsFormComponent.ClientComponentName.get -> string!
 override XperienceCommunity.Lucene.Suite.Admin.Rules.RulePinsFormComponent.ClientComponentName.get -> string!
 override XperienceCommunity.Lucene.Suite.Admin.Rules.RuleValidityValidationRule.ClientRuleName.get -> string!
 override XperienceCommunity.Lucene.Suite.Admin.Rules.RuleValidityValidationRule.Validate(System.DateTime? value, Kentico.Xperience.Admin.Base.Forms.IFormFieldValueProvider! formFieldValueProvider) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.Forms.ValidationResult!>!
@@ -179,7 +180,13 @@ XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemDescribeArguments
 XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemDescribeArguments.Items.get -> System.Collections.Generic.List<System.Guid>?
 XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemDescribeArguments.Items.set -> void
 XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemDescribeArguments.RuleItemDescribeArguments() -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleActionsComponentAttribute
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleActionsComponentAttribute.RuleActionsComponentAttribute() -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleActionsFormComponent
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleActionsFormComponent.RuleActionsFormComponent(CMS.Core.ILocalizationService! localizationService, Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, XperienceCommunity.Lucene.Suite.Search.ISuiteSearchService! searchService, System.IServiceProvider! services) -> void
 XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemsClientProperties
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemsClientProperties.MaxBoosts.get -> int
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemsClientProperties.MaxBoosts.set -> void
 XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemsClientProperties.MaxHides.get -> int
 XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemsClientProperties.MaxHides.set -> void
 XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemsClientProperties.MaxPins.get -> int
@@ -213,11 +220,12 @@ XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonClientProperties.MaxContexts
 XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonClientProperties.MaxContexts.set -> void
 XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonClientProperties.RuleJsonClientProperties() -> void
 XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonSection
-XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonSection.Boosts = 1 -> XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonSection
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonSection.Actions = 1 -> XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonSection
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonSection.Boosts = 2 -> XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonSection
 XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonSection.Conditions = 0 -> XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonSection
-XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonSection.Hides = 4 -> XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonSection
-XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonSection.Pins = 3 -> XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonSection
-XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonSection.UserData = 2 -> XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonSection
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonSection.Hides = 5 -> XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonSection
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonSection.Pins = 4 -> XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonSection
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonSection.UserData = 3 -> XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonSection
 XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationArguments
 XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationArguments.RuleJsonValidationArguments() -> void
 XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationArguments.Section.get -> string?

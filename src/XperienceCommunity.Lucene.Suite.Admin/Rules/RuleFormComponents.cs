@@ -254,10 +254,12 @@ public sealed class RuleJsonValidationRule(IServiceProvider services) : Validati
             : ValidationResult.FailResult(Message(Properties.Section, errors)));
     }
 
-    // The structured components show each error on its control; the field-level message only summarizes.
+    // The structured components show each error on its control and the field-level message only summarizes, except for errors of the whole
+    // actions list (such as no actions), which no control shows.
     internal static string Message(RuleJsonSection section, IReadOnlyList<RuleError> errors) => section switch
     {
         RuleJsonSection.UserData => LuceneSuiteAdminResources.Message(errors[0]),
+        RuleJsonSection.Actions when errors.All(error => error.Path == "actions") => string.Join(" ", errors.Select(LuceneSuiteAdminResources.Message)),
         _ => errors.Count == 1 ? LuceneSuiteAdminResources.Get("lucenesuite.admin.common.fixproblems.one") : LuceneSuiteAdminResources.Format("lucenesuite.admin.common.fixproblems.other", errors.Count),
     };
 }

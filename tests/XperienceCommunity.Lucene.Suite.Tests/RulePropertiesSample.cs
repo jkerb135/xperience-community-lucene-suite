@@ -4,6 +4,7 @@ using XperienceCommunity.Lucene.Suite.Rules;
 using XperienceCommunity.Lucene.Suite.Tests;
 
 [assembly: RegisterRuleCondition<RulePropertiesSampleCondition>(RulePropertiesSampleCondition.Identifier, "Sample phrase", Description = "Matches a sample phrase.")]
+[assembly: RegisterRuleAction<RulePropertiesSampleAction>(RulePropertiesSampleAction.Identifier, "Sample weight")]
 
 namespace XperienceCommunity.Lucene.Suite.Tests;
 
@@ -56,4 +57,24 @@ internal sealed class RulePropertiesSampleCondition : RuleCondition<RuleProperti
 
     /// <inheritdoc />
     public override ValueTask<bool> Evaluate(RulePropertiesSample properties, RuleConditionContext context, CancellationToken cancellationToken) => ValueTask.FromResult(true);
+}
+
+/// <summary>Stands in for a site developer's action properties class with a form rule.</summary>
+internal sealed class RulePropertiesSampleActionSettings : IRuleActionProperties
+{
+    /// <summary>How much the action weighs; at least 1.</summary>
+    [MinimumIntegerValueValidationRule(1)]
+    [NumberInputComponent(Label = "Weight", Order = 1)]
+    public int Weight { get; set; } = 1;
+}
+
+/// <summary>A site developer's action whose settings are <see cref="RulePropertiesSampleActionSettings"/>; never applied by these tests.</summary>
+internal sealed class RulePropertiesSampleAction : RuleAction<RulePropertiesSampleActionSettings>
+{
+    /// <summary>The identifier the action is registered under.</summary>
+    internal const string Identifier = "Tests.Editor.SampleAction";
+
+    /// <inheritdoc />
+    public override ValueTask Apply(RulePropertiesSampleActionSettings properties, RuleActionContext context, RuleActionBuilder actions, CancellationToken cancellationToken) =>
+        ValueTask.CompletedTask;
 }

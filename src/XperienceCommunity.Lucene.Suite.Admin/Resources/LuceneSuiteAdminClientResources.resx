@@ -2481,4 +2481,34 @@
   <data name="lucenesuite.client.rules.limit.groups" xml:space="preserve">
     <value>A rule can have up to {{max}} condition groups.</value>
   </data>
+  <data name="lucenesuite.client.rules.action.add" xml:space="preserve">
+    <value>Add action</value>
+  </data>
+  <data name="lucenesuite.client.rules.action.remove" xml:space="preserve">
+    <value>Remove action: {{name}}</value>
+  </data>
+  <data name="lucenesuite.client.rules.action.once" xml:space="preserve">
+    <value>Already added</value>
+  </data>
+  <data name="lucenesuite.client.rules.removed.action" xml:space="preserve">
+    <value>{{name}} removed.</value>
+  </data>
+  <data name="lucenesuite.client.rules.noactions" xml:space="preserve">
+    <value>No actions: the rule changes nothing when it fires.</value>
+  </data>
+  <data name="lucenesuite.client.rules.unknown.action" xml:space="preserve">
+    <value>Unknown action type</value>
+  </data>
+  <data name="lucenesuite.client.rules.unknown.action.text" xml:space="preserve">
+    <value>Unknown action type '{{type}}'. Searches skip this rule until a developer registers it.</value>
+  </data>
+  <data name="lucenesuite.client.rules.pins.respectfilters" xml:space="preserve">
+    <value>Pinned items must match the applied filters</value>
+  </data>
+  <data name="lucenesuite.client.rules.customdata.label" xml:space="preserve">
+    <value>Data (JSON)</value>
+  </data>
+  <data name="lucenesuite.client.rules.customdata.explanation" xml:space="preserve">
+    <value>Returned with the search results when the rule fires, for example to show a banner. A JSON object of at most 1 KB.</value>
+  </data>
 </root>

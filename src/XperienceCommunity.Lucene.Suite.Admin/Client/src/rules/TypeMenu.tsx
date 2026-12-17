@@ -22,6 +22,7 @@ import { text } from "../text.ts";
  * @param kind The kind of entry the menu adds.
  * @param label The button's text.
  * @param limit Why nothing more may be added, or null.
+ * @param unavailable Why a type cannot be picked now (its item is disabled with this tooltip), or undefined when it can.
  * @param onPick Called with the picked type.
  */
 export const TypeMenu = ({
@@ -29,12 +30,14 @@ export const TypeMenu = ({
   kind,
   label,
   limit,
+  unavailable,
   onPick,
 }: {
   readonly types: readonly RuleType[];
   readonly kind: RuleTypeKind;
   readonly label: string;
   readonly limit: string | null;
+  readonly unavailable?: (type: RuleType) => string | undefined;
   readonly onPick: (type: RuleType) => void;
 }) => {
   const [open, setOpen] = useState(false);
@@ -79,6 +82,8 @@ export const TypeMenu = ({
       primaryLabel={type.displayName}
       secondaryLabel={type.description ?? undefined}
       leadingElement={{ type: "icon", element: <Icon name={type.iconName as IconName} /> }}
+      disabled={unavailable?.(type) !== undefined}
+      tooltipText={unavailable?.(type)}
       onClick={() => {
         picked.current = true;
         toggle(false);

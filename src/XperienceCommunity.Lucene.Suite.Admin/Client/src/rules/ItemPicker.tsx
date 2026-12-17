@@ -20,6 +20,10 @@ import { keepEnterInside } from "./shared";
 import { pickerRow, sameGuid, toggleItem, type RuleItem } from "./state";
 import { text } from "../text.ts";
 
+/** A stored item's title; null is an item no longer in this index, undefined one still loading. */
+export const itemLabel = (item: { readonly title: string } | null | undefined) =>
+  item?.title ?? (item === null ? text("lucenesuite.client.items.unknown") : text("lucenesuite.client.common.loading"));
+
 interface ItemsResult {
   readonly items: RuleItem[];
   readonly error: string | null;

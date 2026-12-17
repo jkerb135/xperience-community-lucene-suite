@@ -143,6 +143,22 @@ public sealed class EditPageSaveDatabaseTests
         Assert.Empty(passed.Result.Errors);
     }
 
+    // Bug: a developer's action setting that breaks its form rules passes the actions check the editor runs while editing and on save, so the
+    // editor cannot show it on its action; or the check reports it under another path.
+    [DatabaseFact]
+    public async Task ActionsCheck_ReportsADevelopersSettingError_AtItsActionsPath()
+    {
+        await LeaveTestContext();
+        var page = new RuleCreatePage(null!, null!, new OneIndex(), null!, null!, null!, new WithRuleTypes(KenticoServices.Value)) { IndexIdentifier = IndexId };
+        string Actions(int weight) => $$$"""[{"type":"LuceneSuite.Boost","properties":{"field":"Type","value":"Article","strength":5}},{"type":"Tests.Editor.SampleAction","properties":{"weight":{{{weight}}}}}]""";
+
+        var refused = await page.ValidateSection(new RuleJsonValidationArguments { Section = "Actions", Value = Actions(0) }, CancellationToken.None);
+        var passed = await page.ValidateSection(new RuleJsonValidationArguments { Section = "Actions", Value = Actions(2) }, CancellationToken.None);
+
+        Assert.Equal("actions[1].properties.weight", Assert.Single(refused.Result.Errors).Path);
+        Assert.Empty(passed.Result.Errors);
+    }
+
     // Bug: the "query matches a field" condition offers fields of another index, or an unreadable index looks like one without fields.
     [DatabaseFact]
     public async Task IndexFieldsCommand_ListsThePagesIndexFields_WithoutInternalOnes_AndSaysWhenTheIndexCannotBeRead()

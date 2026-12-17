@@ -17,7 +17,7 @@ using XperienceCommunity.Lucene.Suite.Search;
 
 namespace XperienceCommunity.Lucene.Suite.Admin.Rules;
 
-/// <summary>Client properties of the pins and hides components.</summary>
+/// <summary>Client properties of the actions component (and the pins and hides components).</summary>
 public sealed class RuleItemsClientProperties : FormComponentClientProperties<string>
 {
     /// <summary>Most pins per rule.</summary>
@@ -28,6 +28,9 @@ public sealed class RuleItemsClientProperties : FormComponentClientProperties<st
 
     /// <summary>Most hides per rule.</summary>
     public int MaxHides { get; set; } = RuleLimits.Hides;
+
+    /// <summary>Most boosts per rule.</summary>
+    public int MaxBoosts { get; set; } = RuleLimits.Boosts;
 }
 
 /// <summary>An indexed item as the picker and the rows show it.</summary>
@@ -151,6 +154,18 @@ public sealed class RuleHidesFormComponent(ILocalizationService localizationServ
     /// <inheritdoc />
     public override string ClientComponentName => "@xperience-community/lucene-suite/RuleHides";
 }
+
+/// <summary>Editor of a rule's actions: one card per built-in action type, developers' actions and unknown actions, with the item picker for pins and hides.</summary>
+[ComponentAttribute(typeof(RuleActionsComponentAttribute))]
+public sealed class RuleActionsFormComponent(ILocalizationService localizationService, ILuceneIndexManager indexManager, ISuiteSearchService searchService, IServiceProvider services)
+    : RuleItemsFormComponent(localizationService, indexManager, searchService, services)
+{
+    /// <inheritdoc />
+    public override string ClientComponentName => "@xperience-community/lucene-suite/RuleActions";
+}
+
+/// <summary>Edits the property with <see cref="RuleActionsFormComponent"/>.</summary>
+public sealed class RuleActionsComponentAttribute : FormComponentAttribute;
 
 /// <summary>Edits the property with <see cref="RulePinsFormComponent"/>.</summary>
 public sealed class RulePinsComponentAttribute : FormComponentAttribute;

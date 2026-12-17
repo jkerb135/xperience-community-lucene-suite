@@ -1,9 +1,6 @@
-import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { useFormComponentCommandProvider, useGlobalization } from "@kentico/xperience-admin-base";
 import {
-  Button,
-  ButtonColor,
-  ButtonSize,
   ConditionBuilder,
   ConditionGroup,
   ConditionOperatorLine,
@@ -14,13 +11,12 @@ import {
   NotificationBarAlert,
   NotificationBarWarning,
   Spacing,
-  Spinner,
   Stack,
 } from "@kentico/xperience-admin-components";
 import type { ContactGroupsState } from "../query-tester/ContextsPanel";
 import { clear, peek } from "../reports/handoff";
 import { visuallyHidden } from "../reports/dashboard";
-import { ConditionCard } from "./ConditionCard";
+import { EntryCard } from "./EntryCard";
 import {
   EMPTY,
   PRESET,
@@ -44,13 +40,27 @@ import {
   type EntryControlProps,
   type IndexFieldsResult,
 } from "./conditions";
-import { DeveloperCondition } from "./DeveloperCondition";
+import { DeveloperEntry } from "./DeveloperEntry";
 import { FacetCondition, type FacetValuesResult } from "./FacetCondition";
 import { MatchSelect } from "./MatchSelect";
 import { QueryMatchesFieldCondition } from "./QueryMatchesFieldCondition";
 import { QueryTextCondition } from "./QueryTextCondition";
 import { findType, type RuleType } from "./ruleTypes";
-import { InlineError, RemoveButton, fieldError, isEditable, keepEnterInside, usePageCommand, useServerErrors, useTouched, type RuleJsonFormComponentProps } from "./shared";
+import {
+  InlineError,
+  RemoveButton,
+  RuleTypesStatus,
+  fieldError,
+  firstControl,
+  isEditable,
+  keepEnterInside,
+  useFocusLater,
+  usePageCommand,
+  useRuleTypes,
+  useServerErrors,
+  useTouched,
+  type RuleJsonFormComponentProps,
+} from "./shared";
 import { limitText, operatorText } from "./state";
 import { TypeMenu } from "./TypeMenu";
 import { VisitorContextCondition } from "./VisitorContextCondition";
@@ -133,18 +143,7 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
     // Runs once on mount: the handoff is a one-time prefill.
   }, []);
 
-  const [types, setTypes] = useState<readonly RuleType[] | null>();
-  const loadTypes = useCallback(async () => {
-    setTypes(undefined);
-    try {
-      setTypes((await run<{ types: RuleType[] }>("RuleTypes"))?.types ?? null);
-    } catch {
-      setTypes(null);
-    }
-  }, [run]);
-  useEffect(() => {
-    void loadTypes();
-  }, [loadTypes]);
+  const { types, reload: loadTypes } = useRuleTypes();
 
   // Picker data only feeds the controls; it never changes the stored value.
   /** Whether any condition is of the type, which needs its picker data. */
@@ -156,20 +155,7 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
   const errors = partitionConditionErrors(useServerErrors(props, props.value ?? "", "Conditions"));
   const { touch, visible, leave } = useTouched(props);
 
-  // Focus moves after the next render, once what it moves to exists, and after the closing type menu has handed focus back to its button.
-  const [pendingFocus, setPendingFocus] = useState<{ readonly run: () => void }>();
-  useEffect(() => {
-    if (!pendingFocus) {
-      return;
-    }
-    const timer = window.setTimeout(pendingFocus.run);
-    return () => window.clearTimeout(timer);
-  }, [pendingFocus]);
-  /** Focuses the first element matching `selector` (or `fallback`) inside the component after the next render. */
-  const focusLater = (selector: string, fallback?: string) =>
-    setPendingFocus({
-      run: () => (root.current?.querySelector<HTMLElement>(selector) ?? (fallback ? root.current?.querySelector<HTMLElement>(fallback) : null))?.focus(),
-    });
+  const focusLater = useFocusLater(root);
   const [announcement, setAnnouncement] = useState("");
   // The condition added last; its heading holds focus while its field control is still loading.
   const justAdded = useRef<number>();
@@ -190,9 +176,8 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
     justAdded.current = entry.key;
     update(g === null ? addGroup(shown, entry) : addCondition(shown, g, entry));
     // The new condition's first control, or its heading while it has none (a developer's form still loading).
-    const card = `[data-condition="${entry.key}"]`;
-    const focusable = ["input", "textarea", "button"].map((tag) => `${card} [data-body] ${tag}:not([disabled]):not([type="hidden"]):not([tabindex="-1"])`);
-    focusLater(focusable.join(", "), `${card} [data-heading]`);
+    const card = `[data-entry="${entry.key}"]`;
+    focusLater(firstControl(card), `${card} [data-heading]`);
   };
   /** Removes condition `c` of group `g`, or the whole group when `c` is negative; announces it and focuses the nearest add button. */
   const remove = (g: number, c: number) => {
@@ -251,7 +236,8 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
         break;
       default:
         body = type ? (
-          <DeveloperCondition
+          <DeveloperEntry
+            kind="condition"
             type={entry.type}
             name={type.displayName}
             properties={entry.properties}
@@ -267,9 +253,10 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
 
     const name = type?.displayName ?? text("lucenesuite.client.rules.unknown.condition");
     return (
-      <ConditionCard
+      <EntryCard
         key={entry.key}
-        conditionKey={entry.key}
+        entryKey={entry.key}
+        level={4}
         headingId={id("heading")}
         name={name}
         icon={type?.iconName ?? "xp-exclamation-triangle"}
@@ -278,7 +265,7 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
         errors={own.filter((error) => !owned.test(error.field)).map((error) => error.message).join(" ") || undefined}
       >
         {body}
-      </ConditionCard>
+      </EntryCard>
     );
   };
 
@@ -327,19 +314,8 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
   };
 
   let builder;
-  if (types === undefined) {
-    builder = (
-      <div role="status">
-        <Spinner />
-        <span style={visuallyHidden}>{text("lucenesuite.client.rules.entry.loading")}</span>
-      </div>
-    );
-  } else if (types === null) {
-    builder = (
-      <NotificationBarAlert actions={<Button label={text("lucenesuite.client.common.retry")} size={ButtonSize.S} color={ButtonColor.Secondary} onClick={() => void loadTypes()} />}>
-        {text("lucenesuite.client.rules.types.failed")}
-      </NotificationBarAlert>
-    );
+  if (!types) {
+    builder = <RuleTypesStatus types={types} onRetry={() => void loadTypes()} />;
   } else {
     builder = (
       <ConditionBuilder actionLabel={text("lucenesuite.client.rules.group.add")} isActionVisible={false}>
