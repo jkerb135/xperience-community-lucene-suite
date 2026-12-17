@@ -38,6 +38,27 @@ internal class TestProvider(
     public TestDefinition? GetRunning(string indexName) =>
         GetRunning().FirstOrDefault(test => string.Equals(test.IndexName, indexName, StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>The rules the running test of an index turns on or off, for the admin to mark them.</summary>
+    /// <param name="indexName">The index, matched ignoring case.</param>
+    /// <returns>Rule GUID to each variant's change of it, in variant key order; empty when the index runs no test.</returns>
+    public IReadOnlyDictionary<Guid, IReadOnlyList<TestRuleChange>> RulesInRunningTest(string indexName)
+    {
+        if (GetRunning(indexName) is not { } test)
+        {
+            return new Dictionary<Guid, IReadOnlyList<TestRuleChange>>();
+        }
+
+        return test.Variants
+            .SelectMany(variant =>
+            {
+                var changes = test.ChangesOf(variant.Key);
+                return changes.RulesOff.Select(rule => (Rule: rule, Change: new TestRuleChange(test.TestId, test.DisplayName, variant.Key, TurnsOn: false)))
+                    .Concat(changes.RulesOn.Select(rule => (Rule: rule, Change: new TestRuleChange(test.TestId, test.DisplayName, variant.Key, TurnsOn: true))));
+            })
+            .GroupBy(entry => entry.Rule, entry => entry.Change)
+            .ToDictionary(group => group.Key, group => (IReadOnlyList<TestRuleChange>)[.. group]);
+    }
+
     /// <summary>Returns a stored test of an index in any status (Draft, running or ended) with its variants, through the same cache.</summary>
     /// <param name="indexName">The index, matched ignoring case.</param>
     /// <param name="testGuid">The test.</param>
@@ -108,6 +129,8 @@ internal class TestProvider(
             ? (null, errors)
             : (new TestDefinition(test.TestGuid, test.IndexName, testVariants)
             {
+                TestId = test.TestID,
+                DisplayName = test.DisplayName,
                 VariantChanges = testVariants.ToDictionary(variant => variant.Key, variant => TestVariantChanges.Parse(variant.Changes, "changes").Changes!),
             }, []);
     }
