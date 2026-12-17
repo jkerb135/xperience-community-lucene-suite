@@ -326,7 +326,7 @@ public sealed class IndexSettingsEditModelTests
         Assert.Equal("Title (2), Content (1)", IndexSettingsEditMapping.DefaultFieldsText(options, "SHOP"));
         Assert.Equal("none configured", IndexSettingsEditMapping.DefaultFieldsText(options, "other"));
         Assert.Equal(
-            "Searched fields in priority order. The first field is the result title. Leave empty to use the site defaults: Title (2), Content (1).",
+            "Searches look in these fields. The weights decide the ranking; the order does not. The first field is only the title shown in the admin. Leave empty to use the site defaults: Title (2), Content (1).",
             IndexSettingsEditMapping.FieldWeightsExplanation(options, "shop"));
         Assert.Equal("Leave empty to use the site default (0.8).", IndexSettingsEditMapping.DefaultText(0.8));
         Assert.Equal("Leave empty to use the site default (20).", IndexSettingsEditMapping.DefaultText(20));

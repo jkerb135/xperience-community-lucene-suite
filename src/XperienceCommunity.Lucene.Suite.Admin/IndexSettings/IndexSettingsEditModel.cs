@@ -435,12 +435,12 @@ internal static class IndexSettingsEditMapping
     public static string DidYouMeanBelowExplanation(int siteDefault) =>
         $"Searches with fewer results than this get a Did you mean suggestion. 0 turns it off. {DefaultText(siteDefault)}";
 
-    /// <summary>The explanation of the field weights.</summary>
+    /// <summary>The explanation of the field weights: what the weights, the order and the first field do, and the site defaults.</summary>
     /// <param name="options">Suite options.</param>
     /// <param name="indexName">Index the editor edits.</param>
     /// <returns>The explanation naming the appsettings fields.</returns>
     public static string FieldWeightsExplanation(SuiteSearchOptions options, string indexName) =>
-        $"Searched fields in priority order. The first field is the result title. Leave empty to use the site defaults: {DefaultFieldsText(options, indexName)}.";
+        $"Searches look in these fields. The weights decide the ranking; the order does not. The first field is only the title shown in the admin. Leave empty to use the site defaults: {DefaultFieldsText(options, indexName)}.";
 
     /// <summary>True when stored or submitted field weights mean "use appsettings": blank, or an empty JSON object.</summary>
     /// <param name="json">Field weights JSON.</param>

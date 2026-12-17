@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { FormComponentProps } from "@kentico/xperience-admin-base";
 import {
   Button,
@@ -14,7 +14,7 @@ import {
   Spacing,
   Stack,
 } from "@kentico/xperience-admin-components";
-import { InlineError, ROW_ACTION_STYLE, RemoveButton, isEditable, useFocusTargets, useTouched } from "../rules/shared";
+import { ROW_ACTION_STYLE, RemoveButton, isEditable, useFocusTargets, useTouched } from "../rules/shared";
 import { clear as clearHandoff, peek } from "../reports/handoff";
 import { openTarget } from "../reports/QueryTable";
 import { addRow, isSendable, moveRow, parseWeights, removeRow, replaceRow, rowErrors, serializeWeights, type WeightLimits, type WeightRow } from "./weights";
@@ -71,6 +71,11 @@ export const FieldWeightsFormComponent = (props: FieldWeightsFormComponentProps)
   const { ref, focus } = useFocusTargets();
   const { visible, leaveGroup } = useTouched(props);
 
+  const labelId = useId();
+  const errorId = useId();
+  const tooMany = rows.length > props.maxFields;
+  const invalid = props.invalid || tooMany;
+
   const update = (next: WeightRow[]) => props.onChange?.(change(next));
   // Only an editable form takes the weights back: a viewer who cannot save them must not get unsaved changes.
   const [handedDraft] = useState(() => (editable ? peek("indexSettingsDraft", window.location.pathname) : null));
@@ -89,6 +94,11 @@ export const FieldWeightsFormComponent = (props: FieldWeightsFormComponentProps)
     update(removeRow(rows, index));
     focus(index > 0 ? `remove-${index - 1}` : "add");
   };
+  /** Empties a list that could not be read, so saving stores the site defaults. */
+  const clearList = () => {
+    update([]);
+    focus("add");
+  };
   const move = (index: number, delta: number) => {
     update(moveRow(rows, index, delta));
     focus(`move-${delta < 0 ? "up" : "down"}-${index + delta}`);
@@ -100,119 +110,130 @@ export const FieldWeightsFormComponent = (props: FieldWeightsFormComponentProps)
   return (
     <FormItemWrapper
       label={props.label}
+      labelId={labelId}
       explanationText={props.explanationText}
-      invalid={props.invalid}
-      validationMessage={props.validationMessage}
+      invalid={invalid}
+      validationMessage={props.validationMessage || (tooMany ? `At most ${props.maxFields} fields.` : undefined)}
+      validationMessageId={errorId}
       editMode={props.editMode}
     >
-      <Stack spacing={Spacing.M}>
-        {available.length === 0 && (
-          <Callout type={CalloutType.FriendlyWarning} placement={CalloutPlacementType.OnPaper}>
-            The index has no searchable fields yet (empty or rebuilding). Rebuild it before choosing fields.
-          </Callout>
-        )}
-        {unreadable && <span style={LOW_EMPHASIS}>The saved field weights can't be read and will be replaced when you save.</span>}
-        {rows.length === 0 && <span style={LOW_EMPHASIS}>No field weights saved. Search uses the site defaults.</span>}
-        {rows.map((row, index) => {
-          const rowError = errors[index];
-          const shown = visible(`row-${index}`);
-          // A saved field the index no longer has stays listed, so the error about it makes sense.
-          const options = row.field && !available.includes(row.field) ? [...available, row.field] : available;
-          return (
-            <div
-              key={index}
-              onBlur={leaveGroup(`row-${index}`)}
-              style={{ display: "grid", gridTemplateColumns: "minmax(0,6fr) minmax(0,2fr) auto auto auto", gap: Spacing.L, alignItems: "start" }}
+      <div role="group" aria-labelledby={labelId} aria-describedby={invalid ? errorId : undefined}>
+        <Stack spacing={Spacing.M}>
+          {available.length === 0 && (
+            <Callout type={CalloutType.FriendlyWarning} placement={CalloutPlacementType.OnPaper}>
+              The index has no searchable fields yet (empty or rebuilding). Rebuild it before choosing fields.
+            </Callout>
+          )}
+          {unreadable && (
+            <Callout
+              type={CalloutType.FriendlyWarning}
+              placement={CalloutPlacementType.OnPaper}
+              actionButton={editable ? <Button label="Clear the list" color={ButtonColor.Secondary} onClick={clearList} /> : undefined}
             >
-              <Select
-                label={`Field ${index + 1}`}
-                value={row.field}
-                disabled={!editable}
-                invalid={shown && rowError.field !== undefined}
-                validationMessage={shown ? rowError.field : undefined}
-                inputRef={ref(`field-${index}`) as React.RefObject<HTMLInputElement>}
-                onChange={(value) => update(replaceRow(rows, index, { ...row, field: value ?? "" }))}
+              {`The saved field weights can't be read, so search uses the site defaults.${editable ? " Saving is refused until you add a field or clear the list." : ""}`}
+            </Callout>
+          )}
+          {rows.length === 0 && !unreadable && <span style={LOW_EMPHASIS}>No field weights saved. Search uses the site defaults.</span>}
+          {rows.map((row, index) => {
+            const rowError = errors[index];
+            const shown = visible(`row-${index}`);
+            // A saved field the index no longer has stays listed, so the error about it makes sense.
+            const options = row.field && !available.includes(row.field) ? [...available, row.field] : available;
+            return (
+              <div
+                key={index}
+                onBlur={leaveGroup(`row-${index}`)}
+                style={{ display: "grid", gridTemplateColumns: "minmax(0,6fr) minmax(0,2fr) auto auto auto", gap: Spacing.L, alignItems: "start" }}
               >
-                {options.map((field) => (
-                  <MenuItem key={field} value={field} primaryLabel={available.includes(field) ? field : `${field} (not in index)`} />
-                ))}
-              </Select>
-              <Input
-                label={`Weight for ${fieldName(row, index)}`}
-                type="number"
-                value={row.weight}
-                readOnly={!editable}
-                invalid={shown && rowError.weight !== undefined}
-                validationMessage={shown ? rowError.weight : undefined}
-                onChange={(event) => update(replaceRow(rows, index, { ...row, weight: event.target.value }))}
+                <Select
+                  label={`Field ${index + 1}`}
+                  value={row.field}
+                  disabled={!editable}
+                  invalid={shown && rowError.field !== undefined}
+                  validationMessage={shown ? rowError.field : undefined}
+                  inputRef={ref(`field-${index}`) as React.RefObject<HTMLInputElement>}
+                  onChange={(value) => update(replaceRow(rows, index, { ...row, field: value ?? "" }))}
+                >
+                  {options.map((field) => (
+                    <MenuItem key={field} value={field} primaryLabel={available.includes(field) ? field : `${field} (not in index)`} />
+                  ))}
+                </Select>
+                <Input
+                  label={`Weight for ${fieldName(row, index)}`}
+                  type="number"
+                  value={row.weight}
+                  readOnly={!editable}
+                  invalid={shown && rowError.weight !== undefined}
+                  validationMessage={shown ? rowError.weight : undefined}
+                  onChange={(event) => update(replaceRow(rows, index, { ...row, weight: event.target.value }))}
+                />
+                {editable ? (
+                  <>
+                    <div style={ROW_ACTION_STYLE}>
+                      <Button
+                        icon="xp-arrow-up"
+                        size={ButtonSize.S}
+                        color={ButtonColor.Tertiary}
+                        borderless
+                        aria-label={`Move ${fieldName(row, index)} up`}
+                        title="Move up"
+                        disabled={index === 0}
+                        buttonRef={ref(`move-up-${index}`) as React.RefObject<HTMLButtonElement>}
+                        onClick={() => move(index, -1)}
+                      />
+                    </div>
+                    <div style={ROW_ACTION_STYLE}>
+                      <Button
+                        icon="xp-arrow-down"
+                        size={ButtonSize.S}
+                        color={ButtonColor.Tertiary}
+                        borderless
+                        aria-label={`Move ${fieldName(row, index)} down`}
+                        title="Move down"
+                        disabled={index === rows.length - 1}
+                        buttonRef={ref(`move-down-${index}`) as React.RefObject<HTMLButtonElement>}
+                        onClick={() => move(index, 1)}
+                      />
+                    </div>
+                    <div style={ROW_ACTION_STYLE}>
+                      <RemoveButton label={`Remove ${fieldName(row, index)}`} buttonRef={ref(`remove-${index}`) as React.RefObject<HTMLButtonElement>} onClick={() => remove(index)} />
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <span />
+                    <span />
+                    <span />
+                  </>
+                )}
+              </div>
+            );
+          })}
+          {editable && (
+            <div style={{ display: "flex", alignItems: "center", gap: Spacing.M }}>
+              <Button
+                label="Add field"
+                icon="xp-plus"
+                color={ButtonColor.Secondary}
+                disabled={rows.length >= props.maxFields}
+                buttonRef={ref("add") as React.RefObject<HTMLButtonElement>}
+                onClick={add}
               />
-              {editable ? (
-                <>
-                  <div style={ROW_ACTION_STYLE}>
-                    <Button
-                      icon="xp-arrow-up"
-                      size={ButtonSize.S}
-                      color={ButtonColor.Tertiary}
-                      borderless
-                      aria-label={`Move ${fieldName(row, index)} up`}
-                      title="Move up"
-                      disabled={index === 0}
-                      buttonRef={ref(`move-up-${index}`) as React.RefObject<HTMLButtonElement>}
-                      onClick={() => move(index, -1)}
-                    />
-                  </div>
-                  <div style={ROW_ACTION_STYLE}>
-                    <Button
-                      icon="xp-arrow-down"
-                      size={ButtonSize.S}
-                      color={ButtonColor.Tertiary}
-                      borderless
-                      aria-label={`Move ${fieldName(row, index)} down`}
-                      title="Move down"
-                      disabled={index === rows.length - 1}
-                      buttonRef={ref(`move-down-${index}`) as React.RefObject<HTMLButtonElement>}
-                      onClick={() => move(index, 1)}
-                    />
-                  </div>
-                  <div style={ROW_ACTION_STYLE}>
-                    <RemoveButton label={`Remove ${fieldName(row, index)}`} buttonRef={ref(`remove-${index}`) as React.RefObject<HTMLButtonElement>} onClick={() => remove(index)} />
-                  </div>
-                </>
-              ) : (
-                <>
-                  <span />
-                  <span />
-                  <span />
-                </>
-              )}
+              {rows.length >= props.maxFields && <span style={LOW_EMPHASIS}>{`At most ${props.maxFields} fields.`}</span>}
             </div>
-          );
-        })}
-        {editable && (
+          )}
           <div style={{ display: "flex", alignItems: "center", gap: Spacing.M }}>
             <Button
-              label="Add field"
-              icon="xp-plus"
-              color={ButtonColor.Secondary}
-              disabled={rows.length >= props.maxFields}
-              buttonRef={ref("add") as React.RefObject<HTMLButtonElement>}
-              onClick={add}
+              label="Try in query tester"
+              icon="xp-magnifier"
+              color={ButtonColor.Tertiary}
+              disabled={!sendable}
+              onClick={() => props.testerPath && openTarget("queryTesterDraft", props.testerPath, serializeWeights(rows))}
             />
-            {rows.length >= props.maxFields && <span style={LOW_EMPHASIS}>{`At most ${props.maxFields} fields.`}</span>}
+            {!sendable && <span style={LOW_EMPHASIS}>{tryReason}</span>}
           </div>
-        )}
-        <div style={{ display: "flex", alignItems: "center", gap: Spacing.M }}>
-          <Button
-            label="Try in query tester"
-            icon="xp-magnifier"
-            color={ButtonColor.Tertiary}
-            disabled={!sendable}
-            onClick={() => props.testerPath && openTarget("queryTesterDraft", props.testerPath, serializeWeights(rows))}
-          />
-          {!sendable && <span style={LOW_EMPHASIS}>{tryReason}</span>}
-        </div>
-        <InlineError id={`${props.name}-errors`}>{rows.length > props.maxFields ? `At most ${props.maxFields} fields.` : ""}</InlineError>
-      </Stack>
+        </Stack>
+      </div>
     </FormItemWrapper>
   );
 };
