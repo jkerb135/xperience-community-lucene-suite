@@ -144,8 +144,6 @@ In Development, `DemoTestSeeder` (`Features/Search/AbTesting/`) creates the stop
 | **Variants compared with the control**, variant b *Titles first* | About 1,100 searches on each side. **Click-through rate** 31.0% against 36.0%: *Significantly higher*. **No-result rate** 6.0% against 5.8%: *No significant difference*. **Conversion rate**: *Too few conversions to compare*, because the control has only 6 searches with a conversion. **Avg. click position** 2.6 against 1.9, not tested |
 | **End the test** | **Apply variant b "Titles first"**. Applying it sets the Heartwood index's **Ranking method** to *Titles first* for every visitor; set it back to *Standard ranking* under **Index settings** to undo it |
 
-The line about counted searches compares the sample with the index's real search history for the same days, so its share is not meaningful for the demo test.
-
 ### Run a live test
 
 | Step | Do | What you see |

@@ -2682,6 +2682,9 @@
   <data name="lucenesuite.client.tests.results.counted" xml:space="preserve">
     <value>Counted {{counted}} of {{total}} searches on this index since the test started ({{share}}). Only visitors with this test's variant cookie are counted. Visitors who haven't allowed cookies at the {{level}} level or higher get the control and aren't counted, and neither are searches from apps on other domains, searches made while the index was being rebuilt, or searches where a variant's ranking method failed.</value>
   </data>
+  <data name="lucenesuite.client.tests.results.counted.nototal" xml:space="preserve">
+    <value>Counted {{counted}} searches since the test started. Only visitors with this test's variant cookie are counted. Visitors who haven't allowed cookies at the {{level}} level or higher get the control and aren't counted, and neither are searches from apps on other domains, searches made while the index was being rebuilt, or searches where a variant's ranking method failed.</value>
+  </data>
   <data name="lucenesuite.client.tests.results.loading" xml:space="preserve">
     <value>Loading the results</value>
   </data>

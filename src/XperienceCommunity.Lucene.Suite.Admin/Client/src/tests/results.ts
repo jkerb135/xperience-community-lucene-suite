@@ -1,4 +1,4 @@
-import { DASH, formatRate } from "../reports/report.ts";
+import { formatRate } from "../reports/report.ts";
 import { formatCount, text } from "../text.ts";
 import { CONTROL, keyLabel } from "./variants.ts";
 
@@ -156,14 +156,20 @@ export const headerLine = (report: ResultsReport): string => {
   }
 };
 
-/** Who is counted: the counted share of the index's searches over the same days, and who the test leaves out. */
+/**
+ * Who is counted: the counted share of the index's searches over the same days, and who the test leaves out. Without index totals at least
+ * as large as the counted searches (no history, a retention purge, a missed daily count), only the counted searches are named.
+ */
 export const countedText = (report: ResultsReport, locale: string | undefined): string =>
-  text("lucenesuite.client.tests.results.counted", {
-    counted: formatCount(report.counted, locale),
-    total: formatCount(report.total, locale),
-    share: report.total > 0 ? formatRate(report.counted / report.total, locale) : DASH,
-    level: report.cookieLevel,
-  });
+  // The test's searches are a subset of the index's, so a zero or smaller total means the index's daily totals are incomplete.
+  report.total === 0 || report.total < report.counted
+    ? text("lucenesuite.client.tests.results.counted.nototal", { counted: formatCount(report.counted, locale), level: report.cookieLevel })
+    : text("lucenesuite.client.tests.results.counted", {
+        counted: formatCount(report.counted, locale),
+        total: formatCount(report.total, locale),
+        share: formatRate(report.counted / report.total, locale),
+        level: report.cookieLevel,
+      });
 
 /**
  * One variant's progress toward the minimum sample.

@@ -82,12 +82,18 @@ test("variants are named by key and name, a removed one by its key", () => {
   assert.deepEqual([variantName("control", "control"), variantName("b", "Lighter"), variantName("c", null)], ["Control", 'Variant B "Lighter"', "Variant C (removed)"]);
 });
 
-// Bug: the counted share divides by zero, or is not a percentage of the index's searches.
-test("the counted share is of the index's searches, with a dash when the index has none", () => {
+// Bug: the counted share divides by zero, reads above 100% when the index's totals are incomplete, or is not a percentage of the index's
+// searches.
+test("the counted share is of the index's searches, and without complete index totals only the counted searches are named", () => {
   const report = { counted: 314, total: 1000, cookieLevel: "Visitor" } as ResultsReport;
   assert.match(countedText(report, "en-US"), /^Counted 314 of 1,000 searches on this index since the test started \(31\.4%\)\./);
-  assert.match(countedText({ ...report, counted: 0, total: 0 }, "en-US"), /\(—\)/);
-  assert.match(countedText(report, "en-US"), /at the Visitor level/);
+  assert.match(countedText({ ...report, total: 314 }, "en-US"), /^Counted 314 of 314 searches on this index since the test started \(100/);
+  for (const total of [0, 313]) {
+    const shown = countedText({ ...report, total }, "en-US");
+    assert.match(shown, /^Counted 314 searches since the test started\. Only visitors with this test's variant cookie are counted\./);
+    assert.doesNotMatch(shown, /%|—/);
+    assert.match(shown, /at the Visitor level/);
+  }
 });
 
 // Bug: the adjustment clause shows for a single variant, or is missing for several.
