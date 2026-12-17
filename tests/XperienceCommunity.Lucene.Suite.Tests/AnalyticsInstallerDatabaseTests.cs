@@ -86,6 +86,21 @@ internal static class DatabaseTestHost
         command.ExecuteNonQuery();
     }
 
+    /// <summary>Reads the first column of every row a query returns, as text.</summary>
+    public static List<string> Strings(string sql)
+    {
+        using var connection = Open();
+        using var command = new SqlCommand(sql, connection);
+        using var reader = command.ExecuteReader();
+        var values = new List<string>();
+        while (reader.Read())
+        {
+            values.Add(reader.GetString(0));
+        }
+
+        return values;
+    }
+
     public static SqlConnection Open()
     {
         var connection = new SqlConnection(Environment.GetEnvironmentVariable(DatabaseFactAttribute.Variable));
@@ -1226,7 +1241,7 @@ public sealed class AnalyticsInstallerDatabaseTests
         AssertInstalledOnce();
         Assert.Equal(definitions, kept.Select(ClassDefinition).ToArray());
         Assert.Equal(
-            "Description:nvarchar:1,DisplayName:nvarchar:0,IndexName:nvarchar:0,LastModified:datetime2:0,StartedUtc:datetime2:1,Status:nvarchar:0,StoppedUtc:datetime2:1,TestGuid:uniqueidentifier:0,TestID:int:0",
+            "AppliedVariantKey:nvarchar:1,Description:nvarchar:1,DisplayName:nvarchar:0,IndexName:nvarchar:0,LastModified:datetime2:0,StartedUtc:datetime2:1,Status:nvarchar:0,StoppedUtc:datetime2:1,TestGuid:uniqueidentifier:0,TestID:int:0",
             string.Join(',', Columns("LuceneSuite_Test")));
         Assert.Equal(
             "Changes:nvarchar:1,DisplayName:nvarchar:0,LastModified:datetime2:0,TestID:int:0,TrafficPercent:int:0,VariantID:int:0,VariantKey:nvarchar:0",
@@ -1302,12 +1317,13 @@ public sealed class AnalyticsInstallerDatabaseTests
     }
 
     [DatabaseFact]
-    public void Version21Database_UpgradesToVersion22_AddingTheNullableRankingMethod()
+    public void Version21Database_UpgradesToVersion22_AddingTheNullableRankingMethodAndAppliedVariantKey()
     {
         var services = KenticoServices.Value;
         CreateInstaller(services).Install();
         Assert.True(AnalyticsModuleInstaller.Version >= 22);
         DropColumns(IndexSettingsInfo.CLASS_NAME, nameof(IndexSettingsInfo.RankingMethod));
+        DropColumns(TestInfo.CLASS_NAME, nameof(TestInfo.AppliedVariantKey));
         SetInstalledVersion(21);
         Execute(
             """
@@ -1320,6 +1336,7 @@ public sealed class AnalyticsInstallerDatabaseTests
 
         AssertInstalledOnce();
         Assert.Contains("RankingMethod:nvarchar:1", Columns("LuceneSuite_IndexSettings"));
+        Assert.Contains("AppliedVariantKey:nvarchar:1", Columns("LuceneSuite_Test"));
         Assert.Equal(1, Scalar("SELECT COUNT(*) FROM LuceneSuite_IndexSettings WHERE IndexName = 'upgrade-test' AND SynonymWeight = 0.5 AND RankingMethod IS NULL"));
         Execute("DELETE FROM LuceneSuite_IndexSettings WHERE IndexName = 'upgrade-test'");
     }
@@ -1428,20 +1445,6 @@ public sealed class AnalyticsInstallerDatabaseTests
         var key = keys.Get().WhereEquals(nameof(SettingsKeyInfo.KeyName), AnalyticsModuleInstaller.VersionKeyName).First();
         key.KeyValue = version.ToString(CultureInfo.InvariantCulture);
         keys.Set(key);
-    }
-
-    private static List<string> Strings(string sql)
-    {
-        using var connection = Open();
-        using var command = new SqlCommand(sql, connection);
-        using var reader = command.ExecuteReader();
-        var values = new List<string>();
-        while (reader.Read())
-        {
-            values.Add(reader.GetString(0));
-        }
-
-        return values;
     }
 
     private static string ClassDefinition(string className)

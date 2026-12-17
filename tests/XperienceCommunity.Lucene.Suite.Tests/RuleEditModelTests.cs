@@ -448,7 +448,7 @@ public sealed class RuleEditModelTests
         }
     }
 
-    private sealed class RecordingEventLog : IEventLogService
+    internal sealed class RecordingEventLog : IEventLogService
     {
         public List<EventLogData> Events { get; } = [];
 

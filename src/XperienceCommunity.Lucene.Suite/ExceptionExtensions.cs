@@ -1,8 +1,8 @@
 using Microsoft.Data.SqlClient;
 
-namespace XperienceCommunity.Lucene.Suite.Admin;
+namespace XperienceCommunity.Lucene.Suite;
 
-/// <summary>Classifies exceptions thrown by admin saves.</summary>
+/// <summary>Classifies exceptions thrown by database writes.</summary>
 internal static class ExceptionExtensions
 {
     /// <summary>True when an exception (or one it wraps) is SQL Server's duplicate key error (2601 unique index, 2627 unique constraint).</summary>

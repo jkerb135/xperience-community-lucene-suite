@@ -79,6 +79,7 @@ internal static class SuiteChangeLog
         Add("typo min word length", settings.TypoMinWordLength);
         Add("typo two-edit min length", settings.TypoTwoEditMinLength);
         Add("typo weight", settings.TypoWeight);
+        Add("ranking method", settings.RankingMethod);
         return $"Index settings {settings.IndexSettingsID} on index '{settings.IndexName}': {(saved.Count == 0 ? "all defaults" : string.Join("; ", saved))}";
     }
 

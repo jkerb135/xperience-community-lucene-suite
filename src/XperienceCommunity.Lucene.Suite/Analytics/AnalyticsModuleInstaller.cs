@@ -245,7 +245,8 @@ internal sealed class AnalyticsModuleInstaller(
         EnsureClass(resource, TestDailyInfo.TYPEINFO, "Lucene Suite A/B test daily KPIs", TestDailyForm());
         CreateAscendingIndex(TestDailyKeyIndexName, TestDailyInfo.CLASS_NAME, true, nameof(TestDailyInfo.Day), nameof(TestDailyInfo.TestGuid), nameof(TestDailyInfo.VariantKey));
 
-        // Version 22: the nullable RankingMethod column (NULL = standard ranking), added to an older IndexSettings class by its step above.
+        // Version 22: the nullable RankingMethod column (NULL = standard ranking) and the nullable AppliedVariantKey column, added to older
+        // IndexSettings and Test classes by their steps above.
 
         if (installed < Version)
         {
@@ -491,6 +492,7 @@ internal sealed class AnalyticsModuleInstaller(
         Add(form, nameof(TestInfo.Status), FieldDataType.Text, TestInfo.StatusMaxLength);
         Add(form, nameof(TestInfo.StartedUtc), FieldDataType.DateTime, allowEmpty: true);
         Add(form, nameof(TestInfo.StoppedUtc), FieldDataType.DateTime, allowEmpty: true);
+        Add(form, nameof(TestInfo.AppliedVariantKey), FieldDataType.Text, TestVariantInfo.VariantKeyMaxLength, allowEmpty: true);
         Add(form, nameof(TestInfo.LastModified), FieldDataType.DateTime);
         return form;
     }

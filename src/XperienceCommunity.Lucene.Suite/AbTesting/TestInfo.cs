@@ -75,6 +75,12 @@ public class TestInfo : AbstractInfo<TestInfo, IInfoProvider<TestInfo>>
     {
     }
 
+    /// <summary>
+    /// The concurrency token of the test: the ticks of <see cref="LastModified"/>, which every save changes. Ticks, because the saved object
+    /// holds local time while a read one holds unspecified time, which round-trip text would tell apart.
+    /// </summary>
+    internal string Version => LastModified.Ticks.ToString(CultureInfo.InvariantCulture);
+
     /// <summary>Saves through the provider, which fills LastModified and the GUID when they are empty (as in a CI/CD restore) and raises the object events.</summary>
     protected override void SetObject() => Provider.Set(this);
 
@@ -143,6 +149,14 @@ public class TestInfo : AbstractInfo<TestInfo, IInfoProvider<TestInfo>>
     {
         get => ServerTime.ToUtc(GetValue(nameof(StoppedUtc)) as DateTime?);
         set => SetValue(nameof(StoppedUtc), ServerTime.FromUtc(value));
+    }
+
+    /// <summary>Key of the variant applied to the index when the test ended; null unless <see cref="Status"/> is "Applied".</summary>
+    [DatabaseField]
+    public virtual string? AppliedVariantKey
+    {
+        get => GetValue(nameof(AppliedVariantKey)) as string;
+        set => SetValue(nameof(AppliedVariantKey), value);
     }
 
     /// <summary>Last change, maintained by Kentico.</summary>

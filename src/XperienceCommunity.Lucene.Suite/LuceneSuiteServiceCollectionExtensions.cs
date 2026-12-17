@@ -138,6 +138,7 @@ public static class LuceneSuiteServiceCollectionExtensions
         services.TryAddSingleton<SuiteTestAssignment>();
         services.TryAddSingleton<IndexRebuildSignal>();
         services.TryAddSingleton<TestResultsReader>();
+        services.TryAddSingleton<ISuiteTestAdmin, SuiteTestAdmin>();
         services.TryAddSingleton<SearchEventQueue>();
         services.TryAddSingleton<SearchStepLedger>();
         services.TryAddSingleton<AnalyticsRequestFilter>();
