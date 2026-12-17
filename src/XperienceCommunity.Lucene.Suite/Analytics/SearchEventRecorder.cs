@@ -2,6 +2,7 @@ using Kentico.Xperience.Lucene.Core.Indexing;
 
 using Microsoft.Extensions.Logging;
 
+using XperienceCommunity.Lucene.Suite.AbTesting;
 using XperienceCommunity.Lucene.Suite.Activities;
 using XperienceCommunity.Lucene.Suite.Search;
 
@@ -31,6 +32,7 @@ internal sealed class SearchEventRecorder(
     /// <param name="didYouMeanText">Scrubbed "Did you mean" text the response showed; null when none.</param>
     /// <param name="didYouMeanSource">Stored <see cref="SearchEventInfo.DidYouMeanSource"/> value; null when none.</param>
     /// <param name="serverMinted">True when the caller already minted <see cref="SearchRecord.SearchId"/> for a request that arrived without one.</param>
+    /// <param name="testVariant">The A/B test variant the search counts toward, resolved by the server for this request; null for none.</param>
     /// <param name="state">
     /// Hash of the full searched state from <see cref="SearchStepLedger.Fingerprint(SuiteSearchRequest)"/>; a seen sequence with another state is
     /// then recorded under a fresh sequence. Null hashes the record's coarser state and never renumbers, since the caller cannot learn the new sequence.
@@ -40,7 +42,7 @@ internal sealed class SearchEventRecorder(
     /// Queues one event and may log a Kentico activity; a repeat of a step already recorded with the same state is queued again but is not a submit,
     /// logs no activity and credits no suggestion. Any failure is logged (throttled) and swallowed.
     /// </remarks>
-    internal (Guid SearchId, int Sequence) Capture(SearchRecord search, string? didYouMeanText = null, int? didYouMeanSource = null, bool serverMinted = false, long? state = null)
+    internal (Guid SearchId, int Sequence) Capture(SearchRecord search, string? didYouMeanText = null, int? didYouMeanSource = null, bool serverMinted = false, long? state = null, SuiteTestVariant? testVariant = null)
     {
         // A search without an id is a new search the server started, so it counts as submitted at sequence 1.
         bool minted = serverMinted || search.SearchId is null;
@@ -76,7 +78,9 @@ internal sealed class SearchEventRecorder(
                 didYouMeanSource,
                 repeat ? null : search.DidYouMeanOf,
                 search.Endpoint,
-                search.LanguageName is { } language ? Truncate(language, SearchEventInfo.LanguageNameMaxLength) : null));
+                search.LanguageName is { } language ? Truncate(language, SearchEventInfo.LanguageNameMaxLength) : null,
+                testVariant?.TestGuid,
+                testVariant?.VariantKey));
             if (submitted && search.LogActivity)
             {
                 activityLogger.LogSearch(search.IndexName, query, search.TotalHits);

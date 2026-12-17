@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
+using XperienceCommunity.Lucene.Suite.AbTesting;
 using XperienceCommunity.Lucene.Suite.Activities;
 using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.Search;
@@ -559,6 +560,22 @@ public sealed class SearchCaptureTests
         Assert.Equal((max, max - 1), (last.RecordedSequence, capped.RecordedSequence));
     }
 
+    // Bug: a search excluded from the test (no assignment, a viewed variant, a failed ranking method) is counted toward a variant, or an
+    // included one is not.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void OnlyAnIncludedVariant_IsRecordedWithTheSearch(bool included)
+    {
+        var test = Guid.NewGuid();
+        var harness = new Harness(testVariant: new SuiteTestVariant(test, "b", included));
+
+        harness.Search(Request());
+
+        var e = Assert.Single(harness.Drain());
+        Assert.Equal(included ? (test, "b") : (null, null), (e.TestGuid, e.VariantKey));
+    }
+
     private static SuiteSearchRequest Request() => new() { IndexName = "products", Query = "coffee" };
 
     private sealed class Harness
@@ -574,7 +591,8 @@ public sealed class SearchCaptureTests
             ICurrentCookieLevelProvider? cookieLevel = null,
             Exception? innerFailure = null,
             SuiteDidYouMean? didYouMean = null,
-            string? searchedLanguage = null)
+            string? searchedLanguage = null,
+            SuiteTestVariant? testVariant = null)
         {
             var time = Clock;
             var options = Microsoft.Extensions.Options.Options.Create(new SuiteSearchOptions());
@@ -589,7 +607,7 @@ public sealed class SearchCaptureTests
                 new KnownIndexes("products"), Queue, Cookie, new AnalyticsRequestFilter(Accessor, options), activityLogger, new SearchStepLedger(options, time),
                 time, NullLogger<SearchEventRecorder>.Instance);
             service = new SearchCaptureService(
-                new FakeInner(indexDocumentCount, innerFailure, didYouMean, searchedLanguage), recorder, time, NullLogger<SearchCaptureService>.Instance);
+                new FakeInner(indexDocumentCount, innerFailure, didYouMean, searchedLanguage, testVariant), recorder, time, NullLogger<SearchCaptureService>.Instance);
         }
 
         public SuiteSearchOptions Options { get; }
@@ -634,7 +652,7 @@ public sealed class SearchCaptureTests
         }
     }
 
-    private sealed class FakeInner(int? indexDocumentCount, Exception? failure, SuiteDidYouMean? didYouMean, string? searchedLanguage) : ISuiteSearchService
+    private sealed class FakeInner(int? indexDocumentCount, Exception? failure, SuiteDidYouMean? didYouMean, string? searchedLanguage, SuiteTestVariant? testVariant) : ISuiteSearchService
     {
         public SuiteSearchResponse Search(SuiteSearchRequest request) =>
             failure is not null
@@ -644,6 +662,7 @@ public sealed class SearchCaptureTests
                     IndexDocumentCount = indexDocumentCount,
                     DidYouMean = didYouMean,
                     LanguageName = searchedLanguage,
+                    TestVariant = testVariant,
                 };
     }
 

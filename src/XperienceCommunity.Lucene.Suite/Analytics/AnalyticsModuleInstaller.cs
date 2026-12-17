@@ -40,7 +40,7 @@ internal sealed class AnalyticsModuleInstaller(
     internal const string WatermarkKeyName = "LuceneSuiteRollupWatermark";
 
     /// <summary>Schema version this build installs; bump it and add a migration step when the schema changes.</summary>
-    internal const int Version = 20;
+    internal const int Version = 21;
 
     internal const string ReceivedIndexName = "IX_LuceneSuite_SearchEvent_ReceivedUtc_SearchId";
 
@@ -239,6 +239,8 @@ internal sealed class AnalyticsModuleInstaller(
         EnsureClass(resource, TestVariantInfo.TYPEINFO, "Lucene Suite A/B test variant", TestVariantForm());
         CreateAscendingIndex(TestVariantKeyIndexName, TestVariantInfo.CLASS_NAME, true, nameof(TestVariantInfo.TestID), nameof(TestVariantInfo.VariantKey));
 
+        // Version 21: nullable TestGuid and VariantKey columns, added to an older SearchEvent class by its step above.
+
         if (installed < Version)
         {
             versionKey.KeyValue = Version.ToString(CultureInfo.InvariantCulture);
@@ -268,6 +270,10 @@ internal sealed class AnalyticsModuleInstaller(
         Add(form, nameof(SearchEventInfo.DidYouMeanOf), FieldDataType.Guid, allowEmpty: true);
         Add(form, nameof(SearchEventInfo.Endpoint), FieldDataType.Text, SearchEventInfo.EndpointMaxLength, allowEmpty: true);
         Add(form, nameof(SearchEventInfo.LanguageName), FieldDataType.Text, SearchEventInfo.LanguageNameMaxLength, allowEmpty: true);
+
+        // Nullable: searches outside an A/B test, excluded from one, or recorded before version 21 count toward no variant.
+        Add(form, nameof(SearchEventInfo.TestGuid), FieldDataType.Guid, allowEmpty: true);
+        Add(form, nameof(SearchEventInfo.VariantKey), FieldDataType.Text, TestVariantInfo.VariantKeyMaxLength, allowEmpty: true);
         return form;
     }
 

@@ -96,7 +96,9 @@ internal sealed class SearchCaptureService(
             shown ? didYouMeanText : null,
             shown ? ToStoredSource(response.DidYouMean!.Source) : null,
             serverMinted: minted,
-            state: SearchStepLedger.Fingerprint(request)).Sequence;
+            state: SearchStepLedger.Fingerprint(request),
+            // Only a visitor's own assignment counts; the variant always comes from this server's resolution, never from the caller.
+            testVariant: response.TestVariant is { Included: true } variant ? variant : null).Sequence;
     }
 
     /// <summary>Maps a suggestion source to its stored <see cref="SearchEventInfo.DidYouMeanSource"/> value.</summary>

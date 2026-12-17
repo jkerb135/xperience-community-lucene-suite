@@ -1876,3 +1876,7 @@ XperienceCommunity.Lucene.Suite.Ranking.RegisterRankingMethodAttribute<TMethod>.
 XperienceCommunity.Lucene.Suite.Ranking.RegisterRankingMethodAttribute<TMethod>.IconName.set -> void
 XperienceCommunity.Lucene.Suite.Ranking.RegisterRankingMethodAttribute<TMethod>.Identifier.get -> string!
 XperienceCommunity.Lucene.Suite.Ranking.RegisterRankingMethodAttribute<TMethod>.RegisterRankingMethodAttribute(string! identifier, string! displayName) -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.TestGuid.get -> System.Guid?
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.TestGuid.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.VariantKey.get -> string?
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.VariantKey.set -> void

@@ -232,4 +232,23 @@ public class SearchEventInfo : AbstractInfo<SearchEventInfo, IInfoProvider<Searc
         get => GetValue(nameof(DidYouMeanOf)) as Guid?;
         set => SetValue(nameof(DidYouMeanOf), value);
     }
+
+    /// <summary>
+    /// The running A/B test whose variant the search used and counts toward; null for a search outside a test or one excluded from its metrics
+    /// (no assignment, a viewed variant, a failed ranking method, a rebuilding index).
+    /// </summary>
+    [DatabaseField]
+    public virtual Guid? TestGuid
+    {
+        get => GetValue(nameof(TestGuid)) as Guid?;
+        set => SetValue(nameof(TestGuid), value);
+    }
+
+    /// <summary>Key of the variant the search counts toward ("control", "b", "c" or "d"); null exactly when <see cref="TestGuid"/> is.</summary>
+    [DatabaseField]
+    public virtual string? VariantKey
+    {
+        get => GetValue(nameof(VariantKey)) as string;
+        set => SetValue(nameof(VariantKey), value);
+    }
 }
