@@ -1416,4 +1416,205 @@
   <data name="lucenesuite.rules.type.customdata.description" xml:space="preserve">
     <value>Returns a JSON object with the results.</value>
   </data>
+  <data name="lucenesuite.admin.rules.intest.off" xml:space="preserve">
+    <value>Variant {0} of "{1}" turns this rule off for its visitors while the test runs.</value>
+  </data>
+  <data name="lucenesuite.admin.rules.intest.on" xml:space="preserve">
+    <value>Variant {0} of "{1}" turns this rule on for its visitors while the test runs.</value>
+  </data>
+  <data name="lucenesuite.admin.settings.field.rankingmethod" xml:space="preserve">
+    <value>Ranking method</value>
+  </data>
+  <data name="lucenesuite.admin.settings.field.rankingmethod.explanation" xml:space="preserve">
+    <value>How this index ranks results. Applying an A/B test variant can also set it.</value>
+  </data>
+  <data name="lucenesuite.admin.tests.name" xml:space="preserve">
+    <value>A/B tests</value>
+  </data>
+  <data name="lucenesuite.admin.tests.create.name" xml:space="preserve">
+    <value>New test</value>
+  </data>
+  <data name="lucenesuite.admin.tests.section.name" xml:space="preserve">
+    <value>Test</value>
+  </data>
+  <data name="lucenesuite.admin.tests.results.name" xml:space="preserve">
+    <value>Results</value>
+  </data>
+  <data name="lucenesuite.admin.tests.settings.name" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="lucenesuite.admin.tests.edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="lucenesuite.admin.tests.column.variants" xml:space="preserve">
+    <value>Variants</value>
+  </data>
+  <data name="lucenesuite.admin.tests.column.started" xml:space="preserve">
+    <value>Started (UTC)</value>
+  </data>
+  <data name="lucenesuite.admin.tests.column.ended" xml:space="preserve">
+    <value>Ended (UTC)</value>
+  </data>
+  <data name="lucenesuite.admin.tests.status.draft" xml:space="preserve">
+    <value>Draft</value>
+  </data>
+  <data name="lucenesuite.admin.tests.status.running" xml:space="preserve">
+    <value>Running</value>
+  </data>
+  <data name="lucenesuite.admin.tests.status.stopped" xml:space="preserve">
+    <value>Stopped</value>
+  </data>
+  <data name="lucenesuite.admin.tests.status.applied" xml:space="preserve">
+    <value>Applied: {0}</value>
+  </data>
+  <data name="lucenesuite.admin.tests.split.part" xml:space="preserve">
+    <value>{0} {1}%</value>
+  </data>
+  <data name="lucenesuite.admin.tests.variant.control" xml:space="preserve">
+    <value>Control</value>
+  </data>
+  <data name="lucenesuite.admin.tests.variant.defaultname" xml:space="preserve">
+    <value>Variant {0}</value>
+  </data>
+  <data name="lucenesuite.admin.tests.running" xml:space="preserve">
+    <value>Running on this index: {0}, since {1} (UTC). Only one test can run on an index at a time.</value>
+  </data>
+  <data name="lucenesuite.admin.tests.empty.title" xml:space="preserve">
+    <value>No A/B tests yet</value>
+  </data>
+  <data name="lucenesuite.admin.tests.empty" xml:space="preserve">
+    <value>Compare up to three changes to this index's search with how it searches today, on real visitors.</value>
+  </data>
+  <data name="lucenesuite.admin.tests.delete.title" xml:space="preserve">
+    <value>Delete test "{0}"?</value>
+  </data>
+  <data name="lucenesuite.admin.tests.delete.detail" xml:space="preserve">
+    <value>Its results are deleted with it. Rules and index settings stay as they are now.</value>
+  </data>
+  <data name="lucenesuite.admin.tests.delete.detailapplied" xml:space="preserve">
+    <value>Its results are deleted with it. Rules and index settings stay as they are now. The changes it applied stay on the index.</value>
+  </data>
+  <data name="lucenesuite.admin.tests.delete.button" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="lucenesuite.admin.tests.delete.running" xml:space="preserve">
+    <value>Stop the test before deleting it.</value>
+  </data>
+  <data name="lucenesuite.admin.tests.delete.refused" xml:space="preserve">
+    <value>{0} is running. Stop it before deleting it.</value>
+  </data>
+  <data name="lucenesuite.admin.tests.deleted" xml:space="preserve">
+    <value>Test deleted.</value>
+  </data>
+  <data name="lucenesuite.admin.tests.notinindex" xml:space="preserve">
+    <value>This test no longer exists on this index. Reload the page.</value>
+  </data>
+  <data name="lucenesuite.admin.tests.category.test" xml:space="preserve">
+    <value>Test</value>
+  </data>
+  <data name="lucenesuite.admin.tests.category.variants" xml:space="preserve">
+    <value>Variants</value>
+  </data>
+  <data name="lucenesuite.admin.tests.field.name.required" xml:space="preserve">
+    <value>Enter a name for the test.</value>
+  </data>
+  <data name="lucenesuite.admin.tests.field.description" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="lucenesuite.admin.tests.field.description.explanation" xml:space="preserve">
+    <value>What this test checks and why, for whoever reads the results later.</value>
+  </data>
+  <data name="lucenesuite.admin.tests.field.variants" xml:space="preserve">
+    <value>Variants</value>
+  </data>
+  <data name="lucenesuite.admin.tests.edit.created" xml:space="preserve">
+    <value>Test created.</value>
+  </data>
+  <data name="lucenesuite.admin.tests.edit.saved" xml:space="preserve">
+    <value>Test saved.</value>
+  </data>
+  <data name="lucenesuite.admin.tests.edit.invalid" xml:space="preserve">
+    <value>The test wasn't saved. Fix the fields marked below.</value>
+  </data>
+  <data name="lucenesuite.admin.tests.edit.concurrency" xml:space="preserve">
+    <value>Someone else changed this test after you opened it. Reload to see their changes.</value>
+  </data>
+  <data name="lucenesuite.admin.tests.edit.changed" xml:space="preserve">
+    <value>Someone else changed this test. Reload to see it.</value>
+  </data>
+  <data name="lucenesuite.admin.tests.started" xml:space="preserve">
+    <value>Test started.</value>
+  </data>
+  <data name="lucenesuite.admin.tests.stopped" xml:space="preserve">
+    <value>Test stopped.</value>
+  </data>
+  <data name="lucenesuite.admin.tests.stop.ended" xml:space="preserve">
+    <value>Someone else already ended this test. Reload to see it.</value>
+  </data>
+  <data name="lucenesuite.admin.tests.start.anotherrunning" xml:space="preserve">
+    <value>"{0}" is already running on this index. Only one test can run on an index at a time; stop it before starting this one.</value>
+  </data>
+  <data name="lucenesuite.admin.tests.start.part" xml:space="preserve">
+    <value>{0} "{1}" {2}%</value>
+  </data>
+  <data name="lucenesuite.admin.tests.start.text" xml:space="preserve">
+    <value>Visitors are split between the variants: {0}. Visitors who haven't allowed cookies at the {1} level or higher get the control and aren't counted. While the test runs, its variants and traffic split are locked. The test starts as it was last saved.</value>
+  </data>
+  <data name="lucenesuite.admin.tests.cookielevel.all" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="lucenesuite.admin.tests.cookielevel.visitor" xml:space="preserve">
+    <value>Visitor</value>
+  </data>
+  <data name="lucenesuite.admin.tests.cookielevel.editor" xml:space="preserve">
+    <value>Editor</value>
+  </data>
+  <data name="lucenesuite.admin.tests.cookielevel.essential" xml:space="preserve">
+    <value>Essential</value>
+  </data>
+  <data name="lucenesuite.admin.tests.cookielevel.system" xml:space="preserve">
+    <value>System</value>
+  </data>
+  <data name="lucenesuite.admin.tests.bar.running" xml:space="preserve">
+    <value>Running since {0} (UTC)</value>
+  </data>
+  <data name="lucenesuite.admin.tests.bar.stopped" xml:space="preserve">
+    <value>Stopped {0} (UTC)</value>
+  </data>
+  <data name="lucenesuite.admin.tests.bar.applied" xml:space="preserve">
+    <value>Applied variant {0} on {1} (UTC)</value>
+  </data>
+  <data name="lucenesuite.admin.tests.bar.stoppedline" xml:space="preserve">
+    <value>Stopped without applying a variant.</value>
+  </data>
+  <data name="lucenesuite.admin.tests.bar.appliedline" xml:space="preserve">
+    <value>Applied variant {0} "{1}" to this index.</value>
+  </data>
+  <data name="lucenesuite.admin.tests.bar.cantstart" xml:space="preserve">
+    <value>The test can't start. Fix the fields marked below, save, and start again.</value>
+  </data>
+  <data name="lucenesuite.admin.tests.bar.invalidrunning" xml:space="preserve">
+    <value>This test is marked Running, but visitors aren't being split: its stored variants aren't valid. Stop it and create a new test.</value>
+  </data>
+  <data name="lucenesuite.admin.tests.error.sum" xml:space="preserve">
+    <value>The traffic must add up to 100% (it adds up to {0}%).</value>
+  </data>
+  <data name="lucenesuite.admin.tests.error.count" xml:space="preserve">
+    <value>A test needs {0} to {1} variants, control included.</value>
+  </data>
+  <data name="lucenesuite.admin.tests.error.unregistered" xml:space="preserve">
+    <value>This ranking method is not registered on the site. Choose another, or ask a developer to register {0}.</value>
+  </data>
+  <data name="lucenesuite.admin.tests.error.notenabled" xml:space="preserve">
+    <value>This rule is no longer enabled, so it can't be turned off. Remove it from this list.</value>
+  </data>
+  <data name="lucenesuite.admin.tests.error.notdisabled" xml:space="preserve">
+    <value>This rule is now enabled for everyone, so it can't be turned on for this variant only. Remove it from this list.</value>
+  </data>
+  <data name="lucenesuite.admin.tests.error.both" xml:space="preserve">
+    <value>This rule is in both lists. Remove it from one.</value>
+  </data>
+  <data name="lucenesuite.admin.tests.error.unknownrule" xml:space="preserve">
+    <value>This rule was deleted. Remove it from this list.</value>
+  </data>
 </root>

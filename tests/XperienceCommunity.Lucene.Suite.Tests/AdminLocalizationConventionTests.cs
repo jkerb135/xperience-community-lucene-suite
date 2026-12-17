@@ -95,6 +95,8 @@ public sealed partial class AdminLocalizationConventionTests
         ["RuleListing.cs: $\"{header} (part {i + 1} of {parts.Count}){part}\""] = "Event log entry.",
         ["RuleListing.cs: $\"{before.Id} · {before.Name} · deleted (priority {before.Priority}, enabled {before.Enabled}, valid from {Date(before.ValidFromUtc)}, valid until {Date(before.ValidUntilUtc)})\""] = "Event log entry.",
         ["RuleListing.cs: \"yyyy-MM-dd HH:mm\""] = "Date format of the event log entry.",
+        ["TestListingPage.cs: \"Variants\""] = "Column name the listing sorts and loads by, not shown.",
+        ["TestListingPage.cs: \"yyyy-MM-dd HH:mm\""] = "Date format; the column caption says the time is UTC.",
         ["RuleListing.cs: \"All\""] = "Status filter value the client sends, not shown.",
         ["RuleEditModel.cs: $\"{path}.properties.{JsonNamingPolicy.CamelCase.ConvertName(field)}\""] = "JSON path.",
         ["SearchEditModel.cs: \"hits.\""] = "JSON path prefix.",

@@ -1635,3 +1635,227 @@ XperienceCommunity.Lucene.Suite.Admin.Rules.RuleActionsClientProperties.MaxPosit
 XperienceCommunity.Lucene.Suite.Admin.Rules.RuleActionsClientProperties.RuleActionsClientProperties() -> void
 XperienceCommunity.Lucene.Suite.Admin.Rules.RuleActionsFormComponent.Describe(XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemDescribeArguments! arguments) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemsResult!>!>!
 XperienceCommunity.Lucene.Suite.Admin.Rules.RuleActionsFormComponent.Search(XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemSearchArguments! arguments) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemsResult!>!>!
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestEditModel
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestEditModel.Description.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestEditModel.Description.set -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestEditModel.LoadedVersion.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestEditModel.LoadedVersion.set -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestEditModel.Name.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestEditModel.Name.set -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestEditModel.Status.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestEditModel.Status.set -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestEditModel.TestEditModel() -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestEditModel.Variants.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestEditModel.Variants.set -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestRuleOption
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestRuleOption.<Clone>$() -> XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestRuleOption!
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestRuleOption.Deconstruct(out System.Guid Guid, out string! Name, out bool Enabled, out string! EditPath) -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestRuleOption.EditPath.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestRuleOption.EditPath.init -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestRuleOption.Enabled.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestRuleOption.Enabled.init -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestRuleOption.Equals(XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestRuleOption? other) -> bool
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestRuleOption.Guid.get -> System.Guid
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestRuleOption.Guid.init -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestRuleOption.Name.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestRuleOption.Name.init -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestRuleOption.TestRuleOption(System.Guid Guid, string! Name, bool Enabled, string! EditPath) -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestSettingOption
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestSettingOption.<Clone>$() -> XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestSettingOption!
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestSettingOption.Current.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestSettingOption.Current.init -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestSettingOption.Decimal.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestSettingOption.Decimal.init -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestSettingOption.Deconstruct(out string! Key, out string! Label, out string! Kind, out double? Min, out double? Max, out bool Decimal, out string! Current) -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestSettingOption.Equals(XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestSettingOption? other) -> bool
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestSettingOption.Key.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestSettingOption.Key.init -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestSettingOption.Kind.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestSettingOption.Kind.init -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestSettingOption.Label.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestSettingOption.Label.init -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestSettingOption.Max.get -> double?
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestSettingOption.Max.init -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestSettingOption.Min.get -> double?
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestSettingOption.Min.init -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestSettingOption.TestSettingOption(string! Key, string! Label, string! Kind, double? Min, double? Max, bool Decimal, string! Current) -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestStatusClientProperties
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestStatusClientProperties.Alert.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestStatusClientProperties.Alert.set -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestStatusClientProperties.CanManage.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestStatusClientProperties.CanManage.set -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestStatusClientProperties.Conflict.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestStatusClientProperties.Conflict.set -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestStatusClientProperties.Dates.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestStatusClientProperties.Dates.set -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestStatusClientProperties.Ended.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestStatusClientProperties.Ended.set -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestStatusClientProperties.ResultsPath.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestStatusClientProperties.ResultsPath.set -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestStatusClientProperties.StartText.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestStatusClientProperties.StartText.set -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestStatusClientProperties.StatusLabel.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestStatusClientProperties.StatusLabel.set -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestStatusClientProperties.TestName.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestStatusClientProperties.TestName.set -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestStatusClientProperties.TestStatus.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestStatusClientProperties.TestStatus.set -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestStatusClientProperties.TestStatusClientProperties() -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestStatusClientProperties.Version.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestStatusClientProperties.Version.set -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestStatusComponentAttribute
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestStatusComponentAttribute.TestStatusComponentAttribute() -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestStatusFormComponent
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestStatusFormComponent.TestStatusFormComponent() -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestVariantsClientProperties
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestVariantsClientProperties.AvailableFields.get -> System.Collections.Generic.IReadOnlyList<string!>!
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestVariantsClientProperties.AvailableFields.set -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestVariantsClientProperties.Errors.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Rules.RuleError!>!
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestVariantsClientProperties.Errors.set -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestVariantsClientProperties.HasRules.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestVariantsClientProperties.HasRules.set -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestVariantsClientProperties.Keys.get -> System.Collections.Generic.IReadOnlyList<string!>!
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestVariantsClientProperties.Keys.set -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestVariantsClientProperties.Locked.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestVariantsClientProperties.Locked.set -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestVariantsClientProperties.MaxFieldNameLength.get -> int
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestVariantsClientProperties.MaxFieldNameLength.set -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestVariantsClientProperties.MaxFields.get -> int
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestVariantsClientProperties.MaxFields.set -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestVariantsClientProperties.MaxWeight.get -> double
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestVariantsClientProperties.MaxWeight.set -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestVariantsClientProperties.Methods.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.IndexSettings.RankingMethodOption!>!
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestVariantsClientProperties.Methods.set -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestVariantsClientProperties.MinVariants.get -> int
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestVariantsClientProperties.MinVariants.set -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestVariantsClientProperties.Rules.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestRuleOption!>!
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestVariantsClientProperties.Rules.set -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestVariantsClientProperties.Settings.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestSettingOption!>!
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestVariantsClientProperties.Settings.set -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestVariantsClientProperties.TestId.get -> int?
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestVariantsClientProperties.TestId.set -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestVariantsClientProperties.TestVariantsClientProperties() -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestVariantsClientProperties.TesterPath.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestVariantsClientProperties.TesterPath.set -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestVariantsComponentAttribute
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestVariantsComponentAttribute.TestVariantsComponentAttribute() -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestVariantsFormComponent
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestVariantsFormComponent.TestVariantsFormComponent() -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.RankingMethod.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.RankingMethod.set -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.RankingMethodClientProperties
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.RankingMethodClientProperties.Error.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.RankingMethodClientProperties.Error.set -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.RankingMethodClientProperties.Methods.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.IndexSettings.RankingMethodOption!>!
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.RankingMethodClientProperties.Methods.set -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.RankingMethodClientProperties.RankingMethodClientProperties() -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.RankingMethodComponentAttribute
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.RankingMethodComponentAttribute.RankingMethodComponentAttribute() -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.RankingMethodFormComponent
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.RankingMethodFormComponent.RankingMethodFormComponent() -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.RankingMethodOption
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.RankingMethodOption.<Clone>$() -> XperienceCommunity.Lucene.Suite.Admin.IndexSettings.RankingMethodOption!
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.RankingMethodOption.Deconstruct(out string! Identifier, out string! Name, out string? Description) -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.RankingMethodOption.Description.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.RankingMethodOption.Description.init -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.RankingMethodOption.Equals(XperienceCommunity.Lucene.Suite.Admin.IndexSettings.RankingMethodOption? other) -> bool
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.RankingMethodOption.Identifier.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.RankingMethodOption.Identifier.init -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.RankingMethodOption.Name.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.RankingMethodOption.Name.init -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.RankingMethodOption.RankingMethodOption(string! Identifier, string! Name, string? Description) -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleStatusClientProperties.InTest.get -> System.Collections.Generic.IReadOnlyList<string!>!
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleStatusClientProperties.InTest.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListItem.InTest.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListItem.InTest.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListItem.InTestPath.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleListItem.InTestPath.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestCommandResult
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestCommandResult.Alert.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestCommandResult.Alert.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestCommandResult.OtherName.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestCommandResult.OtherName.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestCommandResult.OtherPath.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestCommandResult.OtherPath.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestCommandResult.Reload.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestCommandResult.Reload.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestCommandResult.TestCommandResult() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestCreatePage
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestCreatePage.TestCreatePage(Kentico.Xperience.Admin.Base.Forms.Internal.IFormItemCollectionProvider! formItemCollectionProvider, Kentico.Xperience.Admin.Base.Forms.IFormDataBinder! formDataBinder, Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.AbTesting.TestInfo!>! tests, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.AbTesting.TestVariantInfo!>! variants, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Rules.RuleInfo!>! rules, Kentico.Xperience.Admin.Base.IUIPermissionEvaluator! permissionEvaluator, Kentico.Xperience.Admin.Base.IPageLinkGenerator! pageLinkGenerator, Microsoft.Extensions.Options.IOptions<XperienceCommunity.Lucene.Suite.Search.SuiteSearchOptions!>! options, System.IServiceProvider! serviceProvider) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestDraftArguments
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestDraftArguments.Name.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestDraftArguments.Name.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestDraftArguments.TestDraftArguments() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestDraftArguments.Variants.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestDraftArguments.Variants.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestEditPageBase
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestEditPageBase.IndexIdentifier.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestEditPageBase.IndexIdentifier.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestEditPageBase.SearchRules(XperienceCommunity.Lucene.Suite.Admin.UIPages.TestRuleSearchArguments! arguments) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.UIPages.TestRuleSearchResult!>!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestEditPageBase.StartTest(XperienceCommunity.Lucene.Suite.Admin.UIPages.TestVersionArguments! arguments) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestEditPageBase.StopTest(XperienceCommunity.Lucene.Suite.Admin.UIPages.TestVersionArguments! arguments) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestEditPageBase.TestEditPageBase(Kentico.Xperience.Admin.Base.Forms.Internal.IFormItemCollectionProvider! formItemCollectionProvider, Kentico.Xperience.Admin.Base.Forms.IFormDataBinder! formDataBinder, Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.AbTesting.TestInfo!>! tests, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.AbTesting.TestVariantInfo!>! variants, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Rules.RuleInfo!>! rules, Kentico.Xperience.Admin.Base.IUIPermissionEvaluator! permissionEvaluator, Kentico.Xperience.Admin.Base.IPageLinkGenerator! pageLinkGenerator, Microsoft.Extensions.Options.IOptions<XperienceCommunity.Lucene.Suite.Search.SuiteSearchOptions!>! options, System.IServiceProvider! serviceProvider) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestEditPageBase.ValidateTest(XperienceCommunity.Lucene.Suite.Admin.UIPages.TestDraftArguments! arguments) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationResult!>!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestListingPage
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestListingPage.IndexIdentifier.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestListingPage.IndexIdentifier.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestListingPage.TestListingPage(Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.AbTesting.TestInfo!>! tests, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.AbTesting.TestVariantInfo!>! variants, Kentico.Xperience.Admin.Base.IUIPermissionEvaluator! permissionEvaluator, System.IServiceProvider! serviceProvider) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsPage
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsPage.IndexIdentifier.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsPage.IndexIdentifier.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsPage.TestId.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsPage.TestId.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsPage.TestResultsPage(Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.AbTesting.TestInfo!>! tests) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestRuleSearchArguments
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestRuleSearchArguments.Enabled.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestRuleSearchArguments.Enabled.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestRuleSearchArguments.Search.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestRuleSearchArguments.Search.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestRuleSearchArguments.TestRuleSearchArguments() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestRuleSearchResult
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestRuleSearchResult.Rules.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestRuleOption!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestRuleSearchResult.Rules.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestRuleSearchResult.TestRuleSearchResult() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestSectionPage
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestSectionPage.IndexIdentifier.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestSectionPage.IndexIdentifier.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestSectionPage.TestSectionPage(Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.AbTesting.TestInfo!>! tests) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestSettingsPage
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestSettingsPage.TestId.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestSettingsPage.TestId.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestSettingsPage.TestSettingsPage(Kentico.Xperience.Admin.Base.Forms.Internal.IFormItemCollectionProvider! formItemCollectionProvider, Kentico.Xperience.Admin.Base.Forms.IFormDataBinder! formDataBinder, Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.AbTesting.TestInfo!>! tests, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.AbTesting.TestVariantInfo!>! variants, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Rules.RuleInfo!>! rules, Kentico.Xperience.Admin.Base.IUIPermissionEvaluator! permissionEvaluator, Kentico.Xperience.Admin.Base.IPageLinkGenerator! pageLinkGenerator, Microsoft.Extensions.Options.IOptions<XperienceCommunity.Lucene.Suite.Search.SuiteSearchOptions!>! options, System.IServiceProvider! serviceProvider) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestVersionArguments
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestVersionArguments.TestVersionArguments() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestVersionArguments.Version.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestVersionArguments.Version.set -> void
+abstract XperienceCommunity.Lucene.Suite.Admin.UIPages.TestEditPageBase.EditedTestId.get -> int?
+override XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestRuleOption.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestRuleOption.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestRuleOption.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestSettingOption.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestSettingOption.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestSettingOption.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestStatusFormComponent.ClientComponentName.get -> string!
+override XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestVariantsFormComponent.ClientComponentName.get -> string!
+override XperienceCommunity.Lucene.Suite.Admin.IndexSettings.RankingMethodFormComponent.ClientComponentName.get -> string!
+override XperienceCommunity.Lucene.Suite.Admin.IndexSettings.RankingMethodOption.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Admin.IndexSettings.RankingMethodOption.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Admin.IndexSettings.RankingMethodOption.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.TestEditPageBase.Change(Kentico.Xperience.Admin.Base.FormChangeCommandArguments! args) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<Kentico.Xperience.Admin.Base.FormChangeResult!>!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.TestEditPageBase.ConfigurePage() -> System.Threading.Tasks.Task!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.TestEditPageBase.GetFormItems() -> System.Threading.Tasks.Task<System.Collections.Generic.ICollection<Kentico.Xperience.Admin.Base.Forms.IFormItem!>!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.TestEditPageBase.Model.get -> XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestEditModel!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.TestEditPageBase.ProcessFormData(XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestEditModel! model, System.Collections.Generic.ICollection<Kentico.Xperience.Admin.Base.Forms.IFormItem!>! formItems) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.TestEditPageBase.Submit(Kentico.Xperience.Admin.Base.FormSubmissionCommandArguments! args) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.TestEditPageBase.ValidatePage() -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.PageValidationResult!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.TestListingPage.ConfigurePage() -> System.Threading.Tasks.Task!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.TestListingPage.Delete(int id) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<Kentico.Xperience.Admin.Base.RowActionResult!>!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.TestListingPage.ValidatePage() -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.PageValidationResult!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.TestResultsPage.ValidatePage() -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.PageValidationResult!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.TestSectionPage.ValidatePage() -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.PageValidationResult!>!
+static XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestRuleOption.operator !=(XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestRuleOption? left, XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestRuleOption? right) -> bool
+static XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestRuleOption.operator ==(XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestRuleOption? left, XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestRuleOption? right) -> bool
+static XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestSettingOption.operator !=(XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestSettingOption? left, XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestSettingOption? right) -> bool
+static XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestSettingOption.operator ==(XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestSettingOption? left, XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestSettingOption? right) -> bool
+static XperienceCommunity.Lucene.Suite.Admin.IndexSettings.RankingMethodOption.operator !=(XperienceCommunity.Lucene.Suite.Admin.IndexSettings.RankingMethodOption? left, XperienceCommunity.Lucene.Suite.Admin.IndexSettings.RankingMethodOption? right) -> bool
+static XperienceCommunity.Lucene.Suite.Admin.IndexSettings.RankingMethodOption.operator ==(XperienceCommunity.Lucene.Suite.Admin.IndexSettings.RankingMethodOption? left, XperienceCommunity.Lucene.Suite.Admin.IndexSettings.RankingMethodOption? right) -> bool
