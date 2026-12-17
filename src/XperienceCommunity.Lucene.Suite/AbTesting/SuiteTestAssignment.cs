@@ -45,13 +45,16 @@ internal sealed class SuiteTestAssignment(
     /// <summary>Returns a uniform number from 0 up to, not including, the argument; cryptographic randomness unless a test replaces it.</summary>
     internal Func<int, int> NextInt { get; init; } = RandomNumberGenerator.GetInt32;
 
-    /// <summary>A variant of the running test of <paramref name="indexName"/> viewed without an assignment: the cookie is neither read nor written.</summary>
+    /// <summary>
+    /// A variant of a test of <paramref name="indexName"/> viewed without an assignment, in any status, so a Draft can be checked before it
+    /// starts: the cookie is neither read nor written.
+    /// </summary>
     /// <param name="indexName">The searched index.</param>
     /// <param name="testGuid">The viewed test.</param>
     /// <param name="variantKey">The viewed variant.</param>
-    /// <returns>The variant with its changes, always excluded from metrics; null when the index's running test is not that test or has no such variant.</returns>
+    /// <returns>The variant with its saved changes, always excluded from metrics; null when the index has no such valid test or variant.</returns>
     public SuiteTestVariant? View(string indexName, Guid testGuid, string variantKey) =>
-        tests.GetRunning(indexName) is { } test && test.TestGuid == testGuid && test.Variants.Any(variant => variant.Key == variantKey)
+        tests.Get(indexName, testGuid) is { } test && test.Variants.Any(variant => variant.Key == variantKey)
             ? new(testGuid, variantKey, Included: false) { Changes = test.ChangesOf(variantKey) }
             : null;
 

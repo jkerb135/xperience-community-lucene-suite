@@ -48,6 +48,10 @@ public sealed class TestProviderDatabaseTests
             Assert.NotEqual(Guid.Empty, test.TestGuid);
             Assert.Null(provider.GetRunning(Index));
 
+            // A Draft is read for viewing its variants, from its own index only.
+            Assert.Equal(["b", "control"], provider.Get("ABTEST-PROVIDER", test.TestGuid)!.Variants.Select(variant => variant.Key));
+            Assert.Null(provider.Get("abtest-elsewhere", test.TestGuid));
+
             test.Status = TestInfo.StatusRunning;
             tests.Set(test);
             var running = provider.GetRunning("ABTEST-PROVIDER");
@@ -76,6 +80,7 @@ public sealed class TestProviderDatabaseTests
             var changes = provider.GetRunning(Index)!.ChangesOf("b");
             Assert.Equal(("Acme.Semantic", 0.5), (changes.RankingMethod, changes.Settings!.SynonymWeight));
             Assert.True(provider.GetRunning(Index)!.ChangesOf("control").IsEmpty);
+            Assert.Equal(0.5, provider.Get(Index, test.TestGuid)!.ChangesOf("b").Settings!.SynonymWeight);
             b.Changes = """{"rankingMethods":"Acme.Semantic"}""";
             variants.Set(b);
             Assert.Null(provider.GetRunning(Index));

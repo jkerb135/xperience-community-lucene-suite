@@ -4,6 +4,7 @@ using CMS.Helpers;
 using Microsoft.Extensions.Logging;
 
 using XperienceCommunity.Lucene.Suite.Analytics;
+using XperienceCommunity.Lucene.Suite.Rules;
 
 namespace XperienceCommunity.Lucene.Suite.AbTesting;
 
@@ -37,6 +38,24 @@ internal class TestProvider(
     public TestDefinition? GetRunning(string indexName) =>
         GetRunning().FirstOrDefault(test => string.Equals(test.IndexName, indexName, StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>Returns a stored test of an index in any status (Draft, running or ended) with its variants, through the same cache.</summary>
+    /// <param name="indexName">The index, matched ignoring case.</param>
+    /// <param name="testGuid">The test.</param>
+    /// <returns>The test; null when the index has no such test or its stored variants fail <see cref="TestValidator"/>.</returns>
+    public virtual TestDefinition? Get(string indexName, Guid testGuid) =>
+        cache.Load(
+            settings =>
+            {
+                settings.CacheDependency = CacheHelper.GetCacheDependency([$"{TestInfo.OBJECT_TYPE}|all", $"{TestVariantInfo.OBJECT_TYPE}|all"]);
+                var test = tests.Get()
+                    .WhereEquals(nameof(TestInfo.TestGuid), testGuid)
+                    .WhereEquals(nameof(TestInfo.IndexName), indexName)
+                    .TopN(1)
+                    .FirstOrDefault();
+                return test is null ? null : ToDefinition(test, variants.Get().WhereEquals(nameof(TestVariantInfo.TestID), test.TestID).GetEnumerableTypedResult()).Definition;
+            },
+            new CacheSettings(CacheMinutes, "lucenesuite", "tests", indexName.ToLowerInvariant(), testGuid));
+
     /// <summary>Reads the running tests and their variants from the database.</summary>
     private List<TestDefinition> Load()
     {
@@ -54,24 +73,15 @@ internal class TestProvider(
         var skipped = new List<string>();
         foreach (var test in running)
         {
-            TestVariantDefinition[] testVariants =
-            [
-                .. byTest[test.TestID].OrderBy(variant => variant.VariantKey, StringComparer.Ordinal)
-                    .Select(variant => new TestVariantDefinition(variant.VariantKey, variant.DisplayName, variant.TrafficPercent, variant.Changes)),
-            ];
-
             // Rows written past the editor (SQL, a CI/CD restore) may break the split or the changes; such a test assigns nobody rather than a skewed split.
-            var errors = TestValidator.Validate(test.DisplayName, testVariants);
-            if (errors.Count > 0)
+            var (definition, errors) = ToDefinition(test, byTest[test.TestID]);
+            if (definition is null)
             {
                 skipped.Add($"{test.TestID} ({errors[0].Path})");
                 continue;
             }
 
-            definitions.Add(new TestDefinition(test.TestGuid, test.IndexName, testVariants)
-            {
-                VariantChanges = testVariants.ToDictionary(variant => variant.Key, variant => TestVariantChanges.Parse(variant.Changes, "changes").Changes!),
-            });
+            definitions.Add(definition);
         }
 
         if (skipped.Count > 0 && invalidTestThrottle.ShouldLog())
@@ -80,5 +90,25 @@ internal class TestProvider(
         }
 
         return definitions;
+    }
+
+    /// <summary>Builds the definition searches read from a test and its variant rows, after checking them with <see cref="TestValidator"/>.</summary>
+    /// <param name="test">The test row.</param>
+    /// <param name="rows">Its variant rows.</param>
+    /// <returns>The definition with its variants ordered by key and their parsed changes, or null and every error when the rows are not valid.</returns>
+    private static (TestDefinition? Definition, IReadOnlyList<RuleError> Errors) ToDefinition(TestInfo test, IEnumerable<TestVariantInfo> rows)
+    {
+        TestVariantDefinition[] testVariants =
+        [
+            .. rows.OrderBy(variant => variant.VariantKey, StringComparer.Ordinal)
+                .Select(variant => new TestVariantDefinition(variant.VariantKey, variant.DisplayName, variant.TrafficPercent, variant.Changes)),
+        ];
+        var errors = TestValidator.Validate(test.DisplayName, testVariants);
+        return errors.Count > 0
+            ? (null, errors)
+            : (new TestDefinition(test.TestGuid, test.IndexName, testVariants)
+            {
+                VariantChanges = testVariants.ToDictionary(variant => variant.Key, variant => TestVariantChanges.Parse(variant.Changes, "changes").Changes!),
+            }, []);
     }
 }

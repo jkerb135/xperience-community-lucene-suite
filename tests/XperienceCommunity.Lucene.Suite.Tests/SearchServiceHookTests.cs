@@ -257,10 +257,10 @@ public sealed class SearchServiceHookTests
         }
     }
 
-    // Bug: viewing a variant from the admin assigns the editor, writes the cookie, counts toward the test, or drops the variant's changes;
-    // or a hook that returns a new request loses the viewed variant.
+    // Bug: viewing a Draft's variant from the admin finds nothing because the test is not running, assigns the editor, writes the cookie,
+    // counts toward the test, or drops the variant's changes; or a hook that returns a new request loses the viewed variant.
     [Fact]
-    public void ViewedVariant_AppliesItsChanges_WithoutCookieOrMetrics()
+    public void ViewedDraftVariant_AppliesItsChanges_WithoutCookieOrMetrics()
     {
         var test = new TestDefinition(Guid.NewGuid(), Index, [new("control", "Current", 50), new("b", "New", 50)])
         {
@@ -269,7 +269,7 @@ public sealed class SearchServiceHookTests
         var accessor = new HttpContextAccessor();
         int draws = 0;
         var service = Service([], register: services => services.AddSingleton(
-            new SuiteTestAssignment(new FixedTests(test), accessor, Microsoft.Extensions.Options.Options.Create(new SuiteSearchOptions()), TimeProvider.System)
+            new SuiteTestAssignment(new FixedTests { NotRunning = [test] }, accessor, Microsoft.Extensions.Options.Options.Create(new SuiteSearchOptions()), TimeProvider.System)
             {
                 NextInt = max => ++draws * 0,
             }));

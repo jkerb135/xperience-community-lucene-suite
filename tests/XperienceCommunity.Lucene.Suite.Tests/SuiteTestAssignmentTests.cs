@@ -308,7 +308,13 @@ public sealed partial class SuiteTestAssignmentTests
 internal sealed class FixedTests(params TestDefinition[] tests)
     : TestProvider(null!, null!, null!, TimeProvider.System, NullLogger<TestProvider>.Instance)
 {
+    /// <summary>Stored tests that are not running, such as Drafts, which only <see cref="Get"/> returns.</summary>
+    public IReadOnlyList<TestDefinition> NotRunning { get; init; } = [];
+
     public override IReadOnlyList<TestDefinition> GetRunning() => tests;
+
+    public override TestDefinition? Get(string indexName, Guid testGuid) =>
+        tests.Concat(NotRunning).FirstOrDefault(test => test.TestGuid == testGuid && string.Equals(test.IndexName, indexName, StringComparison.OrdinalIgnoreCase));
 }
 
 /// <summary>A visitor's Kentico cookie level fixed by a test.</summary>
