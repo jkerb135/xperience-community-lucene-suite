@@ -27,6 +27,9 @@
   <data name="lucenesuite.admin.permission.managesearches" xml:space="preserve">
     <value>Manage searches</value>
   </data>
+  <data name="lucenesuite.admin.permission.managetests" xml:space="preserve">
+    <value>Manage A/B tests</value>
+  </data>
   <data name="lucenesuite.admin.tuning.name" xml:space="preserve">
     <value>Search tuning</value>
   </data>

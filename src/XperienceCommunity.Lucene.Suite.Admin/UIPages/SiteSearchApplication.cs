@@ -23,6 +23,7 @@ namespace XperienceCommunity.Lucene.Suite.Admin.UIPages;
 [UIPermission(SiteSearchPermissions.MANAGE_SYNONYMS, SiteSearchPermissions.MANAGE_SYNONYMS_DISPLAY_NAME)]
 [UIPermission(SiteSearchPermissions.MANAGE_INDEX_SETTINGS, SiteSearchPermissions.MANAGE_INDEX_SETTINGS_DISPLAY_NAME)]
 [UIPermission(SiteSearchPermissions.MANAGE_SEARCHES, SiteSearchPermissions.MANAGE_SEARCHES_DISPLAY_NAME)]
+[UIPermission(SiteSearchPermissions.MANAGE_TESTS, SiteSearchPermissions.MANAGE_TESTS_DISPLAY_NAME)]
 public sealed class SiteSearchApplication : ApplicationPage
 {
     /// <summary>Application identifier; also the application name that role permissions are stored under.</summary>

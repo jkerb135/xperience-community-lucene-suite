@@ -17,6 +17,8 @@ abstract XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleEditPageBase.EditedRu
 abstract XperienceCommunity.Lucene.Suite.Admin.UIPages.SynonymEditPageBase.EditedSynonymId.get -> int?
 const XperienceCommunity.Lucene.Suite.Admin.SiteSearchPermissions.MANAGE_RULES = "LuceneSuite.ManageRules" -> string!
 const XperienceCommunity.Lucene.Suite.Admin.SiteSearchPermissions.MANAGE_RULES_DISPLAY_NAME = "{$lucenesuite.admin.permission.managerules$}" -> string!
+const XperienceCommunity.Lucene.Suite.Admin.SiteSearchPermissions.MANAGE_TESTS = "LuceneSuite.ManageTests" -> string!
+const XperienceCommunity.Lucene.Suite.Admin.SiteSearchPermissions.MANAGE_TESTS_DISPLAY_NAME = "{$lucenesuite.admin.permission.managetests$}" -> string!
 const XperienceCommunity.Lucene.Suite.Admin.SiteSearchPermissions.MANAGE_SYNONYMS = "LuceneSuite.ManageSynonyms" -> string!
 const XperienceCommunity.Lucene.Suite.Admin.SiteSearchPermissions.MANAGE_SYNONYMS_DISPLAY_NAME = "{$lucenesuite.admin.permission.managesynonyms$}" -> string!
 const XperienceCommunity.Lucene.Suite.Admin.UIPages.SiteSearchApplication.IDENTIFIER = "XperienceCommunity.Lucene.Suite.SiteSearch" -> string!

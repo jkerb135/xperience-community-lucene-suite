@@ -38,19 +38,21 @@ public class AdminRegistrationTests
         Assert.Equal(BaseApplicationCategories.DIGITAL_MARKETING, application.Category);
     }
 
+    // Bug: a role cannot be granted A/B test management, or it is granted under the old ManageExperiments code name that old grants may still hold.
     [Fact]
-    public void Application_DeclaresViewAndTheFourCustomPermissions()
+    public void Application_DeclaresViewAndTheFiveCustomPermissions()
     {
         var permissions = typeof(SiteSearchApplication).GetCustomAttributes<UIPermissionAttribute>()
             .ToDictionary(p => p.Name, p => p.DisplayName);
 
         Assert.Equal(
-            new HashSet<string> { SystemPermissions.VIEW, "LuceneSuite.ManageRules", "LuceneSuite.ManageSynonyms", "LuceneSuite.ManageIndexSettings", "LuceneSuite.ManageSearches" },
+            new HashSet<string> { SystemPermissions.VIEW, "LuceneSuite.ManageRules", "LuceneSuite.ManageSynonyms", "LuceneSuite.ManageIndexSettings", "LuceneSuite.ManageSearches", "LuceneSuite.ManageTests" },
             permissions.Keys.ToHashSet());
         Assert.Equal("Manage rules", AdminText.Resolve(permissions[SiteSearchPermissions.MANAGE_RULES]));
         Assert.Equal("Manage synonyms, stopwords and suggestions", AdminText.Resolve(permissions[SiteSearchPermissions.MANAGE_SYNONYMS]));
         Assert.Equal("Manage index settings", AdminText.Resolve(permissions[SiteSearchPermissions.MANAGE_INDEX_SETTINGS]));
         Assert.Equal("Manage searches", AdminText.Resolve(permissions[SiteSearchPermissions.MANAGE_SEARCHES]));
+        Assert.Equal("Manage A/B tests", AdminText.Resolve(permissions[SiteSearchPermissions.MANAGE_TESTS]));
     }
 
     [Fact]
