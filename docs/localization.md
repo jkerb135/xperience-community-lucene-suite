@@ -354,7 +354,7 @@ Use an index per language instead when the languages need different analyzers, o
 Strings are not the only per-language settings. For a site in another language, also check:
 
 - **Query scrubbing.** Stored queries replace e-mail addresses with `{email}` and digit runs with `{number}`: 7 or more digits after `+`, 10 or more digits, or 7 or more digits separated by punctuation. Phone and ID formats shorter than that, common in some countries, stay in the text. See [Activities](activities).
-- **Stopword sets.** Create one from the language's preset. See [Rules and synonyms › Managing stopword sets](rules-and-synonyms#managing-stopword-sets).
+- **Stopword sets.** Create one that starts from the language's preset. See [Rules and synonyms › Managing stopword sets](rules-and-synonyms#managing-stopword-sets).
 - **The index analyzer.** Did you mean and typo tolerance compare words through the index's analyzer, so an index of German content needs a German analyzer. See [Rules and synonyms › Typo tolerance](rules-and-synonyms#typo-tolerance).
 
 ## Heartwood in German

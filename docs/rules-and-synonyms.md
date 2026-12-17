@@ -40,6 +40,21 @@ After a successful save the rule form reloads with the saved rule, so you can ke
 
 Every create, edit and delete of a rule or synonym, from the admin or from code, is written to the Kentico event log with the signed-in user who made it, or no user outside an admin request (source `LuceneSuite`, event codes `RULE_CREATE`, `RULE_UPDATE`, `RULE_DELETE`, `SYNONYM_CREATE`, `SYNONYM_UPDATE` and `SYNONYM_DELETE`); the entry names the index, the id and the rule name or the synonym's terms. A bulk action on the rules list is one summary entry instead (see below). The trail lives only in Kentico's event log, so how long it is kept follows **Settings → System → Event log → Event log size**: past that number of events, the oldest are deleted. Raise it there if you need a longer history.
 
+### Term and word lists
+
+The **Terms** field of a synonym and the **Words** field of a stopword set work the same way. From the top:
+
+- **Add:** type in **Add a term** (or **Add a word**) and press Enter, select **Add** beside it, or move to another field. A term that breaks the rules stays in the field with the reason under it.
+- **Paste a list:** paste entries separated by commas or new lines (for words, also spaces) into the Add field and each becomes an entry, in order. Entries already in the list are skipped, with one message saying how many; adding stops at the list's limit. Synonym terms may be phrases, so a paste never splits them on spaces: `new york, nyc` adds two terms.
+- **Count:** the line under the Add field says how many entries the list holds, such as *175 words*, or *12 of 175 words* while the filter hides some. A screen reader reads the new count once after each change.
+- **Filter:** a list of more than 30 entries has a **Filter words** (or **Filter terms**) field. It shows only the entries that contain the typed text, ignoring case, and never changes the list: removing an entry while filtering removes that entry only. When you add an entry the filter would hide, the filter is cleared and the count line says so.
+- **Keyboard:** the list is a single Tab stop. Left and Right arrow move between entries, Home and End go to the first and the last. Delete or Backspace removes the focused entry and moves to the next one, or the previous one, or the Add field when none is left. Backspace in an empty Add field moves to the last entry.
+- **Remove with the mouse:** select the × on an entry.
+- **Edit as text:** shows the list as text, one entry per line; a line of a stopword set may also hold several words separated by spaces or commas. **Back to the list**, or moving to another field, applies the text: blank lines and duplicates are removed, and the count line says how many. A line that is not a valid entry, or that goes past the limit, keeps the text open with the line named, for example *Line 3: A word needs a letter or digit.*, and a save is refused until you fix it. A save while the text is open saves what the text holds.
+- **Errors:** an entry the search would refuse is highlighted, and the message under the field names it once you leave the field or after a failed save.
+
+Without **Manage synonyms** you see the entries, the count and, for a synonym, what a search does with it, and you can still filter the list; there is no Add field, no removing and no **Edit as text**.
+
 ### The rules list
 
 **Rules** lists the index's rules with their Name, Priority, Status, Valid from (UTC), Valid until (UTC), Conditions and Actions. On a narrow screen the two date columns are hidden. The status is worked out when the list loads, checked in this order:
@@ -250,12 +265,21 @@ On the [synonyms list](#the-synonyms-list), select **Create synonym**, or open a
 
 | Field | Meaning |
 |---|---|
-| Kind | **Two-way: every term finds the others** or **One-way: the input term finds the terms** |
+| Kind | **Two-way: every term finds the others** or **One-way: the input term finds the terms**, side by side |
 | Input term | One-way only: the term that expands. Searches for the terms below do not find it. |
-| Terms | Two-way: 2–20 terms. One-way: 1–20 terms. |
+| Terms | Two-way: 2–20 terms. One-way: 1–20 terms. Added and removed as described in [Term and word lists](#term-and-word-lists). |
 | Enabled | Disabled synonyms are not loaded |
 
 Each term or input term: at most 100 characters and 5 words, with at least one letter or digit. Terms must be distinct from each other and from the input term, ignoring case and edge punctuation.
+
+The count line of **Terms** also says what a search does with the synonym as it stands:
+
+| The synonym | The line says |
+|---|---|
+| Two-way: sofa, couch, settee | *3 terms. Searching any of sofa, couch, settee finds all three.* |
+| One-way: tv → television, flat screen | *2 terms. Searching tv also finds television, flat screen.* |
+| More than five terms | The first five and how many more: *… a, b, c, d, e and 3 more finds all eight.* |
+| Too few terms, or no input term | What is missing: *Add one more term.*, *Enter the input term.* |
 
 ### How a query is expanded
 
@@ -306,24 +330,24 @@ With the stopwords `buy` and `the` and the synonym `the matrix → matrix film`,
 
 Open **Site search → Indexes → (index) → Stopwords**. The list shows each set's **Name**, its **Words** (the count and the first three words, for example `3 words: buy, cheap, shoes`), **Enabled** and **Last modified (UTC)**, newest first. Search the list by a name or by a word. Anyone with Site search → View can open a set read-only; creating, editing and deleting sets needs **Manage synonyms**, the same permission as synonyms.
 
-To add a set, select **Create stopword set**, fill in the form and select **Save**.
+To add a set, select **Create stopword set**, fill in the form and select **Save**. The set's edit page opens.
 
 | Field | Meaning |
 |---|---|
-| Name | Up to 200 characters, shown in the list and in the query tester |
-| Words | One chip per word: type a word and press Enter, click **Add** or leave the field. Each word: one word only, at most 50 characters, with a letter or digit, no duplicates (ignoring case and edge punctuation). Up to 1 000 words. |
+| Start from | **Empty set** or **Language preset**. Only a new set has this choice. |
+| Language | Language preset only: the language whose list the set starts with |
+| Name | Up to 200 characters, shown in the list and in the query tester. Required for an empty set. With a language preset, leave it empty to name the set after the language, such as *German stopwords*. |
+| Words | Empty set only, and on the edit page. Each word: one word only, at most 50 characters, with a letter or digit, no duplicates (ignoring case and edge punctuation). Up to 1 000 words, added and removed as described in [Term and word lists](#term-and-word-lists). |
 | Enabled | Disabled sets are not loaded |
 
-**Pasting a list:** paste words separated by commas, spaces or new lines into **Add a word** and each becomes a chip, in order. Words already in the set are skipped, with one message saying how many; adding stops at the 1 000-word limit. In the synonym editor a paste splits on commas and new lines only, because synonym terms may be phrases (`new york, nyc` adds two terms).
-
-**Create from preset** creates a set from a ready-made list of one language: Arabic, Armenian, Basque, Brazilian Portuguese, Bulgarian, Catalan, Czech, Danish, Dutch, English, Finnish, French, Galician, German, Greek, Hungarian, Indonesian, Irish, Italian, Latvian, Norwegian, Persian, Portuguese, Romanian, Russian, Sorani, Spanish, Swedish and Turkish. Choose a language, enter a name and save; the set opens with the language's words as chips you can edit.
+**Language preset** fills the new set with a ready-made list of one language: Arabic, Armenian, Basque, Brazilian Portuguese, Bulgarian, Catalan, Czech, Danish, Dutch, English, Finnish, French, Galician, German, Greek, Hungarian, Indonesian, Irish, Italian, Latvian, Norwegian, Persian, Portuguese, Romanian, Russian, Sorani, Spanish, Swedish and Turkish. Choose a language and save; the set opens with the language's words, which you can edit.
 
 - The words are **copied**, not linked: the set never changes when the Suite is upgraded, and editing it changes nothing else.
 - Words that differ only in punctuation at their ends are kept once.
 - Hindi is not offered, because its list would also remove unrelated words.
 - The English list mostly repeats the words that are ignored anyway. A preset helps most in another language, or as a starting point you trim.
 
-A set whose stored words are damaged shows **Invalid words: fix or delete this set** in the list. Its form opens with no chips and an error under **Words** that quotes the stored text; the text is kept until you save at least one valid word, which replaces it.
+A set whose stored words are damaged shows **Invalid words: fix or delete this set** in the list. Its form opens with no words and an error under **Words** that quotes the stored text; the text is kept until you save at least one valid word, which replaces it.
 
 If someone else saved the set after you opened it, your save is refused with **This stopword set was changed by someone else. Reload to see the changes.** Every create, edit and delete is written to the event log (event codes `STOPWORD_SET_CREATE`, `STOPWORD_SET_UPDATE` and `STOPWORD_SET_DELETE`).
 
