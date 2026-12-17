@@ -2,10 +2,10 @@ namespace XperienceCommunity.Lucene.Suite.Suggestions;
 
 /// <summary>
 /// As-you-type query suggestions and "Did you mean" corrections for a Kentico Lucene index, built from the queries visitors already search successfully
-/// (surfaced queries of the last <c>LuceneSuite:Suggestions:WindowDays</c> days, minus mostly-empty ones and the index's blocklist)
-/// and, for corrections, the index's own terms. Registered by AddLuceneSuite. Records no analytics and runs no Lucene search.
+/// (surfaced queries of the last <c>LuceneSuite:Suggestions:WindowDays</c> days, minus mostly-empty ones and the index's blocklist), preceded in
+/// suggestions by the index's curated suggestions, and, for corrections, the index's own terms. Registered by AddLuceneSuite. Records no analytics and runs no Lucene search.
 /// </summary>
-/// <remarks>The returned strings are past visitor input: render them as text (for example with <c>textContent</c>), never as HTML.</remarks>
+/// <remarks>The returned strings are past visitor or marketer input: render them as text (for example with <c>textContent</c>), never as HTML.</remarks>
 public interface ISuiteSuggestions
 {
     /// <summary>Longest accepted input in characters; longer input gets no suggestions.</summary>
@@ -14,16 +14,21 @@ public interface ISuiteSuggestions
     /// <summary>Largest accepted <c>maxResults</c>.</summary>
     public const int MaxResultsLimit = 20;
 
-    /// <summary>Returns suggestions for <paramref name="input"/>: queries starting with it first, then queries with a later word starting with it, each by searches.</summary>
+    /// <summary>
+    /// Returns suggestions for <paramref name="input"/>: matching curated suggestions first, in their order, then past queries starting with it,
+    /// then past queries with a later word starting with it, each by searches. A past query with a curated suggestion's text is left out, and
+    /// blocked texts are never returned.
+    /// </summary>
     /// <param name="indexName">Kentico Lucene index name. An unknown index yields an empty list.</param>
     /// <param name="input">What the visitor typed. Null, longer than <see cref="MaxInputLength"/> or shorter than the index's minimum input length (its Index settings value, else <c>LuceneSuite:Suggestions:MinInputLength</c>; after normalization) yields an empty list.</param>
     /// <param name="maxResults">Most suggestions to return (1–<see cref="MaxResultsLimit"/>); null uses the index's Index settings value, else <c>LuceneSuite:Suggestions:MaxResults</c>.</param>
     /// <param name="languageName">
     /// Code name of a content language the index lists (compared ignoring case): only searches recorded in that language are suggested, ranked
-    /// and filtered by their counts in it. Null suggests from every search, whatever its language. Any other name yields an empty list.
+    /// and filtered by their counts in it, after the curated suggestions of that language and of every language. Null suggests from every search
+    /// and every curated suggestion, whatever its language. Any other name yields an empty list.
     /// </param>
     /// <param name="cancellationToken">Cancels loading the candidates.</param>
-    /// <returns>Distinct query texts, best first.</returns>
+    /// <returns>Distinct texts (by match key), best first.</returns>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="maxResults"/> is outside 1–<see cref="MaxResultsLimit"/>.</exception>
     Task<IReadOnlyList<string>> SuggestAsync(string indexName, string? input, int? maxResults = null, string? languageName = null, CancellationToken cancellationToken = default);
 

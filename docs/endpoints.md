@@ -75,7 +75,7 @@ Cache-Control: public, max-age=60
 
 The endpoint never changes the host's rate limiter configuration, logs nothing per request (a rejected request logs a warning at most once a minute), and writes no analytics rows.
 
-**Render the strings as text.** Suggestions are past visitor input: untrusted text. Render them with `textContent` (or an HTML-encoding template), never `innerHTML`.
+**Render the strings as text.** Suggestions are past visitor input, or texts added for the index ([Query suggestions › Suggestions you add](suggestions#suggestions-you-add)): untrusted text. Render them with `textContent` (or an HTML-encoding template), never `innerHTML`.
 
 ### Language of the suggestions
 

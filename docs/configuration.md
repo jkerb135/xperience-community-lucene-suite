@@ -160,7 +160,7 @@ Which queries these settings let through is described in [Query suggestions](sug
 
 Did you mean takes index terms only from fields whose analyzer does no more than lower-case words. A field with a stemming analyzer (`running` becomes `run`) is skipped, so an index whose searched fields all stem gets corrections from popular searches only.
 
-Blocklist changes do not wait for `CacheMinutes`: the blocklist is cached with the `lucenesuite.blockedsuggestion|all` dependency, so a block or unblock clears it at once on every web-farm node. Browsers and CDNs can still show a blocked text for up to `SuggestionsMaxAgeSeconds` (default 60), because endpoint answers are publicly cacheable for that long; set it to 0 where a block must apply at once.
+Blocklist and curated suggestion changes do not wait for `CacheMinutes`: the blocklist is cached with the `lucenesuite.blockedsuggestion|all` dependency and the curated suggestions, per index and language, with `lucenesuite.curatedsuggestion|all`, so any change clears them at once on every web-farm node. Browsers and CDNs can still show the old answer for up to `SuggestionsMaxAgeSeconds` (default 60), because endpoint answers are publicly cacheable for that long; set it to 0 where a change must apply at once. How curated suggestions are merged with the popular ones is described in [Query suggestions › Suggestions you add](suggestions#suggestions-you-add).
 
 ### Suggestion privacy
 
@@ -278,10 +278,10 @@ How the components and endpoints use these options is described in [Widgets](wid
 
 ## Moving tuning between environments
 
-A Continuous Deployment repository that includes every object type (an empty `<IncludedObjectTypes>` in a v1 `repository.config`, or `<IncludeAll />` in v2) also carries the search tuning of the instance it was stored from. Deploy it to production and the tuning made in development comes with it. With `<RestoreMode>` set to `CreateUpdate` or `Full`, the restore overwrites the rules, synonyms, stopword sets, blocked suggestions, index settings and searches that marketers edited in production.
+A Continuous Deployment repository that includes every object type (an empty `<IncludedObjectTypes>` in a v1 `repository.config`, or `<IncludeAll />` in v2) also carries the search tuning of the instance it was stored from. Deploy it to production and the tuning made in development comes with it. With `<RestoreMode>` set to `CreateUpdate` or `Full`, the restore overwrites the rules, synonyms, stopword sets, blocked suggestions, curated suggestions, index settings and searches that marketers edited in production.
 {: .warning }
 
-Kentico's Continuous Integration and Continuous Deployment (CI/CD) serialize these six Suite object types:
+Kentico's Continuous Integration and Continuous Deployment (CI/CD) serialize these seven Suite object types:
 
 | Object type | What it holds |
 |---|---|
@@ -290,16 +290,17 @@ Kentico's Continuous Integration and Continuous Deployment (CI/CD) serialize the
 | `lucenesuite.stopwordset` | [Stopword sets](rules-and-synonyms#stopwords) |
 | `lucenesuite.indexsettings` | [Per-index settings](#per-index-settings) |
 | `lucenesuite.blockedsuggestion` | [Blocked suggestions](suggestions#blocklist) |
+| `lucenesuite.curatedsuggestion` | [Suggestions added for an index](suggestions#suggestions-you-add), with their order |
 | `lucenesuite.searchdefinition` | [Searches](searches) set up in the admin |
 
 **Analytics never serialize.** Raw searches, raw interactions and the daily rollups (`lucenesuite.searchevent`, `lucenesuite.searchinteraction`, `lucenesuite.searchdaily`, `lucenesuite.itemdaily`) have CI/CD turned off. Each environment keeps its own search history, reports and suggestions.
 
 ### Keep production tuning out of deployments
 
-When marketers tune search in production, exclude the six types from the Continuous Deployment repository:
+When marketers tune search in production, exclude the seven types from the Continuous Deployment repository:
 
 1. Open the `repository.config` file in the root of the CD repository folder (for SaaS deployments, `$CDRepository/repository.config`).
-2. List the six types in `<ExcludedObjectTypes>`, next to the elements already in the file:
+2. List the seven types in `<ExcludedObjectTypes>`, next to the elements already in the file:
 
    ```xml
    <ExcludedObjectTypes>
@@ -308,6 +309,7 @@ When marketers tune search in production, exclude the six types from the Continu
      <ObjectType>lucenesuite.stopwordset</ObjectType>
      <ObjectType>lucenesuite.indexsettings</ObjectType>
      <ObjectType>lucenesuite.blockedsuggestion</ObjectType>
+     <ObjectType>lucenesuite.curatedsuggestion</ObjectType>
      <ObjectType>lucenesuite.searchdefinition</ObjectType>
    </ExcludedObjectTypes>
    ```
@@ -318,15 +320,15 @@ When marketers tune search in production, exclude the six types from the Continu
    dotnet run --no-build -- --kxp-cd-store --repository-path "<CD repository folder>"
    ```
 
-**What you see when it worked:** the CD repository folder has no `lucenesuite.rule`, `lucenesuite.synonym`, `lucenesuite.stopwordset`, `lucenesuite.indexsettings`, `lucenesuite.blockedsuggestion` or `lucenesuite.searchdefinition` folders, and a restore leaves the target's tuning as it was.
+**What you see when it worked:** the CD repository folder has no `lucenesuite.rule`, `lucenesuite.synonym`, `lucenesuite.stopwordset`, `lucenesuite.indexsettings`, `lucenesuite.blockedsuggestion`, `lucenesuite.curatedsuggestion` or `lucenesuite.searchdefinition` folders, and a restore leaves the target's tuning as it was.
 
 The element names and the store command are Kentico's: [Kentico: Configure CI/CD repositories](https://docs.kentico.com/documentation/developers-and-admins/ci-cd/configure-ci-cd-repositories) and [Kentico: Continuous Deployment](https://docs.kentico.com/documentation/developers-and-admins/ci-cd/continuous-deployment).
 
 ### What each restore mode does to tuning
 
-When the six types stay in the CD repository, the repository's `<RestoreMode>` decides what happens to the target's tuning:
+When the seven types stay in the CD repository, the repository's `<RestoreMode>` decides what happens to the target's tuning:
 
-| `RestoreMode` | Effect on the target's rules, synonyms, stopword sets, blocked suggestions, index settings and searches |
+| `RestoreMode` | Effect on the target's rules, synonyms, stopword sets, blocked suggestions, curated suggestions, index settings and searches |
 |---|---|
 | `Create` | Adds tuning objects that the target does not have. Never changes or deletes existing ones, so edits made on the target stay. Kentico's default for a newly generated CD configuration file. |
 | `CreateUpdate` | Adds new objects and overwrites existing ones with the repository's version. Edits made on the target are lost; nothing is deleted. |
@@ -336,7 +338,7 @@ When the six types stay in the CD repository, the repository's `<RestoreMode>` d
 
 ### Continuous Integration in development
 
-Continuous Integration is for development environments: with CI on, every change to the six types in the admin is written to the CI repository folder (`App_Data/CIRepository` by default), so developers share tuning through source control like any other object. Tuning that existed before CI started tracking these types is not in the repository until you store it: run `dotnet run --no-build --kxp-ci-store` once in the project's root directory ([Kentico: Continuous Integration](https://docs.kentico.com/documentation/developers-and-admins/ci-cd/continuous-integration)).
+Continuous Integration is for development environments: with CI on, every change to the seven types in the admin is written to the CI repository folder (`App_Data/CIRepository` by default), so developers share tuning through source control like any other object. Tuning that existed before CI started tracking these types is not in the repository until you store it: run `dotnet run --no-build --kxp-ci-store` once in the project's root directory ([Kentico: Continuous Integration](https://docs.kentico.com/documentation/developers-and-admins/ci-cd/continuous-integration)).
 
 ## Read-only deployments
 

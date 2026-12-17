@@ -6,7 +6,7 @@ nav_order: 50
 
 # Query suggestions
 
-As-you-type suggestions built from what visitors already search successfully on an index. They steer visitors to queries that work. When a search finds nothing, [Did you mean](#did-you-mean) offers one corrected search. A per-index blocklist keeps unwanted texts out of both; reports are unaffected.
+As-you-type suggestions built from what visitors already search successfully on an index, after the [suggestions added for the index](#suggestions-you-add). They steer visitors to queries that work. When a search finds nothing, [Did you mean](#did-you-mean) offers one corrected search. A per-index blocklist keeps unwanted texts out of both; reports are unaffected.
 
 Suggestions come from the same daily search statistics as [Search reports](search-reports). Showing autocomplete suggestions records nothing in analytics; Did you mean is [measured](#how-a-click-is-measured).
 
@@ -69,6 +69,28 @@ Typed text and query texts are compared lower-cased, with whitespace collapsed a
 Each group is ordered by searches, then text. Texts that differ only in punctuation are one suggestion, shown as their most searched form.
 
 How many suggestions are shown, and how many characters a visitor types before they appear, are set per index with **Suggestions shown** and **Start suggesting after (characters)** ([Index settings › Suggestions and Did you mean](index-settings#suggestions-and-did-you-mean)).
+
+## Suggestions you add
+
+Besides the queries visitors searched, an index can have its own list of suggestions: texts such as a campaign name or a product line that visitors should find as they type, even before anyone has searched them.
+
+- **They come first.** Suggestions from the list that match what the visitor typed are shown before every popular query, in the list's order. Two with the same place are shown in alphabetical order.
+- **They match like popular queries.** The typed text is compared as described in [Matching and order](#matching-and-order): the text starts with it, or a later word does.
+- **Each text once.** A popular query that equals a suggestion from the list, ignoring case, extra spaces and punctuation at the ends of words, is not shown a second time.
+- **They need no searches.** An index without any recorded searches still suggests them.
+- **The blocklist wins.** A suggestion that a [blocklist](#blocklist) entry matches is never shown.
+- **Disabled ones are never shown.** A popular query with the same text still is, when it passes the [rules for popular queries](#which-queries-are-suggested).
+- **The index's limits cover the whole list.** **Suggestions shown** counts them together with the popular queries, so with 8 shown and 8 matching suggestions from the list, no popular query appears. **Start suggesting after (characters)** applies to them too.
+- **At most 100 per index,** enabled and disabled together.
+- **Did you mean never offers them.** It picks among popular queries by how often they were searched, which suggestions you add do not have.
+
+On an index with several languages, each suggestion is either for every language or for one language. A visitor is offered the suggestions for every language and those for the language of the page; a text added for both is shown once. Requests that name no language get every suggestion of the index.
+
+Every change to the list is written to the Kentico event log (source `LuceneSuite`, event codes `CURATED_SUGGESTION_CREATE`, `CURATED_SUGGESTION_UPDATE` and `CURATED_SUGGESTION_DELETE`), naming the index, the id, the text, its language, whether it is enabled and its place, and kept as long as the [blocklist's entries](#blocking-suggestions-in-the-admin).
+
+A change to the list applies as fast as a block: at once on the server, and in visitors' browsers up to 60 seconds later with the default settings ([How fast a block applies](#how-fast-a-block-applies)).
+
+This version has no admin screen for adding, ordering or removing these suggestions.
 
 ## Blocklist
 
