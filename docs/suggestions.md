@@ -33,12 +33,30 @@ So a popular query may be missing because:
 - it is new and not surfaced yet, or its searches are older than 90 days;
 - most of its searches returned nothing;
 - it is blocked;
-- it changed less than 60 minutes ago: the list of candidate queries is refreshed at most once an hour.
+- it changed less than 60 minutes ago: the list of candidate queries is refreshed at most once an hour;
+- on an index with several languages, it was searched in another language ([On an index with several languages](#on-an-index-with-several-languages)).
 
 These numbers apply to every index and can't be changed in the admin.
 
 A developer changes them in the site's configuration, for example to suggest only queries searched 20 times.
 [Change the suggestion thresholds](configuration#suggestions)
+{: .developer }
+
+### On an index with several languages
+
+When an index holds several languages, a visitor is offered only queries that visitors searched in the language of the page. Rules 2, 3 and 7 above then count that language's searches only:
+
+- A query searched 40 times in English and 3 times in German is suggested on English pages only.
+- A query searched in both languages appears in both, ranked in each by that language's searches.
+- Rule 1 still counts every language together, as the reports do.
+- The blocklist applies to every language.
+
+**After an upgrade, suggestions start empty.** Searches recorded before the Suite stored the language have none, and searches without a language are never offered in a language. Each language's suggestions appear once its own searches pass the rules above: at least 5 searches of a query in the last 90 days, on top of the reports' threshold.
+
+On an index with one language, nothing changes. Did you mean's [popular searches](#where-suggestions-come-from) follow the same rule.
+
+Whether searches are split by language is decided in the site's code.
+[See where the language comes from](localization#where-the-language-comes-from)
 {: .developer }
 
 ### Matching and order
@@ -165,7 +183,7 @@ A developer styles the line in the site's stylesheet.
 
 A search gets a suggestion when it has text and found fewer results than the index's [**Offer Did you mean below (results)**](#setting-when-suggestions-appear) value; unless it was changed, that means only searches with no results. Two sources are tried, in this order:
 
-1. **Popular searches.** A past search from the same list the autocomplete draws on (see [Which queries are suggested](#which-queries-are-suggested)) is offered when it is a close spelling of what the visitor typed:
+1. **Popular searches.** A past search from the same list the autocomplete draws on (see [Which queries are suggested](#which-queries-are-suggested)), on an index with several languages the list of the search's language ([On an index with several languages](#on-an-index-with-several-languages)), is offered when it is a close spelling of what the visitor typed:
    - it has the same number of words, or one word more or fewer because of a missing or extra space: one typed word can match two words of the past search (`coldbrew` matches `cold brew`), or two typed words one word (`note book` matches `notebook`). Each of the two parts must be at least as long as the index's [**Words this long get one typo**](index-settings#typo-tolerance), the two typed words must be separated only by spaces, and only one such split or join is allowed;
    - each word is the same as the visitor's, or a misspelling of it within the index's typo limits: words shorter than the **Words this long get one typo** must match exactly, longer words may differ by 1 edit, and words of at least [**Words this long get two typos**](index-settings#typo-tolerance) characters by 2 edits (an edit is a letter added, removed or changed, or two neighboring letters swapped);
    - at least one word is different.

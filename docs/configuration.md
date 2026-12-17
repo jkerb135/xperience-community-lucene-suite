@@ -148,13 +148,13 @@ Which queries these settings let through is described in [Query suggestions](sug
 | Key | Default | Range | Meaning |
 |---|---|---|---|
 | `LuceneSuite:Suggestions:WindowDays` | 90 | 1 – `Analytics:Retention:DailyRetention` days | Complete UTC days, ending yesterday, whose searches feed suggestions |
-| `LuceneSuite:Suggestions:MaxNoResultRate` | 0.5 | 0 – 1 | A query whose no-result searches are at least this share of its searches is not suggested. 1 drops only queries that never found anything; 0 drops everything. |
-| `LuceneSuite:Suggestions:MinSearches` | 5 | ≥ 1 | Fewest searches inside the window, on top of the surfacing threshold (`Analytics:Surfacing`) |
-| `LuceneSuite:Suggestions:MaxCandidates` | 2 000 | 1 – 20 000 | Most query texts loaded per index, the most searched first |
+| `LuceneSuite:Suggestions:MaxNoResultRate` | 0.5 | 0 – 1 | A query whose no-result searches are at least this share of its searches is not suggested. 1 drops only queries that never found anything; 0 drops everything. Counted per language when suggestions are limited to one ([Query suggestions › On an index with several languages](suggestions#on-an-index-with-several-languages)) |
+| `LuceneSuite:Suggestions:MinSearches` | 5 | ≥ 1 | Fewest searches inside the window, on top of the surfacing threshold (`Analytics:Surfacing`); per language when suggestions are limited to one |
+| `LuceneSuite:Suggestions:MaxCandidates` | 2 000 | 1 – 20 000 | Most query texts loaded per index, the most searched first; per index and language when suggestions are limited to one |
 | `LuceneSuite:Suggestions:MinInputLength` | 2 | 1 – 20 | Shortest input (after normalization) that gets suggestions; per-index default |
 | `LuceneSuite:Suggestions:MaxResults` | 8 | 1 – 20 | Suggestions returned when the caller does not ask for a number; per-index default |
 | `LuceneSuite:Suggestions:DidYouMeanBelow` | 1 | 0 – 1 000 | A search with text that finds fewer results than this gets a [Did you mean](suggestions#did-you-mean) correction (`SuiteSearchResponse.DidYouMean`). 1 covers searches without results only; 0 turns Did you mean off. The [endpoint](endpoints#did-you-mean-endpoint) and `DidYouMeanAsync` ignore it. Per-index default |
-| `LuceneSuite:Suggestions:CacheMinutes` | 60 | 0 – 1 440 | How long the candidates of an index (new popular queries, changed no-result rates) are cached; 0 disables caching |
+| `LuceneSuite:Suggestions:CacheMinutes` | 60 | 0 – 1 440 | How long the candidates of an index (new popular queries, changed no-result rates) are cached, per language; 0 disables caching |
 
 `MinInputLength`, `MaxResults` and `DidYouMeanBelow` are per-index defaults: an index's saved Index settings override them (see [Per-index settings](#per-index-settings)). The other settings apply to every index.
 
@@ -270,7 +270,7 @@ builder.Services.AddLuceneSuiteWidgets(options =>
 | `SuggestionStyles` | `true` | | Whether a search box with suggestions references the shipped `lucene-suite-suggest.css` |
 | `AssetsInLayout` | `false` | | Whether the widgets leave their `<link>` and `<script>` tags to the layout's `<lucene-suite-styles />` and `<lucene-suite-scripts />` ([Load them from the layout](components#load-them-from-the-layout)) |
 | `SortSubmitsOnChange` | `false` | | Whether the shipped sort form submits as soon as its select changes, on a page that loads the search core; fails WCAG 3.2.2 for keyboard users ([Sort that submits on change](components#sort-that-submits-on-change)) |
-| `ScopeToLanguage` | `true` | | Whether searches on an index with more than one language show only the visitor's language: Kentico's preferred language of the request, or an endpoint request's `lang` ([Localization › Indexes with several languages](localization#indexes-with-several-languages)); `false` searches every language |
+| `ScopeToLanguage` | `true` | | Whether searches and the suggest endpoint on an index with more than one language show only the visitor's language: Kentico's preferred language of the request, or an endpoint request's `lang` ([Localization › Indexes with several languages](localization#indexes-with-several-languages)); `false` searches and suggests from every language |
 | `SearchesPerMinute` | 120 | 0 – 10 000 | Searches per client IP: bursts of up to this many, then this many a minute, shared by all [search endpoints](search-endpoint) mapped without `UseTypeAhead` and every page that runs a declared search (one per request, none in Page Builder edit mode); above it the endpoints answer 429 ([Rate limit](search-endpoint#rate-limit)) and a page's search is unavailable ([Browser endpoints › Rate limits and proxies](endpoints#rate-limits-and-proxies)); 0 turns the limit off |
 | `TypeAheadPerMinute` | 600 | 0 – 10 000 | [Type-ahead](search-endpoint#type-ahead) requests per client IP: bursts of up to this many, then this many a minute, shared by all endpoints mapped with `UseTypeAhead` and separate from `SearchesPerMinute`, so typing never uses up a search page's budget; above it they answer 429; 0 turns the limit off |
 

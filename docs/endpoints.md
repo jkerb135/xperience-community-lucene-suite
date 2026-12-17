@@ -62,7 +62,7 @@ Cache-Control: public, max-age=60
 ["colombia carlos imbachi","coffee processing techniques","coffee","colombia","coffee plunger"]
 ```
 
-`GET {pattern}?index={index}&q={input}`. Only the indexes in `SuggestionIndexes` are served; with the list empty (the default) the endpoint answers 404 to everything.
+`GET {pattern}?index={index}&q={input}&lang={tag}`. Only the indexes in `SuggestionIndexes` are served; with the list empty (the default) the endpoint answers 404 to everything. `lang` is optional ([Language of the suggestions](#language-of-the-suggestions)).
 
 | Case | Status | Body | Cache-Control |
 |---|---|---|---|
@@ -70,11 +70,23 @@ Cache-Control: public, max-age=60
 | `q` missing or empty | 200 | `[]` | as above |
 | `index` not in `SuggestionIndexes` | 404 | | `no-store` |
 | `q` longer than 100 characters | 400 | | `no-store` |
+| On an index with several languages, `lang` given more than once, empty, longer than 35 characters, with characters other than letters, digits and hyphens, or naming several languages none of which is Kentico's preferred language | 400 | Problem details whose `errors` name `lang`; the value sent is not repeated | `no-store` |
 | Over `SuggestionsPerMinute` for the client IP; with `Retry-After` and `Lucene-Suite-Limit: suggestions` | 429 | | `no-store` |
 
 The endpoint never changes the host's rate limiter configuration, logs nothing per request (a rejected request logs a warning at most once a minute), and writes no analytics rows.
 
 **Render the strings as text.** Suggestions are past visitor input: untrusted text. Render them with `textContent` (or an HTML-encoding template), never `innerHTML`.
+
+### Language of the suggestions
+
+On an index with several languages, the endpoint suggests the searches visitors made in one language, decided exactly as the [search endpoint](search-endpoint) decides the language it shows ([Localization › Where the language comes from](localization#where-the-language-comes-from)):
+
+- **With `lang`**, a BCP 47 tag such as `de-DE`: the index language the tag names. A well-formed tag that names none suggests from every search.
+- **Without `lang`**: Kentico's preferred language of the request. On the endpoint's route, which has no language prefix, that is the language of the channel's domain, or else the channel's primary language.
+
+Both come from the URL alone: the query string, or the host and path the channel is found by. No cookie or header decides the language, so `public, max-age` never lets a shared cache answer one language's request with another language's suggestions.
+
+On an index with one language, or with `ScopeToLanguage` off ([Configuration › Widgets](configuration#widgets-suitewidgetsoptions)), `lang` is ignored and every search is suggested. The shipped scripts send the page's language: the search box suggestions and the autocomplete's `suggestionsSource` ([JavaScript search › The page's language](javascript#the-pages-language)). Which searches each language offers is described in [Query suggestions › On an index with several languages](suggestions#on-an-index-with-several-languages).
 
 ## Did you mean endpoint
 
@@ -93,7 +105,7 @@ Cache-Control: public, max-age=60
 
 - **Body:** a JSON array with zero or one string, the corrected query text from [`DidYouMeanAsync`](suggestions-ui#did-you-mean-in-your-own-ui). The source of the correction is not sent.
 - **The threshold is not checked:** any text gets a correction when one exists, whatever its result count. The [result check](suggestions#where-suggestions-come-from) still applies: a correction is returned only when it finds more results than the text sent.
-- **Same rules as suggestions:** the same `SuggestionIndexes` opt-in, 100-character input limit, `SuggestionsPerMinute` budget (shared with suggest requests) and `Cache-Control`, with the statuses in the table above. A last path segment other than `did-you-mean` answers 404.
+- **Same rules as suggestions:** the same `SuggestionIndexes` opt-in, 100-character input limit, [`lang`](#language-of-the-suggestions), `SuggestionsPerMinute` budget (shared with suggest requests) and `Cache-Control`, with the statuses in the table above. A last path segment other than `did-you-mean` answers 404. With a language, the past searches it corrects from are that language's, and the result check counts that language's documents only.
 - Like suggestions, it writes no analytics rows. Render the string as text.
 
 ## Rate limits and proxies

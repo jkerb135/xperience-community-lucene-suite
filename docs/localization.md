@@ -312,17 +312,18 @@ A Kentico Lucene index can hold several languages (its **Indexed Languages** in 
 - **Pins.** A pinned item shows its version in the language. An item without a version in the language is not pinned. This holds whatever the rule's **Pinned items must match the applied filters** option says.
 - **Facet counts.** Each count counts documents in the language only.
 - **The Did you mean result check.** A correction is offered only when it finds more documents in the language than the visitor's text.
+- **Query suggestions and Did you mean's popular searches.** Only searches visitors made in the language are offered, counted in that language. Searches recorded without a language, such as those recorded before the Suite stored it, are not offered in any language ([Query suggestions › On an index with several languages](suggestions#on-an-index-with-several-languages)).
 
 ### Where the language comes from
 
 - **Pages**: declared searches, [searches stored in the admin](widgets#searches-stored-in-the-admin) and the Page Builder widgets. They use Kentico's preferred language of the request, that is the page's language. A `lang` parameter in the page URL is ignored.
-- **Search endpoints** (`MapLuceneSuiteSearch`, type-ahead endpoints included). They read the `lang` parameter: a BCP 47 tag such as `de-DE`. The shipped JavaScript sends it ([JavaScript search › The page's language](javascript#the-pages-language)). The endpoint maps the tag to one of the index's languages, ignoring case:
+- **Search endpoints** (`MapLuceneSuiteSearch`, type-ahead endpoints included) **and the suggest endpoint** (`MapLuceneSuiteSuggestions`, its Did you mean route included; [Browser endpoints › Language of the suggestions](endpoints#language-of-the-suggestions)). They read the `lang` parameter: a BCP 47 tag such as `de-DE`. The shipped JavaScript sends it ([JavaScript search › The page's language](javascript#the-pages-language)). The endpoint maps the tag to one of the index's languages, ignoring case:
   1. The language whose formatting culture equals the tag.
   2. Otherwise, the language whose formatting culture has the tag's language subtag: `de-CH` finds a language with the culture `de-DE`.
   3. When several languages share that subtag (`en-US` and `en-GB`, for the tag `en-AU`), Kentico's preferred language of the request, when it is one of them.
 
   A tag that finds no language searches every language, as a page in a language the index does not list does, with the same warning. The endpoint answers `400` naming `lang` when the tag finds several languages without the preferred language among them, is given more than once, is empty or longer than 35 characters, or holds characters other than letters, digits and hyphens. Without `lang`, the endpoint uses Kentico's preferred language of the request; on a route without a language prefix, such as `/api/store`, that is the channel's primary language.
-- **Your own code**: set `SuiteSearchRequest.LanguageName` to a Kentico language code name, such as `de`. Null, the default, searches every language. A blank value throws `ArgumentException`. A language the index does not hold finds nothing. A `SuiteSearchService` subclass may change it in `OnSearching`.
+- **Your own code**: set `SuiteSearchRequest.LanguageName` to a Kentico language code name, such as `de`. Null, the default, searches every language. A blank value throws `ArgumentException`. A language the index does not hold finds nothing. A `SuiteSearchService` subclass may change it in `OnSearching`. For suggestions, pass the code name as `languageName` to `ISuiteSuggestions.SuggestAsync` or `DidYouMeanAsync` ([Suggestions and Did you mean UI › Your own endpoint](suggestions-ui#your-own-endpoint)).
 
 When Kentico's preferred language, or an endpoint's `lang` tag, is not one of the index's languages, pages and endpoints search every language. The Suite then logs a warning naming the index and the language, once per index and language until the application restarts. A Kentico content language is always warned. `lang` tags, and preferred language values from the URL that are no Kentico content language, are warned for up to 256 of them, so values visitors send never silence the site's own languages.
 
@@ -336,7 +337,7 @@ Set `ScopeToLanguage` to `false` (default `true`) in `AddLuceneSuiteWidgets`:
 builder.Services.AddLuceneSuiteWidgets(options => options.ScopeToLanguage = false);
 ```
 
-Pages and endpoints then search every language and ignore `lang`. A `SuiteSearchRequest.LanguageName` your own code sets still applies.
+Pages and endpoints then search every language and ignore `lang`, and the suggest endpoint suggests from every search. A `SuiteSearchRequest.LanguageName` or `languageName` your own code sets still applies.
 
 ### What stays per index
 
@@ -344,10 +345,11 @@ The language limits which documents a search shows. These work per index, across
 
 - **The analyzer.** One analyzer, with one language's stemming and stopwords, reads every language of the index.
 - **The terms Did you mean and typo tolerance correct from.** A correction can be a word from another language of the index; only the result check counts documents in the language.
-- **Query suggestions and Search reports.** They are not split by language: a German visitor can be offered a query English visitors searched, and the reports count every language together.
+- **The suggestion blocklist.** A blocked text is not offered in any language.
+- **Search reports.** The reports count every language together.
 - **The admin's query tester and the Preview of a stored search.** They search every language.
 
-Use an index per language instead when the languages need different analyzers, or when corrections and suggestions must stay inside one language.
+Use an index per language instead when the languages need different analyzers, or when corrections from index terms must stay inside one language.
 
 ## Set per language
 

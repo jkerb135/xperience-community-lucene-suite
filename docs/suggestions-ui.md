@@ -30,9 +30,9 @@ Which queries are suggested, and how marketers block one, is described in [Query
 
 | Export | Purpose |
 |---|---|
-| `fetchSuggestions(url, index, q, { signal })` | `Promise<string[]>`; throws on a non-2xx answer (`error.status`) |
+| `fetchSuggestions(url, index, q, { signal, lang })` | `Promise<string[]>`; throws on a non-2xx answer (`error.status`). `lang`, a language tag such as `de-DE`, is sent as `lang` when not empty ([Browser endpoints › Suggest endpoint](endpoints#language-of-the-suggestions)) |
 | `createSuggestState()` | Keyboard/selection state without DOM: `setItems`, `key(key)` → action, `pick(i)`, `close` |
-| `enhanceSearchBox(form, { delayMs, minLength, url, index, fetcher, translations })` | Binds the combobox to a form holding the search input, an empty `[role="listbox"]` and a `[role="status"]`. The announcement is the string `Suggestions.Available` in the form's language ([Localization › Strings in JavaScript](localization#strings-in-javascript)) |
+| `enhanceSearchBox(form, { delayMs, minLength, url, index, fetcher, translations })` | Binds the combobox to a form holding the search input, an empty `[role="listbox"]` and a `[role="status"]`. The announcement is the string `Suggestions.Available` in the form's language ([Localization › Strings in JavaScript](localization#strings-in-javascript)). Each request carries the form's language as `lang`: the `lang` of the form or its nearest ancestor that has one, else the document's ([JavaScript search › The page's language](javascript#the-pages-language)) |
 | `autoInit()` | Enhances every `form[data-lucene-suite-suggest]` once |
 | `MAX_INPUT_LENGTH` | 100; longer input requests nothing |
 
@@ -57,11 +57,13 @@ See it in the example store: [Suggestions on the JavaScript page](example-store-
 Any layer works without the widget. For example, a custom box that only needs the strings:
 
 ```js
+import { pageLanguage } from "/_content/XperienceCommunity.Lucene.Suite.Widgets/lucene-suite.js";
 import { fetchSuggestions } from "/_content/XperienceCommunity.Lucene.Suite.Widgets/lucene-suite-suggest.js";
 
 const list = document.getElementById("site-suggestions"); // an empty <ul> on the page
 const controller = new AbortController();
-const items = await fetchSuggestions("/lucenesuite/suggest", "DancingGoatSample", "coff", { signal: controller.signal });
+// lang: the page's language, so an index with several languages suggests what visitors searched in it.
+const items = await fetchSuggestions("/lucenesuite/suggest", "DancingGoatSample", "coff", { signal: controller.signal, lang: pageLanguage(list) });
 for (const text of items) {
   const li = document.createElement("li");
   li.textContent = text; // never innerHTML: suggestions are visitor-typed text
@@ -170,7 +172,7 @@ A page that searches through `ISuiteSearchService` itself reads `dym` on its own
 For a UI that does not search through `ISuiteSearchService`, or that asks for a correction separately, call `ISuiteSuggestions.DidYouMeanAsync` (namespace `XperienceCommunity.Lucene.Suite.Suggestions`, registered by `AddLuceneSuite`):
 
 ```csharp
-Task<SuiteDidYouMean?> DidYouMeanAsync(string indexName, string? queryText, CancellationToken cancellationToken = default);
+Task<SuiteDidYouMean?> DidYouMeanAsync(string indexName, string? queryText, string? languageName = null, CancellationToken cancellationToken = default);
 
 public sealed record SuiteDidYouMean(string Text, SuiteDidYouMeanSource Source);
 public enum SuiteDidYouMeanSource { PopularSearch, IndexTerms }
@@ -189,7 +191,7 @@ public static class DidYouMeanApi
     public static IEndpointRouteBuilder MapSiteDidYouMeanApi(this IEndpointRouteBuilder endpoints)
     {
         endpoints.MapGet("/api/did-you-mean", async (string? q, ISuiteSuggestions suggestions, CancellationToken cancellationToken) =>
-            await suggestions.DidYouMeanAsync("SiteSearch", q, cancellationToken) is { } correction
+            await suggestions.DidYouMeanAsync("SiteSearch", q, cancellationToken: cancellationToken) is { } correction
                 ? Results.Ok(new { correction.Text, Source = correction.Source.ToString() })
                 : Results.NoContent());
 
@@ -199,7 +201,8 @@ public static class DidYouMeanApi
 ```
 
 - **The threshold is not checked.** `DidYouMeanAsync` proposes a correction for any text; call it after a search that found too few results.
-- **Null** for an unknown index, for null, blank or punctuation-only text, for text longer than `ISuiteSuggestions.MaxInputLength` (100 characters), and when neither source has a correction.
+- **`languageName`** limits it to one language the index lists, as `SuggestAsync`'s does ([Your own endpoint](#your-own-endpoint)): popular searches come from that language only, and the result check counts that language's documents only. Null, the default, uses every search and document.
+- **Null** for an unknown index, for a `languageName` the index does not list, for null, blank or punctuation-only text, for text longer than `ISuiteSuggestions.MaxInputLength` (100 characters), and when neither source has a correction.
 - **No allow-list or rate limit.** Unlike the [Did you mean endpoint](endpoints#did-you-mean-endpoint), it serves every Kentico Lucene index. It records no analytics.
 - **Errors propagate.** Database and index read failures are thrown to the caller; the search path catches them and sets `DidYouMeanFailed` instead.
 - **Render `Text` as text,** never as HTML: it is past visitor input or indexed content.
@@ -311,12 +314,13 @@ Suggestions come from what visitors searched successfully, so a new site returns
 `ISuiteSuggestions` (namespace `XperienceCommunity.Lucene.Suite.Suggestions`) is registered by `AddLuceneSuite` and serves every Kentico Lucene index, with no allow-list or rate limit. It records no analytics and runs no Lucene search: suggestions come from the daily rollup table `LuceneSuite_SearchDaily`.
 
 ```csharp
-Task<IReadOnlyList<string>> SuggestAsync(string indexName, string? input, int? maxResults = null, CancellationToken cancellationToken = default);
+Task<IReadOnlyList<string>> SuggestAsync(string indexName, string? input, int? maxResults = null, string? languageName = null, CancellationToken cancellationToken = default);
 ```
 
 - **An unknown index** returns an empty list. The name is checked against the Kentico Lucene indexes before anything is queried or cached.
 - **Null input, or input longer than `ISuiteSuggestions.MaxInputLength` (100 characters) or shorter than the index's minimum input length,** returns an empty list.
 - **`maxResults`** outside 1–`ISuiteSuggestions.MaxResultsLimit` (20) throws `ArgumentOutOfRangeException`; null uses the index's **Suggestions shown**, else `LuceneSuite:Suggestions:MaxResults`.
+- **`languageName`** is a Kentico language code name the index lists, such as `de`, compared ignoring case: only searches recorded in that language are suggested, counted in that language. Null, the default, suggests from every search, whatever its language. A name the index does not list returns an empty list and is never cached. See [Query suggestions › On an index with several languages](suggestions#on-an-index-with-several-languages).
 
 Use it to map your own endpoint, or to render suggestions on the server:
 
@@ -331,7 +335,7 @@ public static class SuggestApi
     public static IEndpointRouteBuilder MapSiteSuggestApi(this IEndpointRouteBuilder endpoints)
     {
         endpoints.MapGet("/api/suggest", async (string? q, ISuiteSuggestions suggestions, CancellationToken cancellationToken) =>
-            Results.Ok(await suggestions.SuggestAsync("SiteSearch", q, maxResults: 5, cancellationToken)));
+            Results.Ok(await suggestions.SuggestAsync("SiteSearch", q, maxResults: 5, cancellationToken: cancellationToken)));
 
         return endpoints;
     }

@@ -135,11 +135,11 @@ All three return a source object for `sources`. Every option is optional unless 
 | `label` | the string `Autocomplete.Suggestions` ("Suggested searches") | The group's accessible name and heading. |
 | `render` | the text | `(text, context) => Node \| string \| null`: the option's content. |
 
-Its requests (`{url}?index={index}&q={text}`) never carry `sid` or `seq`: showing suggestions records nothing. A failed request lists the group as empty.
+Its requests (`{url}?index={index}&q={text}&lang={tag}`) never carry `sid` or `seq`: showing suggestions records nothing. They carry the box's page language as `lang`, as `typeAheadSource` requests do, and none when the page has no language ([The page's language](javascript#the-pages-language)). A failed request lists the group as empty.
 
 ### typeAheadSource
 
-`typeAheadSource({ endpoint, renderers, render, max, groups, ...source })` lists hits from a type-ahead endpoint as previews. Each request carries the box's page language as `lang`: the `lang` of the form or its nearest ancestor that has one, else the document's ([The page's language](javascript#the-pages-language)). `suggestionsSource` requests carry no `lang`.
+`typeAheadSource({ endpoint, renderers, render, max, groups, ...source })` lists hits from a type-ahead endpoint as previews. Each request carries the box's page language as `lang`: the `lang` of the form or its nearest ancestor that has one, else the document's ([The page's language](javascript#the-pages-language)).
 
 | Option | Default | Meaning |
 |---|---|---|

@@ -451,7 +451,7 @@ Input is cut to 64 characters. The form posts with an antiforgery token. The rec
 
 ## Suggestions on the JavaScript page
 
-The search box on `/search/js` offers past searches in a native `<datalist>` ([Your own suggestions UI](suggestions-ui#your-own-suggestions-ui)). `wwwroot/js/heartwood-search-page.js` calls `fetchSuggestions(url, "Heartwood", q, { signal })` from the Suite's `lucene-suite-suggest.js` 150 ms after the last keystroke, cancels the previous request, and sets up to 5 options as text. The URL comes from `SuiteSearchPages.SuggestUrl(Context)` (`data-suggest`); without the suggest endpoint the page has no list and sends no request.
+The search box on `/search/js` offers past searches in a native `<datalist>` ([Your own suggestions UI](suggestions-ui#your-own-suggestions-ui)). `wwwroot/js/heartwood-search-page.js` calls `fetchSuggestions(url, "Heartwood", q, { signal, lang: pageLanguage(container) })` from the Suite's `lucene-suite-suggest.js` 150 ms after the last keystroke, with the page's language, so the Heartwood index, which holds English and German, offers what visitors searched in that language ([Browser endpoints › Language of the suggestions](endpoints#language-of-the-suggestions)), cancels the previous request, and sets up to 5 options as text. The URL comes from `SuiteSearchPages.SuggestUrl(Context)` (`data-suggest`); without the suggest endpoint the page has no list and sends no request.
 
 | Do | What you see |
 |---|---|
