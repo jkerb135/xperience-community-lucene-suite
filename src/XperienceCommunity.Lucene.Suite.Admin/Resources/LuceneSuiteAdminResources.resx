@@ -609,4 +609,433 @@
   <data name="lucenesuite.admin.reports.pagesize" xml:space="preserve">
     <value>Page size must be 10, 25 or 50.</value>
   </data>
+  <data name="lucenesuite.admin.rules.category.general" xml:space="preserve">
+    <value>General</value>
+  </data>
+  <data name="lucenesuite.admin.rules.field.conditions" xml:space="preserve">
+    <value>Conditions</value>
+  </data>
+  <data name="lucenesuite.admin.rules.category.actions" xml:space="preserve">
+    <value>Actions</value>
+  </data>
+  <data name="lucenesuite.admin.rules.category.actions.tooltip" xml:space="preserve">
+    <value>What happens to the results when the rule fires.</value>
+  </data>
+  <data name="lucenesuite.admin.rules.field.userdata" xml:space="preserve">
+    <value>Custom data</value>
+  </data>
+  <data name="lucenesuite.admin.rules.field.status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="lucenesuite.admin.rules.field.name.required" xml:space="preserve">
+    <value>Enter a name.</value>
+  </data>
+  <data name="lucenesuite.admin.rules.field.name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="lucenesuite.admin.rules.field.description" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="lucenesuite.admin.rules.field.enabled" xml:space="preserve">
+    <value>Enabled</value>
+  </data>
+  <data name="lucenesuite.admin.rules.field.priority" xml:space="preserve">
+    <value>Priority</value>
+  </data>
+  <data name="lucenesuite.admin.rules.field.priority.explanation" xml:space="preserve">
+    <value>Lower numbers run first. When two rules pin to the same position, the earlier rule wins.</value>
+  </data>
+  <data name="lucenesuite.admin.rules.field.validfrom" xml:space="preserve">
+    <value>Valid from</value>
+  </data>
+  <data name="lucenesuite.admin.rules.field.validfrom.explanation" xml:space="preserve">
+    <value>In your local time; the status line above shows it in UTC. Leave empty to start immediately.</value>
+  </data>
+  <data name="lucenesuite.admin.rules.field.validuntil" xml:space="preserve">
+    <value>Valid until</value>
+  </data>
+  <data name="lucenesuite.admin.rules.field.validuntil.explanation" xml:space="preserve">
+    <value>In your local time; the status line above shows it in UTC. Leave empty to run indefinitely.</value>
+  </data>
+  <data name="lucenesuite.admin.rules.field.boosts" xml:space="preserve">
+    <value>Boosts and buries</value>
+  </data>
+  <data name="lucenesuite.admin.rules.field.pins" xml:space="preserve">
+    <value>Pinned items</value>
+  </data>
+  <data name="lucenesuite.admin.rules.field.pinsrespectfilters" xml:space="preserve">
+    <value>Pinned items must match the applied filters</value>
+  </data>
+  <data name="lucenesuite.admin.rules.field.hides" xml:space="preserve">
+    <value>Hidden items</value>
+  </data>
+  <data name="lucenesuite.admin.rules.field.userdata.explanation" xml:space="preserve">
+    <value>Returned with the search results when the rule fires, for example to show a banner. A JSON object of at most 1 KB.</value>
+  </data>
+  <data name="lucenesuite.admin.rules.facetvaluesfailed" xml:space="preserve">
+    <value>Facet values could not be loaded.</value>
+  </data>
+  <data name="lucenesuite.admin.rules.status.active.detail" xml:space="preserve">
+    <value>fires on matching searches</value>
+  </data>
+  <data name="lucenesuite.admin.rules.status.scheduled.detail" xml:space="preserve">
+    <value>starts {0} UTC</value>
+  </data>
+  <data name="lucenesuite.admin.rules.status.expired.detail" xml:space="preserve">
+    <value>ended {0} UTC</value>
+  </data>
+  <data name="lucenesuite.admin.rules.validation.json" xml:space="preserve">
+    <value>Valid rule JSON</value>
+  </data>
+  <data name="lucenesuite.admin.rules.validation.validity" xml:space="preserve">
+    <value>Must be later than Valid from.</value>
+  </data>
+  <data name="lucenesuite.admin.rules.validation.validity.description" xml:space="preserve">
+    <value>Valid until is later than Valid from</value>
+  </data>
+  <data name="lucenesuite.admin.rules.items.indexmissing" xml:space="preserve">
+    <value>This index no longer exists.</value>
+  </data>
+  <data name="lucenesuite.admin.rules.items.toomany" xml:space="preserve">
+    <value>At most {0} items can be shown.</value>
+  </data>
+  <data name="lucenesuite.admin.rules.items.conflict" xml:space="preserve">
+    <value>These items are also pinned: {0}. Remove them from one list.</value>
+  </data>
+  <data name="lucenesuite.admin.rules.items.conflict.description" xml:space="preserve">
+    <value>No item is both pinned and hidden</value>
+  </data>
+  <data name="lucenesuite.admin.rules.json.boosts" xml:space="preserve">
+    <value>Boosts are not valid JSON.</value>
+  </data>
+  <data name="lucenesuite.admin.rules.json.pins" xml:space="preserve">
+    <value>Pins are not valid JSON.</value>
+  </data>
+  <data name="lucenesuite.admin.rules.json.hides" xml:space="preserve">
+    <value>Hidden items are not valid JSON.</value>
+  </data>
+  <data name="lucenesuite.admin.rules.json.userdata" xml:space="preserve">
+    <value>Custom data is not valid JSON.</value>
+  </data>
+  <data name="lucenesuite.admin.synonyms.field.input.explanation" xml:space="preserve">
+    <value>Searches for this term also find the terms below; searches for those terms do not find it.</value>
+  </data>
+  <data name="lucenesuite.admin.synonyms.field.terms.explanation" xml:space="preserve">
+    <value>Type a term and press Enter, or paste a list separated by commas or new lines. A term may be a phrase.</value>
+  </data>
+  <data name="lucenesuite.admin.synonyms.field.kind.twoway" xml:space="preserve">
+    <value>Two-way: every term finds the others</value>
+  </data>
+  <data name="lucenesuite.admin.synonyms.field.kind.oneway" xml:space="preserve">
+    <value>One-way: the input term finds the terms</value>
+  </data>
+  <data name="lucenesuite.admin.synonyms.fixterm" xml:space="preserve">
+    <value>Fix the highlighted term.</value>
+  </data>
+  <data name="lucenesuite.admin.synonyms.validation.description" xml:space="preserve">
+    <value>Valid synonym</value>
+  </data>
+  <data name="lucenesuite.admin.stopwords.field.startfrom" xml:space="preserve">
+    <value>Start from</value>
+  </data>
+  <data name="lucenesuite.admin.stopwords.field.language.required" xml:space="preserve">
+    <value>Choose a language.</value>
+  </data>
+  <data name="lucenesuite.admin.stopwords.field.language" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="lucenesuite.admin.stopwords.field.language.placeholder" xml:space="preserve">
+    <value>Choose a language</value>
+  </data>
+  <data name="lucenesuite.admin.stopwords.field.name.required" xml:space="preserve">
+    <value>Enter a name.</value>
+  </data>
+  <data name="lucenesuite.admin.stopwords.field.name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="lucenesuite.admin.stopwords.field.presetname.explanation" xml:space="preserve">
+    <value>Leave empty to name the set after its language, such as "English stopwords".</value>
+  </data>
+  <data name="lucenesuite.admin.stopwords.field.words.required" xml:space="preserve">
+    <value>Add at least one word.</value>
+  </data>
+  <data name="lucenesuite.admin.stopwords.field.words.explanation" xml:space="preserve">
+    <value>Searches ignore these words. Type a word and press Enter, or paste a list separated by commas, spaces or new lines.</value>
+  </data>
+  <data name="lucenesuite.admin.stopwords.field.startfrom.empty" xml:space="preserve">
+    <value>Empty set</value>
+  </data>
+  <data name="lucenesuite.admin.stopwords.field.startfrom.preset" xml:space="preserve">
+    <value>Language preset</value>
+  </data>
+  <data name="lucenesuite.admin.stopwords.field.name.toolong" xml:space="preserve">
+    <value>At most {0} characters.</value>
+  </data>
+  <data name="lucenesuite.admin.stopwords.fixword" xml:space="preserve">
+    <value>Fix the highlighted word.</value>
+  </data>
+  <data name="lucenesuite.admin.stopwords.unreadable" xml:space="preserve">
+    <value>The stored words can't be read and will be replaced when you save: {0}</value>
+  </data>
+  <data name="lucenesuite.admin.stopwords.field.language.unknown" xml:space="preserve">
+    <value>Choose a language from the list.</value>
+  </data>
+  <data name="lucenesuite.admin.stopwords.validation.description" xml:space="preserve">
+    <value>Valid stopwords</value>
+  </data>
+  <data name="lucenesuite.admin.blocked.field.text" xml:space="preserve">
+    <value>Blocked text</value>
+  </data>
+  <data name="lucenesuite.admin.blocked.field.text.explanation" xml:space="preserve">
+    <value>At most 100 characters. Letter case and punctuation are ignored.</value>
+  </data>
+  <data name="lucenesuite.admin.blocked.duplicate" xml:space="preserve">
+    <value>This text is already blocked in this index with the same match.</value>
+  </data>
+  <data name="lucenesuite.admin.blocked.indexmissing" xml:space="preserve">
+    <value>This index no longer exists. Reload the page.</value>
+  </data>
+  <data name="lucenesuite.admin.blocked.field.match.exact" xml:space="preserve">
+    <value>Exact query: hide this suggestion only</value>
+  </data>
+  <data name="lucenesuite.admin.blocked.field.match.word" xml:space="preserve">
+    <value>Contains words: hide every suggestion containing these words</value>
+  </data>
+  <data name="lucenesuite.admin.blocked.field.match.required" xml:space="preserve">
+    <value>Choose Exact query or Contains words.</value>
+  </data>
+  <data name="lucenesuite.admin.suggestions.field.text.required" xml:space="preserve">
+    <value>Enter a text.</value>
+  </data>
+  <data name="lucenesuite.admin.suggestions.field.text" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="lucenesuite.admin.suggestions.field.text.explanation" xml:space="preserve">
+    <value>Shown in the search box's suggestions, and searched when a visitor picks it. At most 100 characters.</value>
+  </data>
+  <data name="lucenesuite.admin.suggestions.field.language.required" xml:space="preserve">
+    <value>Choose a language.</value>
+  </data>
+  <data name="lucenesuite.admin.suggestions.field.language" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="lucenesuite.admin.suggestions.field.language.explanation" xml:space="preserve">
+    <value>Visitors of this language get the suggestion.</value>
+  </data>
+  <data name="lucenesuite.admin.suggestions.field.enabled" xml:space="preserve">
+    <value>Enabled</value>
+  </data>
+  <data name="lucenesuite.admin.suggestions.field.enabled.explanation" xml:space="preserve">
+    <value>Visitors get only enabled suggestions.</value>
+  </data>
+  <data name="lucenesuite.admin.suggestions.validation.description" xml:space="preserve">
+    <value>Valid suggestion</value>
+  </data>
+  <data name="lucenesuite.admin.suggestions.duplicate" xml:space="preserve">
+    <value>This index already has this suggestion for the same language. Letter case and punctuation are ignored.</value>
+  </data>
+  <data name="lucenesuite.admin.suggestions.blocked" xml:space="preserve">
+    <value>This text is on the index's Blocked suggestions list, so visitors never get it. Remove it from Blocked suggestions first.</value>
+  </data>
+  <data name="lucenesuite.admin.suggestions.concurrency" xml:space="preserve">
+    <value>This suggestion was changed by someone else. Reload to see the changes.</value>
+  </data>
+  <data name="lucenesuite.admin.suggestions.missing" xml:space="preserve">
+    <value>The suggestion no longer exists in this index.</value>
+  </data>
+  <data name="lucenesuite.admin.suggestions.alreadyfirst" xml:space="preserve">
+    <value>This suggestion is already first.</value>
+  </data>
+  <data name="lucenesuite.admin.suggestions.alreadylast" xml:space="preserve">
+    <value>This suggestion is already last.</value>
+  </data>
+  <data name="lucenesuite.admin.suggestions.limit" xml:space="preserve">
+    <value>This index already has {0} suggestions, the most it can have. Delete one before adding another.</value>
+  </data>
+  <data name="lucenesuite.admin.suggestions.field.language.notheld" xml:space="preserve">
+    <value>This index does not hold the language "{0}". Choose another.</value>
+  </data>
+  <data name="lucenesuite.admin.suggestions.noresults" xml:space="preserve">
+    <value>"{0}" finds no results today, so visitors who pick it see none. Check the spelling, or add content or a synonym.</value>
+  </data>
+  <data name="lucenesuite.admin.suggestions.text.empty" xml:space="preserve">
+    <value>Enter a text that contains at least one letter or digit.</value>
+  </data>
+  <data name="lucenesuite.admin.suggestions.text.toolong" xml:space="preserve">
+    <value>The text can have at most {0} characters.</value>
+  </data>
+  <data name="lucenesuite.admin.suggestions.text.removedvalue" xml:space="preserve">
+    <value>The text contains a removed value ({email} or {number}); it is never suggested.</value>
+  </data>
+  <data name="lucenesuite.admin.searches.category.search" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="lucenesuite.admin.searches.category.results" xml:space="preserve">
+    <value>Results</value>
+  </data>
+  <data name="lucenesuite.admin.searches.field.name.required" xml:space="preserve">
+    <value>Enter a name.</value>
+  </data>
+  <data name="lucenesuite.admin.searches.field.name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="lucenesuite.admin.searches.field.pagesize.required" xml:space="preserve">
+    <value>Enter the results per page.</value>
+  </data>
+  <data name="lucenesuite.admin.searches.field.title.required" xml:space="preserve">
+    <value>Choose the title field.</value>
+  </data>
+  <data name="lucenesuite.admin.searches.field.url.required" xml:space="preserve">
+    <value>Choose the link field.</value>
+  </data>
+  <data name="lucenesuite.admin.searches.field.sample" xml:space="preserve">
+    <value>Sample results</value>
+  </data>
+  <data name="lucenesuite.admin.searches.field.sortoptions" xml:space="preserve">
+    <value>Sort options</value>
+  </data>
+  <data name="lucenesuite.admin.searches.field.pagesize.missing" xml:space="preserve">
+    <value>Required.</value>
+  </data>
+  <data name="lucenesuite.admin.searches.status.shadowed" xml:space="preserve">
+    <value>Shadowed by code</value>
+  </data>
+  <data name="lucenesuite.admin.searches.status.notserved" xml:space="preserve">
+    <value>Not served</value>
+  </data>
+  <data name="lucenesuite.admin.searches.status.needsattention" xml:space="preserve">
+    <value>Needs attention</value>
+  </data>
+  <data name="lucenesuite.admin.searches.status.active" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="lucenesuite.admin.searches.shows.all" xml:space="preserve">
+    <value>All documents</value>
+  </data>
+  <data name="lucenesuite.admin.searches.rows.notalist" xml:space="preserve">
+    <value>Must be a list.</value>
+  </data>
+  <data name="lucenesuite.admin.searches.rows.year" xml:space="preserve">
+    <value>Enter the year with four digits.</value>
+  </data>
+  <data name="lucenesuite.admin.searches.rows.date" xml:space="preserve">
+    <value>Choose a date.</value>
+  </data>
+  <data name="lucenesuite.admin.settings.category.fields" xml:space="preserve">
+    <value>Searched fields</value>
+  </data>
+  <data name="lucenesuite.admin.settings.category.matching" xml:space="preserve">
+    <value>Matching</value>
+  </data>
+  <data name="lucenesuite.admin.settings.category.ranking" xml:space="preserve">
+    <value>Ranking</value>
+  </data>
+  <data name="lucenesuite.admin.settings.category.suggestions" xml:space="preserve">
+    <value>Suggestions and Did you mean</value>
+  </data>
+  <data name="lucenesuite.admin.settings.category.filters" xml:space="preserve">
+    <value>Filters</value>
+  </data>
+  <data name="lucenesuite.admin.settings.field.fieldweights" xml:space="preserve">
+    <value>Field weights</value>
+  </data>
+  <data name="lucenesuite.admin.settings.field.typoenabled" xml:space="preserve">
+    <value>Typo tolerance</value>
+  </data>
+  <data name="lucenesuite.admin.settings.field.typoenabled.explanation" xml:space="preserve">
+    <value>Also searches a corrected version of misspelled words, ranked below exact matches.</value>
+  </data>
+  <data name="lucenesuite.admin.settings.field.typominwordlength" xml:space="preserve">
+    <value>Words this long get one typo</value>
+  </data>
+  <data name="lucenesuite.admin.settings.field.typoweight" xml:space="preserve">
+    <value>Typo match strength</value>
+  </data>
+  <data name="lucenesuite.admin.settings.field.synonymweight" xml:space="preserve">
+    <value>Synonym match strength</value>
+  </data>
+  <data name="lucenesuite.admin.settings.field.synonymmaxexpansions" xml:space="preserve">
+    <value>Most synonym variants per search</value>
+  </data>
+  <data name="lucenesuite.admin.settings.field.rulemaxboostfactor" xml:space="preserve">
+    <value>Strongest rule boost</value>
+  </data>
+  <data name="lucenesuite.admin.settings.field.suggestionmaxresults" xml:space="preserve">
+    <value>Suggestions shown</value>
+  </data>
+  <data name="lucenesuite.admin.settings.field.suggestionmininputlength" xml:space="preserve">
+    <value>Start suggesting after (characters)</value>
+  </data>
+  <data name="lucenesuite.admin.settings.field.suggestiondidyoumeanbelow" xml:space="preserve">
+    <value>Offer Did you mean below (results)</value>
+  </data>
+  <data name="lucenesuite.admin.settings.field.facetvaluesperdimension" xml:space="preserve">
+    <value>Values per filter</value>
+  </data>
+  <data name="lucenesuite.admin.settings.field.typotwoeditminlength" xml:space="preserve">
+    <value>Words this long get two typos</value>
+  </data>
+  <data name="lucenesuite.admin.settings.fieldweights.rebuild" xml:space="preserve">
+    <value>The index has no searchable fields yet (empty or rebuilding). Rebuild it before choosing fields.</value>
+  </data>
+  <data name="lucenesuite.admin.settings.field.typoenabled.unknown" xml:space="preserve">
+    <value>Choose Site default, On or Off.</value>
+  </data>
+  <data name="lucenesuite.admin.settings.field.typominwordlength.abovetwoedit" xml:space="preserve">
+    <value>Must be at most "Words this long get two typos" (site default {0}). Set that field too.</value>
+  </data>
+  <data name="lucenesuite.admin.settings.field.typoenabled.defaulton" xml:space="preserve">
+    <value>Site default (On)</value>
+  </data>
+  <data name="lucenesuite.admin.settings.field.typoenabled.defaultoff" xml:space="preserve">
+    <value>Site default (Off)</value>
+  </data>
+  <data name="lucenesuite.admin.settings.field.typoenabled.on" xml:space="preserve">
+    <value>On</value>
+  </data>
+  <data name="lucenesuite.admin.settings.field.typoenabled.off" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="lucenesuite.admin.settings.fieldweights.unknownfield" xml:space="preserve">
+    <value>{0} is not a field of this index.</value>
+  </data>
+  <data name="lucenesuite.admin.settings.fieldweights.row" xml:space="preserve">
+    <value>Row {0} ({1}): {2}</value>
+  </data>
+  <data name="lucenesuite.admin.settings.fieldweights.noneconfigured" xml:space="preserve">
+    <value>none configured</value>
+  </data>
+  <data name="lucenesuite.admin.settings.field.typominwordlength.explanation" xml:space="preserve">
+    <value>Words with at least this many characters may have one typo, in typo tolerance and in Did you mean. Leave empty to use the site default ({0}).</value>
+  </data>
+  <data name="lucenesuite.admin.settings.field.typotwoeditminlength.explanation" xml:space="preserve">
+    <value>Words with at least this many characters may have two typos, in typo tolerance and in Did you mean. Leave empty to use the site default ({0}).</value>
+  </data>
+  <data name="lucenesuite.admin.settings.field.typoweight.explanation" xml:space="preserve">
+    <value>How much a match through a corrected word counts, where 1 is as much as a match of the visitor's own words. Leave empty to use the site default ({0}).</value>
+  </data>
+  <data name="lucenesuite.admin.settings.field.synonymweight.explanation" xml:space="preserve">
+    <value>How much a match through a synonym counts, where 1 is as much as a match of the visitor's own words. Leave empty to use the site default ({0}).</value>
+  </data>
+  <data name="lucenesuite.admin.settings.field.synonymmaxexpansions.explanation" xml:space="preserve">
+    <value>The most rewordings with synonyms that one search tries. Leave empty to use the site default ({0}).</value>
+  </data>
+  <data name="lucenesuite.admin.settings.field.rulemaxboostfactor.explanation" xml:space="preserve">
+    <value>How many times a rule boost of 100 multiplies a result's score. Leave empty to use the site default ({0}).</value>
+  </data>
+  <data name="lucenesuite.admin.settings.field.suggestionmaxresults.explanation" xml:space="preserve">
+    <value>The most suggestions listed under the search box. Leave empty to use the site default ({0}).</value>
+  </data>
+  <data name="lucenesuite.admin.settings.field.suggestionmininputlength.explanation" xml:space="preserve">
+    <value>How many characters a visitor types before suggestions appear. Leave empty to use the site default ({0}).</value>
+  </data>
+  <data name="lucenesuite.admin.settings.field.suggestiondidyoumeanbelow.explanation" xml:space="preserve">
+    <value>Searches with fewer results than this get a Did you mean suggestion; 0 turns it off. Leave empty to use the site default ({0}).</value>
+  </data>
+  <data name="lucenesuite.admin.settings.field.facetvaluesperdimension.explanation" xml:space="preserve">
+    <value>The most values a filter lists, those with the most results first. Leave empty to use the site default ({0}).</value>
+  </data>
+  <data name="lucenesuite.admin.settings.field.fieldweights.explanation" xml:space="preserve">
+    <value>Searches look in these fields. The weights decide the ranking; the order does not. The first field is only the title shown in the admin. Leave empty to use the site defaults: {0}.</value>
+  </data>
 </root>

@@ -14,6 +14,7 @@ using Kentico.Xperience.Lucene.Core.Indexing;
 using Microsoft.Extensions.DependencyInjection;
 
 using XperienceCommunity.Lucene.Suite.Activities;
+using XperienceCommunity.Lucene.Suite.Admin.Resources;
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
 using XperienceCommunity.Lucene.Suite.Rules;
 using XperienceCommunity.Lucene.Suite.Search;
@@ -63,7 +64,8 @@ public sealed class RuleConditionsFormComponent(
     IServiceProvider serviceProvider)
     : FormComponent<FormComponentProperties, RuleJsonClientProperties, string>(localizationService)
 {
-    internal const string FacetValuesError = "Facet values could not be loaded.";
+    /// <summary>The facet value picker's answer to a failed read.</summary>
+    internal static string FacetValuesError => LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.facetvaluesfailed");
 
     /// <summary>The page's bound index; set by the rule edit pages on every request, never by the client.</summary>
     internal int IndexIdentifier { get; set; }
@@ -145,9 +147,9 @@ public sealed class RuleStatusFormComponent : FormComponent<RuleStatusClientProp
             Status = status.ToString(),
             Detail = status switch
             {
-                RuleStatus.Active => "fires on matching searches",
-                RuleStatus.Scheduled => $"starts {RuleListing.Date(fromUtc)} UTC",
-                RuleStatus.Expired => $"ended {RuleListing.Date(untilUtc)} UTC",
+                RuleStatus.Active => LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.status.active.detail"),
+                RuleStatus.Scheduled => LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.status.scheduled.detail", RuleListing.Date(fromUtc)),
+                RuleStatus.Expired => LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.status.expired.detail", RuleListing.Date(untilUtc)),
                 _ => null,
             },
         };
@@ -250,7 +252,7 @@ public sealed class RuleJsonValidationRule : ValidationRule<RuleJsonValidationRu
     internal static string Message(RuleJsonSection section, IReadOnlyList<RuleError> errors) => section switch
     {
         RuleJsonSection.UserData => errors[0].Message,
-        _ => errors.Count == 1 ? "Fix the highlighted problem." : $"Fix the {errors.Count} highlighted problems.",
+        _ => errors.Count == 1 ? LuceneSuiteAdminResources.Get("lucenesuite.admin.common.fixproblems.one") : LuceneSuiteAdminResources.Format("lucenesuite.admin.common.fixproblems.other", errors.Count),
     };
 }
 
@@ -261,7 +263,7 @@ public sealed class RuleJsonValidationRuleProperties : ValidationRuleProperties
     public RuleJsonSection Section { get; set; }
 
     /// <inheritdoc />
-    public override string GetDescriptionText(ILocalizationService localizationService) => "Valid rule JSON";
+    public override string GetDescriptionText(ILocalizationService localizationService) => LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.validation.json");
 }
 
 /// <summary>Applies <see cref="RuleJsonValidationRule"/> to a model property.</summary>
@@ -286,7 +288,7 @@ public sealed class RuleValidityValidationRule : ValidationRule<RuleValidityVali
             || !formFieldValueProvider.TryGet<DateTime?>(nameof(RuleEditModel.ValidFrom), out var from)
             || from is null
             || from < value;
-        return valid ? ValidationResult.SuccessResult() : ValidationResult.FailResult("Must be later than Valid from.");
+        return valid ? ValidationResult.SuccessResult() : ValidationResult.FailResult(LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.validation.validity"));
     }
 }
 
@@ -294,7 +296,7 @@ public sealed class RuleValidityValidationRule : ValidationRule<RuleValidityVali
 public sealed class RuleValidityValidationRuleProperties : ValidationRuleProperties
 {
     /// <inheritdoc />
-    public override string GetDescriptionText(ILocalizationService localizationService) => "Valid until is later than Valid from";
+    public override string GetDescriptionText(ILocalizationService localizationService) => LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.validation.validity.description");
 }
 
 /// <summary>Applies <see cref="RuleValidityValidationRule"/> to a model property.</summary>

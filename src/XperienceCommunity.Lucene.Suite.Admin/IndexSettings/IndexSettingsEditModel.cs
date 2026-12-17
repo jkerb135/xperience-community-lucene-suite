@@ -3,6 +3,7 @@ using System.Text.Json;
 
 using Kentico.Xperience.Admin.Base.FormAnnotations;
 
+using XperienceCommunity.Lucene.Suite.Admin.Resources;
 using XperienceCommunity.Lucene.Suite.Admin.Rules;
 using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Rules;
@@ -11,59 +12,59 @@ using XperienceCommunity.Lucene.Suite.Search;
 namespace XperienceCommunity.Lucene.Suite.Admin.IndexSettings;
 
 /// <summary>The index settings editor form. Every setting is optional: empty means the appsettings default.</summary>
-[FormCategory(Label = "Searched fields", Order = 1)]
-[FormCategory(Label = "Matching", Order = 10)]
-[FormCategory(Label = "Ranking", Order = 20)]
-[FormCategory(Label = "Suggestions and Did you mean", Order = 30)]
-[FormCategory(Label = "Filters", Order = 40)]
+[FormCategory(Label = "{$lucenesuite.admin.settings.category.fields$}", Order = 1)]
+[FormCategory(Label = "{$lucenesuite.admin.settings.category.matching$}", Order = 10)]
+[FormCategory(Label = "{$lucenesuite.admin.settings.category.ranking$}", Order = 20)]
+[FormCategory(Label = "{$lucenesuite.admin.settings.category.suggestions$}", Order = 30)]
+[FormCategory(Label = "{$lucenesuite.admin.settings.category.filters$}", Order = 40)]
 public sealed class IndexSettingsEditModel
 {
     /// <summary>Field weights JSON (an object of field name → weight, in list order); empty uses the appsettings fields.</summary>
-    [FieldWeightsComponent(Label = "Field weights", Order = 2)]
+    [FieldWeightsComponent(Label = "{$lucenesuite.admin.settings.field.fieldweights$}", Order = 2)]
     public string FieldWeights { get; set; } = string.Empty;
 
     /// <summary>Whether searches correct misspelled words: "default" uses the appsettings default, "on" or "off" overrides it. The page sets the options, which name that default.</summary>
-    [RadioGroupComponent(Label = "Typo tolerance", ExplanationText = "Also searches a corrected version of misspelled words, ranked below exact matches.", Inline = true, Order = 11)]
+    [RadioGroupComponent(Label = "{$lucenesuite.admin.settings.field.typoenabled$}", ExplanationText = "{$lucenesuite.admin.settings.field.typoenabled.explanation$}", Inline = true, Order = 11)]
     public string TypoEnabled { get; set; } = IndexSettingsEditMapping.TypoDefault;
 
     /// <summary>Shortest typed word (characters) that is corrected; empty uses the appsettings default.</summary>
-    [NumberInputComponent(Label = "Words this long get one typo", Order = 12)]
+    [NumberInputComponent(Label = "{$lucenesuite.admin.settings.field.typominwordlength$}", Order = 12)]
     public int? TypoMinWordLength { get; set; }
 
     /// <summary>Shortest typed word (characters) corrected within two edits instead of one; empty uses the appsettings default.</summary>
-    [NumberInputComponent(Label = IndexSettingsEditMapping.TypoTwoEditMinLengthLabel, Order = 13)]
+    [NumberInputComponent(Label = "{$lucenesuite.admin.settings.field.typotwoeditminlength$}", Order = 13)]
     public int? TypoTwoEditMinLength { get; set; }
 
     /// <summary>Score weight of the corrected variant; empty uses the appsettings default.</summary>
-    [DecimalNumberInputComponent(Label = "Typo match strength", Order = 14)]
+    [DecimalNumberInputComponent(Label = "{$lucenesuite.admin.settings.field.typoweight$}", Order = 14)]
     public decimal? TypoWeight { get; set; }
 
     /// <summary>Score weight of a synonym variant; empty uses the appsettings default.</summary>
-    [DecimalNumberInputComponent(Label = "Synonym match strength", Order = 15)]
+    [DecimalNumberInputComponent(Label = "{$lucenesuite.admin.settings.field.synonymweight$}", Order = 15)]
     public decimal? SynonymWeight { get; set; }
 
     /// <summary>Most synonym variants per search; empty uses the appsettings default.</summary>
-    [NumberInputComponent(Label = "Most synonym variants per search", Order = 16)]
+    [NumberInputComponent(Label = "{$lucenesuite.admin.settings.field.synonymmaxexpansions$}", Order = 16)]
     public int? SynonymMaxExpansions { get; set; }
 
     /// <summary>Score multiplier of a +100 rule boost; empty uses the appsettings default.</summary>
-    [DecimalNumberInputComponent(Label = "Strongest rule boost", Order = 21)]
+    [DecimalNumberInputComponent(Label = "{$lucenesuite.admin.settings.field.rulemaxboostfactor$}", Order = 21)]
     public decimal? RuleMaxBoostFactor { get; set; }
 
     /// <summary>Most suggestions returned when the caller does not ask for a number; empty uses the appsettings default.</summary>
-    [NumberInputComponent(Label = "Suggestions shown", Order = 31)]
+    [NumberInputComponent(Label = "{$lucenesuite.admin.settings.field.suggestionmaxresults$}", Order = 31)]
     public int? SuggestionMaxResults { get; set; }
 
     /// <summary>Shortest input that gets suggestions; empty uses the appsettings default.</summary>
-    [NumberInputComponent(Label = "Start suggesting after (characters)", Order = 32)]
+    [NumberInputComponent(Label = "{$lucenesuite.admin.settings.field.suggestionmininputlength$}", Order = 32)]
     public int? SuggestionMinInputLength { get; set; }
 
     /// <summary>A search with fewer hits than this gets a "Did you mean" correction; 0 turns it off; empty uses the appsettings default.</summary>
-    [NumberInputComponent(Label = "Offer Did you mean below (results)", Order = 33)]
+    [NumberInputComponent(Label = "{$lucenesuite.admin.settings.field.suggestiondidyoumeanbelow$}", Order = 33)]
     public int? SuggestionDidYouMeanBelow { get; set; }
 
     /// <summary>Most values returned per facet dimension; empty uses the appsettings default.</summary>
-    [NumberInputComponent(Label = "Values per filter", Order = 41)]
+    [NumberInputComponent(Label = "{$lucenesuite.admin.settings.field.facetvaluesperdimension$}", Order = 41)]
     public int? FacetValuesPerDimension { get; set; }
 
     /// <summary>The stored row's LastModified when the form was loaded (empty when the index had no row); a mismatch at save means someone else saved first.</summary>
@@ -146,7 +147,7 @@ internal sealed record StoredIndexSettings(
 internal static class IndexSettingsEditMapping
 {
     /// <summary>Shown when field weights are changed while the index exposes no fields to check them against.</summary>
-    public const string RebuildMessage = "The index has no searchable fields yet (empty or rebuilding). Rebuild it before choosing fields.";
+    public static string RebuildMessage => LuceneSuiteAdminResources.Get("lucenesuite.admin.settings.fieldweights.rebuild");
 
     /// <summary>Typo tolerance option value that stores NULL (the appsettings default).</summary>
     public const string TypoDefault = "default";
@@ -160,11 +161,8 @@ internal static class IndexSettingsEditMapping
     /// <summary>Error path of the typo tolerance options (the stored switch itself has no check).</summary>
     public const string TypoEnabledPath = "typoEnabled";
 
-    /// <summary>Label of the two-typo word length, which a validation message names.</summary>
-    public const string TypoTwoEditMinLengthLabel = "Words this long get two typos";
-
     /// <summary>Shown when the posted typo tolerance value is none of the options' values.</summary>
-    public const string TypoEnabledMessage = "Choose Site default, On or Off.";
+    public static string TypoEnabledMessage => LuceneSuiteAdminResources.Get("lucenesuite.admin.settings.field.typoenabled.unknown");
 
     /// <summary>Version token compared at save: the round-trip format of LastModified, empty for an index without a row.</summary>
     /// <param name="stored">Stored settings.</param>
@@ -278,7 +276,7 @@ internal static class IndexSettingsEditMapping
         {
             yield return new RuleError(
                 IndexSettingsSerializer.TypoMinWordLengthPath,
-                string.Create(CultureInfo.InvariantCulture, $"Must be at most \"{TypoTwoEditMinLengthLabel}\" (site default {typoDefaults.TwoEditMinLength}). Set that field too."));
+                LuceneSuiteAdminResources.Format("lucenesuite.admin.settings.field.typominwordlength.abovetwoedit", typoDefaults.TwoEditMinLength.ToString(CultureInfo.InvariantCulture)));
         }
     }
 
@@ -287,9 +285,9 @@ internal static class IndexSettingsEditMapping
     /// <returns>The site default, On and Off.</returns>
     public static string TypoOptions(bool siteDefault) => string.Join(
         Environment.NewLine,
-        $"{TypoDefault};Site default ({(siteDefault ? "On" : "Off")})",
-        $"{TypoOn};On",
-        $"{TypoOff};Off");
+        $"{TypoDefault};{(siteDefault ? LuceneSuiteAdminResources.Get("lucenesuite.admin.settings.field.typoenabled.defaulton") : LuceneSuiteAdminResources.Get("lucenesuite.admin.settings.field.typoenabled.defaultoff"))}",
+        $"{TypoOn};{LuceneSuiteAdminResources.Get("lucenesuite.admin.settings.field.typoenabled.on")}",
+        $"{TypoOff};{LuceneSuiteAdminResources.Get("lucenesuite.admin.settings.field.typoenabled.off")}");
 
     /// <summary>Checks field names against the index's fields (ordinal match).</summary>
     /// <param name="weights">Valid field weights.</param>
@@ -308,7 +306,7 @@ internal static class IndexSettingsEditMapping
         var known = catalog.Fields.ToHashSet(StringComparer.Ordinal);
         return [.. weights
             .Where(weight => !known.Contains(weight.Key))
-            .Select(weight => new RuleError($"{IndexSettingsSerializer.FieldWeightsPath}.{weight.Key}", $"{weight.Key} is not a field of this index."))];
+            .Select(weight => new RuleError($"{IndexSettingsSerializer.FieldWeightsPath}.{weight.Key}", LuceneSuiteAdminResources.Format("lucenesuite.admin.settings.fieldweights.unknownfield", weight.Key)))];
     }
 
     /// <summary>The values to store for a valid edit: the field list re-serialized in order (NULL when cleared), numbers as doubles, empty as NULL.</summary>
@@ -399,7 +397,7 @@ internal static class IndexSettingsEditMapping
                 row = occurrence < occurrences.Count ? occurrences[occurrence] : -1;
             }
 
-            return row >= 0 && row < names.Count ? $"Row {row + 1} ({names[row]}): {error.Message}" : error.Message;
+            return row >= 0 && row < names.Count ? LuceneSuiteAdminResources.Format("lucenesuite.admin.settings.fieldweights.row", row + 1, names[row], error.Message) : error.Message;
         }));
     }
 
@@ -410,32 +408,28 @@ internal static class IndexSettingsEditMapping
     public static string DefaultFieldsText(SuiteSearchOptions options, string indexName) =>
         options.SearchFields.TryGetValue(indexName, out var fields) && fields.Count > 0
             ? string.Join(", ", fields.Select(field => string.Create(CultureInfo.InvariantCulture, $"{field.Key} ({field.Value})")))
-            : "none configured";
+            : LuceneSuiteAdminResources.Get("lucenesuite.admin.settings.fieldweights.noneconfigured");
 
-    /// <summary>What each number setting does, in one plain sentence, with its appsettings default.</summary>
+    /// <summary>
+    /// The explanation of each number setting, by model property name: what it does, and that empty uses the site default, which it names;
+    /// for example "The most suggestions listed under the search box. Leave empty to use the site default (8).".
+    /// </summary>
     /// <param name="defaults">Suite options.</param>
-    /// <returns>The sentence and the default by model property name.</returns>
-    public static IReadOnlyDictionary<string, (string Purpose, IFormattable SiteDefault)> NumberSettings(SuiteSearchOptions defaults) =>
+    /// <returns>The explanation and the appsettings default by model property name.</returns>
+    public static IReadOnlyDictionary<string, (string Explanation, IFormattable SiteDefault)> NumberSettings(SuiteSearchOptions defaults) =>
         new Dictionary<string, (string, IFormattable)>
         {
-            [nameof(IndexSettingsEditModel.TypoMinWordLength)] = ("Words with at least this many characters may have one typo, in typo tolerance and in Did you mean.", defaults.Typos.MinWordLength),
-            [nameof(IndexSettingsEditModel.TypoTwoEditMinLength)] = ("Words with at least this many characters may have two typos, in typo tolerance and in Did you mean.", defaults.Typos.TwoEditMinLength),
-            [nameof(IndexSettingsEditModel.TypoWeight)] = ("How much a match through a corrected word counts, where 1 is as much as a match of the visitor's own words.", defaults.Typos.Weight),
-            [nameof(IndexSettingsEditModel.SynonymWeight)] = ("How much a match through a synonym counts, where 1 is as much as a match of the visitor's own words.", defaults.Synonyms.Weight),
-            [nameof(IndexSettingsEditModel.SynonymMaxExpansions)] = ("The most rewordings with synonyms that one search tries.", defaults.Synonyms.MaxExpansions),
-            [nameof(IndexSettingsEditModel.RuleMaxBoostFactor)] = ("How many times a rule boost of 100 multiplies a result's score.", defaults.Rules.MaxBoostFactor),
-            [nameof(IndexSettingsEditModel.SuggestionMaxResults)] = ("The most suggestions listed under the search box.", defaults.Suggestions.MaxResults),
-            [nameof(IndexSettingsEditModel.SuggestionMinInputLength)] = ("How many characters a visitor types before suggestions appear.", defaults.Suggestions.MinInputLength),
-            [nameof(IndexSettingsEditModel.SuggestionDidYouMeanBelow)] = ("Searches with fewer results than this get a Did you mean suggestion; 0 turns it off.", defaults.Suggestions.DidYouMeanBelow),
-            [nameof(IndexSettingsEditModel.FacetValuesPerDimension)] = ("The most values a filter lists, those with the most results first.", defaults.FacetValuesPerDimension),
+            [nameof(IndexSettingsEditModel.TypoMinWordLength)] = (LuceneSuiteAdminResources.Format("lucenesuite.admin.settings.field.typominwordlength.explanation", NumberText(defaults.Typos.MinWordLength)), defaults.Typos.MinWordLength),
+            [nameof(IndexSettingsEditModel.TypoTwoEditMinLength)] = (LuceneSuiteAdminResources.Format("lucenesuite.admin.settings.field.typotwoeditminlength.explanation", NumberText(defaults.Typos.TwoEditMinLength)), defaults.Typos.TwoEditMinLength),
+            [nameof(IndexSettingsEditModel.TypoWeight)] = (LuceneSuiteAdminResources.Format("lucenesuite.admin.settings.field.typoweight.explanation", NumberText(defaults.Typos.Weight)), defaults.Typos.Weight),
+            [nameof(IndexSettingsEditModel.SynonymWeight)] = (LuceneSuiteAdminResources.Format("lucenesuite.admin.settings.field.synonymweight.explanation", NumberText(defaults.Synonyms.Weight)), defaults.Synonyms.Weight),
+            [nameof(IndexSettingsEditModel.SynonymMaxExpansions)] = (LuceneSuiteAdminResources.Format("lucenesuite.admin.settings.field.synonymmaxexpansions.explanation", NumberText(defaults.Synonyms.MaxExpansions)), defaults.Synonyms.MaxExpansions),
+            [nameof(IndexSettingsEditModel.RuleMaxBoostFactor)] = (LuceneSuiteAdminResources.Format("lucenesuite.admin.settings.field.rulemaxboostfactor.explanation", NumberText(defaults.Rules.MaxBoostFactor)), defaults.Rules.MaxBoostFactor),
+            [nameof(IndexSettingsEditModel.SuggestionMaxResults)] = (LuceneSuiteAdminResources.Format("lucenesuite.admin.settings.field.suggestionmaxresults.explanation", NumberText(defaults.Suggestions.MaxResults)), defaults.Suggestions.MaxResults),
+            [nameof(IndexSettingsEditModel.SuggestionMinInputLength)] = (LuceneSuiteAdminResources.Format("lucenesuite.admin.settings.field.suggestionmininputlength.explanation", NumberText(defaults.Suggestions.MinInputLength)), defaults.Suggestions.MinInputLength),
+            [nameof(IndexSettingsEditModel.SuggestionDidYouMeanBelow)] = (LuceneSuiteAdminResources.Format("lucenesuite.admin.settings.field.suggestiondidyoumeanbelow.explanation", NumberText(defaults.Suggestions.DidYouMeanBelow)), defaults.Suggestions.DidYouMeanBelow),
+            [nameof(IndexSettingsEditModel.FacetValuesPerDimension)] = (LuceneSuiteAdminResources.Format("lucenesuite.admin.settings.field.facetvaluesperdimension.explanation", NumberText(defaults.FacetValuesPerDimension)), defaults.FacetValuesPerDimension),
         };
-
-    /// <summary>The explanation of a number setting: what it does, and that empty uses the site default.</summary>
-    /// <param name="purpose">What the setting does, as one sentence.</param>
-    /// <param name="siteDefault">The appsettings default.</param>
-    /// <returns>For example "The most suggestions listed under the search box. Leave empty to use the site default (8)."</returns>
-    public static string NumberExplanation(string purpose, IFormattable siteDefault) =>
-        $"{purpose} Leave empty to use the site default ({NumberText(siteDefault)}).";
 
     /// <summary>A default as the form shows it.</summary>
     /// <param name="value">The appsettings default.</param>
@@ -447,7 +441,7 @@ internal static class IndexSettingsEditMapping
     /// <param name="indexName">Index the editor edits.</param>
     /// <returns>The explanation naming the appsettings fields.</returns>
     public static string FieldWeightsExplanation(SuiteSearchOptions options, string indexName) =>
-        $"Searches look in these fields. The weights decide the ranking; the order does not. The first field is only the title shown in the admin. Leave empty to use the site defaults: {DefaultFieldsText(options, indexName)}.";
+        LuceneSuiteAdminResources.Format("lucenesuite.admin.settings.field.fieldweights.explanation", DefaultFieldsText(options, indexName));
 
     /// <summary>True when stored or submitted field weights mean "use appsettings": blank, or an empty JSON object.</summary>
     /// <param name="json">Field weights JSON.</param>

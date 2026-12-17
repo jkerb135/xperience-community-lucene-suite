@@ -117,7 +117,7 @@ public sealed class IndexSettingsEditPage(
         {
             if (component.Name is { } name && numbers.TryGetValue(name, out var setting))
             {
-                component.Properties.ExplanationText = IndexSettingsEditMapping.NumberExplanation(setting.Purpose, setting.SiteDefault);
+                component.Properties.ExplanationText = setting.Explanation;
 
                 // Kentico's decimal input has no placeholder, so decimal settings name the default in the explanation only.
                 if (component is NumberInputComponent number)

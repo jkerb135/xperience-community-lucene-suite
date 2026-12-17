@@ -6,6 +6,7 @@ using System.Text.RegularExpressions;
 using Kentico.Xperience.Admin.Base.FormAnnotations;
 using Kentico.Xperience.Lucene.Core;
 
+using XperienceCommunity.Lucene.Suite.Admin.Resources;
 using XperienceCommunity.Lucene.Suite.Admin.Rules;
 using XperienceCommunity.Lucene.Suite.Documents;
 using XperienceCommunity.Lucene.Suite.Filters;
@@ -16,11 +17,11 @@ using XperienceCommunity.Lucene.Suite.Searches;
 namespace XperienceCommunity.Lucene.Suite.Admin.Searches;
 
 /// <summary>The search editor form: native fields for the settings, custom components for the rows, the sample and the status.</summary>
-[FormCategory(Label = "Search", Order = 1)]
-[FormCategory(Label = "Results", Order = 10)]
-[FormCategory(Label = "Show only", Order = 20)]
-[FormCategory(Label = "Filters for visitors", Order = 30)]
-[FormCategory(Label = "Sort", Order = 40)]
+[FormCategory(Label = "{$lucenesuite.admin.searches.category.search$}", Order = 1)]
+[FormCategory(Label = "{$lucenesuite.admin.searches.category.results$}", Order = 10)]
+[FormCategory(Label = "{$lucenesuite.admin.searches.field.showonly$}", Order = 20)]
+[FormCategory(Label = "{$lucenesuite.admin.searches.field.filters$}", Order = 30)]
+[FormCategory(Label = "{$lucenesuite.admin.searches.field.sort$}", Order = 40)]
 public sealed class SearchEditModel
 {
     /// <summary>Display only: the messages above the form. Never mapped to or from the stored search.</summary>
@@ -28,50 +29,50 @@ public sealed class SearchEditModel
     public string? Status { get; set; }
 
     /// <summary>The name search widgets pick the search by.</summary>
-    [RequiredValidationRule(ErrorMessage = "Enter a name.")]
+    [RequiredValidationRule(ErrorMessage = "{$lucenesuite.admin.searches.field.name.required$}")]
     [MaxLengthValidationRule(SearchDefinitionInfo.SearchNameMaxLength)]
-    [TextInputComponent(Label = "Name", Order = 2)]
+    [TextInputComponent(Label = "{$lucenesuite.admin.searches.field.name$}", Order = 2)]
     public string Name { get; set; } = string.Empty;
 
     /// <summary>Results per page; required, so the stored search never depends on the widgets' site default.</summary>
-    [RequiredValidationRule(ErrorMessage = "Enter the results per page.")]
+    [RequiredValidationRule(ErrorMessage = "{$lucenesuite.admin.searches.field.pagesize.required$}")]
     [MinimumIntegerValueValidationRule(1)]
     [MaximumIntegerValueValidationRule(SearchExecutor.MaxPageSize)]
-    [NumberInputComponent(Label = "Results per page", Order = 3)]
+    [NumberInputComponent(Label = "{$lucenesuite.admin.searches.field.pagesize$}", Order = 3)]
     public int? PageSize { get; set; } = SearchEditMapping.DefaultPageSize;
 
     /// <summary>Whether searches are recorded in Search reports.</summary>
-    [CheckBoxComponent(Label = "Record searches in Search reports", Order = 4)]
+    [CheckBoxComponent(Label = "{$lucenesuite.admin.searches.field.track$}", Order = 4)]
     public bool Track { get; set; } = true;
 
     /// <summary>The stored field a result's title comes from.</summary>
-    [RequiredValidationRule(ErrorMessage = "Choose the title field.")]
-    [DropDownComponent(Label = "Title field", Order = 11)]
+    [RequiredValidationRule(ErrorMessage = "{$lucenesuite.admin.searches.field.title.required$}")]
+    [DropDownComponent(Label = "{$lucenesuite.admin.searches.field.title$}", Order = 11)]
     public string? TitleField { get; set; } = StoredSearch.DefaultTitleField;
 
     /// <summary>The stored field a result's link comes from.</summary>
-    [RequiredValidationRule(ErrorMessage = "Choose the link field.")]
-    [DropDownComponent(Label = "Link field", Order = 12)]
+    [RequiredValidationRule(ErrorMessage = "{$lucenesuite.admin.searches.field.url.required$}")]
+    [DropDownComponent(Label = "{$lucenesuite.admin.searches.field.url$}", Order = 12)]
     public string? UrlField { get; set; } = BaseDocumentProperties.URL;
 
     /// <summary>The stored field a result's summary comes from; empty for no summary.</summary>
-    [DropDownComponent(Label = "Summary field", Order = 13)]
+    [DropDownComponent(Label = "{$lucenesuite.admin.searches.field.summary$}", Order = 13)]
     public string? SummaryField { get; set; }
 
     /// <summary>Display only: the sample results and Preview. Never mapped to or from the stored search.</summary>
-    [SearchSampleComponent(Label = "Sample results", Order = 14)]
+    [SearchSampleComponent(Label = "{$lucenesuite.admin.searches.field.sample$}", Order = 14)]
     public string? Sample { get; set; }
 
     /// <summary>The show-only rows' JSON (array).</summary>
-    [SearchShowOnlyComponent(Label = "Show only", Order = 21)]
+    [SearchShowOnlyComponent(Label = "{$lucenesuite.admin.searches.field.showonly$}", Order = 21)]
     public string ShowOnly { get; set; } = "[]";
 
     /// <summary>The visitor filters' JSON (array); keys are derived on save, never typed.</summary>
-    [SearchFiltersComponent(Label = "Filters for visitors", Order = 31)]
+    [SearchFiltersComponent(Label = "{$lucenesuite.admin.searches.field.filters$}", Order = 31)]
     public string Filters { get; set; } = "[]";
 
     /// <summary>The sort options' JSON (array); keys are derived on save, never typed.</summary>
-    [SearchSortsComponent(Label = "Sort options", Order = 41)]
+    [SearchSortsComponent(Label = "{$lucenesuite.admin.searches.field.sortoptions$}", Order = 41)]
     public string Sorts { get; set; } = "[]";
 
     /// <summary>The stored row's LastModified when the form was loaded; a mismatch at save means someone else changed the search.</summary>
@@ -207,7 +208,7 @@ internal static partial class SearchEditMapping
 
         var check = StoredSearch.Check(stored, catalog);
         // The stored model allows no page size (the widgets' site default), but the editor requires one.
-        IReadOnlyList<RuleError> errors = stored.PageSize is null ? [new RuleError("pageSize", "Required."), .. check.Errors] : check.Errors;
+        IReadOnlyList<RuleError> errors = stored.PageSize is null ? [new RuleError("pageSize", LuceneSuiteAdminResources.Get("lucenesuite.admin.searches.field.pagesize.missing")), .. check.Errors] : check.Errors;
         return new(stored, json, check, errors);
     }
 
@@ -288,10 +289,10 @@ internal static partial class SearchEditMapping
     /// <returns>"Active", "Needs attention", "Not served" or "Shadowed by code".</returns>
     public static string Text(SearchStatus status) => status switch
     {
-        SearchStatus.Shadowed => "Shadowed by code",
-        SearchStatus.NotServed => "Not served",
-        SearchStatus.NeedsAttention => "Needs attention",
-        _ => "Active",
+        SearchStatus.Shadowed => LuceneSuiteAdminResources.Get("lucenesuite.admin.searches.status.shadowed"),
+        SearchStatus.NotServed => LuceneSuiteAdminResources.Get("lucenesuite.admin.searches.status.notserved"),
+        SearchStatus.NeedsAttention => LuceneSuiteAdminResources.Get("lucenesuite.admin.searches.status.needsattention"),
+        _ => LuceneSuiteAdminResources.Get("lucenesuite.admin.searches.status.active"),
     };
 
     /// <summary>The listing's columns for one stored row; never throws on a bad definition.</summary>
@@ -311,7 +312,7 @@ internal static partial class SearchEditMapping
         }
 
         var values = (model.ShowOnly ?? []).SelectMany(row => row?.Values ?? []).Where(value => !string.IsNullOrEmpty(value)).ToList();
-        return new(values.Count == 0 ? "All documents" : string.Join(", ", values), status);
+        return new(values.Count == 0 ? LuceneSuiteAdminResources.Get("lucenesuite.admin.searches.shows.all") : string.Join(", ", values), status);
     }
 
     /// <summary>
@@ -415,7 +416,7 @@ internal static partial class SearchEditMapping
             // Reported below, like any other value that is not an array.
         }
 
-        errors.Add(new RuleError(member, "Must be a list."));
+        errors.Add(new RuleError(member, LuceneSuiteAdminResources.Get("lucenesuite.admin.searches.rows.notalist")));
     }
 
     /// <summary>Whether a field holds dates, whose range bounds are stored as UTC ticks and edited as ISO dates.</summary>
@@ -455,7 +456,7 @@ internal static partial class SearchEditMapping
                 // Typing a year reports 0002, 0020 and 0202 before 2026; a limit in such a year would match nothing or everything.
                 if (day.Year < 1000)
                 {
-                    errors.Add(new RuleError(path, "Enter the year with four digits."));
+                    errors.Add(new RuleError(path, LuceneSuiteAdminResources.Get("lucenesuite.admin.searches.rows.year")));
                     return null;
                 }
 
@@ -463,7 +464,7 @@ internal static partial class SearchEditMapping
                 return isMax ? first + TimeSpan.TicksPerDay - 1 : first;
             }
 
-            errors.Add(new RuleError(path, "Choose a date."));
+            errors.Add(new RuleError(path, LuceneSuiteAdminResources.Get("lucenesuite.admin.searches.rows.date")));
             return null;
         });
 

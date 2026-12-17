@@ -2,6 +2,7 @@ using System.Data;
 
 using CMS.DataEngine;
 
+using XperienceCommunity.Lucene.Suite.Admin.Resources;
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
 using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.Search;
@@ -33,26 +34,25 @@ internal enum CuratedSuggestionMove
 internal static class CuratedSuggestionStore
 {
     /// <summary>Shown when the same text is already a suggestion of the index in the same language.</summary>
-    internal const string DuplicateMessage = "This index already has this suggestion for the same language. Letter case and punctuation are ignored.";
+    internal static string DuplicateMessage => LuceneSuiteAdminResources.Get("lucenesuite.admin.suggestions.duplicate");
 
     /// <summary>Shown when the blocklist keeps the text back, so visitors would never get it.</summary>
-    internal const string BlockedMessage = "This text is on the index's Blocked suggestions list, so visitors never get it. Remove it from Blocked suggestions first.";
+    internal static string BlockedMessage => LuceneSuiteAdminResources.Get("lucenesuite.admin.suggestions.blocked");
 
     /// <summary>Shown when an add would pass the most suggestions an index has.</summary>
-    internal static readonly string LimitMessage =
-        $"This index already has {CuratedSuggestionInfo.MaxPerIndex} suggestions, the most it can have. Delete one before adding another.";
+    internal static string LimitMessage => LuceneSuiteAdminResources.Format("lucenesuite.admin.suggestions.limit", CuratedSuggestionInfo.MaxPerIndex);
 
     /// <summary>Shown when the suggestion changed after the form loaded it.</summary>
-    internal const string ConcurrencyMessage = "This suggestion was changed by someone else. Reload to see the changes.";
+    internal static string ConcurrencyMessage => LuceneSuiteAdminResources.Get("lucenesuite.admin.suggestions.concurrency");
 
     /// <summary>Shown when the suggestion was deleted, or belongs to another index.</summary>
-    internal const string MissingMessage = "The suggestion no longer exists in this index.";
+    internal static string MissingMessage => LuceneSuiteAdminResources.Get("lucenesuite.admin.suggestions.missing");
 
     /// <summary>Shown when Move to top or Move up is used on the first suggestion.</summary>
-    internal const string AlreadyFirstMessage = "This suggestion is already first.";
+    internal static string AlreadyFirstMessage => LuceneSuiteAdminResources.Get("lucenesuite.admin.suggestions.alreadyfirst");
 
     /// <summary>Shown when Move down is used on the last suggestion.</summary>
-    internal const string AlreadyLastMessage = "This suggestion is already last.";
+    internal static string AlreadyLastMessage => LuceneSuiteAdminResources.Get("lucenesuite.admin.suggestions.alreadylast");
 
     /// <summary>
     /// Checks the form values without reading the database: the text (see <see cref="SuggestionText.Check"/>) and the language, which must be
@@ -73,7 +73,7 @@ internal static class CuratedSuggestionStore
 
         if (string.IsNullOrEmpty(languageName))
         {
-            return (null, "Choose a language.");
+            return (null, LuceneSuiteAdminResources.Get("lucenesuite.admin.suggestions.field.language.required"));
         }
 
         string? listed = null;
@@ -82,7 +82,7 @@ internal static class CuratedSuggestionStore
             listed = SearchLanguageChoice.Accept(indexLanguages, languageName, out string? languageError);
             if (languageError is not null)
             {
-                return (null, languageError + " Choose another.");
+                return (null, LuceneSuiteAdminResources.Format("lucenesuite.admin.suggestions.field.language.notheld", languageName));
             }
         }
 
@@ -256,7 +256,7 @@ internal static class CuratedSuggestionStore
     /// <param name="text">The saved text.</param>
     /// <returns>The message.</returns>
     public static string NoResultsMessage(string text) =>
-        $"\"{text}\" finds no results today, so visitors who pick it see none. Check the spelling, or add content or a synonym.";
+        LuceneSuiteAdminResources.Format("lucenesuite.admin.suggestions.noresults", text);
 
     /// <summary>
     /// Whether a saved suggestion finds no results today: one search in its language, as a visitor's page in that language searches, which is not

@@ -2,6 +2,7 @@ using System.Globalization;
 
 using Kentico.Xperience.Admin.Base.FormAnnotations;
 
+using XperienceCommunity.Lucene.Suite.Admin.Resources;
 using XperienceCommunity.Lucene.Suite.Admin.Rules;
 using XperienceCommunity.Lucene.Suite.Rules;
 using XperienceCommunity.Lucene.Suite.Stopwords;
@@ -33,38 +34,38 @@ public sealed class StopwordSetEditModel
 
     /// <summary>What a new set starts from: <see cref="FromEmpty"/> or <see cref="FromPreset"/>. Shown only for a new set.</summary>
     [VisibleIfEmpty(nameof(LoadedVersion))]
-    [RadioGroupComponent(Label = "Start from", Options = FromEmpty + ";Empty set\r\n" + FromPreset + ";Language preset", Inline = true, Order = 2)]
+    [RadioGroupComponent(Label = "{$lucenesuite.admin.stopwords.field.startfrom$}", Options = FromEmpty + ";{$lucenesuite.admin.stopwords.field.startfrom.empty$}\r\n" + FromPreset + ";{$lucenesuite.admin.stopwords.field.startfrom.preset$}", Inline = true, Order = 2)]
     public string StartFrom { get; set; } = FromEmpty;
 
     /// <summary>Code of the chosen preset (see <see cref="StopwordPresetOptionsProvider"/>); shown only when starting from a preset.</summary>
-    [RequiredValidationRule(ErrorMessage = "Choose a language.")]
+    [RequiredValidationRule(ErrorMessage = "{$lucenesuite.admin.stopwords.field.language.required$}")]
     [StopwordPresetValidationRule]
     [VisibleIfEqualTo(nameof(StartFrom), FromPreset)]
-    [DropDownComponent(Label = "Language", DataProviderType = typeof(StopwordPresetOptionsProvider), Placeholder = "Choose a language", Order = 3)]
+    [DropDownComponent(Label = "{$lucenesuite.admin.stopwords.field.language$}", DataProviderType = typeof(StopwordPresetOptionsProvider), Placeholder = "{$lucenesuite.admin.stopwords.field.language.placeholder$}", Order = 3)]
     public string? Language { get; set; }
 
     /// <summary>Name shown to marketers; required unless the set starts from a preset (see <see cref="PresetName"/>).</summary>
-    [RequiredValidationRule(ErrorMessage = "Enter a name.")]
+    [RequiredValidationRule(ErrorMessage = "{$lucenesuite.admin.stopwords.field.name.required$}")]
     [MaxLengthValidationRule(StopwordSetInfo.NameMaxLength)]
     [VisibleIfNotEqualTo(nameof(StartFrom), FromPreset)]
-    [TextInputComponent(Label = "Name", Order = 4)]
+    [TextInputComponent(Label = "{$lucenesuite.admin.stopwords.field.name$}", Order = 4)]
     public string Name { get; set; } = string.Empty;
 
     /// <summary>Name of a set that starts from a preset; empty names it "{Language} stopwords" at save.</summary>
     [MaxLengthValidationRule(StopwordSetInfo.NameMaxLength)]
     [VisibleIfEqualTo(nameof(StartFrom), FromPreset)]
-    [TextInputComponent(Label = "Name", ExplanationText = "Leave empty to name the set after its language, such as \"English stopwords\".", Order = 5)]
+    [TextInputComponent(Label = "{$lucenesuite.admin.stopwords.field.name$}", ExplanationText = "{$lucenesuite.admin.stopwords.field.presetname.explanation$}", Order = 5)]
     public string? PresetName { get; set; }
 
     /// <summary>Words JSON (array of strings); empty when there are no words, so Kentico's required check (skipped until save) reports it. Not shown when starting from a preset.</summary>
-    [RequiredValidationRule(ErrorMessage = "Add at least one word.")]
+    [RequiredValidationRule(ErrorMessage = "{$lucenesuite.admin.stopwords.field.words.required$}")]
     [StopwordWordsValidationRule]
     [VisibleIfNotEqualTo(nameof(StartFrom), FromPreset)]
-    [StopwordWordsComponent(Label = "Words", ExplanationText = "Searches ignore these words. Type a word and press Enter, or paste a list separated by commas, spaces or new lines.", Order = 6)]
+    [StopwordWordsComponent(Label = "{$lucenesuite.admin.stopwords.column.words$}", ExplanationText = "{$lucenesuite.admin.stopwords.field.words.explanation$}", Order = 6)]
     public string Words { get; set; } = string.Empty;
 
     /// <summary>Whether searches use the set.</summary>
-    [CheckBoxComponent(Label = "Enabled", Order = 7)]
+    [CheckBoxComponent(Label = "{$lucenesuite.admin.common.enabled$}", Order = 7)]
     public bool Enabled { get; set; } = true;
 }
 
@@ -170,7 +171,7 @@ internal static class StopwordSetEditMapping
         // A set must hold at least one word; the serializer alone accepts an empty array.
         if (parsed.Words is { Count: 0 })
         {
-            errors.Add(new RuleError("words", "Add at least one word."));
+            errors.Add(new RuleError("words", LuceneSuiteAdminResources.Get("lucenesuite.admin.stopwords.field.words.required")));
         }
 
         return errors.Count > 0 ? new StopwordSetEditResult(null, null, errors) : new StopwordSetEditResult(name!.Trim(), parsed.Words, []);
@@ -180,8 +181,8 @@ internal static class StopwordSetEditMapping
     /// <param name="name">Edited name.</param>
     /// <returns>Errors at path <c>name</c>; empty when valid.</returns>
     public static IReadOnlyList<RuleError> NameErrors(string? name) =>
-        string.IsNullOrWhiteSpace(name) ? [new RuleError("name", "Enter a name.")]
-        : name.Trim().Length > StopwordSetInfo.NameMaxLength ? [new RuleError("name", $"At most {StopwordSetInfo.NameMaxLength} characters.")]
+        string.IsNullOrWhiteSpace(name) ? [new RuleError("name", LuceneSuiteAdminResources.Get("lucenesuite.admin.stopwords.field.name.required"))]
+        : name.Trim().Length > StopwordSetInfo.NameMaxLength ? [new RuleError("name", LuceneSuiteAdminResources.Format("lucenesuite.admin.stopwords.field.name.toolong", StopwordSetInfo.NameMaxLength))]
         : [];
 
     /// <summary>The row's new values: validated name, normalized words and the Enabled flag.</summary>

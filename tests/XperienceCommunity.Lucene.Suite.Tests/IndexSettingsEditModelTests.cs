@@ -323,7 +323,7 @@ public sealed class IndexSettingsEditModelTests
             "Searches with fewer results than this get a Did you mean suggestion; 0 turns it off. Leave empty to use the site default (1).",
             Explanation(nameof(IndexSettingsEditModel.SuggestionDidYouMeanBelow)));
 
-        string Explanation(string setting) => IndexSettingsEditMapping.NumberExplanation(numbers[setting].Purpose, numbers[setting].SiteDefault);
+        string Explanation(string setting) => numbers[setting].Explanation;
     }
 
     [Fact]

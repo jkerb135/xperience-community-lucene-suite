@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
+using XperienceCommunity.Lucene.Suite.Admin.Resources;
 using XperienceCommunity.Lucene.Suite.Rules;
 
 namespace XperienceCommunity.Lucene.Suite.Admin.Rules;
@@ -39,13 +40,13 @@ internal static class RuleSectionValidator
                 return Only(RuleSerializer.Parse(Placeholder, json, """{"userData":{}}"""), "conditions");
 
             case RuleJsonSection.Boosts:
-                return ActionArray(json, "boosts", "Boosts");
+                return ActionArray(json, "boosts", LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.json.boosts"));
 
             case RuleJsonSection.Pins:
-                return ActionArray(json, "pins", "Pins");
+                return ActionArray(json, "pins", LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.json.pins"));
 
             case RuleJsonSection.Hides:
-                return ActionArray(json, "hides", "Hidden items");
+                return ActionArray(json, "hides", LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.json.hides"));
 
             case RuleJsonSection.UserData:
                 if (string.IsNullOrWhiteSpace(json))
@@ -55,7 +56,7 @@ internal static class RuleSectionValidator
 
                 if (!TryParse(json, out var data))
                 {
-                    return [new RuleError("actions.userData", "Custom data is not valid JSON.")];
+                    return [new RuleError("actions.userData", LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.json.userdata"))];
                 }
 
                 var withData = new JsonObject { ["userData"] = data };
@@ -66,11 +67,16 @@ internal static class RuleSectionValidator
         }
     }
 
-    private static IReadOnlyList<RuleError> ActionArray(string? json, string name, string label)
+    /// <summary>Errors of one action list.</summary>
+    /// <param name="json">The list's JSON; empty is an empty list.</param>
+    /// <param name="name">The list's member under actions, for example <c>boosts</c>.</param>
+    /// <param name="invalidMessage">The error when the JSON is not readable.</param>
+    /// <returns>Errors under <c>actions.</c> plus the member.</returns>
+    private static IReadOnlyList<RuleError> ActionArray(string? json, string name, string invalidMessage)
     {
         if (!TryParse(string.IsNullOrWhiteSpace(json) ? "[]" : json, out var array))
         {
-            return [new RuleError("actions." + name, $"{label} are not valid JSON.")];
+            return [new RuleError("actions." + name, invalidMessage)];
         }
 
         // Placeholder custom data keeps the "no actions" rule from firing for an empty list.

@@ -9,75 +9,75 @@ using XperienceCommunity.Lucene.Suite.Rules;
 namespace XperienceCommunity.Lucene.Suite.Admin.Rules;
 
 /// <summary>The rule editor form: native fields for the metadata, custom components for conditions and actions.</summary>
-[FormCategory(Label = "General", Order = 1)]
-[FormCategory(Label = "Conditions", Order = 10)]
-[FormCategory(Label = "Actions", Tooltip = "What happens to the results when the rule fires.", Order = 20)]
-[FormCategory(Label = "Custom data", Order = 30)]
+[FormCategory(Label = "{$lucenesuite.admin.rules.category.general$}", Order = 1)]
+[FormCategory(Label = "{$lucenesuite.admin.rules.field.conditions$}", Order = 10)]
+[FormCategory(Label = "{$lucenesuite.admin.rules.category.actions$}", Tooltip = "{$lucenesuite.admin.rules.category.actions.tooltip$}", Order = 20)]
+[FormCategory(Label = "{$lucenesuite.admin.rules.field.userdata$}", Order = 30)]
 public sealed class RuleEditModel
 {
     /// <summary>Display only: the live status shown above the form. Never mapped to or from the stored rule.</summary>
-    [RuleStatusComponent(Label = "Status", Order = 0)]
+    [RuleStatusComponent(Label = "{$lucenesuite.admin.rules.field.status$}", Order = 0)]
     public string? Status { get; set; }
 
     /// <summary>Name shown to marketers.</summary>
-    [RequiredValidationRule(ErrorMessage = "Enter a name.")]
+    [RequiredValidationRule(ErrorMessage = "{$lucenesuite.admin.rules.field.name.required$}")]
     [MaxLengthValidationRule(RuleInfo.DisplayNameMaxLength)]
-    [TextInputComponent(Label = "Name", Order = 2)]
+    [TextInputComponent(Label = "{$lucenesuite.admin.rules.field.name$}", Order = 2)]
     public string DisplayName { get; set; } = string.Empty;
 
     /// <summary>Optional notes.</summary>
-    [TextAreaComponent(Label = "Description", Order = 3)]
+    [TextAreaComponent(Label = "{$lucenesuite.admin.rules.field.description$}", Order = 3)]
     public string? Description { get; set; }
 
     /// <summary>Whether the rule can fire.</summary>
-    [CheckBoxComponent(Label = "Enabled", Order = 4)]
+    [CheckBoxComponent(Label = "{$lucenesuite.admin.rules.field.enabled$}", Order = 4)]
     public bool Enabled { get; set; } = true;
 
     /// <summary>1 runs first.</summary>
     [RequiredValidationRule]
     [MinimumIntegerValueValidationRule(1)]
-    [NumberInputComponent(Label = "Priority", ExplanationText = "Lower numbers run first. When two rules pin to the same position, the earlier rule wins.", Order = 5)]
+    [NumberInputComponent(Label = "{$lucenesuite.admin.rules.field.priority$}", ExplanationText = "{$lucenesuite.admin.rules.field.priority.explanation$}", Order = 5)]
     public int Priority { get; set; } = 10;
 
     /// <summary>Inclusive start; empty is unbounded. In the server's local time, which Kentico's input converts to and from the editor's.</summary>
-    [DateTimeInputComponent(Label = "Valid from", ExplanationText = "In your local time; the status line above shows it in UTC. Leave empty to start immediately.", Order = 6)]
+    [DateTimeInputComponent(Label = "{$lucenesuite.admin.rules.field.validfrom$}", ExplanationText = "{$lucenesuite.admin.rules.field.validfrom.explanation$}", Order = 6)]
     public DateTime? ValidFrom { get; set; }
 
     /// <summary>Exclusive end; empty is unbounded. In the server's local time, which Kentico's input converts to and from the editor's.</summary>
     [RuleValidityValidationRule]
-    [DateTimeInputComponent(Label = "Valid until", ExplanationText = "In your local time; the status line above shows it in UTC. Leave empty to run indefinitely.", Order = 7)]
+    [DateTimeInputComponent(Label = "{$lucenesuite.admin.rules.field.validuntil$}", ExplanationText = "{$lucenesuite.admin.rules.field.validuntil.explanation$}", Order = 7)]
     public DateTime? ValidUntil { get; set; }
 
     /// <summary>Conditions JSON (array).</summary>
     [RuleJsonValidationRule(RuleJsonSection.Conditions)]
-    [RuleConditionsComponent(Label = "Conditions", Order = 11)]
+    [RuleConditionsComponent(Label = "{$lucenesuite.admin.rules.field.conditions$}", Order = 11)]
     public string Conditions { get; set; } = "[]";
 
     /// <summary>Boosts JSON (array).</summary>
     [RuleJsonValidationRule(RuleJsonSection.Boosts)]
-    [RuleBoostsComponent(Label = "Boosts and buries", Order = 21)]
+    [RuleBoostsComponent(Label = "{$lucenesuite.admin.rules.field.boosts$}", Order = 21)]
     public string Boosts { get; set; } = "[]";
 
     /// <summary>Pins JSON (array of itemGuid and position).</summary>
     [RuleJsonValidationRule(RuleJsonSection.Pins)]
-    [RulePinsComponent(Label = "Pinned items", Order = 22)]
+    [RulePinsComponent(Label = "{$lucenesuite.admin.rules.field.pins$}", Order = 22)]
     public string Pins { get; set; } = "[]";
 
     /// <summary>Whether pinned items must still match the applied facets.</summary>
-    [CheckBoxComponent(Label = "Pinned items must match the applied filters", Order = 23)]
+    [CheckBoxComponent(Label = "{$lucenesuite.admin.rules.field.pinsrespectfilters$}", Order = 23)]
     public bool PinsRespectFilters { get; set; } = true;
 
     /// <summary>Hides JSON (array of item GUIDs).</summary>
     [RuleJsonValidationRule(RuleJsonSection.Hides)]
     [RuleHidesConflictValidationRule]
-    [RuleHidesComponent(Label = "Hidden items", Order = 24)]
+    [RuleHidesComponent(Label = "{$lucenesuite.admin.rules.field.hides$}", Order = 24)]
     public string Hides { get; set; } = "[]";
 
     /// <summary>Custom data returned with fired results (JSON object).</summary>
     [RuleJsonValidationRule(RuleJsonSection.UserData)]
     [TextAreaComponent(
-        Label = "Custom data",
-        ExplanationText = "Returned with the search results when the rule fires, for example to show a banner. A JSON object of at most 1 KB.",
+        Label = "{$lucenesuite.admin.rules.field.userdata$}",
+        ExplanationText = "{$lucenesuite.admin.rules.field.userdata.explanation$}",
         WatermarkText = """{ "banner": "autumn-sale" }""",
         MinRowsNumber = 4,
         Order = 31)]

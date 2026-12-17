@@ -4,6 +4,7 @@ using Kentico.Xperience.Admin.Base;
 using Kentico.Xperience.Admin.Base.FormAnnotations;
 using Kentico.Xperience.Admin.Base.Forms;
 
+using XperienceCommunity.Lucene.Suite.Admin.Resources;
 using XperienceCommunity.Lucene.Suite.Admin.Rules;
 using XperienceCommunity.Lucene.Suite.Rules;
 using XperienceCommunity.Lucene.Suite.Stopwords;
@@ -69,13 +70,13 @@ internal static class StopwordFieldErrors
     public static string Message(IReadOnlyList<RuleError> errors) =>
         errors.Count == 1 && !errors[0].Path.StartsWith("words[", StringComparison.Ordinal)
             ? errors[0].Message
-            : errors.Count == 1 ? "Fix the highlighted word." : $"Fix the {errors.Count} highlighted problems.";
+            : errors.Count == 1 ? LuceneSuiteAdminResources.Get("lucenesuite.admin.stopwords.fixword") : LuceneSuiteAdminResources.Format("lucenesuite.admin.common.fixproblems.other", errors.Count);
 
     /// <summary>The message shown when the stored words are not a JSON array of strings.</summary>
     /// <param name="unreadable">The clipped stored text.</param>
     /// <returns>The message.</returns>
     public static string Unreadable(string unreadable) =>
-        $"The stored words can't be read and will be replaced when you save: {unreadable}";
+        LuceneSuiteAdminResources.Format("lucenesuite.admin.stopwords.unreadable", unreadable);
 }
 
 /// <summary>Validates the words with <see cref="StopwordSerializer"/> on the server, and reports stored words the editor could not read.</summary>
@@ -107,7 +108,7 @@ public sealed class StopwordWordsValidationRule : ValidationRule<StopwordValidat
 public sealed class StopwordPresetValidationRule : ValidationRule<StopwordValidationRuleProperties, ServerValidatedClientProperties, string>
 {
     /// <summary>Shown when the posted code is not a listed preset.</summary>
-    internal const string UnknownMessage = "Choose a language from the list.";
+    internal static string UnknownMessage => LuceneSuiteAdminResources.Get("lucenesuite.admin.stopwords.field.language.unknown");
 
     /// <inheritdoc />
     public override string ClientRuleName => RuleJsonValidationRule.ServerOnlyClientRule;
@@ -124,7 +125,7 @@ public sealed class StopwordPresetValidationRule : ValidationRule<StopwordValida
 public sealed class StopwordValidationRuleProperties : ValidationRuleProperties
 {
     /// <inheritdoc />
-    public override string GetDescriptionText(ILocalizationService localizationService) => "Valid stopwords";
+    public override string GetDescriptionText(ILocalizationService localizationService) => LuceneSuiteAdminResources.Get("lucenesuite.admin.stopwords.validation.description");
 }
 
 /// <summary>Applies <see cref="StopwordWordsValidationRule"/> to a model property.</summary>

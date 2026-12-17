@@ -13,8 +13,8 @@ public sealed class SynonymEditModel
     /// <summary>Stored kind: <see cref="SynonymSerializer.TwoWay"/> or <see cref="SynonymSerializer.OneWay"/>.</summary>
     [SynonymKindValidationRule]
     [RadioGroupComponent(
-        Label = "Kind",
-        Options = SynonymSerializer.TwoWay + ";Two-way: every term finds the others\r\n" + SynonymSerializer.OneWay + ";One-way: the input term finds the terms",
+        Label = "{$lucenesuite.admin.synonyms.column.kind$}",
+        Options = SynonymSerializer.TwoWay + ";{$lucenesuite.admin.synonyms.field.kind.twoway$}\r\n" + SynonymSerializer.OneWay + ";{$lucenesuite.admin.synonyms.field.kind.oneway$}",
         Inline = true,
         Order = 1)]
     public string Kind { get; set; } = SynonymSerializer.TwoWay;
@@ -23,17 +23,17 @@ public sealed class SynonymEditModel
     [RequiredValidationRule]
     [SynonymInputValidationRule]
     [VisibleIfEqualTo(nameof(Kind), SynonymSerializer.OneWay)]
-    [TextInputComponent(Label = "Input term", ExplanationText = "Searches for this term also find the terms below; searches for those terms do not find it.", Order = 2)]
+    [TextInputComponent(Label = "{$lucenesuite.admin.synonyms.column.input$}", ExplanationText = "{$lucenesuite.admin.synonyms.field.input.explanation$}", Order = 2)]
     public string? Input { get; set; }
 
     /// <summary>Terms JSON (array of strings); empty when there are no terms, so Kentico's required check (skipped until save) reports it.</summary>
     [RequiredValidationRule]
     [SynonymTermsValidationRule]
-    [SynonymTermsComponent(Label = "Terms", ExplanationText = "Type a term and press Enter, or paste a list separated by commas or new lines. A term may be a phrase.", Order = 3)]
+    [SynonymTermsComponent(Label = "{$lucenesuite.admin.synonyms.column.terms$}", ExplanationText = "{$lucenesuite.admin.synonyms.field.terms.explanation$}", Order = 3)]
     public string Terms { get; set; } = string.Empty;
 
     /// <summary>Whether searches use the synonym.</summary>
-    [CheckBoxComponent(Label = "Enabled", Order = 4)]
+    [CheckBoxComponent(Label = "{$lucenesuite.admin.common.enabled$}", Order = 4)]
     public bool Enabled { get; set; } = true;
 
     /// <summary>The stored row's LastModified when the form was loaded; a mismatch at save means someone else changed the synonym.</summary>

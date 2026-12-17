@@ -1,3 +1,4 @@
+using XperienceCommunity.Lucene.Suite.Admin.Resources;
 using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.Synonyms;
 
@@ -21,18 +22,18 @@ internal sealed record SuggestionText(string Text, string MatchKey)
         string key = SynonymEngine.MatchKey(trimmed);
         if (key.Length == 0)
         {
-            return (null, "Enter a text that contains at least one letter or digit.");
+            return (null, LuceneSuiteAdminResources.Get("lucenesuite.admin.suggestions.text.empty"));
         }
 
         if (trimmed.Length > maxLength || key.Length > maxLength)
         {
-            return (null, $"The text can have at most {maxLength} characters.");
+            return (null, LuceneSuiteAdminResources.Format("lucenesuite.admin.suggestions.text.toolong", maxLength));
         }
 
         if (trimmed.Contains(QueryScrubber.EmailPlaceholder, StringComparison.OrdinalIgnoreCase)
             || trimmed.Contains(QueryScrubber.NumberPlaceholder, StringComparison.OrdinalIgnoreCase))
         {
-            return (null, "The text contains a removed value ({email} or {number}); it is never suggested.");
+            return (null, LuceneSuiteAdminResources.Get("lucenesuite.admin.suggestions.text.removedvalue"));
         }
 
         return (new SuggestionText(trimmed, key), null);

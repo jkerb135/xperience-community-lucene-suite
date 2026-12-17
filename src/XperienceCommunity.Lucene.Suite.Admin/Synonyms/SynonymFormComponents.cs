@@ -4,6 +4,7 @@ using Kentico.Xperience.Admin.Base;
 using Kentico.Xperience.Admin.Base.FormAnnotations;
 using Kentico.Xperience.Admin.Base.Forms;
 
+using XperienceCommunity.Lucene.Suite.Admin.Resources;
 using XperienceCommunity.Lucene.Suite.Admin.Rules;
 using XperienceCommunity.Lucene.Suite.Rules;
 using XperienceCommunity.Lucene.Suite.Synonyms;
@@ -63,7 +64,7 @@ internal static class SynonymFieldErrors
     public static string Message(IReadOnlyList<RuleError> errors) =>
         errors.Count == 1 && !errors[0].Path.StartsWith("terms[", StringComparison.Ordinal)
             ? errors[0].Message
-            : errors.Count == 1 ? "Fix the highlighted term." : $"Fix the {errors.Count} highlighted problems.";
+            : errors.Count == 1 ? LuceneSuiteAdminResources.Get("lucenesuite.admin.synonyms.fixterm") : LuceneSuiteAdminResources.Format("lucenesuite.admin.common.fixproblems.other", errors.Count);
 
     private static IReadOnlyList<RuleError> All(string? kind, string? input, string? terms) =>
         SynonymEditMapping.Validate(kind, input, terms, 0, ValidationIndex).Errors;
@@ -134,7 +135,7 @@ public sealed class SynonymKindValidationRule : ValidationRule<SynonymValidation
 public sealed class SynonymValidationRuleProperties : ValidationRuleProperties
 {
     /// <inheritdoc />
-    public override string GetDescriptionText(ILocalizationService localizationService) => "Valid synonym";
+    public override string GetDescriptionText(ILocalizationService localizationService) => LuceneSuiteAdminResources.Get("lucenesuite.admin.synonyms.validation.description");
 }
 
 /// <summary>Applies <see cref="SynonymTermsValidationRule"/> to a model property.</summary>

@@ -3,6 +3,7 @@ using CMS.Core;
 using Kentico.Xperience.Admin.Base.FormAnnotations;
 using Kentico.Xperience.Admin.Base.Forms;
 
+using XperienceCommunity.Lucene.Suite.Admin.Resources;
 using XperienceCommunity.Lucene.Suite.Admin.Rules;
 
 namespace XperienceCommunity.Lucene.Suite.Admin.Suggestions;
@@ -18,20 +19,20 @@ public sealed class CuratedSuggestionEditModel
     public string? LoadedVersion { get; set; }
 
     /// <summary>The suggested text as entered.</summary>
-    [RequiredValidationRule(ErrorMessage = "Enter a text.")]
+    [RequiredValidationRule(ErrorMessage = "{$lucenesuite.admin.suggestions.field.text.required$}")]
     [CuratedSuggestionTextComponent(
-        Label = "Text",
-        ExplanationText = "Shown in the search box's suggestions, and searched when a visitor picks it. At most 100 characters.",
+        Label = "{$lucenesuite.admin.suggestions.field.text$}",
+        ExplanationText = "{$lucenesuite.admin.suggestions.field.text.explanation$}",
         Order = 1)]
     public string? Text { get; set; }
 
     /// <summary><see cref="EveryLanguage"/> or a language the index lists; the page sets the options.</summary>
-    [RequiredValidationRule(ErrorMessage = "Choose a language.")]
-    [DropDownComponent(Label = "Language", ExplanationText = "Visitors of this language get the suggestion.", Order = 2)]
+    [RequiredValidationRule(ErrorMessage = "{$lucenesuite.admin.suggestions.field.language.required$}")]
+    [DropDownComponent(Label = "{$lucenesuite.admin.suggestions.field.language$}", ExplanationText = "{$lucenesuite.admin.suggestions.field.language.explanation$}", Order = 2)]
     public string LanguageName { get; set; } = EveryLanguage;
 
     /// <summary>Whether visitors are offered the suggestion.</summary>
-    [CheckBoxComponent(Label = "Enabled", ExplanationText = "Visitors get only enabled suggestions.", Order = 3)]
+    [CheckBoxComponent(Label = "{$lucenesuite.admin.suggestions.field.enabled$}", ExplanationText = "{$lucenesuite.admin.suggestions.field.enabled.explanation$}", Order = 3)]
     public bool Enabled { get; set; } = true;
 }
 
@@ -67,5 +68,5 @@ internal sealed class CuratedSuggestionTextValidationRule(Func<string, string?, 
 internal sealed class CuratedSuggestionTextValidationRuleProperties : ValidationRuleProperties
 {
     /// <inheritdoc />
-    public override string GetDescriptionText(ILocalizationService localizationService) => "Valid suggestion";
+    public override string GetDescriptionText(ILocalizationService localizationService) => LuceneSuiteAdminResources.Get("lucenesuite.admin.suggestions.validation.description");
 }

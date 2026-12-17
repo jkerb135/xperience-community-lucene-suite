@@ -10,6 +10,7 @@ using Kentico.Xperience.Lucene.Core.Indexing;
 
 using Microsoft.Extensions.DependencyInjection;
 
+using XperienceCommunity.Lucene.Suite.Admin.Resources;
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
 using XperienceCommunity.Lucene.Suite.Rules;
 using XperienceCommunity.Lucene.Suite.Search;
@@ -63,7 +64,8 @@ public abstract class RuleItemsFormComponent(
     : FormComponent<FormComponentProperties, RuleItemsClientProperties, string>(localizationService)
 {
     internal const int SearchPageSize = 20;
-    internal const string IndexMissingMessage = "This index no longer exists.";
+    /// <summary>The item pickers' answer when the page's index no longer exists.</summary>
+    internal static string IndexMissingMessage => LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.items.indexmissing");
 
     /// <summary>The page's bound index; set by the rule edit pages on every request, never by the client.</summary>
     internal int IndexIdentifier { get; set; }
@@ -102,7 +104,7 @@ public abstract class RuleItemsFormComponent(
         var guids = (arguments.Items ?? []).Distinct().ToList();
         if (guids.Count > SuiteItemLookup.MaxItems)
         {
-            return Error($"At most {SuiteItemLookup.MaxItems} items can be shown.");
+            return Error(LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.items.toomany", SuiteItemLookup.MaxItems));
         }
 
         if (IndexName() is not { } indexName)
@@ -176,7 +178,7 @@ public sealed class RuleHidesConflictValidationRule : ValidationRule<RuleHidesCo
         var hides = Guids(hidesJson, node => node);
         var pinned = Guids(pinsJson, node => node?["itemGuid"]).ToHashSet();
         var both = hides.Where(pinned.Contains).Distinct().ToList();
-        return both.Count == 0 ? null : $"These items are also pinned: {string.Join(", ", both)}. Remove them from one list.";
+        return both.Count == 0 ? null : LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.items.conflict", string.Join(", ", both));
     }
 
     private static List<Guid> Guids(string? json, Func<JsonNode?, JsonNode?> select)
@@ -199,7 +201,7 @@ public sealed class RuleHidesConflictValidationRule : ValidationRule<RuleHidesCo
 public sealed class RuleHidesConflictValidationRuleProperties : ValidationRuleProperties
 {
     /// <inheritdoc />
-    public override string GetDescriptionText(ILocalizationService localizationService) => "No item is both pinned and hidden";
+    public override string GetDescriptionText(ILocalizationService localizationService) => LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.items.conflict.description");
 }
 
 /// <summary>Applies <see cref="RuleHidesConflictValidationRule"/> to a model property.</summary>
