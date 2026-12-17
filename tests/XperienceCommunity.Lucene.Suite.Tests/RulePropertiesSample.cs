@@ -1,6 +1,6 @@
 using Kentico.Xperience.Admin.Base.FormAnnotations;
 
-namespace XperienceCommunity.Lucene.Suite.Admin.Rules;
+namespace XperienceCommunity.Lucene.Suite.Tests;
 
 /// <summary>
 /// Stands in for a site developer's condition properties class: one field per editing component the rule editor renders, plus one it
