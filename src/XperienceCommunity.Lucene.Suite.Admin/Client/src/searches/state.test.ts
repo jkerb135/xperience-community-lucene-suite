@@ -156,7 +156,7 @@ test("the value picker caps the chosen values", () => {
 
 // Bug: a chosen value that exists but is not among the capped listed ones is marked as having no documents, or can't be unticked.
 test("chosen values are marked by the server's answer, not by absence from the list", () => {
-  const labels = pickerValues({ values: [{ value: "News", count: 1234 }], missing: ["Workshop"] }, ["Rare", "Workshop", "News"]).map(pickerLabel);
+  const labels = pickerValues({ values: [{ value: "News", count: 1234 }], missing: ["Workshop"] }, ["Rare", "Workshop", "News"]).map((value) => pickerLabel(value, "en-US"));
   assert.deepEqual(labels, ["Rare", "Workshop (no documents yet)", "News (1,234)"]);
 });
 
@@ -216,7 +216,7 @@ test("an ISO date and the UTC picker's date are the same day in any browser time
 
 // Bug: Preview says "1 results".
 test("the result count is singular for one result and says when only the first are shown", () => {
-  assert.equal(resultCount(1, 1), "1 result");
-  assert.equal(resultCount(3, 3), "3 results");
-  assert.equal(resultCount(1234, 10), "1,234 results; the first 10 are shown.");
+  assert.equal(resultCount(1, 1, "en-US"), "1 result");
+  assert.equal(resultCount(3, 3, "en-US"), "3 results");
+  assert.equal(resultCount(1234, 10, "en-US"), "1,234 results; the first 10 are shown.");
 });

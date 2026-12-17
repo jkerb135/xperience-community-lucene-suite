@@ -1,5 +1,5 @@
-import { DASH, barRatio, formatCount, formatPosition, formatRate, percentileLabel, type Percentile, type Tone } from "./report.ts";
-import { text } from "../text.ts";
+import { DASH, barRatio, formatPosition, formatRate, percentileLabel, type Percentile, type Tone } from "./report.ts";
+import { formatCount, text } from "../text.ts";
 
 export type InsightKind = "ContentGap" | "RelevanceMiss" | "BuriedAnswer" | "SlowQuery" | "Regression";
 
@@ -74,7 +74,7 @@ export const kindInfo = (kind: InsightKind): KindInfo => {
 };
 
 /** A rate's change from the previous period, as in "CTR 40.0% → 20.0%", when it got worse; else null. */
-const change = (key: "noresultrate" | "ctr", previous: number | null, current: number | null, worse: boolean, locale?: string) => {
+const change = (key: "noresultrate" | "ctr", previous: number | null, current: number | null, worse: boolean, locale: string | undefined) => {
   if (previous == null || current == null || !worse) {
     return null;
   }
@@ -85,7 +85,7 @@ const change = (key: "noresultrate" | "ctr", previous: number | null, current: n
 };
 
 /** One line of evidence for a finding, from the figures the server sent. */
-export const evidence = (row: InsightRow, bounds: readonly number[], locale?: string): string => {
+export const evidence = (row: InsightRow, bounds: readonly number[], locale: string | undefined): string => {
   const searches = formatCount(row.searches, locale);
   const affected = formatCount(row.affected, locale);
   switch (row.kind) {
@@ -125,7 +125,7 @@ export const fixLinks = (row: InsightRow) => [
 ];
 
 /** "12 findings · 40 queries checked", noting the caps when they applied. */
-export const summary = (result: InsightsResult, locale?: string): string => {
+export const summary = (result: InsightsResult, locale: string | undefined): string => {
   const total = result.findings.length + result.omitted;
   const queries = formatCount(result.considered, locale);
   return [
@@ -145,14 +145,15 @@ export interface FindingBar {
   readonly label: string;
 }
 
-const rateBar = (rate: number | null, locale?: string): FindingBar => ({ ratio: barRatio(rate), tone: "bad", label: formatRate(rate, locale) });
+/** A finding's bar for a rate: its share of the full width, in the bad tone, labeled with the rate. */
+const rateBar = (rate: number | null, locale: string | undefined): FindingBar => ({ ratio: barRatio(rate), tone: "bad", label: formatRate(rate, locale) });
 
 /** Worsening of a rate in points (positive = worse), or null without both values. */
 const worsening = (previous: number | null, current: number | null, higherIsWorse: boolean) =>
   previous == null || current == null ? null : higherIsWorse ? current - previous : previous - current;
 
 /** The data bar of a finding: the figure its kind is about, as a 0–1 share (average position as a share of 10). */
-export const findingBar = (row: InsightRow, locale?: string): FindingBar => {
+export const findingBar = (row: InsightRow, locale: string | undefined): FindingBar => {
   switch (row.kind) {
     case "ContentGap":
       return rateBar(row.noResultRate, locale);

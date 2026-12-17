@@ -1,5 +1,5 @@
 import type { TraceStep } from "./state";
-import { text } from "../text.ts";
+import { formatCount, text } from "../text.ts";
 
 /** What a developer filter row tests: an exact term, any value, or a range. */
 export type Condition = "equals" | "exists" | "between";
@@ -208,9 +208,6 @@ export const withoutSort = (filters: DeveloperFilters): DeveloperFilters => ({ .
 /** The search to run after the filters change: the same query and size, always from page 1, because the result set changed. */
 export const searchAfterFilterChange = <T extends { readonly page: number }>(last: T): T => ({ ...last, page: 1 });
 
-/** A count as the status lines show it: "1,240". */
-const counted = (count: number) => count.toLocaleString();
-
 /**
  * The status line read after a Results search: "36 results, 2 rules fired, 1 correction, 3 filters, sorted by Price".
  * Steps that failed are named, and steps that changed nothing are left out.
@@ -218,12 +215,14 @@ const counted = (count: number) => count.toLocaleString();
  * @param failed Whether the latest search failed.
  * @param trace What each step of the search did.
  * @param developer The developer filters and sort it was sent with.
+ * @param locale The admin's formatting culture for the counts.
  */
 export const resultsStatus = (
   result: { readonly totalHits: number; readonly error: string | null } | undefined,
   failed: boolean,
   trace: readonly TraceStep[],
   { rows, sort }: DeveloperFilters,
+  locale: string | undefined,
 ) => {
   if (failed) {
     return text("lucenesuite.client.querytester.status.failed");
@@ -234,18 +233,18 @@ export const resultsStatus = (
   if (result.error) {
     return text("lucenesuite.client.querytester.status.rejected", { error: result.error });
   }
-  const parts = [text("lucenesuite.client.querytester.status.results", { count: result.totalHits, results: counted(result.totalHits) })];
+  const parts = [text("lucenesuite.client.querytester.status.results", { count: result.totalHits, results: formatCount(result.totalHits, locale) })];
   for (const { id, state, count } of trace) {
     if (state === "failed") {
       parts.push(stepFailedStatus(id));
     } else if (count > 0 && id === "rules") {
-      parts.push(text("lucenesuite.client.querytester.status.rules", { count, rules: counted(count) }));
+      parts.push(text("lucenesuite.client.querytester.status.rules", { count, rules: formatCount(count, locale) }));
     } else if (count > 0 && id === "corrections") {
-      parts.push(text("lucenesuite.client.querytester.status.corrections", { count, corrections: counted(count) }));
+      parts.push(text("lucenesuite.client.querytester.status.corrections", { count, corrections: formatCount(count, locale) }));
     }
   }
   if (rows.length > 0) {
-    parts.push(text("lucenesuite.client.querytester.status.filters", { count: rows.length, filters: counted(rows.length) }));
+    parts.push(text("lucenesuite.client.querytester.status.filters", { count: rows.length, filters: formatCount(rows.length, locale) }));
   }
   if (sort.field.trim() !== "") {
     parts.push(text("lucenesuite.client.querytester.status.sorted", { field: sort.field.trim() }));
@@ -271,12 +270,13 @@ const stepFailedStatus = (id: TraceStep["id"]): string => {
  * The status line read after both Compare columns finished: "Baseline 36, Tuned 41 results".
  * @param baseline Baseline's total hits; null when its search failed or was rejected.
  * @param tuned Tuned's total hits; null when its search failed or was rejected.
+ * @param locale The admin's formatting culture for the counts.
  */
-export const compareStatus = (baseline: number | null, tuned: number | null) =>
+export const compareStatus = (baseline: number | null, tuned: number | null, locale: string | undefined) =>
   baseline === null
     ? tuned === null
       ? text("lucenesuite.client.querytester.status.failed")
-      : text("lucenesuite.client.compare.status.baselinefailed", { count: tuned, tuned: counted(tuned) })
+      : text("lucenesuite.client.compare.status.baselinefailed", { count: tuned, tuned: formatCount(tuned, locale) })
     : tuned === null
-      ? text("lucenesuite.client.compare.status.tunedfailed", { count: baseline, baseline: counted(baseline) })
-      : text("lucenesuite.client.compare.status.both", { count: tuned, baseline: counted(baseline), tuned: counted(tuned) });
+      ? text("lucenesuite.client.compare.status.tunedfailed", { count: baseline, baseline: formatCount(baseline, locale) })
+      : text("lucenesuite.client.compare.status.both", { count: tuned, baseline: formatCount(baseline, locale), tuned: formatCount(tuned, locale) });

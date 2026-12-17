@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { usePageCommandProvider } from "@kentico/xperience-admin-base";
+import { useGlobalization, usePageCommandProvider } from "@kentico/xperience-admin-base";
 import {
   Button,
   ButtonColor,
@@ -26,6 +26,7 @@ import {
   TextWithLabel,
 } from "@kentico/xperience-admin-components";
 import {
+  formatScore,
   humanizeFieldName,
   latestRequest,
   mergeSelectedIntoFacets,
@@ -59,7 +60,7 @@ import { ALL_LANGUAGES, languageFromValue, languageHint, languageValue, type Lan
 import { ItemActions } from "../reports/ItemActions";
 import { openerOrFallback, returnFocus } from "./focus";
 import { pageStyle } from "../layout";
-import { text } from "../text.ts";
+import { formatCount, text } from "../text.ts";
 
 interface QueryTesterProps {
   readonly isFaceted: boolean;
@@ -158,6 +159,7 @@ export const QueryTesterTemplate = ({
   synonymCreatePath,
   languages,
 }: QueryTesterProps) => {
+  const { uiLocale: locale } = useGlobalization();
   const { executeCommand } = usePageCommandProvider();
   const [request] = useState(latestRequest);
   // A query handed over by a Search reports row action is searched on arrival (untracked like every tester search).
@@ -625,7 +627,7 @@ export const QueryTesterTemplate = ({
                         {shown.map((value) => (
                           <Checkbox
                             key={value.label}
-                            label={text("lucenesuite.client.common.labelcount", { label: value.label, number: value.count.toLocaleString() })}
+                            label={text("lucenesuite.client.common.labelcount", { label: value.label, number: formatCount(value.count, locale) })}
                             checked={selected.includes(value.label)}
                             onChange={(_, checked) => setDraft(toggleSelection(draft, facet.dimension, value.label, checked))}
                           />
@@ -677,7 +679,7 @@ export const QueryTesterTemplate = ({
                 {pinningRuleName(detailHit, detail.firedRules) !== null && (
                   <TextWithLabel label={text("lucenesuite.client.querytester.pinnedby.label")} value={pinningRuleName(detailHit, detail.firedRules) ?? ""} />
                 )}
-                <TextWithLabel label={text("lucenesuite.client.querytester.score")} value={detailHit.score.toFixed(4)} />
+                <TextWithLabel label={text("lucenesuite.client.querytester.score")} value={formatScore(detailHit.score, locale)} />
                 {Object.keys(detailHit.fields).map((field) => (
                   <TextWithLabel key={field} label={field} value={fieldText(detailHit, field)} />
                 ))}

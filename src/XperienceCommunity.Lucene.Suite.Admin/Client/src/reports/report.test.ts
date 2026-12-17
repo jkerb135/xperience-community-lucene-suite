@@ -78,11 +78,11 @@ test("count deltas are relative, rate deltas are percentage points, positions ar
   assert.equal(countDelta(0.15, false, "en-US"), "+15.0 % vs previous period");
   assert.equal(countDelta(-0.5, false, "en-US"), "−50.0 % vs previous period");
   assert.equal(countDelta(0, false, "en-US"), "±0.0 % vs previous period");
-  assert.equal(countDelta(null, false), "No previous data");
-  assert.equal(countDelta(0.15, true), "No comparison");
+  assert.equal(countDelta(null, false, "en-US"), "No previous data");
+  assert.equal(countDelta(0.15, true, "en-US"), "No comparison");
   assert.equal(rateDelta(0.33, 0.3, false, "en-US"), "+3.0 pp vs previous period");
-  assert.equal(rateDelta(0.3, null, false), "No previous data");
-  assert.equal(rateDelta(0.33, 0.3, true), "No comparison");
+  assert.equal(rateDelta(0.3, null, false, "en-US"), "No previous data");
+  assert.equal(rateDelta(0.33, 0.3, true, "en-US"), "No comparison");
   assert.equal(positionDelta(2.1, 2.5, false, "en-US"), "−0.4 vs previous period");
 });
 
@@ -90,7 +90,7 @@ test("percentiles read as bucket bounds or overflow", () => {
   assert.equal(percentileLabel({ ms: 100, isOverflow: false }, BOUNDS, "en-US"), "≤ 100 ms");
   assert.equal(percentileLabel({ ms: 2500, isOverflow: false }, BOUNDS, "en-US"), "≤ 2.5 s");
   assert.equal(percentileLabel({ ms: null, isOverflow: true }, BOUNDS, "en-US"), "over 5 s");
-  assert.equal(percentileLabel(null, BOUNDS), "—");
+  assert.equal(percentileLabel(null, BOUNDS, "en-US"), "—");
   const labels = bucketLabels(BOUNDS, "en-US");
   assert.equal(labels.length, 10);
   assert.deepEqual([labels[0], labels[8], labels[9]], ["≤ 10 ms", "≤ 5 s", "> 5 s"]);
@@ -219,7 +219,7 @@ test("the Search funnel drops Converted without conversions and is empty without
   const noConversions = funnelStages(funnelTotals({ convertedSearches: 0 }), "en-US");
   assert.deepEqual(noConversions.map((s) => s.id), ["searches", "withResults", "clicked"]);
   assert.equal(noConversions[2].toNext, undefined);
-  assert.deepEqual(funnelStages(funnelTotals({ searches: 0, zeroResultSearches: 0, clickedSearches: 0, convertedSearches: 0 })), []);
+  assert.deepEqual(funnelStages(funnelTotals({ searches: 0, zeroResultSearches: 0, clickedSearches: 0, convertedSearches: 0 }), "en-US"), []);
 });
 
 test("the Search funnel computes no share from a stage of 0", async () => {

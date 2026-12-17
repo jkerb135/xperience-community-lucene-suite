@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { usePageCommandProvider } from "@kentico/xperience-admin-base";
+import { useGlobalization, usePageCommandProvider } from "@kentico/xperience-admin-base";
 import {
   Button,
   ButtonColor,
@@ -26,8 +26,8 @@ import { QUERY_PAGE_SIZES } from "./handoff.ts";
 import { SectionTitle, focusOnMount } from "./dashboard.tsx";
 import { DataBar, LoadFailed, Loading, RangeFooter, Stale } from "./patterns.tsx";
 import { ItemActions } from "./ItemActions.tsx";
-import { DASH, ITEM_SORTS, barRatio, formatCount, formatPosition, itemActionReason, itemSortOf, metricById, type ReportScope } from "./report.ts";
-import { text } from "../text.ts";
+import { DASH, ITEM_SORTS, barRatio, formatPosition, itemActionReason, itemSortOf, metricById, type ReportScope } from "./report.ts";
+import { formatCount, text } from "../text.ts";
 
 export interface ItemRow {
   readonly itemGuid: string;
@@ -194,6 +194,7 @@ const ItemTable = ({ rows, sort, onSort }: { rows: TableRow[] | undefined; sort:
 const ItemsView = ({ state, onSort, actions }: { state: ItemsState; onSort: (sort: string) => void; actions: ItemActionsProps }) => {
   const { result, loadedSort, error, failed, inProgress, load } = state;
   const { canManageRules, ruleCreatePath } = actions;
+  const { uiLocale: locale } = useGlobalization();
 
   // Built from the result and stable props only: rebuilt cells remount the pressed button and drop its focus.
   const rows: TableRow[] | undefined = useMemo(() => {
@@ -209,10 +210,10 @@ const ItemsView = ({ state, onSort, actions }: { state: ItemsState; onSort: (sor
         {
           type: CellType.Component,
           columnName: "clicked",
-          component: () => <DataBar value={formatCount(row.clickedSearches)} ratio={barRatio(row.clickedSearches, most)} tone="product" />,
+          component: () => <DataBar value={formatCount(row.clickedSearches, locale)} ratio={barRatio(row.clickedSearches, most)} tone="product" />,
         } satisfies ComponentCell,
-        cell(formatPosition(row.avgClickPosition), "position"),
-        cell(formatCount(row.conversions), "conversions"),
+        cell(formatPosition(row.avgClickPosition, locale), "position"),
+        cell(formatCount(row.conversions, locale), "conversions"),
         {
           type: CellType.Component,
           columnName: "actions",
@@ -227,7 +228,7 @@ const ItemsView = ({ state, onSort, actions }: { state: ItemsState; onSort: (sor
         } satisfies ComponentCell,
       ],
     }));
-  }, [result, canManageRules, ruleCreatePath]);
+  }, [result, canManageRules, ruleCreatePath, locale]);
 
   return (
     <>
@@ -296,6 +297,7 @@ export const TopItems = ({ range, canManageRules, ruleCreatePath }: TopItemsProp
   const card = useTopItems(range, sort, 1, CARD_ROWS);
   const actions = useMemo(() => ({ canManageRules, ruleCreatePath }), [canManageRules, ruleCreatePath]);
   const result = card.result;
+  const { uiLocale: locale } = useGlobalization();
 
   const close = () => {
     setOpen(false);
@@ -311,9 +313,9 @@ export const TopItems = ({ range, canManageRules, ruleCreatePath }: TopItemsProp
           result.totalCount > 0 &&
           text("lucenesuite.client.items.description", {
             count: result.totalCount,
-            items: formatCount(result.totalCount),
-            clicked: formatCount(result.clickedSearches),
-            conversions: formatCount(result.conversions),
+            items: formatCount(result.totalCount, locale),
+            clicked: formatCount(result.clickedSearches, locale),
+            conversions: formatCount(result.conversions, locale),
           })
         }
         footer={

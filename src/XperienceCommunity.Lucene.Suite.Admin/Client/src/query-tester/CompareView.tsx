@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
-import { usePageCommandProvider } from "@kentico/xperience-admin-base";
+import { useGlobalization, usePageCommandProvider } from "@kentico/xperience-admin-base";
 import {
   Button,
   ButtonColor,
@@ -33,12 +33,12 @@ import { compareStatus, type DeveloperFilters } from "./filters";
 import type { ContextChoices } from "./ContextsPanel";
 import { VisitorRow } from "./VisitorRow";
 import { columnArguments, compareSummary, markerLabel, missingFrom, rankChanges, type Hit, type RankChange, type SearchResult, type SideSettings, type Sides } from "./compare";
-import { didYouMeanLine, latestRequest, pinningRuleName, scoreRatio, stepFailed, traceSteps, type FacetSelection, type FiredRule } from "./state";
+import { didYouMeanLine, formatElapsed, formatScore, latestRequest, pinningRuleName, scoreRatio, stepFailed, traceSteps, type FacetSelection, type FiredRule } from "./state";
 import { CorrectionTags, DidYouMeanLine, RuleChips, StopwordTags, SynonymTags, TitleCell, cell, column as tableColumn, componentCell, positionColumn, scoreColumn, titleButtonId, type OpenHit } from "./ResultParts";
 import { DataBar } from "../reports/patterns";
 import { openTarget } from "../reports/QueryTable";
 import { visuallyHidden } from "../reports/dashboard";
-import { text } from "../text.ts";
+import { formatCount, text } from "../text.ts";
 
 /** The results per column the Rows select offers; the first page of each column is compared. */
 export const COMPARE_ROWS = [10, 20, 50];
@@ -195,6 +195,7 @@ export const CompareView = ({
   rows,
   onRowsChange,
 }: CompareViewProps) => {
+  const { uiLocale: locale } = useGlobalization();
   const baselineSearch = useColumnSearch(query, selection, sides.baseline, sharedContexts, draft, developer, rows, language);
   const tunedSearch = useColumnSearch(query, selection, sides.tuned, sharedContexts, draft, developer, rows, language);
   // What each column shows; a rejection is reported from the latest result while these stay visible.
@@ -214,7 +215,7 @@ export const CompareView = ({
         cells: [
           cell(String(i + 1), "position"),
           titleCell("baseline", hits, i, rules, titleField, () => openRow("baseline", hits, i, rules, baselineTable, onOpenHit)),
-          componentCell("score", () => <DataBar value={hit.score.toFixed(4)} ratio={scoreRatio(hit.score, top)} tone="info" />),
+          componentCell("score", () => <DataBar value={formatScore(hit.score, locale)} ratio={scoreRatio(hit.score, top)} tone="info" />),
         ],
       }),
     );
@@ -333,8 +334,8 @@ export const CompareView = ({
               !result.error && (
                 <Stack spacing={Spacing.M}>
                   <div style={{ display: "flex", flexWrap: "wrap", gap: Spacing.XXXL }}>
-                    <TextWithLabel label={text("lucenesuite.client.querytester.totalhits")} value={result.totalHits.toLocaleString()} />
-                    <TextWithLabel label={text("lucenesuite.client.querytester.elapsed")} value={`${result.elapsedMilliseconds.toFixed(1)} ms`} />
+                    <TextWithLabel label={text("lucenesuite.client.querytester.totalhits")} value={formatCount(result.totalHits, locale)} />
+                    <TextWithLabel label={text("lucenesuite.client.querytester.elapsed")} value={formatElapsed(result.elapsedMilliseconds, locale)} />
                   </div>
                   <DidYouMeanLine line={didYouMeanLine(result)} onRun={onRunSuggestion} />
                   {settings.applyRules && result.firedRules.length > 0 && (
@@ -408,7 +409,7 @@ export const CompareView = ({
     <Stack spacing={Spacing.XL}>
       {/* Outside the busy region, whose announcements wait until it is no longer busy. */}
       <div role="status" style={visuallyHidden}>
-        {loading ? "" : compareStatus(total(baselineSearch), total(tunedSearch))}
+        {loading ? "" : compareStatus(total(baselineSearch), total(tunedSearch), locale)}
       </div>
       <span style={{ color: "var(--color-text-low-emphasis)" }}>
         {text("lucenesuite.client.compare.intro", { rows })}

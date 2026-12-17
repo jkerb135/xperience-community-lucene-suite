@@ -72,17 +72,17 @@ test("the selection keeps off-page rules and takes page rules from the page", ()
 
 test("range text and labels use thousands separators", () => {
   const { from, to } = pageRange(41, 25, 1234);
-  assert.equal(rangeText(from, to, 1234, "rules"), "1,001–1,025 of 1,234 rules");
+  assert.equal(rangeText(from, to, 1234, "rules", "en-US"), "1,001–1,025 of 1,234 rules");
   assert.deepEqual(pageRange(1, 25, 0), { from: 0, to: 0 });
-  assert.equal(statusLabel("Active", 1412), "Active 1,412");
-  assert.equal(statusLabel("All", undefined), "All");
+  assert.equal(statusLabel("Active", 1412, "en-US"), "Active 1,412");
+  assert.equal(statusLabel("All", undefined, "en-US"), "All");
 });
 
 test("the delete dialog lists three names, then the rest as a count", () => {
-  assert.deepEqual(deleteDialogNames(["a", "b"], 2), ["a", "b"]);
-  assert.deepEqual(deleteDialogNames(["a", "b", "c", "d"], 1200), ["a", "b", "c", "and 1,197 more"]);
+  assert.deepEqual(deleteDialogNames(["a", "b"], 2, "en-US"), ["a", "b"]);
+  assert.deepEqual(deleteDialogNames(["a", "b", "c", "d"], 1200, "en-US"), ["a", "b", "c", "and 1,197 more"]);
   // Select all matching: names come from the page, the count from the server.
-  assert.deepEqual(deleteDialogNames(["a"], 120), ["a", "and 119 more"]);
+  assert.deepEqual(deleteDialogNames(["a"], 120, "en-US"), ["a", "and 119 more"]);
 });
 
 test("the target is the rules with their versions, or the filter with the expected count", () => {
@@ -103,11 +103,11 @@ test("priority must be a whole int, and Set to at least 1", () => {
 
 test("a partial failure names the first reason and the count", () => {
   assert.equal(
-    partialFailureText("Disable", [{ id: 2, name: "B", reason: "it was changed by someone else" }]),
+    partialFailureText("Disable", [{ id: 2, name: "B", reason: "it was changed by someone else" }], "en-US"),
     "1 rule could not be disabled: it was changed by someone else. Reload and try again.",
   );
-  assert.match(partialFailureText("Delete", [{ id: 1, name: "", reason: "not in this index" }, { id: 2, name: "", reason: "x" }])!, /^2 rules could not be deleted: not in this index\./);
-  assert.equal(partialFailureText("Enable", []), null);
+  assert.match(partialFailureText("Delete", [{ id: 1, name: "", reason: "not in this index" }, { id: 2, name: "", reason: "x" }], "en-US")!, /^2 rules could not be deleted: not in this index\./);
+  assert.equal(partialFailureText("Enable", [], "en-US"), null);
 });
 
 test("the view is saved per index without the selection, and bad state falls back to the defaults", () => {

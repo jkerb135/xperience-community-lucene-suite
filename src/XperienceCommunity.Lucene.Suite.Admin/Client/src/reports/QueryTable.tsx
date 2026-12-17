@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Trans } from "react-i18next";
-import { usePageCommandProvider } from "@kentico/xperience-admin-base";
+import { useGlobalization, usePageCommandProvider } from "@kentico/xperience-admin-base";
 import {
   Button,
   ButtonColor,
@@ -29,7 +29,6 @@ import {
   barRatio,
   blockSuggestionReason,
   didYouMeanShare,
-  formatCount,
   formatRate,
   metricById,
   percentileLabel,
@@ -37,7 +36,7 @@ import {
   type ReportScope,
   type Percentile,
 } from "./report.ts";
-import { text } from "../text.ts";
+import { formatCount, text } from "../text.ts";
 
 export const SORTS = [
   {
@@ -345,8 +344,8 @@ export const RowActions = ({
 };
 
 /** A Did you mean view rate cell: a good-tone bar, or "x of y" without a bar on small rows. */
-const shareCell = (columnName: string, part: number, shown: number): StringCell | ComponentCell => {
-  const share = didYouMeanShare(part, shown);
+const shareCell = (columnName: string, part: number, shown: number, locale: string): StringCell | ComponentCell => {
+  const share = didYouMeanShare(part, shown, locale);
   return share.ratio === null ? cell(share.text, columnName) : barCell(columnName, share.text, share.ratio, "good");
 };
 
@@ -368,6 +367,7 @@ const barCell = (columnName: string, value: string, ratio: number, tone: "produc
 export const QueryTable = (props: QueryTableProps) => {
   const { range, sort, page, pageSize, onSortChange, onPageChange, onPageSizeChange, bucketBounds } = props;
   const { executeCommand } = usePageCommandProvider();
+  const { uiLocale: locale } = useGlobalization();
   const [request] = useState(latestRequest);
   const [result, setResult] = useState<QueriesResult>();
   const [error, setError] = useState<string>();
@@ -439,23 +439,23 @@ export const QueryTable = (props: QueryTableProps) => {
         ? [
             cell(row.queryText ?? DASH, "query"),
             suggestedCell(row),
-            barCell("shown", formatCount(row.didYouMeanShownSearches), barRatio(row.didYouMeanShownSearches, most), "product"),
-            shareCell("accepted", row.didYouMeanAcceptedSearches, row.didYouMeanShownSearches),
-            shareCell("helped", row.didYouMeanHelpedSearches, row.didYouMeanShownSearches),
+            barCell("shown", formatCount(row.didYouMeanShownSearches, locale), barRatio(row.didYouMeanShownSearches, most), "product"),
+            shareCell("accepted", row.didYouMeanAcceptedSearches, row.didYouMeanShownSearches, locale),
+            shareCell("helped", row.didYouMeanHelpedSearches, row.didYouMeanShownSearches, locale),
             actionsFor(row, true),
           ]
         : [
             cell(row.isBrowse ? text("lucenesuite.client.queries.browse") : (row.queryText ?? DASH), "query"),
-            barCell("searches", formatCount(row.searches), barRatio(row.searches, most), "product"),
-            barCell("noResults", formatRate(row.noResultRate), barRatio(row.noResultRate), "bad"),
-            barCell("ctr", formatRate(row.ctr), barRatio(row.ctr), "good"),
-            cell(percentileLabel(row.latencyP95, bucketBounds), "p95"),
+            barCell("searches", formatCount(row.searches, locale), barRatio(row.searches, most), "product"),
+            barCell("noResults", formatRate(row.noResultRate, locale), barRatio(row.noResultRate), "bad"),
+            barCell("ctr", formatRate(row.ctr, locale), barRatio(row.ctr), "good"),
+            cell(percentileLabel(row.latencyP95, bucketBounds, locale), "p95"),
             actionsFor(row, false),
           ],
     }));
   },
   // actionsFor only reads the props below.
-  [result, didYouMean, bucketBounds, props.canManageRules, props.canManageSynonyms, props.queryTesterPath, props.ruleCreatePath, props.synonymCreatePath, props.suggestionCreatePath, props.language, props.onBlock]);
+  [result, didYouMean, bucketBounds, locale, props.canManageRules, props.canManageSynonyms, props.queryTesterPath, props.ruleCreatePath, props.synonymCreatePath, props.suggestionCreatePath, props.language, props.onBlock]);
 
   const empty =
     view === "NoResults" ? (
@@ -510,13 +510,13 @@ export const QueryTable = (props: QueryTableProps) => {
         )}
         {result?.other && didYouMean && result.other.didYouMeanShownSearches > 0 && (
           <LabelWithTooltip
-            label={text("lucenesuite.client.queries.other.didyoumean", { count: result.other.didYouMeanShownSearches, searches: formatCount(result.other.didYouMeanShownSearches) })}
+            label={text("lucenesuite.client.queries.other.didyoumean", { count: result.other.didYouMeanShownSearches, searches: formatCount(result.other.didYouMeanShownSearches, locale) })}
             tooltipText={text("lucenesuite.client.queries.other.tooltip")}
           />
         )}
         {result?.other && !didYouMean && (
           <LabelWithTooltip
-            label={text("lucenesuite.client.queries.other", { count: result.other.searches, searches: formatCount(result.other.searches) })}
+            label={text("lucenesuite.client.queries.other", { count: result.other.searches, searches: formatCount(result.other.searches, locale) })}
             tooltipText={text("lucenesuite.client.queries.other.tooltip")}
           />
         )}

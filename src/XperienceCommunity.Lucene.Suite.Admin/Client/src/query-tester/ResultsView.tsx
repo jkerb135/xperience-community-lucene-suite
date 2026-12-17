@@ -1,3 +1,4 @@
+import { useGlobalization } from "@kentico/xperience-admin-base";
 import { useMemo, useRef } from "react";
 import { Trans } from "react-i18next";
 import {
@@ -25,8 +26,8 @@ import { DidYouMeanLine, TitleCell, cell, column, componentCell, fieldText, posi
 import { SearchTrace } from "./SearchTrace";
 import { ItemActions } from "../reports/ItemActions";
 import { QueryActions, type TesterActions } from "./QueryActions";
-import { adminHref, didYouMeanLine, humanizeFieldName, pinHideReason, pinningRuleName, position, scoreRatio, traceSteps } from "./state";
-import { text } from "../text.ts";
+import { adminHref, didYouMeanLine, formatElapsed, formatScore, humanizeFieldName, pinHideReason, pinningRuleName, position, scoreRatio, traceSteps } from "./state";
+import { formatCount, text } from "../text.ts";
 
 const PAGE_SIZES = [10, 25, 50];
 
@@ -98,6 +99,7 @@ export const ResultsView = ({
   onTurnOnTypoTolerance,
   onPage,
 }: ResultsViewProps) => {
+  const { uiLocale: locale } = useGlobalization();
   const tableArea = useRef<HTMLDivElement>(null);
   const trace = useMemo(() => (result && !result.error ? traceSteps(result, resultSteps) : []), [result, resultSteps]);
 
@@ -143,7 +145,7 @@ export const ResultsView = ({
               />
             )),
             ...otherFields.map((f) => cell(fieldText(hit, f), f)),
-            componentCell("score", () => <DataBar value={hit.score.toFixed(4)} ratio={scoreRatio(hit.score, top)} tone="info" />),
+            componentCell("score", () => <DataBar value={formatScore(hit.score, locale)} ratio={scoreRatio(hit.score, top)} tone="info" />),
             componentCell("actions", () => (
               <ItemActions
                 itemGuid={hit.itemGuid ?? ""}
@@ -166,7 +168,7 @@ export const ResultsView = ({
     <Stale.Provider value={failed}>
       {/* Outside the busy region, whose announcements wait until it is no longer busy. */}
       <div role="status" style={visuallyHidden}>
-        {inProgress ? "" : resultsStatus(result, failed, trace, developer)}
+        {inProgress ? "" : resultsStatus(result, failed, trace, developer, locale)}
       </div>
       {/* Old rows stay visible while a search runs, so the region says it is updating. */}
       <div aria-busy={inProgress}>
@@ -175,8 +177,8 @@ export const ResultsView = ({
             <Paper elevation={PaperElevation.S} borderRadius={BorderRadius.RadiusM}>
               <div style={{ display: "flex", flexDirection: "column", gap: Spacing.M, padding: `${Spacing.L} ${Spacing.XL}` }}>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: Spacing.XXXL }}>
-                  <TextWithLabel label={text("lucenesuite.client.querytester.totalhits")} value={result.totalHits.toLocaleString()} />
-                  <TextWithLabel label={text("lucenesuite.client.querytester.elapsed")} value={`${result.elapsedMilliseconds.toFixed(1)} ms`} />
+                  <TextWithLabel label={text("lucenesuite.client.querytester.totalhits")} value={formatCount(result.totalHits, locale)} />
+                  <TextWithLabel label={text("lucenesuite.client.querytester.elapsed")} value={formatElapsed(result.elapsedMilliseconds, locale)} />
                 </div>
                 <SearchTrace result={result} steps={trace} />
                 {/* Without hits, the empty state offers these as its next steps instead. */}

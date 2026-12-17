@@ -1,3 +1,4 @@
+import { useGlobalization } from "@kentico/xperience-admin-base";
 import { useId, useMemo } from "react";
 import { FormItemWrapper, Input, Spacing, Stack } from "@kentico/xperience-admin-components";
 import { AddButton, ROW_ACTION_STYLE, RemoveButton, fieldError, isEditable, keepEnterInside, useFocusTargets, useServerErrors, useTouched, type RuleJsonFormComponentProps } from "./shared";
@@ -6,6 +7,7 @@ import { text } from "../text.ts";
 
 /** Edits a rule's boosts as rows of field, value and strength; each error shows on its input. */
 export const RuleBoostsFormComponent = (props: RuleJsonFormComponentProps) => {
+  const { uiLocale: locale } = useGlobalization();
   const rows = useMemo(() => parseBoosts(props.value), [props.value]);
   const json = useMemo(() => serializeBoosts(rows), [rows]);
   const editable = isEditable(props);
@@ -78,7 +80,7 @@ export const RuleBoostsFormComponent = (props: RuleJsonFormComponentProps) => {
             <AddButton
               id={`${props.name}-boosts-limit`}
               label={text("lucenesuite.client.rules.boosts.add")}
-              limit={limitText(rows.length, props.maxBoosts, "boosts")}
+              limit={limitText(rows.length, props.maxBoosts, "boosts", locale)}
               buttonRef={ref("add") as React.RefObject<HTMLButtonElement>}
               onClick={add}
             />

@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
-import { useFormComponentCommandProvider } from "@kentico/xperience-admin-base";
+import { useGlobalization, useFormComponentCommandProvider } from "@kentico/xperience-admin-base";
 import {
   BorderRadius,
   ConditionOperatorLine,
@@ -85,6 +85,7 @@ const useLazyCommand = <T,>(props: RuleJsonFormComponentProps, name: string, nee
 };
 
 export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) => {
+  const { uiLocale: locale } = useGlobalization();
   const rows = useMemo(() => parseConditions(props.value), [props.value]);
   const json = useMemo(() => serializeConditions(rows), [rows]);
   const editable = isEditable(props);
@@ -231,7 +232,7 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
             }
           }}
         >
-          {facetValueOptions(facet.dimension, facet.value, facets, isTyped).map((option) => (
+          {facetValueOptions(facet.dimension, facet.value, facets, isTyped, locale).map((option) => (
             <MenuItem key={option.value} primaryLabel={option.primary} secondaryLabel={option.secondary} value={option.value} selected={option.value === selectValue} />
           ))}
         </Select>
@@ -424,7 +425,7 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
               <AddButton
                 id={id(`c${i}-facets-limit`)}
                 label={text("lucenesuite.client.rules.facet.add")}
-                limit={limitText(row.facets.length, props.maxFacets, "facets")}
+                limit={limitText(row.facets.length, props.maxFacets, "facets", locale)}
                 buttonRef={buttonRef(`add-facet-${i}`)}
                 onClick={() => {
                   set(i, { facets: [...row.facets, { dimension: "", value: "" }] });
@@ -434,7 +435,7 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
               <AddButton
                 id={id(`c${i}-contexts-limit`)}
                 label={text("lucenesuite.client.rules.context.add")}
-                limit={limitText(row.contexts.length, props.maxContexts, "contexts")}
+                limit={limitText(row.contexts.length, props.maxContexts, "contexts", locale)}
                 buttonRef={buttonRef(`add-context-${i}`)}
                 onClick={() => {
                   set(i, { contexts: [...row.contexts, ""] });
@@ -478,7 +479,7 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
             <AddButton
               id={id("conditions-limit")}
               label={text("lucenesuite.client.rules.condition.add")}
-              limit={limitText(rows.length, props.maxConditions, "conditions")}
+              limit={limitText(rows.length, props.maxConditions, "conditions", locale)}
               buttonRef={buttonRef("add-condition")}
               onClick={addCondition}
             />

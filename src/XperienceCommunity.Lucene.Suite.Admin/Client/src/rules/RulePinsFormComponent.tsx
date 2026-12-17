@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useState } from "react";
-import type { FormComponentProps } from "@kentico/xperience-admin-base";
+import { useGlobalization, type FormComponentProps } from "@kentico/xperience-admin-base";
 import {
   BorderRadius,
   FormItemWrapper,
@@ -49,6 +49,7 @@ const BESIDE_INPUT = { display: "flex", alignItems: "center", gap: Spacing.M, mi
  * position input, or under the field for an item; a Search reports handoff prefills the first pin on Create rule.
  */
 export const RulePinsFormComponent = (props: RuleItemsFormComponentProps) => {
+  const { uiLocale: locale } = useGlobalization();
   const rows = useMemo(() => parsePins(props.value), [props.value]);
   const json = useMemo(() => serializePins(rows), [rows]);
   const editable = isEditable(props);
@@ -170,7 +171,7 @@ export const RulePinsFormComponent = (props: RuleItemsFormComponentProps) => {
             <AddButton
               id={`${props.name}-pins-limit`}
               label={text("lucenesuite.client.rules.pins.add")}
-              limit={limitText(rows.length, props.maxPins, "pins")}
+              limit={limitText(rows.length, props.maxPins, "pins", locale)}
               buttonRef={ref("add") as React.RefObject<HTMLButtonElement>}
               onClick={() => setPicking(true)}
             />

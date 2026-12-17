@@ -1,3 +1,4 @@
+import { useGlobalization } from "@kentico/xperience-admin-base";
 import { useContext, useMemo } from "react";
 import {
   Card,
@@ -12,8 +13,8 @@ import {
 } from "@kentico/xperience-admin-components";
 import { SectionTitle, visuallyHidden } from "./dashboard.tsx";
 import { STALE_OPACITY, Stale } from "./patterns.tsx";
-import { DASH, formatCount, funnelStages, type KpiTotals } from "./report.ts";
-import { text } from "../text.ts";
+import { DASH, funnelStages, type KpiTotals } from "./report.ts";
+import { formatCount, text } from "../text.ts";
 
 const column = (name: string, caption: string): TableColumn => ({
   name,
@@ -35,16 +36,17 @@ const cell = (value: string, columnName: string): StringCell => ({ type: CellTyp
  */
 export const SearchFunnel = ({ totals }: { totals: KpiTotals }) => {
   const stale = useContext(Stale);
-  const stages = useMemo(() => funnelStages(totals), [totals]);
+  const { uiLocale: locale } = useGlobalization();
+  const stages = useMemo(() => funnelStages(totals, locale), [totals, locale]);
   // The chart calls back with a column; its stage is looked up by id. Stable callbacks keep the chart from redrawing.
   const chart = useMemo(() => {
     const byId = new Map(stages.map((stage) => [stage.id, stage]));
     const stage = (c: ColumnChartData) => byId.get(c.columnId);
     return {
       data: stages.map((s): ColumnChartData => ({ columnId: s.id, columnValue: s.count, columnLabelTooltip: s.description })),
-      getColumnLabel: (c: ColumnChartData) => `${stage(c)?.label ?? c.columnId}\n${formatCount(c.columnValue)}`,
+      getColumnLabel: (c: ColumnChartData) => `${stage(c)?.label ?? c.columnId}\n${formatCount(c.columnValue, locale)}`,
       getColumnTooltip: (c: ColumnChartData) =>
-        text("lucenesuite.client.funnel.columntooltip", { count: c.columnValue, stage: stage(c)?.label ?? c.columnId, searches: formatCount(c.columnValue) }),
+        text("lucenesuite.client.funnel.columntooltip", { count: c.columnValue, stage: stage(c)?.label ?? c.columnId, searches: formatCount(c.columnValue, locale) }),
       getBetweenColumnLabel: (c: ColumnChartData) => stage(c)?.toNext?.label ?? "",
       getBetweenColumnTooltip: (c: ColumnChartData) => stage(c)?.toNext?.tooltip ?? "",
     };
@@ -76,7 +78,7 @@ export const SearchFunnel = ({ totals }: { totals: KpiTotals }) => {
             disabled: false,
             cells: [
               cell(s.label, "stage"),
-              cell(formatCount(s.count), "searches"),
+              cell(formatCount(s.count, locale), "searches"),
               cell(s.toNext ? text("lucenesuite.client.funnel.next.value", { label: s.toNext.label, tooltip: s.toNext.tooltip }) : DASH, "next"),
             ],
           }))}

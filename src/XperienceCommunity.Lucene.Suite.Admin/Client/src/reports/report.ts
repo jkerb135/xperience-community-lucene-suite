@@ -1,7 +1,7 @@
 // Report days are UTC calendar days kept as "yyyy-MM-dd" strings end to end: never parsed with the Date
 // constructor and never produced with toISOString on a local Date, so no time zone can shift them.
 
-import { text } from "../text.ts";
+import { formatCount, text } from "../text.ts";
 
 export type Day = string;
 
@@ -201,12 +201,14 @@ export const toPickerDate = (day: Day): Date => {
   return new Date(utc.getUTCFullYear(), utc.getUTCMonth(), utc.getUTCDate());
 };
 
-export const dayLabel = (day: Day, locale?: string, short = false): string =>
+/** A report day as the admin locale writes it, read in UTC so the day never shifts; `short` leaves out the year. */
+export const dayLabel = (day: Day, locale: string | undefined, short = false): string =>
   new Intl.DateTimeFormat(locale, short ? { timeZone: "UTC", day: "numeric", month: "short" } : { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" }).format(
     utcMs(day)!,
   );
 
-export const rangeLabel = (range: DayRange, locale?: string): string =>
+/** A date range as "from – to" in the admin locale. */
+export const rangeLabel = (range: DayRange, locale: string | undefined): string =>
   text("lucenesuite.client.reports.daterange", { from: dayLabel(range.from, locale), to: dayLabel(range.to, locale) });
 
 export const DASH = "—";
@@ -215,15 +217,16 @@ const MINUS = "−";
 
 const signed = (value: number, text: string) => (value > 0 ? `+${text}` : value < 0 ? `${MINUS}${text}` : `±${text}`);
 
-export const formatCount = (value: number, locale?: string): string => new Intl.NumberFormat(locale).format(value);
-
-export const formatRate = (value: number | null | undefined, locale?: string): string =>
+/** A rate as a percentage with one decimal in the admin locale; a dash when there is none. */
+export const formatRate = (value: number | null | undefined, locale: string | undefined): string =>
   value == null ? DASH : new Intl.NumberFormat(locale, { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(value);
 
-export const formatPosition = (value: number | null | undefined, locale?: string): string =>
+/** An average position with one decimal in the admin locale; a dash when there is none. */
+export const formatPosition = (value: number | null | undefined, locale: string | undefined): string =>
   value == null ? DASH : new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(value);
 
-const oneDecimal = (value: number, locale?: string) =>
+/** The size of a change with one decimal in the admin locale, without its sign. */
+const oneDecimal = (value: number, locale: string | undefined) =>
   new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Math.abs(value));
 
 /** The delta text when the previous period is only partly kept. */
@@ -236,11 +239,11 @@ const noPrevious = () => text("lucenesuite.client.reports.delta.noprevious");
 const vsPrevious = (change: string) => text("lucenesuite.client.reports.delta.vsprevious", { change });
 
 /** Counts: relative change from the server ("+15.0 % vs previous period"). */
-export const countDelta = (delta: number | null | undefined, partial: boolean, locale?: string): string =>
+export const countDelta = (delta: number | null | undefined, partial: boolean, locale: string | undefined): string =>
   partial ? noComparison() : delta == null ? noPrevious() : vsPrevious(signed(round1(delta * 100), `${oneDecimal(delta * 100, locale)} %`));
 
 /** Rates: change in percentage points ("+3.0 pp"), never a relative change of a rate. */
-export const rateDelta = (current: number | null | undefined, previous: number | null | undefined, partial: boolean, locale?: string): string => {
+export const rateDelta = (current: number | null | undefined, previous: number | null | undefined, partial: boolean, locale: string | undefined): string => {
   if (partial) {
     return noComparison();
   }
@@ -252,7 +255,7 @@ export const rateDelta = (current: number | null | undefined, previous: number |
 };
 
 /** Average click position: absolute change in positions. */
-export const positionDelta = (current: number | null | undefined, previous: number | null | undefined, partial: boolean, locale?: string): string => {
+export const positionDelta = (current: number | null | undefined, previous: number | null | undefined, partial: boolean, locale: string | undefined): string => {
   if (partial) {
     return noComparison();
   }
@@ -270,17 +273,20 @@ export interface Percentile {
   readonly isOverflow: boolean;
 }
 
-export const formatMs = (ms: number, locale?: string): string =>
+/** A duration in the admin locale: whole milliseconds below a second, else seconds with one decimal. */
+export const formatMs = (ms: number, locale: string | undefined): string =>
   ms < 1000 ? `${formatCount(ms, locale)} ms` : `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(ms / 1000)} s`;
 
-export const percentileLabel = (percentile: Percentile | null | undefined, bounds: readonly number[], locale?: string): string =>
+/** A latency percentile as its bucket bound ("≤ 250 ms"), the overflow text past the last bound, or a dash when unknown. */
+export const percentileLabel = (percentile: Percentile | null | undefined, bounds: readonly number[], locale: string | undefined): string =>
   percentile == null
     ? DASH
     : percentile.isOverflow || percentile.ms == null
       ? text("lucenesuite.client.reports.percentile.over", { time: formatMs(bounds[bounds.length - 1], locale) })
       : `≤ ${formatMs(percentile.ms, locale)}`;
 
-export const bucketLabels = (bounds: readonly number[], locale?: string): string[] => [
+/** The latency histogram's bucket labels: one per bound, then the overflow bucket. */
+export const bucketLabels = (bounds: readonly number[], locale: string | undefined): string[] => [
   ...bounds.map((bound) => `≤ ${formatMs(bound, locale)}`),
   `> ${formatMs(bounds[bounds.length - 1], locale)}`,
 ];
@@ -338,7 +344,7 @@ export interface Metric {
   /** Absent for counts; a rate is null when its denominator is 0. */
   readonly denominator?: (t: KpiTotals) => number;
   /** A line shown on the tile in place of the delta, or null to show the delta; absent for most metrics. */
-  readonly detail?: (t: KpiTotals, locale?: string) => string | null;
+  readonly detail?: (t: KpiTotals, locale: string | undefined) => string | null;
   /** The metric was first recorded after an upgrade: its tooltip names the first measured day when the period starts earlier. */
   readonly measuredSince?: true;
   /** The Search terms view that lists the queries behind this metric; absent when no view matches it. */
@@ -349,7 +355,7 @@ export interface Metric {
 export const DID_YOU_MEAN_SMALL_TILE = 30;
 
 /** The Did you mean tile's count line: "No suggestions shown", "{helped} of {shown} searches" under the threshold, else null (the delta is shown). */
-export const didYouMeanDetail = (t: KpiTotals, locale?: string): string | null =>
+export const didYouMeanDetail = (t: KpiTotals, locale: string | undefined): string | null =>
   t.didYouMeanShownSearches === 0
     ? text("lucenesuite.client.reports.didyoumean.noneshown")
     : t.didYouMeanShownSearches < DID_YOU_MEAN_SMALL_TILE
@@ -360,7 +366,7 @@ export const didYouMeanDetail = (t: KpiTotals, locale?: string): string | null =
       : null;
 
 /** The tooltip note of a metric recorded only since `since`: set when the range starts before that day, else null. */
-export const measuredSinceNote = (since: Day | null | undefined, range: DayRange, locale?: string): string | null =>
+export const measuredSinceNote = (since: Day | null | undefined, range: DayRange, locale: string | undefined): string | null =>
   since != null && range.from < since ? text("lucenesuite.client.reports.measuredsince", { day: dayLabel(since, locale) }) : null;
 
 export const METRICS: readonly Metric[] = [
@@ -528,7 +534,7 @@ export const deltaTone = (metric: Metric, delta: number | null): Tone => {
 };
 
 /** The metric's value formatted for display. */
-export const formatMetric = (metric: Metric, value: number | null, locale?: string): string =>
+export const formatMetric = (metric: Metric, value: number | null, locale: string | undefined): string =>
   value == null
     ? DASH
     : metric.kind === "count"
@@ -538,7 +544,7 @@ export const formatMetric = (metric: Metric, value: number | null, locale?: stri
         : formatPosition(value, locale);
 
 /** The delta text in the metric's units: relative % for counts, pp for rates, positions for position. */
-export const formatMetricDelta = (metric: Metric, current: number | null, previous: number | null, partial: boolean, delta: number | null, locale?: string): string =>
+export const formatMetricDelta = (metric: Metric, current: number | null, previous: number | null, partial: boolean, delta: number | null, locale: string | undefined): string =>
   metric.kind === "count"
     ? countDelta(delta, partial, locale)
     : metric.kind === "rate"
@@ -641,7 +647,7 @@ export const blockSuggestionReason = (row: { readonly isBrowse: boolean; readonl
 export const DID_YOU_MEAN_SMALL_ROW = 10;
 
 /** A Did you mean view rate cell: "{part} of {shown}" without a bar (null ratio) on small rows, else the rate and its bar ratio. */
-export const didYouMeanShare = (part: number, shown: number, locale?: string): { readonly text: string; readonly ratio: number | null } =>
+export const didYouMeanShare = (part: number, shown: number, locale: string | undefined): { readonly text: string; readonly ratio: number | null } =>
   shown < DID_YOU_MEAN_SMALL_ROW
     ? { text: text("lucenesuite.client.reports.didyoumean.share", { part: formatCount(part, locale), shown: formatCount(shown, locale) }), ratio: null }
     : { text: formatRate(part / shown, locale), ratio: part / shown };
@@ -755,7 +761,7 @@ const shareOf = (part: number, whole: number): number | null => (whole > 0 ? Mat
  * subset of Clicked (a conversion is attributed to its search with or without a click), so the last transition states the
  * share of all searches.
  */
-export const funnelStages = (t: KpiTotals, locale?: string): FunnelStage[] => {
+export const funnelStages = (t: KpiTotals, locale: string | undefined): FunnelStage[] => {
   if (t.searches <= 0) {
     return [];
   }

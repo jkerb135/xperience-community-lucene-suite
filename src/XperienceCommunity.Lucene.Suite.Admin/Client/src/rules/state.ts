@@ -1,6 +1,6 @@
 import { contextLabel, type ContactGroup } from "../query-tester/compare.ts";
 import type { Facet } from "../query-tester/state.ts";
-import { text } from "../text.ts";
+import { formatCount, text } from "../text.ts";
 
 export type Anchoring = "any" | "is" | "startsWith" | "endsWith" | "contains";
 
@@ -158,12 +158,13 @@ export type LimitedList = "conditions" | "facets" | "contexts" | "boosts" | "pin
  * @param count How many there are now.
  * @param limit The most the server accepts.
  * @param list What is limited.
+ * @param locale The admin's formatting culture for the numbers.
  */
-export const limitText = (count: number, limit: number, list: LimitedList): string | null => {
+export const limitText = (count: number, limit: number, list: LimitedList, locale: string | undefined): string | null => {
   if (canAdd(count, limit)) {
     return null;
   }
-  const max = limit.toLocaleString("en-US");
+  const max = formatCount(limit, locale);
   switch (list) {
     case "conditions":
       return text("lucenesuite.client.rules.limit.conditions", { max });
@@ -377,11 +378,11 @@ export const dimensionOptions = (dimension: string, facets: readonly Facet[] | u
 ];
 
 /** The dimension's values with counts, a stored value the index no longer reports, then "Other value…". */
-export const facetValueOptions = (dimension: string, value: string, facets: readonly Facet[] | undefined, typed: boolean) => [
+export const facetValueOptions = (dimension: string, value: string, facets: readonly Facet[] | undefined, typed: boolean, locale: string | undefined) => [
   ...(facets?.find((facet) => facet.dimension === dimension)?.values ?? []).map((v) => ({
     value: v.label,
     primary: v.label,
-    secondary: v.count.toLocaleString("en-US") as string | undefined,
+    secondary: formatCount(v.count, locale) as string | undefined,
   })),
   ...(!typed && value !== "" && !listed(dimension, value, facets) ? [{ value, primary: value, secondary: facets ? stale() : undefined }] : []),
   { value: TYPED, primary: text("lucenesuite.client.rules.facet.other"), secondary: undefined },

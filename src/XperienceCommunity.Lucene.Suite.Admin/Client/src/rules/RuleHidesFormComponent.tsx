@@ -1,3 +1,4 @@
+import { useGlobalization } from "@kentico/xperience-admin-base";
 import { useEffect, useId, useMemo, useState } from "react";
 import { FormItemWrapper, NotificationBarAlert, Spacing, Stack, Tag } from "@kentico/xperience-admin-components";
 import { clear, peek } from "../reports/handoff";
@@ -12,6 +13,7 @@ import { text } from "../text.ts";
  * after the item; a Search reports handoff prefills the hidden item on Create rule.
  */
 export const RuleHidesFormComponent = (props: RuleItemsFormComponentProps) => {
+  const { uiLocale: locale } = useGlobalization();
   const hides = useMemo(() => parseHides(props.value), [props.value]);
   const json = useMemo(() => serializeHides(hides), [hides]);
   const editable = isEditable(props);
@@ -85,7 +87,7 @@ export const RuleHidesFormComponent = (props: RuleItemsFormComponentProps) => {
             <AddButton
               id={`${props.name}-hides-limit`}
               label={text("lucenesuite.client.rules.hides.add")}
-              limit={limitText(hides.length, props.maxHides, "hides")}
+              limit={limitText(hides.length, props.maxHides, "hides", locale)}
               buttonRef={ref("add") as React.RefObject<HTMLButtonElement>}
               onClick={() => setPicking(true)}
             />

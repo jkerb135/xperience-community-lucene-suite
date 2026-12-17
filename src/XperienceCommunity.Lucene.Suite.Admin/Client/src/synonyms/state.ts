@@ -1,5 +1,5 @@
 import type { RuleError } from "../rules/state";
-import { text } from "../text.ts";
+import { formatCount, text } from "../text.ts";
 
 const letterOrDigit = /[\p{L}\p{Nd}]/u;
 
@@ -256,13 +256,14 @@ export const hiddenByFilter = (added: readonly string[], query: string) => added
  * @param count Stored entries.
  * @param noun Wording.
  * @param shown Entries shown; the same as `count` when nothing is filtered.
+ * @param locale The admin's formatting culture for the numbers.
  */
-export const countText = (count: number, noun: ChipNoun, shown = count) => {
-  const total = count.toLocaleString("en-US");
+export const countText = (count: number, noun: ChipNoun, shown: number, locale: string | undefined) => {
+  const total = formatCount(count, locale);
   if (shown === count) {
     return noun === "word" ? text("lucenesuite.client.entries.count.word", { count, total }) : text("lucenesuite.client.entries.count.term", { count, total });
   }
-  const filtered = shown.toLocaleString("en-US");
+  const filtered = formatCount(shown, locale);
   return noun === "word"
     ? text("lucenesuite.client.entries.countof.word", { count, shown: filtered, total })
     : text("lucenesuite.client.entries.countof.term", { count, shown: filtered, total });

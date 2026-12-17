@@ -5,7 +5,10 @@ import i18next from "i18next";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Trans } from "react-i18next";
-import { text } from "./text.ts";
+import { formatElapsed, formatScore } from "./query-tester/state.ts";
+import { dayLabel, formatRate } from "./reports/report.ts";
+import { rangeText } from "./rules/listing.ts";
+import { formatCount, text } from "./text.ts";
 
 const english = englishStrings();
 
@@ -61,4 +64,13 @@ test("every link or styled part of a text wraps its own words, and a part the co
       assert.ok(markup.includes("<i>Tom &amp; &lt;b&gt;Jerry&lt;/b&gt;</i>"), `${key}: ${markup}`);
     }
   }
+});
+
+test("numbers, percentages, scores, durations and days follow the admin locale, not a fixed English one", () => {
+  assert.equal(formatCount(1240, "de-DE"), "1.240");
+  assert.equal(rangeText(1001, 1025, 1234, "rules", "de-DE"), "1.001–1.025 of 1.234 rules");
+  assert.equal(formatRate(0.123, "de-DE"), "12,3\u00a0%");
+  assert.equal(formatScore(1234.56789, "de-DE"), "1234,5679");
+  assert.equal(formatElapsed(12.34, "de-DE"), "12,3 ms");
+  assert.equal(dayLabel("2030-10-01", "de-DE"), "1. Okt. 2030");
 });

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { usePageCommandProvider } from "@kentico/xperience-admin-base";
+import { useGlobalization, usePageCommandProvider } from "@kentico/xperience-admin-base";
 import {
   Button,
   ButtonColor,
@@ -23,7 +23,7 @@ import { debounce } from "../rules/state";
 import { DateBoundInput } from "./DateBoundInput";
 import { HitList, LOW_EMPHASIS, STACKING, TEXT, grid, type HitView } from "./shared";
 import { rangeValue, resultCount, setPreviewValue, type SearchDraftArguments } from "./state";
-import { text } from "../text.ts";
+import { formatCount, text } from "../text.ts";
 
 interface PreviewOption {
   readonly value: string;
@@ -79,6 +79,7 @@ interface PreviewPanelProps {
  * filters with counts, the sort control and page 1 of the results. Saves nothing and records nothing (the server runs it untracked).
  */
 export const PreviewPanel = ({ isVisible, draft, maxQueryLength, languages, onClose }: PreviewPanelProps) => {
+  const { uiLocale: locale } = useGlobalization();
   const { executeCommand } = usePageCommandProvider();
   const executeRef = useRef(executeCommand);
   executeRef.current = executeCommand;
@@ -206,7 +207,7 @@ export const PreviewPanel = ({ isVisible, draft, maxQueryLength, languages, onCl
                   label={
                     option.count === null
                       ? option.label
-                      : text("lucenesuite.client.common.labelcount", { label: option.label, number: option.count.toLocaleString("en-US") })
+                      : text("lucenesuite.client.common.labelcount", { label: option.label, number: formatCount(option.count, locale) })
                   }
                   checked={selected.includes(option.value)}
                   onChange={(_, checked) =>
@@ -300,7 +301,7 @@ export const PreviewPanel = ({ isVisible, draft, maxQueryLength, languages, onCl
                 ) : (
                   <Stack spacing={Spacing.M}>
                     <span role="status" style={LOW_EMPHASIS}>
-                      {resultCount(result.totalHits, result.hits.length)}
+                      {resultCount(result.totalHits, result.hits.length, locale)}
                     </span>
                     <HitList hits={result.hits} label={text("lucenesuite.client.items.picker.results")} />
                   </Stack>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type MutableRefObject, type ReactNode, type RefObject } from "react";
-import { RoutingContentPlaceholder, usePageCommandProvider } from "@kentico/xperience-admin-base";
+import { useGlobalization, RoutingContentPlaceholder, usePageCommandProvider } from "@kentico/xperience-admin-base";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   BorderRadius,
@@ -48,7 +48,7 @@ import { visuallyHidden } from "../reports/dashboard.tsx";
 import { indexFromPath } from "../reports/handoff.ts";
 import { TextLink } from "../reports/patterns.tsx";
 import { Trans } from "react-i18next";
-import { text } from "../text.ts";
+import { formatCount, text } from "../text.ts";
 import {
   PAGE_SIZES,
   STATUSES,
@@ -238,6 +238,7 @@ type DialogKind = "Disable" | "Delete" | "ChangePriority";
  * Search reports. Child pages (create, edit) render in its place.
  */
 export const RuleListingTemplate = ({ canManage, createPath, reportsPath }: RuleListingTemplateProps) => {
+  const { uiLocale: locale } = useGlobalization();
   const [index] = useState(() => indexFromPath(window.location.pathname));
   // The view comes back from sessionStorage (e.g. after a rule's edit page), never from the URL.
   const [view, dispatch] = useReducer(viewReducer, index, loadView);
@@ -406,10 +407,10 @@ export const RuleListingTemplate = ({ canManage, createPath, reportsPath }: Rule
       }
       return;
     }
-    const failure = value.error ?? partialFailureText(action, value.failed);
+    const failure = value.error ?? partialFailureText(action, value.failed, locale);
     setNotice(failure ? { kind: value.error ? "alert" : "warning", text: failure } : undefined);
     // The success toast comes from the command response; this repeats it for screen readers.
-    setAnnouncement(failure ?? (value.succeeded > 0 ? doneText(value.succeeded) : ""));
+    setAnnouncement(failure ?? (value.succeeded > 0 ? doneText(value.succeeded, locale) : ""));
     setReturnToOpener(false);
     setDialog(undefined);
     dispatch({ type: "clearSelection" });
@@ -424,7 +425,7 @@ export const RuleListingTemplate = ({ canManage, createPath, reportsPath }: Rule
   };
 
   const priorityValue = parsePriority(priorityText, priorityMode);
-  const deleteNames = deleteDialogNames(view.allMatching ? pageRows.map((row) => row.name) : view.selected.map((row) => row.name), count);
+  const deleteNames = deleteDialogNames(view.allMatching ? pageRows.map((row) => row.name) : view.selected.map((row) => row.name), count, locale);
   const { from, to } = pageRange(result?.page ?? page, result?.pageSize ?? pageSize, total);
   const totalPages = Math.max(1, Math.ceil(total / (result?.pageSize ?? pageSize)));
   const filtered = query !== "" || status !== "All";
@@ -470,7 +471,7 @@ export const RuleListingTemplate = ({ canManage, createPath, reportsPath }: Rule
           {/* The bulk bar takes the toolbar's place (same minimum height), so selecting a row never shifts the table. */}
           <div style={canManage && count > 0 ? { position: "sticky", top: Spacing.S, zIndex: 5 } : undefined}>
             <div aria-live="polite" style={visuallyHidden}>
-              {announcement || (canManage && count > 0 ? selectedText(count) : "")}
+              {announcement || (canManage && count > 0 ? selectedText(count, locale) : "")}
             </div>
             {canManage && count > 0 ? (
               <div
@@ -488,7 +489,7 @@ export const RuleListingTemplate = ({ canManage, createPath, reportsPath }: Rule
                   background: "var(--color-background-selected)",
                 }}
               >
-                <span style={{ fontWeight: 700, color: TEXT }}>{selectedText(count)}</span>
+                <span style={{ fontWeight: 700, color: TEXT }}>{selectedText(count, locale)}</span>
                 {view.allMatching ? (
                   <span style={{ color: LOW }}>{text("lucenesuite.client.rules.allmatching")}</span>
                 ) : (
@@ -497,7 +498,7 @@ export const RuleListingTemplate = ({ canManage, createPath, reportsPath }: Rule
                     <Button
                       size={ButtonSize.S}
                       color={ButtonColor.Tertiary}
-                      label={text("lucenesuite.client.rules.selectall", { total: total.toLocaleString("en-US") })}
+                      label={text("lucenesuite.client.rules.selectall", { total: formatCount(total, locale) })}
                       onClick={() => {
                         setAnnouncement("");
                         dispatch({ type: "selectAllMatching" });
@@ -563,7 +564,7 @@ export const RuleListingTemplate = ({ canManage, createPath, reportsPath }: Rule
               </div>
               <NameToggleButtons
                 selectedItemId={status}
-                items={STATUSES.map((s) => ({ id: s, label: statusLabel(s, counts?.[s]) }))}
+                items={STATUSES.map((s) => ({ id: s, label: statusLabel(s, counts?.[s], locale) }))}
                 onChange={(id) => dispatch({ type: "status", status: id as StatusFilter })}
               />
               {loading && result !== undefined && <Spinner />}
@@ -617,7 +618,7 @@ export const RuleListingTemplate = ({ canManage, createPath, reportsPath }: Rule
                 }
               />
               <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: Spacing.L, marginTop: Spacing.L }}>
-                <span style={{ color: TEXT, fontVariantNumeric: "tabular-nums" }}>{rangeText(from, to, total, "rules")}</span>
+                <span style={{ color: TEXT, fontVariantNumeric: "tabular-nums" }}>{rangeText(from, to, total, "rules", locale)}</span>
                 <div style={{ display: "flex", alignItems: "center", gap: Spacing.L }}>
                   <div style={{ width: "140px" }}>
                     <Select inputRef={pageSizeRef} value={String(pageSize)} onChange={(value) => dispatch({ type: "pageSize", pageSize: Number(value) })}>
@@ -634,7 +635,7 @@ export const RuleListingTemplate = ({ canManage, createPath, reportsPath }: Rule
         </Stack>
         <ConfirmDialog
           isOpen={dialog === "Delete"}
-          headline={dialogHeadline("Delete", count)}
+          headline={dialogHeadline("Delete", count, locale)}
           confirmLabel={text("lucenesuite.client.rules.delete")}
           destructive
           busy={busy}
@@ -656,7 +657,7 @@ export const RuleListingTemplate = ({ canManage, createPath, reportsPath }: Rule
         </ConfirmDialog>
         <ConfirmDialog
           isOpen={dialog === "Disable"}
-          headline={dialogHeadline("Disable", count)}
+          headline={dialogHeadline("Disable", count, locale)}
           confirmLabel={text("lucenesuite.client.rules.disable")}
           busy={busy}
           error={dialogError}
@@ -668,7 +669,7 @@ export const RuleListingTemplate = ({ canManage, createPath, reportsPath }: Rule
         </ConfirmDialog>
         <ConfirmDialog
           isOpen={dialog === "ChangePriority"}
-          headline={dialogHeadline("ChangePriority", count)}
+          headline={dialogHeadline("ChangePriority", count, locale)}
           confirmLabel={text("lucenesuite.client.common.apply")}
           disabled={priorityValue === null}
           busy={busy}

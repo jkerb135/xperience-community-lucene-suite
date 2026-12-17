@@ -233,7 +233,7 @@ test("stored facet values show as listed or stale, and map back to the identical
 
 test("facet options: values with counts, a stale value labelled, Other value last; nothing is stale while loading", () => {
   assert.deepEqual(
-    facetValueOptions("ContentType", "Podcast", facets, false).map((o) => [o.value, o.secondary]),
+    facetValueOptions("ContentType", "Podcast", facets, false, "en-US").map((o) => [o.value, o.secondary]),
     [
       ["Article", "12"],
       ["Cafe", "3"],
@@ -241,8 +241,8 @@ test("facet options: values with counts, a stale value labelled, Other value las
       [TYPED, undefined],
     ],
   );
-  assert.deepEqual(facetValueOptions("ContentType", "Article", facets, false).map((o) => o.value), ["Article", "Cafe", TYPED]);
-  assert.deepEqual(facetValueOptions("ContentType", "Podcast", undefined, false).map((o) => [o.value, o.secondary]), [["Podcast", undefined], [TYPED, undefined]]);
+  assert.deepEqual(facetValueOptions("ContentType", "Article", facets, false, "en-US").map((o) => o.value), ["Article", "Cafe", TYPED]);
+  assert.deepEqual(facetValueOptions("ContentType", "Podcast", undefined, false, "en-US").map((o) => [o.value, o.secondary]), [["Podcast", undefined], [TYPED, undefined]]);
   assert.deepEqual(dimensionOptions("Gone", facets).map((o) => [o.value, o.secondary]), [["ContentType", undefined], ["Gone", "not in the index"]]);
   assert.deepEqual(dimensionOptions("Gone", undefined).map((o) => [o.value, o.secondary]), [["Gone", undefined]]);
   assert.deepEqual(facetFromSelect(TYPED, "ContentType", "Article", facets), { value: "", typed: true });
@@ -311,6 +311,6 @@ test("conditionOperators puts And before every facet and the contexts and Or bet
 });
 
 test("limitText explains the disabled Add button only at the limit", () => {
-  assert.equal(limitText(24, 25, "conditions"), null);
-  assert.equal(limitText(25, 25, "conditions"), "A rule can have up to 25 conditions.");
+  assert.equal(limitText(24, 25, "conditions", "en-US"), null);
+  assert.equal(limitText(25, 25, "conditions", "en-US"), "A rule can have up to 25 conditions.");
 });

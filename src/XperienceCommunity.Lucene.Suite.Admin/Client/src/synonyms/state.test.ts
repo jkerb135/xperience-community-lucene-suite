@@ -77,10 +77,10 @@ test("the filter shows above 30 entries or while it holds text; an added entry i
 });
 
 test("the count names the total, and what is shown while filtered", () => {
-  assert.equal(countText(175, "word"), "175 words");
-  assert.equal(countText(1, "word"), "1 word");
-  assert.equal(countText(175, "word", 12), "12 of 175 words");
-  assert.equal(countText(1000, "word"), "1,000 words");
+  assert.equal(countText(175, "word", 175, "en-US"), "175 words");
+  assert.equal(countText(1, "word", 1, "en-US"), "1 word");
+  assert.equal(countText(175, "word", 12, "en-US"), "12 of 175 words");
+  assert.equal(countText(1000, "word", 1000, "en-US"), "1,000 words");
 });
 
 const STOPWORDS = { maxTerms: 1000, maxLength: 50, splitOnSpaces: true, noun: "word" } as const;

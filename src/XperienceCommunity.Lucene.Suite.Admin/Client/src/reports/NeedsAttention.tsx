@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useState, type RefObject } from "react";
-import { usePageCommandProvider } from "@kentico/xperience-admin-base";
+import { useGlobalization, usePageCommandProvider } from "@kentico/xperience-admin-base";
 import {
   Button,
   ButtonColor,
@@ -12,13 +12,13 @@ import {
   Spacing,
   Stack,
 } from "@kentico/xperience-admin-components";
-import { text } from "../text.ts";
+import { formatCount, text } from "../text.ts";
 import { adminHref, latestRequest } from "../query-tester/state.ts";
 import { BORDER, Eyebrow } from "./dashboard.tsx";
 import { evidence, findingBar, fixLinks, groupByKind, kindInfo, summary, topFindings, type InsightRow, type InsightsResult } from "./insights.ts";
 import { DataBar, LoadFailed, Loading, Stale } from "./patterns.tsx";
 import { RowActions, type QueriesResult, type QueryRow, type RowActionsProps } from "./QueryTable.tsx";
-import { formatCount, formatRate, type ReportScope } from "./report.ts";
+import { formatRate, type ReportScope } from "./report.ts";
 
 /** The row-action settings shared by the card, the panel and the fallback list. */
 export type ActionProps = Omit<RowActionsProps, "row" | "actions">;
@@ -40,12 +40,13 @@ const LOW = "var(--color-text-low-emphasis)";
 /** Finding items with their kind, evidence, existing fixes and the kind's actions; ids are unique per list instance. */
 export const FindingList = ({ rows, label, bounds, actions }: { rows: readonly InsightRow[]; label: string; bounds: readonly number[]; actions: ActionProps }) => {
   const id = useId();
+  const { uiLocale: locale } = useGlobalization();
   return (
     <ol aria-label={label} style={{ listStyle: "none", margin: 0, padding: 0 }}>
       {rows.map((row, i) => {
         const info = kindInfo(row.kind);
         const links = fixLinks(row);
-        const bar = findingBar(row);
+        const bar = findingBar(row, locale);
         const queryId = `${id}-${i}`;
         return (
           <li key={`${row.kind}-${row.queryText}`} aria-labelledby={queryId} style={{ borderTop: i === 0 ? undefined : BORDER, padding: `${Spacing.S} 0` }}>
@@ -56,11 +57,11 @@ export const FindingList = ({ rows, label, bounds, actions }: { rows: readonly I
                   {row.queryText}
                 </span>
                 <span style={{ flexShrink: 0, fontSize: "smaller", color: LOW, fontVariantNumeric: "tabular-nums" }}>
-                  {text("lucenesuite.client.insights.searches", { count: row.searches, searches: formatCount(row.searches) })}
+                  {text("lucenesuite.client.insights.searches", { count: row.searches, searches: formatCount(row.searches, locale) })}
                 </span>
               </div>
               <DataBar value={bar.label} ratio={bar.ratio} tone={bar.tone} width={160} />
-              <span style={{ fontSize: "smaller", color: LOW }}>{evidence(row, bounds)}</span>
+              <span style={{ fontSize: "smaller", color: LOW }}>{evidence(row, bounds, locale)}</span>
               {links.length > 0 && (
                 <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", columnGap: Spacing.S, fontSize: "smaller", color: LOW }}>
                   <span>{text("lucenesuite.client.insights.applies")}</span>
@@ -78,35 +79,42 @@ export const FindingList = ({ rows, label, bounds, actions }: { rows: readonly I
   );
 };
 
-const InsightSummary = ({ result }: { result: InsightsResult }) => (
-  <Stack spacing={Spacing.S}>
-    <span style={{ color: LOW }}>{summary(result)}</span>
-    {result.annotationsFailed && <NotificationBarInfo>{text("lucenesuite.client.insights.annotationsfailed")}</NotificationBarInfo>}
-  </Stack>
-);
+const InsightSummary = ({ result }: { result: InsightsResult }) => {
+  const { uiLocale: locale } = useGlobalization();
+  return (
+    <Stack spacing={Spacing.S}>
+      <span style={{ color: LOW }}>{summary(result, locale)}</span>
+      {result.annotationsFailed && <NotificationBarInfo>{text("lucenesuite.client.insights.annotationsfailed")}</NotificationBarInfo>}
+    </Stack>
+  );
+};
 
 /** Every returned finding, grouped by kind (content of the all-insights side panel). */
-export const AllInsights = ({ result, bounds, actions }: { result: InsightsResult; bounds: readonly number[]; actions: ActionProps }) => (
-  <Stack spacing={Spacing.XL}>
-    <InsightSummary result={result} />
-    {groupByKind(result.findings).map((group) => {
-      const info = kindInfo(group.kind);
-      return (
-        <Stack key={group.kind} spacing={Spacing.S}>
-          <div role="heading" aria-level={3}>
-            <Headline size={HeadlineSize.S}>{text("lucenesuite.client.common.labelcount", { label: info.label, number: formatCount(group.rows.length) })}</Headline>
-          </div>
-          <p style={{ margin: 0, color: LOW }}>{info.explanation}</p>
-          <FindingList rows={group.rows} label={info.label} bounds={bounds} actions={actions} />
-        </Stack>
-      );
-    })}
-  </Stack>
-);
+export const AllInsights = ({ result, bounds, actions }: { result: InsightsResult; bounds: readonly number[]; actions: ActionProps }) => {
+  const { uiLocale: locale } = useGlobalization();
+  return (
+    <Stack spacing={Spacing.XL}>
+      <InsightSummary result={result} />
+      {groupByKind(result.findings).map((group) => {
+        const info = kindInfo(group.kind);
+        return (
+          <Stack key={group.kind} spacing={Spacing.S}>
+            <div role="heading" aria-level={3}>
+              <Headline size={HeadlineSize.S}>{text("lucenesuite.client.common.labelcount", { label: info.label, number: formatCount(group.rows.length, locale) })}</Headline>
+            </div>
+            <p style={{ margin: 0, color: LOW }}>{info.explanation}</p>
+            <FindingList rows={group.rows} label={info.label} bounds={bounds} actions={actions} />
+          </Stack>
+        );
+      })}
+    </Stack>
+  );
+};
 
 /** Fallback when nothing passes the insight thresholds: the surfaced queries with the most no-result searches, as before insights. */
 const NoResultQueries = ({ range, actions }: { range: ReportScope; actions: ActionProps }) => {
   const { executeCommand } = usePageCommandProvider();
+  const { uiLocale: locale } = useGlobalization();
   const [request] = useState(latestRequest);
   const [rows, setRows] = useState<QueryRow[]>();
   const [failed, setFailed] = useState(false);
@@ -151,7 +159,7 @@ const NoResultQueries = ({ range, actions }: { range: ReportScope; actions: Acti
               <Stack spacing={Spacing.XS}>
                 <span style={{ fontWeight: 600, color: "var(--color-text-default-on-light)", overflowWrap: "anywhere" }}>{query}</span>
                 <span style={{ fontSize: "smaller", color: LOW }}>
-                  {text("lucenesuite.client.insights.noresults.row", { count: row.searches, searches: formatCount(row.searches), rate: formatRate(row.noResultRate) })}
+                  {text("lucenesuite.client.insights.noresults.row", { count: row.searches, searches: formatCount(row.searches, locale), rate: formatRate(row.noResultRate, locale) })}
                 </span>
                 <RowActions
                   row={row}

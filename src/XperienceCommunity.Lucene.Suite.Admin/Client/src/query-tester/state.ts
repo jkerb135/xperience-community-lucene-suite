@@ -328,3 +328,19 @@ export const queryActionReason = (query: string, allowed: boolean, permission: "
     : query.trim() === ""
       ? noQuery()
       : null;
+
+/**
+ * A result's relevance score as the editor's admin locale writes it, with four decimals, as in "1.2346" or "1,2346".
+ * @param score The score Lucene gave the result.
+ * @param locale The admin's formatting culture; undefined uses the browser's.
+ */
+export const formatScore = (score: number, locale: string | undefined): string =>
+  new Intl.NumberFormat(locale, { minimumFractionDigits: 4, maximumFractionDigits: 4, useGrouping: false }).format(score);
+
+/**
+ * How long a search took, in milliseconds with one decimal, as in "12.5 ms" or "12,5 ms".
+ * @param ms The elapsed milliseconds.
+ * @param locale The admin's formatting culture; undefined uses the browser's.
+ */
+export const formatElapsed = (ms: number, locale: string | undefined): string =>
+  `${new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(ms)} ms`;

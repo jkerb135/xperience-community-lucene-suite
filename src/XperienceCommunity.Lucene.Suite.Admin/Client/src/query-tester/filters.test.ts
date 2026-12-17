@@ -99,23 +99,23 @@ test("the Results status names the hits, what the steps did, and the filters and
   ];
   const developer = { rows: [row({}), row({}), row({})], sort: { field: "Price", type: "double" as const, descending: false } };
 
-  assert.equal(resultsStatus(answer(36), false, trace(2, 1), noDeveloperFilters), "36 results, 2 rules fired, 1 correction");
-  assert.equal(resultsStatus(answer(1), false, trace(1, 2), noDeveloperFilters), "1 result, 1 rule fired, 2 corrections");
-  assert.equal(resultsStatus(answer(0), false, trace(0, 0), noDeveloperFilters), "0 results");
-  assert.equal(resultsStatus(answer(1), false, [], developer), "1 result, 3 filters, sorted by Price");
+  assert.equal(resultsStatus(answer(36), false, trace(2, 1), noDeveloperFilters, "en-US"), "36 results, 2 rules fired, 1 correction");
+  assert.equal(resultsStatus(answer(1), false, trace(1, 2), noDeveloperFilters, "en-US"), "1 result, 1 rule fired, 2 corrections");
+  assert.equal(resultsStatus(answer(0), false, trace(0, 0), noDeveloperFilters, "en-US"), "0 results");
+  assert.equal(resultsStatus(answer(1), false, [], developer, "en-US"), "1 result, 3 filters, sorted by Price");
 });
 
 test("the Results status says what failed instead of reading as a normal search", () => {
   const answer = { totalHits: 36, error: null };
-  assert.equal(resultsStatus(answer, true, [], noDeveloperFilters), "Search failed");
-  assert.equal(resultsStatus({ totalHits: 0, error: "Unknown field." }, false, [], noDeveloperFilters), "Search rejected: Unknown field.");
-  assert.equal(resultsStatus(answer, false, [{ id: "rules", state: "failed", count: 0 }], noDeveloperFilters), "36 results, rules failed");
+  assert.equal(resultsStatus(answer, true, [], noDeveloperFilters, "en-US"), "Search failed");
+  assert.equal(resultsStatus({ totalHits: 0, error: "Unknown field." }, false, [], noDeveloperFilters, "en-US"), "Search rejected: Unknown field.");
+  assert.equal(resultsStatus(answer, false, [{ id: "rules", state: "failed", count: 0 }], noDeveloperFilters, "en-US"), "36 results, rules failed");
 });
 
 test("the Compare status gives both totals and names a column that failed", () => {
-  assert.equal(compareStatus(36, 41), "Baseline 36, Tuned 41 results");
-  assert.equal(compareStatus(36, 1), "Baseline 36, Tuned 1 result");
-  assert.equal(compareStatus(null, 41), "Baseline failed, Tuned 41 results");
-  assert.equal(compareStatus(1, null), "Baseline 1 result, Tuned failed");
-  assert.equal(compareStatus(null, null), "Search failed");
+  assert.equal(compareStatus(36, 41, "en-US"), "Baseline 36, Tuned 41 results");
+  assert.equal(compareStatus(36, 1, "en-US"), "Baseline 36, Tuned 1 result");
+  assert.equal(compareStatus(null, 41, "en-US"), "Baseline failed, Tuned 41 results");
+  assert.equal(compareStatus(1, null, "en-US"), "Baseline 1 result, Tuned failed");
+  assert.equal(compareStatus(null, null, "en-US"), "Search failed");
 });

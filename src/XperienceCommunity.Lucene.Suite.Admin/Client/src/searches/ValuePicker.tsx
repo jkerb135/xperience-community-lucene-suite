@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { usePageCommandProvider } from "@kentico/xperience-admin-base";
+import { useGlobalization, usePageCommandProvider } from "@kentico/xperience-admin-base";
 import {
   Button,
   ButtonColor,
@@ -63,6 +63,7 @@ interface ValuePickerProps {
  * changes nothing until Apply.
  */
 export const ValuePicker = ({ field, fieldLabel, initial, maxValues, maxValueLength, onApply, onClose }: ValuePickerProps) => {
+  const { uiLocale: locale } = useGlobalization();
   const { executeCommand } = usePageCommandProvider();
   const executeRef = useRef(executeCommand);
   executeRef.current = executeCommand;
@@ -185,7 +186,7 @@ export const ValuePicker = ({ field, fieldLabel, initial, maxValues, maxValueLen
                     return (
                       <Checkbox
                         key={item.value}
-                        label={pickerLabel(item)}
+                        label={pickerLabel(item, locale)}
                         checked={checked}
                         disabled={!checked && full}
                         onChange={(_, on) => change({ chosen: toggleValue(chosen, item.value, on, maxValues) })}

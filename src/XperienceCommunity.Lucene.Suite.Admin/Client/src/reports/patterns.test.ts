@@ -38,9 +38,9 @@ test("a single value or a flat series sits in the middle", () => {
 
 test("the range footer reads like the rules listing", () => {
   const { from, to } = pageRange(1, 25, 1240);
-  assert.equal(rangeText(from, to, 1240, "queries"), "1–25 of 1,240 queries");
+  assert.equal(rangeText(from, to, 1240, "queries", "en-US"), "1–25 of 1,240 queries");
   const last = pageRange(25, 50, 1240);
-  assert.equal(rangeText(last.from, last.to, 1240, "queries"), "1,201–1,240 of 1,240 queries");
+  assert.equal(rangeText(last.from, last.to, 1240, "queries", "en-US"), "1,201–1,240 of 1,240 queries");
 });
 
 test("the load-failed text names what failed and, when earlier data is on screen, that it is shown", () => {

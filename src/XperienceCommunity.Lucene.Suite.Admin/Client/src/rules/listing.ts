@@ -1,5 +1,5 @@
 import type { StorageLike } from "../reports/handoff.ts";
-import { text } from "../text.ts";
+import { formatCount, text } from "../text.ts";
 
 export const STATUSES = ["All", "Active", "Scheduled", "Expired", "Disabled"] as const;
 export type StatusFilter = (typeof STATUSES)[number];
@@ -111,17 +111,16 @@ export const selectionFrom = (ids: readonly unknown[], rows: readonly RuleListIt
     return row ? [{ id: row.id, name: row.name, version: row.version }] : kept ? [kept] : [];
   });
 
-const format = (n: number) => n.toLocaleString("en-US");
-
 /** What a paged list holds, as its range text counts it. */
 export type RangeNoun = "rules" | "queries" | "items" | "documents";
 
 /**
  * "1–25 of 500 rules": the rows a page shows out of the total.
  * @param noun What the rows are; the total picks its singular or plural.
+ * @param locale The admin's formatting culture for the numbers.
  */
-export const rangeText = (from: number, to: number, total: number, noun: RangeNoun) => {
-  const [first, last, all] = [format(from), format(to), format(total)];
+export const rangeText = (from: number, to: number, total: number, noun: RangeNoun, locale: string | undefined) => {
+  const [first, last, all] = [formatCount(from, locale), formatCount(to, locale), formatCount(total, locale)];
   switch (noun) {
     case "rules":
       return text("lucenesuite.client.common.range.rules", { count: total, from: first, to: last, total: all });
@@ -157,16 +156,16 @@ export const statusName = (status: StatusFilter): string => {
 };
 
 /** A status filter's button text: its name, then the number of rules in it once known. */
-export const statusLabel = (status: StatusFilter, count: number | undefined) =>
-  count === undefined ? statusName(status) : text("lucenesuite.client.rules.status.count", { status: statusName(status), number: format(count) });
+export const statusLabel = (status: StatusFilter, count: number | undefined, locale: string | undefined) =>
+  count === undefined ? statusName(status) : text("lucenesuite.client.rules.status.count", { status: statusName(status), number: formatCount(count, locale) });
 
 export const statusCounts = (counts: RuleListResult["counts"] | undefined): StatusCounts | undefined =>
   counts && { All: counts.all, Active: counts.active, Scheduled: counts.scheduled, Expired: counts.expired, Disabled: counts.disabled };
 
 /** Up to three names, then "and {n} more" for the rest of `total`. */
-export const deleteDialogNames = (names: readonly string[], total: number): string[] => {
+export const deleteDialogNames = (names: readonly string[], total: number, locale: string | undefined): string[] => {
   const shown = names.slice(0, Math.min(3, total));
-  return total > shown.length ? [...shown, text("lucenesuite.client.rules.delete.more", { more: format(total - shown.length) })] : shown;
+  return total > shown.length ? [...shown, text("lucenesuite.client.rules.delete.more", { more: formatCount(total - shown.length, locale) })] : shown;
 };
 
 /** The command target: the filter itself when every matching rule is selected (the server checks the count), else the rules. */
@@ -192,11 +191,11 @@ export const parsePriority = (text: string, mode: PriorityMode): number | null =
 };
 
 /** "1 rule could not be disabled: it was changed by someone else. Reload and try again." */
-export const partialFailureText = (action: BulkAction, failed: readonly BulkFailure[]) => {
+export const partialFailureText = (action: BulkAction, failed: readonly BulkFailure[], locale: string | undefined) => {
   if (failed.length === 0) {
     return null;
   }
-  const [count, rules, reason] = [failed.length, format(failed.length), failed[0].reason];
+  const [count, rules, reason] = [failed.length, formatCount(failed.length, locale), failed[0].reason];
   switch (action) {
     case "Enable":
       return text("lucenesuite.client.rules.partial.enable", { count, rules, reason });
@@ -224,14 +223,14 @@ export const transportFailureText = (action: BulkAction) => {
 };
 
 /** "12 rules selected", the bulk bar's count. */
-export const selectedText = (count: number) => text("lucenesuite.client.rules.selected", { count, rules: format(count) });
+export const selectedText = (count: number, locale: string | undefined) => text("lucenesuite.client.rules.selected", { count, rules: formatCount(count, locale) });
 
 /** "12 rules done.", announced after a bulk change. */
-export const doneText = (count: number) => text("lucenesuite.client.rules.done", { count, rules: format(count) });
+export const doneText = (count: number, locale: string | undefined) => text("lucenesuite.client.rules.done", { count, rules: formatCount(count, locale) });
 
 /** The heading of a bulk change's dialog, naming how many rules it changes. */
-export const dialogHeadline = (kind: "Delete" | "Disable" | "ChangePriority", count: number) => {
-  const rules = format(count);
+export const dialogHeadline = (kind: "Delete" | "Disable" | "ChangePriority", count: number, locale: string | undefined) => {
+  const rules = formatCount(count, locale);
   switch (kind) {
     case "Delete":
       return text("lucenesuite.client.rules.dialog.delete", { count, rules });

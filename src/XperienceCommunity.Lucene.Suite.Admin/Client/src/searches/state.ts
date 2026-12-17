@@ -1,5 +1,5 @@
 import type { RuleError } from "../rules/state.ts";
-import { text } from "../text.ts";
+import { formatCount, text } from "../text.ts";
 
 /** A field of the index's document definition as the server offers it to one row component (SearchFieldOption). */
 export interface FieldOption {
@@ -268,12 +268,12 @@ export const pickerValues = ({ values, missing }: Pick<PickerResult, "values" | 
 ];
 
 /** A listed value's checkbox text: the value with its document count, or marked when no document has it. */
-export const pickerLabel = ({ value, count }: { readonly value: string; readonly count: number | null }) =>
+export const pickerLabel = ({ value, count }: { readonly value: string; readonly count: number | null }, locale: string | undefined) =>
   count === null
     ? value
     : count === 0
       ? text("lucenesuite.client.searches.value.nodocuments", { value })
-      : text("lucenesuite.client.common.labelcount", { label: value, number: count.toLocaleString("en-US") });
+      : text("lucenesuite.client.common.labelcount", { label: value, number: formatCount(count, locale) });
 
 /**
  * The typed text as a value to use, and whether no document has it. Null while the answer for this text is not loaded, and when the text is
@@ -321,8 +321,8 @@ export const fromIsoDate = (iso: string): Date | null => {
 };
 
 /** How many results Preview found, and how many of them it shows. */
-export const resultCount = (total: number, shown: number) => {
-  const results = total.toLocaleString("en-US");
+export const resultCount = (total: number, shown: number, locale: string | undefined) => {
+  const results = formatCount(total, locale);
   return total === shown
     ? text("lucenesuite.client.searches.results", { count: total, results })
     : text("lucenesuite.client.searches.results.first", { count: total, results, shown });

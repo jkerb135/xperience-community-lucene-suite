@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
-import { usePageCommandProvider, type FormComponentProps } from "@kentico/xperience-admin-base";
+import { useGlobalization, usePageCommandProvider, type FormComponentProps } from "@kentico/xperience-admin-base";
 import { Button, ButtonColor, FormItemWrapper, Input, Spacing, Stack } from "@kentico/xperience-admin-components";
 import { latestRequest } from "../query-tester/state";
 import { visuallyHidden } from "../reports/dashboard";
@@ -122,6 +122,7 @@ const useAnnouncer = () => {
  * @param props What differs between the synonym and stopword editors.
  */
 export const ChipEditor = (props: ChipEditorProps) => {
+  const { uiLocale: locale } = useGlobalization();
   const { field, noun } = props;
   const plural = `${noun}s` as const;
   const terms = useMemo(() => parseTerms(field.value), [field.value]);
@@ -175,7 +176,7 @@ export const ChipEditor = (props: ChipEditorProps) => {
   /** The status line: the count, what the entries do and the last notice. */
   const statusOf = (entries: readonly string[], shownCount = entries.length, extra?: string) => {
     const rest = [props.describe?.(entries), extra].filter((part) => part !== undefined);
-    const count = countText(entries.length, noun, shownCount);
+    const count = countText(entries.length, noun, shownCount, locale);
     return rest.length === 0 ? count : `${count}. ${rest.join(" ")}`;
   };
 
@@ -370,7 +371,7 @@ export const ChipEditor = (props: ChipEditorProps) => {
                         value={filter}
                         onChange={(event) => {
                           setFilter(event.target.value);
-                          announceLater(countText(terms.length, noun, filterEntries(terms, event.target.value).length));
+                          announceLater(countText(terms.length, noun, filterEntries(terms, event.target.value).length, locale));
                         }}
                       />
                     </div>

@@ -1,3 +1,4 @@
+import { useGlobalization } from "@kentico/xperience-admin-base";
 import { createContext, useContext, useEffect, useRef, type ReactNode } from "react";
 import { Button, ButtonColor, ButtonSize, Colors, MenuItem, NotificationBarAlert, Pagination, Select, Spacing, Spinner } from "@kentico/xperience-admin-components";
 import { pageRange, rangeText } from "../rules/listing.ts";
@@ -102,6 +103,7 @@ export interface RangeFooterProps {
 
 /** "1–25 of 1,240 queries", a page-size Select and Pagination (when there is more than one page). */
 export const RangeFooter = ({ page, pageSize, total, noun, sizes, sizeLabel, onPageSize, onPage, pageLimit = Infinity, resetKey }: RangeFooterProps) => {
+  const { uiLocale: locale } = useGlobalization();
   const sizeRef = useRef<HTMLInputElement>(null);
   // Kentico's Select takes no aria-label prop; it is set on the native input.
   useEffect(() => {
@@ -111,7 +113,7 @@ export const RangeFooter = ({ page, pageSize, total, noun, sizes, sizeLabel, onP
   const totalPages = Math.max(1, Math.min(Math.ceil(total / pageSize), pageLimit));
   return (
     <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: Spacing.L }}>
-      <span style={{ color: "var(--color-text-default-on-light)", fontVariantNumeric: "tabular-nums" }}>{rangeText(from, to, total, noun)}</span>
+      <span style={{ color: "var(--color-text-default-on-light)", fontVariantNumeric: "tabular-nums" }}>{rangeText(from, to, total, noun, locale)}</span>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: Spacing.L }}>
         <div style={{ width: "140px" }}>
           <Select key={resetKey} inputRef={sizeRef} value={String(pageSize)} onChange={(value) => value && onPageSize(Number(value))}>

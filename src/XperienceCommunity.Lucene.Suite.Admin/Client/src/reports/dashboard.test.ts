@@ -170,7 +170,7 @@ test("Did you mean helped is a Quality rate after the click position, null (a ga
   ];
   assert.deepEqual(series(days, HELPED), [0.25, null]);
   assert.equal(valueOf(HELPED, totals([day("x", 5)])), null);
-  assert.equal(formatMetric(HELPED, null), "—");
+  assert.equal(formatMetric(HELPED, null, "en-US"), "—");
   // Rates move in points; a rise is good.
   assert.equal(deltaTone(HELPED, deltaOf(HELPED, 0.5, 0.25, false)), "good");
 });

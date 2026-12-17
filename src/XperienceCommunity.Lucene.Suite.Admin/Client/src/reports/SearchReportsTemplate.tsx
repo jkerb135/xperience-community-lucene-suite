@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { Trans } from "react-i18next";
-import { usePageCommandProvider } from "@kentico/xperience-admin-base";
+import { useGlobalization, usePageCommandProvider } from "@kentico/xperience-admin-base";
 import {
   BorderRadius,
   Button,
@@ -53,7 +53,6 @@ import {
   defaultRange,
   deltaOf,
   deltaTone,
-  formatCount,
   formatMetric,
   formatMetricDelta,
   formatRate,
@@ -102,7 +101,7 @@ import { QueryTable, SORTS } from "./QueryTable.tsx";
 import { TopItems } from "./TopItems.tsx";
 import { SearchFunnel } from "./SearchFunnel.tsx";
 import { pageStyle } from "../layout.ts";
-import { text } from "../text.ts";
+import { formatCount, text } from "../text.ts";
 
 interface SearchReportsProps {
   readonly today: string;
@@ -200,11 +199,12 @@ const cell = (value: string, columnName: string): StringCell => ({ type: CellTyp
  * hovered or the tile has keyboard focus; the icon itself is decorative, so the button holds no second control.
  */
 const MetricTile = ({ metric, selected, result, note, onSelect }: { metric: Metric; selected: boolean; result: ReportResult; note: string | null; onSelect: () => void }) => {
+  const { uiLocale: locale } = useGlobalization();
   const value = valueOf(metric, result.current);
   const previous = valueOf(metric, result.previous);
   const delta = deltaOf(metric, value, previous, result.previousIsPartial);
   const tone = deltaTone(metric, delta);
-  const detail = metric.detail?.(result.current) ?? null;
+  const detail = metric.detail?.(result.current, locale) ?? null;
   // The definition describes the tile instead of naming it, so the name stays caption, value and change.
   const descriptionId = useId();
   const [hovered, setHovered] = useState(false);
@@ -243,12 +243,12 @@ const MetricTile = ({ metric, selected, result, note, onSelect }: { metric: Metr
       {/* Wraps on a narrow tile; the sparkline then stays at the right. */}
       <span style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: Spacing.S }}>
         <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
-          <span style={{ fontSize: "x-large", fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{formatMetric(metric, value)}</span>
+          <span style={{ fontSize: "x-large", fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{formatMetric(metric, value, locale)}</span>
           <span style={{ fontSize: "smaller" }}>
             {detail !== null ? (
               <span style={{ color: selected ? "inherit" : "var(--color-text-low-emphasis)" }}>{detail}</span>
             ) : (
-              <DeltaText text={formatMetricDelta(metric, value, previous, result.previousIsPartial, delta)} tone={tone} onAccent={selected} />
+              <DeltaText text={formatMetricDelta(metric, value, previous, result.previousIsPartial, delta, locale)} tone={tone} onAccent={selected} />
             )}
           </span>
         </span>
@@ -291,6 +291,7 @@ const Fact = ({ label, value, detail }: { label: string; value: string; detail: 
 
 export const SearchReportsTemplate = (props: SearchReportsProps) => {
   const { today, maxDays } = props;
+  const { uiLocale: locale } = useGlobalization();
   const [index] = useState(() => indexFromPath(window.location.pathname));
   // The page restores its last state for this index (e.g. after a row action), never from the URL.
   const [saved] = useState(() => {
@@ -483,7 +484,7 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
   const values = result ? series(result.days, metric) : [];
   const rolling = rollingAverage(values);
   const facts = result && insights(result.days, metric, result.current, result.previous, partial);
-  const format = (value: number | null) => formatMetric(metric, value);
+  const format = (value: number | null) => formatMetric(metric, value, locale);
   const actions: ActionProps = {
     canManageRules: props.canManageRules,
     canManageSynonyms: props.canManageSynonyms,
@@ -501,7 +502,7 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
         metric={m}
         selected={m.id === metric.id}
         result={result}
-        note={m.measuredSince ? measuredSinceNote(props.didYouMeanSince, range) : null}
+        note={m.measuredSince ? measuredSinceNote(props.didYouMeanSince, range, locale) : null}
         onSelect={() => selectMetric(m)}
       />
     );
@@ -532,7 +533,7 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
             <span aria-live="polite" style={{ color: "var(--color-text-default-on-light)" }}>
               <Trans
                 i18nKey="lucenesuite.client.reports.rangecompared"
-                values={{ range: rangeLabel(range), previous: rangeLabel(previous) }}
+                values={{ range: rangeLabel(range, locale), previous: rangeLabel(previous, locale) }}
                 components={{ muted: <span style={{ color: "var(--color-text-low-emphasis)" }} /> }}
               />
             </span>
@@ -631,14 +632,14 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
             {partial && (
               <Callout type={CalloutType.QuickTip} placement={CalloutPlacementType.OnDesk} headline={text("lucenesuite.client.reports.delta.nocomparison")}>
                 {result.firstDataDay
-                  ? text("lucenesuite.client.reports.partial.since", { day: dayLabel(result.firstDataDay) })
+                  ? text("lucenesuite.client.reports.partial.since", { day: dayLabel(result.firstDataDay, locale) })
                   : text("lucenesuite.client.reports.partial")}
               </Callout>
             )}
             {notFinal > 0 && (
               <Callout type={CalloutType.QuickTip} placement={CalloutPlacementType.OnDesk} headline={text("lucenesuite.client.reports.notfinal")}>
                 {result.completeThrough
-                  ? text("lucenesuite.client.reports.notfinal.after", { day: dayLabel(result.completeThrough) })
+                  ? text("lucenesuite.client.reports.notfinal.after", { day: dayLabel(result.completeThrough, locale) })
                   : text("lucenesuite.client.reports.notfinal.none")}
               </Callout>
             )}
@@ -710,7 +711,7 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
                                 identifier: i,
                                 disabled: false,
                                 cells: [
-                                  cell(dayLabel(day.day), "day"),
+                                  cell(dayLabel(day.day, locale), "day"),
                                   cell(format(values[i]), "value"),
                                   cell(format(rolling[i]), "average"),
                                   cell(day.isComplete ? text("lucenesuite.client.reports.trend.final.yes") : text("lucenesuite.client.reports.trend.final.notyet"), "final"),
@@ -724,11 +725,11 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
                       </Stack>
                     ) : (
                       <BarChart
-                        bars={result.days.map((day, i) => ({ label: dayLabel(day.day, undefined, true), value: values[i] ?? 0, muted: !day.isComplete }))}
+                        bars={result.days.map((day, i) => ({ label: dayLabel(day.day, locale, true), value: values[i] ?? 0, muted: !day.isComplete }))}
                         line={rolling}
                         lineLabel={text("lucenesuite.client.reports.trend.rollingaverage")}
                         fractional={metric.kind !== "count"}
-                        summary={trendSummary(metric.caption, rangeLabel(range), format(facts.value), facts.peak ? { day: dayLabel(facts.peak.day), value: format(facts.peak.value) } : null, notFinal)}
+                        summary={trendSummary(metric.caption, rangeLabel(range, locale), format(facts.value), facts.peak ? { day: dayLabel(facts.peak.day, locale), value: format(facts.peak.value) } : null, notFinal)}
                         valueLabel={metric.caption}
                         mutedLabel={text("lucenesuite.client.reports.trend.notfinalyet")}
                         formatValue={(v) => format(v)}
@@ -762,9 +763,9 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
                   }
                 >
                   <div style={{ display: "flex", flexWrap: "wrap", gap: Spacing.XL }}>
-                    <TextWithLabel label={text("lucenesuite.client.reports.median")} value={percentileLabel(result.latency.p50, bounds)} />
-                    <TextWithLabel label="p95" value={percentileLabel(result.latency.p95, bounds)} />
-                    <TextWithLabel label="p99" value={percentileLabel(result.latency.p99, bounds)} />
+                    <TextWithLabel label={text("lucenesuite.client.reports.median")} value={percentileLabel(result.latency.p50, bounds, locale)} />
+                    <TextWithLabel label="p95" value={percentileLabel(result.latency.p95, bounds, locale)} />
+                    <TextWithLabel label="p99" value={percentileLabel(result.latency.p99, bounds, locale)} />
                   </div>
                 </Card>
                 <QueryTable
@@ -807,7 +808,7 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
                     <div ref={focusOnMount} tabIndex={-1} style={{ outline: "none" }}>
                       <Stack spacing={Spacing.XL}>
                         <Stack spacing={Spacing.M}>
-                          <SectionTitle eyebrow={text("lucenesuite.client.reports.breakdown.glance")} title={rangeLabel(range)} level={3} size={HeadlineSize.S} />
+                          <SectionTitle eyebrow={text("lucenesuite.client.reports.breakdown.glance")} title={rangeLabel(range, locale)} level={3} size={HeadlineSize.S} />
                           <Fact
                             label={metric.kind === "count" ? text("lucenesuite.client.reports.breakdown.total") : text("lucenesuite.client.reports.breakdown.period")}
                             value={format(facts.value)}
@@ -816,7 +817,7 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
                           <Fact
                             label={text("lucenesuite.client.reports.breakdown.previous")}
                             value={format(facts.previous)}
-                            detail={<DeltaText text={formatMetricDelta(metric, facts.value, facts.previous, partial, facts.delta)} tone={facts.tone} />}
+                            detail={<DeltaText text={formatMetricDelta(metric, facts.value, facts.previous, partial, facts.delta, locale)} tone={facts.tone} />}
                           />
                           <Fact
                             label={text("lucenesuite.client.reports.breakdown.average")}
@@ -838,12 +839,12 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
                           <Fact
                             label={text("lucenesuite.client.reports.breakdown.highest")}
                             value={format(facts.peak?.value ?? null)}
-                            detail={facts.peak ? dayLabel(facts.peak.day) : text("lucenesuite.client.reports.breakdown.nofinalday")}
+                            detail={facts.peak ? dayLabel(facts.peak.day, locale) : text("lucenesuite.client.reports.breakdown.nofinalday")}
                           />
                           <Fact
                             label={text("lucenesuite.client.reports.breakdown.lowest")}
                             value={format(facts.lowest?.value ?? null)}
-                            detail={facts.lowest ? dayLabel(facts.lowest.day) : text("lucenesuite.client.reports.breakdown.nofinalday")}
+                            detail={facts.lowest ? dayLabel(facts.lowest.day, locale) : text("lucenesuite.client.reports.breakdown.nofinalday")}
                           />
                         </Stack>
                         <div
@@ -872,12 +873,12 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
                                   ? text("lucenesuite.client.reports.breakdown.latest.value", {
                                       value: format(facts.latest.value),
                                       average: format(facts.latest.average),
-                                      day: dayLabel(facts.latest.day),
+                                      day: dayLabel(facts.latest.day, locale),
                                     })
                                   : text("lucenesuite.client.reports.breakdown.nofinalday")
                               }
                             />
-                            <TextWithLabel label={text("lucenesuite.client.reports.breakdown.noresults")} value={formatRate(facts.noResultShare)} />
+                            <TextWithLabel label={text("lucenesuite.client.reports.breakdown.noresults")} value={formatRate(facts.noResultShare, locale)} />
                           </Stack>
                         </div>
                       </Stack>
@@ -894,28 +895,28 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
                   {panel === "latency" && (
                     <div ref={focusOnMount} tabIndex={-1} style={{ outline: "none" }}>
                       <Stack spacing={Spacing.M}>
-                        <span style={{ color: "var(--color-text-low-emphasis)" }}>{text("lucenesuite.client.reports.latency.description", { range: rangeLabel(range) })}</span>
+                        <span style={{ color: "var(--color-text-low-emphasis)" }}>{text("lucenesuite.client.reports.latency.description", { range: rangeLabel(range, locale) })}</span>
                         <Switch label={text("lucenesuite.client.reports.showastable")} size={SwitchSize.M} value={latencyTable} onChange={setLatencyTable} />
                         {latencyTable ? (
                           <Table
                             columns={[column("bucket", text("lucenesuite.client.reports.responsetime")), column("searches", text("lucenesuite.client.reports.metric.searches"))]}
-                            rows={bucketLabels(bounds).map(
+                            rows={bucketLabels(bounds, locale).map(
                               (label, i): TableRow => ({
                                 identifier: i,
                                 disabled: false,
-                                cells: [cell(label, "bucket"), cell(formatCount(result.latency.buckets[i] ?? 0), "searches")],
+                                cells: [cell(label, "bucket"), cell(formatCount(result.latency.buckets[i] ?? 0, locale), "searches")],
                               }),
                             )}
                           />
                         ) : (
                           <BarChart
-                            bars={bucketLabels(bounds).map((label, i) => ({ label, value: result.latency.buckets[i] ?? 0 }))}
+                            bars={bucketLabels(bounds, locale).map((label, i) => ({ label, value: result.latency.buckets[i] ?? 0 }))}
                             summary={text("lucenesuite.client.reports.latency.summary", {
-                              median: percentileLabel(result.latency.p50, bounds),
-                              p95: percentileLabel(result.latency.p95, bounds),
+                              median: percentileLabel(result.latency.p50, bounds, locale),
+                              p95: percentileLabel(result.latency.p95, bounds, locale),
                             })}
                             valueLabel={text("lucenesuite.client.reports.metric.searches")}
-                            formatValue={formatCount}
+                            formatValue={(value) => formatCount(value, locale)}
                           />
                         )}
                       </Stack>

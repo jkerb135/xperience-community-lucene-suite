@@ -118,10 +118,10 @@ test("each finding's data bar shows the figure its kind is about", () => {
   assert.deepEqual(findingBar(row({ kind: "RelevanceMiss", ctr: 0.032 }), "en-US"), { ratio: 0.032, tone: "bad", label: "3.2%" });
   assert.deepEqual(findingBar(row({ kind: "BuriedAnswer", avgClickPosition: 7.2 }), "en-US"), { ratio: 0.72, tone: "neutral", label: "7.2" });
   // Positions past 10 fill the bar; slow share is affected / searches.
-  assert.equal(findingBar(row({ kind: "BuriedAnswer", avgClickPosition: 14 })).ratio, 1);
+  assert.equal(findingBar(row({ kind: "BuriedAnswer", avgClickPosition: 14 }), "en-US").ratio, 1);
   assert.deepEqual(findingBar(row({ kind: "SlowQuery", searches: 200, affected: 50 }), "en-US"), { ratio: 0.25, tone: "bad", label: "25.0%" });
-  assert.deepEqual(findingBar(row({ kind: "SlowQuery", searches: 0, affected: 0 })), { ratio: 0, tone: "bad", label: "—" });
-  assert.equal(findingBar(row({ kind: "ContentGap", noResultRate: null })).ratio, 0);
+  assert.deepEqual(findingBar(row({ kind: "SlowQuery", searches: 0, affected: 0 }), "en-US"), { ratio: 0, tone: "bad", label: "—" });
+  assert.equal(findingBar(row({ kind: "ContentGap", noResultRate: null }), "en-US").ratio, 0);
 });
 
 test("a regression's bar shows the rate that got worse by more points", () => {
@@ -131,5 +131,5 @@ test("a regression's bar shows the rate that got worse by more points", () => {
   assert.deepEqual(findingBar(ctr, "en-US"), { ratio: 0.2, tone: "bad", label: "20.0%" });
   // CTR missing in the previous period: only the no-result rate can have got worse.
   assert.equal(findingBar(row({ kind: "Regression", previousNoResultRate: 0.1, noResultRate: 0.3, previousCtr: null, ctr: 0 }), "en-US").label, "30.0%");
-  assert.deepEqual(findingBar(row({ kind: "Regression", previousNoResultRate: 0.3, noResultRate: 0.1, previousCtr: 0.2, ctr: 0.5 })), { ratio: 0, tone: "neutral", label: "—" });
+  assert.deepEqual(findingBar(row({ kind: "Regression", previousNoResultRate: 0.3, noResultRate: 0.1, previousCtr: 0.2, ctr: 0.5 }), "en-US"), { ratio: 0, tone: "neutral", label: "—" });
 });

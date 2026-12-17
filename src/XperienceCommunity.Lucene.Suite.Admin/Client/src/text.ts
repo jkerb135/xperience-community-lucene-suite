@@ -11,3 +11,11 @@ import i18next from "i18next";
  */
 export const text = (key: string, values?: Record<string, unknown>): string =>
   i18next.t(key, { ...values, interpolation: { escapeValue: false } });
+
+/**
+ * A number as the editor's admin locale writes it, with its digit grouping and decimal mark, as in "1,240" or "1.240".
+ * @param value The number.
+ * @param locale The admin's formatting culture, `useGlobalization().uiLocale`; undefined uses the browser's.
+ * @returns The formatted number.
+ */
+export const formatCount = (value: number, locale: string | undefined): string => new Intl.NumberFormat(locale).format(value);
