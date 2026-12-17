@@ -26,7 +26,7 @@ public abstract class RuleConditionBase
 }
 
 /// <summary>
-/// A rule condition without settings, decided entirely in code. Register it with an assembly attribute.
+/// A rule condition without settings, decided entirely in code. Register it with <see cref="RegisterRuleConditionAttribute{TCondition}"/>.
 /// An instance is created through dependency injection for each search, so constructor dependencies are injected.
 /// </summary>
 public abstract class RuleCondition : RuleConditionBase
@@ -43,8 +43,8 @@ public abstract class RuleCondition : RuleConditionBase
 }
 
 /// <summary>
-/// A rule condition with settings an editor gives each use of it in a rule. Register it with an assembly
-/// attribute. An instance is created through dependency injection for each search, so
+/// A rule condition with settings an editor gives each use of it in a rule. Register it with
+/// <see cref="RegisterRuleConditionAttribute{TCondition}"/>. An instance is created through dependency injection for each search, so
 /// constructor dependencies are injected.
 /// </summary>
 /// <typeparam name="TProperties">The settings class.</typeparam>

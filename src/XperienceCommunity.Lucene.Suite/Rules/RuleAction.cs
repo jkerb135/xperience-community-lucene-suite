@@ -27,7 +27,7 @@ public abstract class RuleActionBase
 }
 
 /// <summary>
-/// A rule action without settings, decided entirely in code. Register it with an assembly attribute. An instance is created through
+/// A rule action without settings, decided entirely in code. Register it with <see cref="RegisterRuleActionAttribute{TAction}"/>. An instance is created through
 /// dependency injection for each search, so constructor dependencies are injected.
 /// </summary>
 public abstract class RuleAction : RuleActionBase
@@ -45,7 +45,7 @@ public abstract class RuleAction : RuleActionBase
 }
 
 /// <summary>
-/// A rule action with settings an editor gives each use of it in a rule. Register it with an assembly attribute. An instance is created
+/// A rule action with settings an editor gives each use of it in a rule. Register it with <see cref="RegisterRuleActionAttribute{TAction}"/>. An instance is created
 /// through dependency injection for each search, so constructor dependencies are injected.
 /// </summary>
 /// <typeparam name="TProperties">The settings class.</typeparam>

@@ -1594,3 +1594,19 @@ abstract XperienceCommunity.Lucene.Suite.Rules.RuleAction.Apply(XperienceCommuni
 abstract XperienceCommunity.Lucene.Suite.Rules.RuleAction<TProperties>.Apply(TProperties! properties, XperienceCommunity.Lucene.Suite.Rules.RuleActionContext! context, XperienceCommunity.Lucene.Suite.Rules.RuleActionBuilder! actions, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
 abstract XperienceCommunity.Lucene.Suite.Rules.RuleCondition.Evaluate(XperienceCommunity.Lucene.Suite.Rules.RuleConditionContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<bool>
 abstract XperienceCommunity.Lucene.Suite.Rules.RuleCondition<TProperties>.Evaluate(TProperties! properties, XperienceCommunity.Lucene.Suite.Rules.RuleConditionContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<bool>
+XperienceCommunity.Lucene.Suite.Rules.RegisterRuleActionAttribute<TAction>
+XperienceCommunity.Lucene.Suite.Rules.RegisterRuleActionAttribute<TAction>.Description.get -> string?
+XperienceCommunity.Lucene.Suite.Rules.RegisterRuleActionAttribute<TAction>.Description.set -> void
+XperienceCommunity.Lucene.Suite.Rules.RegisterRuleActionAttribute<TAction>.DisplayName.get -> string!
+XperienceCommunity.Lucene.Suite.Rules.RegisterRuleActionAttribute<TAction>.IconName.get -> string?
+XperienceCommunity.Lucene.Suite.Rules.RegisterRuleActionAttribute<TAction>.IconName.set -> void
+XperienceCommunity.Lucene.Suite.Rules.RegisterRuleActionAttribute<TAction>.Identifier.get -> string!
+XperienceCommunity.Lucene.Suite.Rules.RegisterRuleActionAttribute<TAction>.RegisterRuleActionAttribute(string! identifier, string! displayName) -> void
+XperienceCommunity.Lucene.Suite.Rules.RegisterRuleConditionAttribute<TCondition>
+XperienceCommunity.Lucene.Suite.Rules.RegisterRuleConditionAttribute<TCondition>.Description.get -> string?
+XperienceCommunity.Lucene.Suite.Rules.RegisterRuleConditionAttribute<TCondition>.Description.set -> void
+XperienceCommunity.Lucene.Suite.Rules.RegisterRuleConditionAttribute<TCondition>.DisplayName.get -> string!
+XperienceCommunity.Lucene.Suite.Rules.RegisterRuleConditionAttribute<TCondition>.IconName.get -> string?
+XperienceCommunity.Lucene.Suite.Rules.RegisterRuleConditionAttribute<TCondition>.IconName.set -> void
+XperienceCommunity.Lucene.Suite.Rules.RegisterRuleConditionAttribute<TCondition>.Identifier.get -> string!
+XperienceCommunity.Lucene.Suite.Rules.RegisterRuleConditionAttribute<TCondition>.RegisterRuleConditionAttribute(string! identifier, string! displayName) -> void

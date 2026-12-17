@@ -1,6 +1,15 @@
+using System.Reflection;
+using System.Reflection.Emit;
 using System.Text.Json;
 
+using Microsoft.Extensions.DependencyInjection;
+
 using XperienceCommunity.Lucene.Suite.Rules;
+using XperienceCommunity.Lucene.Suite.Tests;
+
+[assembly: RegisterRuleCondition<RuleTypeTests.MinimumWordsCondition>("Tests.MinimumWords", "Minimum words", Description = "Long queries.", IconName = "xp-magnifier")]
+[assembly: RegisterRuleCondition<RuleTypeTests.KnownWordCondition>("Tests.KnownWord", "Known word")]
+[assembly: RegisterRuleAction<RuleTypeTests.PromoteAction>("Tests.Promote", "Promote")]
 
 namespace XperienceCommunity.Lucene.Suite.Tests;
 
@@ -75,5 +84,136 @@ public sealed class RuleTypeTests
 
         Assert.Throws<InvalidOperationException>(() => builder.Boost("Brand", "one more", 10));
         Assert.Equal(RuleLimits.Boosts, builder.Boosts.Count);
+    }
+
+    [Fact]
+    public void Registry_FindsConditionsWithAndWithoutPropertiesAndActions_WithTheirMetadata()
+    {
+        var registry = Registry();
+
+        Assert.Equal(
+            new RuleTypeRegistration(RuleTypeKind.Condition, "Tests.MinimumWords", "Minimum words", "Long queries.", "xp-magnifier",
+                typeof(MinimumWordsCondition), typeof(MinimumWordsProperties)),
+            registry.Find(RuleTypeKind.Condition, "tests.minimumwords"));
+        Assert.Equal(
+            new RuleTypeRegistration(RuleTypeKind.Condition, "Tests.KnownWord", "Known word", null, null, typeof(KnownWordCondition), null),
+            registry.Find(RuleTypeKind.Condition, "Tests.KnownWord"));
+        Assert.Equal(
+            new RuleTypeRegistration(RuleTypeKind.Action, "Tests.Promote", "Promote", null, null, typeof(PromoteAction), typeof(PromoteProperties)),
+            registry.Find(RuleTypeKind.Action, "Tests.Promote"));
+        Assert.Null(registry.Find(RuleTypeKind.Action, "Tests.KnownWord"));
+    }
+
+    [Fact]
+    public void Registry_ListsEveryRegistrationMistake_InOneException()
+    {
+        var assembly = AssemblyBuilder.DefineDynamicAssembly(new AssemblyName("RuleRegistrations"), AssemblyBuilderAccess.Run);
+        assembly.SetCustomAttribute(Condition<KnownWordCondition>("Acme.Same"));
+        assembly.SetCustomAttribute(Condition<MinimumWordsCondition>("acme.same"));
+        assembly.SetCustomAttribute(Condition<SecondCondition>(" "));
+        assembly.SetCustomAttribute(Condition<AbstractCondition>("Acme.Abstract"));
+        assembly.SetCustomAttribute(Action<PromoteAction>("Acme.Promote"));
+        assembly.SetCustomAttribute(Action<PromoteAction>("Acme.PromoteAgain"));
+
+        // A condition and an action may share an identifier.
+        assembly.SetCustomAttribute(Action<SecondAction>("Acme.Same"));
+
+        var error = Assert.Throws<InvalidOperationException>(() => new RuleTypeRegistry([assembly])).Message;
+
+        Assert.Contains($"Condition acme.same: registered for both {typeof(KnownWordCondition).FullName} and {typeof(MinimumWordsCondition).FullName}.", error);
+        Assert.Contains($"Condition {typeof(SecondCondition).FullName}: the identifier is empty.", error);
+        Assert.Contains($"Condition Acme.Abstract: {typeof(AbstractCondition).FullName} is abstract.", error);
+        Assert.Contains($"Action {typeof(PromoteAction).FullName}: registered twice.", error);
+        Assert.DoesNotContain("Action Acme.Same", error);
+    }
+
+    [Fact]
+    public async Task Registry_CreatesAConditionWithItsConstructorDependencyFromDI()
+    {
+        using var services = new ServiceCollection().AddSingleton(new KnownWords(["espresso"])).BuildServiceProvider();
+        var registration = Registry().Find(RuleTypeKind.Condition, "Tests.KnownWord")!;
+
+        var condition = (RuleConditionBase)registration.Create(services);
+
+        Assert.True(await condition.EvaluateCore(null, Context("Espresso machine"), CancellationToken.None));
+        Assert.False(await condition.EvaluateCore(null, Context("tea"), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task ConditionWithProperties_ReceivesTheStoredSettings()
+    {
+        var condition = (RuleConditionBase)Registry().Find(RuleTypeKind.Condition, "Tests.MinimumWords")!.Create(new ServiceCollection().BuildServiceProvider());
+
+        Assert.True(await condition.EvaluateCore(new MinimumWordsProperties { Words = 2 }, Context("red shoes"), CancellationToken.None));
+        Assert.False(await condition.EvaluateCore(new MinimumWordsProperties { Words = 3 }, Context("red shoes"), CancellationToken.None));
+    }
+
+    private static RuleTypeRegistry Registry() => new([typeof(RuleTypeTests).Assembly, typeof(RuleTypeRegistry).Assembly]);
+
+    private static RuleConditionContext Context(string query) =>
+        new("articles", null, query, new Dictionary<string, IReadOnlyList<string>>(), new HashSet<string>(), 1);
+
+    private static CustomAttributeBuilder Condition<T>(string identifier)
+        where T : RuleConditionBase =>
+        new(typeof(RegisterRuleConditionAttribute<T>).GetConstructors()[0], [identifier, "Name"]);
+
+    private static CustomAttributeBuilder Action<T>(string identifier)
+        where T : RuleActionBase =>
+        new(typeof(RegisterRuleActionAttribute<T>).GetConstructors()[0], [identifier, "Name"]);
+
+    /// <summary>Words a <see cref="KnownWordCondition"/> looks for.</summary>
+    /// <param name="Words">The words.</param>
+    public sealed record KnownWords(IReadOnlyList<string> Words);
+
+    /// <summary>Settings of <see cref="MinimumWordsCondition"/>.</summary>
+    public sealed class MinimumWordsProperties : IRuleConditionProperties
+    {
+        /// <summary>The fewest words a matching query has.</summary>
+        public int Words { get; set; } = 1;
+    }
+
+    /// <summary>Matches queries with at least the configured number of words.</summary>
+    public sealed class MinimumWordsCondition : RuleCondition<MinimumWordsProperties>
+    {
+        /// <inheritdoc />
+        public override ValueTask<bool> Evaluate(MinimumWordsProperties properties, RuleConditionContext context, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(context.Words.Count >= properties.Words);
+    }
+
+    /// <summary>Matches queries containing a word from an injected service.</summary>
+    /// <param name="known">The words to look for.</param>
+    public sealed class KnownWordCondition(KnownWords known) : RuleCondition
+    {
+        /// <inheritdoc />
+        public override ValueTask<bool> Evaluate(RuleConditionContext context, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(context.Words.Any(known.Words.Contains));
+    }
+
+    /// <summary>A second condition class, for registration mistakes.</summary>
+    public sealed class SecondCondition : RuleCondition
+    {
+        /// <inheritdoc />
+        public override ValueTask<bool> Evaluate(RuleConditionContext context, CancellationToken cancellationToken) => ValueTask.FromResult(true);
+    }
+
+    /// <summary>An abstract condition, which cannot be registered.</summary>
+    public abstract class AbstractCondition : RuleCondition;
+
+    /// <summary>Settings of <see cref="PromoteAction"/>.</summary>
+    public sealed class PromoteProperties : IRuleActionProperties;
+
+    /// <summary>An action with settings.</summary>
+    public sealed class PromoteAction : RuleAction<PromoteProperties>
+    {
+        /// <inheritdoc />
+        public override ValueTask Apply(PromoteProperties properties, RuleActionContext context, RuleActionBuilder actions, CancellationToken cancellationToken) =>
+            ValueTask.CompletedTask;
+    }
+
+    /// <summary>An action without settings, for registration mistakes.</summary>
+    public sealed class SecondAction : RuleAction
+    {
+        /// <inheritdoc />
+        public override ValueTask Apply(RuleActionContext context, RuleActionBuilder actions, CancellationToken cancellationToken) => ValueTask.CompletedTask;
     }
 }

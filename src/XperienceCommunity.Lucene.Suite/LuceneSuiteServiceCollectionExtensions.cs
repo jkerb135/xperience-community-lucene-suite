@@ -119,6 +119,9 @@ public static class LuceneSuiteServiceCollectionExtensions
         // Filter types registered with [assembly: RegisterSearchFilter] in Kentico's discoverable assemblies, plus the Suite's own.
         services.TryAddSingleton(_ => new SearchFilterRegistry(
             CMS.Core.AssemblyDiscoveryHelper.GetAssemblies(discoverableOnly: true).Append(typeof(SearchFilterRegistry).Assembly)));
+        // Rule conditions and actions registered with [assembly: RegisterRuleCondition<T>] or RegisterRuleAction<T>, plus the Suite's own.
+        services.TryAddSingleton(_ => new RuleTypeRegistry(
+            CMS.Core.AssemblyDiscoveryHelper.GetAssemblies(discoverableOnly: true).Append(typeof(RuleTypeRegistry).Assembly)));
         // Content type to reusable field schema, from the generated classes; scanned on the first ForSchema bind or schema projector.
         services.TryAddSingleton<ReusableSchemaMap>();
         services.TryAddSingleton<ISuiteSearchBinder, SuiteSearchBinder>();
