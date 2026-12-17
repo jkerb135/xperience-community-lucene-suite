@@ -10,16 +10,17 @@ import {
   markerLabel,
   missingFrom,
   rankChanges,
+  searchArguments,
   typedContextHelp,
   withGroups,
 } from "./compare.ts";
 
 const hits = (...guids: Array<string | null>) => guids.map((itemGuid) => ({ itemGuid }));
 
-test("without a draft, defaults compare an untuned baseline with a tuned column, no contexts", () => {
+test("without a draft, defaults compare an untuned baseline with a tuned column, both as the shared visitor", () => {
   assert.deepEqual(defaultSides(false, true, false), {
-    baseline: { applyRules: false, applySynonyms: false, applyStopwords: false, applyTypoTolerance: false, contexts: [], draftWeights: false },
-    tuned: { applyRules: true, applySynonyms: true, applyStopwords: true, applyTypoTolerance: false, contexts: [], draftWeights: false },
+    baseline: { applyRules: false, applySynonyms: false, applyStopwords: false, applyTypoTolerance: false, contexts: null, draftWeights: false },
+    tuned: { applyRules: true, applySynonyms: true, applyStopwords: true, applyTypoTolerance: false, contexts: null, draftWeights: false },
   });
 });
 
@@ -32,7 +33,7 @@ test("without a draft, typo tolerance starts off for Baseline and at the index's
 
 test("with a draft, both columns search as a visitor does and only the draft weights differ", () => {
   for (const typoTolerance of [true, false]) {
-    const visitor = { applyRules: true, applySynonyms: true, applyStopwords: true, applyTypoTolerance: typoTolerance, contexts: [] };
+    const visitor = { applyRules: true, applySynonyms: true, applyStopwords: true, applyTypoTolerance: typoTolerance, contexts: null };
     assert.deepEqual(defaultSides(true, true, typoTolerance), {
       baseline: { ...visitor, draftWeights: false },
       tuned: { ...visitor, draftWeights: true },
@@ -50,8 +51,8 @@ test("each column sends its typo tolerance switch explicitly, on or off, with th
   const draft = '{"Summary":5,"Title":1}';
   const sides = defaultSides(true, true, true);
 
-  const baseline = columnArguments("runnig", {}, 20, { ...sides.baseline, applyTypoTolerance: false }, draft);
-  const tuned = columnArguments("runnig", {}, 20, sides.tuned, draft);
+  const baseline = columnArguments("runnig", {}, 20, { ...sides.baseline, applyTypoTolerance: false }, [], draft);
+  const tuned = columnArguments("runnig", {}, 20, sides.tuned, [], draft);
 
   assert.equal(baseline.applyTypoTolerance, false);
   assert.ok("applyTypoTolerance" in baseline);
@@ -79,10 +80,35 @@ test("both columns send the shared developer filters and sort", () => {
   };
 
   for (const side of [sides.baseline, sides.tuned]) {
-    const args = columnArguments("bowl", {}, 20, side, null, developer);
+    const args = columnArguments("bowl", {}, 20, side, [], null, developer);
     assert.deepEqual(args.filters, [{ field: "Audience", condition: "equals", type: null, value: "public", from: null, to: null, access: true }]);
     assert.deepEqual(args.sort, { field: "Price", type: "double", descending: false });
   }
+});
+
+test("a column without its own contexts follows the shared ones; a column with its own does not", () => {
+  const { baseline, tuned } = defaultSides(false, true, false);
+  const own = { ...tuned, contexts: ["wholesale"] };
+  const anonymous = { ...tuned, contexts: [] };
+
+  for (const shared of [[], ["VIP"], ["VIP", "mobile"]]) {
+    assert.deepEqual(columnArguments("mug", {}, 20, baseline, shared, null).contexts, shared);
+    assert.deepEqual(columnArguments("mug", {}, 20, own, shared, null).contexts, ["wholesale"]);
+    // Its own contexts can also be none: that column stays an anonymous visitor.
+    assert.deepEqual(columnArguments("mug", {}, 20, anonymous, shared, null).contexts, []);
+  }
+});
+
+test("a Results search carries the shared contexts with its page and switches", () => {
+  const steps = { applyRules: true, applySynonyms: false, applyStopwords: true, applyTypoTolerance: false };
+  assert.deepEqual(searchArguments({ query: "mug", page: 3, pageSize: 25, facets: { Color: ["Red"] } }, steps, ["VIP"]), {
+    query: "mug",
+    page: 3,
+    pageSize: 25,
+    facets: { Color: ["Red"] },
+    ...steps,
+    contexts: ["VIP"],
+  });
 });
 
 test("a handed-over draft turns on draft weights for Tuned only, and only Tuned sends it", () => {

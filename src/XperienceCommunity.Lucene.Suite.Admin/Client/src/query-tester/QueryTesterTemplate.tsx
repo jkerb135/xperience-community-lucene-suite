@@ -45,7 +45,7 @@ import {
   type FacetSelection,
   type FiredRule,
 } from "./state";
-import type { Hit, SearchResult } from "./compare";
+import { defaultSides, searchArguments, type Hit, type SearchResult, type SearchSteps } from "./compare";
 import { CompareView } from "./CompareView";
 import { DeveloperFiltersPanel } from "./DeveloperFiltersPanel";
 import {
@@ -55,7 +55,6 @@ import {
   sortLabel,
   statusText,
   tagLabel,
-  toArguments,
   withoutRow,
   withoutSort,
   type DeveloperFilters,
@@ -161,14 +160,15 @@ export const QueryTesterTemplate = ({
   const [detail, setDetail] = useState<OpenDetail>();
   const [compare, setCompare] = useState(handedDraft !== null);
   const [draft, setDraft] = useState<FacetSelection>();
-  const [applyRules, setApplyRules] = useState(true);
-  const applyRulesRef = useRef(true);
-  const [applySynonyms, setApplySynonyms] = useState(true);
-  const applySynonymsRef = useRef(true);
-  const [applyStopwords, setApplyStopwords] = useState(true);
-  const applyStopwordsRef = useRef(true);
-  const [applyTypoTolerance, setApplyTypoTolerance] = useState(typoToleranceEnabled);
-  const applyTypoToleranceRef = useRef(typoToleranceEnabled);
+  // The refs let search() read the latest switches and contexts without a stale closure.
+  const [steps, setSteps] = useState<SearchSteps>({ applyRules: true, applySynonyms: true, applyStopwords: true, applyTypoTolerance: typoToleranceEnabled });
+  const stepsRef = useRef(steps);
+  // Contexts of the visitor both views search as; a Compare column can set its own.
+  const [contexts] = useState<readonly string[]>([]);
+  const contextsRef = useRef(contexts);
+  // Compare's column settings live here, so they survive a switch to Results and back.
+  // A handed-over draft starts on for Tuned, unless the host's query factory would ignore it.
+  const [sides, setSides] = useState(() => defaultSides(handedDraft !== null, draftSupported, typoToleranceEnabled));
   // Developer filters and sort apply to every search of both views; the ref lets search() read the latest without a stale closure.
   const [developer, setDeveloper] = useState<DeveloperFilters>(noDeveloperFilters);
   const developerRef = useRef<DeveloperFilters>(noDeveloperFilters);
@@ -191,18 +191,7 @@ export const QueryTesterTemplate = ({
           object
         >(
           "Search",
-          {
-            query: searchQuery,
-            page: searchPage,
-            pageSize: size,
-            facets,
-            applyRules: applyRulesRef.current,
-            applySynonyms: applySynonymsRef.current,
-            applyStopwords: applyStopwordsRef.current,
-            applyTypoTolerance: applyTypoToleranceRef.current,
-            // Sent only when used, so a search without developer filters sends what it always did.
-            ...(hasDeveloperFilters(developerRef.current) ? toArguments(developerRef.current) : {}),
-          },
+          searchArguments({ query: searchQuery, page: searchPage, pageSize: size, facets }, stepsRef.current, contextsRef.current, developerRef.current),
           undefined,
           abort,
         ),
@@ -282,29 +271,10 @@ export const QueryTesterTemplate = ({
     returnFocus(() => openerOrFallback(developerOpener.current, developerButton.current));
   };
 
-  const toggleRules = (value: boolean) => {
-    applyRulesRef.current = value;
-    setApplyRules(value);
-    void search(submittedQuery, page, selection, pageSize);
-  };
-
-  const toggleSynonyms = (value: boolean) => {
-    applySynonymsRef.current = value;
-    setApplySynonyms(value);
-    void search(submittedQuery, page, selection, pageSize);
-  };
-
-  /** Turns stopword removal on or off and re-runs the current search with it. */
-  const toggleStopwords = (value: boolean) => {
-    applyStopwordsRef.current = value;
-    setApplyStopwords(value);
-    void search(submittedQuery, page, selection, pageSize);
-  };
-
-  /** Forces typo tolerance on or off for the tester's searches and re-runs the current search with it; nothing is saved. */
-  const toggleTypoTolerance = (value: boolean) => {
-    applyTypoToleranceRef.current = value;
-    setApplyTypoTolerance(value);
+  /** Turns one search step on or off and re-runs the current search with it; nothing is saved. */
+  const toggleStep = (step: keyof SearchSteps, value: boolean) => {
+    stepsRef.current = { ...stepsRef.current, [step]: value };
+    setSteps(stepsRef.current);
     void search(submittedQuery, page, selection, pageSize);
   };
 
@@ -486,10 +456,10 @@ export const QueryTesterTemplate = ({
         )}
         <Inline spacingX={Spacing.L} spacingY={Spacing.S}>
           <Switch label="Compare" size={SwitchSize.M} value={compare} onChange={setCompare} />
-          {!compare && <Switch label="Apply rules" size={SwitchSize.M} value={applyRules} onChange={toggleRules} />}
-          {!compare && <Switch label="Apply synonyms" size={SwitchSize.M} value={applySynonyms} onChange={toggleSynonyms} />}
-          {!compare && <Switch label="Apply stopwords" size={SwitchSize.M} value={applyStopwords} onChange={toggleStopwords} />}
-          {!compare && <Switch label="Typo tolerance" size={SwitchSize.M} value={applyTypoTolerance} onChange={toggleTypoTolerance} />}
+          {!compare && <Switch label="Apply rules" size={SwitchSize.M} value={steps.applyRules} onChange={(value) => toggleStep("applyRules", value)} />}
+          {!compare && <Switch label="Apply synonyms" size={SwitchSize.M} value={steps.applySynonyms} onChange={(value) => toggleStep("applySynonyms", value)} />}
+          {!compare && <Switch label="Apply stopwords" size={SwitchSize.M} value={steps.applyStopwords} onChange={(value) => toggleStep("applyStopwords", value)} />}
+          {!compare && <Switch label="Typo tolerance" size={SwitchSize.M} value={steps.applyTypoTolerance} onChange={(value) => toggleStep("applyTypoTolerance", value)} />}
           {!compare && inProgress && hits.length > 0 && <Spinner />}
         </Inline>
         {compare ? (
@@ -505,7 +475,9 @@ export const QueryTesterTemplate = ({
             draft={handedDraft}
             draftSupported={draftSupported}
             indexSettingsPath={indexSettingsPath}
-            typoToleranceEnabled={typoToleranceEnabled}
+            sides={sides}
+            onSidesChange={setSides}
+            sharedContexts={contexts}
           />
         ) : (
           <Stale.Provider value={failed}>
@@ -523,7 +495,7 @@ export const QueryTesterTemplate = ({
                         <TextWithLabel label="Elapsed" value={`${result.elapsedMilliseconds.toFixed(1)} ms`} />
                       </div>
                       <DidYouMeanLine line={didYouMeanLine(result)} onRun={runSuggestion} />
-                      {applyRules && !result.rulesFailed && (
+                      {steps.applyRules && !result.rulesFailed && (
                         <section aria-labelledby="fired-rules-heading">
                           <Stack spacing={Spacing.S}>
                             <div role="heading" aria-level={2} id="fired-rules-heading">
@@ -558,7 +530,7 @@ export const QueryTesterTemplate = ({
                           </Stack>
                         </section>
                       )}
-                      {applySynonyms && !result.synonymsFailed && submittedQuery.trim() !== "" && (
+                      {steps.applySynonyms && !result.synonymsFailed && submittedQuery.trim() !== "" && (
                         <section aria-labelledby="applied-synonyms-heading">
                           <Stack spacing={Spacing.S}>
                             <div role="heading" aria-level={2} id="applied-synonyms-heading">
@@ -572,7 +544,7 @@ export const QueryTesterTemplate = ({
                           </Stack>
                         </section>
                       )}
-                      {applyStopwords && !result.stopwordsFailed && submittedQuery.trim() !== "" && (
+                      {steps.applyStopwords && !result.stopwordsFailed && submittedQuery.trim() !== "" && (
                         <section aria-labelledby="removed-stopwords-heading">
                           <Stack spacing={Spacing.S}>
                             <div role="heading" aria-level={2} id="removed-stopwords-heading">
@@ -592,7 +564,7 @@ export const QueryTesterTemplate = ({
                           {indexSettingsPath ? <Link href={adminHref(indexSettingsPath, window.location.pathname)} text="Index settings" /> : "Index settings"}.
                         </span>
                       )}
-                      {applyTypoTolerance && !result.typoToleranceFailed && submittedQuery.trim() !== "" && (
+                      {steps.applyTypoTolerance && !result.typoToleranceFailed && submittedQuery.trim() !== "" && (
                         <section aria-labelledby="corrections-heading">
                           <Stack spacing={Spacing.S}>
                             <div role="heading" aria-level={2} id="corrections-heading">

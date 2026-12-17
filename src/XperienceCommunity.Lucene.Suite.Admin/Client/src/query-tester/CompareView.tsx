@@ -26,7 +26,7 @@ import {
 } from "@kentico/xperience-admin-components";
 import type { DeveloperFilters } from "./filters";
 import { ContextPicker, type ContactGroupsState } from "./ContextPicker";
-import { columnArguments, defaultSides, markerLabel, missingFrom, rankChanges, type Hit, type RankChange, type SearchResult, type SideSettings } from "./compare";
+import { columnArguments, markerLabel, missingFrom, rankChanges, type Hit, type RankChange, type SearchResult, type SideSettings, type Sides } from "./compare";
 import { didYouMeanLine, latestRequest, pinningRuleName, scoreRatio, type FacetSelection, type FiredRule } from "./state";
 import { CorrectionTags, DidYouMeanLine, RuleChips, StopwordTags, SynonymTags, TitleCell, cell, column as tableColumn, componentCell } from "./ResultParts";
 import { DataBar } from "../reports/patterns";
@@ -55,8 +55,11 @@ interface CompareViewProps {
   readonly draftSupported: boolean;
   /** Admin path of the index's Index settings page, which the draft warning's button opens with the draft. */
   readonly indexSettingsPath: string | null;
-  /** Whether typo tolerance is on for the index as saved when the page loaded; Tuned starts there, and so does Baseline when a draft is compared. */
-  readonly typoToleranceEnabled: boolean;
+  /** Both columns' settings, held by the page so they survive a switch to Results and back. */
+  readonly sides: Sides;
+  readonly onSidesChange: (change: (current: Sides) => Sides) => void;
+  /** Contexts of the visitor both views share; a column without its own searches with them. */
+  readonly sharedContexts: readonly string[];
 }
 
 /** Why the draft switch is disabled when the host registered its own query factory. */
@@ -103,7 +106,16 @@ const titleCell = (hit: Hit, index: number, rules: readonly FiredRule[], titleFi
  * Runs one column's search whenever the shared query or its own settings change; stale answers are dropped.
  * @returns The latest result, the last result without an error (shown while a rejection is reported), and the loading and failure flags.
  */
-const useColumnSearch = (query: string, selection: FacetSelection, settings: SideSettings, draft: string | null, developer: DeveloperFilters) => {
+const useColumnSearch = (
+  query: string,
+  selection: FacetSelection,
+  settings: SideSettings,
+  sharedContexts: readonly string[],
+  draft: string | null,
+  developer: DeveloperFilters,
+) => {
+  // Resolved here, so a change of the shared contexts does not search a column with its own again.
+  const contexts = settings.contexts ?? sharedContexts;
   const { executeCommand } = usePageCommandProvider();
   const [request] = useState(latestRequest);
   const [result, setResult] = useState<SearchResult>();
@@ -115,7 +127,7 @@ const useColumnSearch = (query: string, selection: FacetSelection, settings: Sid
     void (async () => {
       setLoading(true);
       const { latest, value } = await request((abort) =>
-        executeCommand<SearchResult, object>("Search", columnArguments(query, selection, ComparePageSize, settings, draft, developer), undefined, abort),
+        executeCommand<SearchResult, object>("Search", columnArguments(query, selection, ComparePageSize, settings, contexts, draft, developer), undefined, abort),
       );
       if (latest) {
         setLoading(false);
@@ -126,7 +138,7 @@ const useColumnSearch = (query: string, selection: FacetSelection, settings: Sid
         }
       }
     })();
-  }, [executeCommand, request, query, selection, settings, draft, developer]);
+  }, [executeCommand, request, query, selection, settings, contexts, draft, developer]);
 
   return { result, lastGood, loading, failed };
 };
@@ -146,14 +158,14 @@ export const CompareView = ({
   draft,
   draftSupported,
   indexSettingsPath,
-  typoToleranceEnabled,
+  sides,
+  onSidesChange,
+  sharedContexts,
 }: CompareViewProps) => {
   const { executeCommand } = usePageCommandProvider();
-  // A handed-over draft starts on for Tuned, unless the host's query factory would ignore it.
-  const [sides, setSides] = useState(() => defaultSides(draft !== null, draftSupported, typoToleranceEnabled));
   const [groups, setGroups] = useState<ContactGroupsState | null>();
-  const baselineSearch = useColumnSearch(query, selection, sides.baseline, draft, developer);
-  const tunedSearch = useColumnSearch(query, selection, sides.tuned, draft, developer);
+  const baselineSearch = useColumnSearch(query, selection, sides.baseline, sharedContexts, draft, developer);
+  const tunedSearch = useColumnSearch(query, selection, sides.tuned, sharedContexts, draft, developer);
   // What each column shows; a rejection is reported from the latest result while these stay visible.
   const baseline = { result: shownResult(baselineSearch) };
   const tuned = { result: shownResult(tunedSearch) };
@@ -218,7 +230,7 @@ export const CompareView = ({
     tableRef: RefObject<HTMLDivElement>,
   ) => {
     const settings = sides[key];
-    const update = (next: Partial<SideSettings>) => setSides((current) => ({ ...current, [key]: { ...current[key], ...next } }));
+    const update = (next: Partial<SideSettings>) => onSidesChange((current) => ({ ...current, [key]: { ...current[key], ...next } }));
     const result = shownResult(search);
     const rejection = search.result?.error;
     const hits = hitsOf(result);
@@ -281,7 +293,7 @@ export const CompareView = ({
             <ContextPicker
               id={`compare-${key}`}
               columnName={name}
-              contexts={settings.contexts}
+              contexts={settings.contexts ?? sharedContexts}
               onChange={(contexts) => update({ contexts })}
               groups={groups}
               onLoadGroups={loadGroups}

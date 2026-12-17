@@ -45,14 +45,19 @@ export interface SearchResult {
   readonly didYouMeanFailed: boolean;
 }
 
-/** One column's search settings. */
-export interface SideSettings {
+/** The switches that turn each step of a search on or off. */
+export interface SearchSteps {
   readonly applyRules: boolean;
   readonly applySynonyms: boolean;
   readonly applyStopwords: boolean;
-  /** Search with typo tolerance forced on (true) or off (false) for this column only. */
+  /** Search with typo tolerance forced on (true) or off (false), whatever the index has saved. */
   readonly applyTypoTolerance: boolean;
-  readonly contexts: readonly string[];
+}
+
+/** One column's search settings. */
+export interface SideSettings extends SearchSteps {
+  /** Contexts of this column only; null searches as the visitor both views share. */
+  readonly contexts: readonly string[] | null;
   /** Search with the draft field weights handed over from Index settings instead of the saved ones (Tuned only). */
   readonly draftWeights: boolean;
 }
@@ -71,15 +76,21 @@ export interface ContactGroup {
   readonly displayName: string;
 }
 
+/** The settings of both compare columns. */
+export interface Sides {
+  readonly baseline: SideSettings;
+  readonly tuned: SideSettings;
+}
+
 /**
- * The starting settings of both columns. Tuned searches as a visitor does. Without a draft, Baseline is untuned; with one,
+ * The starting settings of both columns, each searching as the shared visitor. Tuned searches as a visitor does. Without a draft, Baseline is untuned; with one,
  * Baseline searches as a visitor does too, so the field weights are the only difference.
  * @param draft Whether draft field weights were handed over.
  * @param draftSupported Whether the host's search can use a draft; when not, a draft leaves both columns equal.
  * @param typoTolerance Whether typo tolerance is on for the index as saved.
  */
-export const defaultSides = (draft: boolean, draftSupported: boolean, typoTolerance: boolean): { baseline: SideSettings; tuned: SideSettings } => {
-  const visitor: SideSettings = { applyRules: true, applySynonyms: true, applyStopwords: true, applyTypoTolerance: typoTolerance, contexts: [], draftWeights: false };
+export const defaultSides = (draft: boolean, draftSupported: boolean, typoTolerance: boolean): Sides => {
+  const visitor: SideSettings = { applyRules: true, applySynonyms: true, applyStopwords: true, applyTypoTolerance: typoTolerance, contexts: null, draftWeights: false };
   return {
     baseline: draft ? visitor : { ...visitor, applyRules: false, applySynonyms: false, applyStopwords: false, applyTypoTolerance: false },
     tuned: { ...visitor, draftWeights: draft && draftSupported },
@@ -87,11 +98,39 @@ export const defaultSides = (draft: boolean, draftSupported: boolean, typoTolera
 };
 
 /**
- * A column's Search command arguments. Every switch is sent explicitly, so typo tolerance is forced on or off rather than left to the saved state.
+ * The Search command arguments of either view. Every switch is sent explicitly, so typo tolerance is forced on or off rather than left to the saved state.
+ * @param search The query text, 1-based page, hits per page and facet selection.
+ * @param steps Which search steps run.
+ * @param contexts The contexts of the simulated visitor; empty for an anonymous one.
+ * @param developer The shared developer filters and sort.
+ * @returns The arguments object sent to the server.
+ */
+export const searchArguments = (
+  search: { readonly query: string; readonly page: number; readonly pageSize: number; readonly facets: FacetSelection },
+  steps: SearchSteps,
+  contexts: readonly string[],
+  developer: DeveloperFilters = noDeveloperFilters,
+) => ({
+  query: search.query,
+  page: search.page,
+  pageSize: search.pageSize,
+  facets: search.facets,
+  // Sent only when used, so a search without developer filters sends exactly what it did before they existed.
+  ...(hasDeveloperFilters(developer) ? toArguments(developer) : {}),
+  applyRules: steps.applyRules,
+  applySynonyms: steps.applySynonyms,
+  applyStopwords: steps.applyStopwords,
+  applyTypoTolerance: steps.applyTypoTolerance,
+  contexts,
+});
+
+/**
+ * A column's Search command arguments: the first page with the column's own switches.
  * @param query The shared query text.
  * @param selection The shared facet selection.
  * @param pageSize Hits per column.
  * @param settings The column's settings.
+ * @param sharedContexts The shared visitor's contexts, sent unless the column has its own.
  * @param draft The handed-over draft field weights JSON, or null when there is none.
  * @param developer The shared developer filters and sort; both columns send them.
  * @returns The arguments object sent to the server.
@@ -101,20 +140,11 @@ export const columnArguments = (
   selection: FacetSelection,
   pageSize: number,
   settings: SideSettings,
+  sharedContexts: readonly string[],
   draft: string | null,
   developer: DeveloperFilters = noDeveloperFilters,
 ) => ({
-  query,
-  page: 1,
-  pageSize,
-  facets: selection,
-  // Sent only when used, so a search without developer filters sends exactly what it did before they existed.
-  ...(hasDeveloperFilters(developer) ? toArguments(developer) : {}),
-  applyRules: settings.applyRules,
-  applySynonyms: settings.applySynonyms,
-  applyStopwords: settings.applyStopwords,
-  applyTypoTolerance: settings.applyTypoTolerance,
-  contexts: settings.contexts,
+  ...searchArguments({ query, page: 1, pageSize, facets: selection }, settings, settings.contexts ?? sharedContexts, developer),
   ...draftArgument(settings, draft),
 });
 
