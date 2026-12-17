@@ -493,6 +493,8 @@ A summary card above the results shows **Total hits** and **Elapsed** (milliseco
 
 A rule whose condition or action from your developers could not run is skipped: it does not fire, and the search goes on without it. The **Rules** step then lists it under **Skipped rules (n)**, even when no rule fired: a chip with a warning icon that opens the rule, followed by *skipped:* the reason and the type, for example *skipped: its condition or action failed (Heartwood.SeasonalSale)*. The reasons:
 
+![The query tester's Rules step after a search for "Ironbark Tool Co.": one fired rule, and under Skipped rules (1) the rule "TEMP skipped rule check" with a warning icon and the line skipped: its settings cannot be read, or name a field the index does not have (LuceneSuite.QueryMatchesField)](assets/images/admin/query-tester-skipped-rule.png)
+
 | Reason | What to do |
 |---|---|
 | *its condition or action type is not registered* | The type was removed from the site ([Unknown condition and action types](#unknown-condition-and-action-types)) |
