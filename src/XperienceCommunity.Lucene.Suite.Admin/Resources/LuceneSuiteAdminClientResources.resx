@@ -12,4 +12,898 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="lucenesuite.client.common.languagehint" xml:space="preserve">
+    <value>Visitors always search one language: their page's.</value>
+  </data>
+  <data name="lucenesuite.client.common.requires.managesynonyms" xml:space="preserve">
+    <value>Requires Site search → Manage synonyms</value>
+  </data>
+  <data name="lucenesuite.client.common.requires.managerules" xml:space="preserve">
+    <value>Requires Site search → Manage rules</value>
+  </data>
+  <data name="lucenesuite.client.reports.preset.days_one" xml:space="preserve">
+    <value>{{count}} day</value>
+  </data>
+  <data name="lucenesuite.client.reports.preset.days_other" xml:space="preserve">
+    <value>{{count}} days</value>
+  </data>
+  <data name="lucenesuite.client.reports.preset.months_one" xml:space="preserve">
+    <value>{{count}} month</value>
+  </data>
+  <data name="lucenesuite.client.reports.preset.months_other" xml:space="preserve">
+    <value>{{count}} months</value>
+  </data>
+  <data name="lucenesuite.client.reports.daterange" xml:space="preserve">
+    <value>{{from}} – {{to}}</value>
+  </data>
+  <data name="lucenesuite.client.reports.delta.nocomparison" xml:space="preserve">
+    <value>No comparison</value>
+  </data>
+  <data name="lucenesuite.client.reports.delta.noprevious" xml:space="preserve">
+    <value>No previous data</value>
+  </data>
+  <data name="lucenesuite.client.reports.delta.vsprevious" xml:space="preserve">
+    <value>{{change}} vs previous period</value>
+  </data>
+  <data name="lucenesuite.client.reports.delta.points" xml:space="preserve">
+    <value>{{points}} pp</value>
+  </data>
+  <data name="lucenesuite.client.reports.percentile.over" xml:space="preserve">
+    <value>over {{time}}</value>
+  </data>
+  <data name="lucenesuite.client.reports.didyoumean.noneshown" xml:space="preserve">
+    <value>No suggestions shown</value>
+  </data>
+  <data name="lucenesuite.client.reports.didyoumean.helpedofshown" xml:space="preserve">
+    <value>{{helped}} of {{shown}} searches</value>
+  </data>
+  <data name="lucenesuite.client.reports.measuredsince" xml:space="preserve">
+    <value>Measured since {{day}}.</value>
+  </data>
+  <data name="lucenesuite.client.reports.metric.searches" xml:space="preserve">
+    <value>Searches</value>
+  </data>
+  <data name="lucenesuite.client.reports.metric.searches.definition" xml:space="preserve">
+    <value>Logical searches in the period.</value>
+  </data>
+  <data name="lucenesuite.client.reports.metric.noresultrate" xml:space="preserve">
+    <value>No-result rate</value>
+  </data>
+  <data name="lucenesuite.client.reports.metric.noresultrate.definition" xml:space="preserve">
+    <value>Share of searches that returned nothing.</value>
+  </data>
+  <data name="lucenesuite.client.reports.metric.ctr" xml:space="preserve">
+    <value>Click-through rate</value>
+  </data>
+  <data name="lucenesuite.client.reports.metric.ctr.definition" xml:space="preserve">
+    <value>Share of searches with at least one result click.</value>
+  </data>
+  <data name="lucenesuite.client.reports.metric.conversionrate" xml:space="preserve">
+    <value>Conversion rate</value>
+  </data>
+  <data name="lucenesuite.client.reports.metric.conversionrate.definition" xml:space="preserve">
+    <value>Share of searches followed by a conversion.</value>
+  </data>
+  <data name="lucenesuite.client.reports.metric.avgclickposition" xml:space="preserve">
+    <value>Avg. click position</value>
+  </data>
+  <data name="lucenesuite.client.reports.metric.avgclickposition.definition" xml:space="preserve">
+    <value>Average position of clicked results (1 is first).</value>
+  </data>
+  <data name="lucenesuite.client.reports.metric.didyoumeanhelped" xml:space="preserve">
+    <value>Did you mean helped</value>
+  </data>
+  <data name="lucenesuite.client.reports.metric.didyoumeanhelped.definition" xml:space="preserve">
+    <value>Share of searches with a Did you mean suggestion where the visitor took the suggestion and found results.</value>
+  </data>
+  <data name="lucenesuite.client.reports.metric.sessiondays" xml:space="preserve">
+    <value>Session-days</value>
+  </data>
+  <data name="lucenesuite.client.reports.metric.sessiondays.definition" xml:space="preserve">
+    <value>Distinct search sessions per day, summed.</value>
+  </data>
+  <data name="lucenesuite.client.reports.block.browse" xml:space="preserve">
+    <value>The browse row has no query text</value>
+  </data>
+  <data name="lucenesuite.client.reports.block.placeholder" xml:space="preserve">
+    <value>Contains a removed value; it is never suggested</value>
+  </data>
+  <data name="lucenesuite.client.reports.didyoumean.share" xml:space="preserve">
+    <value>{{part}} of {{shown}}</value>
+  </data>
+  <data name="lucenesuite.client.reports.didyoumean.more" xml:space="preserve">
+    <value>{{suggestion}} +{{count}} more</value>
+  </data>
+  <data name="lucenesuite.client.reports.didyoumean.others" xml:space="preserve">
+    <value>Also suggested: {{others}}</value>
+  </data>
+  <data name="lucenesuite.client.reports.trend.summary" xml:space="preserve">
+    <value>{{caption}} per day from {{range}}: {{total}} for the period.</value>
+  </data>
+  <data name="lucenesuite.client.reports.trend.summary.peak" xml:space="preserve">
+    <value>{{caption}} per day from {{range}}: {{total}} for the period, highest on {{day}} ({{value}}).</value>
+  </data>
+  <data name="lucenesuite.client.reports.trend.notfinal_one" xml:space="preserve">
+    <value>{{count}} day is not final yet.</value>
+  </data>
+  <data name="lucenesuite.client.reports.trend.notfinal_other" xml:space="preserve">
+    <value>{{count}} days are not final yet.</value>
+  </data>
+  <data name="lucenesuite.client.reports.trend.tablehint" xml:space="preserve">
+    <value>Use "Show as table" for each day's values.</value>
+  </data>
+  <data name="lucenesuite.client.reports.loadfailed.report" xml:space="preserve">
+    <value>The report could not be loaded.</value>
+  </data>
+  <data name="lucenesuite.client.reports.loadfailed.report.stale" xml:space="preserve">
+    <value>The report could not be loaded. The last loaded report is shown.</value>
+  </data>
+  <data name="lucenesuite.client.reports.loadfailed.searchterms" xml:space="preserve">
+    <value>The search terms could not be loaded.</value>
+  </data>
+  <data name="lucenesuite.client.reports.loadfailed.searchterms.stale" xml:space="preserve">
+    <value>The search terms could not be loaded. The last loaded search terms are shown.</value>
+  </data>
+  <data name="lucenesuite.client.reports.loadfailed.noresultqueries" xml:space="preserve">
+    <value>The queries without results could not be loaded.</value>
+  </data>
+  <data name="lucenesuite.client.reports.loadfailed.noresultqueries.stale" xml:space="preserve">
+    <value>The queries without results could not be loaded. The last loaded queries without results are shown.</value>
+  </data>
+  <data name="lucenesuite.client.reports.loadfailed.findings" xml:space="preserve">
+    <value>The findings could not be loaded.</value>
+  </data>
+  <data name="lucenesuite.client.reports.loadfailed.findings.stale" xml:space="preserve">
+    <value>The findings could not be loaded. The last loaded findings are shown.</value>
+  </data>
+  <data name="lucenesuite.client.reports.loadfailed.clickeditems" xml:space="preserve">
+    <value>The clicked items could not be loaded.</value>
+  </data>
+  <data name="lucenesuite.client.reports.loadfailed.clickeditems.stale" xml:space="preserve">
+    <value>The clicked items could not be loaded. The last loaded clicked items are shown.</value>
+  </data>
+  <data name="lucenesuite.client.reports.item.notindexed" xml:space="preserve">
+    <value>The item is no longer in this index</value>
+  </data>
+  <data name="lucenesuite.client.reports.funnel.searches" xml:space="preserve">
+    <value>Searches</value>
+  </data>
+  <data name="lucenesuite.client.reports.funnel.foundresults" xml:space="preserve">
+    <value>{{rate}} found results</value>
+  </data>
+  <data name="lucenesuite.client.reports.funnel.foundresults.tooltip" xml:space="preserve">
+    <value>{{part}} of {{searches}} searches found no results.</value>
+  </data>
+  <data name="lucenesuite.client.reports.funnel.withresults" xml:space="preserve">
+    <value>With results</value>
+  </data>
+  <data name="lucenesuite.client.reports.funnel.withresults.description" xml:space="preserve">
+    <value>Searches that returned at least one result.</value>
+  </data>
+  <data name="lucenesuite.client.reports.funnel.clickedaresult" xml:space="preserve">
+    <value>{{rate}} clicked a result</value>
+  </data>
+  <data name="lucenesuite.client.reports.funnel.noresultstoclick" xml:space="preserve">
+    <value>No results to click</value>
+  </data>
+  <data name="lucenesuite.client.reports.funnel.clickedaresult.tooltip" xml:space="preserve">
+    <value>{{part}} of {{searches}} searches with results got no click.</value>
+  </data>
+  <data name="lucenesuite.client.reports.funnel.clicked" xml:space="preserve">
+    <value>Clicked</value>
+  </data>
+  <data name="lucenesuite.client.reports.funnel.clicked.description" xml:space="preserve">
+    <value>Searches with at least one result click.</value>
+  </data>
+  <data name="lucenesuite.client.reports.funnel.converted.rate" xml:space="preserve">
+    <value>{{rate}} of searches converted</value>
+  </data>
+  <data name="lucenesuite.client.reports.funnel.converted.tooltip" xml:space="preserve">
+    <value>{{part}} of {{searches}} searches were followed by a conversion, with or without a click.</value>
+  </data>
+  <data name="lucenesuite.client.reports.funnel.converted" xml:space="preserve">
+    <value>Converted</value>
+  </data>
+  <data name="lucenesuite.client.reports.funnel.converted.description" xml:space="preserve">
+    <value>Searches followed by a conversion.</value>
+  </data>
+  <data name="lucenesuite.client.common.retry" xml:space="preserve">
+    <value>Retry</value>
+  </data>
+  <data name="lucenesuite.client.common.perpage" xml:space="preserve">
+    <value>{{count}} per page</value>
+  </data>
+  <data name="lucenesuite.client.common.range.rules_one" xml:space="preserve">
+    <value>{{from}}–{{to}} of {{total}} rule</value>
+  </data>
+  <data name="lucenesuite.client.common.range.rules_other" xml:space="preserve">
+    <value>{{from}}–{{to}} of {{total}} rules</value>
+  </data>
+  <data name="lucenesuite.client.common.range.queries_one" xml:space="preserve">
+    <value>{{from}}–{{to}} of {{total}} query</value>
+  </data>
+  <data name="lucenesuite.client.common.range.queries_other" xml:space="preserve">
+    <value>{{from}}–{{to}} of {{total}} queries</value>
+  </data>
+  <data name="lucenesuite.client.common.range.items_one" xml:space="preserve">
+    <value>{{from}}–{{to}} of {{total}} item</value>
+  </data>
+  <data name="lucenesuite.client.common.range.items_other" xml:space="preserve">
+    <value>{{from}}–{{to}} of {{total}} items</value>
+  </data>
+  <data name="lucenesuite.client.common.range.documents_one" xml:space="preserve">
+    <value>{{from}}–{{to}} of {{total}} document</value>
+  </data>
+  <data name="lucenesuite.client.common.range.documents_other" xml:space="preserve">
+    <value>{{from}}–{{to}} of {{total}} documents</value>
+  </data>
+  <data name="lucenesuite.client.reports.tone.better" xml:space="preserve">
+    <value>(better)</value>
+  </data>
+  <data name="lucenesuite.client.reports.tone.worse" xml:space="preserve">
+    <value>(worse)</value>
+  </data>
+  <data name="lucenesuite.client.insights.contentgap" xml:space="preserve">
+    <value>No results</value>
+  </data>
+  <data name="lucenesuite.client.insights.contentgap.explanation" xml:space="preserve">
+    <value>Searches for these queries often found nothing. Add a synonym or a rule, or create the missing content.</value>
+  </data>
+  <data name="lucenesuite.client.insights.relevancemiss" xml:space="preserve">
+    <value>Results not clicked</value>
+  </data>
+  <data name="lucenesuite.client.insights.relevancemiss.explanation" xml:space="preserve">
+    <value>These queries found results, but people rarely clicked any. Check the results and promote better ones with a rule.</value>
+  </data>
+  <data name="lucenesuite.client.insights.buriedanswer" xml:space="preserve">
+    <value>Answer buried</value>
+  </data>
+  <data name="lucenesuite.client.insights.buriedanswer.explanation" xml:space="preserve">
+    <value>People clicked results far down the list. Move the answer up with a rule.</value>
+  </data>
+  <data name="lucenesuite.client.insights.slowquery" xml:space="preserve">
+    <value>Slow</value>
+  </data>
+  <data name="lucenesuite.client.insights.slowquery.explanation" xml:space="preserve">
+    <value>These queries took long to answer. Check them in the query tester.</value>
+  </data>
+  <data name="lucenesuite.client.insights.regression" xml:space="preserve">
+    <value>Got worse</value>
+  </data>
+  <data name="lucenesuite.client.insights.regression.explanation" xml:space="preserve">
+    <value>These queries do worse than in the previous period of the same length.</value>
+  </data>
+  <data name="lucenesuite.client.insights.change.noresultrate" xml:space="preserve">
+    <value>No-result rate {{previous}} → {{current}}</value>
+  </data>
+  <data name="lucenesuite.client.insights.change.ctr" xml:space="preserve">
+    <value>CTR {{previous}} → {{current}}</value>
+  </data>
+  <data name="lucenesuite.client.insights.evidence.contentgap" xml:space="preserve">
+    <value>{{affected}} of {{searches}} searches had no results ({{rate}})</value>
+  </data>
+  <data name="lucenesuite.client.insights.evidence.relevancemiss" xml:space="preserve">
+    <value>{{affected}} of {{searches}} searches found results but got no click (CTR {{rate}})</value>
+  </data>
+  <data name="lucenesuite.client.insights.evidence.buriedanswer" xml:space="preserve">
+    <value>Clicked on average at position {{position}} in {{affected}} searches</value>
+  </data>
+  <data name="lucenesuite.client.insights.evidence.slowquery" xml:space="preserve">
+    <value>{{affected}} of {{searches}} searches were slow; p95 {{p95}}</value>
+  </data>
+  <data name="lucenesuite.client.insights.evidence.regression" xml:space="preserve">
+    <value>Worse than in the previous period</value>
+  </data>
+  <data name="lucenesuite.client.insights.fix.synonymnumbered" xml:space="preserve">
+    <value>Synonym {{number}}</value>
+  </data>
+  <data name="lucenesuite.client.insights.fix.synonym" xml:space="preserve">
+    <value>Synonym</value>
+  </data>
+  <data name="lucenesuite.client.insights.fix.rule" xml:space="preserve">
+    <value>Rule "{{name}}"</value>
+  </data>
+  <data name="lucenesuite.client.insights.summary.findings_one" xml:space="preserve">
+    <value>{{findings}} finding</value>
+  </data>
+  <data name="lucenesuite.client.insights.summary.findings_other" xml:space="preserve">
+    <value>{{findings}} findings</value>
+  </data>
+  <data name="lucenesuite.client.insights.summary.checked_one" xml:space="preserve">
+    <value>{{queries}} query checked</value>
+  </data>
+  <data name="lucenesuite.client.insights.summary.checked_other" xml:space="preserve">
+    <value>{{queries}} queries checked</value>
+  </data>
+  <data name="lucenesuite.client.insights.summary.checkedmost_one" xml:space="preserve">
+    <value>{{queries}} most searched query checked</value>
+  </data>
+  <data name="lucenesuite.client.insights.summary.checkedmost_other" xml:space="preserve">
+    <value>{{queries}} most searched queries checked</value>
+  </data>
+  <data name="lucenesuite.client.insights.summary.top" xml:space="preserve">
+    <value>showing the top {{shown}}</value>
+  </data>
+  <data name="lucenesuite.client.reports.metric.searches.breakdown" xml:space="preserve">
+    <value>Show the searches breakdown for this period</value>
+  </data>
+  <data name="lucenesuite.client.reports.metric.noresultrate.breakdown" xml:space="preserve">
+    <value>Show the no-result rate breakdown for this period</value>
+  </data>
+  <data name="lucenesuite.client.reports.metric.ctr.breakdown" xml:space="preserve">
+    <value>Show the click-through rate breakdown for this period</value>
+  </data>
+  <data name="lucenesuite.client.reports.metric.conversionrate.breakdown" xml:space="preserve">
+    <value>Show the conversion rate breakdown for this period</value>
+  </data>
+  <data name="lucenesuite.client.reports.metric.avgclickposition.breakdown" xml:space="preserve">
+    <value>Show the avg. click position breakdown for this period</value>
+  </data>
+  <data name="lucenesuite.client.reports.metric.didyoumeanhelped.breakdown" xml:space="preserve">
+    <value>Show the did you mean helped breakdown for this period</value>
+  </data>
+  <data name="lucenesuite.client.reports.metric.sessiondays.breakdown" xml:space="preserve">
+    <value>Show the session-days breakdown for this period</value>
+  </data>
+  <data name="lucenesuite.client.common.close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="lucenesuite.client.common.undo" xml:space="preserve">
+    <value>Undo</value>
+  </data>
+  <data name="lucenesuite.client.common.language" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="lucenesuite.client.common.language.all" xml:space="preserve">
+    <value>All languages</value>
+  </data>
+  <data name="lucenesuite.client.reports.block.failed" xml:space="preserve">
+    <value>"{{query}}" could not be blocked. Try again.</value>
+  </data>
+  <data name="lucenesuite.client.reports.block.undofailed" xml:space="preserve">
+    <value>The block could not be undone. Try again.</value>
+  </data>
+  <data name="lucenesuite.client.reports.title" xml:space="preserve">
+    <value>Search reports</value>
+  </data>
+  <data name="lucenesuite.client.reports.custom" xml:space="preserve">
+    <value>Custom</value>
+  </data>
+  <data name="lucenesuite.client.reports.previousdays_one" xml:space="preserve">
+    <value>Previous {{count}} day</value>
+  </data>
+  <data name="lucenesuite.client.reports.previousdays_other" xml:space="preserve">
+    <value>Previous {{count}} days</value>
+  </data>
+  <data name="lucenesuite.client.reports.nextdays_one" xml:space="preserve">
+    <value>Next {{count}} day</value>
+  </data>
+  <data name="lucenesuite.client.reports.nextdays_other" xml:space="preserve">
+    <value>Next {{count}} days</value>
+  </data>
+  <data name="lucenesuite.client.reports.rangecompared" xml:space="preserve">
+    <value>{{range}} (UTC)&lt;muted&gt;, compared with {{previous}}&lt;/muted&gt;</value>
+  </data>
+  <data name="lucenesuite.client.reports.source" xml:space="preserve">
+    <value>Source</value>
+  </data>
+  <data name="lucenesuite.client.reports.source.all" xml:space="preserve">
+    <value>All searches</value>
+  </data>
+  <data name="lucenesuite.client.reports.source.pages" xml:space="preserve">
+    <value>Page searches</value>
+  </data>
+  <data name="lucenesuite.client.reports.language.none" xml:space="preserve">
+    <value>No language recorded</value>
+  </data>
+  <data name="lucenesuite.client.reports.loading" xml:space="preserve">
+    <value>Loading search reports</value>
+  </data>
+  <data name="lucenesuite.client.reports.customrange" xml:space="preserve">
+    <value>Custom range</value>
+  </data>
+  <data name="lucenesuite.client.reports.stale" xml:space="preserve">
+    <value>Showing the last loaded report.</value>
+  </data>
+  <data name="lucenesuite.client.reports.blockedsuggestions" xml:space="preserve">
+    <value>Blocked suggestions</value>
+  </data>
+  <data name="lucenesuite.client.reports.partial.since" xml:space="preserve">
+    <value>The previous period starts before the first data ({{day}}), so changes are not shown.</value>
+  </data>
+  <data name="lucenesuite.client.reports.partial" xml:space="preserve">
+    <value>The previous period starts before the first data, so changes are not shown.</value>
+  </data>
+  <data name="lucenesuite.client.reports.notfinal" xml:space="preserve">
+    <value>Recent days are not final</value>
+  </data>
+  <data name="lucenesuite.client.reports.notfinal.after" xml:space="preserve">
+    <value>Days after {{day}} have not been rolled up yet; their numbers can still grow.</value>
+  </data>
+  <data name="lucenesuite.client.reports.notfinal.none" xml:space="preserve">
+    <value>No day has been rolled up yet, so every day can still change.</value>
+  </data>
+  <data name="lucenesuite.client.reports.empty" xml:space="preserve">
+    <value>No searches in this period</value>
+  </data>
+  <data name="lucenesuite.client.reports.empty.tester" xml:space="preserve">
+    <value>Open query tester</value>
+  </data>
+  <data name="lucenesuite.client.reports.empty.text" xml:space="preserve">
+    <value>Reports fill in once visitors search the site. Searches made in the query tester are not tracked.</value>
+  </data>
+  <data name="lucenesuite.client.reports.keymetrics" xml:space="preserve">
+    <value>Key metrics</value>
+  </data>
+  <data name="lucenesuite.client.reports.keymetrics.description" xml:space="preserve">
+    <value>Select a metric to chart it below. The info icon on a tile explains the metric.</value>
+  </data>
+  <data name="lucenesuite.client.reports.volume" xml:space="preserve">
+    <value>Volume</value>
+  </data>
+  <data name="lucenesuite.client.reports.volume.group" xml:space="preserve">
+    <value>Volume metrics</value>
+  </data>
+  <data name="lucenesuite.client.reports.quality" xml:space="preserve">
+    <value>Quality</value>
+  </data>
+  <data name="lucenesuite.client.reports.quality.group" xml:space="preserve">
+    <value>Quality metrics</value>
+  </data>
+  <data name="lucenesuite.client.reports.trend" xml:space="preserve">
+    <value>Trend</value>
+  </data>
+  <data name="lucenesuite.client.reports.trend.title" xml:space="preserve">
+    <value>{{metric}} per day</value>
+  </data>
+  <data name="lucenesuite.client.reports.showastable" xml:space="preserve">
+    <value>Show as table</value>
+  </data>
+  <data name="lucenesuite.client.reports.showbreakdown" xml:space="preserve">
+    <value>Show breakdown</value>
+  </data>
+  <data name="lucenesuite.client.reports.trend.day" xml:space="preserve">
+    <value>Day</value>
+  </data>
+  <data name="lucenesuite.client.reports.trend.average" xml:space="preserve">
+    <value>7-day average</value>
+  </data>
+  <data name="lucenesuite.client.reports.trend.final" xml:space="preserve">
+    <value>Final</value>
+  </data>
+  <data name="lucenesuite.client.reports.trend.final.yes" xml:space="preserve">
+    <value>Yes</value>
+  </data>
+  <data name="lucenesuite.client.reports.trend.final.notyet" xml:space="preserve">
+    <value>Not yet</value>
+  </data>
+  <data name="lucenesuite.client.reports.trend.rollingaverage" xml:space="preserve">
+    <value>7-day rolling average</value>
+  </data>
+  <data name="lucenesuite.client.reports.trend.notfinalyet" xml:space="preserve">
+    <value>Not final yet</value>
+  </data>
+  <data name="lucenesuite.client.reports.attention" xml:space="preserve">
+    <value>Needs attention</value>
+  </data>
+  <data name="lucenesuite.client.reports.attention.title" xml:space="preserve">
+    <value>Fix these first</value>
+  </data>
+  <data name="lucenesuite.client.reports.performance" xml:space="preserve">
+    <value>Performance</value>
+  </data>
+  <data name="lucenesuite.client.reports.responsetime" xml:space="preserve">
+    <value>Response time</value>
+  </data>
+  <data name="lucenesuite.client.reports.responsetime.details" xml:space="preserve">
+    <value>Response-time details</value>
+  </data>
+  <data name="lucenesuite.client.reports.median" xml:space="preserve">
+    <value>Median</value>
+  </data>
+  <data name="lucenesuite.client.reports.breakdown.title" xml:space="preserve">
+    <value>{{metric}}: period breakdown</value>
+  </data>
+  <data name="lucenesuite.client.reports.breakdown.glance" xml:space="preserve">
+    <value>At a glance</value>
+  </data>
+  <data name="lucenesuite.client.reports.breakdown.total" xml:space="preserve">
+    <value>Total for the period</value>
+  </data>
+  <data name="lucenesuite.client.reports.breakdown.period" xml:space="preserve">
+    <value>For the period</value>
+  </data>
+  <data name="lucenesuite.client.reports.breakdown.previous" xml:space="preserve">
+    <value>Previous period</value>
+  </data>
+  <data name="lucenesuite.client.reports.breakdown.average" xml:space="preserve">
+    <value>Average per day</value>
+  </data>
+  <data name="lucenesuite.client.reports.breakdown.alldays_one" xml:space="preserve">
+    <value>Over all {{count}} day</value>
+  </data>
+  <data name="lucenesuite.client.reports.breakdown.alldays_other" xml:space="preserve">
+    <value>Over all {{count}} days</value>
+  </data>
+  <data name="lucenesuite.client.reports.breakdown.searchdays" xml:space="preserve">
+    <value>Over the days that had searches</value>
+  </data>
+  <data name="lucenesuite.client.reports.breakdown.extremes" xml:space="preserve">
+    <value>Highest and lowest days</value>
+  </data>
+  <data name="lucenesuite.client.reports.breakdown.finalonly" xml:space="preserve">
+    <value>Final days only</value>
+  </data>
+  <data name="lucenesuite.client.reports.breakdown.highest" xml:space="preserve">
+    <value>Highest day</value>
+  </data>
+  <data name="lucenesuite.client.reports.breakdown.lowest" xml:space="preserve">
+    <value>Lowest day</value>
+  </data>
+  <data name="lucenesuite.client.reports.breakdown.nofinalday" xml:space="preserve">
+    <value>No final day yet</value>
+  </data>
+  <data name="lucenesuite.client.reports.breakdown.patterns" xml:space="preserve">
+    <value>Patterns</value>
+  </data>
+  <data name="lucenesuite.client.reports.breakdown.standsout" xml:space="preserve">
+    <value>What stands out</value>
+  </data>
+  <data name="lucenesuite.client.reports.breakdown.activedays" xml:space="preserve">
+    <value>Days with searches</value>
+  </data>
+  <data name="lucenesuite.client.reports.breakdown.activedays.value" xml:space="preserve">
+    <value>{{active}} of {{total}}</value>
+  </data>
+  <data name="lucenesuite.client.reports.breakdown.latest" xml:space="preserve">
+    <value>Latest final day vs its 7-day average</value>
+  </data>
+  <data name="lucenesuite.client.reports.breakdown.latest.value" xml:space="preserve">
+    <value>{{value}} vs {{average}} ({{day}})</value>
+  </data>
+  <data name="lucenesuite.client.reports.breakdown.noresults" xml:space="preserve">
+    <value>Searches with no results</value>
+  </data>
+  <data name="lucenesuite.client.reports.latency.description" xml:space="preserve">
+    <value>How long searches took, {{range}}.</value>
+  </data>
+  <data name="lucenesuite.client.reports.latency.summary" xml:space="preserve">
+    <value>Searches by response time: median {{median}}, p95 {{p95}}. Use "Show as table" for each bucket.</value>
+  </data>
+  <data name="lucenesuite.client.reports.allinsights" xml:space="preserve">
+    <value>All insights</value>
+  </data>
+  <data name="lucenesuite.client.queries.view.searches" xml:space="preserve">
+    <value>Top</value>
+  </data>
+  <data name="lucenesuite.client.queries.view.searches.title" xml:space="preserve">
+    <value>Most searched queries</value>
+  </data>
+  <data name="lucenesuite.client.queries.view.noresults" xml:space="preserve">
+    <value>No results</value>
+  </data>
+  <data name="lucenesuite.client.queries.view.noresults.title" xml:space="preserve">
+    <value>Queries without results</value>
+  </data>
+  <data name="lucenesuite.client.queries.view.lowestctr" xml:space="preserve">
+    <value>Lowest CTR</value>
+  </data>
+  <data name="lucenesuite.client.queries.view.lowestctr.title" xml:space="preserve">
+    <value>Queries with the lowest click-through</value>
+  </data>
+  <data name="lucenesuite.client.queries.view.slowest" xml:space="preserve">
+    <value>Slowest</value>
+  </data>
+  <data name="lucenesuite.client.queries.view.slowest.title" xml:space="preserve">
+    <value>Slowest queries</value>
+  </data>
+  <data name="lucenesuite.client.queries.view.didyoumean" xml:space="preserve">
+    <value>Did you mean</value>
+  </data>
+  <data name="lucenesuite.client.queries.view.didyoumean.title" xml:space="preserve">
+    <value>Queries that got a Did you mean</value>
+  </data>
+  <data name="lucenesuite.client.queries.column.query" xml:space="preserve">
+    <value>Query</value>
+  </data>
+  <data name="lucenesuite.client.queries.column.noresults" xml:space="preserve">
+    <value>No results</value>
+  </data>
+  <data name="lucenesuite.client.queries.column.ctr" xml:space="preserve">
+    <value>CTR</value>
+  </data>
+  <data name="lucenesuite.client.queries.column.ctr.tooltip" xml:space="preserve">
+    <value>Click-through rate. {{definition}}</value>
+  </data>
+  <data name="lucenesuite.client.queries.column.p95.tooltip" xml:space="preserve">
+    <value>Response time that 95% of the searches for this query stayed within.</value>
+  </data>
+  <data name="lucenesuite.client.common.actions" xml:space="preserve">
+    <value>Actions</value>
+  </data>
+  <data name="lucenesuite.client.queries.column.suggested" xml:space="preserve">
+    <value>Suggested</value>
+  </data>
+  <data name="lucenesuite.client.queries.column.shown" xml:space="preserve">
+    <value>Shown</value>
+  </data>
+  <data name="lucenesuite.client.queries.column.shown.tooltip" xml:space="preserve">
+    <value>Searches for this query that showed a Did you mean suggestion.</value>
+  </data>
+  <data name="lucenesuite.client.queries.column.accepted" xml:space="preserve">
+    <value>Accepted</value>
+  </data>
+  <data name="lucenesuite.client.queries.column.accepted.tooltip" xml:space="preserve">
+    <value>Share of those searches where the visitor clicked the suggestion.</value>
+  </data>
+  <data name="lucenesuite.client.queries.column.helped" xml:space="preserve">
+    <value>Helped</value>
+  </data>
+  <data name="lucenesuite.client.queries.column.helped.tooltip" xml:space="preserve">
+    <value>Share of those searches where the visitor clicked the suggestion and the suggested search found results.</value>
+  </data>
+  <data name="lucenesuite.client.queries.browse" xml:space="preserve">
+    <value>(browse – no query text)</value>
+  </data>
+  <data name="lucenesuite.client.queries.placeholder" xml:space="preserve">
+    <value>Contains a removed value; a rule or synonym would never match</value>
+  </data>
+  <data name="lucenesuite.client.queries.action.tester" xml:space="preserve">
+    <value>Open in query tester</value>
+  </data>
+  <data name="lucenesuite.client.queries.action.tester.name" xml:space="preserve">
+    <value>Open "{{query}}" in the query tester</value>
+  </data>
+  <data name="lucenesuite.client.queries.action.tester.browse" xml:space="preserve">
+    <value>Open the browse row in the query tester</value>
+  </data>
+  <data name="lucenesuite.client.queries.action.rule" xml:space="preserve">
+    <value>Create rule</value>
+  </data>
+  <data name="lucenesuite.client.queries.action.rule.name" xml:space="preserve">
+    <value>Create rule for "{{query}}"</value>
+  </data>
+  <data name="lucenesuite.client.queries.action.rule.browse" xml:space="preserve">
+    <value>Create rule for the browse row</value>
+  </data>
+  <data name="lucenesuite.client.queries.action.synonym" xml:space="preserve">
+    <value>Add synonym</value>
+  </data>
+  <data name="lucenesuite.client.queries.action.synonym.name" xml:space="preserve">
+    <value>Add synonym for "{{query}}"</value>
+  </data>
+  <data name="lucenesuite.client.queries.action.synonym.browse" xml:space="preserve">
+    <value>Add synonym for the browse row</value>
+  </data>
+  <data name="lucenesuite.client.queries.action.synonymof.name" xml:space="preserve">
+    <value>Add "{{query}}" and "{{synonym}}" as synonyms</value>
+  </data>
+  <data name="lucenesuite.client.queries.action.synonymof.browse" xml:space="preserve">
+    <value>Add the browse row and "{{synonym}}" as synonyms</value>
+  </data>
+  <data name="lucenesuite.client.queries.action.suggest" xml:space="preserve">
+    <value>Add as suggestion</value>
+  </data>
+  <data name="lucenesuite.client.queries.action.suggest.name" xml:space="preserve">
+    <value>Add "{{query}}" as a suggestion</value>
+  </data>
+  <data name="lucenesuite.client.queries.action.suggest.browse" xml:space="preserve">
+    <value>Add the browse row as a suggestion</value>
+  </data>
+  <data name="lucenesuite.client.queries.action.block" xml:space="preserve">
+    <value>Block suggestion</value>
+  </data>
+  <data name="lucenesuite.client.queries.action.block.name" xml:space="preserve">
+    <value>Block "{{query}}" from suggestions</value>
+  </data>
+  <data name="lucenesuite.client.queries.action.block.browse" xml:space="preserve">
+    <value>Block the browse row from suggestions</value>
+  </data>
+  <data name="lucenesuite.client.queries.unavailable.rule" xml:space="preserve">
+    <value>Create rule unavailable: {{reason}}.</value>
+  </data>
+  <data name="lucenesuite.client.queries.unavailable.synonym" xml:space="preserve">
+    <value>Add synonym unavailable: {{reason}}.</value>
+  </data>
+  <data name="lucenesuite.client.queries.unavailable.suggest" xml:space="preserve">
+    <value>Add as suggestion unavailable: {{reason}}.</value>
+  </data>
+  <data name="lucenesuite.client.queries.unavailable.block" xml:space="preserve">
+    <value>Block suggestion unavailable: {{reason}}.</value>
+  </data>
+  <data name="lucenesuite.client.queries.empty.noresults" xml:space="preserve">
+    <value>No reported query was missing results in this period.</value>
+  </data>
+  <data name="lucenesuite.client.queries.empty" xml:space="preserve">
+    <value>No query reached the reporting threshold in this period.</value>
+  </data>
+  <data name="lucenesuite.client.queries.empty.didyoumeanoff" xml:space="preserve">
+    <value>Did you mean is off for this index. Turn it on in &lt;link&gt;Index settings&lt;/link&gt; → Offer Did you mean below (results).</value>
+  </data>
+  <data name="lucenesuite.client.queries.empty.didyoumean" xml:space="preserve">
+    <value>No search got a Did you mean suggestion in this period.</value>
+  </data>
+  <data name="lucenesuite.client.queries.title" xml:space="preserve">
+    <value>Search terms</value>
+  </data>
+  <data name="lucenesuite.client.common.rowsperpage" xml:space="preserve">
+    <value>Rows per page</value>
+  </data>
+  <data name="lucenesuite.client.queries.viewfrom" xml:space="preserve">
+    <value>Showing queries for: {{metric}}</value>
+  </data>
+  <data name="lucenesuite.client.queries.showall" xml:space="preserve">
+    <value>Show all queries</value>
+  </data>
+  <data name="lucenesuite.client.queries.loading" xml:space="preserve">
+    <value>Loading search terms</value>
+  </data>
+  <data name="lucenesuite.client.queries.other.didyoumean_one" xml:space="preserve">
+    <value>(other): {{searches}} more search with a suggestion from queries below the reporting threshold</value>
+  </data>
+  <data name="lucenesuite.client.queries.other.didyoumean_other" xml:space="preserve">
+    <value>(other): {{searches}} more searches with a suggestion from queries below the reporting threshold</value>
+  </data>
+  <data name="lucenesuite.client.queries.other_one" xml:space="preserve">
+    <value>(other): {{searches}} search from queries below the reporting threshold</value>
+  </data>
+  <data name="lucenesuite.client.queries.other_other" xml:space="preserve">
+    <value>(other): {{searches}} searches from queries below the reporting threshold</value>
+  </data>
+  <data name="lucenesuite.client.queries.other.tooltip" xml:space="preserve">
+    <value>Queries are named only after enough searches on enough distinct days. Everything else in the period, and texts already folded by retention, is counted here.</value>
+  </data>
+  <data name="lucenesuite.client.items.column.item" xml:space="preserve">
+    <value>Item</value>
+  </data>
+  <data name="lucenesuite.client.items.column.contenttype" xml:space="preserve">
+    <value>Content type</value>
+  </data>
+  <data name="lucenesuite.client.items.column.clicked" xml:space="preserve">
+    <value>Clicked searches</value>
+  </data>
+  <data name="lucenesuite.client.items.column.position" xml:space="preserve">
+    <value>Avg. position</value>
+  </data>
+  <data name="lucenesuite.client.items.column.conversions" xml:space="preserve">
+    <value>Conversions</value>
+  </data>
+  <data name="lucenesuite.client.items.notindexed" xml:space="preserve">
+    <value>Not in this index</value>
+  </data>
+  <data name="lucenesuite.client.items.name.guid" xml:space="preserve">
+    <value>item {{guid}}</value>
+  </data>
+  <data name="lucenesuite.client.items.name" xml:space="preserve">
+    <value>"{{title}}"</value>
+  </data>
+  <data name="lucenesuite.client.items.loading" xml:space="preserve">
+    <value>Loading clicked items</value>
+  </data>
+  <data name="lucenesuite.client.items.empty" xml:space="preserve">
+    <value>No clicked items in this period.</value>
+  </data>
+  <data name="lucenesuite.client.items.perpage" xml:space="preserve">
+    <value>Items per page</value>
+  </data>
+  <data name="lucenesuite.client.items.eyebrow" xml:space="preserve">
+    <value>Popular content</value>
+  </data>
+  <data name="lucenesuite.client.items.title" xml:space="preserve">
+    <value>Top clicked items</value>
+  </data>
+  <data name="lucenesuite.client.items.description_one" xml:space="preserve">
+    <value>{{items}} item, {{clicked}} clicked searches and {{conversions}} conversions in this period.</value>
+  </data>
+  <data name="lucenesuite.client.items.description_other" xml:space="preserve">
+    <value>{{items}} items, {{clicked}} clicked searches and {{conversions}} conversions in this period.</value>
+  </data>
+  <data name="lucenesuite.client.items.showall" xml:space="preserve">
+    <value>Show all</value>
+  </data>
+  <data name="lucenesuite.client.items.all" xml:space="preserve">
+    <value>Show all clicked items</value>
+  </data>
+  <data name="lucenesuite.client.items.allpanel" xml:space="preserve">
+    <value>All clicked items</value>
+  </data>
+  <data name="lucenesuite.client.items.pin.forquery" xml:space="preserve">
+    <value>Pin for this query</value>
+  </data>
+  <data name="lucenesuite.client.items.pin.newrule" xml:space="preserve">
+    <value>Pin in a new rule</value>
+  </data>
+  <data name="lucenesuite.client.items.hide.forquery" xml:space="preserve">
+    <value>Hide for this query</value>
+  </data>
+  <data name="lucenesuite.client.items.hide.newrule" xml:space="preserve">
+    <value>Hide in a new rule</value>
+  </data>
+  <data name="lucenesuite.client.items.pin.newrule.name" xml:space="preserve">
+    <value>Pin {{name}} in a new rule</value>
+  </data>
+  <data name="lucenesuite.client.items.pin.thisquery.name" xml:space="preserve">
+    <value>Pin {{name}} for this query</value>
+  </data>
+  <data name="lucenesuite.client.items.pin.query.name" xml:space="preserve">
+    <value>Pin {{name}} for "{{query}}"</value>
+  </data>
+  <data name="lucenesuite.client.items.hide.newrule.name" xml:space="preserve">
+    <value>Hide {{name}} in a new rule</value>
+  </data>
+  <data name="lucenesuite.client.items.hide.thisquery.name" xml:space="preserve">
+    <value>Hide {{name}} for this query</value>
+  </data>
+  <data name="lucenesuite.client.items.hide.query.name" xml:space="preserve">
+    <value>Hide {{name}} for "{{query}}"</value>
+  </data>
+  <data name="lucenesuite.client.items.unavailable" xml:space="preserve">
+    <value>Pin and hide unavailable: {{reason}}.</value>
+  </data>
+  <data name="lucenesuite.client.funnel.columntooltip_one" xml:space="preserve">
+    <value>{{stage}}: {{searches}} search</value>
+  </data>
+  <data name="lucenesuite.client.funnel.columntooltip_other" xml:space="preserve">
+    <value>{{stage}}: {{searches}} searches</value>
+  </data>
+  <data name="lucenesuite.client.funnel.eyebrow" xml:space="preserve">
+    <value>Drop-off</value>
+  </data>
+  <data name="lucenesuite.client.funnel.title" xml:space="preserve">
+    <value>Search funnel</value>
+  </data>
+  <data name="lucenesuite.client.funnel.description" xml:space="preserve">
+    <value>Where searches stop on the way to a click and a conversion. Conversions count with or without a click.</value>
+  </data>
+  <data name="lucenesuite.client.funnel.stage" xml:space="preserve">
+    <value>Stage</value>
+  </data>
+  <data name="lucenesuite.client.funnel.next" xml:space="preserve">
+    <value>To the next stage</value>
+  </data>
+  <data name="lucenesuite.client.funnel.next.value" xml:space="preserve">
+    <value>{{label}}. {{tooltip}}</value>
+  </data>
+  <data name="lucenesuite.client.insights.searches_one" xml:space="preserve">
+    <value>{{searches}} search</value>
+  </data>
+  <data name="lucenesuite.client.insights.searches_other" xml:space="preserve">
+    <value>{{searches}} searches</value>
+  </data>
+  <data name="lucenesuite.client.insights.applies" xml:space="preserve">
+    <value>Already applies:</value>
+  </data>
+  <data name="lucenesuite.client.insights.annotationsfailed" xml:space="preserve">
+    <value>Existing fixes could not be checked.</value>
+  </data>
+  <data name="lucenesuite.client.insights.group" xml:space="preserve">
+    <value>{{label}} ({{number}})</value>
+  </data>
+  <data name="lucenesuite.client.insights.noresults.loading" xml:space="preserve">
+    <value>Loading queries without results</value>
+  </data>
+  <data name="lucenesuite.client.insights.nothing" xml:space="preserve">
+    <value>Nothing needs attention in this period.</value>
+  </data>
+  <data name="lucenesuite.client.insights.noresults.intro" xml:space="preserve">
+    <value>No findings at your thresholds. Top queries without results:</value>
+  </data>
+  <data name="lucenesuite.client.insights.noresults" xml:space="preserve">
+    <value>Queries without results</value>
+  </data>
+  <data name="lucenesuite.client.insights.noresults.row_one" xml:space="preserve">
+    <value>{{searches}} search · {{rate}} without results</value>
+  </data>
+  <data name="lucenesuite.client.insights.noresults.row_other" xml:space="preserve">
+    <value>{{searches}} searches · {{rate}} without results</value>
+  </data>
+  <data name="lucenesuite.client.insights.loading" xml:space="preserve">
+    <value>Loading findings</value>
+  </data>
+  <data name="lucenesuite.client.insights.top" xml:space="preserve">
+    <value>Top findings</value>
+  </data>
+  <data name="lucenesuite.client.insights.showall" xml:space="preserve">
+    <value>Show all insights</value>
+  </data>
 </root>

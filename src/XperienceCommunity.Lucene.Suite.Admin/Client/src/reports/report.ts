@@ -1,6 +1,8 @@
 // Report days are UTC calendar days kept as "yyyy-MM-dd" strings end to end: never parsed with the Date
 // constructor and never produced with toISOString on a local Date, so no time zone can shift them.
 
+import { text } from "../text.ts";
+
 export type Day = string;
 
 export interface DayRange {
@@ -71,7 +73,7 @@ export const NO_LANGUAGE: Language = { kind: "none" };
 const LANGUAGE_PREFIX = "language:";
 
 /** The hint under a search's Language choice, whose default searches every language at once. */
-export const LANGUAGE_HINT = "Visitors always search one language: their page's.";
+export const languageHint = (): string => text("lucenesuite.client.common.languagehint");
 
 /** The Select value of a language choice; a language's is prefixed, so a language named "none" is never the No language recorded choice. */
 export const languageValue = (language: Language): string => (language.kind === "language" ? `${LANGUAGE_PREFIX}${language.name}` : language.kind);
@@ -105,10 +107,34 @@ export const offeredLanguage = (requested: unknown, languages: readonly Language
 };
 
 export const PRESETS = [
-  { id: "7", label: "7 days", days: 7 },
-  { id: "30", label: "30 days", days: 30 },
-  { id: "90", label: "90 days", days: 90 },
-  { id: "365", label: "12 months", days: 365 },
+  {
+    id: "7",
+    get label() {
+      return text("lucenesuite.client.reports.preset.days", { count: 7 });
+    },
+    days: 7,
+  },
+  {
+    id: "30",
+    get label() {
+      return text("lucenesuite.client.reports.preset.days", { count: 30 });
+    },
+    days: 30,
+  },
+  {
+    id: "90",
+    get label() {
+      return text("lucenesuite.client.reports.preset.days", { count: 90 });
+    },
+    days: 90,
+  },
+  {
+    id: "365",
+    get label() {
+      return text("lucenesuite.client.reports.preset.months", { count: 12 });
+    },
+    days: 365,
+  },
 ] as const;
 
 export const CUSTOM = "custom";
@@ -180,7 +206,8 @@ export const dayLabel = (day: Day, locale?: string, short = false): string =>
     utcMs(day)!,
   );
 
-export const rangeLabel = (range: DayRange, locale?: string): string => `${dayLabel(range.from, locale)} – ${dayLabel(range.to, locale)}`;
+export const rangeLabel = (range: DayRange, locale?: string): string =>
+  text("lucenesuite.client.reports.daterange", { from: dayLabel(range.from, locale), to: dayLabel(range.to, locale) });
 
 export const DASH = "—";
 
@@ -199,36 +226,41 @@ export const formatPosition = (value: number | null | undefined, locale?: string
 const oneDecimal = (value: number, locale?: string) =>
   new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Math.abs(value));
 
-export const NO_COMPARISON = "No comparison";
-export const NO_PREVIOUS = "No previous data";
-const VS = "vs previous period";
+/** The delta text when the previous period is only partly kept. */
+const noComparison = () => text("lucenesuite.client.reports.delta.nocomparison");
+
+/** The delta text when the previous period has no value. */
+const noPrevious = () => text("lucenesuite.client.reports.delta.noprevious");
+
+/** A signed change against the previous period, as in "+3.0 pp vs previous period". */
+const vsPrevious = (change: string) => text("lucenesuite.client.reports.delta.vsprevious", { change });
 
 /** Counts: relative change from the server ("+15.0 % vs previous period"). */
 export const countDelta = (delta: number | null | undefined, partial: boolean, locale?: string): string =>
-  partial ? NO_COMPARISON : delta == null ? NO_PREVIOUS : `${signed(round1(delta * 100), `${oneDecimal(delta * 100, locale)} %`)} ${VS}`;
+  partial ? noComparison() : delta == null ? noPrevious() : vsPrevious(signed(round1(delta * 100), `${oneDecimal(delta * 100, locale)} %`));
 
 /** Rates: change in percentage points ("+3.0 pp"), never a relative change of a rate. */
 export const rateDelta = (current: number | null | undefined, previous: number | null | undefined, partial: boolean, locale?: string): string => {
   if (partial) {
-    return NO_COMPARISON;
+    return noComparison();
   }
   if (current == null || previous == null) {
-    return NO_PREVIOUS;
+    return noPrevious();
   }
   const points = (current - previous) * 100;
-  return `${signed(round1(points), `${oneDecimal(points, locale)} pp`)} ${VS}`;
+  return vsPrevious(signed(round1(points), text("lucenesuite.client.reports.delta.points", { points: oneDecimal(points, locale) })));
 };
 
 /** Average click position: absolute change in positions. */
 export const positionDelta = (current: number | null | undefined, previous: number | null | undefined, partial: boolean, locale?: string): string => {
   if (partial) {
-    return NO_COMPARISON;
+    return noComparison();
   }
   if (current == null || previous == null) {
-    return NO_PREVIOUS;
+    return noPrevious();
   }
   const change = current - previous;
-  return `${signed(round1(change), oneDecimal(change, locale))} ${VS}`;
+  return vsPrevious(signed(round1(change), oneDecimal(change, locale)));
 };
 
 const round1 = (value: number) => Math.round(value * 10) / 10;
@@ -245,7 +277,7 @@ export const percentileLabel = (percentile: Percentile | null | undefined, bound
   percentile == null
     ? DASH
     : percentile.isOverflow || percentile.ms == null
-      ? `over ${formatMs(bounds[bounds.length - 1], locale)}`
+      ? text("lucenesuite.client.reports.percentile.over", { time: formatMs(bounds[bounds.length - 1], locale) })
       : `≤ ${formatMs(percentile.ms, locale)}`;
 
 export const bucketLabels = (bounds: readonly number[], locale?: string): string[] => [
@@ -297,6 +329,8 @@ export interface Metric {
   readonly id: string;
   readonly caption: string;
   readonly definition: string;
+  /** The accessible name of the button that opens the metric's period breakdown. */
+  readonly breakdown: string;
   readonly kind: MetricKind;
   /** Whether a higher value is the good direction. */
   readonly higherIsBetter: boolean;
@@ -317,21 +351,46 @@ export const DID_YOU_MEAN_SMALL_TILE = 30;
 /** The Did you mean tile's count line: "No suggestions shown", "{helped} of {shown} searches" under the threshold, else null (the delta is shown). */
 export const didYouMeanDetail = (t: KpiTotals, locale?: string): string | null =>
   t.didYouMeanShownSearches === 0
-    ? "No suggestions shown"
+    ? text("lucenesuite.client.reports.didyoumean.noneshown")
     : t.didYouMeanShownSearches < DID_YOU_MEAN_SMALL_TILE
-      ? `${formatCount(t.didYouMeanHelpedSearches, locale)} of ${formatCount(t.didYouMeanShownSearches, locale)} searches`
+      ? text("lucenesuite.client.reports.didyoumean.helpedofshown", {
+          helped: formatCount(t.didYouMeanHelpedSearches, locale),
+          shown: formatCount(t.didYouMeanShownSearches, locale),
+        })
       : null;
 
 /** The tooltip note of a metric recorded only since `since`: set when the range starts before that day, else null. */
 export const measuredSinceNote = (since: Day | null | undefined, range: DayRange, locale?: string): string | null =>
-  since != null && range.from < since ? `Measured since ${dayLabel(since, locale)}.` : null;
+  since != null && range.from < since ? text("lucenesuite.client.reports.measuredsince", { day: dayLabel(since, locale) }) : null;
 
 export const METRICS: readonly Metric[] = [
-  { id: "searches", caption: "Searches", definition: "Logical searches in the period.", kind: "count", higherIsBetter: true, numerator: (t) => t.searches, view: "Searches" },
+  {
+    id: "searches",
+    get caption() {
+      return text("lucenesuite.client.reports.metric.searches");
+    },
+    get definition() {
+      return text("lucenesuite.client.reports.metric.searches.definition");
+    },
+    get breakdown() {
+      return text("lucenesuite.client.reports.metric.searches.breakdown");
+    },
+    kind: "count",
+    higherIsBetter: true,
+    numerator: (t) => t.searches,
+    view: "Searches",
+  },
   {
     id: "noResultRate",
-    caption: "No-result rate",
-    definition: "Share of searches that returned nothing.",
+    get caption() {
+      return text("lucenesuite.client.reports.metric.noresultrate");
+    },
+    get definition() {
+      return text("lucenesuite.client.reports.metric.noresultrate.definition");
+    },
+    get breakdown() {
+      return text("lucenesuite.client.reports.metric.noresultrate.breakdown");
+    },
     kind: "rate",
     higherIsBetter: false,
     numerator: (t) => t.zeroResultSearches,
@@ -340,8 +399,15 @@ export const METRICS: readonly Metric[] = [
   },
   {
     id: "ctr",
-    caption: "Click-through rate",
-    definition: "Share of searches with at least one result click.",
+    get caption() {
+      return text("lucenesuite.client.reports.metric.ctr");
+    },
+    get definition() {
+      return text("lucenesuite.client.reports.metric.ctr.definition");
+    },
+    get breakdown() {
+      return text("lucenesuite.client.reports.metric.ctr.breakdown");
+    },
     kind: "rate",
     higherIsBetter: true,
     numerator: (t) => t.clickedSearches,
@@ -350,8 +416,15 @@ export const METRICS: readonly Metric[] = [
   },
   {
     id: "conversionRate",
-    caption: "Conversion rate",
-    definition: "Share of searches followed by a conversion.",
+    get caption() {
+      return text("lucenesuite.client.reports.metric.conversionrate");
+    },
+    get definition() {
+      return text("lucenesuite.client.reports.metric.conversionrate.definition");
+    },
+    get breakdown() {
+      return text("lucenesuite.client.reports.metric.conversionrate.breakdown");
+    },
     kind: "rate",
     higherIsBetter: true,
     numerator: (t) => t.convertedSearches,
@@ -359,8 +432,15 @@ export const METRICS: readonly Metric[] = [
   },
   {
     id: "avgClickPosition",
-    caption: "Avg. click position",
-    definition: "Average position of clicked results (1 is first).",
+    get caption() {
+      return text("lucenesuite.client.reports.metric.avgclickposition");
+    },
+    get definition() {
+      return text("lucenesuite.client.reports.metric.avgclickposition.definition");
+    },
+    get breakdown() {
+      return text("lucenesuite.client.reports.metric.avgclickposition.breakdown");
+    },
     kind: "position",
     higherIsBetter: false,
     numerator: (t) => t.clickPositionSum,
@@ -368,8 +448,15 @@ export const METRICS: readonly Metric[] = [
   },
   {
     id: "didYouMeanHelped",
-    caption: "Did you mean helped",
-    definition: "Share of searches with a Did you mean suggestion where the visitor took the suggestion and found results.",
+    get caption() {
+      return text("lucenesuite.client.reports.metric.didyoumeanhelped");
+    },
+    get definition() {
+      return text("lucenesuite.client.reports.metric.didyoumeanhelped.definition");
+    },
+    get breakdown() {
+      return text("lucenesuite.client.reports.metric.didyoumeanhelped.breakdown");
+    },
     kind: "rate",
     higherIsBetter: true,
     numerator: (t) => t.didYouMeanHelpedSearches,
@@ -378,7 +465,22 @@ export const METRICS: readonly Metric[] = [
     measuredSince: true,
     view: "DidYouMean",
   },
-  { id: "sessionDays", caption: "Session-days", definition: "Distinct search sessions per day, summed.", kind: "count", higherIsBetter: true, numerator: (t) => t.sessionDays, view: "Searches" },
+  {
+    id: "sessionDays",
+    get caption() {
+      return text("lucenesuite.client.reports.metric.sessiondays");
+    },
+    get definition() {
+      return text("lucenesuite.client.reports.metric.sessiondays.definition");
+    },
+    get breakdown() {
+      return text("lucenesuite.client.reports.metric.sessiondays.breakdown");
+    },
+    kind: "count",
+    higherIsBetter: true,
+    numerator: (t) => t.sessionDays,
+    view: "Searches",
+  },
 ];
 
 export const DEFAULT_METRIC = METRICS[0];
@@ -528,12 +630,12 @@ export const presetForLength = (range: DayRange, preset: string | undefined, max
 /** Why a query row's Block suggestion button is unavailable, or null. */
 export const blockSuggestionReason = (row: { readonly isBrowse: boolean; readonly hasPlaceholder: boolean }, canManageSynonyms: boolean): string | null =>
   row.isBrowse
-    ? "The browse row has no query text"
+    ? text("lucenesuite.client.reports.block.browse")
     : row.hasPlaceholder
-      ? "Contains a removed value; it is never suggested"
+      ? text("lucenesuite.client.reports.block.placeholder")
       : canManageSynonyms
         ? null
-        : "Requires Site search → Manage synonyms";
+        : text("lucenesuite.client.common.requires.managesynonyms");
 
 /** Below this many shown searches, a Did you mean view row shows its accepted and helped counts instead of rates over bars. */
 export const DID_YOU_MEAN_SMALL_ROW = 10;
@@ -541,14 +643,17 @@ export const DID_YOU_MEAN_SMALL_ROW = 10;
 /** A Did you mean view rate cell: "{part} of {shown}" without a bar (null ratio) on small rows, else the rate and its bar ratio. */
 export const didYouMeanShare = (part: number, shown: number, locale?: string): { readonly text: string; readonly ratio: number | null } =>
   shown < DID_YOU_MEAN_SMALL_ROW
-    ? { text: `${formatCount(part, locale)} of ${formatCount(shown, locale)}`, ratio: null }
+    ? { text: text("lucenesuite.client.reports.didyoumean.share", { part: formatCount(part, locale), shown: formatCount(shown, locale) }), ratio: null }
     : { text: formatRate(part / shown, locale), ratio: part / shown };
 
 /** A Did you mean view Suggested cell: the top text, " +{n} more" and a tooltip listing the others when there are any. */
-export const suggestedLabel = (text: string | null, others: readonly string[]): { readonly label: string; readonly tooltip: string | null } =>
+export const suggestedLabel = (suggestion: string | null, others: readonly string[]): { readonly label: string; readonly tooltip: string | null } =>
   others.length === 0
-    ? { label: text ?? DASH, tooltip: null }
-    : { label: `${text ?? DASH} +${others.length} more`, tooltip: `Also suggested: ${others.join(", ")}` };
+    ? { label: suggestion ?? DASH, tooltip: null }
+    : {
+        label: text("lucenesuite.client.reports.didyoumean.more", { suggestion: suggestion ?? DASH, count: others.length }),
+        tooltip: text("lucenesuite.client.reports.didyoumean.others", { others: others.join(", ") }),
+      };
 
 /** A data bar's filled share, 0–1: value / max, clamped; null, NaN, negative values or a max that is not positive give 0. */
 export const barRatio = (value: number | null | undefined, max = 1): number =>
@@ -570,23 +675,39 @@ export const itemSortOf = (column: string): string | null => ITEM_SORTS.find((s)
  * @param notFinal How many shown days have not been rolled up yet; said only when there are any.
  */
 export const trendSummary = (caption: string, range: string, total: string, peak: { day: string; value: string } | null, notFinal: number): string =>
-  `${caption} per day from ${range}: ${total} for the period${peak ? `, highest on ${peak.day} (${peak.value})` : ""}.` +
-  (notFinal > 0 ? ` ${notFinal} ${notFinal === 1 ? "day is" : "days are"} not final yet.` : "") +
-  ` Use "Show as table" for each day's values.`;
+  [
+    peak
+      ? text("lucenesuite.client.reports.trend.summary.peak", { caption, range, total, day: peak.day, value: peak.value })
+      : text("lucenesuite.client.reports.trend.summary", { caption, range, total }),
+    notFinal > 0 ? text("lucenesuite.client.reports.trend.notfinal", { count: notFinal }) : null,
+    text("lucenesuite.client.reports.trend.tablehint"),
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+/** A part of the reports that loads on its own, and the alert texts when it fails: the first alone, the second while its last loaded data stays on screen. */
+const LOAD_FAILED = {
+  report: ["lucenesuite.client.reports.loadfailed.report", "lucenesuite.client.reports.loadfailed.report.stale"],
+  searchTerms: ["lucenesuite.client.reports.loadfailed.searchterms", "lucenesuite.client.reports.loadfailed.searchterms.stale"],
+  noResultQueries: ["lucenesuite.client.reports.loadfailed.noresultqueries", "lucenesuite.client.reports.loadfailed.noresultqueries.stale"],
+  findings: ["lucenesuite.client.reports.loadfailed.findings", "lucenesuite.client.reports.loadfailed.findings.stale"],
+  clickedItems: ["lucenesuite.client.reports.loadfailed.clickeditems", "lucenesuite.client.reports.loadfailed.clickeditems.stale"],
+} as const;
+
+/** A part of the reports that can fail to load on its own. */
+export type LoadSubject = keyof typeof LOAD_FAILED;
 
 /**
- * The alert text when a part of the reports could not be loaded, e.g. ("search terms", true, true) →
+ * The alert text when a part of the reports could not be loaded, e.g. ("searchTerms", true) →
  * "The search terms could not be loaded. The last loaded search terms are shown."
- * @param subject What failed to load, lower case without an article.
- * @param plural Whether `subject` takes "are" rather than "is".
+ * @param subject What failed to load.
  * @param stale Whether earlier data is still on screen; without it the second sentence is left out.
  */
-export const loadFailedText = (subject: string, plural: boolean, stale: boolean): string =>
-  `The ${subject} could not be loaded.${stale ? ` The last loaded ${subject} ${plural ? "are" : "is"} shown.` : ""}`;
+export const loadFailedText = (subject: LoadSubject, stale: boolean): string => text(LOAD_FAILED[subject][stale ? 1 : 0]);
 
 /** Why "Pin in a new rule" and "Hide in a new rule" are unavailable for an item (null title: no longer indexed), or null. */
 export const itemActionReason = (title: string | null, canManageRules: boolean): string | null =>
-  title === null ? "The item is no longer in this index" : canManageRules ? null : "Requires Site search → Manage rules";
+  title === null ? text("lucenesuite.client.reports.item.notindexed") : canManageRules ? null : text("lucenesuite.client.common.requires.managerules");
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -644,39 +765,47 @@ export const funnelStages = (t: KpiTotals, locale?: string): FunnelStage[] => {
   const stages: FunnelStage[] = [
     {
       id: "searches",
-      label: "Searches",
+      label: text("lucenesuite.client.reports.funnel.searches"),
       count: t.searches,
-      description: "Logical searches in the period.",
+      description: text("lucenesuite.client.reports.metric.searches.definition"),
       toNext: {
-        label: `${formatRate(shareOf(withResults, t.searches), locale)} found results`,
-        tooltip: `${count(t.searches - withResults)} of ${count(t.searches)} searches found no results.`,
+        label: text("lucenesuite.client.reports.funnel.foundresults", { rate: formatRate(shareOf(withResults, t.searches), locale) }),
+        tooltip: text("lucenesuite.client.reports.funnel.foundresults.tooltip", { part: count(t.searches - withResults), searches: count(t.searches) }),
       },
     },
     {
       id: "withResults",
-      label: "With results",
+      label: text("lucenesuite.client.reports.funnel.withresults"),
       count: withResults,
-      description: "Searches that returned at least one result.",
+      description: text("lucenesuite.client.reports.funnel.withresults.description"),
       toNext: {
-        label: withResults > 0 ? `${formatRate(shareOf(t.clickedSearches, withResults), locale)} clicked a result` : "No results to click",
-        tooltip: `${count(Math.max(0, withResults - t.clickedSearches))} of ${count(withResults)} searches with results got no click.`,
+        label:
+          withResults > 0
+            ? text("lucenesuite.client.reports.funnel.clickedaresult", { rate: formatRate(shareOf(t.clickedSearches, withResults), locale) })
+            : text("lucenesuite.client.reports.funnel.noresultstoclick"),
+        tooltip: text("lucenesuite.client.reports.funnel.clickedaresult.tooltip", { part: count(Math.max(0, withResults - t.clickedSearches)), searches: count(withResults) }),
       },
     },
     {
       id: "clicked",
-      label: "Clicked",
+      label: text("lucenesuite.client.reports.funnel.clicked"),
       count: t.clickedSearches,
-      description: "Searches with at least one result click.",
+      description: text("lucenesuite.client.reports.funnel.clicked.description"),
       toNext: converted
         ? {
-            label: `${formatRate(shareOf(t.convertedSearches, t.searches), locale)} of searches converted`,
-            tooltip: `${count(t.convertedSearches)} of ${count(t.searches)} searches were followed by a conversion, with or without a click.`,
+            label: text("lucenesuite.client.reports.funnel.converted.rate", { rate: formatRate(shareOf(t.convertedSearches, t.searches), locale) }),
+            tooltip: text("lucenesuite.client.reports.funnel.converted.tooltip", { part: count(t.convertedSearches), searches: count(t.searches) }),
           }
         : undefined,
     },
   ];
   if (converted) {
-    stages.push({ id: "converted", label: "Converted", count: t.convertedSearches, description: "Searches followed by a conversion." });
+    stages.push({
+      id: "converted",
+      label: text("lucenesuite.client.reports.funnel.converted"),
+      count: t.convertedSearches,
+      description: text("lucenesuite.client.reports.funnel.converted.description"),
+    });
   }
   return stages;
 };

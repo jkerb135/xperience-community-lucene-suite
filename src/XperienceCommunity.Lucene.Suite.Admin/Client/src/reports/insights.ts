@@ -1,4 +1,5 @@
 import { DASH, barRatio, formatCount, formatPosition, formatRate, percentileLabel, type Percentile, type Tone } from "./report.ts";
+import { text } from "../text.ts";
 
 export type InsightKind = "ContentGap" | "RelevanceMiss" | "BuriedAnswer" | "SlowQuery" | "Regression";
 
@@ -41,38 +42,47 @@ export interface KindInfo {
 /** Display order of the kind groups (the server's tie-break order). */
 export const KINDS: readonly InsightKind[] = ["ContentGap", "RelevanceMiss", "BuriedAnswer", "SlowQuery", "Regression"];
 
-const INFO: Record<InsightKind, KindInfo> = {
-  ContentGap: {
-    label: "No results",
-    explanation: "Searches for these queries often found nothing. Add a synonym or a rule, or create the missing content.",
-    actions: ["synonym", "rule", "tester"],
-  },
-  RelevanceMiss: {
-    label: "Results not clicked",
-    explanation: "These queries found results, but people rarely clicked any. Check the results and promote better ones with a rule.",
-    actions: ["rule", "tester", "block"],
-  },
-  BuriedAnswer: {
-    label: "Answer buried",
-    explanation: "People clicked results far down the list. Move the answer up with a rule.",
-    actions: ["rule", "tester"],
-  },
-  SlowQuery: {
-    label: "Slow",
-    explanation: "These queries took long to answer. Check them in the query tester.",
-    actions: ["tester"],
-  },
-  Regression: {
-    label: "Got worse",
-    explanation: "These queries do worse than in the previous period of the same length.",
-    actions: ["tester", "rule", "synonym"],
-  },
+export const kindInfo = (kind: InsightKind): KindInfo => {
+  switch (kind) {
+    case "ContentGap":
+      return {
+        label: text("lucenesuite.client.insights.contentgap"),
+        explanation: text("lucenesuite.client.insights.contentgap.explanation"),
+        actions: ["synonym", "rule", "tester"],
+      };
+    case "RelevanceMiss":
+      return {
+        label: text("lucenesuite.client.insights.relevancemiss"),
+        explanation: text("lucenesuite.client.insights.relevancemiss.explanation"),
+        actions: ["rule", "tester", "block"],
+      };
+    case "BuriedAnswer":
+      return {
+        label: text("lucenesuite.client.insights.buriedanswer"),
+        explanation: text("lucenesuite.client.insights.buriedanswer.explanation"),
+        actions: ["rule", "tester"],
+      };
+    case "SlowQuery":
+      return { label: text("lucenesuite.client.insights.slowquery"), explanation: text("lucenesuite.client.insights.slowquery.explanation"), actions: ["tester"] };
+    case "Regression":
+      return {
+        label: text("lucenesuite.client.insights.regression"),
+        explanation: text("lucenesuite.client.insights.regression.explanation"),
+        actions: ["tester", "rule", "synonym"],
+      };
+  }
 };
 
-export const kindInfo = (kind: InsightKind): KindInfo => INFO[kind];
-
-const change = (name: string, previous: number | null, current: number | null, worse: boolean, locale?: string) =>
-  previous != null && current != null && worse ? `${name} ${formatRate(previous, locale)} → ${formatRate(current, locale)}` : null;
+/** A rate's change from the previous period, as in "CTR 40.0% → 20.0%", when it got worse; else null. */
+const change = (key: "noresultrate" | "ctr", previous: number | null, current: number | null, worse: boolean, locale?: string) => {
+  if (previous == null || current == null || !worse) {
+    return null;
+  }
+  const [before, after] = [formatRate(previous, locale), formatRate(current, locale)];
+  return key === "ctr"
+    ? text("lucenesuite.client.insights.change.ctr", { previous: before, current: after })
+    : text("lucenesuite.client.insights.change.noresultrate", { previous: before, current: after });
+};
 
 /** One line of evidence for a finding, from the figures the server sent. */
 export const evidence = (row: InsightRow, bounds: readonly number[], locale?: string): string => {
@@ -80,19 +90,19 @@ export const evidence = (row: InsightRow, bounds: readonly number[], locale?: st
   const affected = formatCount(row.affected, locale);
   switch (row.kind) {
     case "ContentGap":
-      return `${affected} of ${searches} searches had no results (${formatRate(row.noResultRate, locale)})`;
+      return text("lucenesuite.client.insights.evidence.contentgap", { affected, searches, rate: formatRate(row.noResultRate, locale) });
     case "RelevanceMiss":
-      return `${affected} of ${searches} searches found results but got no click (CTR ${formatRate(row.ctr, locale)})`;
+      return text("lucenesuite.client.insights.evidence.relevancemiss", { affected, searches, rate: formatRate(row.ctr, locale) });
     case "BuriedAnswer":
-      return `Clicked on average at position ${formatPosition(row.avgClickPosition, locale)} in ${affected} searches`;
+      return text("lucenesuite.client.insights.evidence.buriedanswer", { position: formatPosition(row.avgClickPosition, locale), affected });
     case "SlowQuery":
-      return `${affected} of ${searches} searches were slow; p95 ${percentileLabel(row.latencyP95, bounds, locale)}`;
+      return text("lucenesuite.client.insights.evidence.slowquery", { affected, searches, p95: percentileLabel(row.latencyP95, bounds, locale) });
     case "Regression": {
       const worse = [
-        change("No-result rate", row.previousNoResultRate, row.noResultRate, (row.noResultRate ?? 0) > (row.previousNoResultRate ?? 0), locale),
-        change("CTR", row.previousCtr, row.ctr, (row.ctr ?? 0) < (row.previousCtr ?? 0), locale),
+        change("noresultrate", row.previousNoResultRate, row.noResultRate, (row.noResultRate ?? 0) > (row.previousNoResultRate ?? 0), locale),
+        change("ctr", row.previousCtr, row.ctr, (row.ctr ?? 0) < (row.previousCtr ?? 0), locale),
       ].filter(Boolean);
-      return worse.length > 0 ? worse.join(" · ") : "Worse than in the previous period";
+      return worse.length > 0 ? worse.join(" · ") : text("lucenesuite.client.insights.evidence.regression");
     }
   }
 };
@@ -108,19 +118,22 @@ export const topFindings = (rows: readonly InsightRow[], count: number) => rows.
 export const fixLinks = (row: InsightRow) => [
   ...row.appliedSynonyms.map((synonym, i) => ({
     key: `synonym-${synonym.id}`,
-    label: row.appliedSynonyms.length > 1 ? `Synonym ${i + 1}` : "Synonym",
+    label: row.appliedSynonyms.length > 1 ? text("lucenesuite.client.insights.fix.synonymnumbered", { number: i + 1 }) : text("lucenesuite.client.insights.fix.synonym"),
     editUrl: synonym.editUrl,
   })),
-  ...row.firedRules.map((rule) => ({ key: `rule-${rule.id}`, label: `Rule "${rule.name}"`, editUrl: rule.editUrl })),
+  ...row.firedRules.map((rule) => ({ key: `rule-${rule.id}`, label: text("lucenesuite.client.insights.fix.rule", { name: rule.name }), editUrl: rule.editUrl })),
 ];
 
 /** "12 findings · 40 queries checked", noting the caps when they applied. */
 export const summary = (result: InsightsResult, locale?: string): string => {
   const total = result.findings.length + result.omitted;
+  const queries = formatCount(result.considered, locale);
   return [
-    `${formatCount(total, locale)} ${total === 1 ? "finding" : "findings"}`,
-    `${formatCount(result.considered, locale)} ${result.truncated ? "most searched " : ""}${result.considered === 1 ? "query" : "queries"} checked`,
-    result.omitted > 0 ? `showing the top ${formatCount(result.findings.length, locale)}` : null,
+    text("lucenesuite.client.insights.summary.findings", { count: total, findings: formatCount(total, locale) }),
+    result.truncated
+      ? text("lucenesuite.client.insights.summary.checkedmost", { count: result.considered, queries })
+      : text("lucenesuite.client.insights.summary.checked", { count: result.considered, queries }),
+    result.omitted > 0 ? text("lucenesuite.client.insights.summary.top", { shown: formatCount(result.findings.length, locale) }) : null,
   ]
     .filter(Boolean)
     .join(" · ");

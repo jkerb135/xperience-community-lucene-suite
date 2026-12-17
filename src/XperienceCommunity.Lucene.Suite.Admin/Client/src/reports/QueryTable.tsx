@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Trans } from "react-i18next";
 import { usePageCommandProvider } from "@kentico/xperience-admin-base";
 import {
   Button,
@@ -36,13 +37,54 @@ import {
   type ReportScope,
   type Percentile,
 } from "./report.ts";
+import { text } from "../text.ts";
 
 export const SORTS = [
-  { id: "Searches", label: "Top", title: "Most searched queries" },
-  { id: "NoResults", label: "No results", title: "Queries without results" },
-  { id: "LowestCtr", label: "Lowest CTR", title: "Queries with the lowest click-through" },
-  { id: "Slowest", label: "Slowest", title: "Slowest queries" },
-  { id: "DidYouMean", label: "Did you mean", title: "Queries that got a Did you mean" },
+  {
+    id: "Searches",
+    get label() {
+      return text("lucenesuite.client.queries.view.searches");
+    },
+    get title() {
+      return text("lucenesuite.client.queries.view.searches.title");
+    },
+  },
+  {
+    id: "NoResults",
+    get label() {
+      return text("lucenesuite.client.queries.view.noresults");
+    },
+    get title() {
+      return text("lucenesuite.client.queries.view.noresults.title");
+    },
+  },
+  {
+    id: "LowestCtr",
+    get label() {
+      return text("lucenesuite.client.queries.view.lowestctr");
+    },
+    get title() {
+      return text("lucenesuite.client.queries.view.lowestctr.title");
+    },
+  },
+  {
+    id: "Slowest",
+    get label() {
+      return text("lucenesuite.client.queries.view.slowest");
+    },
+    get title() {
+      return text("lucenesuite.client.queries.view.slowest.title");
+    },
+  },
+  {
+    id: "DidYouMean",
+    get label() {
+      return text("lucenesuite.client.queries.view.didyoumean");
+    },
+    get title() {
+      return text("lucenesuite.client.queries.view.didyoumean.title");
+    },
+  },
 ] as const;
 
 /** The view of queries that showed a Did you mean suggestion. */
@@ -121,36 +163,34 @@ const cell = (value: string, columnName: string): StringCell => ({ type: CellTyp
 // Data-bar columns: the bar track shrinks with the column, the number never does.
 // No click-position column: it fits no 1280 px screen beside the others, and Fix these first reports it where it matters.
 // Header tooltips reuse the key metric definitions, so a column and its tile never explain the same number differently.
-const COLUMNS = [
-  column("query", "Query", 32),
-  column("searches", "Searches", 20, 10, metricById("searches").definition),
-  column("noResults", "No results", 20, 11, metricById("noResultRate").definition),
-  column("ctr", "CTR", 20, 9, `Click-through rate. ${metricById("ctr").definition}`),
-  column("p95", "p95", 16, 8, "Response time that 95% of the searches for this query stayed within."),
+const columns = () => [
+  column("query", text("lucenesuite.client.queries.column.query"), 32),
+  column("searches", text("lucenesuite.client.reports.metric.searches"), 20, 10, metricById("searches").definition),
+  column("noResults", text("lucenesuite.client.queries.column.noresults"), 20, 11, metricById("noResultRate").definition),
+  column("ctr", text("lucenesuite.client.queries.column.ctr"), 20, 9, text("lucenesuite.client.queries.column.ctr.tooltip", { definition: metricById("ctr").definition })),
+  column("p95", "p95", 16, 8, text("lucenesuite.client.queries.column.p95.tooltip")),
   // Five icon buttons in one line, as in native listings.
-  column("actions", "Actions", 19, 15),
+  column("actions", text("lucenesuite.client.common.actions"), 19, 15),
 ];
 
 // The Did you mean view's own columns; the other views keep theirs. The two text columns get the room; the counts stay narrow,
 // so typed and suggested queries are not cut off on a 1280 px screen.
-const DID_YOU_MEAN_COLUMNS = [
-  column("query", "Query", 32, 12),
-  column("suggested", "Suggested", 32, 12),
-  column("shown", "Shown", 14, 8, "Searches for this query that showed a Did you mean suggestion."),
-  column("accepted", "Accepted", 12, 10, "Share of those searches where the visitor clicked the suggestion."),
-  column("helped", "Helped", 12, 8, "Share of those searches where the visitor clicked the suggestion and the suggested search found results."),
-  column("actions", "Actions", 15, 11),
+const didYouMeanColumns = () => [
+  column("query", text("lucenesuite.client.queries.column.query"), 32, 12),
+  column("suggested", text("lucenesuite.client.queries.column.suggested"), 32, 12),
+  column("shown", text("lucenesuite.client.queries.column.shown"), 14, 8, text("lucenesuite.client.queries.column.shown.tooltip")),
+  column("accepted", text("lucenesuite.client.queries.column.accepted"), 12, 10, text("lucenesuite.client.queries.column.accepted.tooltip")),
+  column("helped", text("lucenesuite.client.queries.column.helped"), 12, 8, text("lucenesuite.client.queries.column.helped.tooltip")),
+  column("actions", text("lucenesuite.client.common.actions"), 15, 11),
 ];
-
-export const BROWSE = "(browse – no query text)";
-/** Explains the "(other)" line of both views. */
-const OTHER_TOOLTIP =
-  "Queries are named only after enough searches on enough distinct days. Everything else in the period, and texts already folded by retention, is counted here.";
-const PLACEHOLDER = "Contains a removed value; a rule or synonym would never match";
 
 /** Why Create rule / Add synonym are unavailable for this row, or null. */
 export const blockedReason = (row: ActionRow): string | null =>
-  row.isBrowse ? "The browse row has no query text" : row.hasPlaceholder ? PLACEHOLDER : null;
+  row.isBrowse
+    ? text("lucenesuite.client.reports.block.browse")
+    : row.hasPlaceholder
+      ? text("lucenesuite.client.queries.placeholder")
+      : null;
 
 /**
  * Hands the query (and, for a list target, more entries; for the query tester, the language it was reported in) to the target page
@@ -206,16 +246,15 @@ export const RowActions = ({
   const query = row.queryText ?? "";
   const shows = (action: RowAction) => actions === undefined || actions.includes(action);
   const blocked = blockedReason(row);
-  const ruleReason = shows("rule") ? (blocked ?? (canManageRules ? null : "Requires Site search → Manage rules")) : null;
-  const synonymReason = shows("synonym") ? (blocked ?? (canManageSynonyms ? null : "Requires Site search → Manage synonyms")) : null;
+  const ruleReason = shows("rule") ? (blocked ?? (canManageRules ? null : text("lucenesuite.client.common.requires.managerules"))) : null;
+  const synonymReason = shows("synonym") ? (blocked ?? (canManageSynonyms ? null : text("lucenesuite.client.common.requires.managesynonyms"))) : null;
   const showSuggest = suggestionCreatePath !== undefined && shows("suggest");
   // A suggestion from a report is the row's text as recorded; the browse row and removed values never make one.
   const suggestReason = showSuggest ? blockSuggestionReason(row, canManageSynonyms) : null;
   const showBlock = onBlock !== undefined && shows("block");
   // A suggested text is never the browse row and never contains a placeholder: only the permission gates it.
   const blockReason = showBlock ? blockSuggestionReason(blockText === undefined ? row : { isBrowse: false, hasPlaceholder: false }, canManageSynonyms) : null;
-  const name = row.isBrowse ? "the browse row" : `"${query}"`;
-  const blockName = blockText === undefined ? name : `"${blockText}"`;
+  const browse = row.isBrowse;
   return (
     <div style={{ display: "flex", flexWrap: "nowrap", alignItems: "center", gap: Spacing.XXS }}>
       {queryTesterPath !== undefined && shows("tester") && (
@@ -224,8 +263,8 @@ export const RowActions = ({
           size={ButtonSize.S}
           color={ButtonColor.Quinary}
           borderless
-          aria-label={`Open ${name} in the query tester`}
-          title="Open in query tester"
+          aria-label={browse ? text("lucenesuite.client.queries.action.tester.browse") : text("lucenesuite.client.queries.action.tester.name", { query })}
+          title={text("lucenesuite.client.queries.action.tester")}
           onClick={() => openTarget("queryTester", queryTesterPath, query, [], language ?? null)}
         />
       )}
@@ -235,8 +274,8 @@ export const RowActions = ({
           size={ButtonSize.S}
           color={ButtonColor.Quinary}
           borderless
-          aria-label={`Create rule for ${name}`}
-          title={ruleReason ?? "Create rule"}
+          aria-label={browse ? text("lucenesuite.client.queries.action.rule.browse") : text("lucenesuite.client.queries.action.rule.name", { query })}
+          title={ruleReason ?? text("lucenesuite.client.queries.action.rule")}
           disabled={ruleReason !== null}
           onClick={() => openTarget("ruleCreate", ruleCreatePath, query)}
         />
@@ -247,8 +286,16 @@ export const RowActions = ({
           size={ButtonSize.S}
           color={ButtonColor.Quinary}
           borderless
-          aria-label={synonymOf === undefined ? `Add synonym for ${name}` : `Add ${name} and "${synonymOf}" as synonyms`}
-          title={synonymReason ?? "Add synonym"}
+          aria-label={
+            synonymOf !== undefined
+              ? browse
+                ? text("lucenesuite.client.queries.action.synonymof.browse", { synonym: synonymOf })
+                : text("lucenesuite.client.queries.action.synonymof.name", { query, synonym: synonymOf })
+              : browse
+                ? text("lucenesuite.client.queries.action.synonym.browse")
+                : text("lucenesuite.client.queries.action.synonym.name", { query })
+          }
+          title={synonymReason ?? text("lucenesuite.client.queries.action.synonym")}
           disabled={synonymReason !== null}
           onClick={() => openTarget("synonymCreate", synonymCreatePath, query, synonymOf === undefined ? [] : [synonymOf])}
         />
@@ -259,8 +306,8 @@ export const RowActions = ({
           size={ButtonSize.S}
           color={ButtonColor.Quinary}
           borderless
-          aria-label={`Add ${name} as a suggestion`}
-          title={suggestReason ?? "Add as suggestion"}
+          aria-label={browse ? text("lucenesuite.client.queries.action.suggest.browse") : text("lucenesuite.client.queries.action.suggest.name", { query })}
+          title={suggestReason ?? text("lucenesuite.client.queries.action.suggest")}
           disabled={suggestReason !== null}
           onClick={() => openTarget("suggestionCreate", suggestionCreatePath, query)}
         />
@@ -271,8 +318,12 @@ export const RowActions = ({
           size={ButtonSize.S}
           color={ButtonColor.Quinary}
           borderless
-          aria-label={`Block ${blockName} from suggestions`}
-          title={blockReason ?? "Block suggestion"}
+          aria-label={
+            blockText === undefined && browse
+              ? text("lucenesuite.client.queries.action.block.browse")
+              : text("lucenesuite.client.queries.action.block.name", { query: blockText ?? query })
+          }
+          title={blockReason ?? text("lucenesuite.client.queries.action.block")}
           disabled={blockReason !== null}
           onClick={() => onBlock?.(blockText ?? query)}
         />
@@ -280,10 +331,10 @@ export const RowActions = ({
       {(ruleReason || synonymReason || suggestReason || blockReason) && (
         <span style={visuallyHidden}>
           {[
-            ruleReason && `Create rule unavailable: ${ruleReason}.`,
-            synonymReason && `Add synonym unavailable: ${synonymReason}.`,
-            suggestReason && `Add as suggestion unavailable: ${suggestReason}.`,
-            blockReason && `Block suggestion unavailable: ${blockReason}.`,
+            ruleReason && text("lucenesuite.client.queries.unavailable.rule", { reason: ruleReason }),
+            synonymReason && text("lucenesuite.client.queries.unavailable.synonym", { reason: synonymReason }),
+            suggestReason && text("lucenesuite.client.queries.unavailable.suggest", { reason: suggestReason }),
+            blockReason && text("lucenesuite.client.queries.unavailable.block", { reason: blockReason }),
           ]
             .filter(Boolean)
             .join(" ")}
@@ -394,7 +445,7 @@ export const QueryTable = (props: QueryTableProps) => {
             actionsFor(row, true),
           ]
         : [
-            cell(row.isBrowse ? BROWSE : (row.queryText ?? DASH), "query"),
+            cell(row.isBrowse ? text("lucenesuite.client.queries.browse") : (row.queryText ?? DASH), "query"),
             barCell("searches", formatCount(row.searches), barRatio(row.searches, most), "product"),
             barCell("noResults", formatRate(row.noResultRate), barRatio(row.noResultRate), "bad"),
             barCell("ctr", formatRate(row.ctr), barRatio(row.ctr), "good"),
@@ -408,23 +459,19 @@ export const QueryTable = (props: QueryTableProps) => {
 
   const empty =
     view === "NoResults" ? (
-      "No reported query was missing results in this period."
+      text("lucenesuite.client.queries.empty.noresults")
     ) : !didYouMean ? (
-      "No query reached the reporting threshold in this period."
+      text("lucenesuite.client.queries.empty")
     ) : props.didYouMeanOff ? (
-      <>
-        {"Did you mean is off for this index. Turn it on in "}
-        <TextLink href={adminHref(props.indexSettingsPath, window.location.pathname)} text="Index settings" />
-        {" → Offer Did you mean below (results)."}
-      </>
+      <Trans i18nKey="lucenesuite.client.queries.empty.didyoumeanoff" components={{ link: <TextLink href={adminHref(props.indexSettingsPath, window.location.pathname)} /> }} />
     ) : (
-      "No search got a Did you mean suggestion in this period."
+      text("lucenesuite.client.queries.empty.didyoumean")
     );
 
   // The title follows the loaded view, so it always matches the columns below, also while another view loads or after it fails.
   return (
     <Card
-      headline={<SectionTitle eyebrow="Search terms" title={SORTS.find((s) => s.id === view)?.title ?? SORTS[0].title} />}
+      headline={<SectionTitle eyebrow={text("lucenesuite.client.queries.title")} title={SORTS.find((s) => s.id === view)?.title ?? SORTS[0].title} />}
       footer={
         result !== undefined &&
         result.totalCount > 0 && (
@@ -432,9 +479,9 @@ export const QueryTable = (props: QueryTableProps) => {
             page={page}
             pageSize={pageSize}
             total={result.totalCount}
-            noun={result.totalCount === 1 ? "query" : "queries"}
+            noun="queries"
             sizes={QUERY_PAGE_SIZES}
-            sizeLabel="Rows per page"
+            sizeLabel={text("lucenesuite.client.common.rowsperpage")}
             onPageSize={onPageSizeChange}
             onPage={onPageChange}
           />
@@ -447,30 +494,30 @@ export const QueryTable = (props: QueryTableProps) => {
         </div>
         {props.viewFrom && (
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: Spacing.S }}>
-            <span style={{ color: "var(--color-text-low-emphasis)" }}>{`Showing queries for: ${props.viewFrom}`}</span>
-            <Button label="Show all queries" size={ButtonSize.S} color={ButtonColor.Tertiary} onClick={showAll} />
+            <span style={{ color: "var(--color-text-low-emphasis)" }}>{text("lucenesuite.client.queries.viewfrom", { metric: props.viewFrom })}</span>
+            <Button label={text("lucenesuite.client.queries.showall")} size={ButtonSize.S} color={ButtonColor.Tertiary} onClick={showAll} />
           </div>
         )}
-        {failed && <LoadFailed subject="search terms" plural stale={result !== undefined} inProgress={inProgress} onRetry={() => void load()} />}
+        {failed && <LoadFailed subject="searchTerms" stale={result !== undefined} inProgress={inProgress} onRetry={() => void load()} />}
         {error && <NotificationBarAlert>{error}</NotificationBarAlert>}
-        {inProgress && <Loading label="Loading search terms" announce={result !== undefined} />}
+        {inProgress && <Loading label={text("lucenesuite.client.queries.loading")} announce={result !== undefined} />}
         {result !== undefined && result.rows.length === 0 ? (
           <p style={{ margin: 0, color: "var(--color-text-default-on-light)" }}>{empty}</p>
         ) : (
           <Stale.Provider value={failed || error !== undefined}>
-            <Table columns={didYouMean ? DID_YOU_MEAN_COLUMNS : COLUMNS} rows={result === undefined ? undefined : rows} />
+            <Table columns={didYouMean ? didYouMeanColumns() : columns()} rows={result === undefined ? undefined : rows} />
           </Stale.Provider>
         )}
         {result?.other && didYouMean && result.other.didYouMeanShownSearches > 0 && (
           <LabelWithTooltip
-            label={`(other): ${formatCount(result.other.didYouMeanShownSearches)} more searches with a suggestion from queries below the reporting threshold`}
-            tooltipText={OTHER_TOOLTIP}
+            label={text("lucenesuite.client.queries.other.didyoumean", { count: result.other.didYouMeanShownSearches, searches: formatCount(result.other.didYouMeanShownSearches) })}
+            tooltipText={text("lucenesuite.client.queries.other.tooltip")}
           />
         )}
         {result?.other && !didYouMean && (
           <LabelWithTooltip
-            label={`(other): ${formatCount(result.other.searches)} searches from queries below the reporting threshold`}
-            tooltipText={OTHER_TOOLTIP}
+            label={text("lucenesuite.client.queries.other", { count: result.other.searches, searches: formatCount(result.other.searches) })}
+            tooltipText={text("lucenesuite.client.queries.other.tooltip")}
           />
         )}
       </Stack>

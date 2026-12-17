@@ -1,3 +1,4 @@
+import "../test-english.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { KINDS, evidence, findingBar, fixLinks, groupByKind, kindInfo, summary, topFindings, type InsightRow, type InsightsResult } from "./insights.ts";

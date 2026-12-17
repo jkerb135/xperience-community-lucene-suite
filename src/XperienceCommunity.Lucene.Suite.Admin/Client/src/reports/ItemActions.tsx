@@ -2,6 +2,7 @@ import { Button, ButtonColor, ButtonSize, Spacing } from "@kentico/xperience-adm
 import { adminHref } from "../query-tester/state.ts";
 import { visuallyHidden } from "./dashboard.tsx";
 import { give } from "./handoff.ts";
+import { text } from "../text.ts";
 
 export interface ItemActionsProps {
   readonly itemGuid: string;
@@ -36,18 +37,29 @@ const openItemRule = (target: "rulePin" | "ruleHide", { itemGuid, ruleCreatePath
 export const ItemActions = (props: ItemActionsProps) => {
   const { name, reason, query, labeled } = props;
   const forQuery = query !== undefined;
-  const pinText = forQuery ? "Pin for this query" : "Pin in a new rule";
-  const hideText = forQuery ? "Hide for this query" : "Hide in a new rule";
-  const target = !forQuery ? "in a new rule" : query.trim() === "" ? "for this query" : `for "${query.trim()}"`;
-  const button = (icon: "xp-pin" | "xp-eye-slash", text: string, verb: string, handoff: "rulePin" | "ruleHide") => (
+  const trimmed = query?.trim() ?? "";
+  const pinText = forQuery ? text("lucenesuite.client.items.pin.forquery") : text("lucenesuite.client.items.pin.newrule");
+  const hideText = forQuery ? text("lucenesuite.client.items.hide.forquery") : text("lucenesuite.client.items.hide.newrule");
+  // The accessible names say which item and where the rule goes: a new rule, this query, or the query by its text.
+  const pinName = !forQuery
+    ? text("lucenesuite.client.items.pin.newrule.name", { name })
+    : trimmed === ""
+      ? text("lucenesuite.client.items.pin.thisquery.name", { name })
+      : text("lucenesuite.client.items.pin.query.name", { name, query: trimmed });
+  const hideName = !forQuery
+    ? text("lucenesuite.client.items.hide.newrule.name", { name })
+    : trimmed === ""
+      ? text("lucenesuite.client.items.hide.thisquery.name", { name })
+      : text("lucenesuite.client.items.hide.query.name", { name, query: trimmed });
+  const button = (icon: "xp-pin" | "xp-eye-slash", label: string, accessibleName: string, handoff: "rulePin" | "ruleHide") => (
     <Button
       icon={icon}
-      label={labeled ? text : undefined}
+      label={labeled ? label : undefined}
       size={ButtonSize.S}
       color={labeled ? ButtonColor.Secondary : ButtonColor.Quinary}
       borderless={!labeled}
-      aria-label={`${verb} ${name} ${target}`}
-      title={reason ?? text}
+      aria-label={accessibleName}
+      title={reason ?? label}
       disabled={reason !== null}
       onClick={() => openItemRule(handoff, props)}
     />
@@ -55,9 +67,9 @@ export const ItemActions = (props: ItemActionsProps) => {
   return (
     // Inside a table row that opens on click, a button click must not open the row as well.
     <div onClick={(event) => event.stopPropagation()} style={{ display: "flex", flexWrap: labeled ? "wrap" : "nowrap", alignItems: "center", gap: labeled ? Spacing.S : Spacing.XXS }}>
-      {button("xp-pin", pinText, "Pin", "rulePin")}
-      {button("xp-eye-slash", hideText, "Hide", "ruleHide")}
-      {reason && <span style={labeled ? { color: "var(--color-text-low-emphasis)" } : visuallyHidden}>{`Pin and hide unavailable: ${reason}.`}</span>}
+      {button("xp-pin", pinText, pinName, "rulePin")}
+      {button("xp-eye-slash", hideText, hideName, "ruleHide")}
+      {reason && <span style={labeled ? { color: "var(--color-text-low-emphasis)" } : visuallyHidden}>{text("lucenesuite.client.items.unavailable", { reason })}</span>}
     </div>
   );
 };

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { Trans } from "react-i18next";
 import { usePageCommandProvider } from "@kentico/xperience-admin-base";
 import {
   BorderRadius,
@@ -101,6 +102,7 @@ import { QueryTable, SORTS } from "./QueryTable.tsx";
 import { TopItems } from "./TopItems.tsx";
 import { SearchFunnel } from "./SearchFunnel.tsx";
 import { pageStyle } from "../layout.ts";
+import { text } from "../text.ts";
 
 interface SearchReportsProps {
   readonly today: string;
@@ -268,8 +270,8 @@ const MetricTile = ({ metric, selected, result, note, onSelect }: { metric: Metr
  * tiles share the grid's equal tracks; each tile takes two subgrid rows, a label row (the group label above the group's
  * first tile, empty elsewhere) and the tile, so tiles in one row line up at the same height.
  */
-const MetricGroup = ({ label, metrics, children }: { label: string; metrics: readonly Metric[]; children: (metric: Metric) => ReactNode }) => (
-  <div role="group" aria-label={`${label} metrics`} style={{ display: "contents" }}>
+const MetricGroup = ({ label, name, metrics, children }: { label: string; name: string; metrics: readonly Metric[]; children: (metric: Metric) => ReactNode }) => (
+  <div role="group" aria-label={name} style={{ display: "contents" }}>
     {metrics.map((m, i) => (
       <div key={m.id} style={{ display: "grid", gridRow: "span 2", gridTemplateRows: "subgrid", minWidth: 0 }}>
         <span style={{ alignSelf: "end" }}>{i === 0 && <Eyebrow>{label}</Eyebrow>}</span>
@@ -365,7 +367,7 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
         value = undefined;
       }
       blocking.current = false;
-      setBlockError(value === undefined ? `"${query}" could not be blocked. Try again.` : (value.error ?? undefined));
+      setBlockError(value === undefined ? text("lucenesuite.client.reports.block.failed", { query }) : (value.error ?? undefined));
       if (value !== undefined && !value.error && value.message) {
         // Undo is offered only for an entry this block created, never for one that already existed.
         setBlockNotice({ text: value.message, undoId: value.blocked ? value.id : null });
@@ -392,7 +394,7 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
       blocking.current = false;
       setUndoing(false);
       if (value === undefined || value.error) {
-        setBlockError(value?.error ?? "The block could not be undone. Try again.");
+        setBlockError(value?.error ?? text("lucenesuite.client.reports.block.undofailed"));
         return;
       }
       setBlockNotice({ text: value.message ?? "", undoId: null });
@@ -508,12 +510,12 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
     <div style={pageStyle}>
       <Stack spacing={Spacing.XL}>
         <div role="heading" aria-level={1}>
-          <Headline size={HeadlineSize.M}>Search reports</Headline>
+          <Headline size={HeadlineSize.M}>{text("lucenesuite.client.reports.title")}</Headline>
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: Spacing.M }}>
           <NameToggleButtons
             selectedItemId={preset}
-            items={[...PRESETS.map((p) => ({ id: p.id, label: p.label })), { id: CUSTOM, label: "Custom" }]}
+            items={[...PRESETS.map((p) => ({ id: p.id, label: p.label })), { id: CUSTOM, label: text("lucenesuite.client.reports.custom") }]}
             onChange={choosePreset}
           />
           <div style={{ display: "flex", alignItems: "center", gap: Spacing.XS }}>
@@ -522,31 +524,34 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
               size={ButtonSize.S}
               color={ButtonColor.Quinary}
               borderless
-              aria-label={`Previous ${lengthOf(range)} days`}
-              title={`Previous ${lengthOf(range)} days`}
+              aria-label={text("lucenesuite.client.reports.previousdays", { count: lengthOf(range) })}
+              title={text("lucenesuite.client.reports.previousdays", { count: lengthOf(range) })}
               disabled={shiftRange(range, -1, today, maxDays) === null}
               onClick={() => step(-1)}
             />
             <span aria-live="polite" style={{ color: "var(--color-text-default-on-light)" }}>
-              {`${rangeLabel(range)} (UTC)`}
-              <span style={{ color: "var(--color-text-low-emphasis)" }}>{`, compared with ${rangeLabel(previous)}`}</span>
+              <Trans
+                i18nKey="lucenesuite.client.reports.rangecompared"
+                values={{ range: rangeLabel(range), previous: rangeLabel(previous) }}
+                components={{ muted: <span style={{ color: "var(--color-text-low-emphasis)" }} /> }}
+              />
             </span>
             <Button
               icon="xp-chevron-right"
               size={ButtonSize.S}
               color={ButtonColor.Quinary}
               borderless
-              aria-label={`Next ${lengthOf(range)} days`}
-              title={`Next ${lengthOf(range)} days`}
+              aria-label={text("lucenesuite.client.reports.nextdays", { count: lengthOf(range) })}
+              title={text("lucenesuite.client.reports.nextdays", { count: lengthOf(range) })}
               disabled={shiftRange(range, 1, today, maxDays) === null}
               onClick={() => step(1)}
             />
           </div>
           {props.endpoints.length > 0 && (
             <div style={{ minWidth: "14rem" }}>
-              <Select label="Source" value={sourceValue(source)} onChange={chooseSource}>
-                <MenuItem primaryLabel="All searches" value={sourceValue(ALL_SEARCHES)} selected={source.kind === "all"} />
-                <MenuItem primaryLabel="Page searches" value={sourceValue(PAGE_SEARCHES)} selected={source.kind === "pages"} />
+              <Select label={text("lucenesuite.client.reports.source")} value={sourceValue(source)} onChange={chooseSource}>
+                <MenuItem primaryLabel={text("lucenesuite.client.reports.source.all")} value={sourceValue(ALL_SEARCHES)} selected={source.kind === "all"} />
+                <MenuItem primaryLabel={text("lucenesuite.client.reports.source.pages")} value={sourceValue(PAGE_SEARCHES)} selected={source.kind === "pages"} />
                 {props.endpoints.map((endpoint) => (
                   <MenuItem
                     key={endpoint}
@@ -560,8 +565,8 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
           )}
           {offersLanguages(props.languages, props.hasSearchesWithoutLanguage) && (
             <div style={{ minWidth: "14rem" }}>
-              <Select label="Language" value={languageValue(language)} onChange={chooseLanguage}>
-                <MenuItem primaryLabel="All languages" value={languageValue(ALL_LANGUAGES)} selected={language.kind === "all"} />
+              <Select label={text("lucenesuite.client.common.language")} value={languageValue(language)} onChange={chooseLanguage}>
+                <MenuItem primaryLabel={text("lucenesuite.client.common.language.all")} value={languageValue(ALL_LANGUAGES)} selected={language.kind === "all"} />
                 {props.languages.map((choice) => (
                   <MenuItem
                     key={choice.name}
@@ -571,15 +576,15 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
                   />
                 ))}
                 {props.hasSearchesWithoutLanguage && (
-                  <MenuItem primaryLabel="No language recorded" value={languageValue(NO_LANGUAGE)} selected={language.kind === "none"} />
+                  <MenuItem primaryLabel={text("lucenesuite.client.reports.language.none")} value={languageValue(NO_LANGUAGE)} selected={language.kind === "none"} />
                 )}
               </Select>
             </div>
           )}
-          {inProgress && result !== undefined && <Loading label="Loading search reports" />}
+          {inProgress && result !== undefined && <Loading label={text("lucenesuite.client.reports.loading")} />}
         </div>
         {preset === CUSTOM && (
-          <FormItemWrapper label="Custom range">
+          <FormItemWrapper label={text("lucenesuite.client.reports.customrange")}>
             <DateTimeRangeInput
               value={{ from: toPickerDate(range.from), to: toPickerDate(range.to) }}
               minDate={toPickerDate(minDay)}
@@ -590,7 +595,7 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
         )}
         {failed && <LoadFailed subject="report" stale={result !== undefined} inProgress={inProgress} onRetry={() => void load(scope)} />}
         {error && <NotificationBarAlert>{error}</NotificationBarAlert>}
-        {error && result !== undefined && <span style={{ color: "var(--color-text-low-emphasis)" }}>Showing the last loaded report.</span>}
+        {error && result !== undefined && <span style={{ color: "var(--color-text-low-emphasis)" }}>{text("lucenesuite.client.reports.stale")}</span>}
         {blockError && <NotificationBarAlert>{blockError}</NotificationBarAlert>}
         {blockNotice && (
           <div role="status">
@@ -600,7 +605,7 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
                 <div style={{ display: "flex", alignItems: "center", gap: Spacing.M, marginLeft: Spacing.M }}>
                   {blockNotice.undoId !== null && (
                     <Button
-                      label="Undo"
+                      label={text("lucenesuite.client.common.undo")}
                       size={ButtonSize.S}
                       color={ButtonColor.Secondary}
                       disabled={undoing}
@@ -610,7 +615,7 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
                   )}
                   {/* Kentico's Link keeps its purple on the bar's blue, which is too faint to read. */}
                   <a href={adminHref(props.blockedSuggestionsPath, window.location.pathname)} style={{ color: "var(--color-text-default-on-dark)", textDecoration: "underline" }}>
-                    Blocked suggestions
+                    {text("lucenesuite.client.reports.blockedsuggestions")}
                   </a>
                 </div>
               }
@@ -619,20 +624,22 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
             </NotificationBarInfo>
           </div>
         )}
-        {result === undefined && !failed && !error && <Loading label="Loading search reports" />}
+        {result === undefined && !failed && !error && <Loading label={text("lucenesuite.client.reports.loading")} />}
         {result !== undefined && current !== undefined && facts && (
           <PageBusy.Provider value={inProgress}>
           <Stale.Provider value={stale}>
             {partial && (
-              <Callout type={CalloutType.QuickTip} placement={CalloutPlacementType.OnDesk} headline="No comparison">
-                {`The previous period starts before the first data${result.firstDataDay ? ` (${dayLabel(result.firstDataDay)})` : ""}, so changes are not shown.`}
+              <Callout type={CalloutType.QuickTip} placement={CalloutPlacementType.OnDesk} headline={text("lucenesuite.client.reports.delta.nocomparison")}>
+                {result.firstDataDay
+                  ? text("lucenesuite.client.reports.partial.since", { day: dayLabel(result.firstDataDay) })
+                  : text("lucenesuite.client.reports.partial")}
               </Callout>
             )}
             {notFinal > 0 && (
-              <Callout type={CalloutType.QuickTip} placement={CalloutPlacementType.OnDesk} headline="Recent days are not final">
+              <Callout type={CalloutType.QuickTip} placement={CalloutPlacementType.OnDesk} headline={text("lucenesuite.client.reports.notfinal")}>
                 {result.completeThrough
-                  ? `Days after ${dayLabel(result.completeThrough)} have not been rolled up yet; their numbers can still grow.`
-                  : "No day has been rolled up yet, so every day can still change."}
+                  ? text("lucenesuite.client.reports.notfinal.after", { day: dayLabel(result.completeThrough) })
+                  : text("lucenesuite.client.reports.notfinal.none")}
               </Callout>
             )}
             {current.searches === 0 ? (
@@ -641,51 +648,59 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
                 <Callout
                   type={CalloutType.QuickTip}
                   placement={CalloutPlacementType.OnDesk}
-                  headline="No searches in this period"
+                  headline={text("lucenesuite.client.reports.empty")}
                   actionButton={
                     <Button
-                      label="Open query tester"
+                      label={text("lucenesuite.client.reports.empty.tester")}
                       color={ButtonColor.Secondary}
                       onClick={() => window.location.assign(adminHref(props.queryTesterPath, window.location.pathname))}
                     />
                   }
                 >
-                  Reports fill in once visitors search the site. Searches made in the query tester are not tracked.
+                  {text("lucenesuite.client.reports.empty.text")}
                 </Callout>
               )
             ) : (
               <>
                 <Card
-                  headline={<SectionTitle title="Key metrics" />}
-                  description="Select a metric to chart it below. The info icon on a tile explains the metric."
+                  headline={<SectionTitle title={text("lucenesuite.client.reports.keymetrics")} />}
+                  description={text("lucenesuite.client.reports.keymetrics.description")}
                 >
                   <div style={{ display: "grid", gridTemplateColumns: TILE_GRID, columnGap: Spacing.S, rowGap: Spacing.XS }}>
-                    <MetricGroup label="Volume" metrics={VOLUME}>
+                    <MetricGroup label={text("lucenesuite.client.reports.volume")} name={text("lucenesuite.client.reports.volume.group")} metrics={VOLUME}>
                       {tile}
                     </MetricGroup>
-                    <MetricGroup label="Quality" metrics={QUALITY}>
+                    <MetricGroup label={text("lucenesuite.client.reports.quality")} name={text("lucenesuite.client.reports.quality.group")} metrics={QUALITY}>
                       {tile}
                     </MetricGroup>
                   </div>
                 </Card>
-                <Card headline={<SectionTitle eyebrow="Trend" title={`${metric.caption} per day`} />} description={metric.definition}>
+                <Card
+                  headline={<SectionTitle eyebrow={text("lucenesuite.client.reports.trend")} title={text("lucenesuite.client.reports.trend.title", { metric: metric.caption })} />}
+                  description={metric.definition}
+                >
                   <Stack spacing={Spacing.L}>
                     <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: Spacing.M }}>
-                      <Switch label="Show as table" size={SwitchSize.M} value={trendTable} onChange={setTrendTable} />
+                      <Switch label={text("lucenesuite.client.reports.showastable")} size={SwitchSize.M} value={trendTable} onChange={setTrendTable} />
                       <Button
-                        label="Show breakdown"
+                        label={text("lucenesuite.client.reports.showbreakdown")}
                         icon="xp-list"
                         size={ButtonSize.S}
                         color={ButtonColor.Secondary}
                         buttonRef={breakdownButton}
-                        aria-label={`Show the ${metric.caption.toLowerCase()} breakdown for this period`}
+                        aria-label={metric.breakdown}
                         onClick={() => setPanel("breakdown")}
                       />
                     </div>
                     {trendTable ? (
                       <Stack spacing={Spacing.M}>
                         <Table
-                          columns={[column("day", "Day"), column("value", metric.caption), column("average", "7-day average"), column("final", "Final")]}
+                          columns={[
+                            column("day", text("lucenesuite.client.reports.trend.day")),
+                            column("value", metric.caption),
+                            column("average", text("lucenesuite.client.reports.trend.average")),
+                            column("final", text("lucenesuite.client.reports.trend.final")),
+                          ]}
                           rows={result.days
                             .map((day, i) => ({ day, i }))
                             .reverse()
@@ -698,7 +713,7 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
                                   cell(dayLabel(day.day), "day"),
                                   cell(format(values[i]), "value"),
                                   cell(format(rolling[i]), "average"),
-                                  cell(day.isComplete ? "Yes" : "Not yet", "final"),
+                                  cell(day.isComplete ? text("lucenesuite.client.reports.trend.final.yes") : text("lucenesuite.client.reports.trend.final.notyet"), "final"),
                                 ],
                               }),
                             )}
@@ -711,18 +726,18 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
                       <BarChart
                         bars={result.days.map((day, i) => ({ label: dayLabel(day.day, undefined, true), value: values[i] ?? 0, muted: !day.isComplete }))}
                         line={rolling}
-                        lineLabel="7-day rolling average"
+                        lineLabel={text("lucenesuite.client.reports.trend.rollingaverage")}
                         fractional={metric.kind !== "count"}
                         summary={trendSummary(metric.caption, rangeLabel(range), format(facts.value), facts.peak ? { day: dayLabel(facts.peak.day), value: format(facts.peak.value) } : null, notFinal)}
                         valueLabel={metric.caption}
-                        mutedLabel="Not final yet"
+                        mutedLabel={text("lucenesuite.client.reports.trend.notfinalyet")}
                         formatValue={(v) => format(v)}
                       />
                     )}
                   </Stack>
                 </Card>
                 <SearchFunnel totals={current} />
-                <Card headline={<SectionTitle eyebrow="Needs attention" title="Fix these first" />}>
+                <Card headline={<SectionTitle eyebrow={text("lucenesuite.client.reports.attention")} title={text("lucenesuite.client.reports.attention.title")} />}>
                   <NeedsAttention
                     range={scope}
                     bucketBounds={bounds}
@@ -734,10 +749,10 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
                   />
                 </Card>
                 <Card
-                  headline={<SectionTitle eyebrow="Performance" title="Response time" />}
+                  headline={<SectionTitle eyebrow={text("lucenesuite.client.reports.performance")} title={text("lucenesuite.client.reports.responsetime")} />}
                   footer={
                     <Button
-                      label="Response-time details"
+                      label={text("lucenesuite.client.reports.responsetime.details")}
                       icon="xp-graph"
                       size={ButtonSize.S}
                       color={ButtonColor.Tertiary}
@@ -747,7 +762,7 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
                   }
                 >
                   <div style={{ display: "flex", flexWrap: "wrap", gap: Spacing.XL }}>
-                    <TextWithLabel label="Median" value={percentileLabel(result.latency.p50, bounds)} />
+                    <TextWithLabel label={text("lucenesuite.client.reports.median")} value={percentileLabel(result.latency.p50, bounds)} />
                     <TextWithLabel label="p95" value={percentileLabel(result.latency.p95, bounds)} />
                     <TextWithLabel label="p99" value={percentileLabel(result.latency.p99, bounds)} />
                   </div>
@@ -782,33 +797,54 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
                 />
                 <TopItems range={scope} canManageRules={props.canManageRules} ruleCreatePath={props.ruleCreatePath} />
                 <SidePanel
-                  headline={`${metric.caption}: period breakdown`}
+                  headline={text("lucenesuite.client.reports.breakdown.title", { metric: metric.caption })}
                   size={SidePanelSize.Stackable}
                   isVisible={panel === "breakdown"}
-                  tooltips={{ close: "Close" }}
+                  tooltips={{ close: text("lucenesuite.client.common.close") }}
                   onClose={closePanel}
                 >
                   {panel === "breakdown" && (
                     <div ref={focusOnMount} tabIndex={-1} style={{ outline: "none" }}>
                       <Stack spacing={Spacing.XL}>
                         <Stack spacing={Spacing.M}>
-                          <SectionTitle eyebrow="At a glance" title={rangeLabel(range)} level={3} size={HeadlineSize.S} />
-                          <Fact label={metric.kind === "count" ? "Total for the period" : "For the period"} value={format(facts.value)} detail={metric.definition} />
+                          <SectionTitle eyebrow={text("lucenesuite.client.reports.breakdown.glance")} title={rangeLabel(range)} level={3} size={HeadlineSize.S} />
                           <Fact
-                            label="Previous period"
+                            label={metric.kind === "count" ? text("lucenesuite.client.reports.breakdown.total") : text("lucenesuite.client.reports.breakdown.period")}
+                            value={format(facts.value)}
+                            detail={metric.definition}
+                          />
+                          <Fact
+                            label={text("lucenesuite.client.reports.breakdown.previous")}
                             value={format(facts.previous)}
                             detail={<DeltaText text={formatMetricDelta(metric, facts.value, facts.previous, partial, facts.delta)} tone={facts.tone} />}
                           />
                           <Fact
-                            label="Average per day"
+                            label={text("lucenesuite.client.reports.breakdown.average")}
                             value={format(facts.dailyAverage)}
-                            detail={metric.kind === "count" ? `Over all ${facts.totalDays} days` : "Over the days that had searches"}
+                            detail={
+                              metric.kind === "count"
+                                ? text("lucenesuite.client.reports.breakdown.alldays", { count: facts.totalDays })
+                                : text("lucenesuite.client.reports.breakdown.searchdays")
+                            }
                           />
                         </Stack>
                         <Stack spacing={Spacing.M}>
-                          <SectionTitle eyebrow="Highest and lowest days" title="Final days only" level={3} size={HeadlineSize.S} />
-                          <Fact label="Highest day" value={format(facts.peak?.value ?? null)} detail={facts.peak ? dayLabel(facts.peak.day) : "No final day yet"} />
-                          <Fact label="Lowest day" value={format(facts.lowest?.value ?? null)} detail={facts.lowest ? dayLabel(facts.lowest.day) : "No final day yet"} />
+                          <SectionTitle
+                            eyebrow={text("lucenesuite.client.reports.breakdown.extremes")}
+                            title={text("lucenesuite.client.reports.breakdown.finalonly")}
+                            level={3}
+                            size={HeadlineSize.S}
+                          />
+                          <Fact
+                            label={text("lucenesuite.client.reports.breakdown.highest")}
+                            value={format(facts.peak?.value ?? null)}
+                            detail={facts.peak ? dayLabel(facts.peak.day) : text("lucenesuite.client.reports.breakdown.nofinalday")}
+                          />
+                          <Fact
+                            label={text("lucenesuite.client.reports.breakdown.lowest")}
+                            value={format(facts.lowest?.value ?? null)}
+                            detail={facts.lowest ? dayLabel(facts.lowest.day) : text("lucenesuite.client.reports.breakdown.nofinalday")}
+                          />
                         </Stack>
                         <div
                           style={{
@@ -819,13 +855,29 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
                           }}
                         >
                           <Stack spacing={Spacing.S}>
-                            <SectionTitle eyebrow="Patterns" title="What stands out" level={3} size={HeadlineSize.S} />
-                            <TextWithLabel label="Days with searches" value={`${facts.activeDays} of ${facts.totalDays}`} />
-                            <TextWithLabel
-                              label="Latest final day vs its 7-day average"
-                              value={facts.latest ? `${format(facts.latest.value)} vs ${format(facts.latest.average)} (${dayLabel(facts.latest.day)})` : "No final day yet"}
+                            <SectionTitle
+                              eyebrow={text("lucenesuite.client.reports.breakdown.patterns")}
+                              title={text("lucenesuite.client.reports.breakdown.standsout")}
+                              level={3}
+                              size={HeadlineSize.S}
                             />
-                            <TextWithLabel label="Searches with no results" value={formatRate(facts.noResultShare)} />
+                            <TextWithLabel
+                              label={text("lucenesuite.client.reports.breakdown.activedays")}
+                              value={text("lucenesuite.client.reports.breakdown.activedays.value", { active: facts.activeDays, total: facts.totalDays })}
+                            />
+                            <TextWithLabel
+                              label={text("lucenesuite.client.reports.breakdown.latest")}
+                              value={
+                                facts.latest
+                                  ? text("lucenesuite.client.reports.breakdown.latest.value", {
+                                      value: format(facts.latest.value),
+                                      average: format(facts.latest.average),
+                                      day: dayLabel(facts.latest.day),
+                                    })
+                                  : text("lucenesuite.client.reports.breakdown.nofinalday")
+                              }
+                            />
+                            <TextWithLabel label={text("lucenesuite.client.reports.breakdown.noresults")} value={formatRate(facts.noResultShare)} />
                           </Stack>
                         </div>
                       </Stack>
@@ -833,20 +885,20 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
                   )}
                 </SidePanel>
                 <SidePanel
-                  headline="Response time"
+                  headline={text("lucenesuite.client.reports.responsetime")}
                   size={SidePanelSize.Stackable}
                   isVisible={panel === "latency"}
-                  tooltips={{ close: "Close" }}
+                  tooltips={{ close: text("lucenesuite.client.common.close") }}
                   onClose={closePanel}
                 >
                   {panel === "latency" && (
                     <div ref={focusOnMount} tabIndex={-1} style={{ outline: "none" }}>
                       <Stack spacing={Spacing.M}>
-                        <span style={{ color: "var(--color-text-low-emphasis)" }}>{`How long searches took, ${rangeLabel(range)}.`}</span>
-                        <Switch label="Show as table" size={SwitchSize.M} value={latencyTable} onChange={setLatencyTable} />
+                        <span style={{ color: "var(--color-text-low-emphasis)" }}>{text("lucenesuite.client.reports.latency.description", { range: rangeLabel(range) })}</span>
+                        <Switch label={text("lucenesuite.client.reports.showastable")} size={SwitchSize.M} value={latencyTable} onChange={setLatencyTable} />
                         {latencyTable ? (
                           <Table
-                            columns={[column("bucket", "Response time"), column("searches", "Searches")]}
+                            columns={[column("bucket", text("lucenesuite.client.reports.responsetime")), column("searches", text("lucenesuite.client.reports.metric.searches"))]}
                             rows={bucketLabels(bounds).map(
                               (label, i): TableRow => ({
                                 identifier: i,
@@ -858,8 +910,11 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
                         ) : (
                           <BarChart
                             bars={bucketLabels(bounds).map((label, i) => ({ label, value: result.latency.buckets[i] ?? 0 }))}
-                            summary={`Searches by response time: median ${percentileLabel(result.latency.p50, bounds)}, p95 ${percentileLabel(result.latency.p95, bounds)}. Use "Show as table" for each bucket.`}
-                            valueLabel="Searches"
+                            summary={text("lucenesuite.client.reports.latency.summary", {
+                              median: percentileLabel(result.latency.p50, bounds),
+                              p95: percentileLabel(result.latency.p95, bounds),
+                            })}
+                            valueLabel={text("lucenesuite.client.reports.metric.searches")}
                             formatValue={formatCount}
                           />
                         )}
@@ -868,10 +923,10 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
                   )}
                 </SidePanel>
                 <SidePanel
-                  headline="All insights"
+                  headline={text("lucenesuite.client.reports.allinsights")}
                   size={SidePanelSize.Stackable}
                   isVisible={panel === "insights"}
-                  tooltips={{ close: "Close" }}
+                  tooltips={{ close: text("lucenesuite.client.common.close") }}
                   onClose={closePanel}
                 >
                   {panel === "insights" && insightResult && (

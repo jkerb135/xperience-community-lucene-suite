@@ -1,8 +1,10 @@
-import { createContext, useContext, useEffect, useRef } from "react";
+import { createContext, useContext, useEffect, useRef, type ReactNode } from "react";
 import { Button, ButtonColor, ButtonSize, Colors, MenuItem, NotificationBarAlert, Pagination, Select, Spacing, Spinner } from "@kentico/xperience-admin-components";
 import { pageRange, rangeText } from "../rules/listing.ts";
 import { TONE_COLOR, visuallyHidden } from "./dashboard.tsx";
-import { barRatio, loadFailedText, sparkPoints, type Tone } from "./report.ts";
+import { barRatio, loadFailedText, sparkPoints, type LoadSubject, type Tone } from "./report.ts";
+import { text } from "../text.ts";
+import type { RangeNoun } from "../rules/listing.ts";
 
 /** True while the data on screen is the last loaded one after a failed request: graphics fade, text keeps its contrast. */
 export const Stale = createContext(false);
@@ -28,13 +30,15 @@ export const Loading = ({ label, announce = true }: { label: string; announce?: 
 
 /**
  * The alert shown when one part of the reports could not be loaded, with a Retry that reruns only that part's request.
- * @param subject What failed to load, lower case without an article (see loadFailedText).
+ * @param subject What failed to load (see loadFailedText).
  * @param stale Whether the last loaded data is still on screen.
  * @param inProgress Disables Retry while the request runs.
  */
-export const LoadFailed = ({ subject, plural = false, stale, inProgress, onRetry }: { subject: string; plural?: boolean; stale: boolean; inProgress: boolean; onRetry: () => void }) => (
-  <NotificationBarAlert actions={<Button label="Retry" size={ButtonSize.S} color={ButtonColor.Secondary} disabled={inProgress} onClick={onRetry} />}>
-    {loadFailedText(subject, plural, stale)}
+export const LoadFailed = ({ subject, stale, inProgress, onRetry }: { subject: LoadSubject; stale: boolean; inProgress: boolean; onRetry: () => void }) => (
+  <NotificationBarAlert
+    actions={<Button label={text("lucenesuite.client.common.retry")} size={ButtonSize.S} color={ButtonColor.Secondary} disabled={inProgress} onClick={onRetry} />}
+  >
+    {loadFailedText(subject, stale)}
   </NotificationBarAlert>
 );
 
@@ -83,7 +87,8 @@ export interface RangeFooterProps {
   readonly page: number;
   readonly pageSize: number;
   readonly total: number;
-  readonly noun: string;
+  /** What the rows are; the range text counts them in its own words. */
+  readonly noun: RangeNoun;
   readonly sizes: readonly number[];
   /** Accessible name of the page-size Select. */
   readonly sizeLabel: string;
@@ -111,7 +116,7 @@ export const RangeFooter = ({ page, pageSize, total, noun, sizes, sizeLabel, onP
         <div style={{ width: "140px" }}>
           <Select key={resetKey} inputRef={sizeRef} value={String(pageSize)} onChange={(value) => value && onPageSize(Number(value))}>
             {sizes.map((size) => (
-              <MenuItem key={size} primaryLabel={`${size} per page`} value={String(size)} selected={size === pageSize} />
+              <MenuItem key={size} primaryLabel={text("lucenesuite.client.common.perpage", { count: size })} value={String(size)} selected={size === pageSize} />
             ))}
           </Select>
         </div>
@@ -121,9 +126,12 @@ export const RangeFooter = ({ page, pageSize, total, noun, sizes, sizeLabel, onP
   );
 };
 
-/** A link inside a sentence. Kentico's Link is a block, so it would put the rest of the sentence on its own line. */
-export const TextLink = ({ href, text }: { href: string; text: string }) => (
+/**
+ * A link inside a sentence. Kentico's Link is a block, so it would put the rest of the sentence on its own line.
+ * @param children The link text; a Trans sentence fills it with the text its tag wraps.
+ */
+export const TextLink = ({ href, children }: { href: string; children?: ReactNode }) => (
   <a href={href} style={{ color: Colors.Link }}>
-    {text}
+    {children}
   </a>
 );

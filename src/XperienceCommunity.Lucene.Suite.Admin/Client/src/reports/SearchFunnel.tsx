@@ -13,6 +13,7 @@ import {
 import { SectionTitle, visuallyHidden } from "./dashboard.tsx";
 import { STALE_OPACITY, Stale } from "./patterns.tsx";
 import { DASH, formatCount, funnelStages, type KpiTotals } from "./report.ts";
+import { text } from "../text.ts";
 
 const column = (name: string, caption: string): TableColumn => ({
   name,
@@ -42,7 +43,8 @@ export const SearchFunnel = ({ totals }: { totals: KpiTotals }) => {
     return {
       data: stages.map((s): ColumnChartData => ({ columnId: s.id, columnValue: s.count, columnLabelTooltip: s.description })),
       getColumnLabel: (c: ColumnChartData) => `${stage(c)?.label ?? c.columnId}\n${formatCount(c.columnValue)}`,
-      getColumnTooltip: (c: ColumnChartData) => `${stage(c)?.label ?? c.columnId}: ${formatCount(c.columnValue)} searches`,
+      getColumnTooltip: (c: ColumnChartData) =>
+        text("lucenesuite.client.funnel.columntooltip", { count: c.columnValue, stage: stage(c)?.label ?? c.columnId, searches: formatCount(c.columnValue) }),
       getBetweenColumnLabel: (c: ColumnChartData) => stage(c)?.toNext?.label ?? "",
       getBetweenColumnTooltip: (c: ColumnChartData) => stage(c)?.toNext?.tooltip ?? "",
     };
@@ -54,8 +56,8 @@ export const SearchFunnel = ({ totals }: { totals: KpiTotals }) => {
 
   return (
     <Card
-      headline={<SectionTitle eyebrow="Drop-off" title="Search funnel" />}
-      description="Where searches stop on the way to a click and a conversion. Conversions count with or without a click."
+      headline={<SectionTitle eyebrow={text("lucenesuite.client.funnel.eyebrow")} title={text("lucenesuite.client.funnel.title")} />}
+      description={text("lucenesuite.client.funnel.description")}
     >
       <div aria-hidden="true" style={{ opacity: stale ? STALE_OPACITY : 1 }}>
         <ChartLicense>
@@ -64,11 +66,19 @@ export const SearchFunnel = ({ totals }: { totals: KpiTotals }) => {
       </div>
       <div style={visuallyHidden}>
         <Table
-          columns={[column("stage", "Stage"), column("searches", "Searches"), column("next", "To the next stage")]}
+          columns={[
+            column("stage", text("lucenesuite.client.funnel.stage")),
+            column("searches", text("lucenesuite.client.reports.metric.searches")),
+            column("next", text("lucenesuite.client.funnel.next")),
+          ]}
           rows={stages.map((s, i) => ({
             identifier: i,
             disabled: false,
-            cells: [cell(s.label, "stage"), cell(formatCount(s.count), "searches"), cell(s.toNext ? `${s.toNext.label}. ${s.toNext.tooltip}` : DASH, "next")],
+            cells: [
+              cell(s.label, "stage"),
+              cell(formatCount(s.count), "searches"),
+              cell(s.toNext ? text("lucenesuite.client.funnel.next.value", { label: s.toNext.label, tooltip: s.toNext.tooltip }) : DASH, "next"),
+            ],
           }))}
         />
       </div>

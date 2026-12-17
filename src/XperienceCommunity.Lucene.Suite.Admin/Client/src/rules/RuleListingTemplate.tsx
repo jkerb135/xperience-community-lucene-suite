@@ -416,7 +416,7 @@ export const RuleListingTemplate = ({ canManage, createPath, reportsPath }: Rule
   );
   const createButton = (color: ButtonColor) =>
     inRouter(createPath, <LinkButton label="Create rule" icon="xp-plus" color={color} href={adminHref(createPath, window.location.pathname)} />);
-  const reportsLink = inRouter(reportsPath, <TextLink href={adminHref(reportsPath, window.location.pathname)} text="Search reports" />);
+  const reportsLink = inRouter(reportsPath, <TextLink href={adminHref(reportsPath, window.location.pathname)}>Search reports</TextLink>);
 
   // Child pages (rule edit, create) render in place of the listing through the placeholder's routes.
   return (

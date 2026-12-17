@@ -1,3 +1,4 @@
+import "../test-english.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { HANDOFF_LIFETIME_MS, MAX_CONDITION_LENGTH, clear, give, indexFromPath, isDraftPayload, loadReportState, peekLanguage, saveReportState, take, type StorageLike } from "./handoff.ts";

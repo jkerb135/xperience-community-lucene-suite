@@ -183,7 +183,7 @@ export const ResultsView = ({
                 {result.typoTolerancePreview && (
                   <span style={{ color: "var(--color-text-low-emphasis)" }}>
                     Previewing typo tolerance. It is off for this index; turn it on in{" "}
-                    {indexSettingsPath ? <TextLink href={adminHref(indexSettingsPath, window.location.pathname)} text="Index settings" /> : "Index settings"}.
+                    {indexSettingsPath ? <TextLink href={adminHref(indexSettingsPath, window.location.pathname)}>Index settings</TextLink> : "Index settings"}.
                   </span>
                 )}
               </div>
@@ -221,7 +221,7 @@ export const ResultsView = ({
               pageSize={pageSize}
               resetKey={failures}
               total={result.totalHits}
-              noun={result.totalHits === 1 ? "document" : "documents"}
+              noun="documents"
               sizes={sizes}
               sizeLabel="Rows per page"
               pageLimit={Math.floor(maxResultWindow / pageSize)}

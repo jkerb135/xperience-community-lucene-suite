@@ -55,7 +55,7 @@ import {
 import { ResultsView } from "./ResultsView";
 import { fieldText, type OpenHit } from "./ResultParts";
 import { clear, peek, peekLanguage } from "../reports/handoff";
-import { ALL_LANGUAGES, LANGUAGE_HINT, languageFromValue, languageValue, type LanguageChoice } from "../reports/report";
+import { ALL_LANGUAGES, languageFromValue, languageHint, languageValue, type LanguageChoice } from "../reports/report";
 import { ItemActions } from "../reports/ItemActions";
 import { openerOrFallback, returnFocus } from "./focus";
 import { pageStyle } from "../layout";
@@ -433,7 +433,7 @@ export const QueryTesterTemplate = ({
             <div style={{ minWidth: "14rem" }}>
               <Select
                 label="Language"
-                explanationText={LANGUAGE_HINT}
+                explanationText={languageHint()}
                 value={languageValue(language === null ? ALL_LANGUAGES : { kind: "language", name: language })}
                 onChange={changeLanguage}
               >

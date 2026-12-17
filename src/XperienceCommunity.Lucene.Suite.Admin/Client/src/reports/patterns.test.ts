@@ -1,3 +1,4 @@
+import "../test-english.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { barRatio, loadFailedText, sparkPoints, trendSummary } from "./report.ts";
@@ -43,9 +44,9 @@ test("the range footer reads like the rules listing", () => {
 });
 
 test("the load-failed text names what failed and, when earlier data is on screen, that it is shown", () => {
-  assert.equal(loadFailedText("report", false, true), "The report could not be loaded. The last loaded report is shown.");
-  assert.equal(loadFailedText("search terms", true, true), "The search terms could not be loaded. The last loaded search terms are shown.");
-  assert.equal(loadFailedText("search terms", true, false), "The search terms could not be loaded.");
+  assert.equal(loadFailedText("report", true), "The report could not be loaded. The last loaded report is shown.");
+  assert.equal(loadFailedText("searchTerms", true), "The search terms could not be loaded. The last loaded search terms are shown.");
+  assert.equal(loadFailedText("searchTerms", false), "The search terms could not be loaded.");
 });
 
 test("the trend summary says how many shown days are not final yet, only when there are any", () => {

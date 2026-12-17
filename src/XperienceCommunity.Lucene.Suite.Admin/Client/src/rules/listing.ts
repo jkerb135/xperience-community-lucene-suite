@@ -1,4 +1,5 @@
 import type { StorageLike } from "../reports/handoff.ts";
+import { text } from "../text.ts";
 
 export const STATUSES = ["All", "Active", "Scheduled", "Expired", "Disabled"] as const;
 export type StatusFilter = (typeof STATUSES)[number];
@@ -114,8 +115,26 @@ const format = (n: number) => n.toLocaleString("en-US");
 
 export const rulesText = (n: number) => (n === 1 ? "1 rule" : `${format(n)} rules`);
 
-/** "1–25 of 500 rules" */
-export const rangeText = (from: number, to: number, total: number, noun: string) => `${format(from)}–${format(to)} of ${format(total)} ${noun}`;
+/** What a paged list holds, as its range text counts it. */
+export type RangeNoun = "rules" | "queries" | "items" | "documents";
+
+/**
+ * "1–25 of 500 rules": the rows a page shows out of the total.
+ * @param noun What the rows are; the total picks its singular or plural.
+ */
+export const rangeText = (from: number, to: number, total: number, noun: RangeNoun) => {
+  const [first, last, all] = [format(from), format(to), format(total)];
+  switch (noun) {
+    case "rules":
+      return text("lucenesuite.client.common.range.rules", { count: total, from: first, to: last, total: all });
+    case "queries":
+      return text("lucenesuite.client.common.range.queries", { count: total, from: first, to: last, total: all });
+    case "items":
+      return text("lucenesuite.client.common.range.items", { count: total, from: first, to: last, total: all });
+    case "documents":
+      return text("lucenesuite.client.common.range.documents", { count: total, from: first, to: last, total: all });
+  }
+};
 
 /** First and last row number of a page. */
 export const pageRange = (page: number, pageSize: number, total: number) => ({

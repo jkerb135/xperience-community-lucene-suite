@@ -12,6 +12,7 @@ import {
   Spacing,
   Stack,
 } from "@kentico/xperience-admin-components";
+import { text } from "../text.ts";
 import { adminHref, latestRequest } from "../query-tester/state.ts";
 import { BORDER, Eyebrow } from "./dashboard.tsx";
 import { evidence, findingBar, fixLinks, groupByKind, kindInfo, summary, topFindings, type InsightRow, type InsightsResult } from "./insights.ts";
@@ -54,13 +55,15 @@ export const FindingList = ({ rows, label, bounds, actions }: { rows: readonly I
                 <span id={queryId} style={{ minWidth: 0, fontWeight: 600, color: "var(--color-text-default-on-light)", overflowWrap: "anywhere" }}>
                   {row.queryText}
                 </span>
-                <span style={{ flexShrink: 0, fontSize: "smaller", color: LOW, fontVariantNumeric: "tabular-nums" }}>{`${formatCount(row.searches)} searches`}</span>
+                <span style={{ flexShrink: 0, fontSize: "smaller", color: LOW, fontVariantNumeric: "tabular-nums" }}>
+                  {text("lucenesuite.client.insights.searches", { count: row.searches, searches: formatCount(row.searches) })}
+                </span>
               </div>
               <DataBar value={bar.label} ratio={bar.ratio} tone={bar.tone} width={160} />
               <span style={{ fontSize: "smaller", color: LOW }}>{evidence(row, bounds)}</span>
               {links.length > 0 && (
                 <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", columnGap: Spacing.S, fontSize: "smaller", color: LOW }}>
-                  <span>Already applies:</span>
+                  <span>{text("lucenesuite.client.insights.applies")}</span>
                   {links.map((link) => (
                     <Link key={link.key} href={adminHref(link.editUrl, window.location.pathname)} text={link.label} />
                   ))}
@@ -78,7 +81,7 @@ export const FindingList = ({ rows, label, bounds, actions }: { rows: readonly I
 const InsightSummary = ({ result }: { result: InsightsResult }) => (
   <Stack spacing={Spacing.S}>
     <span style={{ color: LOW }}>{summary(result)}</span>
-    {result.annotationsFailed && <NotificationBarInfo>Existing fixes could not be checked.</NotificationBarInfo>}
+    {result.annotationsFailed && <NotificationBarInfo>{text("lucenesuite.client.insights.annotationsfailed")}</NotificationBarInfo>}
   </Stack>
 );
 
@@ -91,7 +94,7 @@ export const AllInsights = ({ result, bounds, actions }: { result: InsightsResul
       return (
         <Stack key={group.kind} spacing={Spacing.S}>
           <div role="heading" aria-level={3}>
-            <Headline size={HeadlineSize.S}>{`${info.label} (${formatCount(group.rows.length)})`}</Headline>
+            <Headline size={HeadlineSize.S}>{text("lucenesuite.client.insights.group", { label: info.label, number: formatCount(group.rows.length) })}</Headline>
           </div>
           <p style={{ margin: 0, color: LOW }}>{info.explanation}</p>
           <FindingList rows={group.rows} label={info.label} bounds={bounds} actions={actions} />
@@ -129,25 +132,27 @@ const NoResultQueries = ({ range, actions }: { range: ReportScope; actions: Acti
   }, [load]);
 
   if (failed) {
-    return <LoadFailed subject="queries without results" plural stale={false} inProgress={inProgress} onRetry={() => void load()} />;
+    return <LoadFailed subject="noResultQueries" stale={false} inProgress={inProgress} onRetry={() => void load()} />;
   }
   if (rows === undefined) {
-    return <Loading label="Loading queries without results" announce={false} />;
+    return <Loading label={text("lucenesuite.client.insights.noresults.loading")} announce={false} />;
   }
   if (rows.length === 0) {
-    return <p style={{ margin: 0, color: LOW }}>Nothing needs attention in this period.</p>;
+    return <p style={{ margin: 0, color: LOW }}>{text("lucenesuite.client.insights.nothing")}</p>;
   }
   return (
     <Stack spacing={Spacing.S}>
-      <p style={{ margin: 0, color: LOW }}>No findings at your thresholds. Top queries without results:</p>
-      <ol aria-label="Queries without results" style={{ listStyle: "none", margin: 0, padding: 0 }}>
+      <p style={{ margin: 0, color: LOW }}>{text("lucenesuite.client.insights.noresults.intro")}</p>
+      <ol aria-label={text("lucenesuite.client.insights.noresults")} style={{ listStyle: "none", margin: 0, padding: 0 }}>
         {rows.map((row, i) => {
           const query = row.queryText ?? "";
           return (
             <li key={query} style={{ borderTop: i === 0 ? undefined : BORDER, padding: `${Spacing.S} 0` }}>
               <Stack spacing={Spacing.XS}>
                 <span style={{ fontWeight: 600, color: "var(--color-text-default-on-light)", overflowWrap: "anywhere" }}>{query}</span>
-                <span style={{ fontSize: "smaller", color: LOW }}>{`${formatCount(row.searches)} searches · ${formatRate(row.noResultRate)} without results`}</span>
+                <span style={{ fontSize: "smaller", color: LOW }}>
+                  {text("lucenesuite.client.insights.noresults.row", { count: row.searches, searches: formatCount(row.searches), rate: formatRate(row.noResultRate) })}
+                </span>
                 <RowActions
                   row={row}
                   canManageRules={actions.canManageRules}
@@ -198,18 +203,25 @@ export const NeedsAttention = (props: NeedsAttentionProps) => {
   return (
     <Stale.Provider value={failed || rejection !== undefined}>
       <Stack spacing={Spacing.M}>
-        {failed && <LoadFailed subject="findings" plural stale={insights !== undefined} inProgress={inProgress} onRetry={() => void load()} />}
+        {failed && <LoadFailed subject="findings" stale={insights !== undefined} inProgress={inProgress} onRetry={() => void load()} />}
         {rejection && <NotificationBarAlert>{rejection}</NotificationBarAlert>}
-        {inProgress && <Loading label="Loading findings" announce={insights !== undefined} />}
+        {inProgress && <Loading label={text("lucenesuite.client.insights.loading")} announce={insights !== undefined} />}
         {insights === undefined ? null : insights.findings.length === 0 ? (
           <NoResultQueries range={range} actions={actions} />
         ) : (
           <>
             <InsightSummary result={insights} />
-            <FindingList rows={topFindings(insights.findings, SHOWN)} label="Top findings" bounds={bucketBounds} actions={actions} />
+            <FindingList rows={topFindings(insights.findings, SHOWN)} label={text("lucenesuite.client.insights.top")} bounds={bucketBounds} actions={actions} />
             {(insights.findings.length > SHOWN || insights.omitted > 0) && (
               <div>
-                <Button label="Show all insights" icon="xp-list" size={ButtonSize.S} color={ButtonColor.Tertiary} buttonRef={showAllButton} onClick={onShowAll} />
+                <Button
+                  label={text("lucenesuite.client.insights.showall")}
+                  icon="xp-list"
+                  size={ButtonSize.S}
+                  color={ButtonColor.Tertiary}
+                  buttonRef={showAllButton}
+                  onClick={onShowAll}
+                />
               </div>
             )}
           </>

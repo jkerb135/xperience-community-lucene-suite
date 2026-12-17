@@ -27,6 +27,7 @@ import { SectionTitle, focusOnMount } from "./dashboard.tsx";
 import { DataBar, LoadFailed, Loading, RangeFooter, Stale } from "./patterns.tsx";
 import { ItemActions } from "./ItemActions.tsx";
 import { DASH, ITEM_SORTS, barRatio, formatCount, formatPosition, itemActionReason, itemSortOf, metricById, type ReportScope } from "./report.ts";
+import { text } from "../text.ts";
 
 export interface ItemRow {
   readonly itemGuid: string;
@@ -71,14 +72,14 @@ const column = (name: string, caption: string, maxWidth: number, minWidth: numbe
   searchable: false,
 });
 
-const COLUMNS = [
-  column("title", "Item", 32, 12),
+const columns = () => [
+  column("title", text("lucenesuite.client.items.column.item"), 32, 12),
   // The lowest minimum: the table fits a 670 px card without scrolling sideways, and this column matters least.
-  column("contentType", "Content type", 16, 5),
-  column("clicked", "Clicked searches", 20, 12),
-  column("position", "Avg. position", 12, 8, metricById("avgClickPosition").definition),
-  column("conversions", "Conversions", 12, 8),
-  column("actions", "Actions", 8, 8),
+  column("contentType", text("lucenesuite.client.items.column.contenttype"), 16, 5),
+  column("clicked", text("lucenesuite.client.items.column.clicked"), 20, 12),
+  column("position", text("lucenesuite.client.items.column.position"), 12, 8, metricById("avgClickPosition").definition),
+  column("conversions", text("lucenesuite.client.items.column.conversions"), 12, 8),
+  column("actions", text("lucenesuite.client.common.actions"), 8, 8),
 ];
 
 const cell = (value: string, columnName: string): StringCell => ({ type: CellType.String, value, columnName });
@@ -93,7 +94,7 @@ const ItemTitle = ({ row }: { row: ItemRow }) => (
     </span>
     {row.title === null && (
       <span style={{ flexShrink: 0 }}>
-        <Tag label="Not in this index" />
+        <Tag label={text("lucenesuite.client.items.notindexed")} />
       </span>
     )}
   </span>
@@ -175,7 +176,7 @@ const ItemTable = ({ rows, sort, onSort }: { rows: TableRow[] | undefined; sort:
     <Table
       key={key}
       ref={table}
-      columns={COLUMNS}
+      columns={columns()}
       rows={rows}
       sortModel={{ sortBy: current.column, sortType: current.direction === "ascending" ? SortType.Asc : SortType.Desc }}
       onSortChange={(model) => {
@@ -218,7 +219,7 @@ const ItemsView = ({ state, onSort, actions }: { state: ItemsState; onSort: (sor
           component: () => (
             <ItemActions
               itemGuid={row.itemGuid}
-              name={row.title === null ? `item ${row.itemGuid}` : `"${row.title}"`}
+              name={row.title === null ? text("lucenesuite.client.items.name.guid", { guid: row.itemGuid }) : text("lucenesuite.client.items.name", { title: row.title })}
               reason={itemActionReason(row.title, canManageRules)}
               ruleCreatePath={ruleCreatePath}
             />
@@ -230,11 +231,11 @@ const ItemsView = ({ state, onSort, actions }: { state: ItemsState; onSort: (sor
 
   return (
     <>
-      {failed && <LoadFailed subject="clicked items" plural stale={result !== undefined} inProgress={inProgress} onRetry={() => void load()} />}
+      {failed && <LoadFailed subject="clickedItems" stale={result !== undefined} inProgress={inProgress} onRetry={() => void load()} />}
       {error && <NotificationBarAlert>{error}</NotificationBarAlert>}
-      {inProgress && <Loading label="Loading clicked items" announce={result !== undefined} />}
+      {inProgress && <Loading label={text("lucenesuite.client.items.loading")} announce={result !== undefined} />}
       {result === undefined ? null : result.totalCount === 0 ? (
-        <p style={{ margin: 0, color: LOW }}>No clicked items in this period.</p>
+        <p style={{ margin: 0, color: LOW }}>{text("lucenesuite.client.items.empty")}</p>
       ) : (
         <Stale.Provider value={failed || error !== undefined}>
           {/* The headers announce the order of the rows shown, not the order still being requested. */}
@@ -272,9 +273,9 @@ const AllItems = ({ range, initialSort, actions }: { range: ReportScope; initial
           page={page}
           pageSize={pageSize}
           total={total}
-          noun={total === 1 ? "item" : "items"}
+          noun="items"
           sizes={QUERY_PAGE_SIZES}
-          sizeLabel="Items per page"
+          sizeLabel={text("lucenesuite.client.items.perpage")}
           onPageSize={(next) => {
             setPageSize(next);
             setPage(1);
@@ -304,22 +305,27 @@ export const TopItems = ({ range, canManageRules, ruleCreatePath }: TopItemsProp
   return (
     <>
       <Card
-        headline={<SectionTitle eyebrow="Popular content" title="Top clicked items" />}
+        headline={<SectionTitle eyebrow={text("lucenesuite.client.items.eyebrow")} title={text("lucenesuite.client.items.title")} />}
         description={
           result !== undefined &&
           result.totalCount > 0 &&
-          `${formatCount(result.totalCount)} ${result.totalCount === 1 ? "item" : "items"}, ${formatCount(result.clickedSearches)} clicked searches and ${formatCount(result.conversions)} conversions in this period.`
+          text("lucenesuite.client.items.description", {
+            count: result.totalCount,
+            items: formatCount(result.totalCount),
+            clicked: formatCount(result.clickedSearches),
+            conversions: formatCount(result.conversions),
+          })
         }
         footer={
           result !== undefined &&
           result.totalCount > 0 && (
             <Button
-              label="Show all"
+              label={text("lucenesuite.client.items.showall")}
               icon="xp-list"
               size={ButtonSize.S}
               color={ButtonColor.Secondary}
               buttonRef={showAll}
-              aria-label="Show all clicked items"
+              aria-label={text("lucenesuite.client.items.all")}
               onClick={() => setOpen(true)}
             />
           )
@@ -329,7 +335,13 @@ export const TopItems = ({ range, canManageRules, ruleCreatePath }: TopItemsProp
           <ItemsView state={card} onSort={setSort} actions={actions} />
         </Stack>
       </Card>
-      <SidePanel headline="All clicked items" size={SidePanelSize.Stackable} isVisible={open} tooltips={{ close: "Close" }} onClose={close}>
+      <SidePanel
+        headline={text("lucenesuite.client.items.allpanel")}
+        size={SidePanelSize.Stackable}
+        isVisible={open}
+        tooltips={{ close: text("lucenesuite.client.common.close") }}
+        onClose={close}
+      >
         {open && (
           <div ref={focusOnMount} tabIndex={-1} style={{ outline: "none" }}>
             <AllItems range={range} initialSort={sort} actions={actions} />

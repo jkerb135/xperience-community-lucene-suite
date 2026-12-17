@@ -17,7 +17,7 @@ import {
   Stack,
 } from "@kentico/xperience-admin-components";
 import { latestRequest } from "../query-tester/state";
-import { ALL_LANGUAGES, LANGUAGE_HINT, languageFromValue, languageValue, type Language, type LanguageChoice } from "../reports/report";
+import { ALL_LANGUAGES, languageFromValue, languageHint, languageValue, type Language, type LanguageChoice } from "../reports/report";
 import { keepEnterInside } from "../rules/shared";
 import { debounce } from "../rules/state";
 import { DateBoundInput } from "./DateBoundInput";
@@ -248,7 +248,7 @@ export const PreviewPanel = ({ isVisible, draft, maxQueryLength, languages, onCl
                   onChange={(event) => setQuery(event.target.value)}
                 />
                 {languages.length > 1 && (
-                  <Select label="Language" explanationText={LANGUAGE_HINT} value={languageValue(language)} onChange={changeLanguage}>
+                  <Select label="Language" explanationText={languageHint()} value={languageValue(language)} onChange={changeLanguage}>
                     <MenuItem primaryLabel="All languages" value={languageValue(ALL_LANGUAGES)} selected={language.kind === "all"} />
                     {languages.map((choice) => (
                       <MenuItem
