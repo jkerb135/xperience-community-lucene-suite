@@ -3,6 +3,7 @@ import {
   BorderRadius,
   Button,
   ButtonColor,
+  ButtonSize,
   Callout,
   CalloutPlacementType,
   CalloutType,
@@ -66,6 +67,8 @@ interface ResultsViewProps {
   readonly indexSettingsPath: string | null;
   readonly onOpenHit: OpenHit;
   readonly onRunSuggestion: (text: string) => void;
+  /** Turns the tester's typo tolerance switch on and searches again. */
+  readonly onTurnOnTypoTolerance: () => void;
   /** Searches another page or page size. */
   readonly onPage: (page: number, size: number) => void;
 }
@@ -90,6 +93,7 @@ export const ResultsView = ({
   indexSettingsPath,
   onOpenHit,
   onRunSuggestion,
+  onTurnOnTypoTolerance,
   onPage,
 }: ResultsViewProps) => {
   const tableArea = useRef<HTMLDivElement>(null);
@@ -173,8 +177,9 @@ export const ResultsView = ({
                   <TextWithLabel label="Elapsed" value={`${result.elapsedMilliseconds.toFixed(1)} ms`} />
                 </div>
                 <SearchTrace result={result} steps={trace} />
-                <QueryActions query={query} actions={actions} />
-                <DidYouMeanLine line={didYouMeanLine(result)} onRun={onRunSuggestion} />
+                {/* Without hits, the empty state offers these as its next steps instead. */}
+                {!noHits && <QueryActions query={query} actions={actions} />}
+                {!noHits && <DidYouMeanLine line={didYouMeanLine(result)} onRun={onRunSuggestion} />}
                 {result.typoTolerancePreview && (
                   <span style={{ color: "var(--color-text-low-emphasis)" }}>
                     Previewing typo tolerance. It is off for this index; turn it on in{" "}
@@ -191,7 +196,17 @@ export const ResultsView = ({
               headline="No documents match"
               actionButton={onClearFilters && <Button label="Clear filters" color={ButtonColor.Secondary} onClick={onClearFilters} />}
             >
-              {facetsApplied ? "Try removing a filter or changing the query." : "Try a different query."}
+              <Stack spacing={Spacing.M}>
+                <span>{facetsApplied ? "Try removing a filter or changing the query." : "Try a different query."}</span>
+                <DidYouMeanLine line={didYouMeanLine(result)} onRun={onRunSuggestion} />
+                <QueryActions query={query} actions={actions} synonymOnly />
+                {!resultSteps.applyTypoTolerance && (
+                  <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: Spacing.S }}>
+                    <Button label="Turn on typo tolerance" size={ButtonSize.S} color={ButtonColor.Secondary} onClick={onTurnOnTypoTolerance} />
+                    <span style={{ color: "var(--color-text-low-emphasis)" }}>In this tester only; nothing is saved.</span>
+                  </div>
+                )}
+              </Stack>
             </Callout>
           ) : inProgress && rows.length === 0 ? (
             <Spinner />

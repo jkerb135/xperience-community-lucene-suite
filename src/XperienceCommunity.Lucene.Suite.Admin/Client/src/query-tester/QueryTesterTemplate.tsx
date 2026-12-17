@@ -279,6 +279,12 @@ export const QueryTesterTemplate = ({
     void search(submittedQuery, page, selection, pageSize);
   };
 
+  /** Turns typo tolerance on for the tester's searches and searches again; focus moves to the query box because the clicked button disappears. */
+  const turnOnTypoTolerance = () => {
+    queryInput.current?.focus();
+    toggleStep("applyTypoTolerance", true);
+  };
+
   /** Sets the visitor both views search as and searches again from page 1, since other rules can apply. */
   const changeContexts = (next: readonly string[]) => {
     contextsRef.current = next;
@@ -492,6 +498,7 @@ export const QueryTesterTemplate = ({
             indexSettingsPath={indexSettingsPath}
             onOpenHit={openHit}
             onRunSuggestion={runSuggestion}
+            onTurnOnTypoTolerance={turnOnTypoTolerance}
             onPage={(p, size) => void search(submittedQuery, p, selection, size)}
           />
         )}
