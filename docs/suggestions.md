@@ -112,7 +112,7 @@ An index without suggestions shows a tip that suggestions added here come first,
 **Add a suggestion:**
 
 1. Select **Add suggestion**.
-2. Type the **Text**: at most 100 characters, with at least one letter or digit.
+2. Type the **Text**: at most 100 characters, with at least one letter or digit, and no email address or long number (what [Search reports](search-reports) record as `{email}` or `{number}`: 7 or more digits after `+`, 10 or more digits, or 7 or more digits separated by punctuation). `Stillwater 12x18` and `4-jaw` are fine.
 3. Choose the **Language**: **Every language**, the default, or one of the index's languages.
 4. Leave **Enabled** selected for visitors to get it, or clear it to keep it back for now.
 5. Select **Save**. The list opens with *Suggestion added.*, and the new suggestion is last.
@@ -130,7 +130,7 @@ An index without suggestions shows a tip that suggestions added here come first,
 
 - an empty text, or one without a letter or digit;
 - more than 100 characters;
-- a text with `{email}` or `{number}`;
+- a text with an email address, a long number, `{email}` or `{number}`: *The text contains an email address or a long number, or {email} or {number}. Suggestions are shown to every visitor, so remove it.*;
 - a text the index already has for the same language: *This index already has this suggestion for the same language. Letter case and punctuation are ignored.* The same text for every language and for one language are two suggestions;
 - a text on the index's blocklist: *This text is on the index's Blocked suggestions list, so visitors never get it. Remove it from Blocked suggestions first.*;
 - a 101st suggestion: *This index already has 100 suggestions, the most it can have. Delete one before adding another.*;
@@ -159,7 +159,7 @@ You need Site search → **Manage synonyms, stopwords and suggestions** to block
   - The form refuses:
     - empty or punctuation-only text;
     - more than 100 characters;
-    - texts with `{email}`/`{number}` (never suggested anyway);
+    - texts with an email address, a long number, `{email}` or `{number}` (never suggested anyway);
     - an entry that already exists: *This text is already blocked in this index with the same match.*
   - Letter case and punctuation are ignored, so `PLUNGER!` and `plunger` are the same entry.
   - To change an entry, delete it and add it again.

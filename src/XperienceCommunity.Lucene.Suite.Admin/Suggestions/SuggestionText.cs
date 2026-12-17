@@ -11,7 +11,7 @@ internal sealed record SuggestionText(string Text, string MatchKey)
 {
     /// <summary>
     /// Trims a blocked or curated suggestion text and checks it: it needs a letter or digit, at most <paramref name="maxLength"/> characters
-    /// (text and match key), and no value removed from recorded searches ({email}, {number}), which is never real search text.
+    /// (text and match key), and nothing recorded searches replace: an email address, a long number, or the {email} and {number} that stand for them.
     /// </summary>
     /// <param name="text">The text as entered or handed over.</param>
     /// <param name="maxLength">Most characters the text column holds.</param>
@@ -30,10 +30,13 @@ internal sealed record SuggestionText(string Text, string MatchKey)
             return (null, LuceneSuiteAdminResources.Format("lucenesuite.admin.suggestions.text.toolong", maxLength));
         }
 
-        if (trimmed.Contains(QueryScrubber.EmailPlaceholder, StringComparison.OrdinalIgnoreCase)
-            || trimmed.Contains(QueryScrubber.NumberPlaceholder, StringComparison.OrdinalIgnoreCase))
+        // Recorded searches never keep what the scrubber replaces, and suggestions reach every visitor, so a typed email address,
+        // long number or placeholder is refused. The scrubbed form is lower-cased, so only its placeholders are compared.
+        string scrubbed = QueryScrubber.Normalize(trimmed);
+        if (scrubbed.Contains(QueryScrubber.EmailPlaceholder, StringComparison.Ordinal)
+            || scrubbed.Contains(QueryScrubber.NumberPlaceholder, StringComparison.Ordinal))
         {
-            return (null, LuceneSuiteAdminResources.Get("lucenesuite.admin.suggestions.text.removedvalue"));
+            return (null, LuceneSuiteAdminResources.Get("lucenesuite.admin.suggestions.text.personaldata"));
         }
 
         return (new SuggestionText(trimmed, key), null);

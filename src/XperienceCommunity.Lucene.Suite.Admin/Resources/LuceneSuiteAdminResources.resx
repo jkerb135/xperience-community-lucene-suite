@@ -861,8 +861,8 @@
   <data name="lucenesuite.admin.suggestions.text.toolong" xml:space="preserve">
     <value>The text can have at most {0} characters.</value>
   </data>
-  <data name="lucenesuite.admin.suggestions.text.removedvalue" xml:space="preserve">
-    <value>The text contains a removed value ({email} or {number}); it is never suggested.</value>
+  <data name="lucenesuite.admin.suggestions.text.personaldata" xml:space="preserve">
+    <value>The text contains an email address or a long number, or {email} or {number}. Suggestions are shown to every visitor, so remove it.</value>
   </data>
   <data name="lucenesuite.admin.searches.category.search" xml:space="preserve">
     <value>Search</value>

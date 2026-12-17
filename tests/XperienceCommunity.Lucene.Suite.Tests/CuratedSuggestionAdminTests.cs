@@ -17,15 +17,27 @@ public sealed class CuratedSuggestionAdminTests
     public void Status_SaysInWordsWhetherVisitorsGetTheSuggestion(bool enabled, bool blocked, int position, string status) =>
         Assert.Equal(status, CuratedSuggestionListingPage.Status(enabled, blocked, position));
 
-    // Bug: a text the engine can't use is saved (no letter or digit, too long for the column, a removed value), or a valid one is refused.
+    // Bug: a text the engine can't use is saved (no letter or digit, too long for the column, a removed value), or a typed email
+    // address or long number is published to every visitor although recorded searches never keep one.
     [Theory]
     [InlineData(null)]
     [InlineData("   ")]
     [InlineData(" ?! ... ")]
     [InlineData("gift {email}")]
     [InlineData("{NUMBER} cards")]
+    [InlineData("order for Jane.Doe@Example.com")]
+    [InlineData("call 555 123 4567")]
+    [InlineData("card 4111-1111")]
     public void Validate_RefusesTextsSuggestionsCannotUse(string? text) =>
         Assert.NotNull(CuratedSuggestionStore.Validate(text, CuratedSuggestionEditModel.EveryLanguage, ["en"], true).Error);
+
+    // Bug: the personal data check refuses ordinary product text with short numbers.
+    [Theory]
+    [InlineData("Stillwater 12x18")]
+    [InlineData("4-jaw")]
+    [InlineData("top 100 2024")]
+    public void Validate_AcceptsTextWithShortNumbers(string text) =>
+        Assert.Null(CuratedSuggestionStore.Validate(text, CuratedSuggestionEditModel.EveryLanguage, ["en"], true).Error);
 
     [Fact]
     public void Validate_AllowsExactly100Characters_AfterTrimming()

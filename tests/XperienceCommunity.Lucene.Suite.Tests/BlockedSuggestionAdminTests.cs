@@ -23,10 +23,13 @@ public sealed class BlockedSuggestionAdminTests
     public void Validate_RefusesTextWithoutAMatchKey(string? text) =>
         AssertRefused(text, BlockedSuggestionInfo.MatchModeExact);
 
+    // Bug: a typed email address or long number is stored, although recorded searches never keep one.
     [Theory]
     [InlineData("coffee {email}")]
     [InlineData("{NUMBER} beans")]
-    public void Validate_RefusesPlaceholders(string text) =>
+    [InlineData("jane@example.com")]
+    [InlineData("+49 30 1234567")]
+    public void Validate_RefusesWhatRecordedSearchesReplace(string text) =>
         AssertRefused(text, BlockedSuggestionInfo.MatchModeExact);
 
     [Theory]
