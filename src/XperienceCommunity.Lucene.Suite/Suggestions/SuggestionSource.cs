@@ -236,26 +236,24 @@ internal class SuggestionSource(
             settings);
     }
 
-    /// <summary>Reads the curated suggestions of an index that apply to a language.</summary>
+    /// <summary>Reads the curated suggestions of an index that apply to a language, from the index's first <see cref="CuratedSuggestionInfo.MaxPerIndex"/> rows.</summary>
     /// <param name="indexName">The index.</param>
-    /// <param name="languageName">Rows of this language and rows for every language are read; null reads every row.</param>
+    /// <param name="languageName">Rows of this language and rows for every language are kept; null keeps every row.</param>
     /// <param name="cancellationToken">Cancels the database read.</param>
     /// <returns>The enabled suggestions in their order, each match key once.</returns>
     private async Task<IReadOnlyList<CuratedSuggestion>> LoadCurated(string indexName, string? languageName, CancellationToken cancellationToken)
     {
-        var query = curated.Get()
+        // The cap is taken over the whole index before the language filter, so every language reads from the same first rows; rows past it,
+        // as a restore or a race between two adds can leave, are never suggested.
+        var rows = await curated.Get()
             .WhereEquals(nameof(CuratedSuggestionInfo.IndexName), indexName)
-            .Columns(nameof(CuratedSuggestionInfo.Text), nameof(CuratedSuggestionInfo.Enabled), nameof(CuratedSuggestionInfo.SortOrder));
-        if (languageName is not null)
-        {
-            query = query.Where(where => where
-                .WhereEquals(nameof(CuratedSuggestionInfo.LanguageName), languageName)
-                .Or()
-                .WhereNull(nameof(CuratedSuggestionInfo.LanguageName)));
-        }
-
-        var rows = await query.GetEnumerableTypedResultAsync(cancellationToken: cancellationToken);
-        return SuggestionEngine.Curated(rows.Select(row => new CuratedRow(row.Text, row.Enabled, row.SortOrder)));
+            .Columns(nameof(CuratedSuggestionInfo.LanguageName), nameof(CuratedSuggestionInfo.Text), nameof(CuratedSuggestionInfo.Enabled), nameof(CuratedSuggestionInfo.SortOrder))
+            .OrderByAscending(nameof(CuratedSuggestionInfo.SortOrder), nameof(CuratedSuggestionInfo.Text))
+            .TopN(CuratedSuggestionInfo.MaxPerIndex)
+            .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken);
+        return SuggestionEngine.Curated(rows
+            .Where(row => languageName is null || row.LanguageName is null || string.Equals(row.LanguageName, languageName, StringComparison.OrdinalIgnoreCase))
+            .Select(row => new CuratedRow(row.Text, row.Enabled, row.SortOrder)));
     }
 
     private async Task<IReadOnlyCollection<SuggestionBlock>> LoadBlocks(string indexName, CancellationToken cancellationToken)

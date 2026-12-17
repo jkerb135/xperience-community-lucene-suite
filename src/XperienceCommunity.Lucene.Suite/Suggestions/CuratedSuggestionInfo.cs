@@ -26,7 +26,12 @@ public class CuratedSuggestionInfo : AbstractInfo<CuratedSuggestionInfo, IInfoPr
     /// <summary>Maximum length of <see cref="Text"/> and <see cref="MatchKey"/>.</summary>
     public const int TextMaxLength = 100;
 
-    /// <summary>Most suggestions one index may hold, enabled or not; adding one more is refused.</summary>
+    /// <summary>
+    /// Most suggestions of one index, enabled or not. Suggestions read only the index's first this many, by <see cref="SortOrder"/>, then
+    /// <see cref="Text"/>. Saving never checks it, so a CI/CD restore or code that writes rows is never refused; code that adds a suggestion
+    /// for a user counts the index's rows and refuses the add at this many, inside a transaction that holds an update lock on those rows
+    /// (UPDLOCK, HOLDLOCK), so two adds at one below the limit cannot both pass.
+    /// </summary>
     public const int MaxPerIndex = 100;
 
     /// <summary>Type information.</summary>
@@ -142,17 +147,5 @@ public class CuratedSuggestionInfo : AbstractInfo<CuratedSuggestionInfo, IInfoPr
     {
         get => ValidationHelper.GetDateTime(GetValue(nameof(LastModified)), DateTimeHelper.ZERO_TIME, CultureInfo.InvariantCulture);
         set => SetValue(nameof(LastModified), value);
-    }
-
-    /// <summary>Refuses to add a suggestion to an index that already holds <see cref="MaxPerIndex"/>; registered as the type's insert handler.</summary>
-    /// <param name="suggestion">The suggestion about to be inserted.</param>
-    /// <remarks>Reads the index's row count from the database.</remarks>
-    /// <exception cref="InvalidOperationException">The index is full; nothing is saved.</exception>
-    internal static void EnsureRoom(CuratedSuggestionInfo suggestion)
-    {
-        if (Provider.Get().WhereEquals(nameof(IndexName), suggestion.IndexName).Count >= MaxPerIndex)
-        {
-            throw new InvalidOperationException($"An index holds at most {MaxPerIndex} curated suggestions.");
-        }
     }
 }

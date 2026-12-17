@@ -7,14 +7,13 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 using XperienceCommunity.Lucene.Suite.Analytics;
-using XperienceCommunity.Lucene.Suite.Suggestions;
 
 [assembly: AssemblyDiscoverable]
 [assembly: RegisterModule(typeof(AnalyticsModule))]
 
 namespace XperienceCommunity.Lucene.Suite.Analytics;
 
-/// <summary>Installs the analytics classes on application start, and hooks the change log and the curated suggestion limit into object events.</summary>
+/// <summary>Installs the analytics classes on application start.</summary>
 internal sealed class AnalyticsModule : Module
 {
     private IServiceProvider? services;
@@ -29,7 +28,6 @@ internal sealed class AnalyticsModule : Module
         base.OnInit(parameters);
         services = parameters.Services;
         SuiteChangeLog.Register(parameters.Services);
-        CuratedSuggestionInfo.TYPEINFO.Events.Insert.Before += (_, e) => CuratedSuggestionInfo.EnsureRoom((CuratedSuggestionInfo)e.Object);
         ApplicationEvents.Initialized.Execute += (_, _) => Install();
     }
 

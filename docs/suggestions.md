@@ -81,7 +81,7 @@ Besides the queries visitors searched, an index can have its own list of suggest
 - **The blocklist wins.** A suggestion that a [blocklist](#blocklist) entry matches is never shown.
 - **Disabled ones are never shown.** A popular query with the same text still is, when it passes the [rules for popular queries](#which-queries-are-suggested).
 - **The index's limits cover the whole list.** **Suggestions shown** counts them together with the popular queries, so with 8 shown and 8 matching suggestions from the list, no popular query appears. **Start suggesting after (characters)** applies to them too.
-- **At most 100 per index,** enabled and disabled together.
+- **At most 100 per index are used:** the first 100 in the list's order, enabled and disabled together. Adding a 101st in the admin is refused. An index can still hold more, for example after a deployment brings in suggestions from another environment; the ones past the first 100 are never shown.
 - **Did you mean never offers them.** It picks among popular queries by how often they were searched, which suggestions you add do not have.
 
 On an index with several languages, each suggestion is either for every language or for one language. A visitor is offered the suggestions for every language and those for the language of the page; a text added for both is shown once. Requests that name no language get every suggestion of the index.

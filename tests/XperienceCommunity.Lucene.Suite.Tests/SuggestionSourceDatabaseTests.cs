@@ -407,28 +407,36 @@ public sealed class SuggestionSourceDatabaseTests
         }
     }
 
-    // Bug: the 101st suggestion of an index is saved, or a full index refuses an edit.
+    // Bug: a full index refuses a restored or code-written row, so a CI/CD restore loses suggestions; or more rows than the limit are suggested,
+    // or another language reads past the index's first rows.
     [DatabaseFact]
-    public void TheHundredAndFirstCurated_IsRefused_ButAFullIndexStillSavesAnEdit()
+    public async Task AFullIndex_StillSavesRestoredAndWrittenRows_AndReadsTakeItsFirstHundredInOrder()
     {
+        await LeaveTestContext();
         string index = "suggest-full-" + Guid.NewGuid().ToString("N");
         var curated = KenticoServices.Value.GetRequiredService<IInfoProvider<CuratedSuggestionInfo>>();
         try
         {
-            curated.BulkInsert(Enumerable.Range(1, CuratedSuggestionInfo.MaxPerIndex).Select(i => Curated(index, $"text {i}", i)));
-            curated.Set(Curated(OtherIndex + "-" + index, "other index", 1));
+            // Places 2..101; texts run the other way, so an order by text alone would read other rows. The last place is German.
+            curated.BulkInsert(Enumerable.Range(1, CuratedSuggestionInfo.MaxPerIndex)
+                .Select(i => Curated(index, $"text {200 - i:000}", i + 1, i == CuratedSuggestionInfo.MaxPerIndex ? "de" : null)));
 
-            Assert.Throws<InvalidOperationException>(() => curated.Set(Curated(index, "one more", 0)));
-            Assert.Equal(CuratedSuggestionInfo.MaxPerIndex, Scalar($"SELECT COUNT(*) FROM LuceneSuite_CuratedSuggestion WHERE IndexName = '{index}'"));
+            using (new CMS.Base.CMSActionContext { UpdateSystemFields = false })
+            {
+                Curated(index, "text restored", 0).Generalized.SetObject();
+            }
 
-            var existing = curated.Get().WhereEquals(nameof(CuratedSuggestionInfo.IndexName), index).TopN(1).First();
-            existing.Enabled = false;
-            curated.Set(existing);
-            Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM LuceneSuite_CuratedSuggestion WHERE IndexName = '{index}' AND Enabled = 0"));
+            curated.Set(Curated(index, "text written", 1000));
+            Assert.Equal(CuratedSuggestionInfo.MaxPerIndex + 2, Scalar($"SELECT COUNT(*) FROM LuceneSuite_CuratedSuggestion WHERE IndexName = '{index}'"));
+
+            var source = Source(cacheMinutes: 0);
+            var expected = new[] { "text restored" }.Concat(Enumerable.Range(1, CuratedSuggestionInfo.MaxPerIndex - 1).Select(i => $"text {200 - i:000}")).ToList();
+            Assert.Equal(expected, (await source.LoadCuratedAsync(index, null, CancellationToken.None)).Select(c => c.Text));
+            Assert.Equal(expected, (await source.LoadCuratedAsync(index, "de", CancellationToken.None)).Select(c => c.Text));
         }
         finally
         {
-            CleanupCurated(index, OtherIndex + "-" + index);
+            CleanupCurated(index);
         }
     }
 
