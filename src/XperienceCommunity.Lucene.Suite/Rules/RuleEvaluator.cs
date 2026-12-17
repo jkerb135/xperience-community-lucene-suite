@@ -1,6 +1,7 @@
 using System.Text.Json;
 
 using Lucene.Net.Analysis;
+using Lucene.Net.Analysis.TokenAttributes;
 using Lucene.Net.Index;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -10,8 +11,9 @@ using XperienceCommunity.Lucene.Suite.Search;
 namespace XperienceCommunity.Lucene.Suite.Rules;
 
 /// <summary>
-/// Finishes one search's rules after the engine evaluated the built-in ones: evaluates the rules holding custom conditions or actions with
-/// their group semantics, applies the actions of those that fire and merges everything into one outcome. A rule whose type is not registered,
+/// Finishes one search's rules after the engine evaluated the built-in ones: evaluates the rules holding custom conditions or actions, or the
+/// built-in query-matches-a-field-value condition (which needs the index), with their group semantics, applies the actions of those that fire
+/// and merges everything into one outcome. A rule whose type is not registered,
 /// whose settings cannot be read, whose condition or action throws, or that runs out of the search's time budget is skipped; the search goes on.
 /// </summary>
 /// <param name="rules">The rules loaded for the searched index.</param>
@@ -43,18 +45,69 @@ internal sealed class RuleEvaluator(
     private CancellationTokenSource? timeout;
     private CancellationTokenSource? linked;
     private AsyncServiceScope? scope;
+    private IndexReader reader = null!;
+    private Analyzer analyzer = null!;
+    private FieldInfos? fields;
 
     /// <summary>Evaluates the unevaluated rules against the searched index and returns the search's final outcome.</summary>
     /// <param name="reader">Reader of the searched index.</param>
     /// <param name="analyzer">The index's analyzer.</param>
     /// <returns>The engine's outcome with the custom rules that fired merged in, no unevaluated rules, and the skipped rules listed.</returns>
     /// <remarks>Blocks until the custom code finishes or the budget runs out; the search API is synchronous.</remarks>
-    public RuleOutcome Finish(IndexReader reader, Analyzer analyzer) => FinishAsync(reader).GetAwaiter().GetResult();
+    public RuleOutcome Finish(IndexReader reader, Analyzer analyzer)
+    {
+        (this.reader, this.analyzer) = (reader, analyzer);
+        return FinishAsync().GetAwaiter().GetResult();
+    }
+
+    /// <summary>Whether a field of the index holds the query as one of its indexed values.</summary>
+    /// <param name="reader">Reader of the searched index.</param>
+    /// <param name="analyzer">The index's analyzer.</param>
+    /// <param name="field">The field.</param>
+    /// <param name="query">The query as the visitor typed it.</param>
+    /// <returns>
+    /// True when a live document holds, as one term, the query analyzed for the field (a tokenized field), or the query with its whitespace
+    /// collapsed, as typed or lower-cased (a keyword field); false for a blank query.
+    /// </returns>
+    internal static bool FieldHoldsQuery(IndexReader reader, Analyzer analyzer, string field, string? query)
+    {
+        string typed = string.Join(' ', (query ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        if (typed.Length == 0)
+        {
+            return false;
+        }
+
+        // The reader does not tell how a field was indexed, so the query is looked up in each form a tokenized or a keyword field stores.
+        string[] candidates = [.. new[] { Analyze(analyzer, field, typed), typed, RuleSerializer.NormalizeText(typed) }
+            .Where(candidate => candidate.Length > 0)
+            .Distinct(StringComparer.Ordinal)];
+        return SuiteFieldValues.Missing(reader, field, candidates).Count < candidates.Length;
+    }
+
+    /// <summary>The text as the analyzer indexes it for the field: its tokens joined by single spaces.</summary>
+    /// <param name="analyzer">The index's analyzer.</param>
+    /// <param name="field">The field.</param>
+    /// <param name="text">The text.</param>
+    /// <returns>The tokens, or an empty string when the text analyzes to none.</returns>
+    private static string Analyze(Analyzer analyzer, string field, string text)
+    {
+        // The analyzer reuses its components per thread, so the stream is consumed to its end and disposed.
+        var tokens = new List<string>();
+        using var stream = analyzer.GetTokenStream(field, text);
+        var term = stream.AddAttribute<ICharTermAttribute>();
+        stream.Reset();
+        while (stream.IncrementToken())
+        {
+            tokens.Add(term.ToString());
+        }
+
+        stream.End();
+        return string.Join(' ', tokens);
+    }
 
     /// <summary>Evaluates the unevaluated rules in run order, then resolves all fired rules together.</summary>
-    /// <param name="reader">Reader of the searched index.</param>
     /// <returns>The final outcome.</returns>
-    private async Task<RuleOutcome> FinishAsync(IndexReader reader)
+    private async Task<RuleOutcome> FinishAsync()
     {
         var fired = rules.Where(rule => outcome.FiredRuleIds.Contains(rule.Id)).Select(rule => new FiredRule(rule, rule.Actions, [])).ToList();
         var skips = new List<SuiteSkippedRule>();
@@ -65,7 +118,7 @@ internal sealed class RuleEvaluator(
             {
                 try
                 {
-                    if (await EvaluateAsync(rule, reader) is { } result)
+                    if (await EvaluateAsync(rule) is { } result)
                     {
                         fired.Add(result);
                     }
@@ -98,10 +151,9 @@ internal sealed class RuleEvaluator(
 
     /// <summary>Evaluates one rule and, when it fires, applies its actions.</summary>
     /// <param name="rule">A rule holding custom conditions or actions.</param>
-    /// <param name="reader">Reader of the searched index.</param>
     /// <returns>The fired rule with its merged actions, or null when its groups do not match.</returns>
     /// <exception cref="RuleSkippedException">When the rule must be skipped.</exception>
-    private async Task<FiredRule?> EvaluateAsync(RuleDefinition rule, IndexReader reader)
+    private async Task<FiredRule?> EvaluateAsync(RuleDefinition rule)
     {
         // Every custom entry is resolved first, so a missing type or unreadable settings skip the rule whatever the other conditions decide.
         var groups = rule.Groups.Select(group => group.Typed.Select(entry => Resolve(RuleTypeKind.Condition, entry)).ToList()).ToList();
@@ -115,16 +167,15 @@ internal sealed class RuleEvaluator(
 
         var builder = new RuleActionBuilder();
         var actionContext = new RuleActionContext(input.IndexName, languageName, input.Query, rule.Id);
-        var fields = MultiFields.GetMergedFieldInfos(reader);
         int checkedFilters = 0;
         foreach (var action in actions)
         {
-            await RunAsync(action.Entry.Type, token => ((RuleActionBase)Instance(action.Registration)).ApplyCore(action.Properties, actionContext, builder, token));
+            await RunAsync(action.Entry.Type, token => ((RuleActionBase)Instance(action.Registration!)).ApplyCore(action.Properties, actionContext, builder, token));
 
             // A filter on a field the index does not index would hide every result.
             for (; checkedFilters < builder.Filters.Count; checkedFilters++)
             {
-                if (fields.FieldInfo(builder.Filters[checkedFilters].Field) is not { IsIndexed: true })
+                if (!IsIndexed(builder.Filters[checkedFilters].Field))
                 {
                     throw new RuleSkippedException(action.Entry.Type, SuiteRuleSkipReason.Failed);
                 }
@@ -176,9 +227,13 @@ internal sealed class RuleEvaluator(
             return any;
         }
 
-        foreach (var condition in typed)
+        // The built-in field lookup needs no custom code and no budget, so it decides before custom conditions run.
+        foreach (var condition in typed.OrderBy(condition => condition.Registration is not null))
         {
-            if (await RunAsync(condition.Entry.Type, token => ((RuleConditionBase)Instance(condition.Registration)).EvaluateCore(condition.Properties, context, token)) == any)
+            bool matches = condition.Properties is QueryMatchesFieldConditionProperties field && condition.Registration is null
+                ? HoldsQuery(condition.Entry.Type, field.Field)
+                : await RunAsync(condition.Entry.Type, token => ((RuleConditionBase)Instance(condition.Registration!)).EvaluateCore(condition.Properties, context, token));
+            if (matches == any)
             {
                 return any;
             }
@@ -187,13 +242,36 @@ internal sealed class RuleEvaluator(
         return group.Conditions.Count + typed.Count == 0 || !any;
     }
 
-    /// <summary>Finds the registration of a stored entry and reads its settings into the registered properties class.</summary>
+    /// <summary>
+    /// Finds the registration of a stored entry and reads its settings into the registered properties class; the built-in
+    /// query-matches-a-field-value condition gets no registration, since the evaluator decides it itself.
+    /// </summary>
     /// <param name="kind">Whether the entry is a condition or an action.</param>
     /// <param name="entry">The stored entry.</param>
     /// <returns>The registration and the settings (null for a type without settings).</returns>
-    /// <exception cref="RuleSkippedException">When the type is not registered or its settings cannot be read.</exception>
+    /// <exception cref="RuleSkippedException">
+    /// When the type is not registered, its settings cannot be read, or a field-value condition names a field the index does not index.
+    /// </exception>
     private ResolvedEntry Resolve(RuleTypeKind kind, RuleTypedEntry entry)
     {
+        if (kind == RuleTypeKind.Condition && string.Equals(entry.Type, RulePresets.QueryMatchesField, StringComparison.OrdinalIgnoreCase))
+        {
+            // The parser stored the checked settings, so mostly the field can be wrong: it may not exist in this index.
+            QueryMatchesFieldConditionProperties? properties;
+            try
+            {
+                properties = entry.Properties?.Deserialize<QueryMatchesFieldConditionProperties>(RuleSerializer.Options);
+            }
+            catch (JsonException)
+            {
+                properties = null;
+            }
+
+            return properties is not null && IsIndexed(properties.Field)
+                ? new ResolvedEntry(entry, null, properties)
+                : throw new RuleSkippedException(entry.Type, SuiteRuleSkipReason.InvalidProperties);
+        }
+
         var registration = registry.Find(kind, entry.Type) ?? throw new RuleSkippedException(entry.Type, SuiteRuleSkipReason.Unregistered);
         if (registration.PropertiesType is not { } type)
         {
@@ -210,6 +288,28 @@ internal sealed class RuleEvaluator(
             throw new RuleSkippedException(entry.Type, SuiteRuleSkipReason.InvalidProperties);
         }
     }
+
+    /// <summary>Whether a field holds the query, for the built-in field-value condition.</summary>
+    /// <param name="type">The condition's type identifier, named when the rule is skipped.</param>
+    /// <param name="field">The field.</param>
+    /// <returns>Whether the field holds the query.</returns>
+    /// <exception cref="RuleSkippedException">When analyzing or reading the index throws (failed).</exception>
+    private bool HoldsQuery(string type, string field)
+    {
+        try
+        {
+            return FieldHoldsQuery(reader, analyzer, field, input.Query);
+        }
+        catch (Exception)
+        {
+            throw new RuleSkippedException(type, SuiteRuleSkipReason.Failed);
+        }
+    }
+
+    /// <summary>Whether the searched index indexes the field.</summary>
+    /// <param name="field">The field name.</param>
+    /// <returns>True when a segment of the index has the field indexed.</returns>
+    private bool IsIndexed(string field) => (fields ??= MultiFields.GetMergedFieldInfos(reader)).FieldInfo(field) is { IsIndexed: true };
 
     /// <summary>Runs one custom condition or action under the search's budget.</summary>
     /// <typeparam name="T">What the code returns.</typeparam>
@@ -278,11 +378,11 @@ internal sealed class RuleEvaluator(
         return instance;
     }
 
-    /// <summary>A stored custom entry with its registration and settings.</summary>
+    /// <summary>A stored entry with its registration and settings.</summary>
     /// <param name="Entry">The stored entry.</param>
-    /// <param name="Registration">Its registration.</param>
+    /// <param name="Registration">Its registration; null for the built-in field-value condition.</param>
     /// <param name="Properties">Its settings, or null for a type without settings.</param>
-    private sealed record ResolvedEntry(RuleTypedEntry Entry, RuleTypeRegistration Registration, object? Properties);
+    private sealed record ResolvedEntry(RuleTypedEntry Entry, RuleTypeRegistration? Registration, object? Properties);
 
     /// <summary>Thrown inside the evaluator to skip the rule being evaluated.</summary>
     /// <param name="type">The type identifier that caused the skip.</param>

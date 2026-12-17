@@ -381,7 +381,7 @@ internal static partial class RuleSerializer
                 }
                 else if (Is(type, RulePresets.QueryMatchesField))
                 {
-                    // Stored with its checked settings; the engine does not evaluate it, so it is kept like a typed condition.
+                    // Kept like a typed condition with its checked settings: it needs the searched index, so the search decides it, not the engine.
                     if (Properties<QueryMatchesFieldConditionProperties>(element, properties, errors) is { } field
                         && CheckText(field.Field, RuleLimits.BoostFieldLength, $"{properties}.field", errors))
                     {

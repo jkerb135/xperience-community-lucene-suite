@@ -36,9 +36,10 @@ public sealed class RuleEvaluationSearchTests
     private static readonly Guid Grinder = new("aaaaaaaa-0000-0000-0000-000000000002");
 
     // The machine outranks the grinder on "espresso" (two title hits), so pins, hides and boosts visibly reorder.
+    // Brand is tokenized (lower-cased terms); Type is a keyword (one exact term).
     private static readonly IndexSearcher Searcher = Build(
-        Document(Machine, "Espresso Machines espresso", "Machine"),
-        Document(Grinder, "Espresso Grinders", "Grinder"));
+        Document(Machine, "Espresso Machines espresso", "Machine", "Maple"),
+        Document(Grinder, "Espresso Grinders", "Grinder", "Ironbark"));
 
     // Bug: custom conditions combined with built-in ones in the wrong group logic, so a rule fires on the wrong searches.
     [Theory]
@@ -181,6 +182,43 @@ public sealed class RuleEvaluationSearchTests
         Assert.Equal([new SuiteSkippedRule(1, "Tests.Eval.Effects", SuiteRuleSkipReason.Failed)], response.SkippedRules);
     }
 
+    // Bug: the field lookup compares the query unanalyzed with a tokenized field (or analyzed with a keyword field), or matches a prefix.
+    [Theory]
+    [InlineData("maple", "Brand", true)]
+    [InlineData("  MAPLE ", "Brand", true)]
+    [InlineData("map", "Brand", false)]
+    [InlineData("maple ironbark", "Brand", false)]
+    [InlineData("Grinder", "Type", true)]
+    [InlineData("", "Brand", false)]
+    public void QueryMatchesField_Fires_WhenTheFieldHoldsTheQueryAsOneIndexedValue(string query, string field, bool fires)
+    {
+        var response = Search(new Setup(), Rule(1, Group(MatchesField(field)), Pin(Grinder, 1)), query);
+
+        Assert.Equal(fires ? [1] : [], response.FiredRuleIds);
+        Assert.Empty(response.SkippedRules);
+    }
+
+    // Bug: a field the index does not have throws, or silently never fires instead of being reported.
+    [Fact]
+    public void QueryMatchesField_OnAFieldTheIndexDoesNotHave_SkipsItsRule()
+    {
+        var response = Search(new Setup(), Rule(1, Group(MatchesField("Colour")), Pin(Grinder, 1)), "maple");
+
+        Assert.Equal([new SuiteSkippedRule(1, "LuceneSuite.QueryMatchesField", SuiteRuleSkipReason.InvalidProperties)], response.SkippedRules);
+    }
+
+    // Bug: the built-in field lookup counts against the custom budget, so slow custom code silences it.
+    [Fact]
+    public void QueryMatchesField_StillFires_AfterCustomCodeUsedUpTheBudget()
+    {
+        var response = Search(
+            new Setup { Budget = TimeSpan.FromMilliseconds(50) },
+            [Rule(1, Group("""{"type":"Tests.Eval.Waits"}"""), Pin(Grinder, 1)), Rule(2, Group(MatchesField("Brand")), Pin(Grinder, 1))],
+            "maple");
+
+        Assert.Equal([2], response.FiredRuleIds);
+    }
+
     private static SuiteSearchResponse Search(Setup setup, params RuleDefinition[] rules) => Search(setup, rules, "espresso");
 
     private static SuiteSearchResponse Search(Setup setup, RuleDefinition rule, string query) => Search(setup, [rule], query);
@@ -203,16 +241,19 @@ public sealed class RuleEvaluationSearchTests
 
     private static string Group(string condition) => $$"""{"match":"any","groups":[{"match":"all","conditions":[{{condition}}]}]}""";
 
+    private static string MatchesField(string field) => $$$"""{"type":"LuceneSuite.QueryMatchesField","properties":{"field":"{{{field}}}"}}""";
+
     private static string Pin(Guid item, int position) => $$$"""[{"type":"LuceneSuite.Pin","properties":{"itemGuid":"{{{item}}}","position":{{{position}}}}}]""";
 
     private static string Describe(SuiteSearchResponse response) =>
         $"{response.TotalHits}|" + string.Join(",", response.Hits.Select(hit => $"{hit.ItemGuid}:{hit.Score:R}"));
 
-    private static Document Document(Guid guid, string title, string type) =>
+    private static Document Document(Guid guid, string title, string type, string brand) =>
     [
         new StringField(BaseDocumentProperties.ITEM_GUID, guid.ToString(), Field.Store.YES),
         new TextField("Title", title, Field.Store.YES),
         new StringField("Type", type, Field.Store.YES),
+        new TextField("Brand", brand, Field.Store.YES),
     ];
 
     private static IndexSearcher Build(params Document[] documents)
