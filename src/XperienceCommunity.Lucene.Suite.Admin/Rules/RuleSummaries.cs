@@ -1,12 +1,15 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
+using XperienceCommunity.Lucene.Suite.Admin.Resources;
+
 namespace XperienceCommunity.Lucene.Suite.Admin.Rules;
 
 /// <summary>One-line summaries of stored rule JSON for the rules listing.</summary>
 internal static class RuleSummaries
 {
-    internal const string Invalid = "Invalid — open to fix";
+    /// <summary>The summary of stored JSON that cannot be read.</summary>
+    internal static string Invalid => LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.summary.invalid");
 
     public static string Conditions(string? json)
     {
@@ -17,11 +20,11 @@ internal static class RuleSummaries
 
         if (conditions.Count == 0)
         {
-            return "Every search";
+            return LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.summary.everysearch");
         }
 
         string first = Describe(conditions[0] as JsonObject);
-        return conditions.Count == 1 ? first : $"{first} +{conditions.Count - 1}";
+        return conditions.Count == 1 ? first : LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.summary.more", first, conditions.Count - 1);
     }
 
     public static string Actions(string? json)
@@ -32,23 +35,23 @@ internal static class RuleSummaries
         }
 
         var parts = new List<string>();
-        void Count(string property, string singular, string plural)
+        void Count(string property, string one, string other)
         {
             if (actions[property] is JsonArray { Count: > 0 } items)
             {
-                parts.Add($"{items.Count} {(items.Count == 1 ? singular : plural)}");
+                parts.Add(items.Count == 1 ? LuceneSuiteAdminResources.Get(one) : LuceneSuiteAdminResources.Format(other, items.Count));
             }
         }
 
-        Count("pins", "pin", "pins");
-        Count("hides", "hide", "hides");
-        Count("boosts", "boost", "boosts");
+        Count("pins", "lucenesuite.admin.rules.summary.pins.one", "lucenesuite.admin.rules.summary.pins.other");
+        Count("hides", "lucenesuite.admin.rules.summary.hides.one", "lucenesuite.admin.rules.summary.hides.other");
+        Count("boosts", "lucenesuite.admin.rules.summary.boosts.one", "lucenesuite.admin.rules.summary.boosts.other");
         if (actions["userData"] is JsonObject)
         {
-            parts.Add("data");
+            parts.Add(LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.summary.data"));
         }
 
-        return parts.Count == 0 ? "None" : string.Join(", ", parts);
+        return parts.Count == 0 ? LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.summary.none") : string.Join(", ", parts);
     }
 
     /// <summary>The action a fired-rule chip shows: "pin", "boost", "hide" or "data", first that applies; null for no actions or invalid JSON, never throws.</summary>
@@ -76,33 +79,41 @@ internal static class RuleSummaries
         string? anchoring = condition["anchoring"]?.GetValue<string>();
         string? pattern = condition["pattern"]?.GetValue<string>();
         string text = anchoring is null || pattern is null
-            ? "Any query"
+            ? LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.summary.anyquery")
             : anchoring == "is" && pattern.Trim().Length == 0
-                ? "Empty query"
-                : $"{Words(anchoring)} '{pattern}'";
+                ? LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.summary.emptyquery")
+                : Matching(anchoring, pattern);
 
         int facets = (condition["facets"] as JsonArray)?.Count ?? 0;
         int contexts = (condition["contexts"] as JsonArray)?.Count ?? 0;
         if (facets > 0)
         {
-            text += $", {facets} facet{(facets == 1 ? string.Empty : "s")}";
+            text = facets == 1
+                ? LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.summary.facets.one", text)
+                : LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.summary.facets.other", text, facets);
         }
 
         if (contexts > 0)
         {
-            text += $", {contexts} context{(contexts == 1 ? string.Empty : "s")}";
+            text = contexts == 1
+                ? LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.summary.contexts.one", text)
+                : LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.summary.contexts.other", text, contexts);
         }
 
         return text;
     }
 
-    private static string Words(string anchoring) => anchoring switch
+    /// <summary>A condition's query test in words, such as "starts with 'coffee'".</summary>
+    /// <param name="anchoring">The stored anchoring; an unknown one is shown as stored.</param>
+    /// <param name="pattern">The stored pattern.</param>
+    /// <returns>The words.</returns>
+    private static string Matching(string anchoring, string pattern) => anchoring switch
     {
-        "is" => "is",
-        "startsWith" => "starts with",
-        "endsWith" => "ends with",
-        "contains" => "contains",
-        _ => anchoring,
+        "is" => LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.summary.is", pattern),
+        "startsWith" => LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.summary.startswith", pattern),
+        "endsWith" => LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.summary.endswith", pattern),
+        "contains" => LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.summary.contains", pattern),
+        _ => LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.summary.anchoring", anchoring, pattern),
     };
 
     private static JsonNode? Parse(string json)

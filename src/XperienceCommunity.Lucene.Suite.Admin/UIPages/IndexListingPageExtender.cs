@@ -6,6 +6,7 @@ using Kentico.Xperience.Admin.Base;
 using Kentico.Xperience.Admin.Base.Authentication;
 using Kentico.Xperience.Lucene.Admin;
 
+using XperienceCommunity.Lucene.Suite.Admin.Resources;
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
 
 [assembly: PageExtender(typeof(IndexListingPageExtender))]
@@ -24,10 +25,11 @@ public sealed class IndexListingPageExtender(
 
         // Kentico activates extenders per request, so this evaluates once per listing request, not per row.
         var canViewSiteSearch = new Lazy<Task<bool>>(CanViewSiteSearch);
-        Page.PageConfiguration.TableActions.AddLink<SearchTuningSectionPage>(new AddLinkParameters("Search tuning")
+        string label = LuceneSuiteAdminResources.Get("lucenesuite.admin.tuning.name");
+        Page.PageConfiguration.TableActions.AddLink<SearchTuningSectionPage>(new AddLinkParameters(label)
         {
             Icon = Icons.Cogwheel,
-            Title = "Search tuning",
+            Title = label,
             PageParameterValues = new PageParameterValues { { typeof(SearchTuningSectionPage), ActionConfiguration.ROW_IDENTIFIER_PLACEHOLDER } },
             ActionStateEvaluator = VisibleWhen(canViewSiteSearch),
         });

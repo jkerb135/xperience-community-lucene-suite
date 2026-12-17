@@ -8,6 +8,7 @@ using Kentico.Xperience.Admin.Base.Forms.Internal;
 using Kentico.Xperience.Lucene.Core.Indexing;
 
 using XperienceCommunity.Lucene.Suite.Admin;
+using XperienceCommunity.Lucene.Suite.Admin.Resources;
 using XperienceCommunity.Lucene.Suite.Admin.Suggestions;
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
 using XperienceCommunity.Lucene.Suite.Search;
@@ -17,7 +18,7 @@ using XperienceCommunity.Lucene.Suite.Suggestions;
     parentType: typeof(CuratedSuggestionListingPage),
     slug: "create",
     uiPageType: typeof(CuratedSuggestionCreatePage),
-    name: "Add suggestion",
+    name: "{$lucenesuite.admin.suggestions.create.name$}",
     templateName: TemplateNames.EDIT,
     order: UIPageOrder.NoOrder)]
 
@@ -25,7 +26,7 @@ using XperienceCommunity.Lucene.Suite.Suggestions;
     parentType: typeof(CuratedSuggestionListingPage),
     slug: PageParameterConstants.PARAMETERIZED_SLUG,
     uiPageType: typeof(CuratedSuggestionEditPage),
-    name: "Edit suggestion",
+    name: "{$lucenesuite.admin.suggestions.edit.name$}",
     templateName: TemplateNames.EDIT,
     order: UIPageOrder.NoOrder)]
 
@@ -228,14 +229,14 @@ public abstract class CuratedSuggestionEditPageBase(
 
         // Kentico's client ignores the items of a successful submit, so an edit reloads the page (refetched even at the same URL) to get the new version token.
         var response = EditedSuggestionId is null
-            ? NavigateTo(pageLinkGenerator.GetPath<CuratedSuggestionListingPage>(section)).AddSuccessMessage("Suggestion added.")
+            ? NavigateTo(pageLinkGenerator.GetPath<CuratedSuggestionListingPage>(section)).AddSuccessMessage(LuceneSuiteAdminResources.Get("lucenesuite.admin.suggestions.create.done"))
             : NavigateTo(
                 pageLinkGenerator.GetPath<CuratedSuggestionEditPage>(new PageParameterValues
                 {
                     { typeof(SearchTuningSectionPage), IndexIdentifier },
                     { typeof(CuratedSuggestionEditPage), saved.CuratedSuggestionID },
                 }),
-                refetchAllTemplates: true).AddSuccessMessage("Suggestion saved.");
+                refetchAllTemplates: true).AddSuccessMessage(LuceneSuiteAdminResources.Get("lucenesuite.admin.suggestions.edit.saved"));
         return CuratedSuggestionStore.FindsNothing(searchService, index.IndexName, values)
             ? response.AddWarningMessage(CuratedSuggestionStore.NoResultsMessage(values.Text))
             : response;
@@ -247,12 +248,12 @@ public abstract class CuratedSuggestionEditPageBase(
     /// <returns>The options.</returns>
     internal static List<SearchLanguageChoice> LanguageOptions(IReadOnlyList<SearchLanguageChoice> listed, string? current)
     {
-        List<SearchLanguageChoice> options = [new SearchLanguageChoice(CuratedSuggestionEditModel.EveryLanguage, "Every language"), .. listed];
+        List<SearchLanguageChoice> options = [new SearchLanguageChoice(CuratedSuggestionEditModel.EveryLanguage, LuceneSuiteAdminResources.Get("lucenesuite.admin.suggestions.everylanguage")), .. listed];
 
         // Shown so the form says what is stored; saving refuses it until another language is chosen.
         if (!string.IsNullOrEmpty(current) && !options.Any(option => string.Equals(option.Name, current, StringComparison.OrdinalIgnoreCase)))
         {
-            options.Add(new SearchLanguageChoice(current, $"{current} (not in this index)"));
+            options.Add(new SearchLanguageChoice(current, LuceneSuiteAdminResources.Format("lucenesuite.admin.suggestions.language.notinindex", current)));
         }
 
         return options;

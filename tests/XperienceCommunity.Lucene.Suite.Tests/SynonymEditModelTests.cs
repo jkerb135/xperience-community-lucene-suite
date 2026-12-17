@@ -58,15 +58,15 @@ public sealed class SynonymEditModelTests
     [Theory]
     [InlineData("twoWay", "", """["grinder","mill","burr"]""", "grinder ⇔ mill ⇔ burr")]
     [InlineData("oneWay", "Tee", """["t-shirt","tees"]""", "tee → t-shirt, tees")]
-    [InlineData("oneWay", "", """["t-shirt"]""", RuleSummaries.Invalid)]
-    [InlineData("twoWay", "", "[", RuleSummaries.Invalid)]
+    [InlineData("oneWay", "", """["t-shirt"]""", "Invalid — open to fix")]
+    [InlineData("twoWay", "", "[", "Invalid — open to fix")]
     public void TermsSummary(string kind, string input, string terms, string expected) =>
         Assert.Equal(expected, SynonymSummaries.Terms(kind, input, terms));
 
     [Theory]
     [InlineData("twoWay", "Two-way")]
     [InlineData("oneWay", "One-way")]
-    [InlineData("replace", RuleSummaries.Invalid)]
+    [InlineData("replace", "Invalid — open to fix")]
     public void KindSummary(string kind, string expected) => Assert.Equal(expected, SynonymSummaries.Kind(kind));
 
     private static string[] Paths(IEnumerable<Suite.Rules.RuleError> errors) => [.. errors.Select(error => error.Path)];

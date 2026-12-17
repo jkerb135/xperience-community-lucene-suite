@@ -7,6 +7,7 @@ using Kentico.Xperience.Admin.Base.Forms.Internal;
 using Kentico.Xperience.Lucene.Core.Indexing;
 
 using XperienceCommunity.Lucene.Suite.Admin;
+using XperienceCommunity.Lucene.Suite.Admin.Resources;
 using XperienceCommunity.Lucene.Suite.Admin.Rules;
 using XperienceCommunity.Lucene.Suite.Admin.Stopwords;
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
@@ -16,7 +17,7 @@ using XperienceCommunity.Lucene.Suite.Stopwords;
     parentType: typeof(StopwordSetListingPage),
     slug: "create",
     uiPageType: typeof(StopwordSetCreatePage),
-    name: "Create stopword set",
+    name: "{$lucenesuite.admin.stopwords.create.name$}",
     templateName: TemplateNames.EDIT,
     order: UIPageOrder.NoOrder)]
 
@@ -24,7 +25,7 @@ using XperienceCommunity.Lucene.Suite.Stopwords;
     parentType: typeof(StopwordSetListingPage),
     slug: PageParameterConstants.PARAMETERIZED_SLUG,
     uiPageType: typeof(StopwordSetEditPage),
-    name: "Edit stopword set",
+    name: "{$lucenesuite.admin.stopwords.edit.name$}",
     templateName: TemplateNames.EDIT,
     order: UIPageOrder.NoOrder)]
 
@@ -93,10 +94,10 @@ public abstract class StopwordSetEditPageBase(
     : ModelEditPage<StopwordSetEditModel>(formItemCollectionProvider, formDataBinder)
 {
     /// <summary>Shown when the set changed after the form loaded it.</summary>
-    internal const string ConcurrencyMessage = "This stopword set was changed by someone else. Reload to see the changes.";
+    internal static string ConcurrencyMessage => LuceneSuiteAdminResources.Get("lucenesuite.admin.stopwords.edit.concurrency");
 
     /// <summary>Shown when the set was deleted or moved out of the index before saving.</summary>
-    internal const string MissingMessage = "The stopword set no longer exists in this index.";
+    internal static string MissingMessage => LuceneSuiteAdminResources.Get("lucenesuite.admin.stopwords.edit.missing");
 
     private StopwordSetEditModel? model;
 
@@ -185,7 +186,7 @@ public abstract class StopwordSetEditPageBase(
         var result = StopwordSetEditMapping.Validate(values.Name, values.Words, indexName);
         if (result.Errors.Count > 0)
         {
-            return await Failure(formItems, string.Join(" ", result.Errors.Select(error => $"{error.Path}: {error.Message}")));
+            return await Failure(formItems, string.Join(" ", result.Errors.Select(error => LuceneSuiteAdminResources.Format("lucenesuite.admin.common.patherror", error.Path, error.Message))));
         }
 
         StopwordSetEditMapping.Apply(result, model.Enabled, stored).CopyTo(set);
@@ -193,7 +194,9 @@ public abstract class StopwordSetEditPageBase(
 
         // Kentico's client ignores the items of a successful submit, so an edit reloads the page (refetched even at the same URL) to get the new version token.
         return NavigateTo(StopwordSetEditUrl(pageLinkGenerator, IndexIdentifier, set.StopwordSetID), refetchAllTemplates: EditedSetId is not null)
-            .AddSuccessMessage(EditedSetId is null ? "Stopword set created." : "Stopword set saved.");
+            .AddSuccessMessage(EditedSetId is null
+                ? LuceneSuiteAdminResources.Get("lucenesuite.admin.stopwords.edit.created")
+                : LuceneSuiteAdminResources.Get("lucenesuite.admin.stopwords.edit.saved"));
     }
 
     /// <summary>Admin path of a stopword set's edit page under the index's Search tuning section.</summary>

@@ -5,6 +5,8 @@ using Kentico.Xperience.Lucene.Core.Indexing;
 
 using Microsoft.Extensions.DependencyInjection;
 
+using XperienceCommunity.Lucene.Suite.Admin.Resources;
+
 namespace XperienceCommunity.Lucene.Suite.Admin.UIPages;
 
 /// <summary>A content language a page offers as a choice.</summary>
@@ -54,7 +56,7 @@ public sealed record SearchLanguageChoice(string Name, string DisplayName)
     internal static string? Accept(IEnumerable<string> listed, string? requested, out string? error)
     {
         string? name = Listed(listed, requested);
-        error = requested is not null && name is null ? $"This index does not hold the language \"{requested}\"." : null;
+        error = requested is not null && name is null ? LuceneSuiteAdminResources.Format("lucenesuite.admin.language.notheld", requested) : null;
         return name;
     }
 

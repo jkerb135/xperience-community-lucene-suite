@@ -11,6 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Lucene.Suite.Admin;
+using XperienceCommunity.Lucene.Suite.Admin.Resources;
 using XperienceCommunity.Lucene.Suite.Admin.Suggestions;
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
 using XperienceCommunity.Lucene.Suite.Analytics;
@@ -25,7 +26,7 @@ using XperienceCommunity.Lucene.Suite.Suggestions;
     parentType: typeof(SearchTuningSectionPage),
     slug: "reports",
     uiPageType: typeof(SearchReportsPage),
-    name: "Search reports",
+    name: "{$lucenesuite.admin.reports.name$}",
     templateName: "@xperience-community/lucene-suite/SearchReports",
     order: 50,
     Icon = Icons.Graph)]
@@ -114,9 +115,9 @@ public sealed class SearchReportsPage(
                 result = SuiteSearchSource.Endpoint(source.Endpoint);
                 return null;
             case "endpoint":
-                return $"An endpoint name must not be blank or longer than {SearchEventInfo.EndpointMaxLength} characters.";
+                return LuceneSuiteAdminResources.Format("lucenesuite.admin.reports.source.endpoint", SearchEventInfo.EndpointMaxLength);
             default:
-                return "Source must be all, pages or endpoint.";
+                return LuceneSuiteAdminResources.Get("lucenesuite.admin.reports.source.unknown");
         }
     }
 
@@ -143,12 +144,12 @@ public sealed class SearchReportsPage(
                 return null;
             case "none":
                 withoutLanguage = reports.RetainedLanguages(indexName).HasUnlimitedSearches;
-                return withoutLanguage ? null : "Every search of this index has a language recorded.";
+                return withoutLanguage ? null : LuceneSuiteAdminResources.Get("lucenesuite.admin.reports.language.nonone");
             case "language":
                 languageName = SearchLanguageChoice.Listed(reports.RetainedLanguages(indexName).LanguageNames, language.Name);
-                return languageName is null ? $"No searches in the language \"{language.Name}\" are recorded for this index." : null;
+                return languageName is null ? LuceneSuiteAdminResources.Format("lucenesuite.admin.reports.language.notrecorded", language.Name) : null;
             default:
-                return "Language must be all, none or language.";
+                return LuceneSuiteAdminResources.Get("lucenesuite.admin.reports.language.unknown");
         }
     }
 
@@ -235,11 +236,11 @@ public sealed class SearchReportsPage(
             : null;
         if (entry is null)
         {
-            return new UnblockSuggestionResult { AlreadyRemoved = true, Message = "It was already removed." };
+            return new UnblockSuggestionResult { AlreadyRemoved = true, Message = LuceneSuiteAdminResources.Get("lucenesuite.admin.reports.unblock.alreadyremoved") };
         }
 
         blockedSuggestions.Delete(entry);
-        return new UnblockSuggestionResult { Unblocked = true, Message = $"\"{entry.Text}\" is suggested again." };
+        return new UnblockSuggestionResult { Unblocked = true, Message = LuceneSuiteAdminResources.Format("lucenesuite.admin.reports.unblock.done", entry.Text) };
     }
 
     /// <summary>Adds an exact blocklist entry unless one exists; a null <paramref name="indexName"/> means the index is gone.</summary>
@@ -258,7 +259,7 @@ public sealed class SearchReportsPage(
 
         if (BlockedSuggestionValidation.Exists(blockedSuggestions, indexName, entry.MatchKey, entry.MatchMode))
         {
-            return new BlockSuggestionResult { AlreadyBlocked = true, Message = $"\"{entry.Text}\" is already blocked." };
+            return new BlockSuggestionResult { AlreadyBlocked = true, Message = LuceneSuiteAdminResources.Format("lucenesuite.admin.reports.block.already", entry.Text) };
         }
 
         var stored = BlockedSuggestionValidation.Add(blockedSuggestions, indexName, entry);
@@ -267,7 +268,7 @@ public sealed class SearchReportsPage(
             Blocked = true,
             Id = stored.BlockedSuggestionID,
             Text = entry.Text,
-            Message = $"Suggestions for this index no longer include \"{entry.Text}\".",
+            Message = LuceneSuiteAdminResources.Format("lucenesuite.admin.reports.block.done", entry.Text),
         };
     }
 
@@ -276,13 +277,13 @@ public sealed class SearchReportsPage(
     {
         if (!TryDay(arguments.From, out var from) || !TryDay(arguments.To, out var to))
         {
-            return new SearchReportsQueriesResult { Error = "From and To must be dates in the yyyy-MM-dd format." };
+            return new SearchReportsQueriesResult { Error = LuceneSuiteAdminResources.Get("lucenesuite.admin.reports.dates") };
         }
 
         // Enum.TryParse also accepts numbers; only the names are part of the contract.
         if (int.TryParse(arguments.Sort, out _) || !Enum.TryParse<QuerySort>(arguments.Sort, ignoreCase: true, out var sort) || !Enum.IsDefined(sort))
         {
-            return new SearchReportsQueriesResult { Error = $"Unknown sort '{arguments.Sort}'." };
+            return new SearchReportsQueriesResult { Error = LuceneSuiteAdminResources.Format("lucenesuite.admin.reports.unknownsort", arguments.Sort) };
         }
 
         if (TrySource(arguments.Source, out var source) is { } sourceError)
@@ -297,13 +298,13 @@ public sealed class SearchReportsPage(
 
         if (arguments.Page < 1)
         {
-            return new SearchReportsQueriesResult { Error = "Page must be 1 or higher." };
+            return new SearchReportsQueriesResult { Error = LuceneSuiteAdminResources.Get("lucenesuite.admin.reports.page") };
         }
 
         int pageSize = arguments.PageSize ?? QueryPageSize;
         if (!QueryPageSizes.Contains(pageSize))
         {
-            return new SearchReportsQueriesResult { Error = "Page size must be 10, 25 or 50." };
+            return new SearchReportsQueriesResult { Error = LuceneSuiteAdminResources.Get("lucenesuite.admin.reports.pagesize") };
         }
 
         try
@@ -330,13 +331,13 @@ public sealed class SearchReportsPage(
     {
         if (!TryDay(arguments.From, out var from) || !TryDay(arguments.To, out var to))
         {
-            return new SearchReportsTopItemsResult { Error = "From and To must be dates in the yyyy-MM-dd format." };
+            return new SearchReportsTopItemsResult { Error = LuceneSuiteAdminResources.Get("lucenesuite.admin.reports.dates") };
         }
 
         // Enum.TryParse also accepts numbers; only the names are part of the contract.
         if (int.TryParse(arguments.Sort, out _) || !Enum.TryParse<ItemSort>(arguments.Sort, ignoreCase: true, out var sort) || !Enum.IsDefined(sort))
         {
-            return new SearchReportsTopItemsResult { Error = $"Unknown sort '{arguments.Sort}'." };
+            return new SearchReportsTopItemsResult { Error = LuceneSuiteAdminResources.Format("lucenesuite.admin.reports.unknownsort", arguments.Sort) };
         }
 
         if (TrySource(arguments.Source, out var source) is { } sourceError)
@@ -351,13 +352,13 @@ public sealed class SearchReportsPage(
 
         if (arguments.Page < 1)
         {
-            return new SearchReportsTopItemsResult { Error = "Page must be 1 or higher." };
+            return new SearchReportsTopItemsResult { Error = LuceneSuiteAdminResources.Get("lucenesuite.admin.reports.page") };
         }
 
         int pageSize = arguments.PageSize ?? ItemPageSize;
         if (!QueryPageSizes.Contains(pageSize))
         {
-            return new SearchReportsTopItemsResult { Error = "Page size must be 10, 25 or 50." };
+            return new SearchReportsTopItemsResult { Error = LuceneSuiteAdminResources.Get("lucenesuite.admin.reports.pagesize") };
         }
 
         try
@@ -394,7 +395,7 @@ public sealed class SearchReportsPage(
     {
         if (!TryDay(arguments.From, out var from) || !TryDay(arguments.To, out var to))
         {
-            return new SearchInsightsResult { Error = "From and To must be dates in the yyyy-MM-dd format." };
+            return new SearchInsightsResult { Error = LuceneSuiteAdminResources.Get("lucenesuite.admin.reports.dates") };
         }
 
         if (TrySource(arguments.Source, out var source) is { } sourceError)
@@ -472,7 +473,7 @@ public sealed class SearchReportsPage(
     {
         if (!TryDay(arguments.From, out var from) || !TryDay(arguments.To, out var to))
         {
-            return new SearchReportsResult { Error = "From and To must be dates in the yyyy-MM-dd format." };
+            return new SearchReportsResult { Error = LuceneSuiteAdminResources.Get("lucenesuite.admin.reports.dates") };
         }
 
         if (TrySource(arguments.Source, out var source) is { } sourceError)

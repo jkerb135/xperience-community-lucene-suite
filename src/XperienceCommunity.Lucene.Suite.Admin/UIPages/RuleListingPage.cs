@@ -7,6 +7,7 @@ using Kentico.Xperience.Admin.Base;
 using Kentico.Xperience.Lucene.Core.Indexing;
 
 using XperienceCommunity.Lucene.Suite.Admin;
+using XperienceCommunity.Lucene.Suite.Admin.Resources;
 using XperienceCommunity.Lucene.Suite.Admin.Rules;
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
 using XperienceCommunity.Lucene.Suite.Rules;
@@ -15,7 +16,7 @@ using XperienceCommunity.Lucene.Suite.Rules;
     parentType: typeof(SearchTuningSectionPage),
     slug: "rules",
     uiPageType: typeof(RuleListingPage),
-    name: "Rules",
+    name: "{$lucenesuite.admin.rules.name$}",
     templateName: "@xperience-community/lucene-suite/RuleListing",
     order: 200,
     Icon = Icons.ListBullets)]
@@ -33,7 +34,6 @@ public sealed class RuleListingPage(
     TimeProvider clock) : Page<RuleListingClientProperties>
 {
     private const string EventSource = "LuceneSuite";
-    private const string LoadError = "The rules could not be loaded. Check the connection and try again.";
 
     /// <summary>Identifier of the index, bound from the parent section.</summary>
     [PageParameter(typeof(IntPageModelBinder), typeof(SearchTuningSectionPage))]
@@ -60,7 +60,7 @@ public sealed class RuleListingPage(
     {
         if (!RuleListing.TryStatus(arguments.Status, out var status))
         {
-            return Task.FromResult(ResponseFrom(new RuleListResult { Error = $"Unknown status '{arguments.Status}'." }));
+            return Task.FromResult(ResponseFrom(new RuleListResult { Error = RuleListing.UnknownStatus(arguments.Status) }));
         }
 
         try
@@ -139,7 +139,7 @@ public sealed class RuleListingPage(
         string indexName = IndexName();
         if (indexName.Length == 0)
         {
-            return new RuleBulkResult { Error = "The index does not exist." };
+            return new RuleBulkResult { Error = LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.bulk.indexmissing") };
         }
 
         RuleBulkPlan plan;
@@ -204,7 +204,7 @@ public sealed class RuleListingPage(
             catch (Exception exception)
             {
                 eventLog.LogException(EventSource, $"RULES_BULK_{Code(action)}", exception);
-                failed.Add(new RuleBulkFailure { Id = before.Id, Name = before.Name, Reason = "it could not be saved" });
+                failed.Add(new RuleBulkFailure { Id = before.Id, Name = before.Name, Reason = RuleListing.NotSaved });
             }
         }
 
@@ -216,7 +216,11 @@ public sealed class RuleListingPage(
             }
         }
 
-        return new RuleBulkResult { Succeeded = applied.Count + plan.Unchanged, Failed = failed };
+        return new RuleBulkResult
+        {
+            Succeeded = applied.Count + plan.Unchanged,
+            Failed = [.. failed.Select(f => new RuleBulkFailure { Id = f.Id, Name = f.Name, Reason = LuceneSuiteAdminResources.Get(f.Reason) })],
+        };
     }
 
     private List<RuleListRow> Rows(string indexName, IReadOnlyCollection<int>? ids)
@@ -240,6 +244,9 @@ public sealed class RuleListingPage(
             .Select(rule => new RuleListRow(rule.RuleID, rule.DisplayName, rule.Enabled, rule.Priority, rule.ValidFromUtc, rule.ValidUntilUtc, rule.LastModified))
             .ToList();
     }
+
+    /// <summary>Shown when the rules could not be read.</summary>
+    private static string LoadError => LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.loaderror");
 
     private static string Code(RuleBulkAction action) => action == RuleBulkAction.ChangePriority ? "PRIORITY" : action.ToString().ToUpperInvariant();
 

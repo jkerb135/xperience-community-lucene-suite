@@ -151,14 +151,14 @@ public sealed class RuleEditModelTests
     [InlineData("""[{"anchoring":"contains","pattern":"coffee"}]""", "contains 'coffee'")]
     [InlineData("""[{"anchoring":"is","pattern":""},{"contexts":["vip"]}]""", "Empty query +1")]
     [InlineData("""[{"facets":[{"dimension":"d","value":"v"}],"contexts":["a","b"]}]""", "Any query, 1 facet, 2 contexts")]
-    [InlineData("[{", RuleSummaries.Invalid)]
+    [InlineData("[{", "Invalid — open to fix")]
     public void ConditionsSummary(string json, string expected) => Assert.Equal(expected, RuleSummaries.Conditions(json));
 
     [Theory]
     [InlineData("{}", "None")]
     [InlineData($$$"""{"pins":[{{{Pin}}}],"hides":["{{{Hide}}}","{{{Hide}}}"],"boosts":[{"field":"a","value":"b","strength":1}],"userData":{}}""", "1 pin, 2 hides, 1 boost, data")]
-    [InlineData("{", RuleSummaries.Invalid)]
-    [InlineData("""{"pins":[],"pins":[1]}""", RuleSummaries.Invalid)]
+    [InlineData("{", "Invalid — open to fix")]
+    [InlineData("""{"pins":[],"pins":[1]}""", "Invalid — open to fix")]
     public void ActionsSummary(string json, string expected) => Assert.Equal(expected, RuleSummaries.Actions(json));
 
     [Theory]

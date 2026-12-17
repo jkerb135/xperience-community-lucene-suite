@@ -7,6 +7,7 @@ using Kentico.Xperience.Admin.Base;
 using Kentico.Xperience.Lucene.Core.Indexing;
 
 using XperienceCommunity.Lucene.Suite.Admin;
+using XperienceCommunity.Lucene.Suite.Admin.Resources;
 using XperienceCommunity.Lucene.Suite.Admin.Rules;
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
 using XperienceCommunity.Lucene.Suite.Stopwords;
@@ -15,7 +16,7 @@ using XperienceCommunity.Lucene.Suite.Stopwords;
     parentType: typeof(SearchTuningSectionPage),
     slug: "stopwords",
     uiPageType: typeof(StopwordSetListingPage),
-    name: "Stopwords",
+    name: "{$lucenesuite.admin.stopwords.name$}",
     templateName: TemplateNames.LISTING,
     order: 350,
     Icon = Icons.RestrictionList)]
@@ -33,10 +34,10 @@ public sealed class StopwordSetListingPage(
     IUIPermissionEvaluator permissionEvaluator) : ListingPage
 {
     /// <summary>Shown in the Words column when the stored words are not a JSON array of strings.</summary>
-    internal const string InvalidWordsSummary = "Invalid words: fix or delete this set";
+    internal static string InvalidWordsSummary => LuceneSuiteAdminResources.Get("lucenesuite.admin.stopwords.summary.invalid");
 
     /// <summary>Shown when a delete names a set of another index.</summary>
-    internal const string NotInIndexMessage = "The stopword set does not exist in this index.";
+    internal static string NotInIndexMessage => LuceneSuiteAdminResources.Get("lucenesuite.admin.stopwords.notinindex");
 
     /// <summary>Words shown in the summary before the ellipsis.</summary>
     private const int SummaryWords = 3;
@@ -61,10 +62,10 @@ public sealed class StopwordSetListingPage(
 
         // Formatters return plain strings; the native listing renders them as text, never as markup.
         PageConfiguration.ColumnConfigurations
-            .AddColumn(nameof(StopwordSetInfo.Name), "Name", searchable: true, maxWidth: 30)
-            .AddColumn(nameof(StopwordSetInfo.Words), "Words", searchable: true, sortable: false, maxWidth: 50, formatter: (value, _) => Summary(value as string))
-            .AddColumn(nameof(StopwordSetInfo.Enabled), "Enabled", formatter: (value, _) => value is true ? "Yes" : "No")
-            .AddColumn(nameof(StopwordSetInfo.LastModified), "Last modified (UTC)", defaultSortDirection: SortTypeEnum.Desc, formatter: (value, _) => RuleListing.Date(ServerTime.ToUtc(value as DateTime?)));
+            .AddColumn(nameof(StopwordSetInfo.Name), LuceneSuiteAdminResources.Get("lucenesuite.admin.common.name"), searchable: true, maxWidth: 30)
+            .AddColumn(nameof(StopwordSetInfo.Words), LuceneSuiteAdminResources.Get("lucenesuite.admin.stopwords.column.words"), searchable: true, sortable: false, maxWidth: 50, formatter: (value, _) => Summary(value as string))
+            .AddColumn(nameof(StopwordSetInfo.Enabled), LuceneSuiteAdminResources.Get("lucenesuite.admin.common.enabled"), formatter: (value, _) => value is true ? LuceneSuiteAdminResources.Get("lucenesuite.admin.common.yes") : LuceneSuiteAdminResources.Get("lucenesuite.admin.common.no"))
+            .AddColumn(nameof(StopwordSetInfo.LastModified), LuceneSuiteAdminResources.Get("lucenesuite.admin.common.lastmodifiedutc"), defaultSortDirection: SortTypeEnum.Desc, formatter: (value, _) => RuleListing.Date(ServerTime.ToUtc(value as DateTime?)));
 
         PageConfiguration.QueryModifiers.AddModifier((query, _) => query.WhereEquals(nameof(StopwordSetInfo.IndexName), indexName));
         // Links to child pages must carry the section's index parameter; Kentico does not infer ancestors.
@@ -74,7 +75,7 @@ public sealed class StopwordSetListingPage(
         // Shown only to roles that may use them; the commands check the permission again on the server.
         if (canManage)
         {
-            PageConfiguration.HeaderActions.AddLink<StopwordSetCreatePage>("Create stopword set", Icons.Plus, parameters: section);
+            PageConfiguration.HeaderActions.AddLink<StopwordSetCreatePage>(LuceneSuiteAdminResources.Get("lucenesuite.admin.stopwords.create.name"), Icons.Plus, parameters: section);
             PageConfiguration.TableActions.AddDeleteAction(nameof(Delete));
         }
 
@@ -105,10 +106,14 @@ public sealed class StopwordSetListingPage(
             return InvalidWordsSummary;
         }
 
-        string count = words.Count == 1 ? "1 word" : $"{words.Count.ToString(CultureInfo.InvariantCulture)} words";
-        return words.Count == 0
-            ? count
-            : $"{count}: {string.Join(", ", words.Take(SummaryWords).Select(word => word ?? string.Empty))}{(words.Count > SummaryWords ? "…" : string.Empty)}";
+        string count = words.Count.ToString(CultureInfo.InvariantCulture);
+        string list = $"{string.Join(", ", words.Take(SummaryWords).Select(word => word ?? string.Empty))}{(words.Count > SummaryWords ? "…" : string.Empty)}";
+        return words.Count switch
+        {
+            0 => LuceneSuiteAdminResources.Format("lucenesuite.admin.stopwords.summary.other", count),
+            1 => LuceneSuiteAdminResources.Format("lucenesuite.admin.stopwords.summary.one", list),
+            _ => LuceneSuiteAdminResources.Format("lucenesuite.admin.stopwords.summary.otherlist", count, list),
+        };
     }
 
     /// <summary>The name of the section's index.</summary>

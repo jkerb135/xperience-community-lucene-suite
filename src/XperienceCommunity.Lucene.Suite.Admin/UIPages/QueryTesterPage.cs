@@ -13,6 +13,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using XperienceCommunity.Lucene.Suite.Activities;
 using XperienceCommunity.Lucene.Suite.Admin.IndexSettings;
+using XperienceCommunity.Lucene.Suite.Admin.Resources;
 using XperienceCommunity.Lucene.Suite.Admin.Rules;
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
 using XperienceCommunity.Lucene.Suite.IndexSettings;
@@ -26,7 +27,7 @@ using XperienceCommunity.Lucene.Suite.Synonyms;
     parentType: typeof(SearchTuningSectionPage),
     slug: "query-tester",
     uiPageType: typeof(QueryTesterPage),
-    name: "Query tester",
+    name: "{$lucenesuite.admin.querytester.name$}",
     templateName: "@xperience-community/lucene-suite/QueryTester",
     order: 100,
     Icon = Icons.Magnifier)]
@@ -58,10 +59,10 @@ public sealed class QueryTesterPage(
     internal const int MaxDraftLength = 16_384;
 
     /// <summary>Shown when a draft is longer than <see cref="MaxDraftLength"/>.</summary>
-    internal const string DraftTooLongMessage = "The draft field weights are too long.";
+    internal static string DraftTooLongMessage => LuceneSuiteAdminResources.Get("lucenesuite.admin.querytester.drafttoolong");
 
     /// <summary>Shown when the host replaced the query factory, which then ignores index settings and drafts.</summary>
-    internal const string DraftFactoryMessage = "Draft field weights need the built-in query factory";
+    internal static string DraftFactoryMessage => LuceneSuiteAdminResources.Get("lucenesuite.admin.querytester.draftfactory");
 
     /// <summary>Identifier of the searched Lucene index, bound from the parent section.</summary>
     [PageParameter(typeof(IntPageModelBinder), typeof(SearchTuningSectionPage))]

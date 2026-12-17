@@ -6,6 +6,7 @@ using Kentico.Xperience.Admin.Base;
 using Kentico.Xperience.Lucene.Core.Indexing;
 
 using XperienceCommunity.Lucene.Suite.Admin;
+using XperienceCommunity.Lucene.Suite.Admin.Resources;
 using XperienceCommunity.Lucene.Suite.Admin.Rules;
 using XperienceCommunity.Lucene.Suite.Admin.Synonyms;
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
@@ -15,7 +16,7 @@ using XperienceCommunity.Lucene.Suite.Synonyms;
     parentType: typeof(SearchTuningSectionPage),
     slug: "synonyms",
     uiPageType: typeof(SynonymListingPage),
-    name: "Synonyms",
+    name: "{$lucenesuite.admin.synonyms.name$}",
     templateName: TemplateNames.LISTING,
     order: 300,
     Icon = Icons.ArrowsH)]
@@ -47,11 +48,11 @@ public sealed class SynonymListingPage(
         bool canManage = (await permissionEvaluator.Evaluate(SiteSearchPermissions.MANAGE_SYNONYMS)).Succeeded;
 
         PageConfiguration.ColumnConfigurations
-            .AddColumn(nameof(SynonymInfo.Terms), "Terms", searchable: true, sortable: false, maxWidth: 60, formatter: (_, row) => Summary(row))
-            .AddColumn(nameof(SynonymInfo.Input), "Input term", visible: false, searchable: true)
-            .AddColumn(nameof(SynonymInfo.Kind), "Kind", formatter: (value, _) => SynonymSummaries.Kind(value as string))
-            .AddColumn(nameof(SynonymInfo.Enabled), "Enabled", formatter: (value, _) => value is true ? "Yes" : "No")
-            .AddColumn(nameof(SynonymInfo.LastModified), "Last modified (UTC)", defaultSortDirection: SortTypeEnum.Desc, formatter: (value, _) => RuleListing.Date(ServerTime.ToUtc(value as DateTime?)));
+            .AddColumn(nameof(SynonymInfo.Terms), LuceneSuiteAdminResources.Get("lucenesuite.admin.synonyms.column.terms"), searchable: true, sortable: false, maxWidth: 60, formatter: (_, row) => Summary(row))
+            .AddColumn(nameof(SynonymInfo.Input), LuceneSuiteAdminResources.Get("lucenesuite.admin.synonyms.column.input"), visible: false, searchable: true)
+            .AddColumn(nameof(SynonymInfo.Kind), LuceneSuiteAdminResources.Get("lucenesuite.admin.synonyms.column.kind"), formatter: (value, _) => SynonymSummaries.Kind(value as string))
+            .AddColumn(nameof(SynonymInfo.Enabled), LuceneSuiteAdminResources.Get("lucenesuite.admin.common.enabled"), formatter: (value, _) => value is true ? LuceneSuiteAdminResources.Get("lucenesuite.admin.common.yes") : LuceneSuiteAdminResources.Get("lucenesuite.admin.common.no"))
+            .AddColumn(nameof(SynonymInfo.LastModified), LuceneSuiteAdminResources.Get("lucenesuite.admin.common.lastmodifiedutc"), defaultSortDirection: SortTypeEnum.Desc, formatter: (value, _) => RuleListing.Date(ServerTime.ToUtc(value as DateTime?)));
 
         PageConfiguration.QueryModifiers.AddModifier((query, _) => query.WhereEquals(nameof(SynonymInfo.IndexName), indexName));
         // Links to child pages must carry the section's index parameter; Kentico does not infer ancestors.
@@ -61,7 +62,7 @@ public sealed class SynonymListingPage(
         // Shown only to roles that may use them; the commands check the permission again on the server.
         if (canManage)
         {
-            PageConfiguration.HeaderActions.AddLink<SynonymCreatePage>("Create synonym", Icons.Plus, parameters: section);
+            PageConfiguration.HeaderActions.AddLink<SynonymCreatePage>(LuceneSuiteAdminResources.Get("lucenesuite.admin.synonyms.create.name"), Icons.Plus, parameters: section);
             PageConfiguration.TableActions.AddDeleteAction(nameof(Delete));
         }
 
@@ -74,7 +75,7 @@ public sealed class SynonymListingPage(
     {
         if (SynonymOwnership.Find(synonyms, id, IndexName()) is null)
         {
-            return ResponseFrom(new RowActionResult(false)).AddErrorMessage("The synonym does not exist in this index.");
+            return ResponseFrom(new RowActionResult(false)).AddErrorMessage(LuceneSuiteAdminResources.Get("lucenesuite.admin.synonyms.notinindex"));
         }
 
         return await base.Delete(id);

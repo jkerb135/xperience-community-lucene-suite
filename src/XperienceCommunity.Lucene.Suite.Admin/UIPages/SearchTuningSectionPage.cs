@@ -9,7 +9,7 @@ using XperienceCommunity.Lucene.Suite.Admin.UIPages;
     parentType: typeof(SiteSearchIndexListingPage),
     slug: PageParameterConstants.PARAMETERIZED_SLUG,
     uiPageType: typeof(SearchTuningSectionPage),
-    name: "Search tuning",
+    name: "{$lucenesuite.admin.tuning.name$}",
     templateName: TemplateNames.SECTION_LAYOUT,
     order: UIPageOrder.NoOrder)]
 

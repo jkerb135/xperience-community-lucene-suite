@@ -33,7 +33,7 @@ public class AdminRegistrationTests
         Assert.Equal("XperienceCommunity.Lucene.Suite.SiteSearch", application.Identifier);
         Assert.Equal(typeof(SiteSearchApplication), application.Type);
         Assert.Equal("site-search", application.Slug);
-        Assert.Equal("Site search", application.Name);
+        Assert.Equal("Site search", AdminText.Resolve(application.Name));
         Assert.Equal(Icons.Magnifier, application.Icon);
         Assert.Equal(BaseApplicationCategories.DIGITAL_MARKETING, application.Category);
     }
@@ -47,10 +47,10 @@ public class AdminRegistrationTests
         Assert.Equal(
             new HashSet<string> { SystemPermissions.VIEW, "LuceneSuite.ManageRules", "LuceneSuite.ManageSynonyms", "LuceneSuite.ManageIndexSettings", "LuceneSuite.ManageSearches" },
             permissions.Keys.ToHashSet());
-        Assert.Equal("Manage rules", permissions[SiteSearchPermissions.MANAGE_RULES]);
-        Assert.Equal("Manage synonyms", permissions[SiteSearchPermissions.MANAGE_SYNONYMS]);
-        Assert.Equal("Manage index settings", permissions[SiteSearchPermissions.MANAGE_INDEX_SETTINGS]);
-        Assert.Equal("Manage searches", permissions[SiteSearchPermissions.MANAGE_SEARCHES]);
+        Assert.Equal("Manage rules", AdminText.Resolve(permissions[SiteSearchPermissions.MANAGE_RULES]));
+        Assert.Equal("Manage synonyms", AdminText.Resolve(permissions[SiteSearchPermissions.MANAGE_SYNONYMS]));
+        Assert.Equal("Manage index settings", AdminText.Resolve(permissions[SiteSearchPermissions.MANAGE_INDEX_SETTINGS]));
+        Assert.Equal("Manage searches", AdminText.Resolve(permissions[SiteSearchPermissions.MANAGE_SEARCHES]));
     }
 
     [Fact]
@@ -196,7 +196,7 @@ public class AdminRegistrationTests
     public void CuratedSuggestionPages_AreRegisteredWithNativeTemplates_DirectlyAboveBlockedSuggestions()
     {
         var listing = Assert.Single(Pages, p => p.Type == typeof(CuratedSuggestionListingPage));
-        Assert.Equal(("suggestions", "Suggestions", TemplateNames.LISTING, Icons.LightBulb), (listing.Slug, listing.Name, listing.TemplateName, listing.Icon));
+        Assert.Equal(("suggestions", "Suggestions", TemplateNames.LISTING, Icons.LightBulb), (listing.Slug, AdminText.Resolve(listing.Name), listing.TemplateName, listing.Icon));
 
         // Nothing in the section's menu sits between Suggestions and Blocked suggestions.
         int blocked = Assert.Single(Pages, p => p.Type == typeof(BlockedSuggestionListingPage)).Order;
@@ -210,7 +210,7 @@ public class AdminRegistrationTests
         // The name must match the export registered in Client/src/entry.tsx.
         Assert.Equal("@xperience-community/lucene-suite/CuratedSuggestionText", ((CuratedSuggestionTextFormComponent)RuntimeHelpers.GetUninitializedObject(typeof(CuratedSuggestionTextFormComponent))).ClientComponentName);
 
-        static (string, string, string) Shape(Type page) => Assert.Single(Pages, p => p.Type == page) is var registered ? (registered.Slug, registered.Name, registered.TemplateName) : default;
+        static (string, string, string) Shape(Type page) => Assert.Single(Pages, p => p.Type == page) is var registered ? (registered.Slug, AdminText.Resolve(registered.Name), registered.TemplateName) : default;
     }
 
     [Fact]
@@ -269,7 +269,7 @@ public class AdminRegistrationTests
     public void StopwordPages_AreRegisteredWithNativeTemplates_BetweenSynonymsAndBlockedSuggestions()
     {
         var listing = Assert.Single(Pages, p => p.Type == typeof(StopwordSetListingPage));
-        Assert.Equal(("stopwords", "Stopwords", TemplateNames.LISTING, Icons.RestrictionList, 350), (listing.Slug, listing.Name, listing.TemplateName, listing.Icon, listing.Order));
+        Assert.Equal(("stopwords", "Stopwords", TemplateNames.LISTING, Icons.RestrictionList, 350), (listing.Slug, AdminText.Resolve(listing.Name), listing.TemplateName, listing.Icon, listing.Order));
         Assert.True(listing.Order > Assert.Single(Pages, p => p.Type == typeof(SynonymListingPage)).Order);
         Assert.True(listing.Order < Assert.Single(Pages, p => p.Type == typeof(BlockedSuggestionListingPage)).Order);
 
@@ -310,7 +310,7 @@ public class AdminRegistrationTests
     {
         var page = Assert.Single(Pages, p => p.Type == typeof(IndexSettingsEditPage));
 
-        Assert.Equal(("settings", "Index settings", TemplateNames.EDIT, Icons.Cogwheel), (page.Slug, page.Name, page.TemplateName, page.Icon));
+        Assert.Equal(("settings", "Index settings", TemplateNames.EDIT, Icons.Cogwheel), (page.Slug, AdminText.Resolve(page.Name), page.TemplateName, page.Icon));
         Assert.All(Pages.Where(p => p.ParentType == typeof(SearchTuningSectionPage) && p.Type != typeof(IndexSettingsEditPage) && p.Type != typeof(SearchListingPage)), other => Assert.True(other.Order < page.Order, other.Name));
 
         // The name must match the export registered in Client/src/entry.tsx.
@@ -345,7 +345,7 @@ public class AdminRegistrationTests
     public void SearchPages_AreRegisteredWithNativeTemplates_AfterIndexSettings()
     {
         var listing = Assert.Single(Pages, p => p.Type == typeof(SearchListingPage));
-        Assert.Equal(("searches", "Searches", TemplateNames.LISTING, 500), (listing.Slug, listing.Name, listing.TemplateName, listing.Order));
+        Assert.Equal(("searches", "Searches", TemplateNames.LISTING, 500), (listing.Slug, AdminText.Resolve(listing.Name), listing.TemplateName, listing.Order));
         Assert.True(listing.Order > Assert.Single(Pages, p => p.Type == typeof(IndexSettingsEditPage)).Order);
         Assert.Equal(("create", TemplateNames.EDIT), Shape(typeof(SearchCreatePage)));
         Assert.Equal((PageParameterConstants.PARAMETERIZED_SLUG, TemplateNames.EDIT), Shape(typeof(SearchEditPage)));

@@ -7,6 +7,7 @@ using Kentico.Xperience.Admin.Base.Forms.Internal;
 using Kentico.Xperience.Lucene.Core.Indexing;
 
 using XperienceCommunity.Lucene.Suite.Admin;
+using XperienceCommunity.Lucene.Suite.Admin.Resources;
 using XperienceCommunity.Lucene.Suite.Admin.Rules;
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
 using XperienceCommunity.Lucene.Suite.Rules;
@@ -15,7 +16,7 @@ using XperienceCommunity.Lucene.Suite.Rules;
     parentType: typeof(RuleListingPage),
     slug: "create",
     uiPageType: typeof(RuleCreatePage),
-    name: "Create rule",
+    name: "{$lucenesuite.admin.rules.create.name$}",
     templateName: TemplateNames.EDIT,
     order: UIPageOrder.NoOrder)]
 
@@ -23,7 +24,7 @@ using XperienceCommunity.Lucene.Suite.Rules;
     parentType: typeof(RuleListingPage),
     slug: PageParameterConstants.PARAMETERIZED_SLUG,
     uiPageType: typeof(RuleEditPage),
-    name: "Edit rule",
+    name: "{$lucenesuite.admin.rules.edit.name$}",
     templateName: TemplateNames.EDIT,
     order: UIPageOrder.NoOrder)]
 
@@ -73,11 +74,16 @@ public abstract class RuleEditPageBase(
     IPageLinkGenerator pageLinkGenerator)
     : ModelEditPage<RuleEditModel>(formItemCollectionProvider, formDataBinder)
 {
-    internal const string ConcurrencyMessage = "This rule was changed by someone else. Reload to see the changes.";
-    internal const string MissingMessage = "The rule no longer exists in this index.";
-    internal const string UnknownSectionMessage = "Unknown rule section.";
-
     private RuleEditModel? model;
+
+    /// <summary>Refuses a save when someone else changed the rule after the form loaded it.</summary>
+    internal static string ConcurrencyMessage => LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.edit.concurrency");
+
+    /// <summary>Refuses a save of a rule that was deleted or belongs to another index.</summary>
+    internal static string MissingMessage => LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.edit.missing");
+
+    /// <summary>Refuses a validation request for a field the rule editor does not have.</summary>
+    internal static string UnknownSectionMessage => LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.edit.unknownsection");
 
     /// <summary>Identifier of the index, bound from the section.</summary>
     [PageParameter(typeof(IntPageModelBinder), typeof(SearchTuningSectionPage))]
@@ -185,7 +191,7 @@ public abstract class RuleEditPageBase(
         var parsed = RuleEditMapping.Validate(model, stored, indexName);
         if (parsed.Definition is not { } definition)
         {
-            return await Failure(formItems, string.Join(" ", parsed.Errors.Select(error => $"{error.Path}: {error.Message}")));
+            return await Failure(formItems, string.Join(" ", parsed.Errors.Select(error => LuceneSuiteAdminResources.Format("lucenesuite.admin.common.patherror", error.Path, error.Message))));
         }
 
         RuleEditMapping.Apply(model, definition, stored).CopyTo(rule);
@@ -197,7 +203,9 @@ public abstract class RuleEditPageBase(
             { typeof(SearchTuningSectionPage), IndexIdentifier },
             { typeof(RuleEditPage), rule.RuleID },
         });
-        return NavigateTo(url, refetchAllTemplates: EditedRuleId is not null).AddSuccessMessage(EditedRuleId is null ? "Rule created." : "Rule saved.");
+        return NavigateTo(url, refetchAllTemplates: EditedRuleId is not null).AddSuccessMessage(EditedRuleId is null
+            ? LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.edit.created")
+            : LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.edit.saved"));
     }
 
     private RuleInfo? FindRule(int ruleId) =>

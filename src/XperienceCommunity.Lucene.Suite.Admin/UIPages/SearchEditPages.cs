@@ -17,6 +17,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Primitives;
 
 using XperienceCommunity.Lucene.Suite.Admin;
+using XperienceCommunity.Lucene.Suite.Admin.Resources;
 using XperienceCommunity.Lucene.Suite.Admin.Rules;
 using XperienceCommunity.Lucene.Suite.Admin.Searches;
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
@@ -31,7 +32,7 @@ using XperienceCommunity.Lucene.Suite.Searches;
     parentType: typeof(SearchListingPage),
     slug: "create",
     uiPageType: typeof(SearchCreatePage),
-    name: "New search",
+    name: "{$lucenesuite.admin.searches.create.name$}",
     templateName: TemplateNames.EDIT,
     order: UIPageOrder.NoOrder)]
 
@@ -39,7 +40,7 @@ using XperienceCommunity.Lucene.Suite.Searches;
     parentType: typeof(SearchListingPage),
     slug: PageParameterConstants.PARAMETERIZED_SLUG,
     uiPageType: typeof(SearchEditPage),
-    name: "Edit search",
+    name: "{$lucenesuite.admin.searches.edit.name$}",
     templateName: TemplateNames.EDIT,
     order: UIPageOrder.NoOrder)]
 
@@ -135,49 +136,46 @@ public abstract partial class SearchEditPageBase(
     : ModelEditPage<SearchEditModel>(formItemCollectionProvider, formDataBinder)
 {
     /// <summary>Shown when the search changed after the form loaded it.</summary>
-    internal const string ConcurrencyMessage = "This search was changed by someone else. Reload to see the changes.";
+    internal static string ConcurrencyMessage => LuceneSuiteAdminResources.Get("lucenesuite.admin.searches.edit.concurrency");
 
     /// <summary>Shown when the search was deleted or moved out of the index before saving.</summary>
-    internal const string MissingMessage = "The search no longer exists in this index.";
+    internal static string MissingMessage => LuceneSuiteAdminResources.Get("lucenesuite.admin.searches.edit.missing");
 
     /// <summary>Page message of a save refused by validation; the details are under the fields.</summary>
-    internal const string InvalidMessage = "The search was not saved. Fix the fields marked below.";
+    internal static string InvalidMessage => LuceneSuiteAdminResources.Get("lucenesuite.admin.searches.edit.invalid");
 
     /// <summary>Shown when saving over a definition this build can't read.</summary>
-    internal const string UnreadableSaveMessage = "This search can't be read by this version of the Lucene Suite, so it can't be saved here.";
+    internal static string UnreadableSaveMessage => LuceneSuiteAdminResources.Get("lucenesuite.admin.searches.edit.unreadablesave");
 
     /// <summary>The Name field's explanation on the edit page.</summary>
-    internal const string RenameExplanation = "Search widgets find this search by its name. Renaming it disconnects them until an editor picks it again.";
+    internal static string RenameExplanation => LuceneSuiteAdminResources.Get("lucenesuite.admin.searches.edit.renameexplanation");
 
     /// <summary>The warning of a search whose name a code search took.</summary>
-    internal const string ShadowedMessage = "A search with this name is now defined in the site's code, so pages use that one. Rename this search to use it again.";
-
-    /// <summary>What a search that is not served means for visitors.</summary>
-    internal const string NotServedMessage = "Pages that use this search show visitors nothing until it is fixed.";
+    internal static string ShadowedMessage => LuceneSuiteAdminResources.Get("lucenesuite.admin.searches.edit.shadowed");
 
     /// <summary>Preview's answer to a query over the length limit.</summary>
-    internal const string QueryTooLongMessage = "Enter at most 256 characters.";
+    internal static string QueryTooLongMessage => LuceneSuiteAdminResources.Get("lucenesuite.admin.searches.edit.querytoolong");
 
     /// <summary>Preview's answer to a failed search.</summary>
-    internal const string PreviewFailedMessage = "Preview failed. The settings were not saved; try again.";
+    internal static string PreviewFailedMessage => LuceneSuiteAdminResources.Get("lucenesuite.admin.searches.edit.previewfailed");
 
     /// <summary>The sample's answer to a failed search.</summary>
-    internal const string SampleFailedMessage = "The sample could not be loaded.";
+    internal static string SampleFailedMessage => LuceneSuiteAdminResources.Get("lucenesuite.admin.searches.edit.samplefailed");
 
     /// <summary>The sample's note while the show-only conditions are not valid.</summary>
-    internal const string SampleIncompleteMessage = "Complete the Show only conditions to see a sample.";
+    internal static string SampleIncompleteMessage => LuceneSuiteAdminResources.Get("lucenesuite.admin.searches.edit.sampleincomplete");
 
     /// <summary>The sample's note when the show-only conditions match nothing.</summary>
-    internal const string SampleEmptyMessage = "No documents match Show only.";
+    internal static string SampleEmptyMessage => LuceneSuiteAdminResources.Get("lucenesuite.admin.searches.edit.sampleempty");
 
     /// <summary>The value picker's answer to a field outside the allow-list.</summary>
-    internal const string UnknownFieldMessage = "Choose a text field of this index's document definition that holds a list of values.";
+    internal static string UnknownFieldMessage => LuceneSuiteAdminResources.Get("lucenesuite.admin.searches.edit.unknownfield");
 
     /// <summary>The value picker's answer to search text over the length limit.</summary>
-    internal const string ValueSearchTooLongMessage = "Enter at most 256 characters.";
+    internal static string ValueSearchTooLongMessage => LuceneSuiteAdminResources.Get("lucenesuite.admin.searches.edit.valuesearchtoolong");
 
     /// <summary>The value picker's answer to a failed read.</summary>
-    internal const string FieldValuesFailedMessage = "The values could not be loaded.";
+    internal static string FieldValuesFailedMessage => LuceneSuiteAdminResources.Get("lucenesuite.admin.searches.edit.fieldvaluesfailed");
 
     /// <summary>Values the picker lists without search text.</summary>
     internal const int TopValues = 12;
@@ -341,7 +339,7 @@ public abstract partial class SearchEditPageBase(
         {
             // Without a document definition the conditions are not on screen, so there is nothing to complete.
             string note = ReferenceEquals(Catalog(), SuiteDocumentCatalog.Fallback)
-                ? $"A sample with Show only conditions needs this index's document definition. Ask a developer to register it for the {StrategyName()} indexing strategy."
+                ? LuceneSuiteAdminResources.Format("lucenesuite.admin.searches.edit.sampleunregistered", StrategyName())
                 : SampleIncompleteMessage;
             return Task.FromResult(ResponseFrom(new SearchSampleResult { Note = note }));
         }
@@ -444,7 +442,7 @@ public abstract partial class SearchEditPageBase(
         {
             return new SearchPreviewResult
             {
-                Error = $"This search can't be served: {Describe(Blocking(draft.Errors))}",
+                Error = LuceneSuiteAdminResources.Format("lucenesuite.admin.searches.edit.preview.notserved", Describe(Blocking(draft.Errors))),
                 Errors = draft.Errors,
             };
         }
@@ -543,7 +541,7 @@ public abstract partial class SearchEditPageBase(
         catch (Exception exception) when (exception.IsDuplicateKey())
         {
             // Another user saved the name between the name check above and this save; the unique index on SearchName kept it single.
-            return await Failure(formItems, ShowUnderFields(formItems, [new RuleError("name", $"Another search is already named \"{model.Name}\".")]));
+            return await Failure(formItems, ShowUnderFields(formItems, [new RuleError("name", LuceneSuiteAdminResources.Format("lucenesuite.admin.searches.edit.nametaken", model.Name))]));
         }
 
         // Kentico's client ignores the items of a successful submit, so an edit reloads the page (refetched even at the same URL) to get the new version token.
@@ -552,7 +550,9 @@ public abstract partial class SearchEditPageBase(
             { typeof(SearchTuningSectionPage), IndexIdentifier },
             { typeof(SearchEditPage), info.SearchDefinitionID },
         });
-        return NavigateTo(url, refetchAllTemplates: EditedSearchId is not null).AddSuccessMessage(EditedSearchId is null ? "Search created." : "Search saved.");
+        return NavigateTo(url, refetchAllTemplates: EditedSearchId is not null).AddSuccessMessage(EditedSearchId is null
+            ? LuceneSuiteAdminResources.Get("lucenesuite.admin.searches.edit.created")
+            : LuceneSuiteAdminResources.Get("lucenesuite.admin.searches.edit.saved"));
     }
 
     /// <summary>The messages above the form of a stored search: shadowed by code, unreadable, or not served with the reasons.</summary>
@@ -571,11 +571,11 @@ public abstract partial class SearchEditPageBase(
 
         if (read.Model is null)
         {
-            notices.Add(new SearchNotice("error", $"This search can't be read, so it opens read-only: {Describe(read.Errors)} {NotServedMessage}"));
+            notices.Add(new SearchNotice("error", LuceneSuiteAdminResources.Format("lucenesuite.admin.searches.edit.unreadable", Describe(read.Errors))));
         }
         else if (check is { Servable: false })
         {
-            notices.Add(new SearchNotice("error", $"{NotServedMessage} {Describe(Blocking(check.Errors))}"));
+            notices.Add(new SearchNotice("error", LuceneSuiteAdminResources.Format("lucenesuite.admin.searches.edit.notservedbecause", Describe(Blocking(check.Errors)))));
         }
 
         return notices;
@@ -605,7 +605,7 @@ public abstract partial class SearchEditPageBase(
             if (component is SearchRowsFormComponent rowsComponent)
             {
                 rowsComponent.Errors = problems;
-                component.AddValidationRule(new ServerFailedValidationRule(problems.Count == 1 ? "Fix the highlighted problem." : $"Fix the {problems.Count} highlighted problems."));
+                component.AddValidationRule(new ServerFailedValidationRule(problems.Count == 1 ? LuceneSuiteAdminResources.Get("lucenesuite.admin.common.fixproblems.one") : LuceneSuiteAdminResources.Format("lucenesuite.admin.common.fixproblems.other", problems.Count)));
             }
             else
             {
@@ -613,7 +613,7 @@ public abstract partial class SearchEditPageBase(
             }
         }
 
-        return unplaced.Count == 0 ? InvalidMessage : $"{InvalidMessage} {Describe(unplaced)}";
+        return unplaced.Count == 0 ? InvalidMessage : LuceneSuiteAdminResources.Format("lucenesuite.admin.searches.edit.invalidbecause", Describe(unplaced));
     }
 
     /// <summary>The form field that shows a problem's path.</summary>
@@ -655,7 +655,7 @@ public abstract partial class SearchEditPageBase(
     /// <param name="errors">The problems.</param>
     /// <returns>"label: message" per problem, or the message alone when no field shows it, joined by spaces.</returns>
     private static string Describe(IEnumerable<RuleError> errors) =>
-        string.Join(" ", errors.Select(error => LabelOf(error.Path) is { } label ? $"{label}: {error.Message}" : error.Message));
+        string.Join(" ", errors.Select(error => LabelOf(error.Path) is { } label ? LuceneSuiteAdminResources.Format("lucenesuite.admin.common.patherror", label, error.Message) : error.Message));
 
     /// <summary>The form's name for the field, or the row, a problem's path points at.</summary>
     /// <param name="path">The JSON path.</param>
@@ -663,20 +663,20 @@ public abstract partial class SearchEditPageBase(
     private static string? LabelOf(string path)
     {
         var parts = RowPath().Match(path);
-        string row = parts.Groups[2].Success ? $" {(int.Parse(parts.Groups[2].Value, CultureInfo.InvariantCulture) + 1).ToString(CultureInfo.InvariantCulture)}" : string.Empty;
+        string? row = parts.Groups[2].Success ? (int.Parse(parts.Groups[2].Value, CultureInfo.InvariantCulture) + 1).ToString(CultureInfo.InvariantCulture) : null;
         return parts.Groups[1].Value switch
         {
-            "showOnly" => row.Length > 0 ? $"Show only, condition{row}" : "Show only",
-            "filters" => row.Length > 0 ? $"Filters for visitors, filter{row}" : "Filters for visitors",
-            "sorts" => row.Length > 0 ? $"Sort, option{row}" : "Sort",
+            "showOnly" => row is null ? LuceneSuiteAdminResources.Get("lucenesuite.admin.searches.field.showonly") : LuceneSuiteAdminResources.Format("lucenesuite.admin.searches.field.showonly.row", row),
+            "filters" => row is null ? LuceneSuiteAdminResources.Get("lucenesuite.admin.searches.field.filters") : LuceneSuiteAdminResources.Format("lucenesuite.admin.searches.field.filters.row", row),
+            "sorts" => row is null ? LuceneSuiteAdminResources.Get("lucenesuite.admin.searches.field.sort") : LuceneSuiteAdminResources.Format("lucenesuite.admin.searches.field.sort.row", row),
             _ => path switch
             {
-                "name" => "Name",
-                "pageSize" => "Results per page",
-                "track" => "Record searches in Search reports",
-                "hits.title" => "Title field",
-                "hits.url" => "Link field",
-                "hits.summary" => "Summary field",
+                "name" => LuceneSuiteAdminResources.Get("lucenesuite.admin.common.name"),
+                "pageSize" => LuceneSuiteAdminResources.Get("lucenesuite.admin.searches.field.pagesize"),
+                "track" => LuceneSuiteAdminResources.Get("lucenesuite.admin.searches.field.track"),
+                "hits.title" => LuceneSuiteAdminResources.Get("lucenesuite.admin.searches.field.title"),
+                "hits.url" => LuceneSuiteAdminResources.Get("lucenesuite.admin.searches.field.url"),
+                "hits.summary" => LuceneSuiteAdminResources.Get("lucenesuite.admin.searches.field.summary"),
                 _ => null,
             },
         };
@@ -699,7 +699,7 @@ public abstract partial class SearchEditPageBase(
     /// <param name="strategy">The indexing strategy's type name.</param>
     /// <returns>The text.</returns>
     private static string UnregisteredMessage(string? strategy) =>
-        $"Filters need this index's document definition. Ask a developer to register it for the {strategy} indexing strategy; text search and the result fields above work without it.";
+        LuceneSuiteAdminResources.Format("lucenesuite.admin.searches.edit.filtersunregistered", strategy);
 
     /// <summary>The fields a row component offers: show-only fields, filter fields or sortable fields.</summary>
     /// <param name="catalog">The index's catalog.</param>
@@ -750,7 +750,7 @@ public abstract partial class SearchEditPageBase(
     {
         if (property == nameof(SearchEditModel.SummaryField))
         {
-            yield return (string.Empty, "No summary");
+            yield return (string.Empty, LuceneSuiteAdminResources.Get("lucenesuite.admin.searches.field.nosummary"));
         }
 
         if (!registered)
@@ -770,7 +770,7 @@ public abstract partial class SearchEditPageBase(
         var fields = catalog.Fields.Where(field => field.HitText).ToList();
         foreach (var field in fields)
         {
-            yield return (field.Field.Name, field.DisplayName == field.Field.Name ? field.Field.Name : $"{field.DisplayName} ({field.Field.Name})");
+            yield return (field.Field.Name, field.DisplayName == field.Field.Name ? field.Field.Name : LuceneSuiteAdminResources.Format("lucenesuite.admin.searches.field.option", field.DisplayName, field.Field.Name));
         }
 
         if (!fields.Any(field => field.Field.Name == BaseDocumentProperties.URL))

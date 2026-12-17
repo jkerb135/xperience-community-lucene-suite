@@ -8,6 +8,7 @@ using Kentico.Xperience.Lucene.Core.Indexing;
 using Microsoft.Extensions.DependencyInjection;
 
 using XperienceCommunity.Lucene.Suite.Admin;
+using XperienceCommunity.Lucene.Suite.Admin.Resources;
 using XperienceCommunity.Lucene.Suite.Admin.Searches;
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
 using XperienceCommunity.Lucene.Suite.Documents;
@@ -17,7 +18,7 @@ using XperienceCommunity.Lucene.Suite.Searches;
     parentType: typeof(SearchTuningSectionPage),
     slug: "searches",
     uiPageType: typeof(SearchListingPage),
-    name: "Searches",
+    name: "{$lucenesuite.admin.searches.name$}",
     templateName: TemplateNames.LISTING,
     order: 500,
     Icon = Icons.MagnifierPlus)]
@@ -37,10 +38,10 @@ public sealed class SearchListingPage(
     IServiceProvider serviceProvider) : ListingPage
 {
     /// <summary>Shown when a delete names a search of another index.</summary>
-    internal const string NotInIndexMessage = "The search does not exist in this index.";
+    internal static string NotInIndexMessage => LuceneSuiteAdminResources.Get("lucenesuite.admin.searches.notinindex");
 
     /// <summary>Text of the tip shown, next to the native empty listing, while the index has no stored searches.</summary>
-    internal const string EmptyText = "Create a search, then pick it in the search widgets' Search property.";
+    internal static string EmptyText => LuceneSuiteAdminResources.Get("lucenesuite.admin.searches.empty");
 
     /// <summary>The column summaries of the current page, by name and definition, so each row is read and checked once.</summary>
     private readonly Dictionary<(string?, string?), SearchSummary> summaries = [];
@@ -78,7 +79,7 @@ public sealed class SearchListingPage(
         // Shown only to roles that may use them; the commands check the permission again on the server.
         if (canManage)
         {
-            PageConfiguration.HeaderActions.AddLink<SearchCreatePage>("New search", Icons.Plus, parameters: section);
+            PageConfiguration.HeaderActions.AddLink<SearchCreatePage>(LuceneSuiteAdminResources.Get("lucenesuite.admin.searches.create.name"), Icons.Plus, parameters: section);
             PageConfiguration.TableActions.AddDeleteAction(nameof(Delete), actionStateEvaluator: ConfirmDelete);
         }
 
@@ -109,11 +110,11 @@ public sealed class SearchListingPage(
     {
         // Formatters return plain strings; the native listing renders them as text, never as markup.
         columns
-            .AddColumn(nameof(SearchDefinitionInfo.SearchName), "Name", searchable: true, maxWidth: 25)
-            .AddColumn(nameof(SearchDefinitionInfo.Definition), "Shows", sortable: false, maxWidth: 20, formatter: (_, row) => summary(row).Shows);
-        Computed("Status", "Status", 15, row => summary(row).Status);
+            .AddColumn(nameof(SearchDefinitionInfo.SearchName), LuceneSuiteAdminResources.Get("lucenesuite.admin.common.name"), searchable: true, maxWidth: 25)
+            .AddColumn(nameof(SearchDefinitionInfo.Definition), LuceneSuiteAdminResources.Get("lucenesuite.admin.searches.column.shows"), sortable: false, maxWidth: 20, formatter: (_, row) => summary(row).Shows);
+        Computed("Status", LuceneSuiteAdminResources.Get("lucenesuite.admin.common.status"), 15, row => summary(row).Status);
         // No formatter: the native listing renders a date column in the user's time.
-        columns.AddColumn(nameof(SearchDefinitionInfo.LastModified), "Modified", defaultSortDirection: SortTypeEnum.Desc);
+        columns.AddColumn(nameof(SearchDefinitionInfo.LastModified), LuceneSuiteAdminResources.Get("lucenesuite.admin.searches.column.modified"), defaultSortDirection: SortTypeEnum.Desc);
 
         // A column that is not queried (Kentico skips loaded-externally columns) and whose formatter reads the row's other columns.
         void Computed(string name, string caption, int maxWidth, Func<IDataContainer, string> text) => columns.Add(new ColumnConfiguration
@@ -142,7 +143,7 @@ public sealed class SearchListingPage(
         {
             yield return new CalloutConfiguration
             {
-                Content = $"Defined in code: {string.Join(", ", code.Names.Order(StringComparer.OrdinalIgnoreCase))}. These names are taken; developers change them in the site's code.",
+                Content = LuceneSuiteAdminResources.Format("lucenesuite.admin.searches.codenames", string.Join(", ", code.Names.Order(StringComparer.OrdinalIgnoreCase))),
                 Type = CalloutType.QuickTip,
                 Placement = CalloutPlacement.OnDesk,
             };
@@ -160,11 +161,11 @@ public sealed class SearchListingPage(
     internal static void ConfirmDelete(ActionConfiguration action, IDataContainer row)
     {
         action.ConfirmationConfiguration ??= new ConfirmationConfiguration();
-        action.ConfirmationConfiguration.Title = $"Delete search \"{row[nameof(SearchDefinitionInfo.SearchName)]}\"?";
-        action.ConfirmationConfiguration.Detail = "Search widgets that use it show editors a notice and show visitors nothing until someone picks another search. Its past searches stay in Search reports.";
+        action.ConfirmationConfiguration.Title = LuceneSuiteAdminResources.Format("lucenesuite.admin.searches.delete.title", row[nameof(SearchDefinitionInfo.SearchName)]);
+        action.ConfirmationConfiguration.Detail = LuceneSuiteAdminResources.Get("lucenesuite.admin.searches.delete.detail");
         // The name is stored data: never rendered as markup.
         action.ConfirmationConfiguration.DetailAsHtml = false;
-        action.ConfirmationConfiguration.Button = "Delete";
+        action.ConfirmationConfiguration.Button = LuceneSuiteAdminResources.Get("lucenesuite.admin.searches.delete.button");
         action.ConfirmationConfiguration.Destructive = true;
     }
 

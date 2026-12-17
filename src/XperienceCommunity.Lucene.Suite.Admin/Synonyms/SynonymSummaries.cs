@@ -1,3 +1,4 @@
+using XperienceCommunity.Lucene.Suite.Admin.Resources;
 using XperienceCommunity.Lucene.Suite.Admin.Rules;
 using XperienceCommunity.Lucene.Suite.Synonyms;
 
@@ -20,8 +21,8 @@ internal static class SynonymSummaries
 
     public static string Kind(string? kind) => kind switch
     {
-        SynonymSerializer.TwoWay => "Two-way",
-        SynonymSerializer.OneWay => "One-way",
+        SynonymSerializer.TwoWay => LuceneSuiteAdminResources.Get("lucenesuite.admin.synonyms.kind.twoway"),
+        SynonymSerializer.OneWay => LuceneSuiteAdminResources.Get("lucenesuite.admin.synonyms.kind.oneway"),
         _ => RuleSummaries.Invalid,
     };
 }

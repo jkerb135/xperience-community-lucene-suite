@@ -7,6 +7,7 @@ using Kentico.Xperience.Admin.Base.Forms.Internal;
 using Kentico.Xperience.Lucene.Core.Indexing;
 
 using XperienceCommunity.Lucene.Suite.Admin;
+using XperienceCommunity.Lucene.Suite.Admin.Resources;
 using XperienceCommunity.Lucene.Suite.Admin.Rules;
 using XperienceCommunity.Lucene.Suite.Admin.Synonyms;
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
@@ -16,7 +17,7 @@ using XperienceCommunity.Lucene.Suite.Synonyms;
     parentType: typeof(SynonymListingPage),
     slug: "create",
     uiPageType: typeof(SynonymCreatePage),
-    name: "Create synonym",
+    name: "{$lucenesuite.admin.synonyms.create.name$}",
     templateName: TemplateNames.EDIT,
     order: UIPageOrder.NoOrder)]
 
@@ -24,7 +25,7 @@ using XperienceCommunity.Lucene.Suite.Synonyms;
     parentType: typeof(SynonymListingPage),
     slug: PageParameterConstants.PARAMETERIZED_SLUG,
     uiPageType: typeof(SynonymEditPage),
-    name: "Edit synonym",
+    name: "{$lucenesuite.admin.synonyms.edit.name$}",
     templateName: TemplateNames.EDIT,
     order: UIPageOrder.NoOrder)]
 
@@ -74,8 +75,11 @@ public abstract class SynonymEditPageBase(
     IPageLinkGenerator pageLinkGenerator)
     : ModelEditPage<SynonymEditModel>(formItemCollectionProvider, formDataBinder)
 {
-    internal const string ConcurrencyMessage = "This synonym was changed by someone else. Reload to see the changes.";
-    internal const string MissingMessage = "The synonym no longer exists in this index.";
+    /// <summary>Refuses a save when someone else changed the synonym after the form loaded it.</summary>
+    internal static string ConcurrencyMessage => LuceneSuiteAdminResources.Get("lucenesuite.admin.synonyms.edit.concurrency");
+
+    /// <summary>Refuses a save of a synonym that was deleted or belongs to another index.</summary>
+    internal static string MissingMessage => LuceneSuiteAdminResources.Get("lucenesuite.admin.synonyms.edit.missing");
 
     private SynonymEditModel? model;
 
@@ -148,7 +152,7 @@ public abstract class SynonymEditPageBase(
         var parsed = SynonymEditMapping.Validate(model.Kind, model.Input, model.Terms, stored.SynonymId, indexName);
         if (parsed.Definition is not { } definition)
         {
-            return await Failure(formItems, string.Join(" ", parsed.Errors.Select(error => $"{error.Path}: {error.Message}")));
+            return await Failure(formItems, string.Join(" ", parsed.Errors.Select(error => LuceneSuiteAdminResources.Format("lucenesuite.admin.common.patherror", error.Path, error.Message))));
         }
 
         SynonymEditMapping.Apply(definition, model.Enabled, stored).CopyTo(synonym);
@@ -160,7 +164,9 @@ public abstract class SynonymEditPageBase(
             { typeof(SearchTuningSectionPage), IndexIdentifier },
             { typeof(SynonymEditPage), synonym.SynonymID },
         });
-        return NavigateTo(url, refetchAllTemplates: EditedSynonymId is not null).AddSuccessMessage(EditedSynonymId is null ? "Synonym created." : "Synonym saved.");
+        return NavigateTo(url, refetchAllTemplates: EditedSynonymId is not null).AddSuccessMessage(EditedSynonymId is null
+            ? LuceneSuiteAdminResources.Get("lucenesuite.admin.synonyms.edit.created")
+            : LuceneSuiteAdminResources.Get("lucenesuite.admin.synonyms.edit.saved"));
     }
 
     private SynonymInfo? FindSynonym(int synonymId) =>

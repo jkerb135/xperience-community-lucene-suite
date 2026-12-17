@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 
+using XperienceCommunity.Lucene.Suite.Admin.Resources;
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
 
 namespace XperienceCommunity.Lucene.Suite.Admin.Rules;
@@ -44,13 +45,29 @@ internal static class RuleListing
     public const int MaxItems = 1000;
     public const int DefaultPageSize = 25;
     public const int AuditPartLength = 8000;
-    public const string NotInIndex = "not in this index";
-    public const string ChangedBySomeoneElse = "it was changed by someone else";
-    public const string MatchingChanged = "The matching rules changed. Reload and try again.";
-    public const string OutOfRange = "priority out of range";
-    public const string BelowOne = "priority must be 1 or greater";
+
+    /// <summary>Key of the failure reason of a selected rule that is not in the index.</summary>
+    public const string NotInIndex = "lucenesuite.admin.rules.bulk.reason.notinindex";
+
+    /// <summary>Key of the failure reason of a rule changed since the listing showed it.</summary>
+    public const string ChangedBySomeoneElse = "lucenesuite.admin.rules.bulk.reason.changed";
+
+    /// <summary>Key of the failure reason of a priority change that overflows.</summary>
+    public const string OutOfRange = "lucenesuite.admin.rules.bulk.reason.outofrange";
+
+    /// <summary>Key of the failure reason of a priority change below 1.</summary>
+    public const string BelowOne = "lucenesuite.admin.rules.bulk.reason.belowone";
+
+    /// <summary>Key of the failure reason of a rule whose save failed.</summary>
+    public const string NotSaved = "lucenesuite.admin.rules.bulk.reason.notsaved";
 
     private static readonly int[] PageSizes = [25, 50, 100];
+
+    /// <summary>Refuses a select-all-matching command whose match count changed since the user confirmed it.</summary>
+    public static string MatchingChanged => LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.bulk.matchingchanged");
+
+    /// <summary>Refuses a priority change that is neither Shift by nor Set to.</summary>
+    private static string ChooseMode => LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.bulk.choosemode");
 
     /// <summary>Disabled, else Scheduled (from in the future), else Expired (until is exclusive), else Active; the engine's window.</summary>
     public static RuleStatus Of(bool enabled, DateTime? fromUtc, DateTime? untilUtc, DateTime nowUtc) =>
@@ -117,19 +134,19 @@ internal static class RuleListing
         bool set = string.Equals(mode, "set", StringComparison.OrdinalIgnoreCase);
         if (!set && !string.Equals(mode, "shift", StringComparison.OrdinalIgnoreCase))
         {
-            error = "Choose Shift by or Set to.";
+            error = ChooseMode;
             return null;
         }
 
         if (!int.TryParse(value?.Trim(), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int number))
         {
-            error = "Enter a whole number between -2,147,483,648 and 2,147,483,647.";
+            error = LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.bulk.priority.wholenumber");
             return null;
         }
 
         if (set && number < 1)
         {
-            error = "The priority must be 1 or greater.";
+            error = LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.bulk.priority.min");
             return null;
         }
 
@@ -137,7 +154,7 @@ internal static class RuleListing
         return new RulePriorityChange(set, number);
     }
 
-    /// <summary>The new priority, or a failure reason when it overflows or drops below 1 (the serializer rejects such rules).</summary>
+    /// <summary>The new priority, or the key of the failure reason when it overflows or drops below 1 (the serializer rejects such rules).</summary>
     public static (int? Priority, string? Failure) PlanPriority(RulePriorityChange change, int current)
     {
         int next;
@@ -156,17 +173,17 @@ internal static class RuleListing
     /// <summary>Why the target is malformed, or null.</summary>
     public static string? ValidateTarget(RuleBulkTarget? target) => target switch
     {
-        null or { Items: null, Filter: null } or { Items: not null, Filter: not null } => "Send either the selected rules or the filter.",
-        { Items.Count: 0 } => "Select at least one rule.",
-        { Items.Count: > MaxItems } => $"At most {MaxItems.ToString("N0", CultureInfo.InvariantCulture)} rules can be selected; use Select all matching.",
-        { Filter.ExpectedCount: < 0 } => "The expected count must be 0 or more.",
+        null or { Items: null, Filter: null } or { Items: not null, Filter: not null } => LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.bulk.target.either"),
+        { Items.Count: 0 } => LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.bulk.target.none"),
+        { Items.Count: > MaxItems } => LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.bulk.target.toomany", MaxItems.ToString("N0", CultureInfo.InvariantCulture)),
+        { Filter.ExpectedCount: < 0 } => LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.bulk.target.expectedcount"),
         _ => null,
     };
 
     /// <summary>
     /// Resolves the target against the stored rules and plans each change. <paramref name="read"/> returns this index's rules
     /// among the ids, or all of them for null. Selected ids missing from the index or with another version fail one by one;
-    /// a filter whose match count differs from ExpectedCount refuses the whole command.
+    /// a filter whose match count differs from ExpectedCount refuses the whole command. Failure reasons are keys; the refusal is worded.
     /// </summary>
     public static RuleBulkPlan Plan(
         RuleBulkAction action, RuleBulkTarget target, RulePriorityChange? priority, DateTime nowUtc, Func<IReadOnlyCollection<int>?, IReadOnlyList<RuleListRow>> read)
@@ -178,7 +195,7 @@ internal static class RuleListing
 
         if (action == RuleBulkAction.ChangePriority && priority is null)
         {
-            return new RuleBulkPlan([], 0, [], "Choose Shift by or Set to.");
+            return new RuleBulkPlan([], 0, [], ChooseMode);
         }
 
         var failed = new List<RuleBulkFailure>();
@@ -187,7 +204,7 @@ internal static class RuleListing
         {
             if (!TryStatus(filter.Status, out var status))
             {
-                return new RuleBulkPlan([], 0, [], $"Unknown status '{filter.Status}'.");
+                return new RuleBulkPlan([], 0, [], UnknownStatus(filter.Status));
             }
 
             targets = Matching(read(null), filter.Query, status, nowUtc);
@@ -256,13 +273,30 @@ internal static class RuleListing
         return new RuleBulkPlan(changes, unchanged, failed, null);
     }
 
-    public static string SuccessMessage(RuleBulkAction action, int count) => action switch
+    /// <summary>Refuses a status filter that is not one of the statuses.</summary>
+    /// <param name="status">The status as sent.</param>
+    /// <returns>The message.</returns>
+    public static string UnknownStatus(string? status) => LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.unknownstatus", status);
+
+    /// <summary>The toast after a bulk command changed rules.</summary>
+    /// <param name="action">The command.</param>
+    /// <param name="count">Rules now in the requested state.</param>
+    /// <returns>The message, with the count written as 1,234.</returns>
+    public static string SuccessMessage(RuleBulkAction action, int count)
     {
-        RuleBulkAction.Enable => $"{RulesText(count)} enabled.",
-        RuleBulkAction.Disable => $"{RulesText(count)} disabled.",
-        RuleBulkAction.Delete => $"{RulesText(count)} deleted.",
-        _ => $"Priority changed for {RulesText(count)}.",
-    };
+        string number = count.ToString("N0", CultureInfo.InvariantCulture);
+        return (action, count == 1) switch
+        {
+            (RuleBulkAction.Enable, true) => LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.bulk.enabled.one"),
+            (RuleBulkAction.Enable, false) => LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.bulk.enabled.other", number),
+            (RuleBulkAction.Disable, true) => LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.bulk.disabled.one"),
+            (RuleBulkAction.Disable, false) => LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.bulk.disabled.other", number),
+            (RuleBulkAction.Delete, true) => LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.bulk.deleted.one"),
+            (RuleBulkAction.Delete, false) => LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.bulk.deleted.other", number),
+            (_, true) => LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.bulk.priority.one"),
+            _ => LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.bulk.priority.other", number),
+        };
+    }
 
     /// <summary>
     /// Event log descriptions of one bulk command: the index, then per changed rule its id, name and before → after values
@@ -277,7 +311,8 @@ internal static class RuleListing
         if (failed.Count > 0)
         {
             lines.Add("Failed:");
-            lines.AddRange(failed.Select(f => $"{f.Id} · {f.Name} · {f.Reason}"));
+            // The event log stays English whatever the editor's language.
+            lines.AddRange(failed.Select(f => $"{f.Id} · {f.Name} · {LuceneSuiteAdminResources.English(f.Reason)}"));
         }
 
         // Room for the " (part i of n)" suffix of the header.
@@ -309,8 +344,6 @@ internal static class RuleListing
     /// <summary>A UTC instant as "yyyy-MM-dd HH:mm"; empty for none.</summary>
     public static string Date(DateTime? value) =>
         value is { } date ? date.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) : string.Empty;
-
-    private static string RulesText(int count) => count == 1 ? "1 rule" : $"{count.ToString("N0", CultureInfo.InvariantCulture)} rules";
 
     private static IEnumerable<RuleListRow> Search(IEnumerable<RuleListRow> rows, string? query)
     {

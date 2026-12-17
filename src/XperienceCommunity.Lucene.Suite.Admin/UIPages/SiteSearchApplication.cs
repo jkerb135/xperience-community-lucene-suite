@@ -10,7 +10,7 @@ using XperienceCommunity.Lucene.Suite.Admin.UIPages;
     identifier: SiteSearchApplication.IDENTIFIER,
     type: typeof(SiteSearchApplication),
     slug: SiteSearchApplication.SLUG,
-    name: "Site search",
+    name: "{$lucenesuite.admin.application.name$}",
     category: BaseApplicationCategories.DIGITAL_MARKETING,
     icon: Icons.Magnifier,
     templateName: TemplateNames.SECTION_LAYOUT)]

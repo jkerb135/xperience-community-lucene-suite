@@ -16,9 +16,9 @@ XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTopItemsArguments.Sou
 abstract XperienceCommunity.Lucene.Suite.Admin.UIPages.RuleEditPageBase.EditedRuleId.get -> int?
 abstract XperienceCommunity.Lucene.Suite.Admin.UIPages.SynonymEditPageBase.EditedSynonymId.get -> int?
 const XperienceCommunity.Lucene.Suite.Admin.SiteSearchPermissions.MANAGE_RULES = "LuceneSuite.ManageRules" -> string!
-const XperienceCommunity.Lucene.Suite.Admin.SiteSearchPermissions.MANAGE_RULES_DISPLAY_NAME = "Manage rules" -> string!
+const XperienceCommunity.Lucene.Suite.Admin.SiteSearchPermissions.MANAGE_RULES_DISPLAY_NAME = "{$lucenesuite.admin.permission.managerules$}" -> string!
 const XperienceCommunity.Lucene.Suite.Admin.SiteSearchPermissions.MANAGE_SYNONYMS = "LuceneSuite.ManageSynonyms" -> string!
-const XperienceCommunity.Lucene.Suite.Admin.SiteSearchPermissions.MANAGE_SYNONYMS_DISPLAY_NAME = "Manage synonyms" -> string!
+const XperienceCommunity.Lucene.Suite.Admin.SiteSearchPermissions.MANAGE_SYNONYMS_DISPLAY_NAME = "{$lucenesuite.admin.permission.managesynonyms$}" -> string!
 const XperienceCommunity.Lucene.Suite.Admin.UIPages.SiteSearchApplication.IDENTIFIER = "XperienceCommunity.Lucene.Suite.SiteSearch" -> string!
 override XperienceCommunity.Lucene.Suite.Admin.Rules.RuleBoostsFormComponent.ClientComponentName.get -> string!
 override XperienceCommunity.Lucene.Suite.Admin.Rules.RuleConditionsFormComponent.ClientComponentName.get -> string!
@@ -1078,7 +1078,7 @@ XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.IndexS
 XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.TypoToleranceEnabled.get -> bool
 XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.TypoToleranceEnabled.set -> void
 const XperienceCommunity.Lucene.Suite.Admin.SiteSearchPermissions.MANAGE_INDEX_SETTINGS = "LuceneSuite.ManageIndexSettings" -> string!
-const XperienceCommunity.Lucene.Suite.Admin.SiteSearchPermissions.MANAGE_INDEX_SETTINGS_DISPLAY_NAME = "Manage index settings" -> string!
+const XperienceCommunity.Lucene.Suite.Admin.SiteSearchPermissions.MANAGE_INDEX_SETTINGS_DISPLAY_NAME = "{$lucenesuite.admin.permission.manageindexsettings$}" -> string!
 override XperienceCommunity.Lucene.Suite.Admin.IndexSettings.FieldWeightsFormComponent.ClientComponentName.get -> string!
 override XperienceCommunity.Lucene.Suite.Admin.UIPages.IndexSettingsEditPage.Change(Kentico.Xperience.Admin.Base.FormChangeCommandArguments! args) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<Kentico.Xperience.Admin.Base.FormChangeResult!>!>!
 override XperienceCommunity.Lucene.Suite.Admin.UIPages.IndexSettingsEditPage.ConfigurePage() -> System.Threading.Tasks.Task!
@@ -1404,7 +1404,7 @@ XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchListingPage.IndexIdentifier.
 XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchListingPage.SearchListingPage(Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Searches.SearchDefinitionInfo!>! searches, Kentico.Xperience.Admin.Base.IUIPermissionEvaluator! permissionEvaluator, System.IServiceProvider! serviceProvider) -> void
 abstract XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchEditPageBase.EditedSearchId.get -> int?
 const XperienceCommunity.Lucene.Suite.Admin.SiteSearchPermissions.MANAGE_SEARCHES = "LuceneSuite.ManageSearches" -> string!
-const XperienceCommunity.Lucene.Suite.Admin.SiteSearchPermissions.MANAGE_SEARCHES_DISPLAY_NAME = "Manage searches" -> string!
+const XperienceCommunity.Lucene.Suite.Admin.SiteSearchPermissions.MANAGE_SEARCHES_DISPLAY_NAME = "{$lucenesuite.admin.permission.managesearches$}" -> string!
 override XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldOption.Equals(object? obj) -> bool
 override XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldOption.GetHashCode() -> int
 override XperienceCommunity.Lucene.Suite.Admin.Searches.SearchFieldOption.ToString() -> string!

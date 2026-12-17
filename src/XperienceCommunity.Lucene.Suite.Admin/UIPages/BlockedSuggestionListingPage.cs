@@ -5,6 +5,7 @@ using Kentico.Xperience.Admin.Base;
 using Kentico.Xperience.Lucene.Core.Indexing;
 
 using XperienceCommunity.Lucene.Suite.Admin;
+using XperienceCommunity.Lucene.Suite.Admin.Resources;
 using XperienceCommunity.Lucene.Suite.Admin.Rules;
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
 using XperienceCommunity.Lucene.Suite.Suggestions;
@@ -13,7 +14,7 @@ using XperienceCommunity.Lucene.Suite.Suggestions;
     parentType: typeof(SearchTuningSectionPage),
     slug: "blocked-suggestions",
     uiPageType: typeof(BlockedSuggestionListingPage),
-    name: "Blocked suggestions",
+    name: "{$lucenesuite.admin.blocked.name$}",
     templateName: TemplateNames.LISTING,
     order: 400,
     Icon = Icons.BanSign)]
@@ -45,9 +46,9 @@ public sealed class BlockedSuggestionListingPage(
         bool canManage = (await permissionEvaluator.Evaluate(SiteSearchPermissions.MANAGE_SYNONYMS)).Succeeded;
 
         PageConfiguration.ColumnConfigurations
-            .AddColumn(nameof(BlockedSuggestionInfo.Text), "Text", searchable: true, maxWidth: 60)
-            .AddColumn(nameof(BlockedSuggestionInfo.MatchMode), "Match", formatter: (value, _) => MatchLabel(value as string))
-            .AddColumn(nameof(BlockedSuggestionInfo.LastModified), "Last modified (UTC)", defaultSortDirection: SortTypeEnum.Desc, formatter: (value, _) => RuleListing.Date(ServerTime.ToUtc(value as DateTime?)));
+            .AddColumn(nameof(BlockedSuggestionInfo.Text), LuceneSuiteAdminResources.Get("lucenesuite.admin.common.text"), searchable: true, maxWidth: 60)
+            .AddColumn(nameof(BlockedSuggestionInfo.MatchMode), LuceneSuiteAdminResources.Get("lucenesuite.admin.blocked.column.match"), formatter: (value, _) => MatchLabel(value as string))
+            .AddColumn(nameof(BlockedSuggestionInfo.LastModified), LuceneSuiteAdminResources.Get("lucenesuite.admin.common.lastmodifiedutc"), defaultSortDirection: SortTypeEnum.Desc, formatter: (value, _) => RuleListing.Date(ServerTime.ToUtc(value as DateTime?)));
 
         PageConfiguration.QueryModifiers.AddModifier((query, _) => query.WhereEquals(nameof(BlockedSuggestionInfo.IndexName), indexName));
 
@@ -55,7 +56,7 @@ public sealed class BlockedSuggestionListingPage(
         if (canManage)
         {
             var section = new PageParameterValues { { typeof(SearchTuningSectionPage), IndexIdentifier } };
-            PageConfiguration.HeaderActions.AddLink<BlockedSuggestionCreatePage>("Block suggestion", Icons.Plus, parameters: section);
+            PageConfiguration.HeaderActions.AddLink<BlockedSuggestionCreatePage>(LuceneSuiteAdminResources.Get("lucenesuite.admin.blocked.create.name"), Icons.Plus, parameters: section);
             PageConfiguration.TableActions.AddDeleteAction(nameof(Delete));
         }
 
@@ -75,7 +76,7 @@ public sealed class BlockedSuggestionListingPage(
             .Any();
         if (!owned)
         {
-            return ResponseFrom(new RowActionResult(false)).AddErrorMessage("The blocked suggestion does not exist in this index.");
+            return ResponseFrom(new RowActionResult(false)).AddErrorMessage(LuceneSuiteAdminResources.Get("lucenesuite.admin.blocked.notinindex"));
         }
 
         return await base.Delete(id);
@@ -83,7 +84,7 @@ public sealed class BlockedSuggestionListingPage(
 
     /// <summary>The engine treats every mode other than "word" as exact, so the listing does too.</summary>
     internal static string MatchLabel(string? mode) =>
-        string.Equals(mode, BlockedSuggestionInfo.MatchModeWord, StringComparison.OrdinalIgnoreCase) ? "Contains words" : "Exact query";
+        string.Equals(mode, BlockedSuggestionInfo.MatchModeWord, StringComparison.OrdinalIgnoreCase) ? LuceneSuiteAdminResources.Get("lucenesuite.admin.blocked.match.word") : LuceneSuiteAdminResources.Get("lucenesuite.admin.blocked.match.exact");
 
     private string IndexName() => indexManager.GetIndex(IndexIdentifier)?.IndexName ?? string.Empty;
 }

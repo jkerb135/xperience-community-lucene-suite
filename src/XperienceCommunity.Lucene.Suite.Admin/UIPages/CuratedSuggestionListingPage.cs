@@ -7,6 +7,7 @@ using Kentico.Xperience.Admin.Base;
 using Kentico.Xperience.Lucene.Core.Indexing;
 
 using XperienceCommunity.Lucene.Suite.Admin;
+using XperienceCommunity.Lucene.Suite.Admin.Resources;
 using XperienceCommunity.Lucene.Suite.Admin.Rules;
 using XperienceCommunity.Lucene.Suite.Admin.Suggestions;
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
@@ -17,7 +18,7 @@ using XperienceCommunity.Lucene.Suite.Synonyms;
     parentType: typeof(SearchTuningSectionPage),
     slug: "suggestions",
     uiPageType: typeof(CuratedSuggestionListingPage),
-    name: "Suggestions",
+    name: "{$lucenesuite.admin.suggestions.name$}",
     templateName: TemplateNames.LISTING,
     order: 375,
     Icon = Icons.LightBulb)]
@@ -39,9 +40,7 @@ public sealed class CuratedSuggestionListingPage(
     IUIPermissionEvaluator permissionEvaluator) : ListingPage
 {
     /// <summary>Text of the tip shown above the empty listing.</summary>
-    internal const string EmptyText =
-        "Suggestions you add here come first in the search box's suggestions, in this order, before the ones made from visitors' searches. "
-        + "Without any, visitors still get suggestions from popular searches.";
+    internal static string EmptyText => LuceneSuiteAdminResources.Get("lucenesuite.admin.suggestions.empty");
 
     private Dictionary<int, int>? positions;
     private IReadOnlyCollection<SuggestionBlock> blocks = [];
@@ -72,21 +71,21 @@ public sealed class CuratedSuggestionListingPage(
 
         // Only Order sorts, so the listing always shows the order visitors get.
         PageConfiguration.ColumnConfigurations
-            .AddColumn(nameof(CuratedSuggestionInfo.SortOrder), "Order", maxWidth: 10, defaultSortDirection: SortTypeEnum.Asc, formatter: (_, row) => Position(row))
-            .AddColumn(nameof(CuratedSuggestionInfo.Text), "Text", searchable: true, sortable: false, maxWidth: 50);
+            .AddColumn(nameof(CuratedSuggestionInfo.SortOrder), LuceneSuiteAdminResources.Get("lucenesuite.admin.suggestions.column.order"), maxWidth: 10, defaultSortDirection: SortTypeEnum.Asc, formatter: (_, row) => Position(row))
+            .AddColumn(nameof(CuratedSuggestionInfo.Text), LuceneSuiteAdminResources.Get("lucenesuite.admin.common.text"), searchable: true, sortable: false, maxWidth: 50);
         if (indexLanguages.Count > 1)
         {
             var names = SearchLanguageChoice.Describe(languages, indexLanguages).ToDictionary(choice => choice.Name, choice => choice.DisplayName, StringComparer.OrdinalIgnoreCase);
             PageConfiguration.ColumnConfigurations.AddColumn(
                 nameof(CuratedSuggestionInfo.LanguageName),
-                "Language",
+                LuceneSuiteAdminResources.Get("lucenesuite.admin.common.language"),
                 sortable: false,
-                formatter: (value, _) => value is string name ? names.GetValueOrDefault(name) ?? name : "Every language");
+                formatter: (value, _) => value is string name ? names.GetValueOrDefault(name) ?? name : LuceneSuiteAdminResources.Get("lucenesuite.admin.suggestions.everylanguage"));
         }
 
         PageConfiguration.ColumnConfigurations
-            .AddColumn(nameof(CuratedSuggestionInfo.Enabled), "Status", sortable: false, formatter: (_, row) => Status(row))
-            .AddColumn(nameof(CuratedSuggestionInfo.LastModified), "Last modified (UTC)", sortable: false, formatter: (value, _) => RuleListing.Date(ServerTime.ToUtc(value as DateTime?)));
+            .AddColumn(nameof(CuratedSuggestionInfo.Enabled), LuceneSuiteAdminResources.Get("lucenesuite.admin.common.status"), sortable: false, formatter: (_, row) => Status(row))
+            .AddColumn(nameof(CuratedSuggestionInfo.LastModified), LuceneSuiteAdminResources.Get("lucenesuite.admin.common.lastmodifiedutc"), sortable: false, formatter: (value, _) => RuleListing.Date(ServerTime.ToUtc(value as DateTime?)));
 
         // Kentico orders by the sorted column first; text and identifier break its ties as suggestions and moves do.
         PageConfiguration.QueryModifiers.AddModifier((query, settings) =>
@@ -114,11 +113,11 @@ public sealed class CuratedSuggestionListingPage(
         // Shown only to roles that may use them; the commands check the permission again on the server.
         if (canManage)
         {
-            PageConfiguration.HeaderActions.AddLink<CuratedSuggestionCreatePage>("Add suggestion", Icons.Plus, parameters: section);
+            PageConfiguration.HeaderActions.AddLink<CuratedSuggestionCreatePage>(LuceneSuiteAdminResources.Get("lucenesuite.admin.suggestions.create.name"), Icons.Plus, parameters: section);
             PageConfiguration.TableActions
-                .AddCommand("Move to top", nameof(MoveToTop), Icons.ArrowUpLine, actionStateEvaluator: (action, row) => action.Disabled = IsFirst(row))
-                .AddCommand("Move up", nameof(MoveUp), Icons.ArrowUp, actionStateEvaluator: (action, row) => action.Disabled = IsFirst(row))
-                .AddCommand("Move down", nameof(MoveDown), Icons.ArrowDown, actionStateEvaluator: (action, row) => action.Disabled = IsLast(row));
+                .AddCommand(LuceneSuiteAdminResources.Get("lucenesuite.admin.suggestions.movetotop"), nameof(MoveToTop), Icons.ArrowUpLine, actionStateEvaluator: (action, row) => action.Disabled = IsFirst(row))
+                .AddCommand(LuceneSuiteAdminResources.Get("lucenesuite.admin.suggestions.moveup"), nameof(MoveUp), Icons.ArrowUp, actionStateEvaluator: (action, row) => action.Disabled = IsFirst(row))
+                .AddCommand(LuceneSuiteAdminResources.Get("lucenesuite.admin.suggestions.movedown"), nameof(MoveDown), Icons.ArrowDown, actionStateEvaluator: (action, row) => action.Disabled = IsLast(row));
             PageConfiguration.TableActions.AddDeleteAction(nameof(Delete));
         }
 
@@ -166,10 +165,10 @@ public sealed class CuratedSuggestionListingPage(
     /// <param name="position">Its place in the index's list, from 1.</param>
     /// <returns>The status text.</returns>
     internal static string Status(bool enabled, bool blocked, int position) =>
-        !enabled ? "Disabled"
-        : blocked ? "Blocked"
-        : position > CuratedSuggestionInfo.MaxPerIndex ? $"Not offered (past {CuratedSuggestionInfo.MaxPerIndex})"
-        : "Active";
+        !enabled ? LuceneSuiteAdminResources.Get("lucenesuite.admin.suggestions.status.disabled")
+        : blocked ? LuceneSuiteAdminResources.Get("lucenesuite.admin.suggestions.status.blocked")
+        : position > CuratedSuggestionInfo.MaxPerIndex ? LuceneSuiteAdminResources.Format("lucenesuite.admin.suggestions.status.notoffered", CuratedSuggestionInfo.MaxPerIndex)
+        : LuceneSuiteAdminResources.Get("lucenesuite.admin.suggestions.status.active");
 
     /// <summary>Runs a move and reloads the table.</summary>
     /// <param name="id">Identifier of the suggestion.</param>

@@ -14,6 +14,7 @@ using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Lucene.Suite.Admin;
 using XperienceCommunity.Lucene.Suite.Admin.IndexSettings;
+using XperienceCommunity.Lucene.Suite.Admin.Resources;
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
 using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Rules;
@@ -23,7 +24,7 @@ using XperienceCommunity.Lucene.Suite.Search;
     parentType: typeof(SearchTuningSectionPage),
     slug: "settings",
     uiPageType: typeof(IndexSettingsEditPage),
-    name: "Index settings",
+    name: "{$lucenesuite.admin.settings.name$}",
     templateName: TemplateNames.EDIT,
     order: 450,
     Icon = Icons.Cogwheel)]
@@ -52,10 +53,10 @@ public sealed class IndexSettingsEditPage(
     : ModelEditPage<IndexSettingsEditModel>(formItemCollectionProvider, formDataBinder)
 {
     /// <summary>Shown when the settings changed (or were first saved) after the form loaded them.</summary>
-    internal const string ConcurrencyMessage = "These settings were changed by someone else. Reload to see the changes.";
+    internal static string ConcurrencyMessage => LuceneSuiteAdminResources.Get("lucenesuite.admin.settings.concurrency");
 
     /// <summary>Page message of a save refused by validation; the details are under the fields.</summary>
-    internal const string InvalidMessage = "The settings were not saved. Fix the fields marked below.";
+    internal static string InvalidMessage => LuceneSuiteAdminResources.Get("lucenesuite.admin.settings.invalid");
 
     private IndexSettingsEditModel? model;
     private IndexFieldCatalogResult? catalog;
@@ -85,7 +86,7 @@ public sealed class IndexSettingsEditPage(
         {
             PageConfiguration.AdditionalActions.Add(new ButtonEditTemplateActionComponent(ActionType.Command)
             {
-                Label = "Reset to site defaults",
+                Label = LuceneSuiteAdminResources.Get("lucenesuite.admin.settings.reset.button"),
                 Parameter = nameof(ResetToSiteDefaults),
                 ButtonColor = ButtonColor.Secondary,
                 SubmitFormData = true,
@@ -94,9 +95,9 @@ public sealed class IndexSettingsEditPage(
                 ResetAllDataChanges = true,
                 ConfirmationDialog = new ConfirmationDialog
                 {
-                    Title = "Reset to site defaults?",
-                    Detail = "This clears every setting of this index, including the field weights and any change you have not saved. Searches use the site defaults from then on. You can't undo this.",
-                    Button = "Reset to site defaults",
+                    Title = LuceneSuiteAdminResources.Get("lucenesuite.admin.settings.reset.title"),
+                    Detail = LuceneSuiteAdminResources.Get("lucenesuite.admin.settings.reset.detail"),
+                    Button = LuceneSuiteAdminResources.Get("lucenesuite.admin.settings.reset.button"),
                     Destructive = true,
                 },
             });
@@ -177,7 +178,7 @@ public sealed class IndexSettingsEditPage(
             rows.Set(row);
         }
 
-        return Task.FromResult(Reload("Index settings reset to the site defaults."));
+        return Task.FromResult(Reload(LuceneSuiteAdminResources.Get("lucenesuite.admin.settings.reset.done")));
     }
 
     /// <summary>Stores the settings after the concurrency and validation checks, then reloads the page.</summary>
@@ -215,7 +216,7 @@ public sealed class IndexSettingsEditPage(
             return await Failure(formItems, ConcurrencyMessage);
         }
 
-        return Reload("Index settings saved.");
+        return Reload(LuceneSuiteAdminResources.Get("lucenesuite.admin.settings.saved"));
     }
 
     /// <summary>Reloads this page with a success message. Kentico's client ignores the items of a successful submit, so only a refetch at the same URL gives the form its new values and version token.</summary>

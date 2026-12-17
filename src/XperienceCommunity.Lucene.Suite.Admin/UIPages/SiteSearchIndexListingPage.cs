@@ -6,13 +6,14 @@ using Kentico.Xperience.Lucene.Core.Indexing;
 
 using Microsoft.Extensions.Logging;
 
+using XperienceCommunity.Lucene.Suite.Admin.Resources;
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
 
 [assembly: UIPage(
     parentType: typeof(SiteSearchApplication),
     slug: "indexes",
     uiPageType: typeof(SiteSearchIndexListingPage),
-    name: "Indexes",
+    name: "{$lucenesuite.admin.indexes.name$}",
     templateName: TemplateNames.LISTING,
     order: UIPageOrder.First)]
 
@@ -25,9 +26,10 @@ public sealed class SiteSearchIndexListingPage(
     ILuceneIndexManager indexManager,
     ILogger<SiteSearchIndexListingPage> logger) : ListingPage
 {
-    internal const string NoIndexesHeadline = "No Lucene indexes registered";
-
     private Dictionary<string, int> entries = [];
+
+    /// <summary>Headline of the tip shown when no index is registered.</summary>
+    internal static string NoIndexesHeadline => LuceneSuiteAdminResources.Get("lucenesuite.admin.indexes.empty.headline");
 
     /// <inheritdoc />
     protected override string ObjectType => LuceneIndexItemInfo.OBJECT_TYPE;
@@ -36,10 +38,10 @@ public sealed class SiteSearchIndexListingPage(
     public override async Task ConfigurePage()
     {
         PageConfiguration.ColumnConfigurations
-            .AddColumn(nameof(LuceneIndexItemInfo.LuceneIndexItemIndexName), "Name", sortable: true, searchable: true, defaultSortDirection: SortTypeEnum.Asc)
-            .AddColumn(nameof(LuceneIndexItemInfo.LuceneIndexItemStrategyName), "Index strategy", sortable: true, searchable: true)
-            .AddColumn(nameof(LuceneIndexItemInfo.LuceneIndexItemAnalyzerName), "Analyzer", sortable: true, searchable: true)
-            .AddColumn(nameof(LuceneIndexItemInfo.LuceneIndexItemId), "Entries", formatter: (id, _) => FormatEntries(entries, int.TryParse(id?.ToString(), out int i) ? indexManager.GetIndex(i)?.IndexName : null));
+            .AddColumn(nameof(LuceneIndexItemInfo.LuceneIndexItemIndexName), LuceneSuiteAdminResources.Get("lucenesuite.admin.common.name"), sortable: true, searchable: true, defaultSortDirection: SortTypeEnum.Asc)
+            .AddColumn(nameof(LuceneIndexItemInfo.LuceneIndexItemStrategyName), LuceneSuiteAdminResources.Get("lucenesuite.admin.indexes.strategy"), sortable: true, searchable: true)
+            .AddColumn(nameof(LuceneIndexItemInfo.LuceneIndexItemAnalyzerName), LuceneSuiteAdminResources.Get("lucenesuite.admin.indexes.analyzer"), sortable: true, searchable: true)
+            .AddColumn(nameof(LuceneIndexItemInfo.LuceneIndexItemId), LuceneSuiteAdminResources.Get("lucenesuite.admin.indexes.entries"), formatter: (id, _) => FormatEntries(entries, int.TryParse(id?.ToString(), out int i) ? indexManager.GetIndex(i)?.IndexName : null));
 
         if (!indexManager.GetAllIndices().Any())
         {
@@ -65,7 +67,7 @@ public sealed class SiteSearchIndexListingPage(
     internal static CalloutConfiguration NoIndexesCallout() => new()
     {
         Headline = NoIndexesHeadline,
-        Content = "Register a Lucene index in the Lucene Search application; it then appears here for search tuning.",
+        Content = LuceneSuiteAdminResources.Get("lucenesuite.admin.indexes.empty.content"),
         Type = CalloutType.QuickTip,
         Placement = CalloutPlacement.OnDesk,
     };

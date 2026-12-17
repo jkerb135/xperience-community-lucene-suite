@@ -6,6 +6,7 @@ using Kentico.Xperience.Admin.Base.Forms.Internal;
 using Kentico.Xperience.Lucene.Core.Indexing;
 
 using XperienceCommunity.Lucene.Suite.Admin;
+using XperienceCommunity.Lucene.Suite.Admin.Resources;
 using XperienceCommunity.Lucene.Suite.Admin.Suggestions;
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
 using XperienceCommunity.Lucene.Suite.Suggestions;
@@ -14,7 +15,7 @@ using XperienceCommunity.Lucene.Suite.Suggestions;
     parentType: typeof(BlockedSuggestionListingPage),
     slug: "create",
     uiPageType: typeof(BlockedSuggestionCreatePage),
-    name: "Block suggestion",
+    name: "{$lucenesuite.admin.blocked.create.name$}",
     templateName: TemplateNames.EDIT,
     order: UIPageOrder.NoOrder)]
 
@@ -73,6 +74,6 @@ public sealed class BlockedSuggestionCreatePage(
 
         BlockedSuggestionValidation.Add(blockedSuggestions, indexName, entry);
         string url = pageLinkGenerator.GetPath<BlockedSuggestionListingPage>(new PageParameterValues { { typeof(SearchTuningSectionPage), IndexIdentifier } });
-        return NavigateTo(url).AddSuccessMessage("Suggestion blocked.");
+        return NavigateTo(url).AddSuccessMessage(LuceneSuiteAdminResources.Get("lucenesuite.admin.blocked.create.done"));
     }
 }
