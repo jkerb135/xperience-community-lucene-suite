@@ -293,15 +293,22 @@ export const withGroups = (contexts: readonly string[], groups: readonly Contact
 export const contextLabel = (context: string, groups: readonly ContactGroup[]) =>
   groups.find((group) => group.name === context)?.displayName ?? context;
 
-/** The Moved cell: visible text plus the hidden text a screen reader gets instead of the arrow or dash. */
-export const markerLabel = (change: RankChange): { text: string; hidden: string } => {
+/**
+ * The Moved cell: visible text plus the hidden text a screen reader gets instead of the arrow or dash.
+ * @param change How the document moved.
+ * @param againstControl True when the left column is a test's control, so a new document is "Not in the control" rather than "Not in Baseline".
+ */
+export const markerLabel = (change: RankChange, againstControl = false): { text: string; hidden: string } => {
   switch (change.kind) {
     case "up":
       return { text: String(change.by), hidden: text("lucenesuite.client.compare.moved.up", { count: change.by }) };
     case "down":
       return { text: String(change.by), hidden: text("lucenesuite.client.compare.moved.down", { count: change.by }) };
     case "new":
-      return { text: text("lucenesuite.client.compare.moved.new"), hidden: text("lucenesuite.client.compare.moved.new.hidden") };
+      return {
+        text: text("lucenesuite.client.compare.moved.new"),
+        hidden: againstControl ? text("lucenesuite.client.compare.moved.new.control") : text("lucenesuite.client.compare.moved.new.hidden"),
+      };
     default:
       return { text: "—", hidden: text("lucenesuite.client.compare.moved.same") };
   }

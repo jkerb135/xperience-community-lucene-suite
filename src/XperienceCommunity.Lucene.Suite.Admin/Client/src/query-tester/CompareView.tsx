@@ -99,9 +99,12 @@ const titleOf = (hit: Hit, field: string | undefined) => (field && hit.fields[fi
 
 const hitsOf = (result: SearchResult | undefined) => (result && !result.error ? result.hits : []);
 
-/** How far Tuned moved the document: arrow + n, "—" or a "New" Tag; the arrow and dash are announced as hidden text. */
-const Moved = ({ change }: { change: RankChange }) => {
-  const { text: label, hidden } = markerLabel(change);
+/**
+ * How far Tuned moved the document: arrow + n, "—" or a "New" Tag; the arrow and dash are announced as hidden text. With a test variant
+ * chosen (againstControl), a new document is described against the control.
+ */
+const Moved = ({ change, againstControl }: { change: RankChange; againstControl: boolean }) => {
+  const { text: label, hidden } = markerLabel(change, againstControl);
   if (change.kind === "new") {
     return <Tag label={label} tooltipText={hidden} />;
   }
@@ -263,6 +266,8 @@ export const CompareView = ({
     );
   }, [baseline.result, titleField, onOpenHit]);
 
+  // With a test variant chosen, the left column is the test's control.
+  const againstControl = variant !== null;
   const tunedRows = useMemo(() => {
     const hits = hitsOf(tuned.result);
     const rules = tuned.result?.firedRules ?? [];
@@ -275,11 +280,11 @@ export const CompareView = ({
         cells: [
           cell(String(i + 1), "position"),
           titleCell("tuned", hits, i, rules, titleField, () => openRow("tuned", hits, i, rules, tunedTable, onOpenHit)),
-          componentCell("moved", () => (change ? <Moved change={change} /> : <span />)),
+          componentCell("moved", () => (change ? <Moved change={change} againstControl={againstControl} /> : <span />)),
         ],
       };
     });
-  }, [baseline.result, tuned.result, titleField, onOpenHit]);
+  }, [baseline.result, tuned.result, titleField, onOpenHit, againstControl]);
 
   const column = (
     key: "baseline" | "tuned",
@@ -456,7 +461,10 @@ export const CompareView = ({
     <Stack spacing={Spacing.XL}>
       {/* Outside the busy region, whose announcements wait until it is no longer busy. */}
       <div role="status" style={visuallyHidden}>
-        {loading ? "" : compareStatus(total(baselineSearch), total(tunedSearch), locale)}
+        {loading ? "" : compareStatus(total(baselineSearch), total(tunedSearch), locale, {
+              baselineName: columnName(variant, true),
+              tunedName: columnName(variant, false),
+            })}
       </div>
       <span style={{ color: "var(--color-text-low-emphasis)" }}>
         {variant ? text("lucenesuite.client.compare.intro.variant", { rows }) : text("lucenesuite.client.compare.intro", { rows })}

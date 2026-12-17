@@ -1509,6 +1509,9 @@
   <data name="lucenesuite.client.compare.moved.new.hidden" xml:space="preserve">
     <value>Not in Baseline</value>
   </data>
+  <data name="lucenesuite.client.compare.moved.new.control" xml:space="preserve">
+    <value>Not in the control</value>
+  </data>
   <data name="lucenesuite.client.compare.moved.same" xml:space="preserve">
     <value>Unchanged</value>
   </data>
@@ -1555,22 +1558,22 @@
     <value>top {{top}} changed</value>
   </data>
   <data name="lucenesuite.client.compare.status.baselinefailed_one" xml:space="preserve">
-    <value>Baseline failed, Tuned {{tuned}} result</value>
+    <value>{{baselineName}} failed, {{tunedName}} {{tuned}} result</value>
   </data>
   <data name="lucenesuite.client.compare.status.baselinefailed_other" xml:space="preserve">
-    <value>Baseline failed, Tuned {{tuned}} results</value>
+    <value>{{baselineName}} failed, {{tunedName}} {{tuned}} results</value>
   </data>
   <data name="lucenesuite.client.compare.status.tunedfailed_one" xml:space="preserve">
-    <value>Baseline {{baseline}} result, Tuned failed</value>
+    <value>{{baselineName}} {{baseline}} result, {{tunedName}} failed</value>
   </data>
   <data name="lucenesuite.client.compare.status.tunedfailed_other" xml:space="preserve">
-    <value>Baseline {{baseline}} results, Tuned failed</value>
+    <value>{{baselineName}} {{baseline}} results, {{tunedName}} failed</value>
   </data>
   <data name="lucenesuite.client.compare.status.both_one" xml:space="preserve">
-    <value>Baseline {{baseline}}, Tuned {{tuned}} result</value>
+    <value>{{baselineName}} {{baseline}}, {{tunedName}} {{tuned}} result</value>
   </data>
   <data name="lucenesuite.client.compare.status.both_other" xml:space="preserve">
-    <value>Baseline {{baseline}}, Tuned {{tuned}} results</value>
+    <value>{{baselineName}} {{baseline}}, {{tunedName}} {{tuned}} results</value>
   </data>
   <data name="lucenesuite.client.entries.error.empty.term" xml:space="preserve">
     <value>Type a term to add.</value>

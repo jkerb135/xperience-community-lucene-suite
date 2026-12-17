@@ -271,12 +271,27 @@ const stepFailedStatus = (id: TraceStep["id"]): string => {
  * @param baseline Baseline's total hits; null when its search failed or was rejected.
  * @param tuned Tuned's total hits; null when its search failed or was rejected.
  * @param locale The admin's formatting culture for the counts.
+ * @param names The columns' names: Baseline and Tuned, or a test's control and variant.
  */
-export const compareStatus = (baseline: number | null, tuned: number | null, locale: string | undefined) =>
+export const compareStatus = (
+  baseline: number | null,
+  tuned: number | null,
+  locale: string | undefined,
+  { baselineName, tunedName }: { readonly baselineName: string; readonly tunedName: string } = {
+    baselineName: text("lucenesuite.client.compare.baseline"),
+    tunedName: text("lucenesuite.client.compare.tuned"),
+  },
+) =>
   baseline === null
     ? tuned === null
       ? text("lucenesuite.client.querytester.status.failed")
-      : text("lucenesuite.client.compare.status.baselinefailed", { count: tuned, tuned: formatCount(tuned, locale) })
+      : text("lucenesuite.client.compare.status.baselinefailed", { baselineName, tunedName, count: tuned, tuned: formatCount(tuned, locale) })
     : tuned === null
-      ? text("lucenesuite.client.compare.status.tunedfailed", { count: baseline, baseline: formatCount(baseline, locale) })
-      : text("lucenesuite.client.compare.status.both", { count: tuned, baseline: formatCount(baseline, locale), tuned: formatCount(tuned, locale) });
+      ? text("lucenesuite.client.compare.status.tunedfailed", { baselineName, tunedName, count: baseline, baseline: formatCount(baseline, locale) })
+      : text("lucenesuite.client.compare.status.both", {
+          baselineName,
+          tunedName,
+          count: tuned,
+          baseline: formatCount(baseline, locale),
+          tuned: formatCount(tuned, locale),
+        });

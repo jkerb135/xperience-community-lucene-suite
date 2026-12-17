@@ -218,6 +218,8 @@ test("marker labels are readable and announced", () => {
   assert.deepEqual(markerLabel({ kind: "up", by: 1 }), { text: "1", hidden: "1 place up" });
   assert.deepEqual(markerLabel({ kind: "down", by: 3 }), { text: "3", hidden: "3 places down" });
   assert.deepEqual(markerLabel({ kind: "new" }), { text: "New", hidden: "Not in Baseline" });
+  // With a test variant chosen, the left column is the control.
+  assert.deepEqual(markerLabel({ kind: "new" }, true), { text: "New", hidden: "Not in the control" });
   assert.deepEqual(markerLabel({ kind: "same" }), { text: "—", hidden: "Unchanged" });
 });
 

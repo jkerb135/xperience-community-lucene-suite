@@ -118,4 +118,8 @@ test("the Compare status gives both totals and names a column that failed", () =
   assert.equal(compareStatus(null, 41, "en-US"), "Baseline failed, Tuned 41 results");
   assert.equal(compareStatus(1, null, "en-US"), "Baseline 1 result, Tuned failed");
   assert.equal(compareStatus(null, null, "en-US"), "Search failed");
+  // With a test variant chosen, the columns are named as their headings name them.
+  const names = { baselineName: "Control", tunedName: "Variant B: Titles first" };
+  assert.equal(compareStatus(36, 41, "en-US", names), "Control 36, Variant B: Titles first 41 results");
+  assert.equal(compareStatus(null, 1, "en-US", names), "Control failed, Variant B: Titles first 1 result");
 });
