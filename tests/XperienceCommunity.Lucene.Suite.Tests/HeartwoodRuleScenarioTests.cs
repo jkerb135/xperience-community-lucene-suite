@@ -1,3 +1,5 @@
+using System.Xml.Linq;
+
 using Heartwood.Features.Search.Rules;
 
 using Microsoft.Extensions.Logging.Abstractions;
@@ -63,6 +65,27 @@ public sealed class HeartwoodRuleScenarioTests
         await seeder.StartAsync(CancellationToken.None);
 
         Assert.Same(edited, Assert.Single(rules.Stored.Values));
+    }
+
+    // Bug: a rule stored before condition groups, as the example's repository still holds it, stops firing or fires on other searches.
+    [Theory]
+    [InlineData("gouge", true)]
+    [InlineData("bowl gouge", true)]
+    [InlineData("bowl", false)]
+    public void StoredRuleFromBeforeGroups_FiresOnItsQuery(string query, bool fires)
+    {
+        // The example's "Gouge searches: free sharpening banner" rule, as its Continuous Integration repository stores it.
+        string file = Path.Combine(LocalizationConventionTests.RepositoryRoot(), "examples", "LuceneSuite", "App_Data", "CIRepository", "@global",
+            "lucenesuite.rule", "f6ec70fd-eaae-4051-8a2e-237df258291a.xml");
+        var stored = XDocument.Load(file).Root!;
+        var parsed = RuleSerializer.Parse(new RuleMetadata(1, "Heartwood", 10, true, null, null),
+            stored.Element("Conditions")!.Value.Trim(), stored.Element("Actions")!.Value.Trim());
+        Assert.Empty(parsed.Errors);
+
+        var outcome = RuleEngine.Evaluate([parsed.Definition!],
+            new RuleInput("Heartwood", query, new Dictionary<string, IReadOnlyList<string>>(), new HashSet<string>(), DateTime.UtcNow));
+
+        Assert.Equal(fires ? """{"banner":"Free sharpening with every gouge"}""" : null, outcome.UserData.SingleOrDefault()?.Data.GetRawText());
     }
 
     /// <summary>Stands in for the rule table: rules kept by GUID, with the service's GUID handling on create and update.</summary>
