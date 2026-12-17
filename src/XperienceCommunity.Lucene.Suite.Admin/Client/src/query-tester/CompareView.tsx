@@ -4,6 +4,9 @@ import {
   Button,
   ButtonColor,
   ButtonSize,
+  Callout,
+  CalloutPlacementType,
+  CalloutType,
   Card,
   Cols,
   Column,
@@ -377,8 +380,11 @@ export const CompareView = ({
         {`Each column runs the same query with its own settings. Arrows show how far Tuned moved each document compared with Baseline. Both columns show the first ${ComparePageSize} results and search as the visitor above, unless a column has its own.`}
       </span>
       {draft !== null && (
-        <NotificationBarWarning
-          actions={
+        <Callout
+          type={CalloutType.FriendlyWarning}
+          placement={CalloutPlacementType.OnDesk}
+          headline={sides.tuned.draftWeights ? "Comparing unsaved field weights" : "Both columns use the saved field weights"}
+          actionButton={
             indexSettingsPath ? (
               <Button
                 label="Back to Index settings"
@@ -389,10 +395,8 @@ export const CompareView = ({
             ) : undefined
           }
         >
-          {sides.tuned.draftWeights
-            ? "Comparing unsaved field weights. Nothing is saved until you save Index settings."
-            : "Both columns use the saved field weights. Your unsaved ones go back with you to Index settings."}
-        </NotificationBarWarning>
+          {sides.tuned.draftWeights ? "Nothing is saved until you save Index settings." : "Your unsaved ones go back with you to Index settings."}
+        </Callout>
       )}
       <div aria-busy={loading}>
         <Row spacingX={Spacing.L} spacingY={Spacing.L}>
