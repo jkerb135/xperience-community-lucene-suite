@@ -11,7 +11,12 @@ public sealed class SuggestionEngineTests
         SuggestionEngine.Candidates(rows.Select(row => new SuggestionRow(row.Text, row.Searches, row.Zero)), new SuiteSuggestionOptions());
 
     private static IReadOnlyList<string> Match(IReadOnlyList<SuggestionCandidate> candidates, string? input, int max = 8, params SuggestionBlock[] blocks) =>
-        SuggestionEngine.Match(candidates, blocks, input, 2, max);
+        SuggestionEngine.Match([], candidates, blocks, input, 2, max);
+
+    /// <summary>Matches with curated rows (text, enabled, sort order) before the candidates, minimum input length 2.</summary>
+    private static IReadOnlyList<string> Merge(
+        (string Text, bool Enabled, int SortOrder)[] curated, IReadOnlyList<SuggestionCandidate> candidates, string? input, int max = 8, params SuggestionBlock[] blocks) =>
+        SuggestionEngine.Match(SuggestionEngine.Curated(curated.Select(row => new CuratedRow(row.Text, row.Enabled, row.SortOrder))), candidates, blocks, input, 2, max);
 
     [Fact]
     public void Candidates_DropBrowseOtherPlaceholdersRareAndMostlyEmptyTexts()
@@ -85,7 +90,7 @@ public sealed class SuggestionEngineTests
         Assert.Empty(Match(candidates, "c"));
         Assert.Empty(Match(candidates, " c! "));
         Assert.Equal(["coffee"], Match(candidates, "co"));
-        Assert.Equal(["coffee"], SuggestionEngine.Match(candidates, NoBlocks, "c", 1, 8));
+        Assert.Equal(["coffee"], SuggestionEngine.Match([], candidates, NoBlocks, "c", 1, 8));
     }
 
     [Fact]
@@ -111,5 +116,56 @@ public sealed class SuggestionEngineTests
         var candidates = Candidates(("tea b", 5, 0), ("tea a", 5, 0), ("tea c", 5, 0));
 
         Assert.Equal(["tea a", "tea b"], Match(candidates, "tea", max: 2));
+    }
+
+    // Bug: curated texts come after popular ones, in the wrong order (ties by ordinal text), or a later-word match is missed; or the popular copy of a curated text
+    // (other case or punctuation) shows a second time.
+    [Fact]
+    public void Curated_ComeFirstInTheirOrder_TiesByText_AndThePopularCopyOfTheirKeyIsLeftOut()
+    {
+        var candidates = Candidates(("coffee grinder", 90, 0), ("COFFEE BEANS!", 80, 0), ("best coffee", 70, 0));
+        (string, bool, int)[] curated = [("Coffee mugs", true, 2), ("decaf coffee", true, 1), ("coffee beans", true, 2), ("tea", true, 0)];
+
+        Assert.Equal(["decaf coffee", "Coffee mugs", "coffee beans", "coffee grinder", "best coffee"], Merge(curated, candidates, "coffee"));
+    }
+
+    // Bug: the blocklist loses to a curated text, by exact entry or by word.
+    [Fact]
+    public void Blocklist_WinsOverCurated_ByExactEntryAndByWord()
+    {
+        (string, bool, int)[] curated = [("coffee acme", true, 1), ("Coffee!", true, 2), ("coffee mugs", true, 3)];
+
+        Assert.Equal(["coffee mugs"], Merge(curated, [], "cof", blocks: [new SuggestionBlock("acme", true), new SuggestionBlock("coffee", false)]));
+    }
+
+    // Bug: a disabled suggestion is offered, or it also hides its text's popular copy.
+    [Fact]
+    public void Disabled_IsNeverOffered_ButItsTextCanStillBePopular()
+    {
+        var candidates = Candidates(("coffee beans", 10, 0));
+
+        Assert.Equal(["coffee beans"], Merge([("Coffee beans", false, 1)], candidates, "coffee"));
+        Assert.Empty(Merge([("coffee mugs", false, 1)], [], "coffee"));
+    }
+
+    // Bug: maximum results or minimum input length apply to the popular part only; no candidates at all hides the curated list.
+    [Fact]
+    public void MaxResultsAndMinInputLength_ApplyToTheWholeList_AndNoCandidatesStillSuggestsCurated()
+    {
+        var candidates = Candidates(("coffee grinder", 90, 0));
+        (string, bool, int)[] curated = [("coffee a", true, 1), ("coffee b", true, 2), ("coffee c", true, 3)];
+
+        Assert.Equal(["coffee a", "coffee b"], Merge(curated, candidates, "coffee", max: 2));
+        Assert.Empty(Merge(curated, candidates, "c"));
+        Assert.Equal(["coffee a", "coffee b", "coffee c"], Merge(curated, [], "coffee"));
+    }
+
+    // Bug: one text stored for every language and for one language (or twice in other case) shows twice.
+    [Fact]
+    public void OneMatchKeyStoredTwice_IsOfferedOnce_AtItsFirstPlace()
+    {
+        (string, bool, int)[] curated = [("coffee mugs", true, 5), ("Coffee Mugs!", true, 1), ("coffee beans", true, 3)];
+
+        Assert.Equal(["Coffee Mugs!", "coffee beans"], Merge(curated, [], "coffee"));
     }
 }

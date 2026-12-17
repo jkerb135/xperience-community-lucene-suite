@@ -13,6 +13,12 @@ internal sealed record SuggestionCandidate(string Text, string Key, long Searche
 /// <summary>A blocklist entry by match key; <see cref="Word"/> blocks every candidate containing the key as whole words, otherwise only an equal key.</summary>
 internal sealed record SuggestionBlock(string Key, bool Word);
 
+/// <summary>A stored curated suggestion as loaded: its text, whether it is offered, and its place in the index's list.</summary>
+internal sealed record CuratedRow(string Text, bool Enabled, int SortOrder);
+
+/// <summary>An offered curated suggestion: its text and the match key it is compared by.</summary>
+internal sealed record CuratedSuggestion(string Text, string Key);
+
 /// <summary>Filters suggestion candidates and matches visitor input against them; pure, so the cached candidates are shared by all requests.</summary>
 internal static class SuggestionEngine
 {
@@ -41,11 +47,35 @@ internal static class SuggestionEngine
             .ToList();
 
     /// <summary>
-    /// Candidates whose key starts with the input's key, then those where it starts at a later word; each group by searches, then text.
-    /// Blocked candidates are skipped; an input whose key is shorter than <paramref name="minInputLength"/> matches nothing.
+    /// Drops disabled suggestions and texts without a match key, orders the rest by sort order, then text, and keeps the first of each match
+    /// key, so a text stored for every language and for one language is offered once.
+    /// </summary>
+    /// <param name="rows">The curated rows of an index that apply to the requested language.</param>
+    /// <returns>The offered curated suggestions in the order visitors get them.</returns>
+    public static IReadOnlyList<CuratedSuggestion> Curated(IEnumerable<CuratedRow> rows) =>
+        rows
+            .Where(row => row.Enabled)
+            .Select(row => new { row.Text, Key = SynonymEngine.MatchKey(row.Text), row.SortOrder })
+            .Where(row => row.Key.Length > 0)
+            .OrderBy(row => row.SortOrder)
+            .ThenBy(row => row.Text, StringComparer.Ordinal)
+            .DistinctBy(row => row.Key, StringComparer.Ordinal)
+            .Select(row => new CuratedSuggestion(row.Text, row.Key))
+            .ToList();
+
+    /// <summary>
+    /// Matching curated suggestions in their order, then matching candidates: those whose key starts with the input's key, then those where it
+    /// starts at a later word, each group by searches, then text. A candidate with a curated suggestion's match key is left out, blocked
+    /// texts are skipped, and at most <paramref name="max"/> are returned in all; an input whose key is shorter than
+    /// <paramref name="minInputLength"/> matches nothing.
     /// </summary>
     public static IReadOnlyList<string> Match(
-        IReadOnlyList<SuggestionCandidate> candidates, IReadOnlyCollection<SuggestionBlock> blocked, string? input, int minInputLength, int max)
+        IReadOnlyList<CuratedSuggestion> curated,
+        IReadOnlyList<SuggestionCandidate> candidates,
+        IReadOnlyCollection<SuggestionBlock> blocked,
+        string? input,
+        int minInputLength,
+        int max)
     {
         string key = SynonymEngine.MatchKey(input);
         if (key.Length < minInputLength || max < 1)
@@ -53,28 +83,40 @@ internal static class SuggestionEngine
             return [];
         }
 
-        // Keys are words joined by single spaces, so " " + key found inside " " + candidate means the input's words match whole,
-        // in order, with only the last one as a prefix.
-        string inner = " " + key;
+        var first = curated.Where(c => Matches(c.Key, key) is not null && !IsBlocked(c.Key, blocked)).Select(c => c.Text);
+        var curatedKeys = curated.Select(c => c.Key).ToHashSet(StringComparer.Ordinal);
         var prefix = new List<SuggestionCandidate>();
         var later = new List<SuggestionCandidate>();
         foreach (var candidate in candidates)
         {
-            var group = candidate.Key.StartsWith(key, StringComparison.Ordinal) ? prefix
-                : candidate.Key.Contains(inner, StringComparison.Ordinal) ? later
-                : null;
-            if (group is not null && !IsBlocked(candidate.Key, blocked))
+            var group = Matches(candidate.Key, key) switch
+            {
+                true => prefix,
+                false => later,
+                null => null,
+            };
+            if (group is not null && !curatedKeys.Contains(candidate.Key) && !IsBlocked(candidate.Key, blocked))
             {
                 group.Add(candidate);
             }
         }
 
-        return prefix.OrderByDescending(c => c.Searches).ThenBy(c => c.Text, StringComparer.Ordinal)
-            .Concat(later.OrderByDescending(c => c.Searches).ThenBy(c => c.Text, StringComparer.Ordinal))
-            .Select(c => c.Text)
+        return first
+            .Concat(prefix.OrderByDescending(c => c.Searches).ThenBy(c => c.Text, StringComparer.Ordinal).Select(c => c.Text))
+            .Concat(later.OrderByDescending(c => c.Searches).ThenBy(c => c.Text, StringComparer.Ordinal).Select(c => c.Text))
             .Take(max)
             .ToList();
     }
+
+    /// <summary>How a suggestion's match key matches the input's: the input's words whole and in order, the last one as a prefix.</summary>
+    /// <param name="suggestionKey">Match key of the suggestion.</param>
+    /// <param name="inputKey">Match key of the input; not empty.</param>
+    /// <returns>True when the suggestion starts with the input, false when a later word does, null when it does not match.</returns>
+    private static bool? Matches(string suggestionKey, string inputKey) =>
+        // Keys are words joined by single spaces, so " " + input found inside the suggestion means the input starts at a later word.
+        suggestionKey.StartsWith(inputKey, StringComparison.Ordinal) ? true
+        : suggestionKey.Contains(" " + inputKey, StringComparison.Ordinal) ? false
+        : null;
 
     /// <summary>Whether a suggestion is on the blocklist: its key equals an exact entry, or contains a word entry as whole words.</summary>
     /// <param name="key">Match key of the suggestion.</param>

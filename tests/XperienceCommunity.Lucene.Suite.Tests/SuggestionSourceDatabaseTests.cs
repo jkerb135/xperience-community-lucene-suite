@@ -231,6 +231,225 @@ public sealed class SuggestionSourceDatabaseTests
         Assert.Single(logger.Entries, entry => entry.Level == Microsoft.Extensions.Logging.LogLevel.Warning);
     }
 
+    // Bug: curated texts do not come first in their order, their popular copy shows twice, the blocklist loses, a disabled one is offered, or
+    // maximum results counts the popular part only.
+    [DatabaseFact]
+    public async Task Curated_ComeFirstInTheirOrder_WithoutTheirPopularCopy_AndTheBlocklistWins()
+    {
+        await LeaveTestContext();
+        Seed(Index);
+        var curated = KenticoServices.Value.GetRequiredService<IInfoProvider<CuratedSuggestionInfo>>();
+        CleanupCurated(Index);
+        curated.Set(Curated(Index, "coffee zeta", 1));
+        curated.Set(Curated(Index, "COFFEE ACME!", 2));
+        curated.Set(Curated(Index, "coffee blocked", 0));
+        curated.Set(Curated(Index, "coffee off", 0, enabled: false));
+        KenticoServices.Value.GetRequiredService<IInfoProvider<BlockedSuggestionInfo>>().Set(Block(Index, "Coffee blocked", BlockedSuggestionInfo.MatchModeExact));
+        try
+        {
+            var source = Source(cacheMinutes: 0);
+
+            Assert.Equal(["coffee zeta", "COFFEE ACME!", "coffee mostly", "coffee inside", "best coffee"], await source.SuggestAsync(Index, "coffee"));
+            Assert.Equal(["coffee zeta", "COFFEE ACME!"], await source.SuggestAsync(Index, "coffee", 2));
+            Assert.Empty(await source.SuggestAsync(Index, "c"));
+            // Did you mean needs search counts, so it never proposes a curated text.
+            Assert.Null(await source.DidYouMeanAsync(Index, "coffee zetta"));
+        }
+        finally
+        {
+            CleanupCurated(Index);
+            CleanupBlocks(Index);
+        }
+    }
+
+    // Bug: a language gets another language's texts, misses those for every language, or shows a text stored for both twice.
+    [DatabaseFact]
+    public async Task ALanguage_GetsItsOwnAndEveryLanguagesCurated_EachTextOnce_AndNoLanguageGetsThemAll()
+    {
+        await LeaveTestContext();
+        Seed(Index);
+        var curated = KenticoServices.Value.GetRequiredService<IInfoProvider<CuratedSuggestionInfo>>();
+        CleanupCurated(Index);
+        curated.Set(Curated(Index, "tea all", 1));
+        curated.Set(Curated(Index, "tea english", 2, "en"));
+        curated.Set(Curated(Index, "tea german", 3, "de"));
+        curated.Set(Curated(Index, "Tea All!", 4, "en"));
+        try
+        {
+            var source = Source(cacheMinutes: 0);
+
+            Assert.Equal(["tea all", "tea english"], await source.SuggestAsync(Index, "tea", languageName: "EN"));
+            Assert.Equal(["tea all", "tea german"], await source.SuggestAsync(Index, "tea", languageName: "de"));
+            Assert.Equal(["tea all", "tea english", "tea german"], await source.SuggestAsync(Index, "tea"));
+            Assert.Empty(await source.SuggestAsync(Index, "tea", languageName: "fr"));
+        }
+        finally
+        {
+            CleanupCurated(Index);
+        }
+    }
+
+    // Bug: an early return when the index has no searches hides the curated list.
+    [DatabaseFact]
+    public async Task AnIndexWithoutSearches_StillSuggestsItsCurated()
+    {
+        await LeaveTestContext();
+        string index = "suggest-empty-" + Guid.NewGuid().ToString("N");
+        KenticoServices.Value.GetRequiredService<IInfoProvider<CuratedSuggestionInfo>>().Set(Curated(index, "gift cards", 1));
+        try
+        {
+            Assert.Equal(["gift cards"], await Source(cacheMinutes: 60).SuggestAsync(index, "gift"));
+        }
+        finally
+        {
+            CleanupCurated(index);
+        }
+    }
+
+    // Bug: a saved change waits for the cache to expire on some instance.
+    [DatabaseFact]
+    public async Task CachedCurated_AreClearedByAnAdd_AnEdit_AReorder_AndADelete()
+    {
+        await LeaveTestContext();
+        string index = "suggest-curated-" + Guid.NewGuid().ToString("N");
+        var curated = KenticoServices.Value.GetRequiredService<IInfoProvider<CuratedSuggestionInfo>>();
+        var source = Source(cacheMinutes: 60);
+        var first = Curated(index, "gift cards", 1);
+        curated.Set(first);
+        try
+        {
+            Assert.Equal(["gift cards"], await source.SuggestAsync(index, "gift"));
+
+            var second = Curated(index, "gift boxes", 2);
+            curated.Set(second);
+            Assert.Equal(["gift cards", "gift boxes"], await source.SuggestAsync(index, "gift"));
+
+            first.Text = "gift wrap";
+            first.MatchKey = "gift wrap";
+            curated.Set(first);
+            Assert.Equal(["gift wrap", "gift boxes"], await source.SuggestAsync(index, "gift"));
+
+            first.SortOrder = 2;
+            second.SortOrder = 1;
+            curated.Set(first);
+            curated.Set(second);
+            Assert.Equal(["gift boxes", "gift wrap"], await source.SuggestAsync(index, "gift"));
+
+            curated.Delete(second);
+            Assert.Equal(["gift wrap"], await source.SuggestAsync(index, "gift"));
+        }
+        finally
+        {
+            CleanupCurated(index);
+        }
+    }
+
+    // Bug: the endpoint drops or reorders curated texts, or answers in another language.
+    [DatabaseFact]
+    public async Task TheEndpoint_ReturnsCuratedFirst_AsAStringArray_InThePagesLanguage()
+    {
+        await LeaveTestContext();
+        string index = "suggest-endpoint-" + Guid.NewGuid().ToString("N");
+        var curated = KenticoServices.Value.GetRequiredService<IInfoProvider<CuratedSuggestionInfo>>();
+        curated.Set(Curated(index, "gift cards", 2));
+        curated.Set(Curated(index, "Geschenkgutschein gift", 1, "de"));
+        curated.Set(Curated(index, "gift english", 0, "en"));
+        try
+        {
+            await using var host = await SuiteSuggestEndpointTests.Host.Start(languages: ["en", "de"], source: Source(cacheMinutes: 0), index: index);
+
+            var response = await SuiteSuggestEndpointTests.Get(host, $"/lucenesuite/suggest?index={index}&q=gift", "de");
+
+            Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal(["Geschenkgutschein gift", "gift cards"], System.Text.Json.JsonSerializer.Deserialize<string[]>(await response.Content.ReadAsStringAsync())!);
+        }
+        finally
+        {
+            CleanupCurated(index);
+        }
+    }
+
+    // Bug: a CI/CD store and restore loses the order, or two rows with one order value come back in another order.
+    [DatabaseFact]
+    public async Task CuratedOrder_SurvivesACiStoreAndRestore_TiesByText()
+    {
+        await LeaveTestContext();
+        string index = "suggest-ci-" + Guid.NewGuid().ToString("N");
+        var curated = KenticoServices.Value.GetRequiredService<IInfoProvider<CuratedSuggestionInfo>>();
+        curated.Set(Curated(index, "gift wrap", 1));
+        curated.Set(Curated(index, "gift cards", 3));
+        curated.Set(Curated(index, "gift boxes", 3, "de"));
+        try
+        {
+            // Kentico's own serializer, which CI/CD uses; Kentico marks these methods as not meant for public use.
+#pragma warning disable CS0618
+            var stored = curated.Get().WhereEquals(nameof(CuratedSuggestionInfo.IndexName), index).ToList()
+                .Select(info => CMS.DataEngine.Serialization.SerializationExtensions.Serialize(info).OuterXml).ToList();
+            CleanupCurated(index);
+
+            // Saved as a CI/CD restore saves: system fields off, so LastModified comes from the provider.
+            using (new CMS.Base.CMSActionContext { UpdateSystemFields = false })
+            {
+                foreach (string xml in stored)
+                {
+                    var document = new System.Xml.XmlDocument();
+                    document.LoadXml(xml);
+                    ((BaseInfo)CMS.DataEngine.Serialization.SerializationExtensions.Deserialize(document.DocumentElement!)).Generalized.SetObject();
+                }
+            }
+#pragma warning restore CS0618
+
+            Assert.Equal(["gift wrap", "gift boxes", "gift cards"], await Source(cacheMinutes: 0).SuggestAsync(index, "gift"));
+        }
+        finally
+        {
+            CleanupCurated(index);
+        }
+    }
+
+    // Bug: the 101st suggestion of an index is saved, or a full index refuses an edit.
+    [DatabaseFact]
+    public void TheHundredAndFirstCurated_IsRefused_ButAFullIndexStillSavesAnEdit()
+    {
+        string index = "suggest-full-" + Guid.NewGuid().ToString("N");
+        var curated = KenticoServices.Value.GetRequiredService<IInfoProvider<CuratedSuggestionInfo>>();
+        try
+        {
+            curated.BulkInsert(Enumerable.Range(1, CuratedSuggestionInfo.MaxPerIndex).Select(i => Curated(index, $"text {i}", i)));
+            curated.Set(Curated(OtherIndex + "-" + index, "other index", 1));
+
+            Assert.Throws<InvalidOperationException>(() => curated.Set(Curated(index, "one more", 0)));
+            Assert.Equal(CuratedSuggestionInfo.MaxPerIndex, Scalar($"SELECT COUNT(*) FROM LuceneSuite_CuratedSuggestion WHERE IndexName = '{index}'"));
+
+            var existing = curated.Get().WhereEquals(nameof(CuratedSuggestionInfo.IndexName), index).TopN(1).First();
+            existing.Enabled = false;
+            curated.Set(existing);
+            Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM LuceneSuite_CuratedSuggestion WHERE IndexName = '{index}' AND Enabled = 0"));
+        }
+        finally
+        {
+            CleanupCurated(index, OtherIndex + "-" + index);
+        }
+    }
+
+    /// <summary>An enabled curated suggestion of <paramref name="index"/>; <paramref name="language"/> null means every language.</summary>
+    private static CuratedSuggestionInfo Curated(string index, string text, int sortOrder, string? language = null, bool enabled = true) => new()
+    {
+        IndexName = index,
+        LanguageName = language,
+        Text = text,
+        MatchKey = SynonymEngine.MatchKey(text),
+        Enabled = enabled,
+        SortOrder = sortOrder,
+    };
+
+    /// <summary>Deletes the curated suggestions of the given indexes and clears their cache.</summary>
+    private static void CleanupCurated(params string[] indexes)
+    {
+        Execute($"DELETE FROM LuceneSuite_CuratedSuggestion WHERE IndexName IN ({string.Join(", ", indexes.Select(index => $"'{index}'"))})");
+        CacheHelper.TouchKey($"{CuratedSuggestionInfo.OBJECT_TYPE}|all");
+    }
+
     /// <summary>Whether the suggestion candidates of an index in a language are in Kentico's cache.</summary>
     private static bool Cached(string index, string language) =>
         CacheHelper.TryGetItem<object>(new CacheSettings(1, "lucenesuite", "suggestions", index.ToLowerInvariant(), language).CacheItemName, out _);
@@ -280,6 +499,7 @@ public sealed class SuggestionSourceDatabaseTests
         return new SuggestionSource(
             services.GetRequiredService<IInfoProvider<SearchDailyInfo>>(),
             services.GetRequiredService<IInfoProvider<BlockedSuggestionInfo>>(),
+            services.GetRequiredService<IInfoProvider<CuratedSuggestionInfo>>(),
             new SuggestIndexes(),
             new CountingSearch(new IndexSearcher(TestIndexes.Titles("coffee", "acme", "mostly"))),
             new DefaultSearchQueryFactory(Microsoft.Extensions.Options.Options.Create(options)),

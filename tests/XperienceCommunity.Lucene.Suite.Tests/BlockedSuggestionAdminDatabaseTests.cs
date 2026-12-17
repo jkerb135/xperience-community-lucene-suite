@@ -194,6 +194,7 @@ public sealed class BlockedSuggestionAdminDatabaseTests
         return new SuggestionSource(
             services.GetRequiredService<IInfoProvider<SearchDailyInfo>>(),
             services.GetRequiredService<IInfoProvider<BlockedSuggestionInfo>>(),
+            services.GetRequiredService<IInfoProvider<CuratedSuggestionInfo>>(),
             new AnyIndex(),
             null!,
             null!,

@@ -678,7 +678,7 @@ internal sealed class FixedSuggestionLists(
     StopwordProvider? stopwords = null,
     ISearchQueryFactory? queryFactory = null,
     IReadOnlyDictionary<string, SuggestionLists>? languages = null)
-    : SuggestionSource(null!, null!, indexManager!, searchService!, queryFactory!, null!, Options.Create(new SuiteSearchOptions()), indexSettings!, stopwords ?? FixedStopwords.None, TimeProvider.System)
+    : SuggestionSource(null!, null!, null!, indexManager!, searchService!, queryFactory!, null!, Options.Create(new SuiteSearchOptions()), indexSettings!, stopwords ?? FixedStopwords.None, TimeProvider.System)
 {
     /// <summary>No candidates and no blocks.</summary>
     public static FixedSuggestionLists None => new(SuggestionLists.Empty);

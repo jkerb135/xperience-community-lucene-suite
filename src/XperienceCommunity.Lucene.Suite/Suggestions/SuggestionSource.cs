@@ -18,15 +18,16 @@ using XperienceCommunity.Lucene.Suite.Synonyms;
 namespace XperienceCommunity.Lucene.Suite.Suggestions;
 
 /// <summary>
-/// Loads suggestion candidates from <see cref="SearchDailyInfo"/> and the blocklist through Kentico's cache, then matches with <see cref="SuggestionEngine"/>
-/// and proposes corrections with <see cref="DidYouMeanEngine"/>.
+/// Loads suggestion candidates from <see cref="SearchDailyInfo"/>, curated suggestions and the blocklist through Kentico's cache, then matches with
+/// <see cref="SuggestionEngine"/> and proposes corrections with <see cref="DidYouMeanEngine"/> (from the candidates only, which have search counts).
 /// </summary>
 /// <param name="daily">Kentico provider of daily KPI rows (the candidates).</param>
 /// <param name="blocklist">Kentico provider of blocked suggestions.</param>
+/// <param name="curated">Kentico provider of curated suggestions, offered before the candidates.</param>
 /// <param name="indexManager">Resolves index names; unknown indexes get no suggestions.</param>
 /// <param name="searchService">Lends the index searcher whose terms Did you mean corrects from and whose results it counts.</param>
 /// <param name="queryFactory">Builds the query that counts a Did-you-mean correction's results and the visitor's text's.</param>
-/// <param name="cache">Kentico progressive cache of candidates and blocks.</param>
+/// <param name="cache">Kentico progressive cache of candidates, curated suggestions and blocks.</param>
 /// <param name="options">Suite options; supply the window, candidate and cache settings.</param>
 /// <param name="indexSettings">Supplies each index's effective max results, min input length, searched fields and typo lengths.</param>
 /// <param name="stopwords">Supplies each index's stopwords, removed before Did you mean corrects index terms, as search removes them.</param>
@@ -34,6 +35,7 @@ namespace XperienceCommunity.Lucene.Suite.Suggestions;
 internal class SuggestionSource(
     IInfoProvider<SearchDailyInfo> daily,
     IInfoProvider<BlockedSuggestionInfo> blocklist,
+    IInfoProvider<CuratedSuggestionInfo> curated,
     ILuceneIndexManager indexManager,
     ILuceneSearchService searchService,
     ISearchQueryFactory queryFactory,
@@ -63,7 +65,8 @@ internal class SuggestionSource(
         int max = maxResults ?? effective.SuggestionMaxResults;
 
         var lists = await LoadListsAsync(indexName, languageName, cancellationToken);
-        return SuggestionEngine.Match(lists.Candidates, lists.Blocks, input, effective.SuggestionMinInputLength, max);
+        var first = await LoadCuratedAsync(indexName, languageName, cancellationToken);
+        return SuggestionEngine.Match(first, lists.Candidates, lists.Blocks, input, effective.SuggestionMinInputLength, max);
     }
 
     /// <inheritdoc />
@@ -115,10 +118,8 @@ internal class SuggestionSource(
         cancellationToken.ThrowIfCancellationRequested();
         var settings = options.Value.Suggestions;
         string cacheKey = indexName.ToLowerInvariant();
-
-        // The language comes from public requests, so only one the index lists may become part of a cache key.
-        string? language = languageName is null ? null : Listed(indexManager.GetIndex(indexName), languageName);
-        IReadOnlyList<SuggestionCandidate> candidates = languageName is not null && language is null
+        var (refused, language) = CacheLanguage(indexName, languageName);
+        IReadOnlyList<SuggestionCandidate> candidates = refused
             ? []
             : await cache.LoadAsync(
                 (_, token) => LoadCandidates(indexName, language, settings, token),
@@ -135,11 +136,53 @@ internal class SuggestionSource(
         return new SuggestionLists(candidates, blocks);
     }
 
+    /// <summary>Returns the index's curated suggestions for a language from Kentico's cache, loading them on a miss.</summary>
+    /// <param name="indexName">Index whose suggestions are loaded; the cache key ignores case.</param>
+    /// <param name="languageName">
+    /// Language whose visitors are served: its suggestions and those for every language. Null serves every suggestion of the index. A language
+    /// the index does not list gets none and no cache entry, as for the candidates.
+    /// </param>
+    /// <param name="cancellationToken">Cancels the load; checked first.</param>
+    /// <returns>
+    /// The enabled suggestions in their order, each match key once; cached per index and language like the candidates, and cleared at once by
+    /// any change of a curated suggestion.
+    /// </returns>
+    /// <exception cref="OperationCanceledException">The token was canceled.</exception>
+    /// <exception cref="Exception">Database failures propagate.</exception>
+    internal virtual async Task<IReadOnlyList<CuratedSuggestion>> LoadCuratedAsync(string indexName, string? languageName, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var (refused, language) = CacheLanguage(indexName, languageName);
+        if (refused)
+        {
+            return [];
+        }
+
+        return await cache.LoadAsync(
+            (cacheSettings, token) =>
+            {
+                cacheSettings.CacheDependency = CacheHelper.GetCacheDependency($"{CuratedSuggestionInfo.OBJECT_TYPE}|all");
+                return LoadCurated(indexName, language, token);
+            },
+            new CacheSettings(options.Value.Suggestions.CacheMinutes, "lucenesuite", "curatedsuggestions", indexName.ToLowerInvariant(), language?.ToLowerInvariant() ?? string.Empty),
+            cancellationToken);
+    }
+
     /// <summary>The last <see cref="SuiteSuggestionOptions.WindowDays"/> complete UTC days, ending yesterday.</summary>
     internal (DateOnly From, DateOnly To) Window(SuiteSuggestionOptions settings)
     {
         var to = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime).AddDays(-1);
         return (to.AddDays(1 - settings.WindowDays), to);
+    }
+
+    /// <summary>The language a list is loaded and cached for; the language comes from public requests, so only one the index lists may become part of a cache key.</summary>
+    /// <param name="indexName">The index.</param>
+    /// <param name="languageName">The requested language; null for every language.</param>
+    /// <returns>Refused when a language was requested that the index does not list (or the index does not exist); otherwise the index's spelling of it, or null.</returns>
+    private (bool Refused, string? Language) CacheLanguage(string indexName, string? languageName)
+    {
+        string? language = languageName is null ? null : Listed(indexManager.GetIndex(indexName), languageName);
+        return (languageName is not null && language is null, language);
     }
 
     /// <summary>The index's spelling of a language it lists.</summary>
@@ -191,6 +234,28 @@ internal class SuggestionSource(
                 ValidationHelper.GetLong(row.GetValue(searches), 0, CultureInfo.InvariantCulture),
                 ValidationHelper.GetLong(row.GetValue(zero), 0, CultureInfo.InvariantCulture))),
             settings);
+    }
+
+    /// <summary>Reads the curated suggestions of an index that apply to a language.</summary>
+    /// <param name="indexName">The index.</param>
+    /// <param name="languageName">Rows of this language and rows for every language are read; null reads every row.</param>
+    /// <param name="cancellationToken">Cancels the database read.</param>
+    /// <returns>The enabled suggestions in their order, each match key once.</returns>
+    private async Task<IReadOnlyList<CuratedSuggestion>> LoadCurated(string indexName, string? languageName, CancellationToken cancellationToken)
+    {
+        var query = curated.Get()
+            .WhereEquals(nameof(CuratedSuggestionInfo.IndexName), indexName)
+            .Columns(nameof(CuratedSuggestionInfo.Text), nameof(CuratedSuggestionInfo.Enabled), nameof(CuratedSuggestionInfo.SortOrder));
+        if (languageName is not null)
+        {
+            query = query.Where(where => where
+                .WhereEquals(nameof(CuratedSuggestionInfo.LanguageName), languageName)
+                .Or()
+                .WhereNull(nameof(CuratedSuggestionInfo.LanguageName)));
+        }
+
+        var rows = await query.GetEnumerableTypedResultAsync(cancellationToken: cancellationToken);
+        return SuggestionEngine.Curated(rows.Select(row => new CuratedRow(row.Text, row.Enabled, row.SortOrder)));
     }
 
     private async Task<IReadOnlyCollection<SuggestionBlock>> LoadBlocks(string indexName, CancellationToken cancellationToken)

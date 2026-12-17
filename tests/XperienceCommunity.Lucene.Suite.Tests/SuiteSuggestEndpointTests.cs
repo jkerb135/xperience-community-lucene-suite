@@ -269,14 +269,14 @@ public sealed class SuiteSuggestEndpointTests
     }
 
     /// <summary>Sends a GET with Kentico's preferred language set to <paramref name="preferred"/>.</summary>
-    private static async Task<HttpResponseMessage> Get(Host host, string url, string preferred)
+    internal static async Task<HttpResponseMessage> Get(Host host, string url, string preferred)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
         request.Headers.Add(SuiteLanguageScopeTests.FixedLanguages.Header, preferred);
         return await host.Client.SendAsync(request);
     }
 
-    private sealed class Host(WebApplication app, FakeSuggestions suggestions, NoInteractions logger) : IAsyncDisposable
+    internal sealed class Host(WebApplication app, FakeSuggestions suggestions, NoInteractions logger) : IAsyncDisposable
     {
         public WebApplication App { get; } = app;
 
@@ -286,22 +286,25 @@ public sealed class SuiteSuggestEndpointTests
 
         public NoInteractions Logger { get; } = logger;
 
-        /// <summary>Starts the endpoint over the index DancingGoatSample listing <paramref name="languages"/> (none when null).</summary>
-        public static async Task<Host> Start(Action<SuiteWidgetsOptions>? configure = null, string[]? languages = null)
+        /// <summary>
+        /// Starts the endpoint over <paramref name="index"/> listing <paramref name="languages"/> (none when null), answering from
+        /// <paramref name="source"/> when given, else from <see cref="Suggestions"/>.
+        /// </summary>
+        public static async Task<Host> Start(Action<SuiteWidgetsOptions>? configure = null, string[]? languages = null, ISuiteSuggestions? source = null, string index = "DancingGoatSample")
         {
             var builder = WebApplication.CreateSlimBuilder();
             builder.WebHost.UseTestServer();
             var suggestions = new FakeSuggestions();
             var logger = new NoInteractions();
             builder.Services.AddSingleton<ISearchInteractionLogger>(logger);
-            builder.Services.AddSingleton<ISuiteSuggestions>(suggestions);
+            builder.Services.AddSingleton(source ?? suggestions);
             builder.Services.AddSingleton<SuiteContactGroupContexts>(new StubGroups(null, []));
             builder.Services.AddSingleton<SuiteStoredSearches>(provider => new FixedStoredSearches(provider, () => []));
-            builder.Services.AddSingleton<ILuceneIndexManager>(new SuiteLanguageScopeTests.LanguageIndexes("DancingGoatSample", languages ?? []));
+            builder.Services.AddSingleton<ILuceneIndexManager>(new SuiteLanguageScopeTests.LanguageIndexes(index, languages ?? []));
             builder.Services.AddSingleton<ISuiteContentLanguages>(new SuiteLanguageScopeTests.FixedLanguages());
             builder.Services.AddLuceneSuiteWidgets(o =>
             {
-                o.SuggestionIndexes = ["DancingGoatSample"];
+                o.SuggestionIndexes = [index];
                 configure?.Invoke(o);
             });
             var app = builder.Build();
@@ -322,7 +325,7 @@ public sealed class SuiteSuggestEndpointTests
         public async ValueTask DisposeAsync() => await App.DisposeAsync();
     }
 
-    private sealed class FakeSuggestions : ISuiteSuggestions
+    internal sealed class FakeSuggestions : ISuiteSuggestions
     {
         public List<(string IndexName, string? Input, int? MaxResults)> Calls { get; } = [];
 
@@ -347,7 +350,7 @@ public sealed class SuiteSuggestEndpointTests
         }
     }
 
-    private sealed class NoInteractions : ISearchInteractionLogger
+    internal sealed class NoInteractions : ISearchInteractionLogger
     {
         public List<string> Calls { get; } = [];
 
