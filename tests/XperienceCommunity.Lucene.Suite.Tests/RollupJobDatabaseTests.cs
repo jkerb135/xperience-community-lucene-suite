@@ -269,6 +269,40 @@ public sealed class RollupJobDatabaseTests
     }
 
     [DatabaseFact]
+    public async Task LanguagesEqualUnderTheDatabaseCollation_AreWrittenAndRollUpIntoOneRowPerLanguage_InsteadOfFailingTheDay()
+    {
+        RollupDb.Reset();
+        var start = RollupScheduler.Midnight(March1).AddHours(9);
+        var item = Guid.NewGuid();
+        var queue = new SearchEventQueue(Options.Create(new SuiteSearchOptions()), ReadOnly.Writable);
+        var ids = new[] { "de", "DE", "en", null }.Select((language, i) =>
+        {
+            var id = Guid.NewGuid();
+            queue.Enqueue(new SearchEvent(id, 1, null, start.AddMinutes(i), RollupDb.Index, "oil", 1, 10, 0, 3, 20, true, SearchEventOrigin.Server, LanguageName: language));
+            return id;
+        }).ToList();
+        await LifecycleAndReadOnlyTests.RunWriterUntilStopped(
+            new SearchEventWriter(queue, KenticoServices.Value, Options.Create(new SuiteSearchOptions()), TimeProvider.System, NullLogger<SearchEventWriter>.Instance));
+        KenticoServices.Value.GetRequiredService<IInfoProvider<SearchInteractionInfo>>().BulkInsert(ids.Select((id, i) => new SearchInteractionInfo
+        {
+            SearchId = id,
+            Sequence = 1,
+            ItemGuid = item,
+            Position = 1,
+            Type = SearchInteractionType.Click,
+            EventId = Guid.NewGuid(),
+            ReceivedUtc = start.AddMinutes(i).AddSeconds(5),
+        }));
+        var store = RollupDb.Store();
+
+        store.Replace(March1, store.Compute(March1, RollupSettings.From(new SuiteAnalyticsOptions())));
+
+        // The ordinal-first spelling is kept.
+        Assert.Equal(["<none>|oil|1", "DE|oil|2", "en|oil|1"], Strings("SELECT ISNULL(LanguageName, '<none>') + '|' + QueryText + '|' + CAST(Searches AS nvarchar(10)) FROM LuceneSuite_SearchDaily"));
+        Assert.Equal(["<none>|1", "DE|2", "en|1"], Strings("SELECT ISNULL(LanguageName, '<none>') + '|' + CAST(ClickedSearches AS nvarchar(10)) FROM LuceneSuite_ItemDaily"));
+    }
+
+    [DatabaseFact]
     public void EndToEnd_TwoNodesThreeDays_JobTicksDayByDay()
     {
         RollupDb.Reset();
@@ -494,6 +528,7 @@ internal static class RollupDb
         DidYouMeanSource = row.DidYouMeanSource,
         DidYouMeanOf = row.DidYouMeanOf,
         Endpoint = row.Endpoint,
+        LanguageName = row.LanguageName,
     };
 
     private static SearchInteractionInfo ToInfo(RawInteractionRow row) => new()

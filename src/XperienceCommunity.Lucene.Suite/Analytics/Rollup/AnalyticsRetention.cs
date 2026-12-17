@@ -9,7 +9,7 @@ using XperienceCommunity.Lucene.Suite.Search;
 
 namespace XperienceCommunity.Lucene.Suite.Analytics.Rollup;
 
-/// <summary>Deletes expired raw and daily rows in bounded batches and folds sub-threshold queries into the "(other)" row of their day and source.</summary>
+/// <summary>Deletes expired raw and daily rows in bounded batches and folds sub-threshold queries into the "(other)" row of their day, source and language.</summary>
 internal sealed class AnalyticsRetention(
     IInfoProvider<SearchEventInfo> searchEvents,
     IInfoProvider<SearchInteractionInfo> interactions,
@@ -87,7 +87,7 @@ internal sealed class AnalyticsRetention(
             .Columns(nameof(SearchDailyInfo.IndexName), nameof(SearchDailyInfo.QueryText))
             .WhereNotEmpty(nameof(SearchDailyInfo.QueryText))
             .GroupBy(nameof(SearchDailyInfo.IndexName), nameof(SearchDailyInfo.QueryText))
-            // A day has one row per source, so days are counted distinctly, as surfacing counts them. Values are a date and ints, not input.
+            // A day has one row per source and language, so days are counted distinctly, as surfacing counts them. Values are a date and ints, not input.
             .Having(string.Create(
                 CultureInfo.InvariantCulture,
                 $"MAX([Day]) < '{lastSeenBefore:yyyyMMdd}' AND (SUM([Searches]) < {surfacing.MinSearches} OR COUNT(DISTINCT [Day]) < {surfacing.MinDistinctDays})"))
@@ -119,21 +119,21 @@ internal sealed class AnalyticsRetention(
             .WhereGreaterOrEquals(nameof(SearchDailyInfo.Day), rows.Min(row => row.Day))
             .WhereLessOrEquals(nameof(SearchDailyInfo.Day), rows.Max(row => row.Day))
             .GetEnumerableTypedResult()
-            .ToDictionary(other => (other.Day, other.IndexName, other.Endpoint));
+            .ToDictionary(other => (other.Day, other.IndexName, other.Endpoint, other.LanguageName));
 
-        // One "(other)" row per day, index and source; a day's endpoint spellings are already merged by the rollup, so they compare exactly.
-        var created = new Dictionary<(DateTime, string, string?), SearchDailyInfo>();
+        // One "(other)" row per day, index, source and language; a day's endpoint and language spellings are already merged by the rollup, so they compare exactly.
+        var created = new Dictionary<(DateTime, string, string?, string?), SearchDailyInfo>();
         var updated = new HashSet<SearchDailyInfo>();
         foreach (var row in rows)
         {
-            var key = (row.Day, row.IndexName, row.Endpoint);
+            var key = (row.Day, row.IndexName, row.Endpoint, row.LanguageName);
             if (others.TryGetValue(key, out var other))
             {
                 updated.Add(other);
             }
             else if (!created.TryGetValue(key, out other))
             {
-                created[key] = other = NewOther(row.Day, row.IndexName, row.Endpoint);
+                created[key] = other = NewOther(row.Day, row.IndexName, row.Endpoint, row.LanguageName);
             }
 
             AddCounts(other, row);
@@ -153,14 +153,15 @@ internal sealed class AnalyticsRetention(
         scope.Commit();
     }
 
-    /// <summary>A new, zeroed "(other)" row of one day, index and source.</summary>
+    /// <summary>A new, zeroed "(other)" row of one day, index, source and language.</summary>
     /// <param name="day">The row's day.</param>
     /// <param name="indexName">The row's index.</param>
     /// <param name="endpoint">The row's endpoint; null for page searches.</param>
+    /// <param name="languageName">The row's language; null for searches not limited to one.</param>
     /// <returns>The unsaved row.</returns>
-    private static SearchDailyInfo NewOther(DateTime day, string indexName, string? endpoint)
+    private static SearchDailyInfo NewOther(DateTime day, string indexName, string? endpoint, string? languageName)
     {
-        var other = new SearchDailyInfo { Day = day, IndexName = indexName, Endpoint = endpoint, ClickPositionSum = 0 };
+        var other = new SearchDailyInfo { Day = day, IndexName = indexName, Endpoint = endpoint, LanguageName = languageName, ClickPositionSum = 0 };
         // NULL marks the "(other)" bucket; '' is the browse bucket. Its Did you mean text stays NULL: folded queries had different suggestions.
         other.SetValue(nameof(SearchDailyInfo.QueryText), null);
         foreach (string column in IntCountColumns)

@@ -6,6 +6,7 @@ namespace XperienceCommunity.Lucene.Suite.Analytics.Rollup;
 /// <see cref="DidYouMeanOf"/> is the id of the search whose suggestion started this row's search (null otherwise).
 /// <see cref="ResultCount"/> and <see cref="LatencyMs"/> are null when the recording caller did not know them.
 /// <see cref="Endpoint"/> is the search endpoint that answered the row; null for page searches.
+/// <see cref="LanguageName"/> is the content language the row's search was limited to; null when it searched every language.
 /// </remarks>
 internal sealed record RawSearchRow(
     int Id,
@@ -23,4 +24,5 @@ internal sealed record RawSearchRow(
     string? DidYouMeanText = null,
     int? DidYouMeanSource = null,
     Guid? DidYouMeanOf = null,
-    string? Endpoint = null);
+    string? Endpoint = null,
+    string? LanguageName = null);

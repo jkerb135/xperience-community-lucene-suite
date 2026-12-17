@@ -177,6 +177,39 @@ public sealed class RetentionDatabaseTests
                 .Order(StringComparer.Ordinal));
     }
 
+    [DatabaseFact]
+    public void Fold_KeepsOneOtherRowPerLanguage_LosingNoCount_WhileSurfacingCountsEveryLanguage()
+    {
+        RollupDb.Reset();
+        // "popular" meets the threshold only over both languages (5 searches on 2 days); the rest fold. German already has an "(other)" row.
+        InsertDaily(
+            Language(Row("2029-11-01", "popular", 3), "en"),
+            Language(Row("2029-11-02", "popular", 2), "de"),
+            Language(Row("2029-11-01", "rare", 2), "en"),
+            Language(Row("2029-11-01", "rare", 1), "de"),
+            Language(Row("2029-11-01", "few", 1), "de"),
+            Language(Row("2029-11-01", null, 3), "de"),
+            Row("2029-11-01", "rare", 1));
+        var before = RollupDb.Daily();
+        var daily = KenticoServices.Value.GetRequiredService<IInfoProvider<SearchDailyInfo>>();
+
+        RollupDb.Retention().Run(Now, null, Options());
+
+        Assert.Equal(RollupDb.DayTotals(before), RollupDb.DayTotals(RollupDb.Daily()));
+        Assert.Equal(
+            ["2029-11-01|<none>|<other>|1", "2029-11-01|de|<other>|5", "2029-11-01|en|<other>|2", "2029-11-01|en|popular|3", "2029-11-02|de|popular|2"],
+            daily.Get().WhereEquals(nameof(SearchDailyInfo.IndexName), RollupDb.Index).GetEnumerableTypedResult()
+                .Select(row => $"{row.Day:yyyy-MM-dd}|{row.LanguageName ?? "<none>"}|{(row.GetValue(nameof(SearchDailyInfo.QueryText)) is string text ? text : "<other>")}|{row.Searches}")
+                .Order(StringComparer.Ordinal));
+    }
+
+    /// <summary>Sets the row's language.</summary>
+    private static SearchDailyInfo Language(SearchDailyInfo row, string languageName)
+    {
+        row.LanguageName = languageName;
+        return row;
+    }
+
     /// <summary>Sets the row's endpoint.</summary>
     private static SearchDailyInfo Endpoint(SearchDailyInfo row, string endpoint)
     {

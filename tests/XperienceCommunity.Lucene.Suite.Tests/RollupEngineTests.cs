@@ -518,6 +518,41 @@ public sealed class RollupEngineTests
         Assert.Null(Assert.Single(rollup.Items).Endpoint);
     }
 
+    [Fact]
+    public void QueriesAndItemsInSeveralLanguages_RollUpOneRowPerLanguage_WhoseSumsEqualTheRollupWithoutLanguages()
+    {
+        var traffic = SyntheticTraffic.Generate(11, [Day], Index);
+        string?[] languages = [null, "en", "de"];
+        // Rows of one search id may differ in language; each logical search counts under its first row's.
+        var searches = traffic.Searches.Select(row => row with { LanguageName = languages[row.Id % languages.Length] }).ToList();
+
+        var plain = RollAll(traffic.Searches, traffic.Interactions);
+        var split = RollAll(searches, traffic.Interactions);
+
+        Assert.Equal(languages.Length, split.Kpis.Select(kpi => kpi.LanguageName).Distinct().Count());
+        Assert.True(split.Kpis.Count > plain.Kpis.Count);
+        Assert.Equal(plain.Kpis.Select(kpi => Counts([kpi])), split.Kpis.GroupBy(kpi => kpi.QueryText).OrderBy(group => group.Key, StringComparer.Ordinal).Select(group => Counts(group.ToList())));
+        Assert.Equal(
+            plain.Items.Select(i => (i.ItemGuid, i.ClickedSearches, i.ClickPositionSum, i.Conversions)),
+            split.Items.GroupBy(i => i.ItemGuid).OrderBy(group => group.Key).Select(group => (group.Key, group.Sum(i => i.ClickedSearches), group.Sum(i => i.ClickPositionSum), group.Sum(i => i.Conversions))));
+
+        // Session counts are left out: a session that searched in two languages counts in both.
+        static string Counts(IReadOnlyList<DailyKpi> kpis) => string.Join(
+            '|',
+            kpis[0].QueryText,
+            kpis.Sum(kpi => kpi.Searches),
+            kpis.Sum(kpi => kpi.ZeroResultSearches),
+            kpis.Sum(kpi => kpi.SubmittedSearches),
+            kpis.Sum(kpi => kpi.ClickedSearches),
+            kpis.Sum(kpi => kpi.Clicks),
+            kpis.Sum(kpi => kpi.ClickPositionSum),
+            kpis.Sum(kpi => kpi.ConvertedSearches),
+            kpis.Sum(kpi => kpi.Conversions),
+            kpis.Sum(kpi => kpi.DidYouMeanShownSearches),
+            kpis.Sum(kpi => kpi.DidYouMeanAcceptedSearches),
+            string.Join(',', Enumerable.Range(0, SearchDailyInfo.LatencyBucketCount).Select(i => kpis.Sum(kpi => kpi.LatencyBuckets[i]))));
+    }
+
     internal static RawSearchRow RowAt(
         Guid searchId,
         int sequence,

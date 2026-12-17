@@ -21,7 +21,7 @@ internal sealed class DailyRollupStore(
         nameof(SearchEventInfo.QueryText), nameof(SearchEventInfo.Page), nameof(SearchEventInfo.PageSize),
         nameof(SearchEventInfo.ResultCount), nameof(SearchEventInfo.LatencyMs), nameof(SearchEventInfo.IsSubmit),
         nameof(SearchEventInfo.DidYouMeanText), nameof(SearchEventInfo.DidYouMeanSource), nameof(SearchEventInfo.DidYouMeanOf),
-        nameof(SearchEventInfo.Endpoint),
+        nameof(SearchEventInfo.Endpoint), nameof(SearchEventInfo.LanguageName),
     ];
 
     private static readonly string[] InteractionColumns =
@@ -51,7 +51,7 @@ internal sealed class DailyRollupStore(
         return earliest == DateTime.MinValue ? null : DateOnly.FromDateTime(earliest);
     }
 
-    /// <summary>Rolls <paramref name="day"/> from the raw rows its input contract needs, with endpoint and query spellings that the database collation equates merged.</summary>
+    /// <summary>Rolls <paramref name="day"/> from the raw rows its input contract needs, with endpoint, language and query spellings that the database collation equates merged.</summary>
     public DailyRollup Compute(DateOnly day, RollupSettings settings)
     {
         var dayStart = RollupScheduler.Midnight(day);
@@ -60,14 +60,19 @@ internal sealed class DailyRollupStore(
             .Column(nameof(SearchEventInfo.SearchId))
             .WhereGreaterOrEquals(nameof(SearchEventInfo.ReceivedUtc), dayStart - window)
             .WhereLessOrEquals(nameof(SearchEventInfo.ReceivedUtc), dayStart.AddDays(1) + window);
-        // Endpoint names that differ only under the collation would collide in the daily unique keys, so each row takes its group's spelling.
+        // Endpoint and language names that differ only under the collation would collide in the daily unique keys, so each row takes its group's spelling.
         var endpoints = CollationCanonical(touchingIds, nameof(SearchEventInfo.Endpoint));
+        var languages = CollationCanonical(touchingIds, nameof(SearchEventInfo.LanguageName));
         var searchRows = searchEvents.Get()
             .Columns(SearchColumns)
             .WhereIn(nameof(SearchEventInfo.SearchId), touchingIds)
             .GetEnumerableTypedResult()
             .Select(ToRow)
-            .Select(row => row.Endpoint is { } endpoint && endpoints.TryGetValue((row.IndexName, endpoint), out var canonical) ? row with { Endpoint = canonical } : row)
+            .Select(row => row with
+            {
+                Endpoint = Canonical(endpoints, row.IndexName, row.Endpoint),
+                LanguageName = Canonical(languages, row.IndexName, row.LanguageName),
+            })
             .ToList();
         var interactionRows = interactions.Get()
             .Columns(InteractionColumns)
@@ -82,7 +87,7 @@ internal sealed class DailyRollupStore(
 
     /// <summary>
     /// Merges KPIs whose query texts differ ordinally but are equal under the database collation (case, ß/ss, ignorable characters), which the
-    /// unique index would reject, within each (index, endpoint); <paramref name="canonical"/> maps (index, text) to its group's spelling. The most searched spelling is kept and SessionCount becomes an upper bound.
+    /// unique index would reject, within each (index, endpoint, language); <paramref name="canonical"/> maps (index, text) to its group's spelling. The most searched spelling is kept and SessionCount becomes an upper bound.
     /// The Did you mean text kept is the one of the duplicate with the most shown searches, then the ordinal-first text.
     /// </summary>
     internal static IReadOnlyList<DailyKpi> MergeCollationDuplicates(IReadOnlyList<DailyKpi> kpis, IReadOnlyDictionary<(string IndexName, string QueryText), string> canonical)
@@ -93,7 +98,7 @@ internal sealed class DailyRollupStore(
         }
 
         return kpis
-            .GroupBy(kpi => (kpi.IndexName, kpi.Endpoint, canonical.GetValueOrDefault((kpi.IndexName, kpi.QueryText), kpi.QueryText)))
+            .GroupBy(kpi => (kpi.IndexName, kpi.Endpoint, kpi.LanguageName, canonical.GetValueOrDefault((kpi.IndexName, kpi.QueryText), kpi.QueryText)))
             .Select(group => group
                 .OrderByDescending(kpi => kpi.Searches)
                 .ThenBy(kpi => kpi.QueryText, StringComparer.Ordinal)
@@ -124,6 +129,7 @@ internal sealed class DailyRollupStore(
             })
             .OrderBy(kpi => kpi.IndexName, StringComparer.Ordinal)
             .ThenBy(kpi => kpi.Endpoint, StringComparer.Ordinal)
+            .ThenBy(kpi => kpi.LanguageName, StringComparer.Ordinal)
             .ThenBy(kpi => kpi.QueryText, StringComparer.Ordinal)
             .ToList();
     }
@@ -161,7 +167,7 @@ internal sealed class DailyRollupStore(
     /// minimum of the spellings the database collation equates; spellings that are already canonical are left out.
     /// </summary>
     /// <param name="searchIds">The searches whose raw rows are read.</param>
-    /// <param name="column">QueryText or Endpoint; a constant column name, never input.</param>
+    /// <param name="column">QueryText, Endpoint or LanguageName; a constant column name, never input.</param>
     /// <returns>The non-canonical spellings with their canonical spelling.</returns>
     /// <remarks>Partitioning by the column groups with its collation, which the daily unique indexes share; BIN2 keeps and picks exact spellings.</remarks>
     private Dictionary<(string IndexName, string Spelling), string> CollationCanonical(ObjectQuery<SearchEventInfo> searchIds, string column) =>
@@ -178,6 +184,14 @@ internal sealed class DailyRollupStore(
             .Where(row => !string.Equals(row.Spelling, row.Canonical, StringComparison.Ordinal))
             .ToDictionary(row => (row.IndexName, row.Spelling), row => row.Canonical);
 
+    /// <summary>The canonical spelling of a row's value from <see cref="CollationCanonical"/>.</summary>
+    /// <param name="canonical">Non-canonical spellings by (index, spelling).</param>
+    /// <param name="indexName">The row's index.</param>
+    /// <param name="value">The row's value; null stays null.</param>
+    /// <returns>The group's spelling, or <paramref name="value"/> when it is already canonical.</returns>
+    private static string? Canonical(Dictionary<(string IndexName, string Spelling), string> canonical, string indexName, string? value) =>
+        value is not null && canonical.TryGetValue((indexName, value), out var spelling) ? spelling : value;
+
     // An ObjectQuery reads the table directly; SettingsKeyInfoProvider.GetValue would read Kentico's settings cache, which can be stale on other nodes.
     private string? ReadKey(string keyName) =>
         settingsKeys.Get()
@@ -187,7 +201,7 @@ internal sealed class DailyRollupStore(
 
     private static RawSearchRow ToRow(SearchEventInfo e) =>
         new(e.SearchEventID, e.SearchId, e.Sequence, e.SessionId, e.ReceivedUtc, e.IndexName, e.QueryText, e.Page, e.PageSize, e.ResultCount, e.LatencyMs, e.IsSubmit,
-            e.DidYouMeanText, e.DidYouMeanSource, e.DidYouMeanOf, e.Endpoint);
+            e.DidYouMeanText, e.DidYouMeanSource, e.DidYouMeanOf, e.Endpoint, e.LanguageName);
 
     private static RawInteractionRow ToRow(SearchInteractionInfo i) =>
         new(i.SearchInteractionID, i.SearchId, i.Sequence, i.ItemGuid, i.Position, i.Type, i.EventId, i.ReceivedUtc);
@@ -200,6 +214,7 @@ internal sealed class DailyRollupStore(
             Day = RollupScheduler.Midnight(kpi.Day),
             IndexName = kpi.IndexName,
             Endpoint = kpi.Endpoint,
+            LanguageName = kpi.LanguageName,
             QueryText = kpi.QueryText,
             Searches = kpi.Searches,
             ZeroResultSearches = kpi.ZeroResultSearches,
@@ -232,6 +247,7 @@ internal sealed class DailyRollupStore(
         Day = RollupScheduler.Midnight(item.Day),
         IndexName = item.IndexName,
         Endpoint = item.Endpoint,
+        LanguageName = item.LanguageName,
         ItemGuid = item.ItemGuid,
         ClickedSearches = item.ClickedSearches,
         ClickPositionSum = item.ClickPositionSum,

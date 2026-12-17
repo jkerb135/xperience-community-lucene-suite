@@ -26,10 +26,14 @@ internal sealed record RollupSettings(TimeSpan TextChangeWindow, TimeSpan Attrib
 /// </remarks>
 internal static class RollupEngine
 {
+    /// <summary>The key item counts are kept under: the index, endpoint and language of the logical search, and the item.</summary>
+    private readonly record struct ItemKey(string IndexName, string? Endpoint, string? LanguageName, Guid ItemGuid);
+
     /// <summary>
-    /// Rolls up the logical searches that start on <paramref name="day"/> (UTC): query KPIs ordered by index, endpoint and query text, and item
-    /// KPIs ordered by index, endpoint and ItemGuid, counted at the same points as the query KPIs' clicks and conversions. A logical search
-    /// belongs to the index and endpoint of its first row, so a search id continued from another source counts once, under its first source.
+    /// Rolls up the logical searches that start on <paramref name="day"/> (UTC): query KPIs ordered by index, endpoint, language and query text,
+    /// and item KPIs ordered by index, endpoint, language and ItemGuid, counted at the same points as the query KPIs' clicks and conversions. A
+    /// logical search belongs to the index, endpoint and language of its first row, so a search id continued from another source or in another
+    /// language counts once, under its first source and language.
     /// </summary>
     public static DailyRollup Roll(
         DateOnly day,
@@ -54,23 +58,29 @@ internal static class RollupEngine
             }
         }
 
-        var items = new Dictionary<(string IndexName, string? Endpoint, Guid ItemGuid), ItemCounts>();
+        var items = new Dictionary<ItemKey, ItemCounts>();
         Attribute(interactions, rowOwners, items, settings);
         var acceptances = DidYouMeanAcceptances(segmented, settings);
 
         var kpis = owned
-            .GroupBy(tally => (tally.Search.First.IndexName, tally.Search.First.Endpoint, tally.CountedText))
-            .Select(group => Kpi(day, group.Key.IndexName, group.Key.CountedText, group.ToList(), acceptances) with { Endpoint = group.Key.Endpoint })
+            .GroupBy(tally => (tally.Search.First.IndexName, tally.Search.First.Endpoint, tally.Search.First.LanguageName, tally.CountedText))
+            .Select(group => Kpi(day, group.Key.IndexName, group.Key.CountedText, group.ToList(), acceptances) with
+            {
+                Endpoint = group.Key.Endpoint,
+                LanguageName = group.Key.LanguageName,
+            })
             .OrderBy(kpi => kpi.IndexName, StringComparer.Ordinal)
             .ThenBy(kpi => kpi.Endpoint, StringComparer.Ordinal)
+            .ThenBy(kpi => kpi.LanguageName, StringComparer.Ordinal)
             .ThenBy(kpi => kpi.QueryText, StringComparer.Ordinal)
             .ToList();
         var itemKpis = items
             .OrderBy(item => item.Key.IndexName, StringComparer.Ordinal)
             .ThenBy(item => item.Key.Endpoint, StringComparer.Ordinal)
+            .ThenBy(item => item.Key.LanguageName, StringComparer.Ordinal)
             .ThenBy(item => item.Key.ItemGuid)
             .Select(item => new ItemKpi(
-                day, item.Key.IndexName, item.Key.ItemGuid, item.Value.ClickedSearches, item.Value.ClickPositionSum, item.Value.Conversions, item.Key.Endpoint))
+                day, item.Key.IndexName, item.Key.ItemGuid, item.Value.ClickedSearches, item.Value.ClickPositionSum, item.Value.Conversions, item.Key.Endpoint, item.Key.LanguageName))
             .ToList();
         return new DailyRollup(kpis, itemKpis);
     }
@@ -119,7 +129,7 @@ internal static class RollupEngine
     private static void Attribute(
         IEnumerable<RawInteractionRow> interactions,
         Dictionary<(Guid SearchId, int Sequence), (Tally Tally, RawSearchRow Row)> rowOwners,
-        Dictionary<(string IndexName, string? Endpoint, Guid ItemGuid), ItemCounts> items,
+        Dictionary<ItemKey, ItemCounts> items,
         RollupSettings settings)
     {
         var seenEvents = new HashSet<Guid>();
@@ -132,7 +142,7 @@ internal static class RollupEngine
                 continue;
             }
 
-            // Items are counted exactly where the query KPIs count, so per index, endpoint and day their sums match SearchDaily's Clicks and Conversions.
+            // Items are counted exactly where the query KPIs count, so per index, endpoint, language and day their sums match SearchDaily's Clicks and Conversions.
             if (interaction.Type == SearchInteractionType.Conversion)
             {
                 owner.Tally.Conversions++;
@@ -189,13 +199,13 @@ internal static class RollupEngine
         return acceptances;
     }
 
-    /// <summary>The item counts an interaction adds to: those of its item under the index and endpoint of the logical search it belongs to.</summary>
-    /// <param name="items">Item counts by (index, endpoint, item).</param>
+    /// <summary>The item counts an interaction adds to: those of its item under the index, endpoint and language of the logical search it belongs to.</summary>
+    /// <param name="items">Item counts by (index, endpoint, language, item).</param>
     /// <param name="tally">The logical search the interaction is attributed to.</param>
     /// <param name="interaction">The click or conversion.</param>
     /// <returns>A reference to the counts, added as zeros when new.</returns>
-    private static ref ItemCounts ItemOf(Dictionary<(string IndexName, string? Endpoint, Guid ItemGuid), ItemCounts> items, Tally tally, RawInteractionRow interaction) =>
-        ref CollectionsMarshal.GetValueRefOrAddDefault(items, (tally.Search.First.IndexName, tally.Search.First.Endpoint, interaction.ItemGuid), out _);
+    private static ref ItemCounts ItemOf(Dictionary<ItemKey, ItemCounts> items, Tally tally, RawInteractionRow interaction) =>
+        ref CollectionsMarshal.GetValueRefOrAddDefault(items, new ItemKey(tally.Search.First.IndexName, tally.Search.First.Endpoint, tally.Search.First.LanguageName, interaction.ItemGuid), out _);
 
     /// <summary>Sums the logical searches of one (index, counted text) group into its daily KPI.</summary>
     /// <param name="day">The rolled UTC day.</param>

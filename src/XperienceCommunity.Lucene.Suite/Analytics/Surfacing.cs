@@ -10,8 +10,8 @@ namespace XperienceCommunity.Lucene.Suite.Analytics;
 internal static class Surfacing
 {
     /// <summary>
-    /// The QueryText of every query of <paramref name="indexName"/> that meets the surfacing threshold over all kept days and every source
-    /// (pages and endpoints), for use in a WhereIn.
+    /// The QueryText of every query of <paramref name="indexName"/> that meets the surfacing threshold over all kept days, every source
+    /// (pages and endpoints) and every language, for use in a WhereIn. A language never names a query the whole index would not.
     /// </summary>
     public static ObjectQuery<SearchDailyInfo> Query(IInfoProvider<SearchDailyInfo> daily, string indexName, SuiteSurfacingOptions surfacing) =>
         daily.Get()
@@ -19,6 +19,6 @@ internal static class Surfacing
             .WhereEquals(nameof(SearchDailyInfo.IndexName), indexName)
             .WhereNotNull(nameof(SearchDailyInfo.QueryText))
             .GroupBy(nameof(SearchDailyInfo.QueryText))
-            // A day has one row per source, so days are counted distinctly; otherwise a query would surface before the privacy threshold. Values are validated ints.
+            // A day has one row per source and language, so days are counted distinctly; otherwise a query would surface before the privacy threshold. Values are validated ints.
             .Having(string.Create(CultureInfo.InvariantCulture, $"SUM([Searches]) >= {surfacing.MinSearches} AND COUNT(DISTINCT [Day]) >= {surfacing.MinDistinctDays}"));
 }
