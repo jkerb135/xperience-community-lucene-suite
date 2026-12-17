@@ -47,7 +47,12 @@ export const RankingMethodSelect = (props: RankingMethodSelectProps) => {
       onChange={(value) => props.onChange(!value || value === STANDARD ? "" : value)}
     >
       {props.methods.map((method) => (
-        <MenuItem key={method.identifier} value={method.identifier || STANDARD} primaryLabel={method.name} secondaryLabel={method.description ?? undefined} />
+        <MenuItem
+          key={method.identifier}
+          value={method.identifier || STANDARD}
+          primaryLabel={method.name}
+          secondaryLabel={method.description ?? undefined}
+        />
       ))}
       {!registered && <MenuItem value={props.value} primaryLabel={text("lucenesuite.client.ranking.notregistered", { identifier: props.value })} />}
     </Select>

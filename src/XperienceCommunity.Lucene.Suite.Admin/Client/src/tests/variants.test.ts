@@ -76,7 +76,10 @@ test("the control and the last variant above the minimum can't be removed, with 
 });
 
 test("the split line names every variant and the total, counting a traffic that isn't a whole number as 0", () => {
-  assert.equal(splitText([variant("control", "50"), variant("b", "25"), variant("c", "25")]), "Traffic split: Control 50% · B 25% · C 25% · Total 100%");
+  assert.equal(
+    splitText([variant("control", "50"), variant("b", "25"), variant("c", "25")]),
+    "Traffic split: Control 50% · B 25% · C 25% · Total 100%",
+  );
   assert.equal(splitText([variant("control", "60"), variant("b", "x")]), "Traffic split: Control 60% · B x% · Total 60%");
 });
 

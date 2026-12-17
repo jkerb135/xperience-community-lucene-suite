@@ -110,7 +110,12 @@ export const TestStatusFormComponent = (props: TestStatusProps) => {
   return (
     <Stack spacing={Spacing.M}>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: Spacing.L }}>
-        <Status content={{ label: props.statusLabel ?? "", iconName: props.testStatus === "Running" || props.testStatus === "Applied" ? "xp-check-circle" : undefined }} />
+        <Status
+          content={{
+            label: props.statusLabel ?? "",
+            iconName: props.testStatus === "Running" || props.testStatus === "Applied" ? "xp-check-circle" : undefined,
+          }}
+        />
         {props.dates && <span style={{ color: "var(--color-text-low-emphasis)" }}>{props.dates}</span>}
       </div>
       {props.ended && <span>{props.ended}</span>}

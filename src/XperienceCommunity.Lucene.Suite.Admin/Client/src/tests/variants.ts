@@ -35,13 +35,15 @@ export const CONTROL = "control";
 export const keyLabel = (key: string) => (key === CONTROL ? text("lucenesuite.client.tests.control") : key.toUpperCase());
 
 /** A variant's default name: "Control" or "Variant B". */
-export const defaultName = (key: string) => (key === CONTROL ? text("lucenesuite.client.tests.control") : text("lucenesuite.client.tests.variant", { key: key.toUpperCase() }));
+export const defaultName = (key: string) =>
+  key === CONTROL ? text("lucenesuite.client.tests.control") : text("lucenesuite.client.tests.variant", { key: key.toUpperCase() });
 
 /** A JSON value as the editor types it: numbers and booleans as their text, anything else as JSON. */
-const typed = (value: unknown) => (typeof value === "string" ? value : JSON.stringify(value) ?? "");
+const typed = (value: unknown) => (typeof value === "string" ? value : (JSON.stringify(value) ?? ""));
 
 /** The strings of a JSON array; anything else is empty. */
-const strings = (value: unknown): string[] => (Array.isArray(value) ? value.map((item) => (typeof item === "string" ? item : JSON.stringify(item))) : []);
+const strings = (value: unknown): string[] =>
+  Array.isArray(value) ? value.map((item) => (typeof item === "string" ? item : JSON.stringify(item))) : [];
 
 /**
  * Reads the form value.
@@ -120,8 +122,7 @@ export const serializeVariants = (variants: readonly VariantDraft[], kinds: Read
  * @param count The number of variants, control included.
  * @returns The percents in order.
  */
-export const evenSplit = (count: number): number[] =>
-  Array.from({ length: count }, (_, i) => Math.floor(100 / count) + (i === 0 ? 100 % count : 0));
+export const evenSplit = (count: number): number[] => Array.from({ length: count }, (_, i) => Math.floor(100 / count) + (i === 0 ? 100 % count : 0));
 
 /** The variants with an even split. */
 export const splitEvenly = (variants: readonly VariantDraft[]): VariantDraft[] => {
@@ -181,13 +182,19 @@ export const removeReason = (count: number, min: number) => (count <= min ? text
  */
 export const splitText = (variants: readonly VariantDraft[]) => {
   const total = variants.reduce((sum, variant) => sum + (/^\d{1,9}$/.test(variant.traffic.trim()) ? Number(variant.traffic.trim()) : 0), 0);
-  const parts = variants.map((variant) => text("lucenesuite.client.tests.split.part", { key: keyLabel(variant.key), percent: variant.traffic.trim() || "0" }));
+  const parts = variants.map((variant) =>
+    text("lucenesuite.client.tests.split.part", { key: keyLabel(variant.key), percent: variant.traffic.trim() || "0" }),
+  );
   return text("lucenesuite.client.tests.split", { parts: parts.join(" · "), total });
 };
 
 /** Whether a variant other than the control changes nothing, so it searches like the control (an A/A test). */
 export const changesNothing = (variant: VariantDraft) =>
-  variant.key !== CONTROL && !variant.rankingMethod && variant.settings.every((row) => row.key === "") && variant.rulesOff.length === 0 && variant.rulesOn.length === 0;
+  variant.key !== CONTROL &&
+  !variant.rankingMethod &&
+  variant.settings.every((row) => row.key === "") &&
+  variant.rulesOff.length === 0 &&
+  variant.rulesOn.length === 0;
 
 /** The error path of a setting a variant changes, as "variants[1].changes.settings.typoWeight". */
 export const settingPath = (variantPath: string, key: string) => [variantPath, "changes", "settings", key].join(".");
@@ -196,7 +203,8 @@ export const settingPath = (variantPath: string, key: string) => [variantPath, "
 export const errorsAt = (errors: readonly RuleError[], path: string) => errors.filter((error) => error.path === path).map((error) => error.message);
 
 /** The messages of the errors at this path or under it (a member or an item). */
-export const errorsUnder = (errors: readonly RuleError[], path: string) => errors.filter((error) => owns(path, error.path)).map((error) => error.message);
+export const errorsUnder = (errors: readonly RuleError[], path: string) =>
+  errors.filter((error) => owns(path, error.path)).map((error) => error.message);
 
 /**
  * The errors of one block that no control of it shows, for the top of the block: the changes' own errors and any path the editor has no control for.
