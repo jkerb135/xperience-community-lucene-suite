@@ -99,12 +99,12 @@ const column = (name: string, caption: string, maxWidth: number, minWidth: numbe
 
 const COLUMNS = [
   column("name", "Name", 40, 14, true, true),
-  column("priority", "Priority", 12, 11, true),
+  column("priority", "Priority", 12, 8, true),
   column("status", "Status", 14, 12, false, true),
   column("validFrom", "Valid from (UTC)", 18, 17),
   column("validUntil", "Valid until (UTC)", 18, 17),
   column("conditions", "Conditions", 30, 12),
-  column("actions", "Actions", 22, 10),
+  column("actions", "Actions", 22, 9),
   // npm Table shows the column name for an empty caption; native listings leave the row-action header blank.
   column("rowActions", "\u00a0", 9, 7, false, true),
 ];

@@ -90,7 +90,7 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
   const errors = useServerErrors(props, json, "Conditions");
   const { byPath, unmatched } = partitionErrors(errors, conditionControlPaths(rows));
   const { ref, focus } = useFocusTargets();
-  const { touch, visible, leaveGroup } = useTouched(props);
+  const { touch, visible, leave, leaveGroup } = useTouched(props);
   const id = (suffix: string) => `${props.name}-${suffix}`;
   const labelId = useId();
   const errorId = useId();
@@ -137,7 +137,7 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
   const set = (index: number, change: Partial<ConditionRow>) => update(replaceAt(rows, index, { ...rows[index], ...change }));
   const error = (path: string) => {
     const shown = visible(path) && byPath.has(path);
-    return { invalid: shown, validationMessage: shown ? byPath.get(path) : undefined, onBlur: () => touch(path) };
+    return { invalid: shown, validationMessage: shown ? byPath.get(path) : undefined, onBlur: leave(path) };
   };
 
   const addCondition = () => {
@@ -217,7 +217,7 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
           readOnly={!editable}
           disabled={loading || facet.dimension === ""}
           explanationText={loading ? "Loading…" : undefined}
-          {...(facetChoice(facet.dimension, facet.value, facets ?? [], isTyped) === "other" ? { onBlur: () => touch(valuePath) } : error(valuePath))}
+          {...(facetChoice(facet.dimension, facet.value, facets ?? [], isTyped) === "other" ? { onBlur: leave(valuePath) } : error(valuePath))}
           onChange={(selected) => {
             touch(valuePath);
             const next = facetFromSelect(selected, facet.dimension, facet.value, facets ?? []);
@@ -297,7 +297,7 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
             disabled={loading}
             explanationText={loading ? "Loading…" : groupsResult?.truncated ? "Only the first 500 contact groups are listed." : undefined}
             inputRef={inputRef(`context-${i}-${j}`)}
-            {...(!loading && choice === "custom" ? { onBlur: () => touch(path) } : error(path))}
+            {...(!loading && choice === "custom" ? { onBlur: leave(path) } : error(path))}
             onChange={(selected) => {
               touch(path);
               const next = contextFromSelect(selected, context, groups);

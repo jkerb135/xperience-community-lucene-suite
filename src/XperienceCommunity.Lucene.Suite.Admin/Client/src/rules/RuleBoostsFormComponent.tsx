@@ -11,7 +11,7 @@ export const RuleBoostsFormComponent = (props: RuleJsonFormComponentProps) => {
   const errors = useServerErrors(props, json, "Boosts");
   const { byPath, unmatched } = partitionErrors(errors, boostControlPaths(rows), boostAlias);
   const { ref, focus } = useFocusTargets();
-  const { touch, visible, leaveGroup } = useTouched(props);
+  const { visible, leave, leaveGroup } = useTouched(props);
   const labelId = useId();
   const errorId = useId();
   const { invalid, validationMessage } = fieldError(props, visible("") ? unmatched.map((e) => e.message) : []);
@@ -35,7 +35,7 @@ export const RuleBoostsFormComponent = (props: RuleJsonFormComponentProps) => {
         readOnly={!editable}
         invalid={visible(path) && byPath.has(path)}
         validationMessage={visible(path) ? byPath.get(path) : undefined}
-        onBlur={() => touch(path)}
+        onBlur={leave(path)}
         inputRef={ref(`${name}-${index}`) as React.RefObject<HTMLInputElement>}
         onChange={(event) => update(replaceAt(rows, index, { ...rows[index], [name]: event.target.value }))}
         {...extra}

@@ -94,17 +94,38 @@ export const useTouched = (props: FormComponentProps<string>) => {
   const [touched, setTouched] = useState<ReadonlySet<string>>(new Set());
   const touch = useCallback((path: string) => setTouched((current) => (current.has(path) ? current : new Set(current).add(path))), []);
   const visible = useCallback((path: string) => isShown(path, touched, props.invalid === true), [props.invalid, touched]);
+  /**
+   * Marks a path as left when focus leaves its control. When focus moves to a button, it waits until that button is clicked
+   * or left: an error appearing at once would push the button away from the pointer before the click lands.
+   */
+  const leave = useCallback(
+    (path: string) => (event: FocusEvent<HTMLElement>) => {
+      const next = event.relatedTarget;
+      if (!(next instanceof HTMLButtonElement)) {
+        touch(path);
+        return;
+      }
+      const done = () => {
+        next.removeEventListener("click", done);
+        next.removeEventListener("blur", done);
+        touch(path);
+      };
+      next.addEventListener("click", done);
+      next.addEventListener("blur", done);
+    },
+    [touch],
+  );
   // Focus leaving the group (to another control, Save, or nowhere) marks the whole group as left.
   const leaveGroup = useCallback(
     (path: string) => (event: FocusEvent<HTMLElement>) => {
       const next = event.relatedTarget as Node | null;
       if (next === null || !event.currentTarget.contains(next)) {
-        touch(path);
+        leave(path)(event);
       }
     },
-    [touch],
+    [leave],
   );
-  return { touch, visible, leaveGroup };
+  return { touch, visible, leave, leaveGroup };
 };
 
 /** Carries a value through the form without rendering anything (RuleHiddenFormComponent). */

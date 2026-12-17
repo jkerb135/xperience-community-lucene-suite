@@ -53,7 +53,7 @@ export const RulePinsFormComponent = (props: RuleItemsFormComponentProps) => {
   const errors = useServerErrors(props, json, "Pins");
   const { byPath, unmatched } = partitionErrors(errors, pinControlPaths(rows), pinAlias);
   const { ref, focus } = useFocusTargets();
-  const { touch, visible, leaveGroup } = useTouched(props);
+  const { visible, leave, leaveGroup } = useTouched(props);
   const { title, error, remember } = useItemTitles(props, rows.map((row) => row.itemGuid));
   const [picking, setPicking] = useState(false);
   const labelId = useId();
@@ -143,7 +143,7 @@ export const RulePinsFormComponent = (props: RuleItemsFormComponentProps) => {
                     invalid={positionShown}
                     validationMessage={positionShown ? byPath.get(positionPath) : undefined}
                     inputRef={ref(`position-${index}`) as React.RefObject<HTMLInputElement>}
-                    onBlur={() => touch(positionPath)}
+                    onBlur={leave(positionPath)}
                     onChange={(event) => update(replaceAt(rows, index, { ...row, position: event.target.value }))}
                   />
                 </div>
