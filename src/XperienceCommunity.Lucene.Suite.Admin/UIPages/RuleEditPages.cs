@@ -212,9 +212,12 @@ public abstract class RuleEditPageBase(
         }
 
         var parsed = RuleEditMapping.Validate(model, stored, indexName);
-        if (parsed.Definition is not { } definition)
+        var errors = parsed.Definition is null
+            ? parsed.Errors
+            : await RuleEditMapping.CheckSettings(model.Conditions, RuleEditMapping.MergedActions(model), Registry, PropertiesForm, CancellationToken.None);
+        if (parsed.Definition is not { } definition || errors.Count > 0)
         {
-            return await Failure(formItems, string.Join(" ", parsed.Errors.Select(error => LuceneSuiteAdminResources.Format("lucenesuite.admin.common.patherror", error.Path, LuceneSuiteAdminResources.Message(error)))));
+            return await Failure(formItems, string.Join(" ", errors.Select(error => LuceneSuiteAdminResources.Format("lucenesuite.admin.common.patherror", error.Path, LuceneSuiteAdminResources.Message(error)))));
         }
 
         RuleEditMapping.Apply(model, definition, stored).CopyTo(rule);

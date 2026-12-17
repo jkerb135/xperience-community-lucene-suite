@@ -53,6 +53,19 @@ internal sealed class RulePropertiesForm(IFormItemCollectionProvider formItems, 
         return new RulePropertiesBinding(model, JsonSerializer.SerializeToElement(model, propertiesType, RuleSerializer.Options), errors);
     }
 
+    /// <summary>Checks stored values with all the class's rules, as a save does, without binding anything.</summary>
+    /// <param name="propertiesType">The properties class; needs a parameterless constructor.</param>
+    /// <param name="stored">The stored values, or null for the class's defaults.</param>
+    /// <param name="cancellationToken">Cancels the form engine's work.</param>
+    /// <returns>Each failing field's own error message by field name; empty when all pass.</returns>
+    /// <exception cref="JsonException">The stored values do not fit the class.</exception>
+    public async Task<IReadOnlyDictionary<string, string>> Check(Type propertiesType, JsonElement? stored, CancellationToken cancellationToken)
+    {
+        var items = await formItems.GetFormItems(Instance(propertiesType, stored), cancellationToken);
+        await Validate(items, skipRequired: false);
+        return await Errors(items.OfType<IFormComponent>());
+    }
+
     /// <summary>An instance of the class holding the stored values.</summary>
     /// <param name="propertiesType">The properties class; needs a parameterless constructor.</param>
     /// <param name="stored">The stored values, or null for the class's defaults.</param>

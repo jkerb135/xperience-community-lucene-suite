@@ -96,6 +96,7 @@ public sealed partial class AdminLocalizationConventionTests
         ["RuleListing.cs: \"yyyy-MM-dd HH:mm\""] = "Date format of the event log entry.",
         ["RuleListing.cs: \"All\""] = "Status filter value the client sends, not shown.",
         ["RuleSectionValidator.cs: \"actions.\""] = "JSON path prefix.",
+        ["RuleEditModel.cs: $\"{path}.properties.{JsonNamingPolicy.CamelCase.ConvertName(field)}\""] = "JSON path.",
         ["SearchEditModel.cs: \"hits.\""] = "JSON path prefix.",
         ["SearchListingPage.cs: \"Status\""] = "Column name; its caption comes from the resource.",
     };

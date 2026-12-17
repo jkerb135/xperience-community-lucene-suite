@@ -73,6 +73,16 @@ public sealed class RuleConditionsFormComponent(
     /// <inheritdoc />
     public override string ClientComponentName => "@xperience-community/lucene-suite/RuleConditions";
 
+    /// <summary>
+    /// Compatibility with the current client editor, removed with it: it reads only conditions without groups, so it gets that shape whenever
+    /// the shape can express them, and the grouped JSON as it is otherwise.
+    /// </summary>
+    protected override Task ConfigureClientProperties(RuleJsonClientProperties clientProperties)
+    {
+        clientProperties.Value = RuleEditMapping.LegacyConditions(clientProperties.Value) ?? clientProperties.Value;
+        return base.ConfigureClientProperties(clientProperties);
+    }
+
     /// <summary>Contact groups offered as contexts; none unless the user may view Kentico's Contact groups application, and none under the customer data platform.</summary>
     [FormComponentCommand]
     public async Task<ICommandResponse<QueryTesterContactGroups>> ContactGroups() =>

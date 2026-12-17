@@ -103,22 +103,44 @@ internal static partial class RuleSerializer
     }
 
     /// <summary>
-    /// Writes a rule in the shape without groups, which the rule editor reads: a conditions array of which any must match and an actions object.
+    /// Writes a rule in the shape without groups, which the admin's current conditions editor reads: a conditions array of which any must match
+    /// and an actions object.
     /// </summary>
     /// <param name="definition">The rule.</param>
     /// <returns>The conditions and actions JSON, or null when the rule has typed entries or groups that shape cannot express.</returns>
     public static (string Conditions, string Actions)? WriteLegacy(RuleDefinition definition)
     {
-        // Each group must be one condition (or none), and the groups must be combined with Any, the only way the shape combines conditions.
+        // Each group must fold into one condition, and the groups must be combined with Any, the only way the shape combines conditions.
+        var conditions = definition.Groups.Select(Fold).ToList();
         if (RuleEngine.HasTypedEntries(definition)
             || (definition.Match == RuleMatch.All && definition.Groups.Count > 1)
-            || definition.Groups.Any(group => group.Conditions.Count > 1))
+            || conditions.Contains(null))
         {
             return null;
         }
 
-        var conditions = definition.Groups.Select(group => group.Conditions.Count == 0 ? new RuleQueryCondition(null, null, [], []) : group.Conditions[0]);
         return (JsonSerializer.Serialize(conditions, Options), JsonSerializer.Serialize(definition.Actions, Options));
+    }
+
+    /// <summary>
+    /// The one condition without groups that matches the same searches as a group: one whose built-in conditions must all match and between them
+    /// test the query once, the visitor's contexts once and any number of facets, as a condition of that shape does.
+    /// </summary>
+    /// <param name="group">The group.</param>
+    /// <returns>The condition, or null when the shape has none for the group; an empty group is the condition that matches every search.</returns>
+    private static RuleQueryCondition? Fold(RuleGroup group)
+    {
+        if (group.Conditions.Count == 1)
+        {
+            return group.Conditions[0];
+        }
+
+        var texts = group.Conditions.Where(condition => condition.Anchoring is not null || condition.Pattern is not null).ToList();
+        var contexts = group.Conditions.Where(condition => condition.Contexts.Count > 0).ToList();
+        var facets = group.Conditions.SelectMany(condition => condition.Facets).ToList();
+        return (group.Conditions.Count > 1 && group.Match == RuleMatch.Any) || texts.Count > 1 || contexts.Count > 1 || facets.Count > RuleLimits.Facets
+            ? null
+            : new RuleQueryCondition(texts.FirstOrDefault()?.Anchoring, texts.FirstOrDefault()?.Pattern, facets, contexts.FirstOrDefault()?.Contexts ?? []);
     }
 
     /// <summary>Trims, collapses whitespace and lower-cases invariantly; no PII placeholders, unlike the analytics scrubber.</summary>

@@ -50,7 +50,7 @@ public sealed class EditPageSaveDatabaseTests
                 Actions = """{"boosts":[{"field":"Type","value":"Article","strength":40}]}""",
             };
             rules.Set(rule);
-            var page = new RuleEditPage(null!, null!, new OneIndex(), rules, null!, links, services) { IndexIdentifier = IndexId, RuleId = rule.RuleID };
+            var page = new RuleEditPage(null!, null!, new OneIndex(), rules, null!, links, new WithRuleTypes(services)) { IndexIdentifier = IndexId, RuleId = rule.RuleID };
             string editPath = links.GetPath<RuleEditPage>(new PageParameterValues { { typeof(SearchTuningSectionPage), IndexId }, { typeof(RuleEditPage), rule.RuleID } });
 
             foreach (string name in new[] { "Coffee 2", "Coffee 3", "Coffee 4" })
@@ -83,6 +83,45 @@ public sealed class EditPageSaveDatabaseTests
         {
             Cleanup();
         }
+    }
+
+    // Bug: a save stores a developer's settings that break their form rules, which the editor refuses while editing; or valid ones are not stored grouped.
+    [DatabaseFact]
+    public async Task Rule_SaveRefusesADevelopersSettingsThatBreakTheirRules_AtTheirPath_AndStoresValidOnesGrouped()
+    {
+        var services = Install();
+        var rules = services.GetRequiredService<IInfoProvider<RuleInfo>>();
+        Cleanup();
+        try
+        {
+            var page = new RuleCreatePage(null!, null!, new OneIndex(), rules, null!, services.GetRequiredService<IPageLinkGenerator>(), new WithRuleTypes(services))
+            {
+                IndexIdentifier = IndexId,
+            };
+
+            var refused = (ICommandResponse<FormSubmissionResult>)await Process(page, Sample(minimumResults: 0), Items());
+            Assert.Equal(FormSubmissionStatus.ValidationFailure, refused.Result.Status);
+            Assert.Contains("groups[0].conditions[0].properties.minimumResults", Messages(refused), StringComparison.Ordinal);
+            Assert.Equal(0, Scalar($"SELECT COUNT(*) FROM LuceneSuite_Rule WHERE IndexName = '{Index}'"));
+
+            Assert.IsType<NavigateResponse>(await Process(page, Sample(minimumResults: 2), Items()));
+            var saved = rules.Get().WhereEquals(nameof(RuleInfo.IndexName), Index).Single();
+            Assert.Contains("""{"type":"Tests.Editor.Sample","properties":{"phrase":"chuck","minimumResults":2}}""", saved.Conditions, StringComparison.Ordinal);
+            Assert.Equal("""[{"type":"LuceneSuite.CustomData","properties":{"data":{"a":1}}}]""", saved.Actions);
+        }
+        finally
+        {
+            Cleanup();
+        }
+
+        static RuleEditModel Sample(int minimumResults) => new()
+        {
+            DisplayName = "Sample",
+            Conditions = $$$"""{"match":"any","groups":[{"match":"all","conditions":[{"type":"Tests.Editor.Sample","properties":{"phrase":"chuck","minimumResults":{{{minimumResults}}}}}]}]}""",
+            UserData = """{"a":1}""",
+        };
+
+        static ICollection<IFormItem> Items() => [Named(new RuleStatusFormComponent(), nameof(RuleEditModel.Status), null)];
     }
 
     // The column must hold server-local time: Kentico's CI/CD and date input read it so, and would shift a UTC value.
@@ -213,6 +252,14 @@ public sealed class EditPageSaveDatabaseTests
 
     private static void Cleanup() =>
         Execute($"DELETE FROM LuceneSuite_Rule WHERE IndexName = '{Index}'; DELETE FROM LuceneSuite_Synonym WHERE IndexName = '{Index}'");
+
+    /// <summary>Kentico's services plus the rule types of this test assembly, which the tests' Kentico host does not register.</summary>
+    private sealed class WithRuleTypes(IServiceProvider services) : IServiceProvider
+    {
+        private static readonly RuleTypeRegistry Registry = new([typeof(RulePropertiesSample).Assembly, typeof(RuleTypeRegistry).Assembly]);
+
+        public object? GetService(Type serviceType) => serviceType == typeof(RuleTypeRegistry) ? Registry : services.GetService(serviceType);
+    }
 
     private sealed class OneIndex : ILuceneIndexManager
     {

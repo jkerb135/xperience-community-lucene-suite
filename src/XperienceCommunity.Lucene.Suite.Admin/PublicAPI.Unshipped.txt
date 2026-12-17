@@ -1652,3 +1652,5 @@ static XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeItem.operator !=(Xper
 static XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeItem.operator ==(XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeItem? left, XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeItem? right) -> bool
 static XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeListResult.operator !=(XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeListResult? left, XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeListResult? right) -> bool
 static XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeListResult.operator ==(XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeListResult? left, XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeListResult? right) -> bool
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleEditModel.Actions.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleEditModel.Actions.set -> void

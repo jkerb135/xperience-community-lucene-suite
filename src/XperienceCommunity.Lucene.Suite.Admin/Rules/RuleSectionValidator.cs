@@ -36,8 +36,9 @@ internal static class RuleSectionValidator
         switch (section)
         {
             case RuleJsonSection.Conditions:
-                // A placeholder action keeps the "no actions" rule from firing for a conditions-only check.
-                return Only(RuleSerializer.Parse(Placeholder, json, """{"userData":{}}"""), "conditions");
+                // A placeholder action keeps the "no actions" rule from firing for a conditions-only check; grouped conditions report at their
+                // own root paths (match, groups), so everything not under actions is the conditions'.
+                return [.. RuleSerializer.Parse(Placeholder, json, """{"userData":{}}""").Errors.Where(error => !Under(error.Path, "actions"))];
 
             case RuleJsonSection.Boosts:
                 return ActionArray(json, "boosts", LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.json.boosts"));
@@ -84,8 +85,11 @@ internal static class RuleSectionValidator
         return Only(RuleSerializer.Parse(Placeholder, "[]", actions.ToJsonString()), "actions." + name);
     }
 
-    private static IReadOnlyList<RuleError> Only(RuleParseResult result, string root) =>
-        [.. result.Errors.Where(error => error.Path == root || error.Path.StartsWith(root + "[", StringComparison.Ordinal) || error.Path.StartsWith(root + ".", StringComparison.Ordinal))];
+    private static IReadOnlyList<RuleError> Only(RuleParseResult result, string root) => [.. result.Errors.Where(error => Under(error.Path, root))];
+
+    /// <summary>Whether an error path is <paramref name="root"/> or below it.</summary>
+    private static bool Under(string path, string root) =>
+        path == root || path.StartsWith(root + "[", StringComparison.Ordinal) || path.StartsWith(root + ".", StringComparison.Ordinal);
 
     private static bool TryParse(string json, out JsonNode? node)
     {

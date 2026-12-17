@@ -29,14 +29,17 @@ public sealed class RuleEditModelTests
         """[{"anchoring":"contains","pattern":"coffee"}]""", actions,
         new DateTime(2026, 10, 11, 8, 30, 15, 123, DateTimeKind.Utc));
 
+    // Bug: a rule stored without groups opens in that shape, or the current editor's fields lose the boosts, custom data or the version token.
     [Fact]
-    public void FromRule_SplitsBoostsAndCustomData_AndCarriesTheVersion()
+    public void FromRule_OpensTheGroupedShape_FillsTheCurrentEditorsFields_AndCarriesTheVersion()
     {
         var model = RuleEditMapping.FromRule(Stored($$$"""{"pins":[{{{Pin}}}],"boosts":[{"field":"Type","value":"Article","strength":40}],"userData":{"banner":"x"}}"""));
 
+        Assert.Equal("""{"match":"any","groups":[{"match":"all","conditions":[{"type":"LuceneSuite.QueryText","properties":{"anchoring":"contains","pattern":"coffee"}}]}]}""", model.Conditions);
+        Assert.Equal(["LuceneSuite.Pin", "LuceneSuite.Boost", "LuceneSuite.CustomData"], JsonNode.Parse(model.Actions)!.AsArray().Select(entry => entry!["type"]!.GetValue<string>()));
         Assert.Equal("""[{"field":"Type","value":"Article","strength":40}]""", model.Boosts);
         Assert.Equal("x", JsonNode.Parse(model.UserData!)!["banner"]!.GetValue<string>());
-        Assert.Equal((3, true, """[{"anchoring":"contains","pattern":"coffee"}]"""), (model.Priority, model.Enabled, model.Conditions));
+        Assert.Equal((3, true), (model.Priority, model.Enabled));
         Assert.False(RuleEditMapping.IsStale(model.LoadedVersion, Stored("{}")));
     }
 
@@ -70,7 +73,7 @@ public sealed class RuleEditModelTests
         var model = RuleEditMapping.FromRule(Stored($$"""{"pins":[{{Pin}}]}"""));
         model.Hides = """["11111111-1111-1111-1111-111111111111"]""";
 
-        Assert.Equal(["actions.hides[0]"], RuleEditMapping.Validate(model, Stored("{}"), "articles").Errors.Select(error => error.Path));
+        Assert.Equal(["actions[1].properties.itemGuid"], RuleEditMapping.Validate(model, Stored("{}"), "articles").Errors.Select(error => error.Path));
     }
 
     [Fact]
@@ -97,23 +100,64 @@ public sealed class RuleEditModelTests
 
         Assert.Empty(result.Errors);
         Assert.Contains("\"pattern\":\"coffee grinder\"", saved.Conditions);
-        var actions = JsonNode.Parse(saved.Actions)!.AsObject();
-        Assert.Single(actions["pins"]!.AsArray());
-        Assert.Single(actions["boosts"]!.AsArray());
+        Assert.Equal(["LuceneSuite.Pin", "LuceneSuite.Boost"], JsonNode.Parse(saved.Actions)!.AsArray().Select(entry => entry!["type"]!.GetValue<string>()));
     }
 
+    // Bug: a save through the current editor, which never shows them, drops conditions and actions of types this site does not register.
     [Fact]
-    public void Apply_StoresTheGroupedShape_WhenTheShapeWithoutGroupsCannotExpressTheRule()
+    public void UnknownConditionsAndActions_AreKept_WhenTheCurrentEditorSaves()
     {
-        var stored = Stored($$"""{"pins":[{{Pin}}]}""");
+        var stored = Stored("""[{"type":"Acme.Promote","properties":{"brand":"Acme","boost":3}},{"type":"LuceneSuite.Hide","properties":{"itemGuid":"22222222-2222-2222-2222-222222222222"}}]""") with
+        {
+            Conditions = """{"match":"all","groups":[{"match":"any","conditions":[{"type":"Acme.CartValue","properties":{"minimum":50}}]}]}""",
+        };
         var model = RuleEditMapping.FromRule(stored);
-        model.Conditions = """{"match":"all","groups":[{"conditions":[{"type":"Acme.CartValue"}]}]}""";
+        model.Boosts = """[{"field":"Type","value":"Article","strength":40}]""";
 
-        var result = RuleEditMapping.Validate(model, stored, "articles");
-        var saved = RuleEditMapping.Apply(model, result.Definition!, stored);
+        var saved = RuleEditMapping.Apply(model, RuleEditMapping.Validate(model, stored, "articles").Definition!, stored);
 
-        Assert.Contains("\"type\":\"Acme.CartValue\"", saved.Conditions);
-        Assert.Contains("\"type\":\"LuceneSuite.Pin\"", saved.Actions);
+        Assert.Contains("""{"type":"Acme.CartValue","properties":{"minimum":50}}""", saved.Conditions, StringComparison.Ordinal);
+        Assert.Contains("""{"type":"Acme.Promote","properties":{"brand":"Acme","boost":3}}""", saved.Actions, StringComparison.Ordinal);
+        Assert.Equal(["LuceneSuite.Hide", "LuceneSuite.Boost", "Acme.Promote"], JsonNode.Parse(saved.Actions)!.AsArray().Select(entry => entry!["type"]!.GetValue<string>()));
+    }
+
+    // Bug: opening a rule stored without groups and saving it changes which searches it fires on, or the current editor no longer reads its conditions.
+    [Theory]
+    [MemberData(nameof(RuleEngineTests.ConditionsWithoutGroups), MemberType = typeof(RuleEngineTests))]
+    public void RuleStoredWithoutGroups_SavesInTheGroupedShape_FiringOnTheSameSearches_AndTheCurrentEditorStillReadsIt(string conditions)
+    {
+        var stored = Stored($$"""{"hides":["{{Hide}}"]}""") with { Conditions = conditions };
+        var model = RuleEditMapping.FromRule(stored);
+        var saved = RuleEditMapping.Apply(model, RuleEditMapping.Validate(model, stored, "articles").Definition!, stored);
+        var before = Definition(stored);
+        var after = Definition(saved);
+
+        Assert.StartsWith("{", saved.Conditions, StringComparison.Ordinal);
+        Assert.StartsWith("[", saved.Actions, StringComparison.Ordinal);
+        RuleEngineTests.AssertSameFiring(before, after);
+        Assert.Equal(RuleSerializer.WriteLegacy(before)!.Value.Conditions, RuleEditMapping.LegacyConditions(RuleEditMapping.FromRule(saved).Conditions));
+
+        static RuleDefinition Definition(StoredRule rule) => RuleSerializer.Parse(new RuleMetadata(1, "articles", 1, true, null, null), rule.Conditions, rule.Actions).Definition!;
+    }
+
+    // Bug: after a save writes per-pin settings, the current editor's checkbox no longer shows them or no longer changes them.
+    [Fact]
+    public void PinsFilterSetting_SurvivesASave_AndTheCheckboxStillChangesIt()
+    {
+        var first = Save(Stored($$"""{"pins":[{{Pin}}],"pinsRespectFilters":false}"""), respectFilters: null);
+        var reopened = RuleEditMapping.FromRule(first);
+        var second = Save(first, respectFilters: true);
+
+        Assert.False(reopened.PinsRespectFilters);
+        Assert.DoesNotContain("respectFilters", reopened.Pins, StringComparison.Ordinal);
+        Assert.Contains("\"respectFilters\":true", second.Actions, StringComparison.Ordinal);
+
+        static StoredRule Save(StoredRule stored, bool? respectFilters)
+        {
+            var model = RuleEditMapping.FromRule(stored);
+            model.PinsRespectFilters = respectFilters ?? model.PinsRespectFilters;
+            return RuleEditMapping.Apply(model, RuleEditMapping.Validate(model, stored, "articles").Definition!, stored);
+        }
     }
 
     // Bug: the editor's save path skips the name check rules saved from code get, so a name only the form's field rule catches is stored.
@@ -156,6 +200,7 @@ public sealed class RuleEditModelTests
     [InlineData(RuleJsonSection.Conditions, """[{"anchoring":"contains","pattern":""},{"facets":[{"dimension":"d","value":""}]}]""", "conditions[0].pattern,conditions[1].facets[0].value")]
     [InlineData(RuleJsonSection.Conditions, "[{", "conditions")]
     [InlineData(RuleJsonSection.Conditions, "[]", "")]
+    [InlineData(RuleJsonSection.Conditions, """{"groups":[{"conditions":[{"type":"LuceneSuite.QueryText","properties":{"anchoring":"is"}}]}]}""", "groups[0].conditions[0].properties.pattern")]
     [InlineData(RuleJsonSection.Boosts, """[{"field":"Type","value":"a","strength":0}]""", "actions.boosts[0].strength")]
     [InlineData(RuleJsonSection.Boosts, "[{", "actions.boosts")]
     [InlineData(RuleJsonSection.Boosts, "[]", "")]
@@ -225,15 +270,16 @@ public sealed class RuleEditModelTests
         Assert.DoesNotContain(typeof(StoredRule).GetProperties(), property => property.Name == nameof(RuleEditModel.Status));
     }
 
+    // Bug: each open and save of an unchanged rule rewrites it (a new shape or order every time), or the current editor loses part of a condition.
     [Fact]
-    public void OpenAndSave_StoresIdenticalJson()
+    public void OpenAndSave_StoresIdenticalJson_AfterTheFirstSave()
     {
         string conditions = """[{"anchoring":"contains","pattern":"coffee","facets":[{"dimension":"ContentType","value":"Article"}],"contexts":["VIPs","mobile"]}]""";
         string actions = $$"""{"pins":[{{Pin}}],"hides":["{{Hide}}"],"boosts":[{"field":"Type","value":"Article","strength":40}],"userData":{"banner":"x"},"pinsRespectFilters":false}""";
         var first = Save(Stored(actions) with { Conditions = conditions });
         var second = Save(first);
 
-        Assert.Equal(conditions, first.Conditions);
+        Assert.Equal(conditions, RuleEditMapping.LegacyConditions(RuleEditMapping.FromRule(first).Conditions));
         Assert.Equal((first.Conditions, first.Actions), (second.Conditions, second.Actions));
 
         static StoredRule Save(StoredRule stored)

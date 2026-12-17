@@ -109,21 +109,27 @@ public sealed class RuleEngineTests
         Assert.Equal([1, 2], outcome.UnevaluatedRuleIds);
     }
 
+    /// <summary>Conditions stored without groups, one shape of each kind and combination.</summary>
+    public static TheoryData<string> ConditionsWithoutGroups =>
+    [
+        """[{"anchoring":"is","pattern":"coffee grinder"}]""",
+        """[{"anchoring":"is","pattern":""}]""",
+        """[{"anchoring":"startsWith","pattern":"coffee"}]""",
+        """[{"anchoring":"startsWith","pattern":"coffee grinder"}]""",
+        """[{"anchoring":"endsWith","pattern":"grinder"}]""",
+        """[{"anchoring":"contains","pattern":"coffee grinder"}]""",
+        """[{"anchoring":"contains","pattern":"grinder"}]""",
+        """[{"anchoring":"contains","pattern":"1234567890"}]""",
+        """[{"facets":[{"dimension":"type","value":"Article"},{"dimension":"brand","value":"Acme"}]}]""",
+        """[{"contexts":["vip","b2b"]}]""",
+        """[{"anchoring":"is","pattern":"tea"},{"anchoring":"is","pattern":"coffee"}]""",
+        """[{"anchoring":"startsWith","pattern":"coffee","facets":[{"dimension":"type","value":"Article"}],"contexts":["vip","b2b"]},{"anchoring":"is","pattern":"tea"}]""",
+        """[{}]""",
+        "[]",
+    ];
+
     [Theory]
-    [InlineData("""[{"anchoring":"is","pattern":"coffee grinder"}]""")]
-    [InlineData("""[{"anchoring":"is","pattern":""}]""")]
-    [InlineData("""[{"anchoring":"startsWith","pattern":"coffee"}]""")]
-    [InlineData("""[{"anchoring":"startsWith","pattern":"coffee grinder"}]""")]
-    [InlineData("""[{"anchoring":"endsWith","pattern":"grinder"}]""")]
-    [InlineData("""[{"anchoring":"contains","pattern":"coffee grinder"}]""")]
-    [InlineData("""[{"anchoring":"contains","pattern":"grinder"}]""")]
-    [InlineData("""[{"anchoring":"contains","pattern":"1234567890"}]""")]
-    [InlineData("""[{"facets":[{"dimension":"type","value":"Article"},{"dimension":"brand","value":"Acme"}]}]""")]
-    [InlineData("""[{"contexts":["vip","b2b"]}]""")]
-    [InlineData("""[{"anchoring":"is","pattern":"tea"},{"anchoring":"is","pattern":"coffee"}]""")]
-    [InlineData("""[{"anchoring":"startsWith","pattern":"coffee","facets":[{"dimension":"type","value":"Article"}],"contexts":["vip","b2b"]},{"anchoring":"is","pattern":"tea"}]""")]
-    [InlineData("""[{}]""")]
-    [InlineData("[]")]
+    [MemberData(nameof(ConditionsWithoutGroups))]
     public void StoredWithoutGroups_AndWrittenWithGroups_FireOnTheSameSearches(string conditions)
     {
         var metadata = new RuleMetadata(1, Index, 1, true, null, null);
@@ -131,6 +137,15 @@ public sealed class RuleEngineTests
         var written = RuleSerializer.Write(stored);
         var grouped = RuleSerializer.Parse(metadata, written.Conditions, written.Actions).Definition!;
 
+        Assert.StartsWith("{", written.Conditions, StringComparison.Ordinal);
+        AssertSameFiring(stored, grouped);
+    }
+
+    /// <summary>Asserts that two rules of the <c>articles</c> index fire on the same searches, over queries, facets and contexts that tell the presets apart.</summary>
+    /// <param name="expected">One rule.</param>
+    /// <param name="actual">The other rule.</param>
+    internal static void AssertSameFiring(RuleDefinition expected, RuleDefinition actual)
+    {
         string?[] queries =
         [
             "  Coffee   GRINDER ", "coffee grinder beans", "", null, "coffee", "best coffee", "coffee grinder", "grinder coffee", "best coffee grinder deals",
@@ -139,10 +154,9 @@ public sealed class RuleEngineTests
         Dictionary<string, IReadOnlyList<string>>[] facets = [[], new() { ["type"] = ["Blog", "Article"], ["brand"] = ["Acme"] }, new() { ["type"] = ["Article"] }];
         string[][] contexts = [[], ["b2b"], ["guest"], ["vip"]];
 
-        Assert.StartsWith("{", written.Conditions, StringComparison.Ordinal);
         foreach (var input in queries.SelectMany(query => facets.SelectMany(facet => contexts.Select(context => Input(query, facet, context)))))
         {
-            Assert.Equal(Fired(RuleEngine.Evaluate([stored], input)), Fired(RuleEngine.Evaluate([grouped], input)));
+            Assert.Equal(Fired(RuleEngine.Evaluate([expected], input)), Fired(RuleEngine.Evaluate([actual], input)));
         }
     }
 

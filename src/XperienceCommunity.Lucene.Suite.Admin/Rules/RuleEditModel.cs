@@ -48,32 +48,42 @@ public sealed class RuleEditModel
     [DateTimeInputComponent(Label = "{$lucenesuite.admin.rules.field.validuntil$}", ExplanationText = "{$lucenesuite.admin.rules.field.validuntil.explanation$}", Order = 7)]
     public DateTime? ValidUntil { get; set; }
 
-    /// <summary>Conditions JSON (array).</summary>
+    /// <summary>
+    /// Conditions JSON in the grouped shape (<c>{ "match", "groups": [ { "match", "conditions": [ { "type", "properties" } ] } ] }</c>); the
+    /// shape without groups (an array) is read too.
+    /// </summary>
     [RuleJsonValidationRule(RuleJsonSection.Conditions)]
     [RuleConditionsComponent(Label = "{$lucenesuite.admin.rules.field.conditions$}", Order = 11)]
-    public string Conditions { get; set; } = "[]";
+    public string Conditions { get; set; } = """{"match":"any","groups":[]}""";
 
-    /// <summary>Boosts JSON (array).</summary>
+    /// <summary>
+    /// Actions JSON in the grouped shape (<c>[ { "type", "properties" } ]</c>). While the current client editor posts the built-in actions in
+    /// the fields below, a save takes those from the fields and every other entry from here.
+    /// </summary>
+    [RuleHiddenComponent(Order = 20)]
+    public string Actions { get; set; } = "[]";
+
+    /// <summary>Compatibility field of the current client editor, removed with it: boosts JSON (array).</summary>
     [RuleJsonValidationRule(RuleJsonSection.Boosts)]
     [RuleBoostsComponent(Label = "{$lucenesuite.admin.rules.field.boosts$}", Order = 21)]
     public string Boosts { get; set; } = "[]";
 
-    /// <summary>Pins JSON (array of itemGuid and position).</summary>
+    /// <summary>Compatibility field of the current client editor, removed with it: pins JSON (array of itemGuid and position).</summary>
     [RuleJsonValidationRule(RuleJsonSection.Pins)]
     [RulePinsComponent(Label = "{$lucenesuite.admin.rules.field.pins$}", Order = 22)]
     public string Pins { get; set; } = "[]";
 
-    /// <summary>Whether pinned items must still match the applied facets.</summary>
+    /// <summary>Compatibility field of the current client editor, removed with it: whether pinned items must still match the applied facets.</summary>
     [CheckBoxComponent(Label = "{$lucenesuite.admin.rules.field.pinsrespectfilters$}", Order = 23)]
     public bool PinsRespectFilters { get; set; } = true;
 
-    /// <summary>Hides JSON (array of item GUIDs).</summary>
+    /// <summary>Compatibility field of the current client editor, removed with it: hides JSON (array of item GUIDs).</summary>
     [RuleJsonValidationRule(RuleJsonSection.Hides)]
     [RuleHidesConflictValidationRule]
     [RuleHidesComponent(Label = "{$lucenesuite.admin.rules.field.hides$}", Order = 24)]
     public string Hides { get; set; } = "[]";
 
-    /// <summary>Custom data returned with fired results (JSON object).</summary>
+    /// <summary>Compatibility field of the current client editor, removed with it: custom data returned with fired results (JSON object).</summary>
     [RuleJsonValidationRule(RuleJsonSection.UserData)]
     [TextAreaComponent(
         Label = "{$lucenesuite.admin.rules.field.userdata$}",
@@ -126,6 +136,10 @@ internal static class RuleEditMapping
 {
     private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true };
 
+    // Stored rules are read without their real metadata, and conditions alone with an action, so only the JSON decides whether they read.
+    private static readonly RuleMetadata Placeholder = new(0, "editor", 1, true, null, null);
+    private const string PlaceholderActions = """{"userData":{}}""";
+
     /// <summary>Version token compared at save (round-trip format of LastModified).</summary>
     public static string VersionOf(StoredRule rule) => VersionOf(rule.LastModified);
 
@@ -135,13 +149,12 @@ internal static class RuleEditMapping
     /// <summary>True when the row changed after the form loaded it (or the form carries no version).</summary>
     public static bool IsStale(string? loadedVersion, StoredRule stored) => loadedVersion != VersionOf(stored);
 
-    /// <summary>The form's values for a stored rule.</summary>
+    /// <summary>The form's values for a stored rule: a readable rule in the grouped shape whatever shape it is stored in, an unreadable one as stored.</summary>
     /// <param name="rule">The stored rule.</param>
     /// <param name="serverZone">Time zone of the form's dates; null is this machine's.</param>
     public static RuleEditModel FromRule(StoredRule rule, TimeZoneInfo? serverZone = null)
     {
-        var actions = ParseObject(rule.Actions);
-        return new RuleEditModel
+        var model = new RuleEditModel
         {
             DisplayName = rule.DisplayName,
             Description = rule.Description,
@@ -149,17 +162,33 @@ internal static class RuleEditMapping
             Priority = rule.Priority,
             ValidFrom = ServerTime.FromUtc(rule.ValidFromUtc, serverZone),
             ValidUntil = ServerTime.FromUtc(rule.ValidUntilUtc, serverZone),
-            Conditions = string.IsNullOrWhiteSpace(rule.Conditions) ? "[]" : rule.Conditions,
-            Boosts = actions?["boosts"]?.ToJsonString() ?? "[]",
-            Pins = actions?["pins"]?.ToJsonString() ?? "[]",
-            PinsRespectFilters = actions?["pinsRespectFilters"]?.GetValue<bool>() ?? true,
-            Hides = actions?["hides"]?.ToJsonString() ?? "[]",
-            UserData = actions?["userData"]?.ToJsonString(Indented),
             LoadedVersion = VersionOf(rule),
         };
+
+        if (RuleSerializer.Parse(Placeholder, rule.Conditions, rule.Actions).Definition is not { } definition)
+        {
+            // Opened as stored, so the editor shows the errors and a save without changes loses nothing.
+            model.Conditions = string.IsNullOrWhiteSpace(rule.Conditions) ? "[]" : rule.Conditions;
+            model.Actions = string.IsNullOrWhiteSpace(rule.Actions) ? "[]" : rule.Actions;
+            FillCompatibilityFields(model, ParseObject(rule.Actions));
+            return model;
+        }
+
+        (model.Conditions, model.Actions) = RuleSerializer.Write(definition);
+        FillCompatibilityFields(model, BuiltInActions(definition.Actions));
+        return model;
     }
 
-    /// <summary>Builds the actions JSON from the form; empty lists are omitted.</summary>
+    /// <summary>
+    /// The conditions for the current client editor, which reads only the shape without groups: that shape when it can express them, else
+    /// null. Removed with that editor.
+    /// </summary>
+    /// <param name="conditions">Conditions JSON in either shape.</param>
+    /// <returns>The conditions array, or null for conditions that are unreadable or need groups or typed entries.</returns>
+    public static string? LegacyConditions(string? conditions) =>
+        RuleSerializer.Parse(Placeholder, conditions, PlaceholderActions).Definition is { } definition ? RuleSerializer.WriteLegacy(definition)?.Conditions : null;
+
+    /// <summary>Builds the built-in actions JSON (the shape without groups) from the current client editor's fields; empty lists are omitted.</summary>
     /// <exception cref="JsonException">A field is not valid JSON (the field validation rules reject this first).</exception>
     public static string ActionsJson(RuleEditModel model)
     {
@@ -176,6 +205,59 @@ internal static class RuleEditMapping
         return actions.ToJsonString();
     }
 
+    /// <summary>
+    /// The actions a save checks and stores, in the grouped shape: the built-in actions of the current client editor's fields, then every entry of
+    /// <see cref="RuleEditModel.Actions"/> that is not built in. Each field's JSON was checked by its own validation rule before.
+    /// </summary>
+    /// <exception cref="JsonException">A field is not valid JSON.</exception>
+    public static string MergedActions(RuleEditModel model)
+    {
+        var built = JsonNode.Parse(ActionsJson(model))!.AsObject();
+        var actions = new JsonArray();
+        foreach (var pin in Items(built, "pins"))
+        {
+            // Pins posted without their own setting take the checkbox's.
+            if (pin is JsonObject properties && !properties.ContainsKey("respectFilters"))
+            {
+                properties["respectFilters"] = model.PinsRespectFilters;
+            }
+
+            actions.Add(Entry(RulePresets.Pin, pin));
+        }
+
+        foreach (var hide in Items(built, "hides"))
+        {
+            actions.Add(Entry(RulePresets.Hide, new JsonObject { ["itemGuid"] = hide }));
+        }
+
+        foreach (var boost in Items(built, "boosts"))
+        {
+            actions.Add(Entry(RulePresets.Boost, boost));
+        }
+
+        if (built["userData"] is { } data)
+        {
+            actions.Add(Entry(RulePresets.CustomData, new JsonObject { ["data"] = data.DeepClone() }));
+        }
+
+        if (!string.IsNullOrWhiteSpace(model.Actions) && JsonNode.Parse(model.Actions) is JsonArray posted)
+        {
+            foreach (var entry in posted.Where(entry => !(entry?["type"] is JsonValue value && value.TryGetValue<string>(out var type) && IsBuiltInAction(type))))
+            {
+                actions.Add(entry?.DeepClone());
+            }
+        }
+
+        return actions.ToJsonString();
+
+        static IEnumerable<JsonNode?> Items(JsonObject actions, string name) => (actions[name] as JsonArray ?? []).Select(item => item?.DeepClone());
+
+        static JsonObject Entry(string type, JsonNode? properties) => new() { ["type"] = type, ["properties"] = properties };
+
+        static bool IsBuiltInAction(string type) =>
+            new[] { RulePresets.Pin, RulePresets.Hide, RulePresets.Boost, RulePresets.CustomData }.Contains(type, StringComparer.OrdinalIgnoreCase);
+    }
+
     /// <summary>Validates the whole edited rule against the freshly stored row with the save checks rules saved from code get too.</summary>
     /// <param name="model">The form's values.</param>
     /// <param name="stored">The stored row.</param>
@@ -187,7 +269,7 @@ internal static class RuleEditMapping
         string actions;
         try
         {
-            actions = ActionsJson(model);
+            actions = MergedActions(model);
         }
         catch (JsonException exception)
         {
@@ -201,12 +283,51 @@ internal static class RuleEditMapping
     }
 
     /// <summary>
-    /// The row's new values: the edited fields, with the normalized JSON of the validated definition in the shape the editor reads, or in the
-    /// grouped shape when that one cannot express the rule.
+    /// Checks the settings of every developer's condition and action of a rule that passed <see cref="Validate"/> with its type's form rules, as
+    /// the editor does while editing, so a save cannot store settings the editor refuses. Built-in and unregistered types are not checked.
     /// </summary>
+    /// <param name="conditions">The checked conditions JSON; the shape without groups holds no developer's conditions.</param>
+    /// <param name="actions">The checked actions JSON, as <see cref="MergedActions"/> builds it.</param>
+    /// <param name="registry">The registered types.</param>
+    /// <param name="form">Kentico's form engine over a settings class.</param>
+    /// <param name="cancellationToken">Cancels the form engine's work.</param>
+    /// <returns>Each failing field's error at its path in the given JSON, such as <c>groups[0].conditions[1].properties.minimumResults</c>; empty when all pass.</returns>
+    public static async Task<IReadOnlyList<RuleError>> CheckSettings(string conditions, string actions, RuleTypeRegistry registry, RulePropertiesForm form, CancellationToken cancellationToken)
+    {
+        var groups = conditions.TrimStart().StartsWith('{') ? JsonSerializer.Deserialize<RuleSerializer.StoredConditions>(conditions, RuleSerializer.Options)?.Groups ?? [] : [];
+        var actionList = actions.TrimStart().StartsWith('[') ? JsonSerializer.Deserialize<List<RuleSerializer.StoredEntry?>>(actions, RuleSerializer.Options) ?? [] : [];
+        var entries = groups
+            .SelectMany((group, g) => (group?.Conditions ?? []).Select((entry, c) => (Kind: RuleTypeKind.Condition, Entry: entry, Path: $"groups[{g}].conditions[{c}]")))
+            .Concat(actionList.Select((entry, a) => (Kind: RuleTypeKind.Action, Entry: entry, Path: $"actions[{a}]")));
+
+        var errors = new List<RuleError>();
+        foreach (var (kind, entry, path) in entries)
+        {
+            if (entry?.Type is not { } identifier || registry.Find(kind, identifier) is not { IsPreset: false, PropertiesType: { } type })
+            {
+                continue;
+            }
+
+            try
+            {
+                foreach (var (field, message) in await form.Check(type, entry.Properties, cancellationToken))
+                {
+                    errors.Add(new RuleError($"{path}.properties.{JsonNamingPolicy.CamelCase.ConvertName(field)}", message));
+                }
+            }
+            catch (JsonException)
+            {
+                errors.Add(ValidationTexts.WrongType.At($"{path}.properties"));
+            }
+        }
+
+        return errors;
+    }
+
+    /// <summary>The row's new values: the edited fields, with the validated definition's JSON in the grouped shape.</summary>
     public static StoredRule Apply(RuleEditModel model, RuleDefinition definition, StoredRule stored)
     {
-        var (conditions, actions) = RuleSerializer.WriteLegacy(definition) ?? RuleSerializer.Write(definition);
+        var (conditions, actions) = RuleSerializer.Write(definition);
         return stored with
         {
             DisplayName = model.DisplayName.Trim(),
@@ -218,6 +339,33 @@ internal static class RuleEditMapping
             Conditions = conditions,
             Actions = actions,
         };
+    }
+
+    /// <summary>
+    /// The built-in actions as the current client editor's fields hold them: pins without their own filter setting when all pins agree, so the
+    /// checkbox shows and changes it.
+    /// </summary>
+    /// <param name="actions">The rule's built-in actions.</param>
+    /// <returns>The actions object.</returns>
+    private static JsonObject BuiltInActions(RuleActions actions)
+    {
+        var respect = actions.Pins.Select(pin => pin.RespectFilters ?? actions.PinsRespectFilters).Distinct().ToList();
+        var shown = respect.Count == 1
+            ? actions with { Pins = [.. actions.Pins.Select(pin => pin with { RespectFilters = null })], PinsRespectFilters = respect[0] }
+            : actions;
+        return JsonSerializer.SerializeToNode(shown, RuleSerializer.Options)!.AsObject();
+    }
+
+    /// <summary>Fills the current client editor's action fields from a built-in actions object.</summary>
+    /// <param name="model">The form's values.</param>
+    /// <param name="actions">The actions object, or null when the stored actions are not one.</param>
+    private static void FillCompatibilityFields(RuleEditModel model, JsonObject? actions)
+    {
+        model.Boosts = actions?["boosts"]?.ToJsonString() ?? "[]";
+        model.Pins = actions?["pins"]?.ToJsonString() ?? "[]";
+        model.PinsRespectFilters = actions?["pinsRespectFilters"]?.GetValue<bool>() ?? true;
+        model.Hides = actions?["hides"]?.ToJsonString() ?? "[]";
+        model.UserData = actions?["userData"]?.ToJsonString(Indented);
     }
 
     private static void AddArray(JsonObject actions, string name, string? json)
