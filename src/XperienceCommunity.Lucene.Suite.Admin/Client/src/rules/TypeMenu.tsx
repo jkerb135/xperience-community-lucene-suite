@@ -59,13 +59,15 @@ export const TypeMenu = ({
   /** Opens or closes the menu; closing clears the filter. */
   const toggle = (next: boolean) => {
     setOpen(next);
-    if (!next) {
-      setFilter("");
-      // A pick moves focus to what it added; every other way of closing returns it to the button.
-      if (!picked.current) {
-        trigger()?.focus();
-      }
+    if (next) {
       picked.current = false;
+      return;
+    }
+    setFilter("");
+    // A pick moves focus to what it added; every other way of closing returns it to the button. The menu may report its own
+    // close after a pick, so the pick is remembered until the menu opens again.
+    if (!picked.current) {
+      trigger()?.focus();
     }
   };
 

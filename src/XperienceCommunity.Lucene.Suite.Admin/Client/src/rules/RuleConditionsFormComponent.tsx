@@ -155,10 +155,14 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
   const errors = partitionConditionErrors(useServerErrors(props, props.value ?? "", "Conditions"));
   const { touch, visible, leave, leaveGroup } = useTouched(props);
 
-  // Focus moves after the next render, once what it moves to exists.
+  // Focus moves after the next render, once what it moves to exists, and after the closing type menu has handed focus back to its button.
   const [pendingFocus, setPendingFocus] = useState<{ readonly run: () => void }>();
   useEffect(() => {
-    pendingFocus?.run();
+    if (!pendingFocus) {
+      return;
+    }
+    const timer = window.setTimeout(pendingFocus.run);
+    return () => window.clearTimeout(timer);
   }, [pendingFocus]);
   /** Focuses the first element matching `selector` (or `fallback`) inside the component after the next render. */
   const focusLater = (selector: string, fallback?: string) =>
@@ -173,7 +177,8 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
     update(g === null ? addGroup(shown, entry) : addCondition(shown, g, entry));
     // The new condition's first control, or its heading while it has none (a developer's form still loading).
     const card = `[data-condition="${entry.key}"]`;
-    focusLater(`${card} [data-body] input:not([disabled]), ${card} [data-body] textarea:not([disabled]), ${card} [data-body] button:not([disabled])`, `${card} [data-heading]`);
+    const focusable = ["input", "textarea", "button"].map((tag) => `${card} [data-body] ${tag}:not([disabled]):not([type="hidden"]):not([tabindex="-1"])`);
+    focusLater(focusable.join(", "), `${card} [data-heading]`);
   };
   /** Removes condition `c` of group `g`, or the whole group when `c` is negative; announces it and focuses the nearest add button. */
   const remove = (g: number, c: number) => {
