@@ -28,7 +28,10 @@ namespace XperienceCommunity.Lucene.Suite.Rules;
 /// <param name="budget">Total time the search's custom conditions and actions may take.</param>
 /// <param name="timeProvider">The clock the budget runs on.</param>
 /// <param name="requestAborted">Canceled when the request is aborted; cancels the custom conditions and actions.</param>
-/// <param name="skipped">Told about each skipped rule, except rules skipped because the request was aborted.</param>
+/// <param name="skipped">
+/// Told about each skipped rule and the full name of the exception type that caused it (null when none did), except rules skipped because the
+/// request was aborted.
+/// </param>
 internal sealed class RuleEvaluator(
     IReadOnlyList<RuleDefinition> rules,
     RuleInput input,
@@ -40,7 +43,7 @@ internal sealed class RuleEvaluator(
     TimeSpan budget,
     TimeProvider timeProvider,
     CancellationToken requestAborted,
-    Action<SuiteSkippedRule> skipped)
+    Action<SuiteSkippedRule, string?> skipped)
 {
     /// <summary>Most distinct normalized values of a field the field-value condition reads; a field with more skips its rule, bounding memory.</summary>
     internal const int MaxFieldValues = 10_000;
@@ -171,7 +174,7 @@ internal sealed class RuleEvaluator(
                     // An aborted request is not a failure: nobody reads the results, so nothing is logged.
                     if (!(skip.Reason == SuiteRuleSkipReason.Timeout && requestAborted.IsCancellationRequested))
                     {
-                        skipped(skippedRule);
+                        skipped(skippedRule, skip.Failure);
                     }
                 }
             }
@@ -352,9 +355,9 @@ internal sealed class RuleEvaluator(
         {
             holds = FieldHoldsQuery(reader, analyzer, field, input.Query);
         }
-        catch (Exception)
+        catch (Exception exception)
         {
-            throw new RuleSkippedException(type, SuiteRuleSkipReason.Failed);
+            throw new RuleSkippedException(type, SuiteRuleSkipReason.Failed, exception.GetType().FullName);
         }
 
         return holds ?? throw new RuleSkippedException(type, SuiteRuleSkipReason.InvalidProperties);
@@ -388,9 +391,9 @@ internal sealed class RuleEvaluator(
         {
             throw new RuleSkippedException(type, SuiteRuleSkipReason.Timeout);
         }
-        catch (Exception)
+        catch (Exception exception)
         {
-            throw new RuleSkippedException(type, SuiteRuleSkipReason.Failed);
+            throw new RuleSkippedException(type, SuiteRuleSkipReason.Failed, exception.GetType().FullName);
         }
     }
 
@@ -469,8 +472,12 @@ internal sealed class RuleEvaluator(
     /// <summary>Thrown inside the evaluator to skip the rule being evaluated.</summary>
     /// <param name="type">The type identifier that caused the skip.</param>
     /// <param name="reason">Why the rule is skipped.</param>
-    private sealed class RuleSkippedException(string type, SuiteRuleSkipReason reason) : Exception
+    /// <param name="failure">Full name of the exception type that caused the skip, or null when none did.</param>
+    private sealed class RuleSkippedException(string type, SuiteRuleSkipReason reason, string? failure = null) : Exception
     {
+        /// <summary>Full name of the exception type that caused the skip, or null when none did.</summary>
+        public string? Failure { get; } = failure;
+
         /// <summary>The type identifier that caused the skip.</summary>
         public string Type { get; } = type;
 

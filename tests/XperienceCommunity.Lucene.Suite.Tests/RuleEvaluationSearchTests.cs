@@ -106,7 +106,8 @@ public sealed class RuleEvaluationSearchTests
         Assert.Empty(setup.Logger.Warnings);
     }
 
-    // Bug: the custom code's exception (which may quote the visitor's query) or the query itself reaches the log.
+    // Bug: the custom code's exception message (which may quote the visitor's query) or the query itself reaches the log, or the log does
+    // not say what failed.
     [Fact]
     public void SkipWarning_DoesNotContainTheQueryText()
     {
@@ -116,6 +117,7 @@ public sealed class RuleEvaluationSearchTests
 
         string warning = Assert.Single(setup.Logger.Warnings);
         Assert.Contains("Tests.Eval.Throws", warning, StringComparison.Ordinal);
+        Assert.Contains("System.InvalidOperationException", warning, StringComparison.Ordinal);
         Assert.DoesNotContain("secret", warning, StringComparison.OrdinalIgnoreCase);
     }
 

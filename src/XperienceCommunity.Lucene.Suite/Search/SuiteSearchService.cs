@@ -259,7 +259,7 @@ public class SuiteSearchService : ISuiteSearchService
                         serviceProvider.GetRequiredService<IOptions<SuiteSearchOptions>>().Value.Rules.CustomConditionBudget,
                         timeProvider,
                         requestAborted,
-                        skipped => WarnSkippedRule(request.IndexName, skipped)).Finish;
+                        (skipped, failure) => WarnSkippedRule(request.IndexName, skipped, failure)).Finish;
                 }
             }
             catch (Exception exception)
@@ -424,19 +424,24 @@ public class SuiteSearchService : ISuiteSearchService
         }
     }
 
-    /// <summary>Logs a skipped rule as a warning, at most once a minute; names the index, rule, type and reason, never the query.</summary>
+    /// <summary>
+    /// Logs a skipped rule as a warning, at most once a minute. Names the index, rule, type, reason and the exception's type; never the exception's
+    /// message or stack trace, which custom code may fill with the query.
+    /// </summary>
     /// <param name="index">Index searched.</param>
     /// <param name="skipped">The skipped rule.</param>
-    private void WarnSkippedRule(string index, SuiteSkippedRule skipped)
+    /// <param name="failure">Full name of the exception type that caused the skip, or null when none did.</param>
+    private void WarnSkippedRule(string index, SuiteSkippedRule skipped, string? failure)
     {
         if (skippedRuleLogThrottle.ShouldLog())
         {
             logger.LogWarning(
-                "Lucene Suite skipped rule {RuleId} on index {Index} because of condition or action {Type} (reason: {Reason}); the search ran without the rule (further skips suppressed for a minute).",
+                "Lucene Suite skipped rule {RuleId} on index {Index} because of condition or action {Type} (reason: {Reason}, exception: {ExceptionType}); the search ran without the rule (further skips suppressed for a minute).",
                 skipped.RuleId,
                 index,
                 skipped.Type,
-                skipped.Reason);
+                skipped.Reason,
+                failure ?? "none");
         }
     }
 
