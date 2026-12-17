@@ -155,7 +155,10 @@ public sealed class TestListingPage(
     /// </summary>
     private const int DateWidth = 18;
 
-    /// <summary>The status cell: Draft and Stopped in the default color, Running and Applied as success; Applied names the applied variant.</summary>
+    /// <summary>
+    /// The status cell, each with an icon: Draft neutral (dashed circle), Stopped in the default color (minus circle), Running and Applied as
+    /// success (check circle); Applied names the applied variant.
+    /// </summary>
     /// <param name="status">The stored status.</param>
     /// <param name="appliedKey">The applied variant's key, or null.</param>
     /// <returns>The cell's props.</returns>
@@ -163,7 +166,8 @@ public sealed class TestListingPage(
     {
         TestInfo.StatusRunning => new() { Label = StatusText(status, appliedKey), IconName = Icons.CheckCircle, IconColor = Color.SuccessIcon, LabelColor = Color.SuccessText },
         TestInfo.StatusApplied => new() { Label = StatusText(status, appliedKey), IconName = Icons.CheckCircle, IconColor = Color.SuccessIcon, LabelColor = Color.SuccessText },
-        _ => new() { Label = StatusText(status, appliedKey), LabelColor = Color.TextDefaultOnLight },
+        TestInfo.StatusStopped => new() { Label = StatusText(status, appliedKey), IconName = Icons.MinusCircle, IconColor = Color.IconDefault, LabelColor = Color.TextDefaultOnLight },
+        _ => new() { Label = StatusText(status, appliedKey), IconName = Icons.CircleDashed, IconColor = Color.IconLowEmphasis, LabelColor = Color.TextDefaultOnLight },
     };
 
     /// <summary>A test status as editors read it: Draft, Running, Stopped, or "Applied: B".</summary>
