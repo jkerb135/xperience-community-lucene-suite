@@ -70,7 +70,7 @@ public sealed class SuiteTestAdminDatabaseTests
             Assert.Equal(test.TestID, refused.RunningTest!.TestID);
             Assert.Equal(TestInfo.StatusDraft, Read(second.TestID).Status);
 
-            Assert.Equal(TestAdminOutcome.WrongStatus, admin.Delete(test.TestID).Outcome);
+            Assert.Equal(TestAdminOutcome.WrongStatus, admin.Delete(test.TestID, version).Outcome);
             Assert.Equal(TestAdminOutcome.Stale, admin.Stop(test.TestID, started.Test.Version).Outcome);
             var stopped = admin.Stop(test.TestID, version);
             Assert.Equal(TestAdminOutcome.Done, stopped.Outcome);
@@ -83,10 +83,13 @@ public sealed class SuiteTestAdminDatabaseTests
             Assert.Equal(TestAdminOutcome.Done, admin.Save(Edit(test, "Ranking, ended", [V("control", 34), V("b", 33, """{"settings":{"synonymWeight":0.4}}""", "Lighter synonyms"), V("c", 33)]), stopped.Test.Version).Outcome);
 
             Execute($"INSERT INTO LuceneSuite_TestDaily (Day, TestGuid, VariantKey, IndexName, Searches, ZeroResultSearches, ClickedSearches, Clicks, ClickPositionSum, ConvertedSearches, Conversions, SessionCount) VALUES ('2030-05-03', '{test.TestGuid}', 'b', '{Index}', 1, 0, 0, 0, 0, 0, 0, 1)");
-            Assert.Equal(TestAdminOutcome.Done, admin.Delete(test.TestID).Outcome);
+            string ended = Read(test.TestID).Version;
+            Assert.Equal(TestAdminOutcome.WrongStatus, admin.Delete(test.TestID, null).Outcome);
+            Assert.Equal(TestAdminOutcome.Stale, admin.Delete(test.TestID, stopped.Test.Version).Outcome);
+            Assert.Equal(TestAdminOutcome.Done, admin.Delete(test.TestID, ended).Outcome);
             Assert.Equal(0, Scalar($"SELECT COUNT(*) FROM LuceneSuite_TestVariant WHERE TestID = {test.TestID}"));
             Assert.Equal(0, Scalar($"SELECT COUNT(*) FROM LuceneSuite_TestDaily WHERE TestGuid = '{test.TestGuid}'"));
-            Assert.Equal(TestAdminOutcome.NotFound, admin.Delete(test.TestID).Outcome);
+            Assert.Equal(TestAdminOutcome.NotFound, admin.Delete(test.TestID, ended).Outcome);
         }
         finally
         {
@@ -107,8 +110,8 @@ public sealed class SuiteTestAdminDatabaseTests
             var saved = admin.Save(Edit(created, "Renamed", [V("control", 50), V("b", 50)]), created.Version).Test!;
             Assert.Equal(TestAdminOutcome.Stale, admin.Save(Edit(created, "Stale", [V("control", 50), V("b", 50)]), created.Version).Outcome);
             var started = admin.Start(saved.TestID, saved.Version).Test!;
-            admin.Stop(started.TestID, started.Version);
-            admin.Delete(started.TestID);
+            var stopped = admin.Stop(started.TestID, started.Version).Test!;
+            admin.Delete(stopped.TestID, stopped.Version);
 
             string test = $"Test {created.TestID}";
             Assert.Equal(

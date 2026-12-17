@@ -242,7 +242,7 @@ internal sealed class SuiteTestAdmin(
     }
 
     /// <inheritdoc/>
-    public TestAdminResult Delete(int testId)
+    public TestAdminResult Delete(int testId, string? version)
     {
         using var scope = new CMSTransactionScope();
         if (Lock(testId) is not { } test)
@@ -250,8 +250,14 @@ internal sealed class SuiteTestAdmin(
             return new(TestAdminOutcome.NotFound);
         }
 
-        // Deleting a running test would end its assignment and delete its results without the Stop confirmation.
-        if (test.Status == TestInfo.StatusRunning)
+        if (version is not null && test.Version != version)
+        {
+            return new(TestAdminOutcome.Stale) { Test = test };
+        }
+
+        // Deleting a running test would end its assignment and delete its results without the Stop confirmation. Without a version the
+        // deleter can't have seen the test's results, so only a Draft, which has none, may go.
+        if (test.Status == TestInfo.StatusRunning || (version is null && test.Status != TestInfo.StatusDraft))
         {
             return new(TestAdminOutcome.WrongStatus) { Test = test };
         }

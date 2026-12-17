@@ -407,6 +407,7 @@ public class AdminRegistrationTests
             ["Delete"] = manageTests,
             ["StartTest"] = manageTests,
             ["StopTest"] = manageTests,
+            ["DeleteTest"] = manageTests,
             ["ValidateTest"] = manageTests,
             ["SearchRules"] = manageTests,
             ["Apply"] = manageTests,

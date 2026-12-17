@@ -1503,11 +1503,8 @@
   <data name="lucenesuite.admin.tests.delete.button" xml:space="preserve">
     <value>Delete</value>
   </data>
-  <data name="lucenesuite.admin.tests.delete.running" xml:space="preserve">
-    <value>Stop the test before deleting it.</value>
-  </data>
   <data name="lucenesuite.admin.tests.delete.refused" xml:space="preserve">
-    <value>{0} is running. Stop it before deleting it.</value>
+    <value>{0} was started after the list loaded. Open the test to stop or delete it.</value>
   </data>
   <data name="lucenesuite.admin.tests.deleted" xml:space="preserve">
     <value>Test deleted.</value>

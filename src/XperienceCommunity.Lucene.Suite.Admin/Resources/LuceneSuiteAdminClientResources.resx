@@ -2667,6 +2667,9 @@
   <data name="lucenesuite.client.tests.stop" xml:space="preserve">
     <value>Stop test</value>
   </data>
+  <data name="lucenesuite.client.tests.delete" xml:space="preserve">
+    <value>Delete test</value>
+  </data>
   <data name="lucenesuite.client.tests.stop.headline" xml:space="preserve">
     <value>Stop "{{name}}"?</value>
   </data>

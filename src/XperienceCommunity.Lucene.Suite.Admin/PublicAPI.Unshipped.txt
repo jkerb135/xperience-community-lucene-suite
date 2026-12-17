@@ -1688,6 +1688,10 @@ XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestStatusClientProperties.Confl
 XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestStatusClientProperties.Conflict.set -> void
 XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestStatusClientProperties.Dates.get -> string?
 XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestStatusClientProperties.Dates.set -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestStatusClientProperties.DeleteText.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestStatusClientProperties.DeleteText.set -> void
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestStatusClientProperties.DeleteTitle.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestStatusClientProperties.DeleteTitle.set -> void
 XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestStatusClientProperties.Ended.get -> string?
 XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestStatusClientProperties.Ended.set -> void
 XperienceCommunity.Lucene.Suite.Admin.AbTesting.TestStatusClientProperties.LacksIndexSettings.get -> bool
@@ -1798,6 +1802,7 @@ XperienceCommunity.Lucene.Suite.Admin.UIPages.TestEditPageBase.IndexIdentifier.s
 XperienceCommunity.Lucene.Suite.Admin.UIPages.TestEditPageBase.SearchRules(XperienceCommunity.Lucene.Suite.Admin.UIPages.TestRuleSearchArguments! arguments) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.UIPages.TestRuleSearchResult!>!>!
 XperienceCommunity.Lucene.Suite.Admin.UIPages.TestEditPageBase.StartTest(XperienceCommunity.Lucene.Suite.Admin.UIPages.TestVersionArguments! arguments) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse!>!
 XperienceCommunity.Lucene.Suite.Admin.UIPages.TestEditPageBase.StopTest(XperienceCommunity.Lucene.Suite.Admin.UIPages.TestVersionArguments! arguments) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.TestEditPageBase.DeleteTest(XperienceCommunity.Lucene.Suite.Admin.UIPages.TestVersionArguments! arguments) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse!>!
 XperienceCommunity.Lucene.Suite.Admin.UIPages.TestEditPageBase.TestEditPageBase(Kentico.Xperience.Admin.Base.Forms.Internal.IFormItemCollectionProvider! formItemCollectionProvider, Kentico.Xperience.Admin.Base.Forms.IFormDataBinder! formDataBinder, Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.AbTesting.TestInfo!>! tests, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.AbTesting.TestVariantInfo!>! variants, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Rules.RuleInfo!>! rules, Kentico.Xperience.Admin.Base.IUIPermissionEvaluator! permissionEvaluator, Kentico.Xperience.Admin.Base.IPageLinkGenerator! pageLinkGenerator, Microsoft.Extensions.Options.IOptions<XperienceCommunity.Lucene.Suite.Search.SuiteSearchOptions!>! options, System.IServiceProvider! serviceProvider) -> void
 XperienceCommunity.Lucene.Suite.Admin.UIPages.TestEditPageBase.ValidateTest(XperienceCommunity.Lucene.Suite.Admin.UIPages.TestDraftArguments! arguments) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationResult!>!>!
 XperienceCommunity.Lucene.Suite.Admin.UIPages.TestListingPage

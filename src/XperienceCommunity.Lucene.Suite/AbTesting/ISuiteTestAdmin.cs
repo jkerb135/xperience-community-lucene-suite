@@ -55,8 +55,11 @@ internal interface ISuiteTestAdmin
 
     /// <summary>Deletes a test that is not running, with its variants and daily counts.</summary>
     /// <param name="testId">The test.</param>
-    /// <returns>Done; NotFound; or WrongStatus while the test runs.</returns>
-    TestAdminResult Delete(int testId);
+    /// <param name="version">
+    /// The <see cref="TestInfo.Version"/> the page loaded; null (the tests listing, which has no version) deletes only a Draft.
+    /// </param>
+    /// <returns>Done; NotFound; Stale when someone else changed the test; or WrongStatus while it runs, or when it is no longer a Draft and no version was given.</returns>
+    TestAdminResult Delete(int testId, string? version);
 }
 
 /// <summary>The values of a test the editor saves.</summary>

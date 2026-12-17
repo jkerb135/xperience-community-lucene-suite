@@ -36,6 +36,9 @@ interface TestStatusProps extends FormComponentProps<string> {
   readonly lacksIndexSettings?: boolean;
   /** The variants turn rules off or on and the user lacks Manage rules; only disables Start. */
   readonly lacksRules?: boolean;
+  /** The Delete dialog's headline and text. */
+  readonly deleteTitle?: string;
+  readonly deleteText?: string;
   /** Set by the server when the last save was refused because someone else changed the test. */
   readonly conflict?: boolean;
 }
@@ -48,7 +51,7 @@ interface TestCommandResult {
   readonly reload?: boolean;
 }
 
-type Confirming = "start" | "stop" | "reload" | null;
+type Confirming = "start" | "stop" | "delete" | "reload" | null;
 
 /**
  * Display only, at the top of the test form: the status with its dates, Start test or Stop test with their confirmations, Open results, the
@@ -64,10 +67,11 @@ export const TestStatusFormComponent = (props: TestStatusProps) => {
   const opener = useRef<HTMLButtonElement | null>(null);
   const startButton = useRef<HTMLButtonElement>(null);
   const stopButton = useRef<HTMLButtonElement>(null);
+  const deleteButton = useRef<HTMLButtonElement>(null);
   const reloadButton = useRef<HTMLButtonElement>(null);
   const reasonId = useId();
   const { uiLocale: locale } = useGlobalization();
-  // Start also needs the permissions the variants' changes need, as Apply does; Stop needs only Manage A/B tests.
+  // Start also needs the permissions the variants' changes need, as Apply does; Stop and Delete need only Manage A/B tests.
   const startMissing = [
     !props.canManage && text("lucenesuite.client.tests.permission.managetests"),
     props.lacksIndexSettings && text("lucenesuite.client.tests.permission.manageindexsettings"),
@@ -76,14 +80,14 @@ export const TestStatusFormComponent = (props: TestStatusProps) => {
   const reason =
     props.testStatus === "Draft" && startMissing.length > 0
       ? requiresText(startMissing, locale)
-      : props.testStatus === "Running" && !props.canManage
+      : props.testStatus !== "Draft" && !props.canManage
         ? text("lucenesuite.client.common.requires.managetests")
         : null;
 
   // Button takes no aria-describedby prop; the disabled reason is linked on the native button.
   useEffect(() => {
-    for (const button of [startButton.current, stopButton.current]) {
-      if (reason === null) {
+    for (const button of [startButton.current, stopButton.current, deleteButton.current]) {
+      if (reason === null || (button === deleteButton.current && props.canManage)) {
         button?.removeAttribute("aria-describedby");
       } else {
         button?.setAttribute("aria-describedby", reasonId);
@@ -100,7 +104,7 @@ export const TestStatusFormComponent = (props: TestStatusProps) => {
     setConfirming(kind);
   };
   const go = (path: string) => navigate(adminHref(path, location.pathname));
-  const command = async (name: "StartTest" | "StopTest") => {
+  const command = async (name: "StartTest" | "StopTest" | "DeleteTest") => {
     setBusy(true);
     try {
       // A success navigates to the reloaded page; anything else answers in the bar.
@@ -181,6 +185,16 @@ export const TestStatusFormComponent = (props: TestStatusProps) => {
             onClick={() => open("stop", stopButton.current)}
           />
         )}
+        {props.testStatus !== "Running" && (
+          <Button
+            label={text("lucenesuite.client.tests.delete")}
+            color={ButtonColor.Secondary}
+            destructive
+            disabled={!props.canManage}
+            buttonRef={deleteButton}
+            onClick={() => open("delete", deleteButton.current)}
+          />
+        )}
         {props.testStatus !== "Draft" && props.resultsPath && (
           <Button label={text("lucenesuite.client.tests.openresults")} color={ButtonColor.Tertiary} onClick={() => go(props.resultsPath!)} />
         )}
@@ -215,6 +229,19 @@ export const TestStatusFormComponent = (props: TestStatusProps) => {
         confirmAction={{ label: text("lucenesuite.client.tests.stop"), onClick: () => void command("StopTest"), destructive: true, inProgress: busy }}
       >
         {text("lucenesuite.client.tests.stop.text")}
+      </Dialog>
+      <Dialog
+        isOpen={confirming === "delete"}
+        headline={props.deleteTitle ?? ""}
+        headerCloseButton={{ tooltipText: text("lucenesuite.client.common.close") }}
+        isDismissable={!busy}
+        shouldReturnFocusAfterClose
+        onClose={() => setConfirming(null)}
+        onAfterClose={() => opener.current?.focus()}
+        cancelAction={{ label: text("lucenesuite.client.common.cancel"), onClick: () => setConfirming(null), disabled: busy }}
+        confirmAction={{ label: text("lucenesuite.client.tests.delete"), onClick: () => void command("DeleteTest"), destructive: true, inProgress: busy }}
+      >
+        {props.deleteText}
       </Dialog>
       <Dialog
         isOpen={confirming === "reload"}

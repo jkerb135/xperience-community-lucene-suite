@@ -284,6 +284,23 @@ public abstract class TestEditPageBase(
     public Task<ICommandResponse> StopTest(TestVersionArguments arguments) =>
         Task.FromResult(StopResponse(Admin.Stop(EditedTestId ?? 0, arguments.Version)));
 
+    /// <summary>Deletes the test, which is not running, with its variants and results.</summary>
+    /// <param name="arguments">The version the page loaded.</param>
+    /// <returns>
+    /// The tests listing with "Test deleted."; the status bar's alert with Reload when someone else changed, started or deleted the test first.
+    /// </returns>
+    [PageCommand(Permission = SiteSearchPermissions.MANAGE_TESTS)]
+    public Task<ICommandResponse> DeleteTest(TestVersionArguments arguments) =>
+        Task.FromResult(DeleteResponse(Admin.Delete(EditedTestId ?? 0, arguments.Version ?? string.Empty)));
+
+    /// <summary>The answer to Delete: the tests listing on success, else the status bar's alert with Reload.</summary>
+    /// <param name="result">Delete's result.</param>
+    /// <returns>The response.</returns>
+    internal ICommandResponse DeleteResponse(TestAdminResult result) => result.Outcome == TestAdminOutcome.Done
+        ? NavigateTo(pageLinkGenerator.GetPath<TestListingPage>(new PageParameterValues { { typeof(SearchTuningSectionPage), IndexIdentifier } }))
+            .AddSuccessMessage(LuceneSuiteAdminResources.Get("lucenesuite.admin.tests.deleted"))
+        : ResponseFrom(new TestCommandResult { Alert = LuceneSuiteAdminResources.Get("lucenesuite.admin.tests.edit.changed"), Reload = true });
+
     /// <summary>The answer to Start: a reload on success or a refusal by the saved test's checks, else the status bar's alert.</summary>
     /// <param name="result">Start's result.</param>
     /// <returns>The response.</returns>
@@ -434,6 +451,8 @@ public abstract class TestEditPageBase(
             CanManage = canManage,
             LacksIndexSettings = missing.Contains(SiteSearchPermissions.MANAGE_INDEX_SETTINGS),
             LacksRules = missing.Contains(SiteSearchPermissions.MANAGE_RULES),
+            DeleteTitle = TestListingPage.DeleteTitle(test.DisplayName),
+            DeleteText = TestListingPage.DeleteDetail(test.Status),
         };
     }
 

@@ -42,6 +42,12 @@ public sealed class TestStatusClientProperties : FormComponentClientProperties<s
     /// <summary>Whether the variants turn rules off or on and the user lacks Manage rules; only disables Start.</summary>
     public bool LacksRules { get; set; }
 
+    /// <summary>The Delete dialog's headline, naming the test.</summary>
+    public string DeleteTitle { get; set; } = string.Empty;
+
+    /// <summary>The Delete dialog's text: what goes with the test and what stays.</summary>
+    public string DeleteText { get; set; } = string.Empty;
+
     /// <summary>Whether the last save was refused because someone else changed the test.</summary>
     public bool Conflict { get; set; }
 }

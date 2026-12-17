@@ -14,7 +14,7 @@ Use a test for a change that affects many searches at once, such as new field we
 
 Open **Site search → Indexes → (index) → A/B tests**.
 
-![The A/B tests listing with a New test button, a search box and three tests: Gouge banner off, Applied: B, 2026-12-17 to 2026-12-17; Demo: titles first, Stopped, 2026-11-26 to 2026-12-10; Titles first, Draft, with no dates. Each row has Edit and Delete actions](assets/images/admin/ab-tests-listing.png)
+![The A/B tests listing with a New test button, a search box and three tests: Gouge banner off, Applied: B, 2026-12-17 to 2026-12-17; Demo: titles first, Stopped, 2026-11-26 to 2026-12-10; Titles first, Draft, with no dates. Each row has an Edit action, and the Draft also a Delete action](assets/images/admin/ab-tests-listing.png)
 
 The listing shows the index's tests with their **Name**, **Status**, **Variants** (the traffic split, such as *Control 50% · B 50%*) and **Dates (UTC)**: *2026-11-26 to 2026-12-10* for a test that ended, *Since 2026-12-01* for a running test, and nothing for a Draft. The newest start comes first, Drafts last. **Search** keeps the tests whose name contains the text, 25 per page.
 
@@ -26,7 +26,7 @@ Select a row to open the test's **Results**; **Edit** (the pencil) opens its **S
 | Create, edit, stop and delete tests | Site search → **Manage A/B tests** |
 | Save or start a test whose variants change index settings, the ranking method or rules, and apply a variant | **Manage A/B tests**, and also **Manage index settings** when a variant changes index settings or the ranking method, and **Manage rules** when it turns rules off or on |
 
-Without **Manage A/B tests**, the listing has no **New test** button and no delete action, the test's settings open read-only, and the **Start test**, **Stop test** and **Apply** buttons are disabled with *Requires Site search → Manage A/B tests*.
+Without **Manage A/B tests**, the listing has no **New test** button and no delete action, the test's settings open read-only, and the **Start test**, **Stop test**, **Delete test** and **Apply** buttons are disabled with *Requires Site search → Manage A/B tests*.
 
 A running variant serves its changes to its visitors, so saving and starting a test need the same permissions as applying it. Without them, saving is refused with *The test wasn't saved. Its variants' changes need Site search → Manage index settings, which you don't have.*, and **Start test** is disabled with *Requires Site search → Manage index settings* (or the permission that's missing). A test whose variants change nothing, an A/A test, needs only **Manage A/B tests**.
 
@@ -196,16 +196,20 @@ When the variant's changes can't be saved together with the index's other settin
 
 ## Delete a test
 
-1. On **A/B tests**, select **Delete** (the bin) on the test's row. A running test can't be deleted: *Stop the test before deleting it.*
-2. The dialog **Delete test "(test)"?** says *Its results are deleted with it. Rules and index settings stay as they are now.*; for an applied test it adds *The changes it applied stay on the index.* Select **Delete**.
-3. The page shows *Test deleted.*
+A test that has started has results, so it is deleted from its own page, where the Suite can tell whether someone else changed it since you opened it. A Draft can also be deleted from the list.
+
+1. Open the test's **Settings** and select **Delete test** next to the status. A running test has no **Delete test**: stop it first. For a Draft, you can instead select **Delete** (the bin) on its row on **A/B tests**; stopped and applied tests have no bin there.
+2. The dialog **Delete test "(test)"?** says *Its results are deleted with it. Rules and index settings stay as they are now.*; for an applied test it adds *The changes it applied stay on the index.* Select **Delete test** (or **Delete** in the list).
+3. The **A/B tests** list opens with *Test deleted.*
+
+When a Draft was started after the list loaded, its bin answers *(test) was started after the list loaded. Open the test to stop or delete it.* and nothing is deleted.
 
 ## When someone else changed the test
 
-Two people can have the same test open. When the other one saves, starts, stops or applies first:
+Two people can have the same test open. When the other one saves, starts, stops, applies or deletes first:
 
 - Your save is refused with *Someone else changed this test after you opened it. Reload to see their changes.*, and the top of the form shows *This test was changed by someone else.* with **Reload**. Reloading drops your unsaved changes.
-- **Start test** answers *Someone else changed this test. Reload to see it.*, and **Stop test** or **Apply** answer *Someone else already ended this test. Reload to see it.* Nothing is changed.
+- **Start test** and **Delete test** answer *Someone else changed this test. Reload to see it.*, and **Stop test** or **Apply** answer *Someone else already ended this test. Reload to see it.* Nothing is changed.
 
 ### Related pages
 

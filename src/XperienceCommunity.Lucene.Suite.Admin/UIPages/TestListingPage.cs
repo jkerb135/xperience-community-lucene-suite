@@ -95,11 +95,14 @@ public sealed class TestListingPage(
         await base.ConfigurePage();
     }
 
-    /// <summary>Deletes a test of this index that is not running, with its variants and daily counts.</summary>
+    /// <summary>
+    /// Deletes a Draft test of this index with its variants. Started tests have results, so they are deleted from their Settings page, which
+    /// checks the version the editor saw.
+    /// </summary>
     /// <param name="id">Identifier of the test.</param>
     /// <returns>
-    /// A reload with "Test deleted."; an error naming the test when it runs (it may have started after the list loaded), or when it was
-    /// deleted or belongs to another index. Nothing is deleted then.
+    /// A reload with "Test deleted."; an error naming the test when it is no longer a Draft (it may have started after the list loaded), or
+    /// when it was deleted or belongs to another index. Nothing is deleted then.
     /// </returns>
     [PageCommand(Permission = SiteSearchPermissions.MANAGE_TESTS)]
     public override Task<ICommandResponse<RowActionResult>> Delete(int id)
@@ -110,7 +113,7 @@ public sealed class TestListingPage(
             return Task.FromResult(response.AddErrorMessage(NotInIndexMessage));
         }
 
-        return Task.FromResult(serviceProvider.GetRequiredService<ISuiteTestAdmin>().Delete(id).Outcome switch
+        return Task.FromResult(serviceProvider.GetRequiredService<ISuiteTestAdmin>().Delete(id, version: null).Outcome switch
         {
             TestAdminOutcome.Done => response.AddSuccessMessage(LuceneSuiteAdminResources.Get("lucenesuite.admin.tests.deleted")),
             TestAdminOutcome.WrongStatus => response.AddErrorMessage(LuceneSuiteAdminResources.Format("lucenesuite.admin.tests.delete.refused", test.DisplayName)),
@@ -265,31 +268,39 @@ public sealed class TestListingPage(
     }
 
     /// <summary>
-    /// Gives each row's delete its confirmation, naming the test and what stays, or disables it with the reason while the test runs. The cancel
-    /// button keeps Kentico's label.
+    /// Shows the delete only on Draft rows, with its confirmation naming the test and what stays; a started test is deleted from its Settings
+    /// page. The cancel button keeps Kentico's label.
     /// </summary>
     /// <param name="action">The row's copy of the delete action.</param>
     /// <param name="row">The row.</param>
     internal static void ConfirmDelete(ActionConfiguration action, IDataContainer row)
     {
-        string? status = row[nameof(TestInfo.Status)] as string;
-        if (status == TestInfo.StatusRunning)
+        if (row[nameof(TestInfo.Status)] as string != TestInfo.StatusDraft)
         {
-            action.Disabled = true;
-            action.Title = LuceneSuiteAdminResources.Get("lucenesuite.admin.tests.delete.running");
+            action.Visible = false;
             return;
         }
 
         action.ConfirmationConfiguration ??= new ConfirmationConfiguration();
-        action.ConfirmationConfiguration.Title = LuceneSuiteAdminResources.Format("lucenesuite.admin.tests.delete.title", row[nameof(TestInfo.DisplayName)]);
-        action.ConfirmationConfiguration.Detail = status == TestInfo.StatusApplied
-            ? LuceneSuiteAdminResources.Get("lucenesuite.admin.tests.delete.detailapplied")
-            : LuceneSuiteAdminResources.Get("lucenesuite.admin.tests.delete.detail");
+        action.ConfirmationConfiguration.Title = DeleteTitle(row[nameof(TestInfo.DisplayName)] as string ?? string.Empty);
+        action.ConfirmationConfiguration.Detail = DeleteDetail(TestInfo.StatusDraft);
         // The name is stored data: never rendered as markup.
         action.ConfirmationConfiguration.DetailAsHtml = false;
         action.ConfirmationConfiguration.Button = LuceneSuiteAdminResources.Get("lucenesuite.admin.tests.delete.button");
         action.ConfirmationConfiguration.Destructive = true;
     }
+
+    /// <summary>The delete confirmation's headline, on the listing and the test's Settings page.</summary>
+    /// <param name="name">The test's name.</param>
+    /// <returns>"Delete test "(name)"?".</returns>
+    internal static string DeleteTitle(string name) => LuceneSuiteAdminResources.Format("lucenesuite.admin.tests.delete.title", name);
+
+    /// <summary>The delete confirmation's text: the results go, rules and settings stay, and an applied test's changes stay too.</summary>
+    /// <param name="status">The test's status.</param>
+    /// <returns>The text.</returns>
+    internal static string DeleteDetail(string status) => status == TestInfo.StatusApplied
+        ? LuceneSuiteAdminResources.Get("lucenesuite.admin.tests.delete.detailapplied")
+        : LuceneSuiteAdminResources.Get("lucenesuite.admin.tests.delete.detail");
 
     /// <summary>The variants and applied key of one of this index's tests, all read with two queries per request.</summary>
     /// <param name="testId">The test.</param>

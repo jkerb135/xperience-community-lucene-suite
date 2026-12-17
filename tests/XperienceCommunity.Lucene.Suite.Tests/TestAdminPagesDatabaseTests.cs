@@ -83,9 +83,9 @@ public sealed class TestAdminPagesDatabaseTests
                 ("\"Renamed\" is already running on this index. Only one test can run on an index at a time; stop it before starting this one.", ResultsPath(links, id)),
                 (other.Result.Alert, other.Result.OtherPath));
 
-            var listing = Listing(services);
-            var running = await listing.Delete(id);
-            Assert.Equal("Renamed is running. Stop it before deleting it.", Messages(running));
+            // The listing deletes only Drafts: a test started after the list loaded is refused, running or not.
+            var refusal = "Renamed was started after the list loaded. Open the test to stop or delete it.";
+            Assert.Equal(refusal, Messages(await Listing(services).Delete(id)));
             Assert.Equal(2, Scalar($"SELECT COUNT(*) FROM LuceneSuite_Test WHERE IndexName = '{Index}'"));
 
             var runningVersion = LoadedModel(Settings(services, links, id)).LoadedVersion;
@@ -93,9 +93,22 @@ public sealed class TestAdminPagesDatabaseTests
             Assert.Equal("Test stopped.", Messages(stopped));
             var late = (ICommandResponse<TestCommandResult>)await Settings(services, links, id).StopTest(new TestVersionArguments { Version = runningVersion });
             Assert.Equal(("Someone else already ended this test. Reload to see it.", true), (late.Result.Alert, late.Result.Reload));
+            Assert.Equal(refusal, Messages(await Listing(services).Delete(id)));
 
-            Assert.Equal("Test deleted.", Messages(await Listing(services).Delete(id)));
+            // From its Settings page, with the version the page loaded: a stale delete is refused and deletes nothing.
+            var staleDelete = (ICommandResponse<TestCommandResult>)await Settings(services, links, id).DeleteTest(new TestVersionArguments { Version = runningVersion });
+            Assert.Equal(("Someone else changed this test. Reload to see it.", true), (staleDelete.Result.Alert, staleDelete.Result.Reload));
+            Assert.Equal(2, Scalar($"SELECT COUNT(*) FROM LuceneSuite_Test WHERE IndexName = '{Index}'"));
+
+            var deleted = Assert.IsType<NavigateResponse>(await Settings(services, links, id).DeleteTest(new TestVersionArguments { Version = LoadedModel(Settings(services, links, id)).LoadedVersion }));
+            Assert.Equal(
+                (links.GetPath<TestListingPage>(new PageParameterValues { { typeof(SearchTuningSectionPage), SearchAdminTests.IndexId } }), "Test deleted."),
+                (deleted.NavigationUrl, Messages(deleted)));
             Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM LuceneSuite_Test WHERE IndexName = '{Index}'"));
+
+            // A Draft is still deleted from its row.
+            Assert.Equal("Test deleted.", Messages(await Listing(services).Delete(second)));
+            Assert.Equal(0, Scalar($"SELECT COUNT(*) FROM LuceneSuite_Test WHERE IndexName = '{Index}'"));
         }
         finally
         {
@@ -103,10 +116,10 @@ public sealed class TestAdminPagesDatabaseTests
         }
     }
 
-    // Bug: the status, split or dates column is blank or shows another row's, a running test shows an end or an ended one none, a running test
-    // can be deleted from its row, or the delete dialog doesn't name the test.
+    // Bug: the status, split or dates column is blank or shows another row's, a running test shows an end or an ended one none, a started
+    // test (with results) can be deleted from its row without the version check, or the delete dialog doesn't name the test.
     [DatabaseFact]
-    public async Task Listing_ShowsEachTestsStatusAndSplit_AndARunningRowCantBeDeleted()
+    public async Task Listing_ShowsEachTestsStatusAndSplit_AndOnlyDraftRowsCanBeDeleted()
     {
         await LeaveTestContext();
         var (services, links) = Install();
@@ -141,9 +154,9 @@ public sealed class TestAdminPagesDatabaseTests
                 ],
                 rows);
 
-            var deletes = data.Rows.Select(row => row.Cells.OfType<ActionCell>().SelectMany(cell => cell.Actions).Single(action => action.Label == "Delete")).ToList();
-            Assert.Equal((true, "Stop the test before deleting it."), (deletes[1].Disabled, deletes[1].Title));
-            Assert.Equal((false, "Delete test \"Draft one\"?"), (deletes[2].Disabled, deletes[2].ConfirmationDialog?.Title));
+            var deletes = data.Rows.Select(row => row.Cells.OfType<ActionCell>().SelectMany(cell => cell.Actions).SingleOrDefault(action => action.Label == "Delete")).ToList();
+            Assert.Equal((null, null), (deletes[0], deletes[1]));
+            Assert.Equal((false, "Delete test \"Draft one\"?"), (deletes[2]!.Disabled, deletes[2]!.ConfirmationDialog?.Title));
         }
         finally
         {
