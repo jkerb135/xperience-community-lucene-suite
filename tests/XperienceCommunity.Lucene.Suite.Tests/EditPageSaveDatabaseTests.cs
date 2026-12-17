@@ -145,9 +145,12 @@ public sealed class EditPageSaveDatabaseTests
 
     // Bug: the "query matches a field" condition offers fields of another index, or an unreadable index looks like one without fields.
     [DatabaseFact]
-    public async Task IndexFieldsCommand_ListsThePagesIndexFields_AndSaysWhenTheIndexCannotBeRead()
+    public async Task IndexFieldsCommand_ListsThePagesIndexFields_WithoutInternalOnes_AndSaysWhenTheIndexCannotBeRead()
     {
-        var readable = await Page(TestIndexes.Searcher(("Title", "espresso"), ("Brand", "acme"))).IndexFields();
+        // Edit pages resolve Kentico services on construction.
+        await LeaveTestContext();
+        _ = KenticoServices.Value;
+        var readable = await Page(TestIndexes.Searcher(("Title", "espresso"), ("Brand", "acme"), ("$facets", "Brand/acme"))).IndexFields();
         var unreadable = await Page(searcher: null).IndexFields();
 
         Assert.Equal(["Brand", "Title"], readable.Result.Fields);

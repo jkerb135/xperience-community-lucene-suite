@@ -199,14 +199,16 @@ public abstract class RuleEditPageBase(
         ResponseFrom(await Rules.RuleTypes.Validate(Registry, PropertiesForm, arguments, cancellationToken));
 
     /// <summary>The fields the section's index holds, for the "query matches a field" condition; display only, so read-only viewers get them too.</summary>
-    /// <returns>The field names, ordinal-sorted, and whether the index could be read; none for a missing index.</returns>
+    /// <returns>The field names, ordinal-sorted and without internal ones, and whether the index could be read; none for a missing index.</returns>
     [PageCommand(Permission = SystemPermissions.VIEW)]
     public Task<ICommandResponse<RuleIndexFieldsResult>> IndexFields()
     {
         var catalog = indexManager.GetIndex(IndexIdentifier) is { } index
             ? serviceProvider.GetRequiredService<IndexFieldCatalog>().Read(index)
             : new IndexFieldCatalogResult([], false);
-        return Task.FromResult(ResponseFrom(new RuleIndexFieldsResult(catalog.Fields, catalog.Readable)));
+        // Fields named with a leading "$" (such as the facet field) are the index's own bookkeeping, not content a query can match.
+        var fields = catalog.Fields.Where(field => !field.StartsWith('$')).ToList();
+        return Task.FromResult(ResponseFrom(new RuleIndexFieldsResult(fields, catalog.Readable)));
     }
 
     /// <inheritdoc />
