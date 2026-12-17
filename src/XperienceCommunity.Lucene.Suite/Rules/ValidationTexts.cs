@@ -117,6 +117,9 @@ internal static class ValidationTexts
     /// <summary>Custom data is too large; takes the most bytes.</summary>
     public static readonly ValidationText UserDataTooLarge = new("userdata.toolarge", "At most {0} bytes.");
 
+    /// <summary>A condition's or action's settings are too large; takes the most bytes.</summary>
+    public static readonly ValidationText PropertiesTooLarge = new("properties.toolarge", "The settings must not exceed {0} bytes.");
+
     /// <summary>No Lucene index has a rule's index name.</summary>
     public static readonly ValidationText UnknownIndex = new("rule.index.unknown", "No Lucene index has this name.");
 

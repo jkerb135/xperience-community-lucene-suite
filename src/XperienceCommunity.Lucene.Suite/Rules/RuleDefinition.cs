@@ -190,4 +190,7 @@ internal static class RuleLimits
 
     /// <summary>UTF-8 bytes of the compact userData JSON.</summary>
     public const int UserDataBytes = 1024;
+
+    /// <summary>UTF-8 bytes of the compact settings JSON of one condition or action.</summary>
+    public const int PropertiesBytes = 4096;
 }

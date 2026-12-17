@@ -464,7 +464,7 @@ internal static partial class RuleSerializer
         return (CheckActions(items, pinsRespectFilters: true, hasTyped: typed.Count > 0, errors), typed);
     }
 
-    /// <summary>Checks a stored condition or action entry's type and settings object.</summary>
+    /// <summary>Checks a stored condition or action entry's type, and that its settings are an object within the size cap.</summary>
     /// <param name="entry">The entry.</param>
     /// <param name="path">Path of the entry.</param>
     /// <param name="errors">Receives the errors.</param>
@@ -481,6 +481,13 @@ internal static partial class RuleSerializer
         if (entry.Properties is { ValueKind: not JsonValueKind.Object })
         {
             errors.Add(ValidationTexts.MustBeObject.At($"{path}.properties"));
+            return null;
+        }
+
+        // Every type's settings are capped, registered or not: an unregistered type's settings are stored as given.
+        if (entry.Properties is { } properties && JsonSerializer.SerializeToUtf8Bytes(properties).Length > RuleLimits.PropertiesBytes)
+        {
+            errors.Add(ValidationTexts.PropertiesTooLarge.At($"{path}.properties", RuleLimits.PropertiesBytes));
             return null;
         }
 

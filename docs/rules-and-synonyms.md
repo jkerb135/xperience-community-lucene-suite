@@ -310,6 +310,7 @@ All fired rules apply together, in priority order:
 | Boost field name | 100 characters |
 | Boost value, facet dimension, facet value | 200 characters |
 | Custom data | 1 per rule; 1 024 bytes (UTF-8, compact JSON) |
+| Settings of one condition or action, of any type | 4 096 bytes (UTF-8, compact JSON) |
 | Actions of your developers' types per rule | 25 |
 
 The editor checks these with the same rules the search uses, while you type: a message appears under a control once you leave it, or after a failed save. For example, a pin position outside the range shows *Must be 1–300.* and a strength of 0 shows *Must be −100..100 and not 0.* A problem with a pinned or hidden item, or with a whole list, shows under the field and names the item or the condition. At a limit, the **Add** button is disabled and the text beside it says why, for example *A rule can have up to 25 conditions.* A stored rule that is no longer valid is skipped at search time, and a warning naming it is logged at most once a minute per index.

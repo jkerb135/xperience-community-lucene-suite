@@ -1116,6 +1116,9 @@
   <data name="lucenesuite.admin.validation.userdata.toolarge" xml:space="preserve">
     <value>At most {0} bytes.</value>
   </data>
+  <data name="lucenesuite.admin.validation.properties.toolarge" xml:space="preserve">
+    <value>The settings must not exceed {0} bytes.</value>
+  </data>
   <data name="lucenesuite.admin.validation.typedactions.toomany" xml:space="preserve">
     <value>At most {0} actions of other types.</value>
   </data>

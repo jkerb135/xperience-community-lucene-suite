@@ -172,6 +172,26 @@ public sealed class RuleSerializerTests
         Assert.Contains((expectedPath, expectedCode), result.Errors.Select(error => (error.Path, error.Code)));
     }
 
+    // Bug: a condition's or action's settings of any size are stored, so one rule can hold megabytes every search reads and copies.
+    [Theory]
+    [InlineData("Acme.Cart", true, 0)]
+    [InlineData("Acme.Cart", true, 1)]
+    [InlineData("Acme.Promote", false, 0)]
+    [InlineData("Acme.Promote", false, 1)]
+    [InlineData("LuceneSuite.QueryText", true, 1)]
+    public void TypedSettings_AreCappedAtTheirPath_RegisteredOrNot(string type, bool condition, int overCap)
+    {
+        // {"a":"…"} is 8 bytes around the text.
+        string entry = $$$"""{"type":"{{{type}}}","properties":{"a":"{{{new string('x', RuleLimits.PropertiesBytes - 8 + overCap)}}}"}}""";
+        string conditions = condition ? $$"""{"groups":[{"conditions":[{{entry}}]}]}""" : "[]";
+        string actions = condition ? HideOne : $$$"""[{{{entry}}},{"type":"LuceneSuite.Hide","properties":{"itemGuid":"{{{G1}}}"}}]""";
+        string path = condition ? "groups[0].conditions[0].properties" : "actions[0].properties";
+
+        var errors = RuleSerializer.Parse(Metadata, conditions, actions).Errors.Select(error => (error.Path, error.Code)).ToList();
+
+        Assert.Equal(overCap > 0 ? [(path, "properties.toolarge")] : [], errors);
+    }
+
     [Theory]
     [InlineData($$"""{"pins":[{"itemGuid":"{{G1}}","position":""}]}""", "actions.pins[0].position", "Must be 1–300.")]
     [InlineData("""{"boosts":[{"field":"Title","value":"x","strength":"abc"}]}""", "actions.boosts[0].strength", "Must be −100..100 and not 0.")]
