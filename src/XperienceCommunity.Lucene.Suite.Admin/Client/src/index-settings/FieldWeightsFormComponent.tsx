@@ -27,6 +27,8 @@ export interface FieldWeightsFormComponentProps extends FormComponentProps<strin
   readonly maxFields: number;
   readonly maxFieldNameLength: number;
   readonly maxWeight: number;
+  /** Leaves out "Try in query tester" and the weights it hands back, for weights edited inside another editor (a test variant). */
+  readonly withoutTester?: boolean;
 }
 
 const LOW_EMPHASIS = { color: "var(--color-text-low-emphasis)" } as const;
@@ -79,8 +81,11 @@ export const FieldWeightsFormComponent = (props: FieldWeightsFormComponentProps)
 
   const update = (next: WeightRow[]) => props.onChange?.(change(next));
   // Only an editable form takes the weights back: a viewer who cannot save them must not get unsaved changes.
-  const [handedDraft] = useState(() => (editable ? peek("indexSettingsDraft", window.location.pathname) : null));
+  const [handedDraft] = useState(() => (editable && !props.withoutTester ? peek("indexSettingsDraft", window.location.pathname) : null));
   useEffect(() => {
+    if (props.withoutTester) {
+      return;
+    }
     clearHandoff("indexSettingsDraft", window.location.pathname);
     if (handedDraft !== null) {
       update(parseWeights(handedDraft) ?? []);
@@ -237,16 +242,18 @@ export const FieldWeightsFormComponent = (props: FieldWeightsFormComponentProps)
               {rows.length >= props.maxFields && <span style={LOW_EMPHASIS}>{limit}</span>}
             </div>
           )}
-          <div style={{ display: "flex", alignItems: "center", gap: Spacing.M }}>
-            <Button
-              label={text("lucenesuite.client.weights.try")}
-              icon="xp-magnifier"
-              color={ButtonColor.Tertiary}
-              disabled={!sendable}
-              onClick={() => props.testerPath && openTarget("queryTesterDraft", props.testerPath, serializeWeights(rows))}
-            />
-            {!sendable && <span style={LOW_EMPHASIS}>{tryReason}</span>}
-          </div>
+          {!props.withoutTester && (
+            <div style={{ display: "flex", alignItems: "center", gap: Spacing.M }}>
+              <Button
+                label={text("lucenesuite.client.weights.try")}
+                icon="xp-magnifier"
+                color={ButtonColor.Tertiary}
+                disabled={!sendable}
+                onClick={() => props.testerPath && openTarget("queryTesterDraft", props.testerPath, serializeWeights(rows))}
+              />
+              {!sendable && <span style={LOW_EMPHASIS}>{tryReason}</span>}
+            </div>
+          )}
         </Stack>
       </div>
     </FormItemWrapper>

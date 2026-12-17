@@ -8,6 +8,7 @@ using Kentico.Xperience.Admin.Base.UIPages;
 using Kentico.Xperience.Lucene.Admin;
 
 using XperienceCommunity.Lucene.Suite.Admin;
+using XperienceCommunity.Lucene.Suite.Admin.AbTesting;
 using XperienceCommunity.Lucene.Suite.Admin.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Admin.Rules;
 using XperienceCommunity.Lucene.Suite.Admin.Searches;
@@ -82,7 +83,12 @@ public class AdminRegistrationTests
         Assert.Equal(typeof(SearchTuningSectionPage), parents[typeof(SearchListingPage)]);
         Assert.Equal(typeof(SearchListingPage), parents[typeof(SearchCreatePage)]);
         Assert.Equal(typeof(SearchListingPage), parents[typeof(SearchEditPage)]);
-        Assert.Equal(22, parents.Count);
+        Assert.Equal(typeof(SearchTuningSectionPage), parents[typeof(TestListingPage)]);
+        Assert.Equal(typeof(TestListingPage), parents[typeof(TestCreatePage)]);
+        Assert.Equal(typeof(TestListingPage), parents[typeof(TestSectionPage)]);
+        Assert.Equal(typeof(TestSectionPage), parents[typeof(TestResultsPage)]);
+        Assert.Equal(typeof(TestSectionPage), parents[typeof(TestSettingsPage)]);
+        Assert.Equal(27, parents.Count);
     }
 
     [Fact]
@@ -96,7 +102,7 @@ public class AdminRegistrationTests
     [Fact]
     public void Pages_EvaluateViewAndTheSearchCommandRequiresView()
     {
-        Type[] createPages = [typeof(RuleCreatePage), typeof(SynonymCreatePage), typeof(BlockedSuggestionCreatePage), typeof(CuratedSuggestionCreatePage), typeof(StopwordSetCreatePage), typeof(SearchCreatePage)];
+        Type[] createPages = [typeof(RuleCreatePage), typeof(SynonymCreatePage), typeof(BlockedSuggestionCreatePage), typeof(CuratedSuggestionCreatePage), typeof(StopwordSetCreatePage), typeof(SearchCreatePage), typeof(TestCreatePage)];
         Assert.All(Pages.Where(p => !createPages.Contains(p.Type)), p => Assert.Equal(SystemPermissions.VIEW, p.Type.GetCustomAttribute<UIEvaluatePermissionAttribute>()?.Permission));
         Assert.Equal(SystemPermissions.VIEW, typeof(QueryTesterPage).GetMethod(nameof(QueryTesterPage.Search))!.GetCustomAttribute<PageCommandAttribute>()!.Permission);
         Assert.Equal(SystemPermissions.VIEW, typeof(SearchReportsPage).GetMethod(nameof(SearchReportsPage.Report))!.GetCustomAttribute<PageCommandAttribute>()!.Permission);
@@ -363,6 +369,60 @@ public class AdminRegistrationTests
                 .Select(type => ((string)type.GetProperty("ClientComponentName")!.GetValue(RuntimeHelpers.GetUninitializedObject(type))!).Replace("@xperience-community/lucene-suite/", string.Empty, StringComparison.Ordinal)));
 
         static (string, string) Shape(Type page) => Assert.Single(Pages, p => p.Type == page) is var registered ? (registered.Slug, registered.TemplateName) : default;
+    }
+
+    // Bug: the menu entry lands elsewhere, a test opens on Settings instead of Results, or a component name drifts from entry.tsx so the field renders blank.
+    [Fact]
+    public void TestPages_AreRegistered_AfterSearchReports_WithResultsFirst_AndTheirClientComponents()
+    {
+        var listing = Assert.Single(Pages, p => p.Type == typeof(TestListingPage));
+        Assert.Equal(("ab-tests", TemplateNames.LISTING, 75), (listing.Slug, listing.TemplateName, listing.Order));
+        Assert.True(listing.Order > Assert.Single(Pages, p => p.Type == typeof(SearchReportsPage)).Order);
+        Assert.True(listing.Order < Assert.Single(Pages, p => p.Type == typeof(QueryTesterPage)).Order);
+        Assert.Equal(("create", TemplateNames.EDIT), Shape(typeof(TestCreatePage)));
+        Assert.Equal((PageParameterConstants.PARAMETERIZED_SLUG, TemplateNames.SECTION_LAYOUT), Shape(typeof(TestSectionPage)));
+        Assert.Equal(("results", TemplateNames.OVERVIEW), Shape(typeof(TestResultsPage)));
+        Assert.Equal(("settings", TemplateNames.EDIT), Shape(typeof(TestSettingsPage)));
+        Assert.True(Assert.Single(Pages, p => p.Type == typeof(TestResultsPage)).Order < Assert.Single(Pages, p => p.Type == typeof(TestSettingsPage)).Order);
+
+        // The names must match the exports registered in Client/src/entry.tsx.
+        Assert.Equal(
+            ["TestStatus", "TestVariants", "RankingMethod"],
+            new[] { typeof(TestStatusFormComponent), typeof(TestVariantsFormComponent), typeof(RankingMethodFormComponent) }
+                .Select(type => ((string)type.GetProperty("ClientComponentName")!.GetValue(RuntimeHelpers.GetUninitializedObject(type))!).Replace("@xperience-community/lucene-suite/", string.Empty, StringComparison.Ordinal)));
+
+        static (string, string) Shape(Type page) => Assert.Single(Pages, p => p.Type == page) is var registered ? (registered.Slug, registered.TemplateName) : default;
+    }
+
+    // Bug: a View-only role can save, start, stop or delete a test by calling the command directly.
+    [Fact]
+    public void TestCommands_ChangesNeedManageTests_ReadsNeedView_AndEveryCommandDeclaresOne()
+    {
+        // Literal, not the constant: role grants are stored under this name.
+        const string manageTests = "LuceneSuite.ManageTests";
+        var expected = new Dictionary<string, string>
+        {
+            ["Submit"] = manageTests,
+            ["Change"] = manageTests,
+            ["Delete"] = manageTests,
+            ["StartTest"] = manageTests,
+            ["StopTest"] = manageTests,
+            ["ValidateTest"] = manageTests,
+            ["SearchRules"] = manageTests,
+            ["LoadData"] = SystemPermissions.VIEW,
+        };
+
+        Assert.Equal(manageTests, typeof(TestCreatePage).GetCustomAttribute<UIEvaluatePermissionAttribute>()?.Permission);
+        foreach (var page in new[] { typeof(TestListingPage), typeof(TestCreatePage), typeof(TestSettingsPage), typeof(TestSectionPage), typeof(TestResultsPage) })
+        {
+            var commands = page.GetMethods(BindingFlags.Instance | BindingFlags.Public)
+                .Where(method => method.GetCustomAttribute<PageCommandAttribute>() is not null && method.Name is not ("ExportListingData" or "ComponentCommand"))
+                .ToList();
+            // The listing's Change is Kentico's filter-form change, a read.
+            Assert.All(commands, command => Assert.Equal(
+                (command.Name, page == typeof(TestListingPage) && command.Name == "Change" ? SystemPermissions.VIEW : expected.GetValueOrDefault(command.Name)),
+                (command.Name, command.GetCustomAttribute<PageCommandAttribute>()!.Permission)));
+        }
     }
 
     [Fact]

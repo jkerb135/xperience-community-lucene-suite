@@ -7,6 +7,7 @@
 export type HandoffTarget =
   | "queryTester"
   | "queryTesterDraft"
+  | "queryTesterVariant"
   | "indexSettingsDraft"
   | "ruleCreate"
   | "synonymCreate"
@@ -39,6 +40,9 @@ export const isDraftPayload = (payload: string): boolean => {
   }
 };
 
+/** A test variant to view in the query tester: the test's ID and a variant key other than the control, as "12:b". */
+const VARIANT = /^[1-9]\d{0,9}:[bcd]$/;
+
 /** Most characters of a rule condition's text (the server's limit); a longer query is not handed over as a condition. */
 export const MAX_CONDITION_LENGTH = 200;
 
@@ -49,7 +53,7 @@ export const isConditionText = (query: string) => {
 };
 
 /**
- * The item targets carry an ItemGuid, the draft targets field weights and the condition target a condition text;
+ * The item targets carry an ItemGuid, the draft targets field weights, the variant target a test and variant key and the condition target a condition text;
  * anything else in them is refused on read.
  */
 const validPayload = (target: HandoffTarget, payload: string) =>
@@ -57,9 +61,11 @@ const validPayload = (target: HandoffTarget, payload: string) =>
     ? GUID.test(payload)
     : target === "queryTesterDraft" || target === "indexSettingsDraft"
       ? isDraftPayload(payload)
-      : target === "ruleCondition"
-        ? isConditionText(payload)
-        : true;
+      : target === "queryTesterVariant"
+        ? VARIANT.test(payload)
+        : target === "ruleCondition"
+          ? isConditionText(payload)
+          : true;
 
 export interface StorageLike {
   getItem(key: string): string | null;

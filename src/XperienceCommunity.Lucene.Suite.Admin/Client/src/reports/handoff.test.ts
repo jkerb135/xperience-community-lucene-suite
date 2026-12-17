@@ -149,6 +149,19 @@ test("a draft goes back only to the index settings page it came from, once, and 
   }
 });
 
+test("a test variant reaches the query tester once, and anything but a test ID with variant b, c or d is refused", () => {
+  const storage = memory();
+  const tester = "/site-search/indexes/4/query-tester";
+  give("queryTesterVariant", tester, "12:b", NOW, storage);
+  assert.equal(take("queryTesterVariant", `/admin${tester}`, NOW, storage), "12:b");
+  assert.equal(take("queryTesterVariant", `/admin${tester}`, NOW, storage), null);
+
+  for (const payload of ["12:control", "12:e", "0:b", "x:b", "12:b ", "12"]) {
+    give("queryTesterVariant", tester, payload, NOW, storage);
+    assert.equal(take("queryTesterVariant", `/admin${tester}`, NOW, storage), null, payload);
+  }
+});
+
 test("an expired handoff is discarded unused", () => {
   const storage = memory();
   give("queryTester", "/site-search/indexes/4/query-tester", "tea", NOW, storage);
