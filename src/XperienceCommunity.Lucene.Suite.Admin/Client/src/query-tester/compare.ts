@@ -206,6 +206,34 @@ export const missingFrom = <T extends ComparableHit>(baseline: readonly T[], tun
   });
 };
 
+/** How many of the first distinct items the summary checks for an unchanged order. */
+const SUMMARY_TOP = 3;
+
+/**
+ * One line on how Tuned differs from Baseline, counted per item (ItemGuid), so a multilingual index's language documents
+ * count once and hits without an ItemGuid are left out: how many items changed position or are new, how many are new,
+ * how many Baseline items Tuned dropped, and whether the first three are unchanged.
+ * @param rows How many results each column shows, named in the text ("the top 20").
+ * @returns E.g. "Tuned changed 7 of the top 20 · 2 new · 1 dropped · top 3 unchanged"; zero new or dropped counts are left out.
+ */
+export const compareSummary = (baseline: readonly ComparableHit[], tuned: readonly ComparableHit[], rows: number): string => {
+  const before = ranks(baseline);
+  const after = ranks(tuned);
+  const added = [...after.keys()].filter((key) => !before.has(key)).length;
+  const changed = [...after].filter(([key, rank]) => before.get(key) !== rank).length;
+  const dropped = [...before.keys()].filter((key) => !after.has(key)).length;
+  if (changed === 0 && dropped === 0) {
+    return `No changes in the top ${rows}`;
+  }
+  const top = (rank: Map<string, number>) => [...rank.keys()].slice(0, SUMMARY_TOP).join("\n");
+  return [
+    `Tuned changed ${changed} of the top ${rows}`,
+    ...(added > 0 ? [`${added} new`] : []),
+    ...(dropped > 0 ? [`${dropped} dropped`] : []),
+    `top ${SUMMARY_TOP} ${top(before) === top(after) ? "unchanged" : "changed"}`,
+  ].join(" · ");
+};
+
 /** Adds a free-text context; contexts match exactly on the server, so duplicates are compared as typed. */
 export const addContext = (contexts: readonly string[], text: string, max: number, maxLength: number): { contexts: string[] } | { error: string } => {
   const context = text.trim();

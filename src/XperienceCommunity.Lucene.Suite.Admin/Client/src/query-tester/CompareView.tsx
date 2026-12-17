@@ -14,9 +14,11 @@ import {
   HeadlineSize,
   Icon,
   Inline,
+  MenuItem,
   NotificationBarAlert,
   NotificationBarWarning,
   Row,
+  Select,
   Spacing,
   Spinner,
   Stack,
@@ -30,14 +32,18 @@ import {
 import { compareStatus, type DeveloperFilters } from "./filters";
 import type { ContextChoices } from "./ContextsPanel";
 import { VisitorRow } from "./VisitorRow";
-import { columnArguments, markerLabel, missingFrom, rankChanges, type Hit, type RankChange, type SearchResult, type SideSettings, type Sides } from "./compare";
+import { columnArguments, compareSummary, markerLabel, missingFrom, rankChanges, type Hit, type RankChange, type SearchResult, type SideSettings, type Sides } from "./compare";
 import { STEP_FAILED, didYouMeanLine, latestRequest, pinningRuleName, scoreRatio, traceSteps, type FacetSelection, type FiredRule } from "./state";
 import { CorrectionTags, DidYouMeanLine, RuleChips, StopwordTags, SynonymTags, TitleCell, cell, column as tableColumn, componentCell, positionColumn, scoreColumn, titleButtonId, type OpenHit } from "./ResultParts";
 import { DataBar } from "../reports/patterns";
 import { openTarget } from "../reports/QueryTable";
 import { visuallyHidden } from "../reports/dashboard";
 
-const ComparePageSize = 20;
+/** The results per column the Rows select offers; the first page of each column is compared. */
+export const COMPARE_ROWS = [10, 20, 50];
+
+/** The results per column Compare starts with. */
+export const COMPARE_DEFAULT_ROWS = 20;
 
 const BASELINE_COLUMNS = [positionColumn, tableColumn("title", "Title"), scoreColumn];
 const TUNED_COLUMNS = [positionColumn, tableColumn("title", "Title"), tableColumn("moved", "Moved", 10, 8)];
@@ -63,6 +69,9 @@ interface CompareViewProps {
   readonly onSidesChange: (change: (current: Sides) => Sides) => void;
   /** Contexts of the visitor both views share; a column without its own searches with them. */
   readonly sharedContexts: readonly string[];
+  /** Results per column, one of {@link COMPARE_ROWS}; held by the page like the column settings. */
+  readonly rows: number;
+  readonly onRowsChange: (rows: number) => void;
 }
 
 /** Why the draft switch is disabled when the host registered its own query factory. */
@@ -129,6 +138,7 @@ const useColumnSearch = (
   sharedContexts: readonly string[],
   draft: string | null,
   developer: DeveloperFilters,
+  rows: number,
 ) => {
   // Resolved here, so a change of the shared contexts does not search a column with its own again.
   const contexts = settings.contexts ?? sharedContexts;
@@ -143,7 +153,7 @@ const useColumnSearch = (
     void (async () => {
       setLoading(true);
       const { latest, value } = await request((abort) =>
-        executeCommand<SearchResult, object>("Search", columnArguments(query, selection, ComparePageSize, settings, contexts, draft, developer), undefined, abort),
+        executeCommand<SearchResult, object>("Search", columnArguments(query, selection, rows, settings, contexts, draft, developer), undefined, abort),
       );
       if (latest) {
         setLoading(false);
@@ -154,7 +164,7 @@ const useColumnSearch = (
         }
       }
     })();
-  }, [executeCommand, request, query, selection, settings, contexts, draft, developer]);
+  }, [executeCommand, request, query, selection, settings, contexts, draft, developer, rows]);
 
   return { result, lastGood, loading, failed };
 };
@@ -177,9 +187,11 @@ export const CompareView = ({
   sides,
   onSidesChange,
   sharedContexts,
+  rows,
+  onRowsChange,
 }: CompareViewProps) => {
-  const baselineSearch = useColumnSearch(query, selection, sides.baseline, sharedContexts, draft, developer);
-  const tunedSearch = useColumnSearch(query, selection, sides.tuned, sharedContexts, draft, developer);
+  const baselineSearch = useColumnSearch(query, selection, sides.baseline, sharedContexts, draft, developer, rows);
+  const tunedSearch = useColumnSearch(query, selection, sides.tuned, sharedContexts, draft, developer, rows);
   // What each column shows; a rejection is reported from the latest result while these stay visible.
   const baseline = { result: shownResult(baselineSearch) };
   const tuned = { result: shownResult(tunedSearch) };
@@ -309,7 +321,10 @@ export const CompareView = ({
               result &&
               !result.error && (
                 <Stack spacing={Spacing.M}>
-                  <TextWithLabel label="Total hits" value={result.totalHits.toLocaleString()} />
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: Spacing.XXXL }}>
+                    <TextWithLabel label="Total hits" value={result.totalHits.toLocaleString()} />
+                    <TextWithLabel label="Elapsed" value={`${result.elapsedMilliseconds.toFixed(1)} ms`} />
+                  </div>
                   <DidYouMeanLine line={didYouMeanLine(result)} onRun={onRunSuggestion} />
                   {settings.applyRules && result.firedRules.length > 0 && (
                     <Stack spacing={Spacing.XS}>
@@ -369,6 +384,10 @@ export const CompareView = ({
 
   const loading = baselineSearch.loading || tunedSearch.loading;
   const total = ({ result }: ReturnType<typeof useColumnSearch>) => (result && !result.error ? result.totalHits : null);
+  // Only two current, successful answers are summarized: none while a column loads, failed or was rejected.
+  const answered = (search: ReturnType<typeof useColumnSearch>) => !search.loading && search.result !== undefined && !search.result.error;
+  const summary =
+    answered(baselineSearch) && answered(tunedSearch) ? compareSummary(baselineSearch.result!.hits, tunedSearch.result!.hits, rows) : null;
 
   return (
     <Stack spacing={Spacing.XL}>
@@ -377,8 +396,18 @@ export const CompareView = ({
         {loading ? "" : compareStatus(total(baselineSearch), total(tunedSearch))}
       </div>
       <span style={{ color: "var(--color-text-low-emphasis)" }}>
-        {`Each column runs the same query with its own settings. Arrows show how far Tuned moved each document compared with Baseline. Both columns show the first ${ComparePageSize} results and search as the visitor above, unless a column has its own.`}
+        {`Each column runs the same query with its own settings. Arrows show how far Tuned moved each document compared with Baseline. Both columns show the first ${rows} results and search as the visitor above, unless a column has its own.`}
       </span>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: Spacing.L }}>
+        <span style={{ color: "var(--color-text-default-on-light)", fontWeight: 600 }}>{summary}</span>
+        <div style={{ width: "160px" }}>
+          <Select label="Rows per column" value={String(rows)} onChange={(value) => value && onRowsChange(Number(value))}>
+            {COMPARE_ROWS.map((size) => (
+              <MenuItem key={size} primaryLabel={String(size)} value={String(size)} selected={size === rows} />
+            ))}
+          </Select>
+        </div>
+      </div>
       {draft !== null && (
         <Callout
           type={CalloutType.FriendlyWarning}

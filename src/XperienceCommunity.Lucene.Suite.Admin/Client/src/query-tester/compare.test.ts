@@ -4,6 +4,7 @@ import {
   CUSTOMER_DATA_PLATFORM_GROUPS,
   addContext,
   columnArguments,
+  compareSummary,
   contextLabel,
   defaultSides,
   draftArgument,
@@ -143,6 +144,21 @@ test("multilingual duplicates neither shift ranks nor count as new; hits without
     { kind: "down", by: 1 },
     { kind: "same" },
   ]);
+});
+
+test("the compare summary counts moved, new and dropped items and checks the top 3", () => {
+  // c moved up, a and b moved down, d is new, e was dropped; the first three differ.
+  assert.equal(compareSummary(hits("a", "b", "c", "e"), hits("c", "a", "d", "b"), 20), "Tuned changed 4 of the top 20 · 1 new · 1 dropped · top 3 changed");
+  // Only the fifth item moved, and the dropped item frees its place, so the first three stay.
+  assert.equal(compareSummary(hits("a", "b", "c", "d", "e"), hits("a", "b", "c", "e"), 10), "Tuned changed 1 of the top 10 · 1 dropped · top 3 unchanged");
+  assert.equal(compareSummary(hits("a", "b"), hits("a", "b"), 20), "No changes in the top 20");
+  assert.equal(compareSummary([], [], 20), "No changes in the top 20");
+});
+
+test("the compare summary counts each item once and leaves out hits without an ItemGuid", () => {
+  // a's second language document and the GUID-less hits change nothing.
+  assert.equal(compareSummary(hits("a", "A", "b", null), hits("a", "b", null, "B"), 20), "No changes in the top 20");
+  assert.equal(compareSummary(hits("a", "A", "b"), hits("b", "a", "A"), 20), "Tuned changed 2 of the top 20 · top 3 changed");
 });
 
 test("missing lists Baseline items Tuned did not return, once each", () => {

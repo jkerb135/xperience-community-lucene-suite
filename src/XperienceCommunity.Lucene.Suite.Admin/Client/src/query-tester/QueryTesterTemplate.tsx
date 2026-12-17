@@ -35,7 +35,7 @@ import {
   type FiredRule,
 } from "./state";
 import { defaultSides, searchArguments, type Hit, type SearchResult, type SearchSteps } from "./compare";
-import { CompareView } from "./CompareView";
+import { COMPARE_DEFAULT_ROWS, CompareView } from "./CompareView";
 import type { ContactGroupsState, ContextChoices } from "./ContextsPanel";
 import { ViewToggle, type View } from "./ViewToggle";
 import { VisitorRow } from "./VisitorRow";
@@ -167,6 +167,7 @@ export const QueryTesterTemplate = ({
   // Compare's column settings live here, so they survive a switch to Results and back.
   // A handed-over draft starts on for Tuned, unless the host's query factory would ignore it.
   const [sides, setSides] = useState(() => defaultSides(handedDraft !== null, draftSupported, typoToleranceEnabled));
+  const [compareRows, setCompareRows] = useState(COMPARE_DEFAULT_ROWS);
   // Developer filters and sort apply to every search of both views; the ref lets search() read the latest without a stale closure.
   const [developer, setDeveloper] = useState<DeveloperFilters>(noDeveloperFilters);
   const developerRef = useRef<DeveloperFilters>(noDeveloperFilters);
@@ -468,6 +469,8 @@ export const QueryTesterTemplate = ({
             sides={sides}
             onSidesChange={setSides}
             sharedContexts={contexts}
+            rows={compareRows}
+            onRowsChange={setCompareRows}
           />
         ) : (
           <ResultsView
