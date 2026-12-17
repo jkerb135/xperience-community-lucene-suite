@@ -20,14 +20,17 @@ public sealed partial class AdminLocalizationConventionTests
 {
     private static readonly string Admin = Path.Combine(LocalizationConventionTests.RepositoryRoot(), "src", "XperienceCommunity.Lucene.Suite.Admin");
 
-    [Fact]
-    public void TheEnglishResource_IsRegisteredForTheServer()
+    // Bug: a resource is registered for the wrong side or language, so the admin shows its keys instead of English.
+    [Theory]
+    [InlineData(typeof(LuceneSuiteAdminResources), LocalizationTarget.Server)]
+    [InlineData(typeof(LuceneSuiteAdminClientResources), LocalizationTarget.Client)]
+    public void EachEnglishResource_IsRegisteredForItsSide(Type resource, LocalizationTarget target)
     {
         // The attribute keeps its target internally, so read the constructor arguments as written.
-        var registration = Assert.Single(typeof(LuceneSuiteAdminResources).Assembly.GetCustomAttributesData(), a => a.AttributeType == typeof(RegisterLocalizationResourceAttribute));
+        var registration = Assert.Single(resource.Assembly.GetCustomAttributesData(), a => a.AttributeType == typeof(RegisterLocalizationResourceAttribute)
+            && Equals(a.ConstructorArguments[0].Value, resource));
 
-        Assert.Equal(typeof(LuceneSuiteAdminResources), registration.ConstructorArguments[0].Value);
-        Assert.Equal(LocalizationTarget.Server, (LocalizationTarget)registration.ConstructorArguments[1].Value!);
+        Assert.Equal(target, (LocalizationTarget)registration.ConstructorArguments[1].Value!);
         Assert.Equal([SystemContext.SYSTEM_CULTURE_NAME], ((IEnumerable<CustomAttributeTypedArgument>)registration.ConstructorArguments[2].Value!).Select(culture => (string)culture.Value!));
     }
 
