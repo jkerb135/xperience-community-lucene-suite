@@ -236,7 +236,7 @@ public class SuiteSearchService : ISuiteSearchService
         var requestAborted = httpContextAccessor.HttpContext?.RequestAborted ?? CancellationToken.None;
         bool rulesFailed = false;
         RuleOutcome? outcome = null;
-        Func<IndexReader, Analyzer, RuleOutcome>? finishRules = null;
+        Func<IndexReader, Analyzer, Query?, RuleOutcome>? finishRules = null;
         if (request.ApplyRules)
         {
             try

@@ -35,8 +35,8 @@ namespace XperienceCommunity.Lucene.Suite.Search;
 /// <param name="stopwords">The index's stopwords this search removes, removed from a Did-you-mean correction before its results are counted; null for none.</param>
 /// <param name="buildQuery">Wraps the scored query (text, variants and boosts) before pins, hides, filters and the access filter are added, or null to keep it.</param>
 /// <param name="finishRules">
-/// Finishes <paramref name="outcome"/> against the searched index's reader and analyzer when rules hold custom conditions or actions, or null
-/// when the outcome is final.
+/// Finishes <paramref name="outcome"/> against the searched index's reader and analyzer, and the documents the search may return (null for all),
+/// when rules hold custom conditions or actions, or null when the outcome is final.
 /// </param>
 internal sealed class SearchExecutor(
     ISearchQueryFactory queryFactory,
@@ -47,7 +47,7 @@ internal sealed class SearchExecutor(
     Func<SuggestionLists>? didYouMeanLists = null,
     StopwordSet? stopwords = null,
     Func<Query, SuiteSearchRequest, Query>? buildQuery = null,
-    Func<IndexReader, Analyzer, RuleOutcome>? finishRules = null)
+    Func<IndexReader, Analyzer, Query?, RuleOutcome>? finishRules = null)
 {
     internal const int MaxPageSize = 100;
     internal const int MaxResultWindow = 1000;
@@ -259,10 +259,14 @@ internal sealed class SearchExecutor(
             }
         }
 
-        // Custom rule code runs once, after the request is known to be valid, against the reader this search uses.
+        // The show-only restriction and the language bind like the access filter: every pin, the total, facet counts and Did you mean's result check.
+        access = AllOf(request.AccessFilter, request.ShowOnly, LanguageFilter(request.LanguageName));
+
+        // Custom rule code runs once, after the request is known to be valid, against the reader this search uses; rules that look up index
+        // values see only the documents the search may return.
         if (finishRules is not null)
         {
-            outcome = finishRules(reader, analyzer);
+            outcome = finishRules(reader, analyzer, access);
             finishRules = null;
         }
 
@@ -288,11 +292,7 @@ internal sealed class SearchExecutor(
             typed = all;
         }
 
-        // The show-only restriction and the language bind like the access filter: every pin, the total, facet counts and Did you mean's result check.
-        (restrict, access) = (typed, AllOf(
-            request.AccessFilter,
-            request.ShowOnly,
-            LanguageFilter(request.LanguageName)));
+        restrict = typed;
     }
 
     /// <summary>The documents of one content language, matched exactly against the language Kentico indexes on each document.</summary>

@@ -271,6 +271,41 @@ public sealed class RuleEvaluationSearchTests
         Assert.Contains("case-insensitive matching is off for field Maker on index " + Index + ": more than 1 values", warning, StringComparison.Ordinal);
     }
 
+    // Bug: the lookup reads the whole index, so a value held only by content the visitor cannot see, content in another language or a deleted
+    // document fires the rule (and tells the visitor the value exists).
+    [Theory]
+    [InlineData("maple", "Brand", true)]
+    [InlineData("HEARTWOOD  house", "Maker", true)]
+    [InlineData("walnut", "Brand", false)]
+    [InlineData("walnut works", "Maker", false)]
+    [InlineData("cedar", "Brand", false)]
+    [InlineData("cedar co", "Maker", false)]
+    [InlineData("birch", "Brand", false)]
+    [InlineData("birch bros", "Maker", false)]
+    public void QueryMatchesField_MatchesOnlyDocumentsTheSearchMayReturn(string query, string field, bool fires)
+    {
+        // Visible, members-only, German and deleted, each with its own brand and maker.
+        var directory = new RAMDirectory();
+        using (var writer = new IndexWriter(directory, new IndexWriterConfig(LuceneVersion.LUCENE_48, Analyzer)))
+        {
+            writer.AddDocument(Restricted(Document(Machine, "Espresso", "Machine", "Maple", "Heartwood House"), "public", "en"));
+            writer.AddDocument(Restricted(Document(Grinder, "Espresso", "Grinder", "Walnut", "Walnut Works"), "members", "en"));
+            writer.AddDocument(Restricted(Document(Guid.NewGuid(), "Espresso", "Grinder", "Cedar", "Cedar Co"), "public", "de"));
+            var deleted = Guid.NewGuid();
+            writer.AddDocument(Restricted(Document(deleted, "Espresso", "Grinder", "Birch", "Birch Bros"), "public", "en"));
+            writer.DeleteDocuments(new Term(BaseDocumentProperties.ITEM_GUID, deleted.ToString()));
+        }
+
+        var response = Search(
+            new Setup(),
+            [Rule(1, Group(MatchesField(field)), Pin(Grinder, 1))],
+            query,
+            new IndexSearcher(DirectoryReader.Open(directory)),
+            request => request with { LanguageName = "en", AccessFilter = new TermQuery(new Term("Access", "public")) });
+
+        Assert.Equal(fires ? [1] : [], response.FiredRuleIds);
+    }
+
     // Bug: a field the index does not have throws, or silently never fires instead of being reported.
     [Fact]
     public void QueryMatchesField_OnAFieldTheIndexDoesNotHave_SkipsItsRule()
@@ -296,7 +331,12 @@ public sealed class RuleEvaluationSearchTests
 
     private static SuiteSearchResponse Search(Setup setup, RuleDefinition rule, string query) => Search(setup, [rule], query);
 
-    private static SuiteSearchResponse Search(Setup setup, RuleDefinition[] rules, string query, IndexSearcher? searcher = null)
+    private static SuiteSearchResponse Search(
+        Setup setup,
+        RuleDefinition[] rules,
+        string query,
+        IndexSearcher? searcher = null,
+        Func<SuiteSearchRequest, SuiteSearchRequest>? configure = null)
     {
         var options = setup.Services.GetRequiredService<IOptions<SuiteSearchOptions>>().Value;
         var service = new SuiteSearchService(null!, null!, setup.Services, new DefaultSearchQueryFactory(Options.Create(options)), new FixedIndexSettings(options),
@@ -305,6 +345,7 @@ public sealed class RuleEvaluationSearchTests
             MaxFieldValues = setup.MaxFieldValues,
         };
         var request = new SuiteSearchRequest { IndexName = Index, Query = query, TrackAnalytics = false };
+        request = configure?.Invoke(request) ?? request;
         return service.SearchWithRules(request, executor => executor.Search(request, Analyzer, searcher ?? Searcher));
     }
 
@@ -337,6 +378,13 @@ public sealed class RuleEvaluationSearchTests
         new TextField("Brand", brand, Field.Store.YES),
         new StringField("Maker", maker, Field.Store.YES),
     ];
+
+    private static Document Restricted(Document document, string access, string language)
+    {
+        document.Add(new StringField("Access", access, Field.Store.NO));
+        document.Add(new StringField(BaseDocumentProperties.LANGUAGE_NAME, language, Field.Store.NO));
+        return document;
+    }
 
     private static IndexSearcher Build(params Document[] documents)
     {
