@@ -104,7 +104,7 @@ interface SearchReportsProps {
   readonly synonymCreatePath: string;
   /** Admin-root-relative path of the index's Index settings page. */
   readonly indexSettingsPath: string;
-  /** Whether Did you mean is off for the index (its "Did you mean below" is 0). */
+  /** Whether Did you mean is off for the index (its "Offer Did you mean below (results)" is 0). */
   readonly didYouMeanOff: boolean;
   /** First day with a shown Did you mean suggestion, or null when none was recorded. */
   readonly didYouMeanSince: string | null;

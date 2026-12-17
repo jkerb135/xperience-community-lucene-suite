@@ -373,7 +373,7 @@ export const QueryTable = (props: QueryTableProps) => {
       <>
         {"Did you mean is off for this index. Turn it on in "}
         <Link href={adminHref(props.indexSettingsPath, window.location.pathname)} text="Index settings" />
-        {" → Did you mean below."}
+        {" → Offer Did you mean below (results)."}
       </>
     ) : (
       "No search got a Did you mean suggestion in this period."

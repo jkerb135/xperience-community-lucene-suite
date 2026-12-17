@@ -223,28 +223,15 @@ public sealed class IndexSettingsEditModelTests
         var error = Assert.Single(IndexSettingsEditMapping.Validate(new IndexSettingsEditModel { TypoMinWordLength = 10 }, StoredIndexSettings.None, Fields, Typos));
 
         Assert.Equal(nameof(IndexSettingsEditModel.TypoMinWordLength), IndexSettingsEditMapping.FieldOf(error.Path));
-        Assert.Contains("two-edit minimum length (site default 8)", error.Message, StringComparison.Ordinal);
+        Assert.Contains("\"Words this long get two typos\" (site default 8)", error.Message, StringComparison.Ordinal);
         Assert.Empty(IndexSettingsEditMapping.Validate(new IndexSettingsEditModel { TypoMinWordLength = 8 }, StoredIndexSettings.None, Fields, Typos));
     }
 
     [Fact]
-    public async Task TheDropDownOptions_NameTheSiteDefault()
+    public void TypoOptions_NameTheSiteDefault()
     {
-        var off = (await new TypoEnabledOptionsProvider(Microsoft.Extensions.Options.Options.Create(new SuiteSearchOptions())).GetOptionItems()).ToList();
-        var onOptions = new SuiteSearchOptions();
-        onOptions.Typos.Enabled = true;
-        var on = (await new TypoEnabledOptionsProvider(Microsoft.Extensions.Options.Options.Create(onOptions)).GetOptionItems()).ToList();
-
-        Assert.Equal([("default", "Site default (Off)"), ("on", "On"), ("off", "Off")], off.Select(item => (item.Value, item.Text)));
-        Assert.Equal("Site default (On)", on[0].Text);
-    }
-
-    [Fact]
-    public void TypoExplanations_NameTheAppsettingsDefaults()
-    {
-        Assert.Equal("Leave empty to use the site default (4).", IndexSettingsEditMapping.DefaultText(Typos.MinWordLength));
-        Assert.Equal("Leave empty to use the site default (0.5).", IndexSettingsEditMapping.DefaultText(Typos.Weight));
-        Assert.Equal("Also searches a corrected version of misspelled words, ranked below exact matches.", IndexSettingsEditMapping.TypoEnabledExplanation);
+        Assert.Equal(["default;Site default (Off)", "on;On", "off;Off"], IndexSettingsEditMapping.TypoOptions(false).Split(Environment.NewLine));
+        Assert.StartsWith("default;Site default (On)", IndexSettingsEditMapping.TypoOptions(true), StringComparison.Ordinal);
     }
 
     [Theory]
@@ -328,11 +315,15 @@ public sealed class IndexSettingsEditModelTests
         Assert.Equal(
             "Searches look in these fields. The weights decide the ranking; the order does not. The first field is only the title shown in the admin. Leave empty to use the site defaults: Title (2), Content (1).",
             IndexSettingsEditMapping.FieldWeightsExplanation(options, "shop"));
-        Assert.Equal("Leave empty to use the site default (0.8).", IndexSettingsEditMapping.DefaultText(0.8));
-        Assert.Equal("Leave empty to use the site default (20).", IndexSettingsEditMapping.DefaultText(20));
+
+        var numbers = IndexSettingsEditMapping.NumberSettings(options);
+        Assert.EndsWith(" Leave empty to use the site default (0.8).", Explanation(nameof(IndexSettingsEditModel.SynonymWeight)), StringComparison.Ordinal);
+        Assert.EndsWith(" Leave empty to use the site default (4).", Explanation(nameof(IndexSettingsEditModel.TypoMinWordLength)), StringComparison.Ordinal);
         Assert.Equal(
-            "Searches with fewer results than this get a Did you mean suggestion. 0 turns it off. Leave empty to use the site default (1).",
-            IndexSettingsEditMapping.DidYouMeanBelowExplanation(options.Suggestions.DidYouMeanBelow));
+            "Searches with fewer results than this get a Did you mean suggestion; 0 turns it off. Leave empty to use the site default (1).",
+            Explanation(nameof(IndexSettingsEditModel.SuggestionDidYouMeanBelow)));
+
+        string Explanation(string setting) => IndexSettingsEditMapping.NumberExplanation(numbers[setting].Purpose, numbers[setting].SiteDefault);
     }
 
     [Fact]

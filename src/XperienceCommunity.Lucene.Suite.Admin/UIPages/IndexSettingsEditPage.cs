@@ -84,38 +84,35 @@ public sealed class IndexSettingsEditPage(
         await base.ConfigurePage();
     }
 
-    /// <summary>Gives the fields their default explanations and the field weights editor its index's fields and tester path; Kentico also builds the items this way for submits and commands.</summary>
+    /// <summary>Gives the fields their explanations, placeholders and options, which name the site defaults, and the field weights editor its index's fields and tester path; Kentico also builds the items this way for submits and commands.</summary>
     /// <returns>The form items.</returns>
     protected override async Task<ICollection<IFormItem>> GetFormItems()
     {
         var items = await base.GetFormItems();
-        string indexName = IndexName();
         var defaults = options.Value;
-        var explanations = new Dictionary<string, string>
-        {
-            [nameof(IndexSettingsEditModel.FieldWeights)] = IndexSettingsEditMapping.FieldWeightsExplanation(defaults, indexName),
-            [nameof(IndexSettingsEditModel.SynonymWeight)] = IndexSettingsEditMapping.DefaultText(defaults.Synonyms.Weight),
-            [nameof(IndexSettingsEditModel.SynonymMaxExpansions)] = IndexSettingsEditMapping.DefaultText(defaults.Synonyms.MaxExpansions),
-            [nameof(IndexSettingsEditModel.RuleMaxBoostFactor)] = IndexSettingsEditMapping.DefaultText(defaults.Rules.MaxBoostFactor),
-            [nameof(IndexSettingsEditModel.FacetValuesPerDimension)] = IndexSettingsEditMapping.DefaultText(defaults.FacetValuesPerDimension),
-            [nameof(IndexSettingsEditModel.SuggestionMaxResults)] = IndexSettingsEditMapping.DefaultText(defaults.Suggestions.MaxResults),
-            [nameof(IndexSettingsEditModel.SuggestionMinInputLength)] = IndexSettingsEditMapping.DefaultText(defaults.Suggestions.MinInputLength),
-            [nameof(IndexSettingsEditModel.SuggestionDidYouMeanBelow)] = IndexSettingsEditMapping.DidYouMeanBelowExplanation(defaults.Suggestions.DidYouMeanBelow),
-            [nameof(IndexSettingsEditModel.TypoEnabled)] = IndexSettingsEditMapping.TypoEnabledExplanation,
-            [nameof(IndexSettingsEditModel.TypoMinWordLength)] = IndexSettingsEditMapping.DefaultText(defaults.Typos.MinWordLength),
-            [nameof(IndexSettingsEditModel.TypoTwoEditMinLength)] = IndexSettingsEditMapping.DefaultText(defaults.Typos.TwoEditMinLength),
-            [nameof(IndexSettingsEditModel.TypoWeight)] = IndexSettingsEditMapping.DefaultText(defaults.Typos.Weight),
-        };
+        var numbers = IndexSettingsEditMapping.NumberSettings(defaults);
         foreach (var component in items.OfType<IFormComponent>())
         {
-            if (component.Name is { } name && explanations.TryGetValue(name, out string? explanation))
+            if (component.Name is { } name && numbers.TryGetValue(name, out var setting))
             {
-                component.Properties.ExplanationText = explanation;
+                component.Properties.ExplanationText = IndexSettingsEditMapping.NumberExplanation(setting.Purpose, setting.SiteDefault);
+
+                // Kentico's decimal input has no placeholder, so decimal settings name the default in the explanation only.
+                if (component is NumberInputComponent number)
+                {
+                    number.Properties.WatermarkText = IndexSettingsEditMapping.NumberText(setting.SiteDefault);
+                }
             }
+        }
+
+        foreach (var component in items.OfType<RadioGroupComponent>().Where(component => component.Name == nameof(IndexSettingsEditModel.TypoEnabled)))
+        {
+            component.Properties.Options = IndexSettingsEditMapping.TypoOptions(defaults.Typos.Enabled);
         }
 
         foreach (var component in items.OfType<FieldWeightsFormComponent>())
         {
+            component.Properties.ExplanationText = IndexSettingsEditMapping.FieldWeightsExplanation(defaults, IndexName());
             component.AvailableFields = Catalog().Fields;
             component.TesterPath = pageLinkGenerator.GetPath<QueryTesterPage>(new PageParameterValues { { typeof(SearchTuningSectionPage), IndexIdentifier } });
         }

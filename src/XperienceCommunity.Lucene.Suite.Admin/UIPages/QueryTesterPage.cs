@@ -373,7 +373,7 @@ public sealed class QueryTesterClientProperties : TemplateClientProperties
     /// <summary>Highest reachable hit position (page × page size).</summary>
     public int MaxResultWindow { get; set; }
 
-    /// <summary>The index's effective searched fields (Index settings, else appsettings), in priority order, shown as result columns.</summary>
+    /// <summary>The index's effective searched fields (Index settings, else appsettings), in list order, shown as result columns.</summary>
     public IReadOnlyList<string> KeyFields { get; set; } = [];
 
     /// <summary>Most contexts per search (server limit).</summary>

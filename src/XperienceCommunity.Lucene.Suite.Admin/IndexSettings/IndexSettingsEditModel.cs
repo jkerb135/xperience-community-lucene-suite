@@ -3,8 +3,6 @@ using System.Text.Json;
 
 using Kentico.Xperience.Admin.Base.FormAnnotations;
 
-using Microsoft.Extensions.Options;
-
 using XperienceCommunity.Lucene.Suite.Admin.Rules;
 using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Rules;
@@ -13,77 +11,64 @@ using XperienceCommunity.Lucene.Suite.Search;
 namespace XperienceCommunity.Lucene.Suite.Admin.IndexSettings;
 
 /// <summary>The index settings editor form. Every setting is optional: empty means the appsettings default.</summary>
-[FormCategory(Label = "Ranking", Order = 1)]
-[FormCategory(Label = "Results", Order = 10)]
-[FormCategory(Label = "Suggestions", Order = 20)]
-[FormCategory(Label = "Typo tolerance", Order = 25)]
+[FormCategory(Label = "Searched fields", Order = 1)]
+[FormCategory(Label = "Matching", Order = 10)]
+[FormCategory(Label = "Ranking", Order = 20)]
+[FormCategory(Label = "Suggestions and Did you mean", Order = 30)]
+[FormCategory(Label = "Filters", Order = 40)]
 public sealed class IndexSettingsEditModel
 {
-    /// <summary>Field weights JSON (an object of field name → weight, in priority order); empty uses the appsettings fields.</summary>
+    /// <summary>Field weights JSON (an object of field name → weight, in list order); empty uses the appsettings fields.</summary>
     [FieldWeightsComponent(Label = "Field weights", Order = 2)]
     public string FieldWeights { get; set; } = string.Empty;
 
-    /// <summary>Score weight of a synonym variant; empty uses the appsettings default.</summary>
-    [DecimalNumberInputComponent(Label = "Synonym weight", Order = 3)]
-    public decimal? SynonymWeight { get; set; }
-
-    /// <summary>Most synonym variants per search; empty uses the appsettings default.</summary>
-    [NumberInputComponent(Label = "Synonym max expansions", Order = 4)]
-    public int? SynonymMaxExpansions { get; set; }
-
-    /// <summary>Score multiplier of a +100 rule boost; empty uses the appsettings default.</summary>
-    [DecimalNumberInputComponent(Label = "Rule max boost factor", Order = 5)]
-    public decimal? RuleMaxBoostFactor { get; set; }
-
-    /// <summary>Most values returned per facet dimension; empty uses the appsettings default.</summary>
-    [NumberInputComponent(Label = "Facet values per dimension", Order = 11)]
-    public int? FacetValuesPerDimension { get; set; }
-
-    /// <summary>Most suggestions returned when the caller does not ask for a number; empty uses the appsettings default.</summary>
-    [NumberInputComponent(Label = "Suggestion max results", Order = 21)]
-    public int? SuggestionMaxResults { get; set; }
-
-    /// <summary>Shortest input that gets suggestions; empty uses the appsettings default.</summary>
-    [NumberInputComponent(Label = "Suggestion min input length", Order = 22)]
-    public int? SuggestionMinInputLength { get; set; }
-
-    /// <summary>A search with fewer hits than this gets a "Did you mean" correction; 0 turns it off; empty uses the appsettings default.</summary>
-    [NumberInputComponent(Label = "Did you mean below", Order = 23)]
-    public int? SuggestionDidYouMeanBelow { get; set; }
-
-    /// <summary>Whether searches correct misspelled words: "default" uses the appsettings default, "on" or "off" overrides it.</summary>
-    [DropDownComponent(Label = "Typo tolerance", DataProviderType = typeof(TypoEnabledOptionsProvider), Order = 26)]
+    /// <summary>Whether searches correct misspelled words: "default" uses the appsettings default, "on" or "off" overrides it. The page sets the options, which name that default.</summary>
+    [RadioGroupComponent(Label = "Typo tolerance", ExplanationText = "Also searches a corrected version of misspelled words, ranked below exact matches.", Inline = true, Order = 11)]
     public string TypoEnabled { get; set; } = IndexSettingsEditMapping.TypoDefault;
 
     /// <summary>Shortest typed word (characters) that is corrected; empty uses the appsettings default.</summary>
-    [NumberInputComponent(Label = "Minimum word length", Order = 27)]
+    [NumberInputComponent(Label = "Words this long get one typo", Order = 12)]
     public int? TypoMinWordLength { get; set; }
 
     /// <summary>Shortest typed word (characters) corrected within two edits instead of one; empty uses the appsettings default.</summary>
-    [NumberInputComponent(Label = "Two-edit minimum length", Order = 28)]
+    [NumberInputComponent(Label = IndexSettingsEditMapping.TypoTwoEditMinLengthLabel, Order = 13)]
     public int? TypoTwoEditMinLength { get; set; }
 
     /// <summary>Score weight of the corrected variant; empty uses the appsettings default.</summary>
-    [DecimalNumberInputComponent(Label = "Correction weight", Order = 29)]
+    [DecimalNumberInputComponent(Label = "Typo match strength", Order = 14)]
     public decimal? TypoWeight { get; set; }
 
-    /// <summary>The stored row's LastModified when the form was loaded (empty when the index had no row); a mismatch at save means someone else saved first.</summary>
-    [RuleHiddenComponent(Order = 40)]
-    public string? LoadedVersion { get; set; }
-}
+    /// <summary>Score weight of a synonym variant; empty uses the appsettings default.</summary>
+    [DecimalNumberInputComponent(Label = "Synonym match strength", Order = 15)]
+    public decimal? SynonymWeight { get; set; }
 
-/// <summary>The options of the typo tolerance drop-down: the site default (labeled with the appsettings value), On and Off.</summary>
-/// <param name="options">Suite options; supply the appsettings typo tolerance default the first option names.</param>
-public sealed class TypoEnabledOptionsProvider(IOptions<SuiteSearchOptions> options) : IDropDownOptionsProvider
-{
-    /// <inheritdoc />
-    public Task<IEnumerable<DropDownOptionItem>> GetOptionItems() =>
-        Task.FromResult<IEnumerable<DropDownOptionItem>>(
-        [
-            new() { Value = IndexSettingsEditMapping.TypoDefault, Text = IndexSettingsEditMapping.TypoDefaultLabel(options.Value.Typos.Enabled) },
-            new() { Value = IndexSettingsEditMapping.TypoOn, Text = "On" },
-            new() { Value = IndexSettingsEditMapping.TypoOff, Text = "Off" },
-        ]);
+    /// <summary>Most synonym variants per search; empty uses the appsettings default.</summary>
+    [NumberInputComponent(Label = "Most synonym variants per search", Order = 16)]
+    public int? SynonymMaxExpansions { get; set; }
+
+    /// <summary>Score multiplier of a +100 rule boost; empty uses the appsettings default.</summary>
+    [DecimalNumberInputComponent(Label = "Strongest rule boost", Order = 21)]
+    public decimal? RuleMaxBoostFactor { get; set; }
+
+    /// <summary>Most suggestions returned when the caller does not ask for a number; empty uses the appsettings default.</summary>
+    [NumberInputComponent(Label = "Suggestions shown", Order = 31)]
+    public int? SuggestionMaxResults { get; set; }
+
+    /// <summary>Shortest input that gets suggestions; empty uses the appsettings default.</summary>
+    [NumberInputComponent(Label = "Start suggesting after (characters)", Order = 32)]
+    public int? SuggestionMinInputLength { get; set; }
+
+    /// <summary>A search with fewer hits than this gets a "Did you mean" correction; 0 turns it off; empty uses the appsettings default.</summary>
+    [NumberInputComponent(Label = "Offer Did you mean below (results)", Order = 33)]
+    public int? SuggestionDidYouMeanBelow { get; set; }
+
+    /// <summary>Most values returned per facet dimension; empty uses the appsettings default.</summary>
+    [NumberInputComponent(Label = "Values per filter", Order = 41)]
+    public int? FacetValuesPerDimension { get; set; }
+
+    /// <summary>The stored row's LastModified when the form was loaded (empty when the index had no row); a mismatch at save means someone else saved first.</summary>
+    [RuleHiddenComponent(Order = 50)]
+    public string? LoadedVersion { get; set; }
 }
 
 /// <summary>The stored settings of an index, decoupled from <see cref="IndexSettingsInfo"/> (which needs a running Kentico instance).</summary>
@@ -94,7 +79,7 @@ public sealed class TypoEnabledOptionsProvider(IOptions<SuiteSearchOptions> opti
 /// <param name="FacetValuesPerDimension">Stored facet values per dimension; null uses appsettings.</param>
 /// <param name="SuggestionMaxResults">Stored suggestion max results; null uses appsettings.</param>
 /// <param name="SuggestionMinInputLength">Stored suggestion min input length; null uses appsettings.</param>
-/// <param name="SuggestionDidYouMeanBelow">Stored "Did you mean below" hit threshold; null uses appsettings.</param>
+/// <param name="SuggestionDidYouMeanBelow">Stored Did you mean hit threshold; null uses appsettings.</param>
 /// <param name="TypoEnabled">Stored typo tolerance switch; null uses appsettings.</param>
 /// <param name="TypoMinWordLength">Stored typo minimum word length; null uses appsettings.</param>
 /// <param name="TypoTwoEditMinLength">Stored typo two-edit minimum length; null uses appsettings.</param>
@@ -163,22 +148,22 @@ internal static class IndexSettingsEditMapping
     /// <summary>Shown when field weights are changed while the index exposes no fields to check them against.</summary>
     public const string RebuildMessage = "The index has no searchable fields yet (empty or rebuilding). Rebuild it before choosing fields.";
 
-    /// <summary>Typo tolerance drop-down value that stores NULL (the appsettings default).</summary>
+    /// <summary>Typo tolerance option value that stores NULL (the appsettings default).</summary>
     public const string TypoDefault = "default";
 
-    /// <summary>Typo tolerance drop-down value that stores on.</summary>
+    /// <summary>Typo tolerance option value that stores on.</summary>
     public const string TypoOn = "on";
 
-    /// <summary>Typo tolerance drop-down value that stores off.</summary>
+    /// <summary>Typo tolerance option value that stores off.</summary>
     public const string TypoOff = "off";
 
-    /// <summary>Error path of the typo tolerance drop-down (the stored switch itself has no check).</summary>
+    /// <summary>Error path of the typo tolerance options (the stored switch itself has no check).</summary>
     public const string TypoEnabledPath = "typoEnabled";
 
-    /// <summary>The explanation of the typo tolerance drop-down.</summary>
-    public const string TypoEnabledExplanation = "Also searches a corrected version of misspelled words, ranked below exact matches.";
+    /// <summary>Label of the two-typo word length, which a validation message names.</summary>
+    public const string TypoTwoEditMinLengthLabel = "Words this long get two typos";
 
-    /// <summary>Shown when the posted typo tolerance value is none of the drop-down's values.</summary>
+    /// <summary>Shown when the posted typo tolerance value is none of the options' values.</summary>
     public const string TypoEnabledMessage = "Choose Site default, On or Off.";
 
     /// <summary>Version token compared at save: the round-trip format of LastModified, empty for an index without a row.</summary>
@@ -255,7 +240,7 @@ internal static class IndexSettingsEditMapping
         Add(model.SuggestionMinInputLength is { } minInputLength ? IndexSettingsSerializer.CheckSuggestionMinInputLength(minInputLength) : null);
         Add(model.SuggestionDidYouMeanBelow is { } didYouMeanBelow ? IndexSettingsSerializer.CheckSuggestionDidYouMeanBelow(didYouMeanBelow) : null);
 
-        // The drop-down's value is posted by the client, so anything but its three values is refused.
+        // The option's value is posted by the client, so anything but its three values is refused.
         Add(model.TypoEnabled is TypoDefault or TypoOn or TypoOff ? null : new RuleError(TypoEnabledPath, TypoEnabledMessage));
         errors.AddRange(TypoLengthErrors(model.TypoMinWordLength, model.TypoTwoEditMinLength, typoDefaults));
         Add(model.TypoWeight is { } typoWeight ? IndexSettingsSerializer.CheckTypoWeight((double)typoWeight) : null);
@@ -293,14 +278,18 @@ internal static class IndexSettingsEditMapping
         {
             yield return new RuleError(
                 IndexSettingsSerializer.TypoMinWordLengthPath,
-                string.Create(CultureInfo.InvariantCulture, $"Must be at most the two-edit minimum length (site default {typoDefaults.TwoEditMinLength}). Set a two-edit minimum length too."));
+                string.Create(CultureInfo.InvariantCulture, $"Must be at most \"{TypoTwoEditMinLengthLabel}\" (site default {typoDefaults.TwoEditMinLength}). Set that field too."));
         }
     }
 
-    /// <summary>The label of the typo tolerance drop-down's site default option.</summary>
-    /// <param name="enabled">The appsettings typo tolerance default.</param>
-    /// <returns>"Site default (On)" or "Site default (Off)".</returns>
-    public static string TypoDefaultLabel(bool enabled) => $"Site default ({(enabled ? "On" : "Off")})";
+    /// <summary>The typo tolerance options in the format of Kentico's radio group: one "value;label" per line.</summary>
+    /// <param name="siteDefault">The appsettings typo tolerance default, which the first option names.</param>
+    /// <returns>The site default, On and Off.</returns>
+    public static string TypoOptions(bool siteDefault) => string.Join(
+        Environment.NewLine,
+        $"{TypoDefault};Site default ({(siteDefault ? "On" : "Off")})",
+        $"{TypoOn};On",
+        $"{TypoOff};Off");
 
     /// <summary>Checks field names against the index's fields (ordinal match).</summary>
     /// <param name="weights">Valid field weights.</param>
@@ -423,17 +412,35 @@ internal static class IndexSettingsEditMapping
             ? string.Join(", ", fields.Select(field => string.Create(CultureInfo.InvariantCulture, $"{field.Key} ({field.Value})")))
             : "none configured";
 
-    /// <summary>The explanation of a number setting: empty uses the given appsettings default.</summary>
-    /// <param name="value">The appsettings default.</param>
-    /// <returns>For example "Leave empty to use the site default (0.8)."</returns>
-    public static string DefaultText(IFormattable value) =>
-        $"Leave empty to use the site default ({value.ToString(null, CultureInfo.InvariantCulture)}).";
+    /// <summary>What each number setting does, in one plain sentence, with its appsettings default.</summary>
+    /// <param name="defaults">Suite options.</param>
+    /// <returns>The sentence and the default by model property name.</returns>
+    public static IReadOnlyDictionary<string, (string Purpose, IFormattable SiteDefault)> NumberSettings(SuiteSearchOptions defaults) =>
+        new Dictionary<string, (string, IFormattable)>
+        {
+            [nameof(IndexSettingsEditModel.TypoMinWordLength)] = ("Words with at least this many characters may have one typo, in typo tolerance and in Did you mean.", defaults.Typos.MinWordLength),
+            [nameof(IndexSettingsEditModel.TypoTwoEditMinLength)] = ("Words with at least this many characters may have two typos, in typo tolerance and in Did you mean.", defaults.Typos.TwoEditMinLength),
+            [nameof(IndexSettingsEditModel.TypoWeight)] = ("How much a match through a corrected word counts, where 1 is as much as a match of the visitor's own words.", defaults.Typos.Weight),
+            [nameof(IndexSettingsEditModel.SynonymWeight)] = ("How much a match through a synonym counts, where 1 is as much as a match of the visitor's own words.", defaults.Synonyms.Weight),
+            [nameof(IndexSettingsEditModel.SynonymMaxExpansions)] = ("The most rewordings with synonyms that one search tries.", defaults.Synonyms.MaxExpansions),
+            [nameof(IndexSettingsEditModel.RuleMaxBoostFactor)] = ("How many times a rule boost of 100 multiplies a result's score.", defaults.Rules.MaxBoostFactor),
+            [nameof(IndexSettingsEditModel.SuggestionMaxResults)] = ("The most suggestions listed under the search box.", defaults.Suggestions.MaxResults),
+            [nameof(IndexSettingsEditModel.SuggestionMinInputLength)] = ("How many characters a visitor types before suggestions appear.", defaults.Suggestions.MinInputLength),
+            [nameof(IndexSettingsEditModel.SuggestionDidYouMeanBelow)] = ("Searches with fewer results than this get a Did you mean suggestion; 0 turns it off.", defaults.Suggestions.DidYouMeanBelow),
+            [nameof(IndexSettingsEditModel.FacetValuesPerDimension)] = ("The most values a filter lists, those with the most results first.", defaults.FacetValuesPerDimension),
+        };
 
-    /// <summary>The explanation of the "Did you mean below" threshold: what it does, the site default, and that 0 turns it off.</summary>
+    /// <summary>The explanation of a number setting: what it does, and that empty uses the site default.</summary>
+    /// <param name="purpose">What the setting does, as one sentence.</param>
     /// <param name="siteDefault">The appsettings default.</param>
-    /// <returns>For example "Searches with fewer results than this get a Did you mean suggestion. 0 turns it off. Leave empty to use the site default (1)."</returns>
-    public static string DidYouMeanBelowExplanation(int siteDefault) =>
-        $"Searches with fewer results than this get a Did you mean suggestion. 0 turns it off. {DefaultText(siteDefault)}";
+    /// <returns>For example "The most suggestions listed under the search box. Leave empty to use the site default (8)."</returns>
+    public static string NumberExplanation(string purpose, IFormattable siteDefault) =>
+        $"{purpose} Leave empty to use the site default ({NumberText(siteDefault)}).";
+
+    /// <summary>A default as the form shows it.</summary>
+    /// <param name="value">The appsettings default.</param>
+    /// <returns>The invariant number, e.g. "0.8".</returns>
+    public static string NumberText(IFormattable value) => value.ToString(null, CultureInfo.InvariantCulture);
 
     /// <summary>The explanation of the field weights: what the weights, the order and the first field do, and the site defaults.</summary>
     /// <param name="options">Suite options.</param>

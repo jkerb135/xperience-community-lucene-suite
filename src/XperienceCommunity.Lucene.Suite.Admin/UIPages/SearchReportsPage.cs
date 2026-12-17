@@ -546,7 +546,7 @@ public sealed class SearchReportsClientProperties : TemplateClientProperties
     /// <summary>Admin-root-relative path of this index's Blocked suggestions listing.</summary>
     public string BlockedSuggestionsPath { get; set; } = string.Empty;
 
-    /// <summary>Whether Did you mean is off for this index (its effective "Did you mean below" is 0).</summary>
+    /// <summary>Whether Did you mean is off for this index (its effective "Offer Did you mean below (results)" is 0).</summary>
     public bool DidYouMeanOff { get; set; }
 
     /// <summary>First day (yyyy-MM-dd) with a shown Did you mean suggestion for this index; null when none was recorded.</summary>

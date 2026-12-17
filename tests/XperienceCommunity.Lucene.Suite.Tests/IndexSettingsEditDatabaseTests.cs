@@ -300,7 +300,7 @@ public sealed class IndexSettingsEditDatabaseTests
             var cases = new (IndexSettingsEditModel Model, string Field, string Expected)[]
             {
                 (new() { TypoMinWordLength = 2 }, nameof(IndexSettingsEditModel.TypoMinWordLength), "Must be between 3 and 20."),
-                (new() { TypoMinWordLength = 10 }, nameof(IndexSettingsEditModel.TypoMinWordLength), "Must be at most the two-edit minimum length (site default 8)."),
+                (new() { TypoMinWordLength = 10 }, nameof(IndexSettingsEditModel.TypoMinWordLength), "Must be at most \"Words this long get two typos\" (site default 8)."),
                 (new() { TypoTwoEditMinLength = 3 }, nameof(IndexSettingsEditModel.TypoTwoEditMinLength), "Must be between 4 and 30."),
                 (new() { TypoMinWordLength = 6, TypoTwoEditMinLength = 5 }, nameof(IndexSettingsEditModel.TypoTwoEditMinLength), "Must be between 6 and 30."),
                 (new() { TypoWeight = 0m }, nameof(IndexSettingsEditModel.TypoWeight), "Must be greater than 0 and at most 1."),
@@ -479,8 +479,7 @@ public sealed class IndexSettingsEditDatabaseTests
         Named(new NumberInputComponent(Localization()), nameof(IndexSettingsEditModel.SuggestionMaxResults), model.SuggestionMaxResults),
         Named(new NumberInputComponent(Localization()), nameof(IndexSettingsEditModel.SuggestionMinInputLength), model.SuggestionMinInputLength),
         Named(new NumberInputComponent(Localization()), nameof(IndexSettingsEditModel.SuggestionDidYouMeanBelow), model.SuggestionDidYouMeanBelow),
-        // The drop-down's constructor needs an HTTP context to activate its options provider; any string component carries the posted value and its errors.
-        Named(new TextInputComponent(Localization()), nameof(IndexSettingsEditModel.TypoEnabled), model.TypoEnabled),
+        Named(new RadioGroupComponent(Localization()), nameof(IndexSettingsEditModel.TypoEnabled), model.TypoEnabled),
         Named(new NumberInputComponent(Localization()), nameof(IndexSettingsEditModel.TypoMinWordLength), model.TypoMinWordLength),
         Named(new NumberInputComponent(Localization()), nameof(IndexSettingsEditModel.TypoTwoEditMinLength), model.TypoTwoEditMinLength),
         Named(new DecimalNumberInputComponent(Localization()), nameof(IndexSettingsEditModel.TypoWeight), model.TypoWeight),
