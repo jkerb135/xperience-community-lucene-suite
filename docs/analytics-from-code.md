@@ -193,6 +193,7 @@ public sealed class ProductSearchController(IProductSearch products, ISearchEven
             Sequence = searchId is null ? null : sequence,
             IsSubmit = submit,
             Endpoint = null,                 // or a name, to count these searches apart in Search reports
+            LanguageName = null,             // or the content language code name the search was limited to, such as "de"
             Page = page,
             PageSize = PageSize,
         });
@@ -206,12 +207,13 @@ public sealed class ProductSearchController(IProductSearch products, ISearchEven
 - `Record` returns at once; the event is written in the background. It returns the search id even when nothing is recorded (bots, prefetch requests, analytics turned off, Kentico read-only mode).
 - **Next page and refinements:** send the returned `searchId` with `sequence` + 1 and `submit=false`. A call without a search id counts as a new submitted search, so recording page 2 without it counts the search twice.
 - **Clicks:** pass the same `searchId` and `sequence` to `ISearchInteractionLogger.LogClick` or the browser's `sendClick` ([Custom front end with analytics](#custom-front-end-with-analytics)).
+- **Language:** set `LanguageName` to the code name of the Kentico content language your search was limited to (the one you matched against the documents' language), so metrics can be read per language ([Read search metrics](#read-search-metrics)). Pass the resolved code name, never a language tag the visitor sent. Leave it null when the search covered every language.
 - **Unknown values:**
   - Leave `TotalHits` null when the hit count is unknown: the search still counts, but never as a search without results.
   - Leave `Elapsed` null when the time is unknown: the search is left out of response times.
 - **Activity:** a submitted search also logs the Kentico *Search performed* activity for tracked contacts, as the built-in search does. Set `LogActivity = false` to skip it for one call.
 - **Errors:** wrong arguments throw before anything is recorded:
-  - `ArgumentException` for an index name that is blank or isn't a registered Lucene index, an `Endpoint` that is blank or longer than 100 characters, an empty GUID as `SearchId` or `DidYouMeanOf`, or a `Sequence` without a `SearchId`;
+  - `ArgumentException` for an index name that is blank or isn't a registered Lucene index, an `Endpoint` that is blank or longer than 100 characters, a `LanguageName` that is blank or longer than 200 characters, an empty GUID as `SearchId` or `DidYouMeanOf`, or a `Sequence` without a `SearchId`;
   - `ArgumentOutOfRangeException` for a `Sequence` or `Page` below 1, a `PageSize` outside 1–100, or a negative `TotalHits`, `Elapsed` or `FacetFilterCount`.
 
   Storage failures are logged, never thrown.
@@ -230,11 +232,18 @@ See it in the example store: [Popular searches](example-store-scenarios#popular-
 | `TopItems(index, from, to, sort, skip, take)` | A page of clicked or converted items in a `SuiteMetricsItemSort` order (`ClickedSearches`, `Conversions`, `AvgPosition`), with the count and sums of all items |
 | `Latency(index, from, to)` | p50, p95 and p99 response times, each a bucket bound in milliseconds or `IsOverTopBucket` |
 | `Sources(index, from, to)` | `SuiteMetricsSources`: the endpoint names with searches in the range (names differing only by case listed once) and `HasPageSearches` |
+| `Languages(index, from, to)` | `SuiteMetricsLanguages`: the content language code names with searches in the range (names differing only by case listed once) and `HasUnlimitedSearches`, true when the range has searches not limited to a language |
 
-Every method except `Sources` takes an optional last argument `source` of type `SuiteSearchSource`: `SuiteSearchSource.All` (the default) counts every search, `SuiteSearchSource.Pages` the searches recorded without an endpoint, and `SuiteSearchSource.Endpoint("/api/store")` one [search endpoint](search-endpoint#tracking)'s searches, its name compared ignoring case. `Endpoint` throws an `ArgumentException` for a blank name or one over 100 characters. Which queries `Queries` names is decided over all sources, as on the reports page.
+Every method except `Sources` and `Languages` takes two optional last arguments:
+
+- `source`, of type `SuiteSearchSource`: `SuiteSearchSource.All` (the default) counts every search, `SuiteSearchSource.Pages` the searches recorded without an endpoint, and `SuiteSearchSource.Endpoint("/api/store")` one [search endpoint](search-endpoint#tracking)'s searches, its name compared ignoring case. `Endpoint` throws an `ArgumentException` for a blank name or one over 100 characters.
+- `languageName`: the code name of a content language, such as `"de"`, compared ignoring case, counts only the searches limited to that language. Null (the default) counts every search, including those not limited to a language. A blank name or one over 200 characters throws `ArgumentException`. A search not limited to a language can't be counted on its own; it counts only in the total.
+
+Which queries `Queries` names is decided over all sources and languages, as on the reports page: a query searched 3 times in English and twice in German on another day meets the default threshold, and the German view names it with 2 searches.
 
 ```csharp
 var storeApi = metrics.Overview("products", from, to, SuiteSearchSource.Endpoint("/api/store"));
+var german = metrics.Queries("products", from, to, SuiteMetricsQuerySort.NoResults, skip: 0, take: 10, languageName: "de");
 ```
 
 This endpoint returns a 30-day summary and the ten queries that most often found nothing. `Search/SearchDashboardEndpoint.cs`:
@@ -303,11 +312,12 @@ app.MapSearchDashboard();
 - **Daily rollup.** Every number comes from the daily rows the rollup job writes (`LuceneSuite_SearchDaily`, and `LuceneSuite_ItemDaily` for items), never from raw events. The rollup merges as-you-type requests into logical searches by the rules of the [Analytics client contract](analytics-client-contract).
 - **When a day is rolled.** At the first run after the day's end plus 2 × `Attribution:AttributionWindow` + `FlushInterval` + 5 minutes: just after 02:05 UTC the next day with the defaults, and the job runs every `Job:RollupInterval` (15 minutes). The last rolled day is the watermark, which `CompleteThrough` returns; it is null before the first rollup.
 - **Equal texts.** The database collation decides whether two query texts are the same. On the default case-insensitive collation, "Coffee" and "coffee" are one query.
+- **Language.** A search is recorded with the language it was limited to: for the built-in search, `SuiteSearchRequest.LanguageName` as the search ran it, after any change in `OnSearching` ([Customize the Suite's search](custom-search-code#customize-the-suites-search)); for [your own search code](#record-searches-from-your-own-search-code), `SearchRecord.LanguageName`. A logical search counts under the language of its first request, as it counts under the source of its first request. Language names that the database collation equates, such as "de" and "DE", are one language.
 - **Ties.** Queries with equal values are ordered by their text (ordinal, ascending), items by GUID.
 - **Submitted searches.** `SubmittedSearches` counts the searches the visitor explicitly submitted. The reports page does not show it.
 - **Rare queries.** `Retention:SubThresholdPruneAfter` folds the daily rows of queries still below the surfacing threshold into "(other)", with all their counts but without the query and Did you mean texts.
 - **Did you mean source.** The columns `DidYouMeanPopularShownSearches`, `DidYouMeanPopularAcceptedSearches` and `DidYouMeanPopularHelpedSearches` of `LuceneSuite_SearchDaily` hold how many of those searches had a suggestion from popular searches rather than from index terms. Neither the reports page nor `ISuiteSearchMetrics` returns that split.
-- **When a count starts.** Item rows are recorded from analytics schema version 8 on and Did you mean from version 13 on. Days rolled up before the upgrade have no item rows, count 0 for Did you mean, and are not backfilled. Version 7 installs the [activity types](activities#enabling).
+- **When a count starts.** Item rows are recorded from analytics schema version 8 on, Did you mean from version 13 on and languages from version 17 on. Days rolled up before the upgrade have no item rows, count 0 for Did you mean, count as not limited to a language, and are not backfilled. Version 7 installs the [activity types](activities#enabling).
 
 **Response times** are stored per day in a fixed histogram, the columns `LatencyBucket0` to `LatencyBucket9`:
 

@@ -132,6 +132,7 @@ What the rules, synonyms, stopwords and typo tolerance that marketers set up in 
 | `RulesFailed`, `SynonymsFailed`, `StopwordsFailed`, `TypoToleranceFailed` | The feature could not be loaded or applied, so the search ran without it. A warning is logged at most once a minute. |
 | `DidYouMean` | A `SuiteDidYouMean` (`Text`, `Source`: `PopularSearch` or `IndexTerms`) to offer as "Did you mean …?", or null. Set only for a search with text whose `TotalHits` is below the index's **Offer Did you mean below (results)** threshold ([Configuration › Suggestions](configuration#suggestions)); the hits are never replaced. Render `Text` as text. Where it comes from: [Query suggestions › Did you mean](suggestions#did-you-mean). |
 | `DidYouMeanFailed` | A correction was due but could not be computed; the search itself succeeded and `DidYouMean` is null. A warning is logged at most once a minute. A canceled request is not flagged. |
+| `LanguageName` | The content language code name the search was limited to, after any change `OnSearching` made ([Customize the Suite's search](#customize-the-suites-search)); null when it searched every language. Analytics records this language. |
 
 Invalid requests (`ArgumentException`) still reach the caller; they are not rule failures. Reading `UserData` and `AppliedSynonyms` is shown in [Reading rule output](#reading-rule-output).
 
@@ -419,7 +420,7 @@ Every `ISuiteSearchService` call then runs through `SiteSearchService`, includin
 - **Admin searches.** In the query tester and rule previews, `HttpContext` is the admin's request and no member is signed in, so `OnSearching` must handle an anonymous visitor.
 - **Narrow with filters, score with `BuildQuery`.** Did you mean and typo correction count matches without `BuildQuery`. To leave documents out, add `Filters` or an `AccessFilter` in `OnSearching`; use `BuildQuery` only to change the order.
 - **Errors.** An exception thrown by a hook reaches the caller; the search is not retried without it. A hook that returns null throws `InvalidOperationException`, and so does an `OnSearching` that changes `IndexName`.
-- **Analytics.** Search reports record the request as the caller sent it. Filters added in `OnSearching` are not in its filter count.
+- **Analytics.** Search reports record the request as the caller sent it, with one exception: the language is the one `OnSearching` returned, the language the search ran in (`SuiteSearchResponse.LanguageName`). Filters added in `OnSearching` are not in its filter count.
 - **Compared with `ISearchQueryFactory`.** [Replacing `ISearchQueryFactory`](#replacing-isearchqueryfactory) changes only how the query text becomes a Lucene query. The hooks see the whole request, the final scored query and the response.
 
 ### Related pages
