@@ -8,7 +8,6 @@ import {
   CellType,
   ColumnContentType,
   LabelWithTooltip,
-  Link,
   NameToggleButtons,
   NotificationBarAlert,
   Spacing,
@@ -23,7 +22,7 @@ import { adminHref, latestRequest } from "../query-tester/state.ts";
 import { QUERY_PAGE_SIZES, give, type HandoffTarget } from "./handoff.ts";
 import type { RowAction } from "./insights.ts";
 import { SectionTitle, visuallyHidden } from "./dashboard.tsx";
-import { DataBar, LoadFailed, Loading, RangeFooter, Stale } from "./patterns.tsx";
+import { DataBar, LoadFailed, Loading, RangeFooter, Stale, TextLink } from "./patterns.tsx";
 import {
   DASH,
   barRatio,
@@ -372,7 +371,7 @@ export const QueryTable = (props: QueryTableProps) => {
     ) : props.didYouMeanOff ? (
       <>
         {"Did you mean is off for this index. Turn it on in "}
-        <Link href={adminHref(props.indexSettingsPath, window.location.pathname)} text="Index settings" />
+        <TextLink href={adminHref(props.indexSettingsPath, window.location.pathname)} text="Index settings" />
         {" → Offer Did you mean below (results)."}
       </>
     ) : (

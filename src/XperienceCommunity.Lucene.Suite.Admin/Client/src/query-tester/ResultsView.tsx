@@ -6,7 +6,6 @@ import {
   Callout,
   CalloutPlacementType,
   CalloutType,
-  Link,
   Paper,
   PaperElevation,
   Spacing,
@@ -17,7 +16,7 @@ import {
   type TableRow,
 } from "@kentico/xperience-admin-components";
 import { visuallyHidden } from "../reports/dashboard";
-import { DataBar, RangeFooter, Stale } from "../reports/patterns";
+import { DataBar, RangeFooter, Stale, TextLink } from "../reports/patterns";
 import type { Hit, SearchResult, SearchSteps } from "./compare";
 import { resultsStatus, type DeveloperFilters } from "./filters";
 import { DidYouMeanLine, TitleCell, cell, column, componentCell, fieldText, positionColumn, scoreColumn, titleButtonId, type OpenHit } from "./ResultParts";
@@ -153,7 +152,7 @@ export const ResultsView = ({
                 {result.typoTolerancePreview && (
                   <span style={{ color: "var(--color-text-low-emphasis)" }}>
                     Previewing typo tolerance. It is off for this index; turn it on in{" "}
-                    {indexSettingsPath ? <Link href={adminHref(indexSettingsPath, window.location.pathname)} text="Index settings" /> : "Index settings"}.
+                    {indexSettingsPath ? <TextLink href={adminHref(indexSettingsPath, window.location.pathname)} text="Index settings" /> : "Index settings"}.
                   </span>
                 )}
               </div>

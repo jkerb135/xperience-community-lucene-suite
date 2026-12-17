@@ -418,7 +418,7 @@ export const QueryTesterTemplate = ({
             )}
           </Inline>
         )}
-        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: `${Spacing.S} ${Spacing.XL}` }}>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: `${Spacing.L} ${Spacing.XL}` }}>
           <ViewToggle view={view} onChange={setView} />
           {!compare && (
             <div role="group" aria-labelledby="search-steps" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: `${Spacing.S} ${Spacing.L}` }}>
@@ -496,6 +496,7 @@ export const QueryTesterTemplate = ({
           {draft && (
             <div ref={focusOnMount} tabIndex={-1} style={{ outline: "none" }}>
               <Stack spacing={Spacing.XL}>
+                {facets.length === 0 && <span style={{ color: "var(--color-text-low-emphasis)" }}>These results have nothing to filter by. Try a different query.</span>}
                 {facets.map((facet) => {
                   const selected = draft[facet.dimension] ?? [];
                   const expanded = expandedFacets[facet.dimension] ?? false;

@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef } from "react";
-import { Button, ButtonColor, ButtonSize, MenuItem, NotificationBarAlert, Pagination, Select, Spacing, Spinner } from "@kentico/xperience-admin-components";
+import { Button, ButtonColor, ButtonSize, Colors, MenuItem, NotificationBarAlert, Pagination, Select, Spacing, Spinner } from "@kentico/xperience-admin-components";
 import { pageRange, rangeText } from "../rules/listing.ts";
 import { TONE_COLOR, visuallyHidden } from "./dashboard.tsx";
 import { barRatio, loadFailedText, sparkPoints, type Tone } from "./report.ts";
@@ -120,3 +120,10 @@ export const RangeFooter = ({ page, pageSize, total, noun, sizes, sizeLabel, onP
     </div>
   );
 };
+
+/** A link inside a sentence. Kentico's Link is a block, so it would put the rest of the sentence on its own line. */
+export const TextLink = ({ href, text }: { href: string; text: string }) => (
+  <a href={href} style={{ color: Colors.Link }}>
+    {text}
+  </a>
+);
