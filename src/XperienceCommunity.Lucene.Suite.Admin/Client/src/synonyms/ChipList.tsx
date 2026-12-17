@@ -105,7 +105,8 @@ export const ChipList = ({ shown, noun, editable, flagged, onRemove, onEmptied, 
             setActive(position);
           }
         }}
-        style={{ display: "flex", flexWrap: "wrap", gap: Spacing.S, listStyle: "none", margin: 0, padding: 0 }}
+        // Only the bottom margin is reset: the top one is the space the surrounding Stack puts above the list.
+        style={{ display: "flex", flexWrap: "wrap", gap: Spacing.S, listStyle: "none", marginBottom: 0, padding: 0 }}
       >
         {shown.map((entry, position) => (
           <li key={`${entry.index}-${entry.term}`} data-position={position}>
