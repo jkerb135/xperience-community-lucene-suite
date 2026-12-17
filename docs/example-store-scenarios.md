@@ -122,6 +122,41 @@ On startup, `WinterSaleRuleSeeder` creates the rule **Winter workshop sale: feat
 | **Query tester** | `chisel`, from December to February | **Rules: 1**, with the chip *Winter workshop sale: feature Ironbark* · *Feature a brand*. Turn off the rules under **Search steps** to see the Ironbark 1" Oval Skew's score fall back |
 | `/search?q=chisel` | Search, from December to February | The Ironbark 1" Oval Skew ranks higher than without the rule; nothing on the page says a rule moved it. From March to November the rule does not fire |
 
+## An A/B test of a ranking method
+
+Heartwood registers a ranking method of its own, **Titles first** (`TitleFirstRankingMethod` in `Features/Search/Ranking/`, identifier `Heartwood.TitleFirst`). It keeps the standard ranking's query and adds a strong bonus for each of the visitor's words found in the title, so results whose title matches rank above results that match only in their text. It finds the same results as the standard ranking, only in another order. Its name and description are in `Resources/HeartwoodAdminResources.resx`, and it is registered with an assembly attribute at the top of its file:
+
+```csharp
+[assembly: RegisterRankingMethod<TitleFirstRankingMethod>(TitleFirstRankingMethod.Identifier, "{$heartwood.ranking.titlefirst.name$}",
+    Description = "{$heartwood.ranking.titlefirst.description$}", IconName = Icons.ArrowUp)]
+```
+
+An A/B test variant can pick it under **Ranking method**, and so can the index itself under **Index settings** › **Ranking method**. The index's field weights already rank Title 3 to Body 1, so single words change little. The method shows on two-word searches where the words match different titles.
+
+### The demo test
+
+In Development, `DemoTestSeeder` (`Features/Search/AbTesting/`) creates the stopped test **Demo: titles first** on startup, with sample results, so its **Results** page has numbers to show without two weeks of traffic. The control and variant b *Titles first* each get 50% of the traffic. The test started 21 days before the first start of the site, ran 14 days and was stopped without applying a variant. Its description says the results are sample data. The seeder writes only what is missing, by the test's fixed GUID: an existing test and existing daily rows are never changed, and a deleted demo test comes back on the next start. Set `Heartwood:SeedDemoTests` to `false` in `appsettings.json` to turn it off; outside Development it never runs.
+
+| Where | What you see |
+|---|---|
+| Admin › **Site search** › **Heartwood** › **A/B tests** | *Demo: titles first*, Stopped, with its start and end dates |
+| The test › **Results** | The heading *Demo: titles first* and "Ran … to … (UTC) · Stopped on … without applying a variant." The sample card shows **Enough searches** and **7 full days reached** |
+| **Variants compared with the control**, variant b *Titles first* | About 1,100 searches on each side. **Click-through rate** 31.0% against 36.0%: *Significantly higher*. **No-result rate** 6.0% against 5.8%: *No significant difference*. **Conversion rate**: *Too few conversions to compare*, because the control has only 6 searches with a conversion. **Avg. click position** 2.6 against 1.9, not tested |
+| **End the test** | **Apply variant b "Titles first"**. Applying it sets the Heartwood index's **Ranking method** to *Titles first* for every visitor; set it back to *Standard ranking* under **Index settings** to undo it |
+
+The line about counted searches compares the sample with the index's real search history for the same days, so its share is not meaningful for the demo test.
+
+### Run a live test
+
+| Step | Do | What you see |
+|---|---|---|
+| 1. Create | **A/B tests** › **New test**: name *Titles first*, control 50%, variant b 50% with **Ranking method** *Titles first*. **Save** | "Test created." The test is a Draft |
+| 2. View as variant | On variant b, **View as variant b**, then search `skew sharpening` and choose **Compare** | The query tester, with **Test variant** set to the test's variant b. The control lists the Ironbark 1" Oval Skew first; variant b lists "Sharpening a bowl gouge on a jig" first. `pen blank` shows a second change: the Pen Mandrel Kit first for the control, the Maple Bowl Blank 10" first for variant b |
+| 3. Start | **Start test**, and confirm | "Test started." Only one test runs on an index at a time; the stopped demo test does not count |
+| 4. Search as two visitors | Open `/search?q=skew+sharpening` in two private browser windows, and click a result in each | Each window gets a variant at random, kept in the `lucenesuite.test` cookie (its value ends in `.control` or `.b`); open new windows until each variant has one. A visitor gets a variant only after allowing cookies at the **Visitor** level or higher (the Suite's default, `LuceneSuite:Tests:CookieLevel`) |
+| 5. Read the results | The next day, after the daily counts run (02:05 to 02:20 UTC by default), open **Results** | The searches and clicks of both windows. Each rate reads *Not enough data yet* until the control and the variant have 1,000 searches each and the test has run 7 full days |
+| 6. Stop or apply | **Stop test**, or on **Results** **Apply variant b "Titles first"** | Stop: "Test stopped."; everyone searches with the index as it is, and the results stay. Apply: the index's **Ranking method** becomes *Titles first* for every visitor, and the test is marked Applied |
+
 ## Hiding future articles
 
 `HeartwoodSearchService` (`Features/Search/Setup/HeartwoodSearchService.cs`) overrides two [service hooks](custom-search-code#customize-the-suites-search):
