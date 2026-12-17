@@ -1,0 +1,15 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<lucenesuite.rule>
+  <Actions>
+    <![CDATA[[{"type":"Heartwood.FeatureBrand","properties":{"brand":"Ironbark Tool Co.","strength":40}}]]]>
+  </Actions>
+  <Conditions>
+    <![CDATA[{"match":"any","groups":[{"match":"all","conditions":[{"type":"LuceneSuite.QueryText","properties":{"anchoring":"contains","pattern":"chisel"}},{"type":"Heartwood.SeasonalSale","properties":{"fromMonth":12,"toMonth":2,"label":"Winter workshop sale"}}]}]}]]>
+  </Conditions>
+  <Description>Created in code by the example on startup.</Description>
+  <DisplayName>Winter workshop sale: feature Ironbark</DisplayName>
+  <Enabled>True</Enabled>
+  <IndexName>Heartwood</IndexName>
+  <Priority>10</Priority>
+  <RuleGuid>5c1d2e4a-7b3f-4e8a-9d06-2f4b8c1a7e53</RuleGuid>
+</lucenesuite.rule>
