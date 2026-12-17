@@ -8,6 +8,7 @@ using CMS.Base;
 using CMS.Localization;
 
 using XperienceCommunity.Lucene.Suite.Admin.Resources;
+using XperienceCommunity.Lucene.Suite.Rules;
 
 namespace XperienceCommunity.Lucene.Suite.Tests;
 
@@ -43,6 +44,14 @@ public sealed partial class AdminLocalizationConventionTests
         Assert.All(AdminText.English, entry => Assert.False(string.IsNullOrWhiteSpace(entry.Value), $"{entry.Key} is empty."));
     }
 
+    // Bug: an English editor reads a validator's reason worded differently in the admin than developers read it, or one reason hides another.
+    [Fact]
+    public void EveryValidatorReason_HasAUniqueCode_AndTheAdminWordsItInEnglishAsTheValidatorDoes()
+    {
+        Assert.Equal(AdminText.Reasons.Count(), AdminText.Reasons.Select(reason => reason.Code).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.All(AdminText.Reasons, reason => Assert.Equal(reason.English, AdminText.English[LuceneSuiteAdminResources.ValidationPrefix + reason.Code]));
+    }
+
     [Fact]
     public void EveryCall_FillsEachPlaceholderOfItsKey()
     {
@@ -54,6 +63,44 @@ public sealed partial class AdminLocalizationConventionTests
             AdminText.English.TryGetValue(call.Key, out string? value) && Placeholders(value) == call.Arguments,
             $"{call.Key} is given {call.Arguments} values."));
     }
+
+    // Bug: a label, column, action, dialog or message is written in C#, so an editor with another admin language still reads English.
+    [Fact]
+    public void NoVisibleText_IsWrittenInTheAdminsCode_ExceptTheListedEnglishOnes()
+    {
+        var english = SourceFiles().SelectMany(file => Literal().Matches(file.Text)
+                .Where(match => LooksLikeText(match.Groups[1].Length > 0 ? Hole().Replace(match.Groups[2].Value, string.Empty) : match.Groups[2].Value))
+                .Select(match => $"{file.Name}: {match.Value}"))
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal);
+
+        Assert.Equal(StaysEnglish.Keys.Order(StringComparer.Ordinal), english);
+    }
+
+    /// <summary>The literals in the admin's code that read as English text but are not shown to editors, each with the reason.</summary>
+    private static readonly Dictionary<string, string> StaysEnglish = new(StringComparer.Ordinal)
+    {
+        ["IndexSettingsEditModel.cs: \"Only valid field weights can be stored.\""] = "Developer exception: the caller passed an unchecked model.",
+        ["StopwordSetEditModel.cs: \"Only a valid result can be applied.\""] = "Developer exception: the caller passed an unchecked result.",
+        ["QueryTesterPage.cs: $\"PageSize must be between 1 and {MaxPageSize}.\""] = "Developer exception: the page offers only valid page sizes.",
+        ["QueryTesterPage.cs: $\"Lucene index {IndexIdentifier} does not exist.\""] = "Developer exception: the page validated the index before.",
+        ["SearchReportsPage.cs: $\"Lucene index {IndexIdentifier} does not exist.\""] = "Developer exception: the page validated the index before.",
+        ["SiteSearchIndexListingPage.cs: \"Lucene index statistics are unavailable.\""] = "Log entry for developers.",
+        ["RuleListing.cs: $\"Index: {indexName}. {action}: {changes.Count} changed, {failed.Count} failed.\""] = "Event log entry.",
+        ["RuleListing.cs: \"Failed:\""] = "Event log entry.",
+        ["RuleListing.cs: $\"{header} (part {i + 1} of {parts.Count}){part}\""] = "Event log entry.",
+        ["RuleListing.cs: $\"{before.Id} · {before.Name} · deleted (priority {before.Priority}, enabled {before.Enabled}, valid from {Date(before.ValidFromUtc)}, valid until {Date(before.ValidUntilUtc)})\""] = "Event log entry.",
+        ["RuleListing.cs: \"yyyy-MM-dd HH:mm\""] = "Date format of the event log entry.",
+        ["RuleListing.cs: \"All\""] = "Status filter value the client sends, not shown.",
+        ["RuleSectionValidator.cs: \"actions.\""] = "JSON path prefix.",
+        ["SearchEditModel.cs: \"hits.\""] = "JSON path prefix.",
+        ["SearchListingPage.cs: \"Status\""] = "Column name; its caption comes from the resource.",
+    };
+
+    /// <summary>Whether a literal's text, interpolation holes removed, reads as words: two words, a sentence end, or one capitalized word.</summary>
+    /// <param name="text">The literal's text.</param>
+    /// <returns>True for text an editor could read.</returns>
+    private static bool LooksLikeText(string text) => !text.StartsWith("lucenesuite.", StringComparison.Ordinal) && Words().IsMatch(text);
 
     /// <summary>The number of placeholders a string has: one more than its highest <c>{n}</c> index.</summary>
     /// <param name="value">A resource string.</param>
@@ -100,14 +147,34 @@ public sealed partial class AdminLocalizationConventionTests
 
     /// <summary>The admin's C# sources without their comments.</summary>
     /// <returns>One text per file.</returns>
-    private static IEnumerable<string> Sources() =>
+    private static IEnumerable<string> Sources() => SourceFiles().Select(file => file.Text);
+
+    /// <summary>The admin's C# files by name, without their comments and raw string literals (JSON examples).</summary>
+    /// <returns>The file name and text of each file.</returns>
+    private static IEnumerable<(string Name, string Text)> SourceFiles() =>
         Directory.EnumerateFiles(Admin, "*.cs", SearchOption.AllDirectories)
             .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
                 && !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
-            .Select(path => Comment().Replace(File.ReadAllText(path), string.Empty));
+            .Select(path => (Path.GetFileName(path), RawLiteral().Replace(Comment().Replace(File.ReadAllText(path), string.Empty), string.Empty)));
 
-    /// <summary>A key written as a string literal.</summary>
-    [GeneratedRegex(@"""(lucenesuite\.admin\.[\w.\-]+)""")]
+    /// <summary>A regular or interpolated string literal: group 1 holds the <c>$</c>, group 2 the text.</summary>
+    [GeneratedRegex(@"(\$?)""((?:[^""\\\n]|\\.)*)""")]
+    private static partial Regex Literal();
+
+    /// <summary>A raw string literal.</summary>
+    [GeneratedRegex(@"""""""[\s\S]*?""""""")]
+    private static partial Regex RawLiteral();
+
+    /// <summary>An interpolation hole.</summary>
+    [GeneratedRegex(@"\{[^{}]*\}")]
+    private static partial Regex Hole();
+
+    /// <summary>Two words, a word ending a sentence, or one capitalized word alone.</summary>
+    [GeneratedRegex(@"[A-Za-z]\s+[A-Za-z]|[A-Za-z][.!?:]$|^[A-Z][a-z]+$")]
+    private static partial Regex Words();
+
+    /// <summary>A key written as a string literal; a prefix, which ends with a dot, is not a key.</summary>
+    [GeneratedRegex(@"""(lucenesuite\.admin\.[\w.\-]*[\w\-])""")]
     private static partial Regex KeyLiteral();
 
     /// <summary>A Kentico localization expression of a key, as in <c>{$lucenesuite.admin.x$}</c>.</summary>
@@ -136,8 +203,12 @@ internal static partial class AdminText
             .Cast<DictionaryEntry>()
             .ToDictionary(entry => (string)entry.Key, entry => (string)entry.Value!, StringComparer.Ordinal);
 
-    /// <summary>Keys the admin builds rather than writes out.</summary>
-    internal static IEnumerable<string> Generated => [];
+    /// <summary>Keys the admin builds rather than writes out: one per failure reason of the validators.</summary>
+    internal static IEnumerable<string> Generated => Reasons.Select(reason => LuceneSuiteAdminResources.ValidationPrefix + reason.Code);
+
+    /// <summary>Every failure reason the validators report.</summary>
+    internal static IEnumerable<ValidationText> Reasons =>
+        typeof(ValidationTexts).GetFields(BindingFlags.Public | BindingFlags.Static).Select(member => (ValidationText)member.GetValue(null)!);
 
     /// <summary>Resolves the <c>{$key$}</c> expressions in a text to their English strings, as Kentico shows them to an English editor.</summary>
     /// <param name="text">A text with expressions, such as a page name or a field label.</param>

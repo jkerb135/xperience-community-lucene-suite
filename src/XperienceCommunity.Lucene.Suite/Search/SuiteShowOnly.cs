@@ -35,7 +35,7 @@ internal static class SuiteShowOnly
         var problems = new List<RuleError>();
         if (rows.Count > MaxFields)
         {
-            problems.Add(new("showOnly", $"Show-only may test at most {MaxFields} fields."));
+            problems.Add(ValidationTexts.ShowOnlyTooMany.At("showOnly", MaxFields));
         }
 
         var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -44,28 +44,28 @@ internal static class SuiteShowOnly
             string path = $"showOnly[{i}]";
             if (rows[i] is not { Field: var field, Values: var values } || string.IsNullOrWhiteSpace(field))
             {
-                problems.Add(new(path, "A show-only field name is blank."));
+                problems.Add(ValidationTexts.ShowOnlyBlank.At(path));
                 continue;
             }
 
             if (!seen.Add(field))
             {
-                problems.Add(new(path, $"Show-only field '{field}' is given twice."));
+                problems.Add(ValidationTexts.ShowOnlyTwice.At(path, field));
             }
 
             // A term query cannot match analyzed text, so a Text field (even one with Facet) would hide every result.
             if (catalog.Field(field) is not { ShowOnly: true })
             {
-                problems.Add(new(path, $"Show-only field '{field}' is not a Keyword string field of {catalog.DocumentType.Name} or ContentTypeName."));
+                problems.Add(ValidationTexts.ShowOnlyNotKeyword.At(path, field, catalog.DocumentType.Name));
             }
 
             if (values is null || values.Count is 0 or > MaxValues)
             {
-                problems.Add(new(path, $"Show-only field '{field}' needs 1 to {MaxValues} values."));
+                problems.Add(ValidationTexts.ShowOnlyValueCount.At(path, field, MaxValues));
             }
             else if (values.Any(value => string.IsNullOrEmpty(value) || value.Length > MaxValueLength))
             {
-                problems.Add(new(path, $"Show-only field '{field}' has an empty value or one longer than {MaxValueLength} characters."));
+                problems.Add(ValidationTexts.ShowOnlyValueLength.At(path, field, MaxValueLength));
             }
         }
 

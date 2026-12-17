@@ -1,6 +1,7 @@
 using Kentico.Xperience.Admin.Base.FormAnnotations;
 using Kentico.Xperience.Admin.Base.Forms;
 
+using XperienceCommunity.Lucene.Suite.Admin.Resources;
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
 using XperienceCommunity.Lucene.Suite.Filters;
 using XperienceCommunity.Lucene.Suite.Rules;
@@ -65,7 +66,7 @@ public abstract class SearchRowsFormComponent : FormComponent<SearchRowsClientPr
         clientProperties.Fields = Fields;
         clientProperties.MaxRows = MaxRows;
         clientProperties.Unregistered = Unregistered;
-        clientProperties.Errors = Errors;
+        clientProperties.Errors = LuceneSuiteAdminResources.Localized(Errors);
         return base.ConfigureClientProperties(clientProperties);
     }
 }

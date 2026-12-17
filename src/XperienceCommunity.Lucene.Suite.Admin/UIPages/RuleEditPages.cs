@@ -160,7 +160,7 @@ public abstract class RuleEditPageBase(
         IReadOnlyList<RuleError> errors = section is { } known
             ? RuleSectionValidator.Validate(known, arguments.Value)
             : [new RuleError("section", UnknownSectionMessage)];
-        return Task.FromResult(ResponseFrom(new RuleJsonValidationResult(errors)));
+        return Task.FromResult(ResponseFrom(new RuleJsonValidationResult(LuceneSuiteAdminResources.Localized(errors))));
     }
 
     /// <summary>The status of the form's current (unsaved) Enabled and validity values, now; display only, so read-only viewers get it too.</summary>
@@ -191,7 +191,7 @@ public abstract class RuleEditPageBase(
         var parsed = RuleEditMapping.Validate(model, stored, indexName);
         if (parsed.Definition is not { } definition)
         {
-            return await Failure(formItems, string.Join(" ", parsed.Errors.Select(error => LuceneSuiteAdminResources.Format("lucenesuite.admin.common.patherror", error.Path, error.Message))));
+            return await Failure(formItems, string.Join(" ", parsed.Errors.Select(error => LuceneSuiteAdminResources.Format("lucenesuite.admin.common.patherror", error.Path, LuceneSuiteAdminResources.Message(error)))));
         }
 
         RuleEditMapping.Apply(model, definition, stored).CopyTo(rule);

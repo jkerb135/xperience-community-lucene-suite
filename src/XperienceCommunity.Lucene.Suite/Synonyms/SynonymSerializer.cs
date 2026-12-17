@@ -20,7 +20,7 @@ internal static class SynonymSerializer
         var errors = new List<RuleError>();
         if (string.IsNullOrWhiteSpace(indexName) || indexName.Length > RuleLimits.IndexNameLength)
         {
-            errors.Add(new RuleError("indexName", $"Required, at most {RuleLimits.IndexNameLength} characters."));
+            errors.Add(ValidationTexts.RequiredMaxLength.At("indexName", RuleLimits.IndexNameLength));
         }
 
         SynonymKind? parsedKind = kind switch
@@ -31,7 +31,7 @@ internal static class SynonymSerializer
         };
         if (parsedKind is null)
         {
-            errors.Add(new RuleError("kind", $"Must be \"{TwoWay}\" or \"{OneWay}\"."));
+            errors.Add(ValidationTexts.SynonymKind.At("kind", TwoWay, OneWay));
         }
 
         string? normalizedInput = null;
@@ -41,7 +41,7 @@ internal static class SynonymSerializer
         }
         else if (parsedKind == SynonymKind.TwoWay && !string.IsNullOrWhiteSpace(input))
         {
-            errors.Add(new RuleError("input", "Must be empty for a two-way synonym."));
+            errors.Add(ValidationTexts.InputOnTwoWay.At("input"));
         }
 
         var terms = ParseTerms(termsJson, errors);
@@ -51,7 +51,7 @@ internal static class SynonymSerializer
             int minimum = parsedKind == SynonymKind.TwoWay ? 2 : 1;
             if (terms.Count < minimum || terms.Count > SynonymLimits.Terms)
             {
-                errors.Add(new RuleError("terms", $"Must have {minimum}–{SynonymLimits.Terms} terms."));
+                errors.Add(ValidationTexts.TermCount.At("terms", minimum, SynonymLimits.Terms));
             }
 
             var keys = new HashSet<string>(StringComparer.Ordinal);
@@ -69,9 +69,9 @@ internal static class SynonymSerializer
 
                 if (!keys.Add(SynonymEngine.MatchKey(term)))
                 {
-                    errors.Add(new RuleError($"terms[{i}]", normalizedInput is not null && SynonymEngine.MatchKey(term) == SynonymEngine.MatchKey(normalizedInput)
-                        ? "Must differ from the input."
-                        : "Duplicate term."));
+                    errors.Add(normalizedInput is not null && SynonymEngine.MatchKey(term) == SynonymEngine.MatchKey(normalizedInput)
+                        ? ValidationTexts.TermSameAsInput.At($"terms[{i}]")
+                        : ValidationTexts.DuplicateTerm.At($"terms[{i}]"));
                 }
 
                 normalizedTerms.Add(term);
@@ -96,7 +96,7 @@ internal static class SynonymSerializer
             var terms = JsonSerializer.Deserialize<List<string?>>(string.IsNullOrWhiteSpace(json) ? "[]" : json);
             if (terms is null)
             {
-                errors.Add(new RuleError("terms", "Must be an array."));
+                errors.Add(ValidationTexts.MustBeArray.At("terms"));
             }
 
             return terms;
@@ -115,13 +115,13 @@ internal static class SynonymSerializer
         int words = key.Length == 0 ? 0 : key.Count(c => c == ' ') + 1;
         if (term.Length is 0 or > SynonymLimits.TermLength || words > SynonymLimits.TermWords)
         {
-            errors.Add(new RuleError(path, $"Required, at most {SynonymLimits.TermLength} characters and {SynonymLimits.TermWords} words."));
+            errors.Add(ValidationTexts.TermLength.At(path, SynonymLimits.TermLength, SynonymLimits.TermWords));
             return null;
         }
 
         if (!term.Any(char.IsLetterOrDigit))
         {
-            errors.Add(new RuleError(path, "Must contain a letter or digit."));
+            errors.Add(ValidationTexts.TermLetter.At(path));
             return null;
         }
 

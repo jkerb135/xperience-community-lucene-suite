@@ -251,7 +251,7 @@ public sealed class RuleJsonValidationRule : ValidationRule<RuleJsonValidationRu
     // The structured components show each error on its control; the field-level message only summarizes.
     internal static string Message(RuleJsonSection section, IReadOnlyList<RuleError> errors) => section switch
     {
-        RuleJsonSection.UserData => errors[0].Message,
+        RuleJsonSection.UserData => LuceneSuiteAdminResources.Message(errors[0]),
         _ => errors.Count == 1 ? LuceneSuiteAdminResources.Get("lucenesuite.admin.common.fixproblems.one") : LuceneSuiteAdminResources.Format("lucenesuite.admin.common.fixproblems.other", errors.Count),
     };
 }

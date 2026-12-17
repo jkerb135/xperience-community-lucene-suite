@@ -186,7 +186,7 @@ public abstract class StopwordSetEditPageBase(
         var result = StopwordSetEditMapping.Validate(values.Name, values.Words, indexName);
         if (result.Errors.Count > 0)
         {
-            return await Failure(formItems, string.Join(" ", result.Errors.Select(error => LuceneSuiteAdminResources.Format("lucenesuite.admin.common.patherror", error.Path, error.Message))));
+            return await Failure(formItems, string.Join(" ", result.Errors.Select(error => LuceneSuiteAdminResources.Format("lucenesuite.admin.common.patherror", error.Path, LuceneSuiteAdminResources.Message(error)))));
         }
 
         StopwordSetEditMapping.Apply(result, model.Enabled, stored).CopyTo(set);

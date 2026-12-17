@@ -61,7 +61,7 @@ internal static class IndexSettingsSerializer
         var errors = new List<RuleError>();
         if (string.IsNullOrWhiteSpace(settings.IndexName) || settings.IndexName.Length > RuleLimits.IndexNameLength)
         {
-            errors.Add(new RuleError(IndexNamePath, $"Required, at most {RuleLimits.IndexNameLength} characters."));
+            errors.Add(ValidationTexts.RequiredMaxLength.At(IndexNamePath, RuleLimits.IndexNameLength));
         }
 
         if (!string.IsNullOrWhiteSpace(settings.FieldWeights))
@@ -113,7 +113,7 @@ internal static class IndexSettingsSerializer
     public static RuleError? CheckTypoWeight(double value) =>
         value > 0 && value <= IndexSettingsLimits.MaxTypoWeight
             ? null
-            : new RuleError(TypoWeightPath, $"Must be greater than 0 and at most {IndexSettingsLimits.MaxTypoWeight}.");
+            : ValidationTexts.WeightRange.At(TypoWeightPath, IndexSettingsLimits.MaxTypoWeight);
 
     /// <summary>Checks a synonym weight: greater than 0 and at most 1 (NaN fails).</summary>
     /// <param name="value">Saved value.</param>
@@ -121,7 +121,7 @@ internal static class IndexSettingsSerializer
     public static RuleError? CheckSynonymWeight(double value) =>
         value > 0 && value <= IndexSettingsLimits.MaxSynonymWeight
             ? null
-            : new RuleError(SynonymWeightPath, $"Must be greater than 0 and at most {IndexSettingsLimits.MaxSynonymWeight}.");
+            : ValidationTexts.WeightRange.At(SynonymWeightPath, IndexSettingsLimits.MaxSynonymWeight);
 
     /// <summary>Checks a synonym max expansions value: 1–50.</summary>
     /// <param name="value">Saved value.</param>
@@ -135,7 +135,7 @@ internal static class IndexSettingsSerializer
     public static RuleError? CheckRuleMaxBoostFactor(double value) =>
         value > IndexSettingsLimits.MinRuleMaxBoostFactor && value <= IndexSettingsLimits.MaxRuleMaxBoostFactor
             ? null
-            : new RuleError(RuleMaxBoostFactorPath, $"Must be greater than {IndexSettingsLimits.MinRuleMaxBoostFactor} and at most {IndexSettingsLimits.MaxRuleMaxBoostFactor}.");
+            : ValidationTexts.BoostFactorRange.At(RuleMaxBoostFactorPath, IndexSettingsLimits.MinRuleMaxBoostFactor, IndexSettingsLimits.MaxRuleMaxBoostFactor);
 
     /// <summary>Checks a facet values per dimension value: 1–100.</summary>
     /// <param name="value">Saved value.</param>
@@ -184,13 +184,13 @@ internal static class IndexSettingsSerializer
         {
             if (document.RootElement.ValueKind != JsonValueKind.Object)
             {
-                return new FieldWeightsParseResult(null, [new RuleError(FieldWeightsPath, "Must be an object of field names and weights.")]);
+                return new FieldWeightsParseResult(null, [ValidationTexts.FieldWeightsObject.At(FieldWeightsPath)]);
             }
 
             var entries = document.RootElement.EnumerateObject().ToList();
             if (entries.Count is 0 or > IndexSettingsLimits.FieldWeights)
             {
-                errors.Add(new RuleError(FieldWeightsPath, $"Between 1 and {IndexSettingsLimits.FieldWeights} fields."));
+                errors.Add(ValidationTexts.FieldWeightsCount.At(FieldWeightsPath, IndexSettingsLimits.FieldWeights));
             }
 
             var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -200,14 +200,14 @@ internal static class IndexSettingsSerializer
                 string name = entries[i].Name;
                 if (string.IsNullOrWhiteSpace(name) || name.Length > IndexSettingsLimits.FieldNameLength)
                 {
-                    errors.Add(new RuleError($"{FieldWeightsPath}[{i}]", $"Field name required, at most {IndexSettingsLimits.FieldNameLength} characters."));
+                    errors.Add(ValidationTexts.FieldName.At($"{FieldWeightsPath}[{i}]", IndexSettingsLimits.FieldNameLength));
                     continue;
                 }
 
                 string path = $"{FieldWeightsPath}.{name}";
                 if (!names.Add(name))
                 {
-                    errors.Add(new RuleError(path, "Duplicate field (names ignore case)."));
+                    errors.Add(ValidationTexts.DuplicateField.At(path));
                     continue;
                 }
 
@@ -217,7 +217,7 @@ internal static class IndexSettingsSerializer
                 float boost = (float)weight;
                 if (!(weight > 0 && boost > 0 && weight <= IndexSettingsLimits.MaxFieldWeight))
                 {
-                    errors.Add(new RuleError(path, $"Weight must be a number greater than 0 and at most {IndexSettingsLimits.MaxFieldWeight}."));
+                    errors.Add(ValidationTexts.FieldWeight.At(path, IndexSettingsLimits.MaxFieldWeight));
                     continue;
                 }
 
@@ -255,5 +255,5 @@ internal static class IndexSettingsSerializer
     /// <param name="path">Error path of the setting.</param>
     /// <returns>The error, or null when valid.</returns>
     private static RuleError? Between(int value, int min, int max, string path) =>
-        value >= min && value <= max ? null : new RuleError(path, string.Create(CultureInfo.InvariantCulture, $"Must be between {min} and {max}."));
+        value >= min && value <= max ? null : ValidationTexts.Between.At(path, min.ToString(CultureInfo.InvariantCulture), max.ToString(CultureInfo.InvariantCulture));
 }

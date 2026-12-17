@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -108,9 +109,6 @@ internal static class StoredSearch
     /// <summary>The heading of a stored search's sort control.</summary>
     private const string SortHeading = "Sort by";
 
-    /// <summary>Why a definition over <see cref="StoredSearchLimits.MaxJsonBytes"/> is refused.</summary>
-    private static readonly string TooLargeMessage = $"Is larger than {StoredSearchLimits.MaxJsonBytes / 1024} KB.";
-
     private static readonly JsonSerializerOptions Options = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -130,12 +128,12 @@ internal static class StoredSearch
     {
         if (string.IsNullOrWhiteSpace(json))
         {
-            return Refused("definition", "Is empty.");
+            return Refused(ValidationTexts.SearchEmpty.At("definition"));
         }
 
         if (Encoding.UTF8.GetByteCount(json) > StoredSearchLimits.MaxJsonBytes)
         {
-            return Refused("definition", TooLargeMessage);
+            return Refused(TooLarge());
         }
 
         try
@@ -145,19 +143,19 @@ internal static class StoredSearch
             {
                 if (document.RootElement.ValueKind != JsonValueKind.Object)
                 {
-                    return Refused("definition", "Must be an object.");
+                    return Refused(ValidationTexts.MustBeObject.At("definition"));
                 }
 
                 if (!document.RootElement.TryGetProperty("v", out var version) || version.ValueKind != JsonValueKind.Number || !version.TryGetInt32(out int v))
                 {
-                    return Refused("v", "Required: the definition version.");
+                    return Refused(ValidationTexts.VersionRequired.At("v"));
                 }
 
                 if (v != StoredSearchModel.CurrentVersion)
                 {
-                    return Refused("v", v > StoredSearchModel.CurrentVersion
-                        ? $"Version {v} is newer than this site reads ({StoredSearchModel.CurrentVersion}); update the Lucene Suite packages."
-                        : $"Version {v} is not a definition version.");
+                    return Refused(v > StoredSearchModel.CurrentVersion
+                        ? ValidationTexts.VersionNewer.At("v", v, StoredSearchModel.CurrentVersion)
+                        : ValidationTexts.VersionUnknown.At("v", v));
                 }
             }
 
@@ -167,8 +165,8 @@ internal static class StoredSearch
         {
             // A syntax error belongs to the whole document; a member error keeps its path ("$.filters[0].kind" → "filters[0].kind").
             return exception.InnerException is JsonException || exception.Path is null or "$"
-                ? Refused("definition", "Is not valid JSON or has a member this site does not know.")
-                : Refused(exception.Path.TrimStart('$', '.'), "Has the wrong type or is not a known member.");
+                ? Refused(ValidationTexts.SearchJson.At("definition"))
+                : Refused(ValidationTexts.SearchMember.At(exception.Path.TrimStart('$', '.')));
         }
     }
 
@@ -194,7 +192,7 @@ internal static class StoredSearch
             },
             Options);
         return Encoding.UTF8.GetByteCount(json) > StoredSearchLimits.MaxJsonBytes
-            ? new(null, [new RuleError("definition", TooLargeMessage)])
+            ? new(null, [TooLarge()])
             : new(json, []);
     }
 
@@ -211,7 +209,7 @@ internal static class StoredSearch
         bool registered = !ReferenceEquals(catalog, SuiteDocumentCatalog.Fallback);
         if (model.PageSize is < 1 or > SearchExecutor.MaxPageSize)
         {
-            errors.Add(new("pageSize", $"Must be 1–{SearchExecutor.MaxPageSize}."));
+            errors.Add(ValidationTexts.OneTo.At("pageSize", SearchExecutor.MaxPageSize));
         }
 
         CheckHits(model.Hits ?? new(), catalog, registered, errors);
@@ -219,7 +217,7 @@ internal static class StoredSearch
         var showOnly = model.ShowOnly ?? [];
         if (showOnly.Count > 0 && !registered)
         {
-            errors.Add(new("showOnly", "Needs this index's document definition; ask a developer to register it for the index's indexing strategy."));
+            errors.Add(ValidationTexts.ShowOnlyUnregistered.At("showOnly"));
         }
         else
         {
@@ -265,16 +263,16 @@ internal static class StoredSearch
             {
                 if (required)
                 {
-                    errors.Add(new(path, "Required."));
+                    errors.Add(ValidationTexts.Required.At(path));
                 }
             }
             else if (!registered && field != fallback)
             {
-                errors.Add(new(path, "Needs this index's document definition to change; ask a developer to register it for the index's indexing strategy."));
+                errors.Add(ValidationTexts.HitUnregistered.At(path));
             }
             else if (registered && !Allowed(field))
             {
-                errors.Add(new(path, $"{field} is not a text field this index's document definition shows to visitors; ask a developer to mark it for display."));
+                errors.Add(ValidationTexts.HitNotShown.At(path, field));
             }
         }
     }
@@ -294,47 +292,47 @@ internal static class StoredSearch
             int before = errors.Count;
             if (rows[i] is not { } row)
             {
-                errors.Add(new(path, "Must be an object."));
+                errors.Add(ValidationTexts.MustBeObject.At(path));
                 continue;
             }
 
             if (i >= StoredSearchLimits.MaxFilters)
             {
-                errors.Add(new(path, $"A search can have up to {StoredSearchLimits.MaxFilters} filters."));
+                errors.Add(ValidationTexts.TooManyFilters.At(path, StoredSearchLimits.MaxFilters));
                 continue;
             }
 
-            if (SuiteFilterKeys.Problem(row.Key) is { } keyProblem)
+            if (SuiteFilterKeys.ProblemText(row.Key) is { } keyProblem)
             {
-                errors.Add(new($"{path}.key", keyProblem));
+                errors.Add(keyProblem.At($"{path}.key"));
             }
             else if (row.Key == SortKey)
             {
-                errors.Add(new($"{path}.key", "The name is used by the sort options; choose another."));
+                errors.Add(ValidationTexts.FilterKeyOfSorts.At($"{path}.key"));
             }
             else if (!keys.Add(row.Key!))
             {
-                errors.Add(new($"{path}.key", $"Another filter already uses the key \"{row.Key}\"."));
+                errors.Add(ValidationTexts.FilterKeyTaken.At($"{path}.key", row.Key!));
             }
 
             var field = FieldOf(row.Field, catalog, $"{path}.field", errors);
             if (row.Kind is not (SuiteFilterKinds.Values or SuiteFilterKinds.Range or SuiteFilterKinds.YesNo))
             {
-                errors.Add(new($"{path}.kind", "Must be values, range or yesNo."));
+                errors.Add(ValidationTexts.FilterKind.At($"{path}.kind"));
             }
             else if (field is not null && !field.Allowed.HasFlag(row.Kind))
             {
-                errors.Add(new($"{path}.kind", $"{field.DisplayName} does not support this kind of filter."));
+                errors.Add(ValidationTexts.FilterKindUnsupported.At($"{path}.kind", field.DisplayName));
             }
 
             CheckLabel(row.Label, $"{path}.label", errors);
             if (row.Kind != SuiteFilterKinds.Range && (row.Min is not null || row.Max is not null))
             {
-                errors.Add(new($"{path}.min", "Only a range filter has bounds."));
+                errors.Add(ValidationTexts.BoundsOnlyOnRange.At($"{path}.min"));
             }
             else if (row is { Min: { } min, Max: { } max } && min > max)
             {
-                errors.Add(new($"{path}.min", "Must not be above the highest bound."));
+                errors.Add(ValidationTexts.BoundsOrder.At($"{path}.min"));
             }
 
             // A bound the field's type cannot hold would make every visitor value clamped to it fail.
@@ -365,12 +363,15 @@ internal static class StoredSearch
             return;
         }
 
-        errors.Add(new(path, type switch
+        // The bounds are written invariantly, as JSON holds them.
+        errors.Add(type switch
         {
-            SuiteValueType.Int32 => FormattableString.Invariant($"Must be a whole number between {int.MinValue} and {int.MaxValue}."),
-            SuiteValueType.DateTime => FormattableString.Invariant($"Must be a whole number of UTC ticks between {long.MinValue} and {long.MaxValue}."),
-            _ => FormattableString.Invariant($"Must be a whole number between {long.MinValue} and {long.MaxValue}."),
-        }));
+            SuiteValueType.Int32 => ValidationTexts.WholeNumberBound.At(path, Invariant(int.MinValue), Invariant(int.MaxValue)),
+            SuiteValueType.DateTime => ValidationTexts.TicksBound.At(path, Invariant(long.MinValue), Invariant(long.MaxValue)),
+            _ => ValidationTexts.WholeNumberBound.At(path, Invariant(long.MinValue), Invariant(long.MaxValue)),
+        });
+
+        static string Invariant(long number) => number.ToString(CultureInfo.InvariantCulture);
     }
 
     /// <summary>Checks the sort options, recording each problem at its row.</summary>
@@ -388,28 +389,28 @@ internal static class StoredSearch
             int before = errors.Count;
             if (rows[i] is not { } row)
             {
-                errors.Add(new(path, "Must be an object."));
+                errors.Add(ValidationTexts.MustBeObject.At(path));
                 continue;
             }
 
             if (i >= StoredSearchLimits.MaxSorts)
             {
-                errors.Add(new(path, $"A search can have up to {StoredSearchLimits.MaxSorts} sort options besides relevance."));
+                errors.Add(ValidationTexts.TooManySorts.At(path, StoredSearchLimits.MaxSorts));
                 continue;
             }
 
-            if (SuiteFilterKeys.Problem(row.Key) is { } keyProblem)
+            if (SuiteFilterKeys.ProblemText(row.Key) is { } keyProblem)
             {
-                errors.Add(new($"{path}.key", keyProblem));
+                errors.Add(keyProblem.At($"{path}.key"));
             }
             else if (!keys.Add(row.Key!))
             {
-                errors.Add(new($"{path}.key", $"Another sort option already uses the key \"{row.Key}\"."));
+                errors.Add(ValidationTexts.SortKeyTaken.At($"{path}.key", row.Key!));
             }
 
             if (FieldOf(row.Field, catalog, $"{path}.field", errors) is { } field && !field.Allowed.HasFlag(SuiteFilterKinds.Sort))
             {
-                errors.Add(new($"{path}.field", $"{field.DisplayName} cannot be sorted on."));
+                errors.Add(ValidationTexts.NotSortable.At($"{path}.field", field.DisplayName));
             }
 
             CheckLabel(row.Label, $"{path}.label", errors);
@@ -432,14 +433,14 @@ internal static class StoredSearch
     {
         if (string.IsNullOrEmpty(name))
         {
-            errors.Add(new(path, "Required."));
+            errors.Add(ValidationTexts.Required.At(path));
             return null;
         }
 
         var field = catalog.Field(name);
         if (field is null)
         {
-            errors.Add(new(path, $"{name} is no longer in this index's document definition. Choose another field or remove this row."));
+            errors.Add(ValidationTexts.FieldGone.At(path, name));
         }
 
         return field;
@@ -458,15 +459,18 @@ internal static class StoredSearch
 
         if (label.Length > StoredSearchLimits.MaxLabelLength || string.IsNullOrWhiteSpace(label) || label.Any(char.IsControl))
         {
-            errors.Add(new(path, $"Must be 1–{StoredSearchLimits.MaxLabelLength} characters, not blank, without control characters."));
+            errors.Add(ValidationTexts.Label.At(path, StoredSearchLimits.MaxLabelLength));
         }
     }
 
     /// <summary>A read that failed with one error.</summary>
-    /// <param name="path">Where.</param>
-    /// <param name="message">What.</param>
+    /// <param name="error">The error.</param>
     /// <returns>The failed read.</returns>
-    private static StoredSearchRead Refused(string path, string message) => new(null, [new RuleError(path, message)]);
+    private static StoredSearchRead Refused(RuleError error) => new(null, [error]);
+
+    /// <summary>Why a definition over <see cref="StoredSearchLimits.MaxJsonBytes"/> is refused.</summary>
+    /// <returns>The error at <c>definition</c>, naming the limit in KB.</returns>
+    private static RuleError TooLarge() => ValidationTexts.SearchTooLarge.At("definition", StoredSearchLimits.MaxJsonBytes / 1024);
 
     /// <summary>Declares a checked stored search's rows on its catalog's document type.</summary>
     /// <param name="indexName">The searched index.</param>

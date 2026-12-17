@@ -465,9 +465,6 @@
   <data name="lucenesuite.admin.searches.edit.preview.notserved" xml:space="preserve">
     <value>This search can't be served: {0}</value>
   </data>
-  <data name="lucenesuite.admin.searches.edit.nametaken" xml:space="preserve">
-    <value>Another search is already named "{0}".</value>
-  </data>
   <data name="lucenesuite.admin.searches.edit.created" xml:space="preserve">
     <value>Search created.</value>
   </data>
@@ -1037,5 +1034,287 @@
   </data>
   <data name="lucenesuite.admin.settings.field.fieldweights.explanation" xml:space="preserve">
     <value>Searches look in these fields. The weights decide the ranking; the order does not. The first field is only the title shown in the admin. Leave empty to use the site defaults: {0}.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.required" xml:space="preserve">
+    <value>Required.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.mustbeobject" xml:space="preserve">
+    <value>Must be an object.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.mustbearray" xml:space="preserve">
+    <value>Must be an array.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.requiredmaxlength" xml:space="preserve">
+    <value>Required, at most {0} characters.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.oneto" xml:space="preserve">
+    <value>Must be 1–{0}.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.wrongtype" xml:space="preserve">
+    <value>Has the wrong type.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.strength" xml:space="preserve">
+    <value>Must be −{0}..{0} and not 0.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.prioritymin" xml:space="preserve">
+    <value>Must be 1 or greater.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.validuntil" xml:space="preserve">
+    <value>Must be later than validFromUtc.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.notutc" xml:space="preserve">
+    <value>Must be UTC, not local time.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.conditions.toomany" xml:space="preserve">
+    <value>At most {0} conditions.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.pattern.required" xml:space="preserve">
+    <value>Required when anchoring is set.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.anchoring.required" xml:space="preserve">
+    <value>Required when pattern is set.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.pattern.empty" xml:space="preserve">
+    <value>An empty pattern is only allowed with "is" (the browse query).</value>
+  </data>
+  <data name="lucenesuite.admin.validation.pattern.toolong" xml:space="preserve">
+    <value>At most {0} characters.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.facets.toomany" xml:space="preserve">
+    <value>At most {0} facet pairs.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.contexts.toomany" xml:space="preserve">
+    <value>At most {0} contexts.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.context.name" xml:space="preserve">
+    <value>1–100 letters, digits, '_', '.' or '-'.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.actions.none" xml:space="preserve">
+    <value>At least one pin, hide, boost or userData is required.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.pins.toomany" xml:space="preserve">
+    <value>At most {0} pins.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.pins.duplicateitem" xml:space="preserve">
+    <value>Item is already pinned by this rule.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.pins.duplicateposition" xml:space="preserve">
+    <value>Position is already used by this rule.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.hides.toomany" xml:space="preserve">
+    <value>At most {0} hides.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.hides.duplicate" xml:space="preserve">
+    <value>Item is already hidden by this rule.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.hides.pinned" xml:space="preserve">
+    <value>Item is also pinned by this rule.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.boosts.toomany" xml:space="preserve">
+    <value>At most {0} boosts.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.boosts.duplicate" xml:space="preserve">
+    <value>Field and value are already boosted by this rule.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.userdata.object" xml:space="preserve">
+    <value>Must be a JSON object.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.userdata.toolarge" xml:space="preserve">
+    <value>At most {0} bytes.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.synonyms.kind" xml:space="preserve">
+    <value>Must be "{0}" or "{1}".</value>
+  </data>
+  <data name="lucenesuite.admin.validation.synonyms.input.twoway" xml:space="preserve">
+    <value>Must be empty for a two-way synonym.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.synonyms.terms.count" xml:space="preserve">
+    <value>Must have {0}–{1} terms.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.synonyms.terms.sameasinput" xml:space="preserve">
+    <value>Must differ from the input.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.synonyms.terms.duplicate" xml:space="preserve">
+    <value>Duplicate term.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.synonyms.term.length" xml:space="preserve">
+    <value>Required, at most {0} characters and {1} words.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.synonyms.term.letter" xml:space="preserve">
+    <value>Must contain a letter or digit.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.stopwords.toomany" xml:space="preserve">
+    <value>At most {0} words.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.stopwords.word.length" xml:space="preserve">
+    <value>Required, at most {0} characters, with a letter or digit.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.stopwords.word.one" xml:space="preserve">
+    <value>One word only.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.stopwords.word.duplicate" xml:space="preserve">
+    <value>Duplicate word.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.settings.weight" xml:space="preserve">
+    <value>Must be greater than 0 and at most {0}.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.settings.boostfactor" xml:space="preserve">
+    <value>Must be greater than {0} and at most {1}.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.settings.between" xml:space="preserve">
+    <value>Must be between {0} and {1}.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.settings.fieldweights.object" xml:space="preserve">
+    <value>Must be an object of field names and weights.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.settings.fieldweights.count" xml:space="preserve">
+    <value>Between 1 and {0} fields.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.settings.fieldweights.name" xml:space="preserve">
+    <value>Field name required, at most {0} characters.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.settings.fieldweights.duplicate" xml:space="preserve">
+    <value>Duplicate field (names ignore case).</value>
+  </data>
+  <data name="lucenesuite.admin.validation.settings.fieldweights.weight" xml:space="preserve">
+    <value>Weight must be a number greater than 0 and at most {0}.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.searches.toolarge" xml:space="preserve">
+    <value>Is larger than {0} KB.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.searches.empty" xml:space="preserve">
+    <value>Is empty.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.searches.version.required" xml:space="preserve">
+    <value>Required: the definition version.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.searches.version.newer" xml:space="preserve">
+    <value>Version {0} is newer than this site reads ({1}); update the Lucene Suite packages.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.searches.version.unknown" xml:space="preserve">
+    <value>Version {0} is not a definition version.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.searches.json" xml:space="preserve">
+    <value>Is not valid JSON or has a member this site does not know.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.searches.member" xml:space="preserve">
+    <value>Has the wrong type or is not a known member.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.searches.showonly.unregistered" xml:space="preserve">
+    <value>Needs this index's document definition; ask a developer to register it for the index's indexing strategy.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.searches.hits.unregistered" xml:space="preserve">
+    <value>Needs this index's document definition to change; ask a developer to register it for the index's indexing strategy.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.searches.hits.notshown" xml:space="preserve">
+    <value>{0} is not a text field this index's document definition shows to visitors; ask a developer to mark it for display.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.searches.filters.toomany" xml:space="preserve">
+    <value>A search can have up to {0} filters.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.searches.filters.keysorts" xml:space="preserve">
+    <value>The name is used by the sort options; choose another.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.searches.filters.keytaken" xml:space="preserve">
+    <value>Another filter already uses the key "{0}".</value>
+  </data>
+  <data name="lucenesuite.admin.validation.searches.filters.kind" xml:space="preserve">
+    <value>Must be values, range or yesNo.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.searches.filters.kindunsupported" xml:space="preserve">
+    <value>{0} does not support this kind of filter.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.searches.filters.boundsrange" xml:space="preserve">
+    <value>Only a range filter has bounds.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.searches.filters.boundsorder" xml:space="preserve">
+    <value>Must not be above the highest bound.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.searches.filters.wholenumber" xml:space="preserve">
+    <value>Must be a whole number between {0} and {1}.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.searches.filters.ticks" xml:space="preserve">
+    <value>Must be a whole number of UTC ticks between {0} and {1}.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.searches.sorts.toomany" xml:space="preserve">
+    <value>A search can have up to {0} sort options besides relevance.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.searches.sorts.keytaken" xml:space="preserve">
+    <value>Another sort option already uses the key "{0}".</value>
+  </data>
+  <data name="lucenesuite.admin.validation.searches.sorts.notsortable" xml:space="preserve">
+    <value>{0} cannot be sorted on.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.searches.field.gone" xml:space="preserve">
+    <value>{0} is no longer in this index's document definition. Choose another field or remove this row.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.searches.label" xml:space="preserve">
+    <value>Must be 1–{0} characters, not blank, without control characters.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.searches.name.rule" xml:space="preserve">
+    <value>Must be 1–{0} characters: letters, digits, spaces, '-' and '_', starting with a letter; no double or trailing spaces.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.searches.name.incode" xml:space="preserve">
+    <value>The site's code already defines a search named "{0}". Choose another name.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.searches.name.taken" xml:space="preserve">
+    <value>Another search is already named "{0}".</value>
+  </data>
+  <data name="lucenesuite.admin.validation.filterkeys.format" xml:space="preserve">
+    <value>filter names are lowercase letters, digits and hyphens, start with a letter and have at most 40 characters.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.filterkeys.reserved" xml:space="preserve">
+    <value>the name is used by the Suite's page search; choose another.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.showonly.toomany" xml:space="preserve">
+    <value>Show-only may test at most {0} fields.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.showonly.blank" xml:space="preserve">
+    <value>A show-only field name is blank.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.showonly.twice" xml:space="preserve">
+    <value>Show-only field '{0}' is given twice.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.showonly.notkeyword" xml:space="preserve">
+    <value>Show-only field '{0}' is not a Keyword string field of {1} or ContentTypeName.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.showonly.values" xml:space="preserve">
+    <value>Show-only field '{0}' needs 1 to {1} values.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.showonly.valuelength" xml:space="preserve">
+    <value>Show-only field '{0}' has an empty value or one longer than {1} characters.</value>
+  </data>
+  <data name="lucenesuite.admin.querytester.filters.toomany" xml:space="preserve">
+    <value>At most {0} filters are allowed.</value>
+  </data>
+  <data name="lucenesuite.admin.querytester.filters.emptyrow" xml:space="preserve">
+    <value>A filter row is empty.</value>
+  </data>
+  <data name="lucenesuite.admin.querytester.filters.sorttype" xml:space="preserve">
+    <value>The sort on '{0}' has no valid type.</value>
+  </data>
+  <data name="lucenesuite.admin.querytester.filters.field" xml:space="preserve">
+    <value>Every filter needs a field.</value>
+  </data>
+  <data name="lucenesuite.admin.querytester.filters.value" xml:space="preserve">
+    <value>The filter on '{0}' needs a value.</value>
+  </data>
+  <data name="lucenesuite.admin.querytester.filters.range" xml:space="preserve">
+    <value>The filter on '{0}' needs a From or To value.</value>
+  </data>
+  <data name="lucenesuite.admin.querytester.filters.type" xml:space="preserve">
+    <value>The filter on '{0}' has no valid type.</value>
+  </data>
+  <data name="lucenesuite.admin.querytester.filters.condition" xml:space="preserve">
+    <value>The filter on '{0}' has no valid condition.</value>
+  </data>
+  <data name="lucenesuite.admin.querytester.filters.fieldlength" xml:space="preserve">
+    <value>Field names must not exceed {0} characters.</value>
+  </data>
+  <data name="lucenesuite.admin.querytester.filters.parse" xml:space="preserve">
+    <value>'{0}' is not a valid {1} value for '{2}'.</value>
+  </data>
+  <data name="lucenesuite.admin.querytester.filters.finite" xml:space="preserve">
+    <value>Ranges on '{0}' need finite numbers.</value>
   </data>
 </root>

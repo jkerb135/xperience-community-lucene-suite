@@ -4,10 +4,26 @@ using System.Text.RegularExpressions;
 
 namespace XperienceCommunity.Lucene.Suite.Rules;
 
-/// <summary>A validation error at a JSON path such as <c>conditions[2].pattern</c>.</summary>
+/// <summary>A validation error at a JSON path such as <c>conditions[2].pattern</c>; two errors are equal when their path and message are.</summary>
 /// <param name="Path">Path of the offending value.</param>
-/// <param name="Message">What is wrong.</param>
-public sealed record RuleError(string Path, string Message);
+/// <param name="Message">What is wrong, in English.</param>
+public sealed record RuleError(string Path, string Message)
+{
+    /// <summary>The code of the failure reason, which the admin words in the editor's language; null for a message that is not one of the known reasons.</summary>
+    internal string? Code { get; init; }
+
+    /// <summary>The values <see cref="Message"/> names, in the order the reason's text takes them; empty without values.</summary>
+    internal IReadOnlyList<object> Arguments { get; init; } = [];
+
+    /// <summary>Whether another error has the same path and message.</summary>
+    /// <param name="other">The other error.</param>
+    /// <returns>True when both the path and the message are equal (ordinal).</returns>
+    public bool Equals(RuleError? other) => other is not null && Path == other.Path && Message == other.Message;
+
+    /// <summary>A hash of the path and the message.</summary>
+    /// <returns>The hash code.</returns>
+    public override int GetHashCode() => HashCode.Combine(Path, Message);
+}
 
 /// <summary>Either a definition (no errors) or every error found (no definition).</summary>
 /// <param name="Definition">The validated rule, or null when invalid.</param>
@@ -71,7 +87,7 @@ internal static partial class RuleSerializer
             var value = JsonSerializer.Deserialize<T>(string.IsNullOrWhiteSpace(json) ? empty : json, Options);
             if (value is null)
             {
-                errors.Add(new RuleError(root, empty == "[]" ? "Must be an array." : "Must be an object."));
+                errors.Add(empty == "[]" ? ValidationTexts.MustBeArray.At(root) : ValidationTexts.MustBeObject.At(root));
             }
 
             return value;
@@ -86,16 +102,16 @@ internal static partial class RuleSerializer
             }
 
             string path = MapPath(root, exception.Path);
-            errors.Add(new RuleError(path, TypeMessage(path)));
+            errors.Add(TypeError(path));
             return null;
         }
     }
 
     // The serializer's own message names CLR types and byte offsets, so a wrongly typed member gets the field's validation message.
-    private static string TypeMessage(string path) =>
-        path.EndsWith(".position", StringComparison.Ordinal) ? $"Must be 1–{RuleLimits.MaxPosition}."
-        : path.EndsWith(".strength", StringComparison.Ordinal) ? $"Must be −{RuleLimits.MaxStrength}..{RuleLimits.MaxStrength} and not 0."
-        : "Has the wrong type.";
+    private static RuleError TypeError(string path) =>
+        path.EndsWith(".position", StringComparison.Ordinal) ? ValidationTexts.OneTo.At(path, RuleLimits.MaxPosition)
+        : path.EndsWith(".strength", StringComparison.Ordinal) ? ValidationTexts.Strength.At(path, RuleLimits.MaxStrength)
+        : ValidationTexts.WrongType.At(path);
 
     // "$[0].pattern" → "conditions[0].pattern"; "$.pins[1]" → "actions.pins[1]".
     private static string MapPath(string root, string? path) =>
@@ -105,19 +121,19 @@ internal static partial class RuleSerializer
     {
         if (string.IsNullOrWhiteSpace(metadata.IndexName) || metadata.IndexName.Length > RuleLimits.IndexNameLength)
         {
-            errors.Add(new RuleError("metadata.indexName", $"Required, at most {RuleLimits.IndexNameLength} characters."));
+            errors.Add(ValidationTexts.RequiredMaxLength.At("metadata.indexName", RuleLimits.IndexNameLength));
         }
 
         if (metadata.Priority < 1)
         {
-            errors.Add(new RuleError("metadata.priority", "Must be 1 or greater."));
+            errors.Add(ValidationTexts.PriorityMin.At("metadata.priority"));
         }
 
         var from = AsUtc(metadata.ValidFromUtc, "metadata.validFromUtc", errors);
         var until = AsUtc(metadata.ValidUntilUtc, "metadata.validUntilUtc", errors);
         if (from >= until)
         {
-            errors.Add(new RuleError("metadata.validUntilUtc", "Must be later than validFromUtc."));
+            errors.Add(ValidationTexts.ValidUntilAfterFrom.At("metadata.validUntilUtc"));
         }
 
         return (from, until);
@@ -132,7 +148,7 @@ internal static partial class RuleSerializer
 
         if (date.Kind == DateTimeKind.Local)
         {
-            errors.Add(new RuleError(path, "Must be UTC, not local time."));
+            errors.Add(ValidationTexts.NotUtc.At(path));
             return null;
         }
 
@@ -143,7 +159,7 @@ internal static partial class RuleSerializer
     {
         if (conditions.Count > RuleLimits.Conditions)
         {
-            errors.Add(new RuleError("conditions", $"At most {RuleLimits.Conditions} conditions."));
+            errors.Add(ValidationTexts.TooManyConditions.At("conditions", RuleLimits.Conditions));
         }
 
         var result = new List<RuleCondition>(conditions.Count);
@@ -152,39 +168,39 @@ internal static partial class RuleSerializer
             string path = $"conditions[{i}]";
             if (conditions[i] is not { } condition)
             {
-                errors.Add(new RuleError(path, "Must be an object."));
+                errors.Add(ValidationTexts.MustBeObject.At(path));
                 continue;
             }
 
             string? pattern = condition.Pattern is null ? null : NormalizeText(condition.Pattern);
             if (pattern is null && condition.Anchoring is not null)
             {
-                errors.Add(new RuleError($"{path}.pattern", "Required when anchoring is set."));
+                errors.Add(ValidationTexts.PatternRequired.At($"{path}.pattern"));
             }
             else if (pattern is not null && condition.Anchoring is null)
             {
-                errors.Add(new RuleError($"{path}.anchoring", "Required when pattern is set."));
+                errors.Add(ValidationTexts.AnchoringRequired.At($"{path}.anchoring"));
             }
             else if (pattern == string.Empty && condition.Anchoring != RuleAnchoring.Is)
             {
-                errors.Add(new RuleError($"{path}.pattern", "An empty pattern is only allowed with \"is\" (the browse query)."));
+                errors.Add(ValidationTexts.EmptyPattern.At($"{path}.pattern"));
             }
             else if (pattern?.Length > RuleLimits.PatternLength)
             {
-                errors.Add(new RuleError($"{path}.pattern", $"At most {RuleLimits.PatternLength} characters."));
+                errors.Add(ValidationTexts.PatternTooLong.At($"{path}.pattern", RuleLimits.PatternLength));
             }
 
             var facets = condition.Facets ?? [];
             if (facets.Count > RuleLimits.Facets)
             {
-                errors.Add(new RuleError($"{path}.facets", $"At most {RuleLimits.Facets} facet pairs."));
+                errors.Add(ValidationTexts.TooManyFacets.At($"{path}.facets", RuleLimits.Facets));
             }
 
             for (int j = 0; j < facets.Count; j++)
             {
                 if (facets[j] is not { } facet)
                 {
-                    errors.Add(new RuleError($"{path}.facets[{j}]", "Must be an object."));
+                    errors.Add(ValidationTexts.MustBeObject.At($"{path}.facets[{j}]"));
                     continue;
                 }
 
@@ -195,14 +211,14 @@ internal static partial class RuleSerializer
             var contexts = condition.Contexts ?? [];
             if (contexts.Count > RuleLimits.Contexts)
             {
-                errors.Add(new RuleError($"{path}.contexts", $"At most {RuleLimits.Contexts} contexts."));
+                errors.Add(ValidationTexts.TooManyContexts.At($"{path}.contexts", RuleLimits.Contexts));
             }
 
             for (int j = 0; j < contexts.Count; j++)
             {
                 if (contexts[j] is null || !ContextName().IsMatch(contexts[j]))
                 {
-                    errors.Add(new RuleError($"{path}.contexts[{j}]", "1–100 letters, digits, '_', '.' or '-'."));
+                    errors.Add(ValidationTexts.ContextName.At($"{path}.contexts[{j}]"));
                 }
             }
 
@@ -221,12 +237,12 @@ internal static partial class RuleSerializer
 
         if (pins.Count == 0 && hides.Count == 0 && boosts.Count == 0 && userData is null)
         {
-            errors.Add(new RuleError("actions", "At least one pin, hide, boost or userData is required."));
+            errors.Add(ValidationTexts.NoActions.At("actions"));
         }
 
         if (pins.Count > RuleLimits.Pins)
         {
-            errors.Add(new RuleError("actions.pins", $"At most {RuleLimits.Pins} pins."));
+            errors.Add(ValidationTexts.TooManyPins.At("actions.pins", RuleLimits.Pins));
         }
 
         var pinnedItems = new HashSet<Guid>();
@@ -236,32 +252,32 @@ internal static partial class RuleSerializer
             string path = $"actions.pins[{i}]";
             if (pins[i] is not { } pin)
             {
-                errors.Add(new RuleError(path, "Must be an object."));
+                errors.Add(ValidationTexts.MustBeObject.At(path));
                 continue;
             }
 
             if (pin.ItemGuid == Guid.Empty)
             {
-                errors.Add(new RuleError($"{path}.itemGuid", "Required."));
+                errors.Add(ValidationTexts.Required.At($"{path}.itemGuid"));
             }
             else if (!pinnedItems.Add(pin.ItemGuid))
             {
-                errors.Add(new RuleError($"{path}.itemGuid", "Item is already pinned by this rule."));
+                errors.Add(ValidationTexts.AlreadyPinned.At($"{path}.itemGuid"));
             }
 
             if (pin.Position is < 1 or > RuleLimits.MaxPosition)
             {
-                errors.Add(new RuleError($"{path}.position", $"Must be 1–{RuleLimits.MaxPosition}."));
+                errors.Add(ValidationTexts.OneTo.At($"{path}.position", RuleLimits.MaxPosition));
             }
             else if (!positions.Add(pin.Position))
             {
-                errors.Add(new RuleError($"{path}.position", "Position is already used by this rule."));
+                errors.Add(ValidationTexts.PositionUsed.At($"{path}.position"));
             }
         }
 
         if (hides.Count > RuleLimits.Hides)
         {
-            errors.Add(new RuleError("actions.hides", $"At most {RuleLimits.Hides} hides."));
+            errors.Add(ValidationTexts.TooManyHides.At("actions.hides", RuleLimits.Hides));
         }
 
         var hidden = new HashSet<Guid>();
@@ -270,21 +286,21 @@ internal static partial class RuleSerializer
             string path = $"actions.hides[{i}]";
             if (hides[i] == Guid.Empty)
             {
-                errors.Add(new RuleError(path, "Required."));
+                errors.Add(ValidationTexts.Required.At(path));
             }
             else if (!hidden.Add(hides[i]))
             {
-                errors.Add(new RuleError(path, "Item is already hidden by this rule."));
+                errors.Add(ValidationTexts.AlreadyHidden.At(path));
             }
             else if (pinnedItems.Contains(hides[i]))
             {
-                errors.Add(new RuleError(path, "Item is also pinned by this rule."));
+                errors.Add(ValidationTexts.HiddenAndPinned.At(path));
             }
         }
 
         if (boosts.Count > RuleLimits.Boosts)
         {
-            errors.Add(new RuleError("actions.boosts", $"At most {RuleLimits.Boosts} boosts."));
+            errors.Add(ValidationTexts.TooManyBoosts.At("actions.boosts", RuleLimits.Boosts));
         }
 
         var boosted = new HashSet<(string, string)>();
@@ -293,7 +309,7 @@ internal static partial class RuleSerializer
             string path = $"actions.boosts[{i}]";
             if (boosts[i] is not { } boost)
             {
-                errors.Add(new RuleError(path, "Must be an object."));
+                errors.Add(ValidationTexts.MustBeObject.At(path));
                 continue;
             }
 
@@ -301,12 +317,12 @@ internal static partial class RuleSerializer
             bool valueOk = CheckText(boost.Value, RuleLimits.ValueLength, $"{path}.value", errors);
             if (boost.Strength == 0 || Math.Abs(boost.Strength) > RuleLimits.MaxStrength)
             {
-                errors.Add(new RuleError($"{path}.strength", $"Must be −{RuleLimits.MaxStrength}..{RuleLimits.MaxStrength} and not 0."));
+                errors.Add(ValidationTexts.Strength.At($"{path}.strength", RuleLimits.MaxStrength));
             }
 
             if (fieldOk && valueOk && !boosted.Add((boost.Field, boost.Value)))
             {
-                errors.Add(new RuleError(path, "Field and value are already boosted by this rule."));
+                errors.Add(ValidationTexts.AlreadyBoosted.At(path));
             }
         }
 
@@ -314,11 +330,11 @@ internal static partial class RuleSerializer
         {
             if (data.ValueKind != JsonValueKind.Object)
             {
-                errors.Add(new RuleError("actions.userData", "Must be a JSON object."));
+                errors.Add(ValidationTexts.UserDataObject.At("actions.userData"));
             }
             else if (JsonSerializer.SerializeToUtf8Bytes(data).Length > RuleLimits.UserDataBytes)
             {
-                errors.Add(new RuleError("actions.userData", $"At most {RuleLimits.UserDataBytes} bytes."));
+                errors.Add(ValidationTexts.UserDataTooLarge.At("actions.userData", RuleLimits.UserDataBytes));
             }
         }
 
@@ -329,7 +345,7 @@ internal static partial class RuleSerializer
     {
         if (string.IsNullOrWhiteSpace(value) || value.Length > maxLength)
         {
-            errors.Add(new RuleError(path, $"Required, at most {maxLength} characters."));
+            errors.Add(ValidationTexts.RequiredMaxLength.At(path, maxLength));
             return false;
         }
 

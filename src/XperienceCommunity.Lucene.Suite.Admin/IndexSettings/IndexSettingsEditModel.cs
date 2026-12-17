@@ -387,7 +387,7 @@ internal static class IndexSettingsEditMapping
 
                 // The serializer flags every later entry of a case-insensitive group as a duplicate, and only the first entry for its weight.
                 int occurrence = 0;
-                if (error.Message.StartsWith("Duplicate", StringComparison.Ordinal))
+                if (error.Code == ValidationTexts.DuplicateField.Code)
                 {
                     duplicatesSeen.TryGetValue(name, out int seen);
                     duplicatesSeen[name] = seen + 1;
@@ -397,7 +397,7 @@ internal static class IndexSettingsEditMapping
                 row = occurrence < occurrences.Count ? occurrences[occurrence] : -1;
             }
 
-            return row >= 0 && row < names.Count ? LuceneSuiteAdminResources.Format("lucenesuite.admin.settings.fieldweights.row", row + 1, names[row], error.Message) : error.Message;
+            return row >= 0 && row < names.Count ? LuceneSuiteAdminResources.Format("lucenesuite.admin.settings.fieldweights.row", row + 1, names[row], LuceneSuiteAdminResources.Message(error)) : LuceneSuiteAdminResources.Message(error);
         }));
     }
 

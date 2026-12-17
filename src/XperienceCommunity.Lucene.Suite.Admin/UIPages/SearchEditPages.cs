@@ -306,7 +306,7 @@ public abstract partial class SearchEditPageBase(
     /// <returns>Every problem by JSON path; empty when the search may be saved (the name's own check is <see cref="CheckName"/>).</returns>
     [PageCommand(Permission = SiteSearchPermissions.MANAGE_SEARCHES)]
     public Task<ICommandResponse<RuleJsonValidationResult>> Validate(SearchDraftArguments arguments) =>
-        Task.FromResult(ResponseFrom(new RuleJsonValidationResult(Prepare(arguments).Errors)));
+        Task.FromResult(ResponseFrom(new RuleJsonValidationResult(LuceneSuiteAdminResources.Localized(Prepare(arguments).Errors))));
 
     /// <summary>Checks a proposed name: the naming rule, the names declared in code and the other stored searches (this search may keep its own).</summary>
     /// <param name="arguments">The proposed name.</param>
@@ -443,7 +443,7 @@ public abstract partial class SearchEditPageBase(
             return new SearchPreviewResult
             {
                 Error = LuceneSuiteAdminResources.Format("lucenesuite.admin.searches.edit.preview.notserved", Describe(Blocking(draft.Errors))),
-                Errors = draft.Errors,
+                Errors = LuceneSuiteAdminResources.Localized(draft.Errors),
             };
         }
 
@@ -541,7 +541,7 @@ public abstract partial class SearchEditPageBase(
         catch (Exception exception) when (exception.IsDuplicateKey())
         {
             // Another user saved the name between the name check above and this save; the unique index on SearchName kept it single.
-            return await Failure(formItems, ShowUnderFields(formItems, [new RuleError("name", LuceneSuiteAdminResources.Format("lucenesuite.admin.searches.edit.nametaken", model.Name))]));
+            return await Failure(formItems, ShowUnderFields(formItems, [ValidationTexts.SearchNameTaken.At("name", model.Name)]));
         }
 
         // Kentico's client ignores the items of a successful submit, so an edit reloads the page (refetched even at the same URL) to get the new version token.
@@ -609,7 +609,7 @@ public abstract partial class SearchEditPageBase(
             }
             else
             {
-                component.AddValidationRule(new ServerFailedValidationRule(string.Join(" ", problems.Select(error => error.Message))));
+                component.AddValidationRule(new ServerFailedValidationRule(string.Join(" ", problems.Select(LuceneSuiteAdminResources.Message))));
             }
         }
 
@@ -655,7 +655,7 @@ public abstract partial class SearchEditPageBase(
     /// <param name="errors">The problems.</param>
     /// <returns>"label: message" per problem, or the message alone when no field shows it, joined by spaces.</returns>
     private static string Describe(IEnumerable<RuleError> errors) =>
-        string.Join(" ", errors.Select(error => LabelOf(error.Path) is { } label ? LuceneSuiteAdminResources.Format("lucenesuite.admin.common.patherror", label, error.Message) : error.Message));
+        string.Join(" ", errors.Select(error => LabelOf(error.Path) is { } label ? LuceneSuiteAdminResources.Format("lucenesuite.admin.common.patherror", label, LuceneSuiteAdminResources.Message(error)) : LuceneSuiteAdminResources.Message(error)));
 
     /// <summary>The form's name for the field, or the row, a problem's path points at.</summary>
     /// <param name="path">The JSON path.</param>
@@ -784,7 +784,7 @@ public abstract partial class SearchEditPageBase(
     /// <param name="property">The edit model property of the field's drop-down.</param>
     /// <returns>The problem's message; null when the field has none.</returns>
     internal static string? ResultFieldProblem(StoredSearchCheck? check, string? property) =>
-        check?.Errors.FirstOrDefault(error => FieldOf(error.Path, []) == property)?.Message;
+        check?.Errors.FirstOrDefault(error => FieldOf(error.Path, []) == property) is { } error ? LuceneSuiteAdminResources.Message(error) : null;
 
     /// <summary>Sets a drop-down's options; control characters in the text become spaces so a line holds one option.</summary>
     /// <param name="dropDown">The drop-down.</param>

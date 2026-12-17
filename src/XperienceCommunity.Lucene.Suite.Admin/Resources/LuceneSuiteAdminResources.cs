@@ -7,6 +7,7 @@ using CMS.Helpers;
 using CMS.Localization;
 
 using XperienceCommunity.Lucene.Suite.Admin.Resources;
+using XperienceCommunity.Lucene.Suite.Rules;
 
 // The admin's server strings in English, the fallback for every admin UI language.
 [assembly: RegisterLocalizationResource(typeof(LuceneSuiteAdminResources), LocalizationTarget.Server, SystemContext.SYSTEM_CULTURE_NAME)]
@@ -41,4 +42,19 @@ internal sealed class LuceneSuiteAdminResources
     /// <param name="key">A <c>lucenesuite.admin.*</c> key.</param>
     /// <returns>The English string; the key itself when the resource file lacks it.</returns>
     internal static string English(string key) => EnglishStrings.GetString(key, CultureInfo.InvariantCulture) ?? key;
+
+    /// <summary>An error's message in the editor's admin language.</summary>
+    /// <param name="error">An error from a validator, or one the admin created.</param>
+    /// <returns>A known failure reason worded from the <c>lucenesuite.admin.validation.*</c> key of its code with its values; any other message as it is.</returns>
+    internal static string Message(RuleError error) =>
+        error.Code is null ? error.Message : Format(ValidationPrefix + error.Code, [.. error.Arguments]);
+
+    /// <summary>Errors with their messages in the editor's admin language, for the client, which shows the messages as they are.</summary>
+    /// <param name="errors">The errors.</param>
+    /// <returns>The errors in order, each with its path and its <see cref="Message"/>.</returns>
+    internal static IReadOnlyList<RuleError> Localized(IEnumerable<RuleError> errors) =>
+        [.. errors.Select(error => new RuleError(error.Path, Message(error)))];
+
+    /// <summary>Prefix of the keys that word the validators' failure reasons; the code of the reason follows it.</summary>
+    internal const string ValidationPrefix = "lucenesuite.admin.validation.";
 }

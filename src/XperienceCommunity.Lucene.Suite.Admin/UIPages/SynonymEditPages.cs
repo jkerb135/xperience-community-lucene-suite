@@ -152,7 +152,7 @@ public abstract class SynonymEditPageBase(
         var parsed = SynonymEditMapping.Validate(model.Kind, model.Input, model.Terms, stored.SynonymId, indexName);
         if (parsed.Definition is not { } definition)
         {
-            return await Failure(formItems, string.Join(" ", parsed.Errors.Select(error => LuceneSuiteAdminResources.Format("lucenesuite.admin.common.patherror", error.Path, error.Message))));
+            return await Failure(formItems, string.Join(" ", parsed.Errors.Select(error => LuceneSuiteAdminResources.Format("lucenesuite.admin.common.patherror", error.Path, LuceneSuiteAdminResources.Message(error)))));
         }
 
         SynonymEditMapping.Apply(definition, model.Enabled, stored).CopyTo(synonym);

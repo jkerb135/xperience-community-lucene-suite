@@ -63,7 +63,7 @@ internal static class SynonymFieldErrors
     /// <summary>The field-level message: a term-specific summary for chips, the error itself otherwise.</summary>
     public static string Message(IReadOnlyList<RuleError> errors) =>
         errors.Count == 1 && !errors[0].Path.StartsWith("terms[", StringComparison.Ordinal)
-            ? errors[0].Message
+            ? LuceneSuiteAdminResources.Message(errors[0])
             : errors.Count == 1 ? LuceneSuiteAdminResources.Get("lucenesuite.admin.synonyms.fixterm") : LuceneSuiteAdminResources.Format("lucenesuite.admin.common.fixproblems.other", errors.Count);
 
     private static IReadOnlyList<RuleError> All(string? kind, string? input, string? terms) =>
@@ -112,7 +112,7 @@ public sealed class SynonymInputValidationRule : ValidationRule<SynonymValidatio
         formFieldValueProvider.TryGet<string>(nameof(SynonymEditModel.Kind), out var kind);
         formFieldValueProvider.TryGet<string>(nameof(SynonymEditModel.Terms), out var terms);
         var errors = SynonymFieldErrors.Input(kind, value, terms);
-        return errors.Count == 0 ? ValidationResult.SuccessResult() : ValidationResult.FailResult(errors[0].Message);
+        return errors.Count == 0 ? ValidationResult.SuccessResult() : ValidationResult.FailResult(LuceneSuiteAdminResources.Message(errors[0]));
     }
 }
 
@@ -127,7 +127,7 @@ public sealed class SynonymKindValidationRule : ValidationRule<SynonymValidation
     public override Task<ValidationResult> Validate(string value, IFormFieldValueProvider formFieldValueProvider)
     {
         var errors = SynonymFieldErrors.Kind(value);
-        return errors.Count == 0 ? ValidationResult.SuccessResult() : ValidationResult.FailResult(errors[0].Message);
+        return errors.Count == 0 ? ValidationResult.SuccessResult() : ValidationResult.FailResult(LuceneSuiteAdminResources.Message(errors[0]));
     }
 }
 

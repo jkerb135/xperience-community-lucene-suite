@@ -33,7 +33,7 @@ internal static class StopwordSerializer
         var errors = new List<RuleError>();
         if (string.IsNullOrWhiteSpace(indexName) || indexName.Length > RuleLimits.IndexNameLength)
         {
-            errors.Add(new RuleError("indexName", $"Required, at most {RuleLimits.IndexNameLength} characters."));
+            errors.Add(ValidationTexts.RequiredMaxLength.At("indexName", RuleLimits.IndexNameLength));
         }
 
         var normalized = new List<string>();
@@ -42,7 +42,7 @@ internal static class StopwordSerializer
         {
             if (raw.Count > StopwordLimits.Words)
             {
-                errors.Add(new RuleError("words", $"At most {StopwordLimits.Words} words."));
+                errors.Add(ValidationTexts.TooManyWords.At("words", StopwordLimits.Words));
             }
 
             var keys = new HashSet<string>(StringComparer.Ordinal);
@@ -52,15 +52,15 @@ internal static class StopwordSerializer
                 string key = SynonymEngine.MatchKey(raw[i]);
                 if (key.Length is 0 or > StopwordLimits.WordLength)
                 {
-                    errors.Add(new RuleError($"words[{i}]", $"Required, at most {StopwordLimits.WordLength} characters, with a letter or digit."));
+                    errors.Add(ValidationTexts.WordLength.At($"words[{i}]", StopwordLimits.WordLength));
                 }
                 else if (key.Contains(' ', StringComparison.Ordinal))
                 {
-                    errors.Add(new RuleError($"words[{i}]", "One word only."));
+                    errors.Add(ValidationTexts.OneWord.At($"words[{i}]"));
                 }
                 else if (!keys.Add(key))
                 {
-                    errors.Add(new RuleError($"words[{i}]", "Duplicate word."));
+                    errors.Add(ValidationTexts.DuplicateWord.At($"words[{i}]"));
                 }
                 else
                 {
@@ -96,7 +96,7 @@ internal static class StopwordSerializer
             var words = JsonSerializer.Deserialize<List<string?>>(string.IsNullOrWhiteSpace(json) ? "[]" : json);
             if (words is null)
             {
-                errors.Add(new RuleError("words", "Must be an array."));
+                errors.Add(ValidationTexts.MustBeArray.At("words"));
             }
 
             return words;

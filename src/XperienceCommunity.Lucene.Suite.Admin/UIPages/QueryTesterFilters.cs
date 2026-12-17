@@ -3,6 +3,7 @@ using System.Numerics;
 
 using Lucene.Net.Search;
 
+using XperienceCommunity.Lucene.Suite.Admin.Resources;
 using XperienceCommunity.Lucene.Suite.Search;
 
 namespace XperienceCommunity.Lucene.Suite.Admin.UIPages;
@@ -64,7 +65,7 @@ internal static class QueryTesterFilters
 
         if (rows.Count > SearchExecutor.MaxFilters)
         {
-            throw new ArgumentOutOfRangeException(nameof(rows), rows.Count, $"At most {SearchExecutor.MaxFilters} filters are allowed.");
+            throw new ArgumentOutOfRangeException(nameof(rows), rows.Count, LuceneSuiteAdminResources.Format("lucenesuite.admin.querytester.filters.toomany", SearchExecutor.MaxFilters));
         }
 
         var filters = new List<SuiteFilter>();
@@ -73,7 +74,7 @@ internal static class QueryTesterFilters
         {
             if (row is null)
             {
-                throw new ArgumentException("A filter row is empty.", nameof(rows));
+                throw new ArgumentException(LuceneSuiteAdminResources.Get("lucenesuite.admin.querytester.filters.emptyrow"), nameof(rows));
             }
 
             var filter = ToFilter(row);
@@ -109,7 +110,7 @@ internal static class QueryTesterFilters
             "int64" => SortFieldType.INT64,
             "single" => SortFieldType.SINGLE,
             "double" => SortFieldType.DOUBLE,
-            _ => throw new ArgumentException($"The sort on '{field}' has no valid type.", nameof(sort)),
+            _ => throw new ArgumentException(LuceneSuiteAdminResources.Format("lucenesuite.admin.querytester.filters.sorttype", field), nameof(sort)),
         };
         return new Sort(new SortField(field, type, sort.Descending));
     }
@@ -122,7 +123,7 @@ internal static class QueryTesterFilters
     {
         if (string.IsNullOrWhiteSpace(row.Field))
         {
-            throw new ArgumentException("Every filter needs a field.", nameof(row));
+            throw new ArgumentException(LuceneSuiteAdminResources.Get("lucenesuite.admin.querytester.filters.field"), nameof(row));
         }
 
         string field = CheckField(row.Field);
@@ -131,7 +132,7 @@ internal static class QueryTesterFilters
             case "equals":
                 if (string.IsNullOrEmpty(row.Value))
                 {
-                    throw new ArgumentException($"The filter on '{field}' needs a value.", nameof(row));
+                    throw new ArgumentException(LuceneSuiteAdminResources.Format("lucenesuite.admin.querytester.filters.value", field), nameof(row));
                 }
 
                 return SuiteFilter.Equal(field, row.Value);
@@ -142,7 +143,7 @@ internal static class QueryTesterFilters
                 string? to = Bound(row.To);
                 if (from is null && to is null)
                 {
-                    throw new ArgumentException($"The filter on '{field}' needs a From or To value.", nameof(row));
+                    throw new ArgumentException(LuceneSuiteAdminResources.Format("lucenesuite.admin.querytester.filters.range", field), nameof(row));
                 }
 
                 return row.Type switch
@@ -152,10 +153,10 @@ internal static class QueryTesterFilters
                     "int64" => SuiteFilter.LongRange(field, Parse(from, field, long.Parse), Parse(to, field, long.Parse)),
                     "single" => SuiteFilter.FloatRange(field, Finite(Parse(from, field, float.Parse), field), Finite(Parse(to, field, float.Parse), field)),
                     "double" => SuiteFilter.DoubleRange(field, Finite(Parse(from, field, double.Parse), field), Finite(Parse(to, field, double.Parse), field)),
-                    _ => throw new ArgumentException($"The filter on '{field}' has no valid type.", nameof(row)),
+                    _ => throw new ArgumentException(LuceneSuiteAdminResources.Format("lucenesuite.admin.querytester.filters.type", field), nameof(row)),
                 };
             default:
-                throw new ArgumentException($"The filter on '{field}' has no valid condition.", nameof(row));
+                throw new ArgumentException(LuceneSuiteAdminResources.Format("lucenesuite.admin.querytester.filters.condition", field), nameof(row));
         }
     }
 
@@ -165,7 +166,7 @@ internal static class QueryTesterFilters
         field = field.Trim();
         return field.Length <= MaxFieldLength
             ? field
-            : throw new ArgumentException($"Field names must not exceed {MaxFieldLength} characters.", nameof(field));
+            : throw new ArgumentException(LuceneSuiteAdminResources.Format("lucenesuite.admin.querytester.filters.fieldlength", MaxFieldLength), nameof(field));
     }
 
     /// <summary>A trimmed bound, or null when it is empty.</summary>
@@ -188,7 +189,7 @@ internal static class QueryTesterFilters
         }
         catch (Exception exception) when (exception is FormatException or OverflowException)
         {
-            throw new ArgumentException($"'{value}' is not a valid {typeof(T).Name} value for '{field}'.", nameof(value), exception);
+            throw new ArgumentException(LuceneSuiteAdminResources.Format("lucenesuite.admin.querytester.filters.parse", value, typeof(T).Name, field), nameof(value), exception);
         }
     }
 
@@ -196,6 +197,6 @@ internal static class QueryTesterFilters
     private static T? Finite<T>(T? value, string field)
         where T : struct, IFloatingPoint<T> =>
         value is { } number && !T.IsFinite(number)
-            ? throw new ArgumentException($"Ranges on '{field}' need finite numbers.", nameof(value))
+            ? throw new ArgumentException(LuceneSuiteAdminResources.Format("lucenesuite.admin.querytester.filters.finite", field), nameof(value))
             : value;
 }

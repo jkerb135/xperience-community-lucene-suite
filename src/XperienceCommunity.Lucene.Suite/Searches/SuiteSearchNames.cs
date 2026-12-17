@@ -35,19 +35,19 @@ internal sealed partial class SuiteSearchNameCheck(SuiteCodeSearchNames code, II
     {
         if (!IsValid(name))
         {
-            return new("name", $"Must be 1–{SearchDefinitionInfo.SearchNameMaxLength} characters: letters, digits, spaces, '-' and '_', starting with a letter; no double or trailing spaces.");
+            return ValidationTexts.SearchNameRule.At("name", SearchDefinitionInfo.SearchNameMaxLength);
         }
 
         if (code.Names.Contains(name!))
         {
-            return new("name", $"The site's code already defines a search named \"{name}\". Choose another name.");
+            return ValidationTexts.SearchNameInCode.At("name", name!);
         }
 
         bool taken = stored.Get()
             .Columns(nameof(SearchDefinitionInfo.SearchDefinitionID), nameof(SearchDefinitionInfo.SearchName))
             .GetEnumerableTypedResult()
             .Any(other => other.SearchDefinitionID != searchDefinitionId && string.Equals(other.SearchName, name, StringComparison.OrdinalIgnoreCase));
-        return taken ? new("name", $"Another search is already named \"{name}\".") : null;
+        return taken ? ValidationTexts.SearchNameTaken.At("name", name!) : null;
     }
 
     /// <summary>The naming rule for stored searches; <c>\z</c> rather than <c>$</c>, which would accept a trailing line break.</summary>

@@ -241,7 +241,7 @@ public sealed class IndexSettingsEditPage(
             var component = group.Key is null ? null : formItems.OfType<IFormComponent>().FirstOrDefault(item => item.Name == group.Key);
             string message = group.Key == nameof(IndexSettingsEditModel.FieldWeights)
                 ? IndexSettingsEditMapping.FieldWeightsMessage(model.FieldWeights, [.. group])
-                : string.Join(" ", group.Select(error => error.Message));
+                : string.Join(" ", group.Select(LuceneSuiteAdminResources.Message));
             if (component is null)
             {
                 unplaced.Add(message);

@@ -69,7 +69,7 @@ internal static class StopwordFieldErrors
     /// <returns>The message shown under the field.</returns>
     public static string Message(IReadOnlyList<RuleError> errors) =>
         errors.Count == 1 && !errors[0].Path.StartsWith("words[", StringComparison.Ordinal)
-            ? errors[0].Message
+            ? LuceneSuiteAdminResources.Message(errors[0])
             : errors.Count == 1 ? LuceneSuiteAdminResources.Get("lucenesuite.admin.stopwords.fixword") : LuceneSuiteAdminResources.Format("lucenesuite.admin.common.fixproblems.other", errors.Count);
 
     /// <summary>The message shown when the stored words are not a JSON array of strings.</summary>
