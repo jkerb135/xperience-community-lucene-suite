@@ -20,7 +20,7 @@ public sealed class StopwordSetEditModel
     /// <summary>Words JSON (array of strings); empty when there are no words, so Kentico's required check (skipped until save) reports it.</summary>
     [RequiredValidationRule(ErrorMessage = "Add at least one word.")]
     [StopwordWordsValidationRule]
-    [StopwordWordsComponent(Label = "Words", Order = 2)]
+    [StopwordWordsComponent(Label = "Words", ExplanationText = "Searches ignore these words. Type a word and press Enter, or paste a list separated by commas, spaces or new lines.", Order = 2)]
     public string Words { get; set; } = string.Empty;
 
     /// <summary>Whether searches use the set.</summary>

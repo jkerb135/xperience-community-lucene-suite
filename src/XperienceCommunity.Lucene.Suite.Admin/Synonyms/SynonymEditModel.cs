@@ -28,7 +28,7 @@ public sealed class SynonymEditModel
     /// <summary>Terms JSON (array of strings); empty when there are no terms, so Kentico's required check (skipped until save) reports it.</summary>
     [RequiredValidationRule]
     [SynonymTermsValidationRule]
-    [SynonymTermsComponent(Label = "Terms", Order = 3)]
+    [SynonymTermsComponent(Label = "Terms", ExplanationText = "Type a term and press Enter, or paste a list separated by commas or new lines. A term may be a phrase.", Order = 3)]
     public string Terms { get; set; } = string.Empty;
 
     /// <summary>Whether searches use the synonym.</summary>

@@ -1,19 +1,31 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
 import { usePageCommandProvider, type FormComponentProps } from "@kentico/xperience-admin-base";
-import {
-  Button,
-  ButtonColor,
-  FormItemWrapper,
-  Input,
-  Spacing,
-  Stack,
-  Tag,
-} from "@kentico/xperience-admin-components";
+import { Button, ButtonColor, FormItemWrapper, Input, Spacing, Stack } from "@kentico/xperience-admin-components";
 import { latestRequest } from "../query-tester/state";
-import { InlineError, isEditable, useFocusTargets, useTouched } from "../rules/shared";
-import { debounce, removeAt, type RuleError } from "../rules/state";
-import { addEach, addPasted, commitPending, focusAfterRemove, hasSeparator, parseTerms, pasteMessage, serializeTerms, termErrors, type ChipNoun } from "./state";
+import { visuallyHidden } from "../reports/dashboard";
 import { clear, peekTerms, type HandoffTarget } from "../reports/handoff";
+import { isEditable, keepEnterInside, useTouched } from "../rules/shared";
+import { debounce, removeAt, type RuleError } from "../rules/state";
+import { ChipList, focusEntry } from "./ChipList";
+import { ChipTextMode } from "./ChipTextMode";
+import {
+  addEach,
+  addPasted,
+  commitPending,
+  countText,
+  droppedMessage,
+  filterEntries,
+  formatText,
+  hasSeparator,
+  hiddenByFilter,
+  parseTerms,
+  parseText,
+  pasteMessage,
+  serializeTerms,
+  showsFilter,
+  termErrors,
+  type ChipNoun,
+} from "./state";
 
 /** Props of {@link ChipEditor}: the form component's props plus what differs between the synonym and stopword editors. */
 export interface ChipEditorProps {
@@ -29,13 +41,18 @@ export interface ChipEditorProps {
   readonly extraFields?: Readonly<Record<string, string | undefined>>;
   /** Wording of labels and messages; also the server's error path root ("terms" or "words"). */
   readonly noun: ChipNoun;
-  /** Whether a paste also splits on spaces (single-word entries only). */
+  /** Whether a paste and the text mode also split on spaces (single-word entries only). */
   readonly splitOnSpaces: boolean;
   /** Handoff that may prefill the first entry of an empty editor; only Create synonym takes one. */
   readonly handoffKey?: HandoffTarget;
-  /** Help text under the label. */
-  readonly explanationText: string;
+  /** Help text under the label; the field definition's explanation unless given. */
+  readonly explanationText?: string;
+  /** A sentence on what the entries do, shown after the count. */
+  readonly describe?: (terms: readonly string[]) => string;
 }
+
+/** The Add field's label is this tall, so a button beside the field lines up with its box. */
+const BESIDE_LABELED_INPUT = { paddingTop: `calc(${Spacing.XL} + ${Spacing.XXS})` } as const;
 
 /**
  * Asks the page's validate command for errors 400 ms after the last change, with the given form values; stale answers are dropped.
@@ -79,9 +96,28 @@ const useEntryErrors = (field: FormComponentProps<string>, command: string, json
 };
 
 /**
- * Chip editor of a list of short text entries (synonym terms, stopwords): chips with remove buttons, an Add input
- * (Enter, Add or leaving the input adds), paste of a list, and server errors shown after focus leaves the group or a save fails.
- * Changes go to the form through `field.onChange` as the entries JSON.
+ * A polite live region and the function that fills it, so a change is announced once; filter typing is announced after a pause.
+ * @returns The region's text and the announcers.
+ */
+const useAnnouncer = () => {
+  const [message, setMessage] = useState("");
+  // A no-break space toggles on every announcement, so the same text twice in a row is still read.
+  const toggle = useRef(false);
+  const announce = (text: string) => {
+    toggle.current = !toggle.current;
+    setMessage(toggle.current ? text : `${text} `);
+  };
+  const announceRef = useRef(announce);
+  announceRef.current = announce;
+  const announceLater = useMemo(() => debounce((text: string) => announceRef.current(text), 400), []);
+  return { message, announce, announceLater };
+};
+
+/**
+ * Editor of a list of short text entries (synonym terms, stopwords), as a native field: the Add field with its Add button, the count
+ * (and what the entries do), a filter above 30 entries, the entries as one keyboard list, and a text mode with one entry per line.
+ * Server errors show in the field's error slot after focus leaves the field or a save fails. Changes go to the form through
+ * `field.onChange` as the entries JSON; in text mode every valid text is the value, and an invalid one is a value the server refuses.
  * @param props What differs between the synonym and stopword editors.
  */
 export const ChipEditor = (props: ChipEditorProps) => {
@@ -91,7 +127,7 @@ export const ChipEditor = (props: ChipEditorProps) => {
   const json = useMemo(() => serializeTerms(terms), [terms]);
   const editable = isEditable(field);
   const errors = useEntryErrors(field, props.validateCommand, json, props.extraFields ?? {});
-  // Entries handed over by a Search reports row action (the query, then e.g. its Did you mean suggestion) fill an empty,
+  // Entries handed over by a Search reports or query tester action (the query, then e.g. its Did you mean suggestion) fill an empty,
   // editable editor. They go through the same checks as a paste; an entry that fails them is dropped, not shown as an error.
   const [handedTerms] = useState(() => {
     const handed = props.handoffKey !== undefined && editable && terms.length === 0 ? peekTerms(props.handoffKey, window.location.pathname) : null;
@@ -107,22 +143,55 @@ export const ChipEditor = (props: ChipEditorProps) => {
     }
     // Runs once on mount: the handoff is a one-time prefill.
   }, []);
-  const { byIndex, unmatched } = termErrors(errors, plural);
-  const { ref, focus } = useFocusTargets();
+
+  const labelId = useId();
+  const errorId = useId();
   const { visible, leaveGroup } = useTouched(field);
+  const { message: announcement, announce, announceLater } = useAnnouncer();
   const [text, setText] = useState("");
   const [inputError, setInputError] = useState<string>();
-  const addInput = ref("input") as React.RefObject<HTMLInputElement>;
+  const [filter, setFilter] = useState("");
+  // What the last change dropped or cleared; shown after the count until the next change.
+  const [notice, setNotice] = useState<string>();
+  // The text mode's text, while it is open.
+  const [draft, setDraft] = useState<string>();
+  const [draftError, setDraftError] = useState<string>();
+  const addInput = useRef<HTMLInputElement>(null);
+  const textArea = useRef<HTMLTextAreaElement>(null);
+  const editAsText = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+  const textMode = draft !== undefined;
 
   useEffect(() => {
     if (addInput.current) {
       addInput.current.maxLength = props.maxLength;
     }
-  }, [addInput, props.maxLength]);
+  }, [editable, textMode, props.maxLength]);
 
-  // Errors wait until focus leaves the group (or a save failed): adding an entry never flags it on its own.
-  const update = (next: readonly string[]) => field.onChange?.(serializeTerms(next));
+  const filtering = showsFilter(terms.length, filter);
+  const shown = filtering ? filterEntries(terms, filter) : filterEntries(terms, "");
+  const pasteOptions = { maxTerms: props.maxTerms, maxLength: props.maxLength, splitOnSpaces: props.splitOnSpaces, noun };
+  /** The status line: the count, what the entries do and the last notice. */
+  const statusOf = (entries: readonly string[], shownCount = entries.length, extra?: string) => {
+    const rest = [props.describe?.(entries), extra].filter((part) => part !== undefined);
+    const count = countText(entries.length, noun, shownCount);
+    return rest.length === 0 ? count : `${count}. ${rest.join(" ")}`;
+  };
 
+  /** Stores new entries, clears a filter that would hide the added ones, and announces the new count once. */
+  const update = (next: readonly string[], message?: string) => {
+    field.onChange?.(serializeTerms(next));
+    const added = next.filter((term) => !terms.includes(term));
+    const cleared = hiddenByFilter(added, filter);
+    if (cleared) {
+      setFilter("");
+    }
+    const nextNotice = [message, cleared ? "The filter was cleared to show the new entries." : undefined].filter((part) => part !== undefined).join(" ") || undefined;
+    setNotice(nextNotice);
+    announce(statusOf(next, next.length, nextNotice));
+  };
+
+  /** Adds the Add field's text, as Enter, the Add button and leaving the field do. */
   const commit = () => {
     const result = commitPending(terms, text, props.maxTerms, props.maxLength, noun);
     setText(result.text);
@@ -144,7 +213,7 @@ export const ChipEditor = (props: ChipEditorProps) => {
     event.preventDefault();
     // The paste replaces the selection, so typed text around it becomes part of the list.
     const combined = text.slice(0, input.selectionStart ?? text.length) + pasted + text.slice(input.selectionEnd ?? text.length);
-    const result = addPasted(terms, combined, { maxTerms: props.maxTerms, maxLength: props.maxLength, splitOnSpaces: props.splitOnSpaces, noun });
+    const result = addPasted(terms, combined, pasteOptions);
     setText("");
     setInputError(pasteMessage(result, noun));
     if (result.added > 0) {
@@ -160,83 +229,170 @@ export const ChipEditor = (props: ChipEditorProps) => {
     const listener = (event: ClipboardEvent) => pasteRef.current(event);
     input.addEventListener("paste", listener);
     return () => input.removeEventListener("paste", listener);
-  }, [addInput, editable]);
+  }, [editable, textMode]);
 
-  const remove = (index: number) => {
-    update(removeAt(terms, index));
-    const next = focusAfterRemove(index, terms.length);
-    focus(next === "input" ? "input" : `remove-${next}`);
+  /** Opens the text mode with the stored entries, one per line, and focuses it. */
+  const openText = () => {
+    setDraft(formatText(terms));
+    setDraftError(undefined);
+    setFilter("");
+    setNotice(undefined);
+  };
+  // Whether closing the text mode returns focus to "Edit as text", which renders again only with the list.
+  const focusEditAsText = useRef(false);
+  useEffect(() => {
+    if (textMode) {
+      textArea.current?.focus();
+    } else if (focusEditAsText.current) {
+      focusEditAsText.current = false;
+      editAsText.current?.focus();
+    }
+  }, [textMode]);
+
+  /** Keeps the form value in step with the text: a valid text is the value; an invalid one is a value the server refuses at save. */
+  const changeDraft = (next: string) => {
+    setDraft(next);
+    const parsed = parseText(next, pasteOptions);
+    setDraftError(parsed.ok ? undefined : parsed.error);
+    field.onChange?.(parsed.ok ? serializeTerms(parsed.terms) : JSON.stringify(parsed.entries));
   };
 
-  // Tag renders its remove button inside the chip; focus targets find it by the chip's wrapper.
-  const chipRef = (index: number) => (element: HTMLLIElement | null) => {
-    const target = ref(`remove-${index}`) as React.MutableRefObject<HTMLElement | null>;
-    target.current = element?.querySelector<HTMLElement>('button[aria-label^="remove "]') ?? null;
+  /**
+   * Applies the text and returns to the list; a text with an invalid line stays open, unchanged, with the line named.
+   * @param returnFocus Whether focus goes back to "Edit as text" (Back to the list) or stays where the user moved it.
+   */
+  const closeText = (returnFocus: boolean) => {
+    const parsed = parseText(draft ?? "", pasteOptions);
+    if (!parsed.ok) {
+      setDraftError(parsed.error);
+      return;
+    }
+    field.onChange?.(serializeTerms(parsed.terms));
+    setDraft(undefined);
+    setDraftError(undefined);
+    const dropped = droppedMessage(parsed.duplicates, parsed.blankLines, noun);
+    setNotice(dropped);
+    announce(statusOf(parsed.terms, parsed.terms.length, dropped));
+    focusEditAsText.current = returnFocus;
   };
+
+  /** Leaving the field applies an open text mode; switching windows (no next focus) does not. */
+  const onBlur = (event: FocusEvent<HTMLDivElement>) => {
+    leaveGroup(plural)(event);
+    const next = event.relatedTarget as Node | null;
+    if (textMode && next !== null && !event.currentTarget.contains(next)) {
+      closeText(false);
+    }
+  };
+
+  const keepEnter = keepEnterInside((input) => input === addInput.current && commit());
+  /** Enter in the Add field adds (and never saves the form); Backspace in the empty Add field goes to the last entry. */
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    keepEnter(event);
+    if (event.key === "Backspace" && event.target === addInput.current && text === "" && shown.length > 0) {
+      event.preventDefault();
+      focusEntry(list.current, shown.length - 1);
+    }
+  };
+
+  const { byIndex, unmatched } = termErrors(errors, plural);
+  const errorsShown = visible(plural);
+  // The field's own message (after a failed save) comes first; entry errors name their entry. Text mode names lines instead.
+  const messages = [
+    ...(field.invalid && field.validationMessage ? [field.validationMessage] : []),
+    ...(errorsShown && !field.invalid ? unmatched.map((error) => error.message) : []),
+    ...(errorsShown && !textMode ? [...byIndex].map(([index, message]) => `"${terms[index] ?? ""}": ${message}`) : []),
+  ];
+  const invalid = field.invalid === true || messages.length > 0;
+  const flagged = errorsShown || field.invalid ? new Set(byIndex.keys()) : new Set<number>();
 
   return (
     <FormItemWrapper
       label={field.label}
-      explanationText={props.explanationText}
-      invalid={field.invalid}
-      validationMessage={field.validationMessage}
+      labelId={labelId}
+      markAsRequired={field.required}
+      explanationText={props.explanationText ?? field.explanationText}
+      invalid={invalid}
+      validationMessage={messages.join(" ") || undefined}
+      validationMessageId={errorId}
       editMode={field.editMode}
     >
-      <div onBlur={leaveGroup(plural)} aria-describedby={`${field.name}-${noun}-errors`}>
+      <div
+        role="group"
+        aria-labelledby={labelId}
+        aria-describedby={invalid ? errorId : undefined}
+        onBlur={onBlur}
+        onKeyDown={onKeyDown}
+      >
         <Stack spacing={Spacing.M}>
-          {terms.length > 0 ? (
-            <ul aria-label={plural === "terms" ? "Terms" : "Words"} style={{ display: "flex", flexWrap: "wrap", gap: Spacing.S, listStyle: "none", margin: 0, padding: 0 }}>
-              {terms.map((term, index) => (
-                <li key={`${term}-${index}`} ref={chipRef(index)}>
-                  <Tag label={term} readOnly={!editable} onRemoveClick={editable ? () => remove(index) : undefined} />
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <span style={{ color: "var(--color-text-low-emphasis)" }}>{`No ${plural} yet.`}</span>
-          )}
-          <InlineError id={`${field.name}-${noun}-errors`}>
-            {visible(plural)
-              ? [
-                  // When the field itself is invalid, its own message already says what the unmatched errors say.
-                  ...(field.invalid ? [] : unmatched.map((error) => error.message)),
-                  ...[...byIndex].map(([index, message]) => `"${terms[index] ?? ""}": ${message}`),
-                ].join(" ")
-              : ""}
-          </InlineError>
-          {editable && (
-            <Stack spacing={Spacing.S}>
-              <Input
-                id={`${field.name}-add-${noun}`}
-                label={`Add a ${noun}`}
-                value={text}
-                inputRef={addInput}
-                invalid={inputError !== undefined}
-                validationMessage={inputError}
-                onChange={(event) => {
-                  setText(event.target.value);
-                  setInputError(undefined);
-                }}
-                onKeyPress={(event) => {
-                  if (event.key === "Enter") {
-                    event.preventDefault();
-                    commit();
-                  }
-                }}
-                onBlur={commit}
-              />
-              <div>
-                <Button
-                  label="Add"
-                  icon="xp-plus"
-                  color={ButtonColor.Secondary}
-                  disabled={!text.trim() || terms.length >= props.maxTerms}
-                  onClick={commit}
+          {editable && !textMode && (
+            <div style={{ display: "flex", alignItems: "flex-start", gap: Spacing.M }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <Input
+                  label={`Add a ${noun}`}
+                  value={text}
+                  inputRef={addInput}
+                  invalid={inputError !== undefined}
+                  validationMessage={inputError}
+                  onChange={(event) => {
+                    setText(event.target.value);
+                    setInputError(undefined);
+                  }}
+                  onBlur={commit}
                 />
               </div>
-            </Stack>
+              <div style={BESIDE_LABELED_INPUT}>
+                <Button label="Add" icon="xp-plus" color={ButtonColor.Secondary} disabled={!text.trim() || terms.length >= props.maxTerms} onClick={commit} />
+              </div>
+            </div>
+          )}
+          <span style={{ color: "var(--color-text-low-emphasis)" }}>{statusOf(terms, shown.length, notice)}</span>
+          {textMode ? (
+            <ChipTextMode noun={noun} text={draft} error={draftError} onChange={changeDraft} onBack={() => closeText(true)} textAreaRef={textArea} />
+          ) : (
+            <>
+              {(filtering || editable) && (
+                <div style={{ display: "flex", alignItems: "flex-start", gap: Spacing.M }}>
+                  {filtering && (
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <Input
+                        label={`Filter ${plural}`}
+                        value={filter}
+                        onChange={(event) => {
+                          setFilter(event.target.value);
+                          announceLater(countText(terms.length, noun, filterEntries(terms, event.target.value).length));
+                        }}
+                      />
+                    </div>
+                  )}
+                  {editable && (
+                    <div style={filtering ? BESIDE_LABELED_INPUT : undefined}>
+                      <Button label="Edit as text" icon="xp-l-text" color={ButtonColor.Tertiary} buttonRef={editAsText} onClick={openText} />
+                    </div>
+                  )}
+                </div>
+              )}
+              {terms.length === 0 ? (
+                <span style={{ color: "var(--color-text-low-emphasis)" }}>{`No ${plural} yet.`}</span>
+              ) : shown.length === 0 ? (
+                <span style={{ color: "var(--color-text-low-emphasis)" }}>{`No ${plural} match "${filter.trim()}".`}</span>
+              ) : (
+                <ChipList
+                  shown={shown}
+                  noun={noun}
+                  editable={editable}
+                  flagged={flagged}
+                  onRemove={(index) => update(removeAt(terms, index))}
+                  onEmptied={() => addInput.current?.focus()}
+                  listRef={list}
+                />
+              )}
+            </>
           )}
         </Stack>
+        <div aria-live="polite" style={visuallyHidden}>
+          {announcement}
+        </div>
       </div>
     </FormItemWrapper>
   );

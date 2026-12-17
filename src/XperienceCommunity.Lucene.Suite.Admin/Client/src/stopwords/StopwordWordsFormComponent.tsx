@@ -8,9 +8,6 @@ export interface StopwordWordsFormComponentProps extends FormComponentProps<stri
   readonly maxWordLength: number;
 }
 
-/** Help text under the Words label. */
-const EXPLANATION = "Searches ignore these words. Paste a list separated by commas, spaces or new lines to add many at once.";
-
 /**
  * Chip editor of a stopword set's words. Every entry is one word, so a paste also splits on spaces.
  * When the stored words could not be read, the explanation shows the stored text (as text) so it is not lost from view.
@@ -26,7 +23,7 @@ export const StopwordWordsFormComponent = (props: StopwordWordsFormComponentProp
       validateCommand="ValidateWords"
       noun="word"
       splitOnSpaces
-      explanationText={unreadable ? `${EXPLANATION} Stored words that could not be read: ${unreadable}` : EXPLANATION}
+      explanationText={unreadable ? `${props.explanationText ?? ""} Stored words that could not be read: ${unreadable}`.trim() : undefined}
     />
   );
 };

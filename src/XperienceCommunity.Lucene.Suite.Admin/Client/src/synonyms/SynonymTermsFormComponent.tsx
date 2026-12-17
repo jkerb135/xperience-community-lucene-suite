@@ -10,22 +10,24 @@ export interface SynonymTermsFormComponentProps extends FormComponentProps<strin
 
 /**
  * Chip editor of a synonym's terms. Terms may be phrases, so a paste splits on commas and new lines only;
- * the form's Kind and Input go with every validation, and Create synonym takes a query handed over by Search reports.
+ * the form's Kind and Input go with every validation, and Create synonym takes a query handed over by Search reports
+ * or the query tester.
  * @param props The form component's props.
  */
 export const SynonymTermsFormComponent = (props: SynonymTermsFormComponentProps) => {
   const values = props.fieldValues as Record<string, unknown>;
+  const kind = fieldValue(values, "Kind");
+  const input = fieldValue(values, "Input");
   return (
     <ChipEditor
       field={props}
       maxTerms={props.maxTerms}
       maxLength={props.maxTermLength}
       validateCommand="ValidateTerms"
-      extraFields={{ kind: fieldValue(values, "Kind"), input: fieldValue(values, "Input") }}
+      extraFields={{ kind, input }}
       noun="term"
       splitOnSpaces={false}
       handoffKey="synonymCreate"
-      explanationText="Two-way: searching for any term also finds the others. One-way: searching for the input term also finds these terms."
     />
   );
 };
