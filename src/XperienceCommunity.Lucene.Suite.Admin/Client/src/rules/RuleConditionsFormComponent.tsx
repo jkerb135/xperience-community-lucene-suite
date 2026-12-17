@@ -171,10 +171,23 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
       run: () => (root.current?.querySelector<HTMLElement>(selector) ?? (fallback ? root.current?.querySelector<HTMLElement>(fallback) : null))?.focus(),
     });
   const [announcement, setAnnouncement] = useState("");
+  // The condition added last; its heading holds focus while its field control is still loading.
+  const justAdded = useRef<number>();
+  useEffect(() => {
+    if (fieldsResult === undefined || justAdded.current === undefined) {
+      return;
+    }
+    const prefix = `${props.name}-c${justAdded.current}`;
+    // Only while focus still waits on the new condition's heading: never on page load, never after the editor moved on.
+    if (document.activeElement === document.getElementById(`${prefix}-heading`)) {
+      document.getElementById(`${prefix}-field`)?.focus();
+    }
+  }, [fieldsResult, props.name]);
 
   /** Adds a condition of the picked type to group `g`, or in a new group when `g` is null, and focuses it. */
   const add = (g: number | null) => (type: RuleType) => {
     const entry = newCondition(type.identifier);
+    justAdded.current = entry.key;
     update(g === null ? addGroup(shown, entry) : addCondition(shown, g, entry));
     // The new condition's first control, or its heading while it has none (a developer's form still loading).
     const card = `[data-condition="${entry.key}"]`;
