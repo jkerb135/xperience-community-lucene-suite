@@ -88,8 +88,14 @@ internal sealed class SuiteTestAdmin(
         {
             var row = stored.FirstOrDefault(existing => existing.VariantKey == variant.Key) ?? new TestVariantInfo { TestID = info.TestID, VariantKey = variant.Key };
             row.DisplayName = variant.DisplayName;
-            row.TrafficPercent = variant.TrafficPercent;
-            row.Changes = string.IsNullOrWhiteSpace(variant.Changes) ? null : variant.Changes;
+
+            // A started test's changes are equal in meaning to the submitted ones; their stored text is kept as the test ran with it.
+            if (info.Status == TestInfo.StatusDraft)
+            {
+                row.TrafficPercent = variant.TrafficPercent;
+                row.Changes = string.IsNullOrWhiteSpace(variant.Changes) ? null : variant.Changes;
+            }
+
             variants.Set(row);
         }
 
@@ -284,11 +290,21 @@ internal sealed class SuiteTestAdmin(
     /// <returns>True when nothing but allowed names changed.</returns>
     private static bool SameVariants(List<TestVariantInfo> stored, IReadOnlyList<TestVariantDefinition> submitted, bool namesEditable) =>
         stored.Count == submitted.Count
+        && submitted.Select(variant => variant.Key).Distinct(StringComparer.Ordinal).Count() == stored.Count
         && submitted.All(variant => stored.Any(row =>
             row.VariantKey == variant.Key
             && row.TrafficPercent == variant.TrafficPercent
-            && (string.IsNullOrWhiteSpace(row.Changes) ? null : row.Changes) == (string.IsNullOrWhiteSpace(variant.Changes) ? null : variant.Changes)
+            && SameChanges(row.Changes, variant.Changes)
             && (namesEditable || row.DisplayName == variant.DisplayName)));
+
+    /// <summary>Whether two changes JSON texts do the same, compared parsed so the editor's own serialization (order, spacing, GUID case) does not matter.</summary>
+    /// <param name="stored">The stored text.</param>
+    /// <param name="submitted">The submitted text.</param>
+    /// <returns>True when both parse to equal changes, or neither parses and the texts are equal.</returns>
+    private static bool SameChanges(string? stored, string? submitted) =>
+        (TestVariantChanges.Parse(stored, "changes").Changes, TestVariantChanges.Parse(submitted, "changes").Changes) is ({ } a, { } b)
+            ? a.SameAs(b)
+            : string.Equals(stored, submitted, StringComparison.Ordinal);
 
     /// <summary>Locks a test and checks it exists, has the given version and one of the given statuses.</summary>
     /// <param name="testId">The test.</param>

@@ -29,6 +29,19 @@ internal sealed record TestVariantChanges(IndexSettingsValues? Settings, string?
     public bool IsEmpty => Settings is null && RankingMethod is null && RulesOff.Count == 0 && RulesOn.Count == 0;
 
     /// <summary>
+    /// Whether two changes do the same to a search: the same settings (field weights in the same order), the same ranking method ignoring case,
+    /// and the same rules turned off and on in any order.
+    /// </summary>
+    /// <param name="other">The changes to compare with.</param>
+    /// <returns>True when they are equal in meaning, however their JSON was written.</returns>
+    public bool SameAs(TestVariantChanges other) =>
+        (Settings ?? new()) with { FieldWeights = null } == (other.Settings ?? new()) with { FieldWeights = null }
+        && Weights(Settings).SequenceEqual(Weights(other.Settings))
+        && string.Equals(RankingMethod, other.RankingMethod, StringComparison.OrdinalIgnoreCase)
+        && RulesOff.ToHashSet().SetEquals(other.RulesOff)
+        && RulesOn.ToHashSet().SetEquals(other.RulesOn);
+
+    /// <summary>
     /// Reads and checks the changes JSON: the size cap, the members' shapes, the settings' ranges (as the index settings editor checks them) and
     /// that no rule is both turned on and off. Unknown members are refused.
     /// </summary>
@@ -103,6 +116,12 @@ internal sealed record TestVariantChanges(IndexSettingsValues? Settings, string?
             return errors.Count > 0 ? (null, errors) : (new TestVariantChanges(settings, rankingMethod, rulesOff, rulesOn), []);
         }
     }
+
+    /// <summary>The field weights of settings values, in order.</summary>
+    /// <param name="settings">The values, or null.</param>
+    /// <returns>The parsed weights; empty when none are set or they cannot be read.</returns>
+    private static IReadOnlyList<KeyValuePair<string, float>> Weights(IndexSettingsValues? settings) =>
+        settings?.FieldWeights is { } json ? IndexSettingsSerializer.ParseFieldWeights(json).Weights ?? [] : [];
 
     /// <summary>Reads the settings object and checks it with the index settings validator.</summary>
     /// <param name="value">The settings member.</param>

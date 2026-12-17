@@ -94,6 +94,42 @@ public sealed class SuiteTestAdminDatabaseTests
         }
     }
 
+    // Bug: the editor's own serialization of unchanged variants (member order, spacing, number format, GUID case, rule order) blocks renaming a
+    // running test, or a real change to its variants slips through as a rename.
+    [DatabaseFact]
+    public void RunningTest_ComparesItsVariantsByMeaning_NotByText()
+    {
+        var (admin, rules, _) = Admin();
+        Cleanup();
+        try
+        {
+            var first = Rule(rules, "Promote", enabled: true);
+            var second = Rule(rules, "Feature", enabled: true);
+            var third = Rule(rules, "Clearance", enabled: true);
+            string stored = $$"""{"settings":{"fieldWeights":{"Title":2,"Summary":1},"synonymWeight":0.4},"rulesOff":["{{first.RuleGuid}}","{{second.RuleGuid}}"]}""";
+            var draft = admin.Save(new TestEdit(null, Index, "Ranking", null, [V("control", 50), V("b", 50, stored)]), null).Test!;
+            string version = admin.Start(draft.TestID, draft.Version).Test!.Version;
+
+            string Changes(string weights, string rulesOff) =>
+                $$"""{ "rulesOff": [ {{rulesOff}} ], "settings": { "synonymWeight": 0.40, "fieldWeights": { {{weights}} } } }""";
+            string reordered = $"\"{second.RuleGuid.ToString().ToUpperInvariant()}\", \"{first.RuleGuid.ToString().ToUpperInvariant()}\"";
+            var renamed = admin.Save(Edit(draft, "Ranking, renamed", [V("control", 50), V("b", 50, Changes("\"Title\": 2.0, \"Summary\": 1", reordered))]), version);
+
+            Assert.Equal(TestAdminOutcome.Done, renamed.Outcome);
+            Assert.Equal("Ranking, renamed", Read(draft.TestID).DisplayName);
+            version = renamed.Test!.Version;
+            Assert.Equal(TestAdminOutcome.WrongStatus, admin.Save(Edit(draft, "Again", [V("control", 50), V("b", 50, Changes("\"Title\": 3, \"Summary\": 1", reordered))]), version).Outcome);
+            Assert.Equal(TestAdminOutcome.WrongStatus, admin.Save(Edit(draft, "Again", [V("control", 50), V("b", 50, Changes("\"Summary\": 1, \"Title\": 2", reordered))]), version).Outcome);
+            Assert.Equal(TestAdminOutcome.WrongStatus, admin.Save(Edit(draft, "Again", [V("control", 50), V("b", 50, Changes("\"Title\": 2, \"Summary\": 1", $"{reordered}, \"{third.RuleGuid}\""))]), version).Outcome);
+            Assert.Equal(TestAdminOutcome.WrongStatus, admin.Save(Edit(draft, "Again", [V("control", 50), V("control", 50)]), version).Outcome);
+            Assert.Equal(("Ranking, renamed", stored), (Read(draft.TestID).DisplayName, Strings($"SELECT Changes FROM LuceneSuite_TestVariant WHERE TestID = {draft.TestID} AND VariantKey = 'b'").Single()));
+        }
+        finally
+        {
+            Cleanup();
+        }
+    }
+
     // Bug: a test saved while valid starts after a rule it turns off was disabled, so the variant would differ from the control in nothing.
     [DatabaseFact]
     public void Start_ChecksTheSavedTestAgain_WithTheIndexsCurrentRules()
