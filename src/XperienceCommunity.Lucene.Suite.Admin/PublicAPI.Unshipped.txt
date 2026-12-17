@@ -1523,3 +1523,39 @@ XperienceCommunity.Lucene.Suite.Admin.UIPages.CuratedSuggestionListingPage.MoveT
 XperienceCommunity.Lucene.Suite.Admin.UIPages.CuratedSuggestionListingPage.MoveDown(int id) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<Kentico.Xperience.Admin.Base.RowActionResult!>!>!
 XperienceCommunity.Lucene.Suite.Admin.UIPages.CuratedSuggestionListingPage.MoveUp(int id) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<Kentico.Xperience.Admin.Base.RowActionResult!>!>!
 override XperienceCommunity.Lucene.Suite.Admin.UIPages.CuratedSuggestionListingPage.Delete(int id) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<Kentico.Xperience.Admin.Base.RowActionResult!>!>!
+XperienceCommunity.Lucene.Suite.Admin.Suggestions.CuratedSuggestionEditModel
+XperienceCommunity.Lucene.Suite.Admin.Suggestions.CuratedSuggestionEditModel.CuratedSuggestionEditModel() -> void
+const XperienceCommunity.Lucene.Suite.Admin.Suggestions.CuratedSuggestionEditModel.EveryLanguage = "*" -> string!
+XperienceCommunity.Lucene.Suite.Admin.Suggestions.CuratedSuggestionTextClientProperties
+XperienceCommunity.Lucene.Suite.Admin.Suggestions.CuratedSuggestionTextClientProperties.CuratedSuggestionTextClientProperties() -> void
+XperienceCommunity.Lucene.Suite.Admin.Suggestions.CuratedSuggestionTextComponentAttribute
+XperienceCommunity.Lucene.Suite.Admin.Suggestions.CuratedSuggestionTextComponentAttribute.CuratedSuggestionTextComponentAttribute() -> void
+XperienceCommunity.Lucene.Suite.Admin.Suggestions.CuratedSuggestionTextFormComponent
+XperienceCommunity.Lucene.Suite.Admin.Suggestions.CuratedSuggestionTextFormComponent.CuratedSuggestionTextFormComponent() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.CuratedSuggestionEditPage
+XperienceCommunity.Lucene.Suite.Admin.UIPages.CuratedSuggestionCreatePage
+XperienceCommunity.Lucene.Suite.Admin.UIPages.CuratedSuggestionEditPageBase
+XperienceCommunity.Lucene.Suite.Admin.Suggestions.CuratedSuggestionEditModel.LoadedVersion.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Suggestions.CuratedSuggestionEditModel.LanguageName.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Suggestions.CuratedSuggestionEditModel.Enabled.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Suggestions.CuratedSuggestionEditModel.Enabled.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.Suggestions.CuratedSuggestionEditModel.Text.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Suggestions.CuratedSuggestionEditModel.LanguageName.get -> string!
+override XperienceCommunity.Lucene.Suite.Admin.Suggestions.CuratedSuggestionTextFormComponent.ClientComponentName.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.Suggestions.CuratedSuggestionEditModel.LoadedVersion.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.CuratedSuggestionCreatePage.CuratedSuggestionCreatePage(Kentico.Xperience.Admin.Base.Forms.Internal.IFormItemCollectionProvider! formItemCollectionProvider, Kentico.Xperience.Admin.Base.Forms.IFormDataBinder! formDataBinder, Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Suggestions.CuratedSuggestionInfo!>! suggestions, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Suggestions.BlockedSuggestionInfo!>! blocklist, CMS.DataEngine.IInfoProvider<CMS.ContentEngine.ContentLanguageInfo!>! languages, XperienceCommunity.Lucene.Suite.Search.ISuiteSearchService! searchService, Kentico.Xperience.Admin.Base.IUIPermissionEvaluator! permissionEvaluator, Kentico.Xperience.Admin.Base.IPageLinkGenerator! pageLinkGenerator) -> void
+XperienceCommunity.Lucene.Suite.Admin.Suggestions.CuratedSuggestionEditModel.Text.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.CuratedSuggestionEditPage.CuratedSuggestionId.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.CuratedSuggestionEditPage.CuratedSuggestionId.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.CuratedSuggestionEditPage.CuratedSuggestionEditPage(Kentico.Xperience.Admin.Base.Forms.Internal.IFormItemCollectionProvider! formItemCollectionProvider, Kentico.Xperience.Admin.Base.Forms.IFormDataBinder! formDataBinder, Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Suggestions.CuratedSuggestionInfo!>! suggestions, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Suggestions.BlockedSuggestionInfo!>! blocklist, CMS.DataEngine.IInfoProvider<CMS.ContentEngine.ContentLanguageInfo!>! languages, XperienceCommunity.Lucene.Suite.Search.ISuiteSearchService! searchService, Kentico.Xperience.Admin.Base.IUIPermissionEvaluator! permissionEvaluator, Kentico.Xperience.Admin.Base.IPageLinkGenerator! pageLinkGenerator) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.CuratedSuggestionEditPageBase.IndexIdentifier.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.CuratedSuggestionEditPageBase.CuratedSuggestionEditPageBase(Kentico.Xperience.Admin.Base.Forms.Internal.IFormItemCollectionProvider! formItemCollectionProvider, Kentico.Xperience.Admin.Base.Forms.IFormDataBinder! formDataBinder, Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Suggestions.CuratedSuggestionInfo!>! suggestions, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Suggestions.BlockedSuggestionInfo!>! blocklist, CMS.DataEngine.IInfoProvider<CMS.ContentEngine.ContentLanguageInfo!>! languages, XperienceCommunity.Lucene.Suite.Search.ISuiteSearchService! searchService, Kentico.Xperience.Admin.Base.IUIPermissionEvaluator! permissionEvaluator, Kentico.Xperience.Admin.Base.IPageLinkGenerator! pageLinkGenerator) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.CuratedSuggestionEditPageBase.IndexIdentifier.set -> void
+abstract XperienceCommunity.Lucene.Suite.Admin.UIPages.CuratedSuggestionEditPageBase.EditedSuggestionId.get -> int?
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.CuratedSuggestionEditPageBase.Model.get -> XperienceCommunity.Lucene.Suite.Admin.Suggestions.CuratedSuggestionEditModel!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.CuratedSuggestionEditPageBase.ValidatePage() -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.PageValidationResult!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.CuratedSuggestionEditPageBase.ConfigurePage() -> System.Threading.Tasks.Task!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.CuratedSuggestionEditPageBase.Submit(Kentico.Xperience.Admin.Base.FormSubmissionCommandArguments! args) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.CuratedSuggestionEditPageBase.Change(Kentico.Xperience.Admin.Base.FormChangeCommandArguments! args) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<Kentico.Xperience.Admin.Base.FormChangeResult!>!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.CuratedSuggestionEditPageBase.GetFormItems() -> System.Threading.Tasks.Task<System.Collections.Generic.ICollection<Kentico.Xperience.Admin.Base.Forms.IFormItem!>!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.CuratedSuggestionEditPageBase.ProcessFormData(XperienceCommunity.Lucene.Suite.Admin.Suggestions.CuratedSuggestionEditModel! model, System.Collections.Generic.ICollection<Kentico.Xperience.Admin.Base.Forms.IFormItem!>! formItems) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse!>!

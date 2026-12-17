@@ -59,8 +59,8 @@ public sealed class CuratedSuggestionListingPage(
         Task.FromResult(SearchTuningSectionPage.Validate(indexManager, IndexIdentifier));
 
     /// <summary>
-    /// Lists the index's suggestions in the order visitors get them, with Language only for an index of several languages, and, for users who may
-    /// manage synonyms, the move and delete actions.
+    /// Lists the index's suggestions in the order visitors get them, with Language only for an index of several languages; a row opens its editor,
+    /// and users who may manage synonyms get Add suggestion and the move and delete actions.
     /// </summary>
     /// <returns>A task completing when the page is configured; reads the index's languages, its blocklist and its suggestions' order.</returns>
     public override async Task ConfigurePage()
@@ -107,9 +107,14 @@ public sealed class CuratedSuggestionListingPage(
             PageConfiguration.Callouts = [new CalloutConfiguration { Content = EmptyText, Type = CalloutType.QuickTip, Placement = CalloutPlacement.OnDesk }];
         }
 
+        // Links to child pages must carry the section's index parameter; Kentico does not infer ancestors.
+        var section = new PageParameterValues { { typeof(SearchTuningSectionPage), IndexIdentifier } };
+        PageConfiguration.AddEditRowAction<CuratedSuggestionEditPage>(parameters: section);
+
         // Shown only to roles that may use them; the commands check the permission again on the server.
         if (canManage)
         {
+            PageConfiguration.HeaderActions.AddLink<CuratedSuggestionCreatePage>("Add suggestion", Icons.Plus, parameters: section);
             PageConfiguration.TableActions
                 .AddCommand("Move to top", nameof(MoveToTop), Icons.ArrowUpLine, actionStateEvaluator: (action, row) => action.Disabled = IsFirst(row))
                 .AddCommand("Move up", nameof(MoveUp), Icons.ArrowUp, actionStateEvaluator: (action, row) => action.Disabled = IsFirst(row))

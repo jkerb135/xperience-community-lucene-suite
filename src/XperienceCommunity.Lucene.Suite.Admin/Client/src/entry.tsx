@@ -8,6 +8,7 @@ export * from "./rules/RuleHidesFormComponent";
 export { RuleStatusFormComponent } from "./rules/RuleStatusFormComponent";
 export * from "./synonyms/SynonymTermsFormComponent";
 export * from "./stopwords/StopwordWordsFormComponent";
+export { CuratedSuggestionTextFormComponent } from "./suggestions/CuratedSuggestionTextFormComponent";
 export * from "./index-settings/FieldWeightsFormComponent";
 export { RuleHiddenFormComponent, ServerValidatedValidationRule } from "./rules/shared";
 export { SearchShowOnlyFormComponent } from "./searches/SearchShowOnlyFormComponent";

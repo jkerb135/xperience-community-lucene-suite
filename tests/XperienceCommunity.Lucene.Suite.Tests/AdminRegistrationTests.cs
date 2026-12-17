@@ -12,6 +12,7 @@ using XperienceCommunity.Lucene.Suite.Admin.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Admin.Rules;
 using XperienceCommunity.Lucene.Suite.Admin.Searches;
 using XperienceCommunity.Lucene.Suite.Admin.Stopwords;
+using XperienceCommunity.Lucene.Suite.Admin.Suggestions;
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
 
 namespace XperienceCommunity.Lucene.Suite.Tests;
@@ -70,6 +71,8 @@ public class AdminRegistrationTests
         Assert.Equal(typeof(SearchTuningSectionPage), parents[typeof(BlockedSuggestionListingPage)]);
         Assert.Equal(typeof(BlockedSuggestionListingPage), parents[typeof(BlockedSuggestionCreatePage)]);
         Assert.Equal(typeof(SearchTuningSectionPage), parents[typeof(CuratedSuggestionListingPage)]);
+        Assert.Equal(typeof(CuratedSuggestionListingPage), parents[typeof(CuratedSuggestionCreatePage)]);
+        Assert.Equal(typeof(CuratedSuggestionListingPage), parents[typeof(CuratedSuggestionEditPage)]);
         Assert.Equal(typeof(SearchTuningSectionPage), parents[typeof(StopwordSetListingPage)]);
         Assert.Equal(typeof(StopwordSetListingPage), parents[typeof(StopwordSetCreatePage)]);
         Assert.Equal(typeof(StopwordSetListingPage), parents[typeof(StopwordSetEditPage)]);
@@ -77,7 +80,7 @@ public class AdminRegistrationTests
         Assert.Equal(typeof(SearchTuningSectionPage), parents[typeof(SearchListingPage)]);
         Assert.Equal(typeof(SearchListingPage), parents[typeof(SearchCreatePage)]);
         Assert.Equal(typeof(SearchListingPage), parents[typeof(SearchEditPage)]);
-        Assert.Equal(20, parents.Count);
+        Assert.Equal(22, parents.Count);
     }
 
     [Fact]
@@ -91,7 +94,7 @@ public class AdminRegistrationTests
     [Fact]
     public void Pages_EvaluateViewAndTheSearchCommandRequiresView()
     {
-        Type[] createPages = [typeof(RuleCreatePage), typeof(SynonymCreatePage), typeof(BlockedSuggestionCreatePage), typeof(StopwordSetCreatePage), typeof(SearchCreatePage)];
+        Type[] createPages = [typeof(RuleCreatePage), typeof(SynonymCreatePage), typeof(BlockedSuggestionCreatePage), typeof(CuratedSuggestionCreatePage), typeof(StopwordSetCreatePage), typeof(SearchCreatePage)];
         Assert.All(Pages.Where(p => !createPages.Contains(p.Type)), p => Assert.Equal(SystemPermissions.VIEW, p.Type.GetCustomAttribute<UIEvaluatePermissionAttribute>()?.Permission));
         Assert.Equal(SystemPermissions.VIEW, typeof(QueryTesterPage).GetMethod(nameof(QueryTesterPage.Search))!.GetCustomAttribute<PageCommandAttribute>()!.Permission);
         Assert.Equal(SystemPermissions.VIEW, typeof(SearchReportsPage).GetMethod(nameof(SearchReportsPage.Report))!.GetCustomAttribute<PageCommandAttribute>()!.Permission);
@@ -199,6 +202,15 @@ public class AdminRegistrationTests
         int blocked = Assert.Single(Pages, p => p.Type == typeof(BlockedSuggestionListingPage)).Order;
         Assert.True(listing.Order < blocked);
         Assert.DoesNotContain(Pages, p => p.ParentType == typeof(SearchTuningSectionPage) && p.Order > listing.Order && p.Order < blocked);
+
+        Assert.Equal(("create", "Add suggestion", TemplateNames.EDIT), Shape(typeof(CuratedSuggestionCreatePage)));
+        Assert.Equal((PageParameterConstants.PARAMETERIZED_SLUG, "Edit suggestion", TemplateNames.EDIT), Shape(typeof(CuratedSuggestionEditPage)));
+        Assert.Equal(2, Pages.Count(p => p.ParentType == typeof(CuratedSuggestionListingPage)));
+
+        // The name must match the export registered in Client/src/entry.tsx.
+        Assert.Equal("@xperience-community/lucene-suite/CuratedSuggestionText", ((CuratedSuggestionTextFormComponent)RuntimeHelpers.GetUninitializedObject(typeof(CuratedSuggestionTextFormComponent))).ClientComponentName);
+
+        static (string, string, string) Shape(Type page) => Assert.Single(Pages, p => p.Type == page) is var registered ? (registered.Slug, registered.Name, registered.TemplateName) : default;
     }
 
     [Fact]
@@ -208,6 +220,14 @@ public class AdminRegistrationTests
         const string manageSynonyms = "LuceneSuite.ManageSynonyms";
 
         Assert.Equal(SystemPermissions.VIEW, typeof(CuratedSuggestionListingPage).GetCustomAttribute<UIEvaluatePermissionAttribute>()?.Permission);
+        Assert.Equal(SystemPermissions.VIEW, typeof(CuratedSuggestionEditPage).GetCustomAttribute<UIEvaluatePermissionAttribute>()?.Permission);
+        Assert.Equal(manageSynonyms, typeof(CuratedSuggestionCreatePage).GetCustomAttribute<UIEvaluatePermissionAttribute>()?.Permission);
+        foreach (var page in new[] { typeof(CuratedSuggestionCreatePage), typeof(CuratedSuggestionEditPage) })
+        {
+            Assert.Equal(manageSynonyms, Command(page, nameof(CuratedSuggestionEditPageBase.Submit)));
+            Assert.Equal(manageSynonyms, Command(page, nameof(CuratedSuggestionEditPageBase.Change)));
+        }
+
         foreach (string command in new[] { nameof(CuratedSuggestionListingPage.MoveToTop), nameof(CuratedSuggestionListingPage.MoveUp), nameof(CuratedSuggestionListingPage.MoveDown), nameof(CuratedSuggestionListingPage.Delete) })
         {
             Assert.Equal(manageSynonyms, Command(typeof(CuratedSuggestionListingPage), command));

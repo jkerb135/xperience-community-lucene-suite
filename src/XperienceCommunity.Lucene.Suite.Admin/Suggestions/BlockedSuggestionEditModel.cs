@@ -2,9 +2,7 @@ using CMS.DataEngine;
 
 using Kentico.Xperience.Admin.Base.FormAnnotations;
 
-using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.Suggestions;
-using XperienceCommunity.Lucene.Suite.Synonyms;
 
 namespace XperienceCommunity.Lucene.Suite.Admin.Suggestions;
 
@@ -40,22 +38,10 @@ internal static class BlockedSuggestionValidation
     /// <summary>Trims the text and checks it; exactly one of the results is set.</summary>
     public static (BlockedSuggestionEntry? Entry, string? Error) Validate(string? text, string? mode)
     {
-        string trimmed = text?.Trim() ?? string.Empty;
-        string key = SynonymEngine.MatchKey(trimmed);
-        if (key.Length == 0)
+        var (checkedText, error) = SuggestionText.Check(text, BlockedSuggestionInfo.TextMaxLength);
+        if (checkedText is null)
         {
-            return (null, "Enter a text that contains at least one letter or digit.");
-        }
-
-        if (trimmed.Length > BlockedSuggestionInfo.TextMaxLength || key.Length > BlockedSuggestionInfo.TextMaxLength)
-        {
-            return (null, $"The text can have at most {BlockedSuggestionInfo.TextMaxLength} characters.");
-        }
-
-        if (trimmed.Contains(QueryScrubber.EmailPlaceholder, StringComparison.OrdinalIgnoreCase)
-            || trimmed.Contains(QueryScrubber.NumberPlaceholder, StringComparison.OrdinalIgnoreCase))
-        {
-            return (null, "The text contains a removed value ({email} or {number}); it is never suggested.");
+            return (null, error);
         }
 
         if (mode is not (BlockedSuggestionInfo.MatchModeExact or BlockedSuggestionInfo.MatchModeWord))
@@ -63,7 +49,7 @@ internal static class BlockedSuggestionValidation
             return (null, "Choose Exact query or Contains words.");
         }
 
-        return (new BlockedSuggestionEntry(trimmed, key, mode), null);
+        return (new BlockedSuggestionEntry(checkedText.Text, checkedText.MatchKey, mode), null);
     }
 
     public static bool Exists(IInfoProvider<BlockedSuggestionInfo> provider, string indexName, string matchKey, string mode) =>

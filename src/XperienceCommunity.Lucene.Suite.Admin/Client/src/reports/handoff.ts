@@ -1,10 +1,19 @@
 // A one-time hand-over of a report query, an item's GUID or unsaved field weights to the page an action opens. It lives in sessionStorage (this tab
 // only) because admin URLs cannot carry state, and it is bound to the exact target page so it can never fill an
-// existing rule or synonym.
+// existing rule, synonym or suggestion.
 
 // "ruleCondition" is the query that goes with a pinned or hidden item. It is kept under its own key, so the rule editor's
 // pins, hides and conditions each read and clear their part, whichever loads first.
-export type HandoffTarget = "queryTester" | "queryTesterDraft" | "indexSettingsDraft" | "ruleCreate" | "synonymCreate" | "rulePin" | "ruleHide" | "ruleCondition";
+export type HandoffTarget =
+  | "queryTester"
+  | "queryTesterDraft"
+  | "indexSettingsDraft"
+  | "ruleCreate"
+  | "synonymCreate"
+  | "suggestionCreate"
+  | "rulePin"
+  | "ruleHide"
+  | "ruleCondition";
 
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
