@@ -15,6 +15,7 @@ public sealed class SynonymEditModel
     [RadioGroupComponent(
         Label = "Kind",
         Options = SynonymSerializer.TwoWay + ";Two-way: every term finds the others\r\n" + SynonymSerializer.OneWay + ";One-way: the input term finds the terms",
+        Inline = true,
         Order = 1)]
     public string Kind { get; set; } = SynonymSerializer.TwoWay;
 
