@@ -87,6 +87,18 @@ test("both columns send the shared developer filters and sort", () => {
   }
 });
 
+test("both columns and a Results search send the chosen language, and every language sends none", () => {
+  const sides = defaultSides(false, true, false);
+  const steps = { applyRules: true, applySynonyms: true, applyStopwords: true, applyTypoTolerance: true };
+
+  for (const side of [sides.baseline, sides.tuned]) {
+    assert.equal(columnArguments("bowl", {}, 20, side, [], null, undefined, "de").languageName, "de");
+    assert.equal("languageName" in columnArguments("bowl", {}, 20, side, [], null), false);
+  }
+  assert.equal(searchArguments({ query: "bowl", page: 2, pageSize: 10, facets: {} }, steps, [], undefined, "de").languageName, "de");
+  assert.equal("languageName" in searchArguments({ query: "bowl", page: 2, pageSize: 10, facets: {} }, steps, [], undefined, null), false);
+});
+
 test("a column without its own contexts follows the shared ones; a column with its own does not", () => {
   const { baseline, tuned } = defaultSides(false, true, false);
   const own = { ...tuned, contexts: ["wholesale"] };

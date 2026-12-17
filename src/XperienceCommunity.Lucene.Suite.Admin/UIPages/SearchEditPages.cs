@@ -277,6 +277,14 @@ public abstract partial class SearchEditPageBase(
             component.Notices = loaded is { } search ? Notices(search.Row.Name, search.Read, check, serviceProvider.GetRequiredService<SuiteCodeSearchNames>()) : [];
         }
 
+        if (indexManager.GetIndex(IndexIdentifier) is { } index)
+        {
+            foreach (var component in items.OfType<SearchSampleFormComponent>())
+            {
+                component.Languages = SearchLanguageChoice.OfIndex(serviceProvider, index);
+            }
+        }
+
         return items;
     }
 
@@ -424,6 +432,13 @@ public abstract partial class SearchEditPageBase(
             return new SearchPreviewResult { Error = QueryTooLongMessage };
         }
 
+        // A language the index does not list is refused, never searched as every language.
+        string? languageName = SearchLanguageChoice.Accept(indexManager.GetIndex(IndexIdentifier)?.LanguageNames ?? [], arguments.LanguageName, out string? languageError);
+        if (languageError is not null)
+        {
+            return new SearchPreviewResult { Error = languageError };
+        }
+
         var draft = Prepare(arguments);
         if (!draft.Servable)
         {
@@ -452,7 +467,8 @@ public abstract partial class SearchEditPageBase(
                     TrackAnalytics = false,
                     Contexts = [],
                 });
-            var response = Search(bound.Request with { ShowOnly = ShowOnlyQuery(draft.Model) });
+            // The language binds like the site's page language: after binding, so no panel value can change it.
+            var response = Search(bound.Request with { ShowOnly = ShowOnlyQuery(draft.Model), LanguageName = languageName });
             var fields = SearchEditMapping.HitFields(draft);
             var dates = draft.Check!.Filters.Where(row => SearchEditMapping.IsDate(Catalog().Field(row.Field!))).Select(row => row.Key).ToHashSet();
             return new SearchPreviewResult

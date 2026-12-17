@@ -546,11 +546,11 @@ internal sealed class ProviderReadingSearch(IndexSettingsProvider provider) : IS
 }
 
 /// <summary>Resolves only <see cref="Id"/>, as an index named like the search tests' index.</summary>
-internal sealed class SingleIndex(string name = "indexsettings-search", Type? strategy = null) : ILuceneIndexManager
+internal sealed class SingleIndex(string name = "indexsettings-search", Type? strategy = null, IEnumerable<string>? languages = null) : ILuceneIndexManager
 {
     public const int Id = 44;
 
-    public LuceneIndex? GetIndex(int identifier) => identifier == Id ? TestIndexes.Named(name, strategy) : null;
+    public LuceneIndex? GetIndex(int identifier) => identifier == Id ? TestIndexes.Named(name, strategy, languages: languages) : null;
 
     public LuceneIndex? GetIndex(string indexName) => throw new NotSupportedException();
 

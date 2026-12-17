@@ -1475,6 +1475,14 @@ XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.RuleCr
 XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.RuleCreatePath.set -> void
 XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.SynonymCreatePath.get -> string!
 XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.SynonymCreatePath.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewArguments.LanguageName.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchPreviewArguments.LanguageName.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchSampleClientProperties.Languages.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchLanguageChoice!>!
+XperienceCommunity.Lucene.Suite.Admin.Searches.SearchSampleClientProperties.Languages.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.LanguageName.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.LanguageName.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.Languages.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchLanguageChoice!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.Languages.set -> void
 XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchLanguageChoice
 XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchLanguageChoice.<Clone>$() -> XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchLanguageChoice!
 XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchLanguageChoice.Deconstruct(out string! Name, out string! DisplayName) -> void

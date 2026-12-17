@@ -17,6 +17,7 @@ import {
   Stack,
 } from "@kentico/xperience-admin-components";
 import { latestRequest } from "../query-tester/state";
+import { ALL_LANGUAGES, LANGUAGE_HINT, languageFromValue, languageValue, type Language, type LanguageChoice } from "../reports/report";
 import { keepEnterInside } from "../rules/shared";
 import { debounce } from "../rules/state";
 import { DateBoundInput } from "./DateBoundInput";
@@ -66,6 +67,8 @@ interface PreviewPanelProps {
   /** The form's unsaved values, read when a search runs. */
   readonly draft: () => SearchDraftArguments;
   readonly maxQueryLength: number;
+  /** The index's languages when it lists several; empty hides the language choice. */
+  readonly languages: readonly LanguageChoice[];
   /** Every close path (X, Escape, Close) ends here; the opener returns focus. */
   readonly onClose: () => void;
 }
@@ -74,7 +77,7 @@ interface PreviewPanelProps {
  * The Preview side panel: runs the form's unsaved values against the index through the page's Preview command, with a query box, the
  * filters with counts, the sort control and page 1 of the results. Saves nothing and records nothing (the server runs it untracked).
  */
-export const PreviewPanel = ({ isVisible, draft, maxQueryLength, onClose }: PreviewPanelProps) => {
+export const PreviewPanel = ({ isVisible, draft, maxQueryLength, languages, onClose }: PreviewPanelProps) => {
   const { executeCommand } = usePageCommandProvider();
   const executeRef = useRef(executeCommand);
   executeRef.current = executeCommand;
@@ -83,6 +86,9 @@ export const PreviewPanel = ({ isVisible, draft, maxQueryLength, onClose }: Prev
   // The query the shown results are for.
   const [ran, setRan] = useState("");
   const [values, setValues] = useState<Values>({});
+  // The ref lets run() read the latest language without a stale closure.
+  const [language, setLanguage] = useState<Language>(ALL_LANGUAGES);
+  const languageRef = useRef(language);
   // Range bounds as typed or picked, per filter.
   const [ranges, setRanges] = useState<Readonly<Record<string, { readonly min: string; readonly max: string }>>>({});
   const [loading, setLoading] = useState(false);
@@ -94,9 +100,9 @@ export const PreviewPanel = ({ isVisible, draft, maxQueryLength, onClose }: Prev
     // Set first, so a filter change while this search runs repeats its query, not the one before.
     setRan(text);
     const { latest, value } = await request((abort) =>
-      executeRef.current<PreviewResult, SearchDraftArguments & { query: string; values: Values }>(
+      executeRef.current<PreviewResult, SearchDraftArguments & { query: string; values: Values; languageName?: string }>(
         "Preview",
-        { ...draft(), query: text, values: next },
+        { ...draft(), query: text, values: next, ...(languageRef.current.kind === "language" ? { languageName: languageRef.current.name } : {}) },
         undefined,
         abort,
       ),
@@ -111,6 +117,8 @@ export const PreviewPanel = ({ isVisible, draft, maxQueryLength, onClose }: Prev
     if (isVisible) {
       setQuery("");
       setValues({});
+      languageRef.current = ALL_LANGUAGES;
+      setLanguage(ALL_LANGUAGES);
       setRanges({});
       setResult(undefined);
       void run("", {});
@@ -125,6 +133,15 @@ export const PreviewPanel = ({ isVisible, draft, maxQueryLength, onClose }: Prev
     const updated = setPreviewValue(values, name, next);
     setValues(updated);
     void run(ran, updated);
+  };
+
+  /** Searches the chosen language with the query and filters on screen; the filters' values can change with it. */
+  const changeLanguage = (value: string | undefined) => {
+    if (value) {
+      languageRef.current = languageFromValue(value);
+      setLanguage(languageRef.current);
+      void run(ran, values);
+    }
   };
 
   // A picker reports every edit of the day, month or year, so a date searches once the edits pause, with the query and filters of that moment.
@@ -230,6 +247,19 @@ export const PreviewPanel = ({ isVisible, draft, maxQueryLength, onClose }: Prev
                   inputRef={queryInput}
                   onChange={(event) => setQuery(event.target.value)}
                 />
+                {languages.length > 1 && (
+                  <Select label="Language" explanationText={LANGUAGE_HINT} value={languageValue(language)} onChange={changeLanguage}>
+                    <MenuItem primaryLabel="All languages" value={languageValue(ALL_LANGUAGES)} selected={language.kind === "all"} />
+                    {languages.map((choice) => (
+                      <MenuItem
+                        key={choice.name}
+                        primaryLabel={choice.displayName}
+                        value={languageValue({ kind: "language", name: choice.name })}
+                        selected={language.kind === "language" && language.name === choice.name}
+                      />
+                    ))}
+                  </Select>
+                )}
                 <div>
                   <Button label="Search" icon="xp-magnifier" color={ButtonColor.Secondary} disabled={loading} onClick={() => void run(query, values)} />
                 </div>

@@ -354,8 +354,10 @@ public sealed class SearchAdminTests
     };
 
     /// <summary>The create page of <see cref="IndexId"/> over the host's services; it reads no database.</summary>
-    internal static SearchCreatePage Page(Host host) => new(
-        null!, null!, new IndexById(), null!, null!, null!,
+    /// <param name="host">The host whose search services the page uses.</param>
+    /// <param name="languages">The languages the page's index lists; none when null.</param>
+    internal static SearchCreatePage Page(Host host, IEnumerable<string>? languages = null) => new(
+        null!, null!, new IndexById(languages), null!, null!, null!,
         host.App.Services.GetRequiredService<ISuiteSearchService>(),
         host.App.Services.GetRequiredService<ISuiteSearchBinder>(),
         new NoEventLog(),
@@ -380,10 +382,10 @@ public sealed class SearchAdminTests
                 services?.Invoke(collection);
             });
 
-    /// <summary>Resolves <see cref="IndexId"/> and <see cref="Index"/> only.</summary>
-    internal sealed class IndexById : ILuceneIndexManager
+    /// <summary>Resolves <see cref="IndexId"/> and <see cref="Index"/> only, listing <paramref name="languages"/> when given.</summary>
+    internal sealed class IndexById(IEnumerable<string>? languages = null) : ILuceneIndexManager
     {
-        private readonly LuceneIndex index = TestIndexes.Named(Index, typeof(DefaultLuceneIndexingStrategy), SuiteDocumentWriterTests.Analyzer);
+        private readonly LuceneIndex index = TestIndexes.Named(Index, typeof(DefaultLuceneIndexingStrategy), SuiteDocumentWriterTests.Analyzer, languages);
 
         public LuceneIndex? GetIndex(int identifier) => identifier == IndexId ? index : null;
 
@@ -475,6 +477,33 @@ public sealed class SearchAdminCommandTests
         var created = host.App.Services.GetRequiredService<SuiteStoredSearchTests.DisposableSearch.Log>().Created;
         Assert.NotEmpty(created);
         Assert.All(created, search => Assert.True(search.Disposed));
+    }
+
+    // Bug: Preview ignores its language and shows every language's documents, or searches a language the index does not list as every language.
+    [DatabaseFact]
+    public async Task Preview_SearchesTheChosenLanguage_AndRefusesOneTheIndexDoesNotList()
+    {
+        await using var host = await SearchAdminTests.Start(() => []);
+        var page = SearchAdminTests.Page(host, ["en", "de"]);
+        var index = (CountingSearch)host.App.Services.GetRequiredService<ILuceneSearchService>();
+        async Task<SearchPreviewResult> Preview(string? language)
+        {
+            var arguments = SearchAdminTests.Previewing(SearchAdminTests.Journal(), "chisel mallet gouge");
+            arguments.LanguageName = language;
+            return (await page.Preview(arguments)).Result;
+        }
+
+        var every = await Preview(null);
+        // The host's documents carry no language, so a search limited to one finds none.
+        var german = await Preview("DE");
+        int before = index.Calls;
+        var unknown = await Preview("fr");
+
+        Assert.NotEmpty(every.Hits);
+        Assert.Null(german.Error);
+        Assert.Empty(german.Hits);
+        Assert.Equal("This index does not hold the language \"fr\".", unknown.Error);
+        Assert.Equal(before, index.Calls);
     }
 
     // Bug: Preview runs a search the runtime skips, or an over-long query throws instead of answering.

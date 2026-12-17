@@ -69,6 +69,8 @@ interface CompareViewProps {
   readonly onSidesChange: (change: (current: Sides) => Sides) => void;
   /** Contexts of the visitor both views share; a column without its own searches with them. */
   readonly sharedContexts: readonly string[];
+  /** The content language both columns search, as the page's Language choice sets it; null for every language. */
+  readonly language: string | null;
   /** Results per column, one of {@link COMPARE_ROWS}; held by the page like the column settings. */
   readonly rows: number;
   readonly onRowsChange: (rows: number) => void;
@@ -139,6 +141,7 @@ const useColumnSearch = (
   draft: string | null,
   developer: DeveloperFilters,
   rows: number,
+  language: string | null,
 ) => {
   // Resolved here, so a change of the shared contexts does not search a column with its own again.
   const contexts = settings.contexts ?? sharedContexts;
@@ -153,7 +156,7 @@ const useColumnSearch = (
     void (async () => {
       setLoading(true);
       const { latest, value } = await request((abort) =>
-        executeCommand<SearchResult, object>("Search", columnArguments(query, selection, rows, settings, contexts, draft, developer), undefined, abort),
+        executeCommand<SearchResult, object>("Search", columnArguments(query, selection, rows, settings, contexts, draft, developer, language), undefined, abort),
       );
       if (latest) {
         setLoading(false);
@@ -164,7 +167,7 @@ const useColumnSearch = (
         }
       }
     })();
-  }, [executeCommand, request, query, selection, settings, contexts, draft, developer, rows]);
+  }, [executeCommand, request, query, selection, settings, contexts, draft, developer, rows, language]);
 
   return { result, lastGood, loading, failed };
 };
@@ -187,11 +190,12 @@ export const CompareView = ({
   sides,
   onSidesChange,
   sharedContexts,
+  language,
   rows,
   onRowsChange,
 }: CompareViewProps) => {
-  const baselineSearch = useColumnSearch(query, selection, sides.baseline, sharedContexts, draft, developer, rows);
-  const tunedSearch = useColumnSearch(query, selection, sides.tuned, sharedContexts, draft, developer, rows);
+  const baselineSearch = useColumnSearch(query, selection, sides.baseline, sharedContexts, draft, developer, rows, language);
+  const tunedSearch = useColumnSearch(query, selection, sides.tuned, sharedContexts, draft, developer, rows, language);
   // What each column shows; a rejection is reported from the latest result while these stay visible.
   const baseline = { result: shownResult(baselineSearch) };
   const tuned = { result: shownResult(tunedSearch) };

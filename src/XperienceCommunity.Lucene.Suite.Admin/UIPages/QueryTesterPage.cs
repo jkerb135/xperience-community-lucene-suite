@@ -97,6 +97,7 @@ public sealed class QueryTesterPage(
         properties.CanManageSynonyms = (await permissionEvaluator.Evaluate(SiteSearchPermissions.MANAGE_SYNONYMS)).Succeeded;
         properties.RuleCreatePath = pageLinkGenerator.GetPath<RuleCreatePage>(section);
         properties.SynonymCreatePath = pageLinkGenerator.GetPath<SynonymCreatePage>(section);
+        properties.Languages = SearchLanguageChoice.OfIndex(serviceProvider, index);
         return properties;
     }
 
@@ -128,9 +129,17 @@ public sealed class QueryTesterPage(
             // Read before the override applies, so the hint reflects the saved state at search time, not when the page loaded.
             bool typoPreview = forceTypos == true && !serviceProvider.GetRequiredService<IndexSettingsProvider>().GetOrDefaults(indexName).Typos.Enabled;
             SuiteSearchResponse response;
+            // A language the index does not list is refused, never searched as every language.
+            string? languageName = SearchLanguageChoice.Accept(index.LanguageNames, arguments.LanguageName, out string? languageError);
+            if (languageError is not null)
+            {
+                return Task.FromResult(ResponseFrom(new QueryTesterResult { Error = languageError }));
+            }
+
+            var request = Request(arguments, indexName) with { LanguageName = languageName };
             using (draft is null && forceTypos is null ? null : IndexSettingsProvider.UseDraft(indexName, draft, forceTypos))
             {
-                response = searchService.Search(Request(arguments, indexName));
+                response = searchService.Search(request);
             }
 
             return Task.FromResult(ResponseFrom(new QueryTesterResult
@@ -417,6 +426,9 @@ public sealed class QueryTesterClientProperties : TemplateClientProperties
 
     /// <summary>Most developer filter rows per search (server limit).</summary>
     public int MaxFilters { get; set; }
+
+    /// <summary>The index's languages with their display names when it lists several; empty otherwise, which hides the language choice.</summary>
+    public IReadOnlyList<SearchLanguageChoice> Languages { get; set; } = [];
 }
 
 /// <summary>Arguments of the query tester's Search command.</summary>
@@ -460,6 +472,9 @@ public sealed class QueryTesterArguments
 
     /// <summary>The sort; null or a blank field sorts by relevance.</summary>
     public QueryTesterSort? Sort { get; set; }
+
+    /// <summary>Code name of the language the search is limited to, as on a visitor's page in that language; null searches every language. Must be one the index lists.</summary>
+    public string? LanguageName { get; set; }
 }
 
 /// <summary>Contact groups for the compare mode's context picker.</summary>

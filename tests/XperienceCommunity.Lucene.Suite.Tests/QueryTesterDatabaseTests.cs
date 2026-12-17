@@ -315,6 +315,35 @@ public sealed class QueryTesterDatabaseTests
                 .Search(new QueryTesterArguments { Query = "cofee mug" })).Result;
     }
 
+    // Bug: a language the index does not list is searched as every language, so other languages' hits show as if limited to it.
+    [Fact]
+    public async Task Language_LimitsTheSearchToTheIndexsSpellingOfIt_AndALanguageTheIndexDoesNotListIsRefused()
+    {
+        var search = new RecordingSearch();
+        var tester = new QueryTesterPage(new SingleIndex(languages: ["en", "de-DE"]), new ServiceCollection().BuildServiceProvider(), search, null!, null!, null!, null!, null!, null!, null!, null!) { IndexIdentifier = SingleIndex.Id };
+
+        Assert.Null((await tester.Search(new QueryTesterArguments { Query = "kaffee", LanguageName = "DE-de" })).Result.Error);
+        Assert.Equal("de-DE", search.Last?.LanguageName);
+        Assert.Null((await tester.Search(new QueryTesterArguments { Query = "kaffee" })).Result.Error);
+        Assert.Null(search.Last?.LanguageName);
+
+        search.Last = null;
+        Assert.Equal("This index does not hold the language \"fr\".", (await tester.Search(new QueryTesterArguments { Query = "kaffee", LanguageName = "fr" })).Result.Error);
+        Assert.Null(search.Last);
+    }
+
+    /// <summary>Keeps the last request and answers every search with no hits.</summary>
+    private sealed class RecordingSearch : ISuiteSearchService
+    {
+        public SuiteSearchRequest? Last { get; set; }
+
+        public SuiteSearchResponse Search(SuiteSearchRequest request)
+        {
+            Last = request;
+            return new SuiteSearchResponse([], 0, [], TimeSpan.Zero);
+        }
+    }
+
     /// <summary>Runs every search against one in-memory index through a real search service.</summary>
     private sealed class InMemorySearch(SuiteSearchService service, IndexSearcher searcher, Analyzer analyzer) : ISuiteSearchService
     {

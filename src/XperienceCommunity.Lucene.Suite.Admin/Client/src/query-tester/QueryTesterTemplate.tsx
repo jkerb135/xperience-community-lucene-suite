@@ -13,6 +13,8 @@ import {
   Icon,
   Inline,
   Input,
+  MenuItem,
+  Select,
   SidePanel,
   SidePanelSize,
   Spacing,
@@ -52,7 +54,8 @@ import {
 } from "./filters";
 import { ResultsView } from "./ResultsView";
 import { fieldText, type OpenHit } from "./ResultParts";
-import { clear, peek } from "../reports/handoff";
+import { clear, peek, peekLanguage } from "../reports/handoff";
+import { ALL_LANGUAGES, LANGUAGE_HINT, languageFromValue, languageValue, type LanguageChoice } from "../reports/report";
 import { ItemActions } from "../reports/ItemActions";
 import { openerOrFallback, returnFocus } from "./focus";
 import { pageStyle } from "../layout";
@@ -80,6 +83,8 @@ interface QueryTesterProps {
   readonly canManageSynonyms: boolean;
   readonly ruleCreatePath: string;
   readonly synonymCreatePath: string;
+  /** The index's languages with their display names when it lists several; empty hides the language choice. */
+  readonly languages: readonly LanguageChoice[];
 }
 
 interface OpenDetail {
@@ -130,6 +135,7 @@ export const QueryTesterTemplate = ({
   canManageSynonyms,
   ruleCreatePath,
   synonymCreatePath,
+  languages,
 }: QueryTesterProps) => {
   const { executeCommand } = usePageCommandProvider();
   const [request] = useState(latestRequest);
@@ -137,6 +143,13 @@ export const QueryTesterTemplate = ({
   const [handedQuery] = useState(() => peek("queryTester", window.location.pathname));
   // Unsaved field weights handed over by Index settings open Compare mode; they live in this page's state only.
   const [handedDraft] = useState(() => peek("queryTesterDraft", window.location.pathname));
+  // A report filtered to a language hands it over with the query; a language this index does not list searches every language.
+  const [language, setLanguage] = useState<string | null>(() => {
+    const handed = peekLanguage("queryTester", window.location.pathname)?.toLowerCase();
+    return languages.find((choice) => choice.name.toLowerCase() === handed)?.name ?? null;
+  });
+  // The ref lets search() read the latest language without a stale closure.
+  const languageRef = useRef(language);
   const [query, setQuery] = useState(handedQuery ?? "");
   const [submittedQuery, setSubmittedQuery] = useState(handedQuery ?? "");
   // Page and size describe the rows on screen: both are committed only with a successful result.
@@ -190,7 +203,7 @@ export const QueryTesterTemplate = ({
           object
         >(
           "Search",
-          searchArguments({ query: searchQuery, page: searchPage, pageSize: size, facets }, sentSteps, contextsRef.current, developerRef.current),
+          searchArguments({ query: searchQuery, page: searchPage, pageSize: size, facets }, sentSteps, contextsRef.current, developerRef.current, languageRef.current),
           undefined,
           abort,
         ),
@@ -289,6 +302,17 @@ export const QueryTesterTemplate = ({
   const changeContexts = (next: readonly string[]) => {
     contextsRef.current = next;
     setContexts(next);
+    void search(submittedQuery, 1, selection, pageSize);
+  };
+
+  /** Sets the language both views search and searches again from page 1, since the hits, facet counts and pins change with it. */
+  const changeLanguage = (value: string | undefined) => {
+    if (!value) {
+      return;
+    }
+    const chosen = languageFromValue(value);
+    languageRef.current = chosen.kind === "language" ? (chosen.name ?? null) : null;
+    setLanguage(languageRef.current);
     void search(submittedQuery, 1, selection, pageSize);
   };
 
@@ -403,7 +427,29 @@ export const QueryTesterTemplate = ({
             onClick={openDeveloperFilters}
           />
         </div>
-        <VisitorRow id="visitor" caption="Visitor" subject="the visitor" contexts={contexts} choices={contextChoices} onChange={changeContexts} />
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: `${Spacing.M} ${Spacing.XL}` }}>
+          <VisitorRow id="visitor" caption="Visitor" subject="the visitor" contexts={contexts} choices={contextChoices} onChange={changeContexts} />
+          {languages.length > 1 && (
+            <div style={{ minWidth: "14rem" }}>
+              <Select
+                label="Language"
+                explanationText={LANGUAGE_HINT}
+                value={languageValue(language === null ? ALL_LANGUAGES : { kind: "language", name: language })}
+                onChange={changeLanguage}
+              >
+                <MenuItem primaryLabel="All languages" value={languageValue(ALL_LANGUAGES)} selected={language === null} />
+                {languages.map((choice) => (
+                  <MenuItem
+                    key={choice.name}
+                    primaryLabel={choice.displayName}
+                    value={languageValue({ kind: "language", name: choice.name })}
+                    selected={language === choice.name}
+                  />
+                ))}
+              </Select>
+            </div>
+          )}
+        </div>
         {anyFilters && (
           <Inline spacingX={Spacing.S} spacingY={Spacing.S}>
             <div style={{ display: "flex", alignItems: "center", height: "100%", color: "var(--color-text-low-emphasis)", whiteSpace: "nowrap" }}>
@@ -475,6 +521,7 @@ export const QueryTesterTemplate = ({
             sides={sides}
             onSidesChange={setSides}
             sharedContexts={contexts}
+            language={language}
             rows={compareRows}
             onRowsChange={setCompareRows}
           />

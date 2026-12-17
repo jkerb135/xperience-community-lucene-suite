@@ -1,6 +1,7 @@
 using Kentico.Xperience.Admin.Base.FormAnnotations;
 using Kentico.Xperience.Admin.Base.Forms;
 
+using XperienceCommunity.Lucene.Suite.Admin.UIPages;
 using XperienceCommunity.Lucene.Suite.Filters;
 using XperienceCommunity.Lucene.Suite.Rules;
 using XperienceCommunity.Lucene.Suite.Search;
@@ -153,6 +154,9 @@ public sealed class SearchSampleClientProperties : FormComponentClientProperties
 {
     /// <summary>Longest Preview query, in characters.</summary>
     public int MaxQueryLength { get; set; } = SearchExecutor.MaxTextLength;
+
+    /// <summary>The index's languages Preview can search in, with their display names; empty for an index with one or none, which hides the choice.</summary>
+    public IReadOnlyList<SearchLanguageChoice> Languages { get; set; } = [];
 }
 
 /// <summary>Display only: the sample results under the result fields and the Preview button and panel; never stored.</summary>
@@ -161,6 +165,16 @@ public sealed class SearchSampleFormComponent : FormComponent<SearchSampleClient
 {
     /// <inheritdoc />
     public override string ClientComponentName => "@xperience-community/lucene-suite/SearchSample";
+
+    /// <summary>The index's languages for Preview; set by the search edit pages.</summary>
+    internal IReadOnlyList<SearchLanguageChoice> Languages { get; set; } = [];
+
+    /// <inheritdoc />
+    protected override Task ConfigureClientProperties(SearchSampleClientProperties clientProperties)
+    {
+        clientProperties.Languages = Languages;
+        return base.ConfigureClientProperties(clientProperties);
+    }
 }
 
 /// <summary>Edits the property with <see cref="SearchShowOnlyFormComponent"/>.</summary>
@@ -217,6 +231,9 @@ public sealed class SearchPreviewArguments : SearchDraftArguments
 
     /// <summary>The panel's filter and sort values by URL key, as a visitor's query string holds them.</summary>
     public Dictionary<string, string[]> Values { get; set; } = [];
+
+    /// <summary>Code name of the language searched, as on a visitor's page in that language; null searches every language. Must be one the index lists.</summary>
+    public string? LanguageName { get; set; }
 }
 
 /// <summary>Arguments of the CheckName command.</summary>

@@ -8,9 +8,12 @@ import { debounce } from "../rules/state";
 import { PreviewPanel } from "./PreviewPanel";
 import { HitList, LOW_EMPHASIS, type HitView } from "./shared";
 import { draftArguments, type SearchDraftArguments } from "./state";
+import type { LanguageChoice } from "../reports/report";
 
 interface SearchSampleProps extends FormComponentProps<string> {
   readonly maxQueryLength: number;
+  /** The index's languages for Preview when it lists several; empty hides Preview's language choice. */
+  readonly languages: readonly LanguageChoice[];
 }
 
 interface SampleResult {
@@ -87,7 +90,7 @@ export const SearchSampleFormComponent = (props: SearchSampleProps) => {
             )}
           </div>
         </FormItemWrapper>
-        <PreviewPanel isVisible={previewing} draft={draft} maxQueryLength={props.maxQueryLength} onClose={closePreview} />
+        <PreviewPanel isVisible={previewing} draft={draft} maxQueryLength={props.maxQueryLength} languages={props.languages} onClose={closePreview} />
       </Stack>
     </div>
   );

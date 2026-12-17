@@ -347,18 +347,15 @@ public sealed class IndexSettingsEditModelTests
 /// <summary>Builds the Lucene indexes and index objects the index settings tests search.</summary>
 internal static class TestIndexes
 {
-    /// <summary>A LuceneIndex carrying only its name and, when given, its indexing strategy type, analyzer and languages (LuceneIndex has only an internal constructor).</summary>
+    /// <summary>
+    /// A LuceneIndex carrying only its name, its languages (none unless given, as a real index lists at least an empty list) and, when given, its
+    /// indexing strategy type and analyzer (LuceneIndex has only an internal constructor).
+    /// </summary>
     public static LuceneIndex Named(string name, Type? strategy = null, Analyzer? analyzer = null, IEnumerable<string>? languages = null)
     {
-        if (languages is not null)
-        {
-            var listed = Named(name, strategy, analyzer);
-            typeof(LuceneIndex).GetField("<LanguageNames>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(listed, languages.ToList());
-            return listed;
-        }
-
         var index = (LuceneIndex)RuntimeHelpers.GetUninitializedObject(typeof(LuceneIndex));
         typeof(LuceneIndex).GetField("<IndexName>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(index, name);
+        typeof(LuceneIndex).GetField("<LanguageNames>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(index, languages?.ToList() ?? []);
         if (strategy is not null)
         {
             typeof(LuceneIndex).GetField("<LuceneIndexingStrategyType>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(index, strategy);

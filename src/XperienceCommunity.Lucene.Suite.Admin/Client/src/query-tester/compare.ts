@@ -103,6 +103,7 @@ export const defaultSides = (draft: boolean, draftSupported: boolean, typoTolera
  * @param steps Which search steps run.
  * @param contexts The contexts of the simulated visitor; empty for an anonymous one.
  * @param developer The shared developer filters and sort.
+ * @param language The code name of the content language searched, as a visitor's page in it searches; null for every language.
  * @returns The arguments object sent to the server.
  */
 export const searchArguments = (
@@ -110,6 +111,7 @@ export const searchArguments = (
   steps: SearchSteps,
   contexts: readonly string[],
   developer: DeveloperFilters = noDeveloperFilters,
+  language: string | null = null,
 ) => ({
   query: search.query,
   page: search.page,
@@ -122,6 +124,8 @@ export const searchArguments = (
   applyStopwords: steps.applyStopwords,
   applyTypoTolerance: steps.applyTypoTolerance,
   contexts,
+  // Sent only when chosen, like the developer filters; absent searches every language.
+  ...(language !== null ? { languageName: language } : {}),
 });
 
 /**
@@ -133,6 +137,7 @@ export const searchArguments = (
  * @param sharedContexts The shared visitor's contexts, sent unless the column has its own.
  * @param draft The handed-over draft field weights JSON, or null when there is none.
  * @param developer The shared developer filters and sort; both columns send them.
+ * @param language The shared content language; both columns search it, null for every language.
  * @returns The arguments object sent to the server.
  */
 export const columnArguments = (
@@ -143,8 +148,9 @@ export const columnArguments = (
   sharedContexts: readonly string[],
   draft: string | null,
   developer: DeveloperFilters = noDeveloperFilters,
+  language: string | null = null,
 ) => ({
-  ...searchArguments({ query, page: 1, pageSize, facets: selection }, settings, settings.contexts ?? sharedContexts, developer),
+  ...searchArguments({ query, page: 1, pageSize, facets: selection }, settings, settings.contexts ?? sharedContexts, developer, language),
   ...draftArgument(settings, draft),
 });
 
