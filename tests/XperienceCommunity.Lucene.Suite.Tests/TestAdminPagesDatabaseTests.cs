@@ -321,6 +321,40 @@ public sealed class TestAdminPagesDatabaseTests
         }
     }
 
+    // Bug: a status bar value never reaches the client, so the Delete test dialog has no headline or text, or Start doesn't name the missing
+    // permission; or the dialog doesn't say what goes with a Draft, stopped or applied test.
+    [DatabaseFact]
+    public async Task StatusBar_SendsEveryValueToTheClient_WithTheDeleteDialogForEachDeletableStatus()
+    {
+        var (services, links) = Install();
+        Cleanup();
+        try
+        {
+            await Save(Create(services, links), Form("Bar", Variants(("control", 50, null), ("b", 50, null))));
+            int id = Scalar($"SELECT TestID FROM LuceneSuite_Test WHERE IndexName = '{Index}'");
+            const string detail = "Its results are deleted with it. Rules and index settings stay as they are now.";
+            foreach (var (status, text) in new[] { ("Draft", detail), ("Stopped", detail), ("Applied", detail + " The changes it applied stay on the index.") })
+            {
+                // The status is changed in memory only: the bar reads the row it is given.
+                var test = Tests(services).Get().WhereEquals(nameof(TestInfo.TestID), id).First();
+                test.Status = status;
+                var bar = Settings(services, links, id).Bar(test, [], invalid: false, canManage: true, [SiteSearchPermissions.MANAGE_INDEX_SETTINGS, SiteSearchPermissions.MANAGE_RULES]);
+
+                var client = Assert.IsType<TestStatusClientProperties>(await new TestStatusFormComponent { Bar = bar }.GetClientProperties());
+
+                Assert.Equal(("Delete test \"Bar\"?", text), (client.DeleteTitle, client.DeleteText));
+                foreach (var property in typeof(TestStatusClientProperties).GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).Where(property => property.Name != nameof(TestStatusClientProperties.Conflict)))
+                {
+                    Assert.Equal((property.Name, property.GetValue(bar)), (property.Name, property.GetValue(client)));
+                }
+            }
+        }
+        finally
+        {
+            Cleanup();
+        }
+    }
+
     // Bug: a role with only Manage A/B tests saves or starts a variant that changes index settings or rules it may not edit directly, serving
     // those changes to most visitors without Apply's permission check; or a test without such changes, or a user holding them, is refused.
     [DatabaseFact]

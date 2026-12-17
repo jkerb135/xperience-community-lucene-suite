@@ -78,6 +78,10 @@ public sealed class TestStatusFormComponent : FormComponent<TestStatusClientProp
         clientProperties.Version = Bar.Version;
         clientProperties.ResultsPath = Bar.ResultsPath;
         clientProperties.CanManage = Bar.CanManage;
+        clientProperties.LacksIndexSettings = Bar.LacksIndexSettings;
+        clientProperties.LacksRules = Bar.LacksRules;
+        clientProperties.DeleteTitle = Bar.DeleteTitle;
+        clientProperties.DeleteText = Bar.DeleteText;
         clientProperties.Conflict = Conflict;
         return base.ConfigureClientProperties(clientProperties);
     }
