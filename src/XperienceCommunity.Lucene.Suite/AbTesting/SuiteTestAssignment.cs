@@ -12,8 +12,8 @@ namespace XperienceCommunity.Lucene.Suite.AbTesting;
 
 /// <summary>
 /// Resolves the visitor's variant of an index's running A/B test from the variant cookie, assigning a new visitor by the variants' traffic
-/// percents. The cookie holds only the test and the variant, and is written only when the visitor's Kentico cookie level reaches
-/// <see cref="SuiteTestsOptions.CookieLevel"/>.
+/// percents. The cookie holds only tests and variants, one entry per running test, and is written only when the visitor's Kentico cookie
+/// level reaches <see cref="SuiteTestsOptions.CookieLevel"/>.
 /// </summary>
 internal sealed class SuiteTestAssignment(
     TestProvider tests,
@@ -21,35 +21,49 @@ internal sealed class SuiteTestAssignment(
     IOptions<SuiteSearchOptions> options,
     TimeProvider timeProvider)
 {
-    /// <summary>Cookie name; one cookie per site, holding <c>&lt;test GUID, 32 hex digits&gt;.&lt;variant key&gt;</c> of one test.</summary>
+    /// <summary>
+    /// Cookie name; one cookie per site, holding entries <c>&lt;test GUID, 32 hex digits&gt;.&lt;variant key&gt;</c> joined by <c>~</c>,
+    /// one per running test.
+    /// </summary>
     internal const string CookieName = "lucenesuite.test";
 
-    /// <summary>How long an assignment lasts unless its test stops first.</summary>
+    /// <summary>Most entries the cookie holds; a visitor already in this many running tests is not assigned to another.</summary>
+    internal const int MaxEntries = 8;
+
+    /// <summary>Separates the cookie's entries; a cookie-safe character that neither a GUID nor a variant key contains.</summary>
+    private const char Separator = '~';
+
+    /// <summary>How long the cookie lasts from its last write, unless its tests stop first.</summary>
     internal static readonly TimeSpan Lifetime = TimeSpan.FromDays(90);
 
     /// <summary>Key of the request's resolved variants (test GUID to variant) in <see cref="HttpContext.Items"/>.</summary>
     private static readonly object ResolvedKey = new();
 
+    /// <summary>Key of the cookie entries this request wrote in <see cref="HttpContext.Items"/>, which later writes in the request build on.</summary>
+    private static readonly object WrittenKey = new();
+
     /// <summary>Returns a uniform number from 0 up to, not including, the argument; cryptographic randomness unless a test replaces it.</summary>
     internal Func<int, int> NextInt { get; init; } = RandomNumberGenerator.GetInt32;
 
     /// <summary>
-    /// Resolves the visitor's variant of the running test of <paramref name="indexName"/>, once per request and test. May append the variant
-    /// cookie to the response (a new or replaced assignment), or delete it when it names no running test.
+    /// Resolves the visitor's variant of the running test of <paramref name="indexName"/>, once per request and test. When
+    /// <paramref name="assign"/> is true it may write the variant cookie (a new assignment, dropping entries of tests no longer running), or
+    /// delete it when it holds no running test.
     /// </summary>
     /// <param name="indexName">The searched index.</param>
+    /// <param name="assign">False for searches that are not the visitor's own (admin tools, previews): they never read or write the cookie.</param>
     /// <returns>
-    /// Null when the index has no running test. Otherwise the visitor's variant, included in metrics; or the control, excluded, when there is no
-    /// HTTP request, the cookie level is too low, the response has started before an assignment could be written, or the cookie holds
-    /// another running test.
+    /// Null when the index has no running test. Otherwise the visitor's variant, included in metrics; or the control, excluded, when
+    /// <paramref name="assign"/> is false, there is no HTTP request, the cookie level is too low, the response has started before an
+    /// assignment could be written, or the cookie already holds <see cref="MaxEntries"/> other running tests.
     /// </returns>
-    public SuiteTestVariant? Resolve(string indexName)
+    public SuiteTestVariant? Resolve(string indexName, bool assign = true)
     {
         var test = tests.GetRunning(indexName);
         var context = httpContextAccessor.HttpContext;
         if (test is null)
         {
-            if (context is not null)
+            if (assign && context is not null)
             {
                 DeleteStaleCookie(context);
             }
@@ -57,12 +71,12 @@ internal sealed class SuiteTestAssignment(
             return null;
         }
 
-        if (context is null)
+        if (!assign || context is null)
         {
             return Excluded(test);
         }
 
-        // Several searches in one request (widgets, a search and its suggestions) share one resolution, so the cookie is written once.
+        // Several searches in one request (widgets, a search and its suggestions) share one resolution, so the cookie is written once per test.
         if (context.Items[ResolvedKey] is not Dictionary<Guid, SuiteTestVariant> resolved)
         {
             context.Items[ResolvedKey] = resolved = [];
@@ -76,7 +90,7 @@ internal sealed class SuiteTestAssignment(
         return variant;
     }
 
-    /// <summary>Reads the visitor's variant from the cookie, or assigns and writes one when the cookie level allows it.</summary>
+    /// <summary>Reads the visitor's variant from the cookie, or assigns one and rewrites the cookie when the cookie level allows it.</summary>
     /// <param name="context">The current request.</param>
     /// <param name="test">The index's running test.</param>
     /// <returns>The variant; the excluded control when the visitor cannot hold an assignment for this test.</returns>
@@ -89,28 +103,29 @@ internal sealed class SuiteTestAssignment(
             return Excluded(test);
         }
 
-        if (Parse(context.Request.Cookies[CookieName]) is { } held)
+        var entries = Entries(context);
+        if (entries.FirstOrDefault(entry => entry.TestGuid == test.TestGuid) is { Key: { } heldKey }
+            && test.Variants.Any(variant => variant.Key == heldKey))
         {
-            if (held.TestGuid == test.TestGuid && test.Variants.Any(variant => variant.Key == held.Key))
-            {
-                return new(test.TestGuid, held.Key, Included: true);
-            }
-
-            // One cookie holds one test: a visitor already in another index's running test stays there and is left out of this one.
-            if (held.TestGuid != test.TestGuid && IsRunningAssignment(held))
-            {
-                return Excluded(test);
-            }
+            return new(test.TestGuid, heldKey, Included: true);
         }
 
+        // Each test owns only its own entry; entries of tests that stopped, or of variants they no longer have, are dropped on the rewrite.
+        var running = tests.GetRunning();
+        var kept = entries.Where(entry => entry.TestGuid != test.TestGuid && IsRunning(running, entry)).ToList();
+
         // An assignment that cannot be stored would change on the next request, so it is not made.
-        if (context.Response.HasStarted)
+        if (kept.Count >= MaxEntries || context.Response.HasStarted)
         {
             return Excluded(test);
         }
 
         string key = Pick(test.Variants);
-        context.Response.Cookies.Append(CookieName, $"{test.TestGuid:N}.{key}", new CookieOptions
+        kept.Add((test.TestGuid, key));
+        context.Items[WrittenKey] = kept;
+
+        // A second test assigned in the same request appends a later Set-Cookie holding both entries; the browser keeps the last one.
+        context.Response.Cookies.Append(CookieName, string.Join(Separator, kept.Select(entry => $"{entry.TestGuid:N}.{entry.Key}")), new CookieOptions
         {
             Expires = timeProvider.GetUtcNow() + Lifetime,
             HttpOnly = true,
@@ -139,38 +154,56 @@ internal sealed class SuiteTestAssignment(
         return variants[^1].Key;
     }
 
-    /// <summary>Deletes the variant cookie when it holds no running test's variant, so a stopped test's assignment ends with the test.</summary>
+    /// <summary>Deletes the variant cookie when none of its entries holds a running test's variant, so assignments end with their tests.</summary>
     /// <param name="context">The current request; nothing is deleted once its response has started.</param>
     private void DeleteStaleCookie(HttpContext context)
     {
-        if (context.Request.Cookies.ContainsKey(CookieName) && !context.Response.HasStarted
-            && (Parse(context.Request.Cookies[CookieName]) is not { } held || !IsRunningAssignment(held)))
+        if (context.Request.Cookies.ContainsKey(CookieName) && !context.Response.HasStarted)
         {
-            context.Response.Cookies.Delete(CookieName, new CookieOptions { Path = "/" });
+            var running = tests.GetRunning();
+            if (!Entries(context).Any(entry => IsRunning(running, entry)))
+            {
+                context.Response.Cookies.Delete(CookieName, new CookieOptions { Path = "/" });
+            }
         }
     }
 
-    /// <summary>Whether a cookie's test runs and still has the cookie's variant.</summary>
-    /// <param name="held">The parsed cookie.</param>
+    /// <summary>Whether an entry's test runs and still has the entry's variant.</summary>
+    /// <param name="running">The running tests.</param>
+    /// <param name="entry">The cookie entry.</param>
     /// <returns>True when the assignment is current.</returns>
-    private bool IsRunningAssignment((Guid TestGuid, string Key) held) =>
-        tests.GetRunning().Any(test => test.TestGuid == held.TestGuid && test.Variants.Any(variant => variant.Key == held.Key));
+    private static bool IsRunning(IReadOnlyList<TestDefinition> running, (Guid TestGuid, string Key) entry) =>
+        running.Any(test => test.TestGuid == entry.TestGuid && test.Variants.Any(variant => variant.Key == entry.Key));
 
     /// <summary>The control of a test, excluded from its metrics.</summary>
     /// <param name="test">The running test.</param>
     /// <returns>The excluded control variant.</returns>
     private static SuiteTestVariant Excluded(TestDefinition test) => new(test.TestGuid, TestValidator.Control, Included: false);
 
-    /// <summary>Reads a cookie value of the form <c>&lt;32 hex digits&gt;.&lt;variant key&gt;</c>.</summary>
+    /// <summary>The visitor's cookie entries: those this request already wrote, else the request cookie's.</summary>
+    /// <param name="context">The current request.</param>
+    /// <returns>The well-formed entries, first entry per test.</returns>
+    private static List<(Guid TestGuid, string Key)> Entries(HttpContext context) =>
+        context.Items[WrittenKey] as List<(Guid TestGuid, string Key)> ?? Parse(context.Request.Cookies[CookieName]);
+
+    /// <summary>Reads a cookie value of entries <c>&lt;32 hex digits&gt;.&lt;variant key&gt;</c> joined by <c>~</c>.</summary>
     /// <param name="value">The cookie value, or null.</param>
-    /// <returns>The test GUID and a known variant key; null for a missing or malformed value.</returns>
-    private static (Guid TestGuid, string Key)? Parse(string? value)
+    /// <returns>The well-formed entries, first entry per test; malformed entries are skipped.</returns>
+    private static List<(Guid TestGuid, string Key)> Parse(string? value)
     {
-        int dot = value?.IndexOf('.', StringComparison.Ordinal) ?? -1;
-        return dot > 0
-            && Guid.TryParseExact(value!.AsSpan(0, dot), "N", out var guid)
-            && TestValidator.VariantKeys.FirstOrDefault(key => value.AsSpan(dot + 1).SequenceEqual(key)) is { } variantKey
-                ? (guid, variantKey)
-                : null;
+        var entries = new List<(Guid TestGuid, string Key)>();
+        foreach (string entry in value?.Split(Separator) ?? [])
+        {
+            int dot = entry.IndexOf('.', StringComparison.Ordinal);
+            if (dot > 0
+                && Guid.TryParseExact(entry.AsSpan(0, dot), "N", out var guid)
+                && TestValidator.VariantKeys.FirstOrDefault(key => entry.AsSpan(dot + 1).SequenceEqual(key)) is { } variantKey
+                && !entries.Any(existing => existing.TestGuid == guid))
+            {
+                entries.Add((guid, variantKey));
+            }
+        }
+
+        return entries;
     }
 }

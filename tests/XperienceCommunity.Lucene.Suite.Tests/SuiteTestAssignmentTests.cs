@@ -110,14 +110,69 @@ public sealed partial class SuiteTestAssignmentTests
         Assert.Equal($"{Running.TestGuid:N}.{variant.VariantKey}", Assert.Single(SetCookies(context)).Value.Value);
     }
 
-    // Bug: a visitor in a test on one index is reassigned by a search on another tested index, so both tests' variants flip between requests.
+    // Bug: a visitor in a test on one index is reassigned or excluded by a search on another tested index, so one test's sample depends on
+    // how visitors browse, or variants flip between requests.
     [Fact]
-    public void CookieOfAnotherRunningTest_IsKept_AndTheVisitorIsExcludedFromThisTest()
+    public void TwoRunningTestsOnTwoIndexes_EachAddsAndKeepsItsOwnEntry()
     {
         var other = Test("other-index", ("control", 50), ("b", 50));
-        var context = Context(CookieLevelConstants.VISITOR, $"{other.TestGuid:N}.b");
+        TestDefinition[] running = [Running, other];
 
-        var variant = Assignment(context, Running, tests: [Running, other]).Resolve(Index);
+        var first = Context(CookieLevelConstants.VISITOR);
+        var a = Assignment(first, Running, tests: running).Resolve(Index)!;
+        string afterFirst = Assert.Single(SetCookies(first)).Value.Value!;
+
+        var second = Context(CookieLevelConstants.VISITOR, afterFirst);
+        var b = Assignment(second, Running, tests: running).Resolve("other-index")!;
+        string afterSecond = Assert.Single(SetCookies(second)).Value.Value!;
+        Assert.Matches(CookieValue(), afterSecond);
+        Assert.Equal($"{Running.TestGuid:N}.{a.VariantKey}~{other.TestGuid:N}.{b.VariantKey}", afterSecond);
+
+        var third = Context(CookieLevelConstants.VISITOR, afterSecond);
+        var assignment = Assignment(third, Running, tests: running);
+        Assert.Equal(a, assignment.Resolve(Index));
+        Assert.Equal(b, assignment.Resolve("other-index"));
+        Assert.True(a.Included && b.Included);
+        Assert.False(third.Response.Headers.ContainsKey(HeaderNames.SetCookie));
+
+        // Both assigned in one request: the last cookie written holds both entries.
+        var both = Context(CookieLevelConstants.VISITOR);
+        var together = Assignment(both, Running, tests: running);
+        var x = together.Resolve(Index)!;
+        var y = together.Resolve("other-index")!;
+        Assert.Equal($"{Running.TestGuid:N}.{x.VariantKey}~{other.TestGuid:N}.{y.VariantKey}", SetCookies(both)[^1].Value.Value);
+    }
+
+    // Bug: entries of stopped tests pile up in the cookie, or a garbage entry costs the visitor a valid entry of another running test.
+    [Fact]
+    public void Rewrite_DropsStoppedAndBadEntries_AndKeepsTheOtherRunningTestsEntry()
+    {
+        var other = Test("other-index", ("control", 50), ("b", 50));
+        var context = Context(CookieLevelConstants.VISITOR, $"{Guid.NewGuid():N}.c~not-an-entry~{other.TestGuid:N}.b~{Guid.NewGuid():N}.x");
+
+        var variant = Assignment(context, Running, tests: [Running, other]).Resolve(Index)!;
+
+        Assert.Equal($"{other.TestGuid:N}.b~{Running.TestGuid:N}.{variant.VariantKey}", Assert.Single(SetCookies(context)).Value.Value);
+    }
+
+    // Bug: a garbage entry beside a valid one makes the visitor lose the valid assignment.
+    [Fact]
+    public void GarbageEntryBesideAValidOne_KeepsTheValidVariant_WithoutARewrite()
+    {
+        var context = Context(CookieLevelConstants.VISITOR, $"garbage~{Running.TestGuid:N}.b");
+
+        Assert.Equal(new SuiteTestVariant(Running.TestGuid, "b", Included: true), Assignment(context, Running).Resolve(Index));
+        Assert.False(context.Response.Headers.ContainsKey(HeaderNames.SetCookie));
+    }
+
+    // Bug: the cookie grows without bound, or a visitor at the cap loses an older test's entry to a new one.
+    [Fact]
+    public void CookieAtTheCap_GetsTheExcludedControl_WithoutARewrite()
+    {
+        var others = Enumerable.Range(0, SuiteTestAssignment.MaxEntries).Select(i => Test($"index-{i}", ("control", 50), ("b", 50))).ToArray();
+        var context = Context(CookieLevelConstants.VISITOR, string.Join('~', others.Select(test => $"{test.TestGuid:N}.b")));
+
+        var variant = Assignment(context, Running, tests: [Running, .. others]).Resolve(Index);
 
         Assert.Equal(new SuiteTestVariant(Running.TestGuid, "control", Included: false), variant);
         Assert.False(context.Response.Headers.ContainsKey(HeaderNames.SetCookie));
@@ -234,8 +289,8 @@ public sealed partial class SuiteTestAssignmentTests
 
     private static IList<SetCookieHeaderValue> SetCookies(HttpContext context) => SetCookieHeaderValue.ParseList([.. context.Response.Headers.SetCookie.OfType<string>()]);
 
-    /// <summary>Only a 32-digit lowercase GUID, a dot and a fixed variant key.</summary>
-    [GeneratedRegex(@"\A[0-9a-f]{32}\.(control|b|c|d)\z")]
+    /// <summary>Only entries of a 32-digit lowercase GUID, a dot and a fixed variant key, joined by '~'.</summary>
+    [GeneratedRegex(@"\A[0-9a-f]{32}\.(control|b|c|d)(~[0-9a-f]{32}\.(control|b|c|d))*\z")]
     private static partial Regex CookieValue();
 
     private sealed class FixedTime(DateTimeOffset now) : TimeProvider
