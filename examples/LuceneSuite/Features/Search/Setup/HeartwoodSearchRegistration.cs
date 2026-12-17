@@ -1,5 +1,6 @@
 using Kentico.Xperience.Lucene.Core;
 
+using Heartwood.Features.Search.AbTesting;
 using Heartwood.Features.Search.Rules;
 using Heartwood.Indexing;
 
@@ -16,7 +17,7 @@ public static class HeartwoodSearchRegistration
     /// <summary>Name of the declared store search, which is also its source in Search reports.</summary>
     public const string StoreSearchName = "Store";
 
-    /// <summary>Adds search services, <see cref="HeartwoodSearchService"/>, the declared store search, the startup index seeder and the winter sale rule created in code.</summary>
+    /// <summary>Adds search services, <see cref="HeartwoodSearchService"/>, the declared store search, the startup index seeder, the winter sale rule created in code and the demo A/B test.</summary>
     /// <param name="services">The application's services.</param>
     /// <param name="configuration">Configuration holding the <c>CMSLuceneSearch</c> and <c>LuceneSuite</c> sections.</param>
     /// <returns>The same service collection.</returns>
@@ -63,6 +64,9 @@ public static class HeartwoodSearchRegistration
 
         // Hosted services start in order, so the index the rule needs exists by the time the rule is created.
         services.AddHostedService<WinterSaleRuleSeeder>();
+
+        // Development only: a stopped A/B test with sample results, so its Results page has data to show.
+        services.AddHostedService<DemoTestSeeder>();
 
         return services;
     }
