@@ -51,11 +51,31 @@ The package registers three widgets. Its assembly is `AssemblyDiscoverable`, so 
 
 | Widget | Identifier | Properties | Renders |
 |---|---|---|---|
-| Lucene Suite search box | `XperienceCommunity.LuceneSuite.SearchBox` | **Search** (required drop-down of the declared and stored searches), **Results page** (page selector, one page; empty = this page), **Label** (also the button text; empty: the [`SearchBox.Label`](localization#keys) string, `Search` in English), **Placeholder** | The [search box](components#search-box-and-hits), submitting to the results page. It offers [suggestions](suggestions-ui#search-box-suggestions) when the search's index is in `SuggestionIndexes` |
-| Lucene Suite search results | `XperienceCommunity.LuceneSuite.SearchResults` | **Search** (required), **Show rule output**, **Show Did you mean**, **Show result count**, **Show pagination** (check boxes, all on by default) | The [search root](components#search-root) holding, in this order, the [rule output](components#rule-output), the [Did you mean line, the result count](components#result-count-did-you-mean-and-pagination), the [hits](components#search-box-and-hits) and the pagination. A cleared check box leaves its part out; the hits always render. **Show rule output** hides the whole rule output component, a site's own banner in an [override](components#overriding-the-component-markup) included |
-| Lucene Suite search filters | `XperienceCommunity.LuceneSuite.SearchFilters` | **Search** (required) | The search's [filters](components#filters) |
+| Lucene Suite search box | `XperienceCommunity.LuceneSuite.SearchBox` | **Search** (drop-down: *Use the page's search*, the default, then the declared and stored searches), **Results page** (page selector, one page; empty = this page), **Label** (also the button text; empty: the [`SearchBox.Label`](localization#keys) string, `Search` in English), **Placeholder** | The [search box](components#search-box-and-hits), submitting to the results page. It offers [suggestions](suggestions-ui#search-box-suggestions) when the search's index is in `SuggestionIndexes` |
+| Lucene Suite search results | `XperienceCommunity.LuceneSuite.SearchResults` | **Search** (as the box), **Show rule output**, **Show Did you mean**, **Show result count**, **Show pagination** (check boxes, all on by default) | The [search root](components#search-root) holding, in this order, the [rule output](components#rule-output), the [Did you mean line, the result count](components#result-count-did-you-mean-and-pagination), the [hits](components#search-box-and-hits) and the pagination. A cleared check box leaves its part out; the hits always render. **Show rule output** hides the whole rule output component, a site's own banner in an [override](components#overriding-the-component-markup) included |
+| Lucene Suite search filters | `XperienceCommunity.LuceneSuite.SearchFilters` | **Search** (as the box) | The search's [filters](components#filters) |
 
-The **Search** drop-down (`LuceneSuiteSearchOptionsProvider`, namespace `XperienceCommunity.Lucene.Suite.Widgets.PageBuilder`) lists `SuiteSearchPages.Names`, sorted ignoring case: the name of every declared search and of every [stored search](#searches-stored-in-the-admin) that can be served. Code that needs the names reads them from `SuiteSearchPages` ([Your own component](components#your-own-component)); the list's order is not promised.
+The **Search** drop-down (`LuceneSuiteWidgetSearchOptionsProvider`, namespace `XperienceCommunity.Lucene.Suite.Widgets.PageBuilder`) offers *Use the page's search* (an empty value) first, then `SuiteSearchPages.Names`, sorted ignoring case: the name of every declared search and of every [stored search](#searches-stored-in-the-admin) that can be served. `LuceneSuiteSearchOptionsProvider`, in the same namespace, lists the names alone, for a page template's own Search property. Code that needs the names reads them from `SuiteSearchPages` ([Your own component](components#your-own-component)); the list's order is not promised.
+
+### The page's search
+
+A page sets its search once, and every widget on it left on *Use the page's search* uses it. Wrap the editable area of the page's view, usually a page template, in `<lucene-suite-page-search search="…">`:
+
+```cshtml
+@addTagHelper *, XperienceCommunity.Lucene.Suite.Widgets
+@model TemplateViewModel<SearchPageTemplateProperties>
+
+<lucene-suite-page-search search="@Model.Properties.Search">
+    <editable-area area-identifier="main" />
+</lucene-suite-page-search>
+```
+
+- The tag writes no markup; it sets the search for the widgets rendered inside it. A widget whose **Search** names a search uses its own, so a page with two searches keeps one on the page and names the other in its widgets.
+- An inner `<lucene-suite-page-search>` applies inside it; after it closes, the outer one applies again.
+- Widgets that end up on the same search, through the page or their own **Search**, run and record it once.
+- A new widget starts on *Use the page's search*; a widget that already names a search keeps it.
+- Give the template's own Search property `LuceneSuiteSearchOptionsProvider` as its drop-down provider; the widgets' provider would offer *Use the page's search*, which a template cannot use.
+- A widget on *Use the page's search* outside any scope, or in one naming no declared or servable stored search, is a widget with **No search** (below).
 
 To put a search page together:
 
@@ -73,7 +93,7 @@ If a page template restricts widgets per editable area or section, allow the `Xp
 In the Page Builder:
 
 - **Edit mode:** the results and filters show their placeholders, and the result count, Did you mean, rule output and pagination render nothing.
-- **No search:** a widget whose **Search** is empty or names no declared search and no servable stored search (for example a stored search that was renamed, deleted or is *Not served*) shows "Lucene Suite: choose a search in this widget's properties." in Page Builder edit mode, in the editor's admin UI language, and renders nothing elsewhere, preview included. A name that is not found also logs a warning, at most once a minute.
+- **No search:** a widget whose search (its own, or the page's when it is on *Use the page's search*) is empty or names no declared search and no servable stored search (for example a stored search that was renamed, deleted or is *Not served*) shows "Lucene Suite: choose a search in this widget's properties." in Page Builder edit mode, in the editor's admin UI language, and renders nothing elsewhere, preview included. A name that is not found also logs a warning, at most once a minute.
 - **Preview:** the search box is disabled, because Kentico signs preview URLs and a submitted query would fail.
 - **Never tracked:** searches in preview and edit mode record no analytics, send no contact-group contexts and render no click beacons.
 

@@ -416,3 +416,13 @@ XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteSearchBoxModel.Scr
 const XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchUrl.LanguageParameter = "lang" -> string!
 XperienceCommunity.Lucene.Suite.Widgets.SuiteWidgetsOptions.ScopeToLanguage.get -> bool
 XperienceCommunity.Lucene.Suite.Widgets.SuiteWidgetsOptions.ScopeToLanguage.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.PageSearch.LuceneSuitePageSearchTagHelper
+XperienceCommunity.Lucene.Suite.Widgets.Components.PageSearch.LuceneSuitePageSearchTagHelper.LuceneSuitePageSearchTagHelper() -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.PageSearch.LuceneSuitePageSearchTagHelper.Search.get -> string!
+XperienceCommunity.Lucene.Suite.Widgets.Components.PageSearch.LuceneSuitePageSearchTagHelper.Search.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.PageSearch.LuceneSuitePageSearchTagHelper.ViewContext.get -> Microsoft.AspNetCore.Mvc.Rendering.ViewContext!
+XperienceCommunity.Lucene.Suite.Widgets.Components.PageSearch.LuceneSuitePageSearchTagHelper.ViewContext.set -> void
+override XperienceCommunity.Lucene.Suite.Widgets.Components.PageSearch.LuceneSuitePageSearchTagHelper.ProcessAsync(Microsoft.AspNetCore.Razor.TagHelpers.TagHelperContext! context, Microsoft.AspNetCore.Razor.TagHelpers.TagHelperOutput! output) -> System.Threading.Tasks.Task!
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteWidgetSearchOptionsProvider
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteWidgetSearchOptionsProvider.GetOptionItems() -> System.Threading.Tasks.Task<System.Collections.Generic.IEnumerable<Kentico.Xperience.Admin.Base.FormAnnotations.DropDownOptionItem!>!>!
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteWidgetSearchOptionsProvider.LuceneSuiteWidgetSearchOptionsProvider(XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPages! pages) -> void

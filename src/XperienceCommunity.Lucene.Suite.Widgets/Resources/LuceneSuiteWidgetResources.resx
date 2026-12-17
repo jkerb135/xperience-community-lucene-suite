@@ -22,7 +22,7 @@
     <value>Search</value>
   </data>
   <data name="lucenesuite.widget.searchbox.search.explain" xml:space="preserve">
-    <value>Search whose suggestions the box shows while visitors type: one declared in the site's code or created in Site search.</value>
+    <value>Search whose suggestions the box shows while visitors type. "Use the page's search" takes the search the page template sets; or choose one declared in the site's code or created in Site search.</value>
   </data>
   <data name="lucenesuite.widget.searchbox.resultspage.label" xml:space="preserve">
     <value>Results page</value>
@@ -52,7 +52,7 @@
     <value>Search</value>
   </data>
   <data name="lucenesuite.widget.results.search.explain" xml:space="preserve">
-    <value>Search whose results the widget shows: one declared in the site's code or created in Site search, where its results per page, fields and filters are set.</value>
+    <value>Search whose results the widget shows. "Use the page's search" takes the search the page template sets; or choose one declared in the site's code or created in Site search, where its results per page, fields and filters are set.</value>
   </data>
   <data name="lucenesuite.widget.results.showruleoutput.label" xml:space="preserve">
     <value>Show rule output</value>
@@ -88,13 +88,16 @@
     <value>Search</value>
   </data>
   <data name="lucenesuite.widget.filters.search.explain" xml:space="preserve">
-    <value>Search whose filters the widget shows: one declared in the site's code or created in Site search. Use the same search as the results widget.</value>
+    <value>Search whose filters the widget shows. "Use the page's search" takes the search the page template sets; or choose one declared in the site's code or created in Site search. Use the same search as the results widget.</value>
   </data>
   <data name="lucenesuite.widget.filters.placeholder" xml:space="preserve">
     <value>Filters appear here when a visitor searches.</value>
   </data>
   <data name="lucenesuite.widget.results.placeholder" xml:space="preserve">
     <value>Search results appear here when a visitor searches.</value>
+  </data>
+  <data name="lucenesuite.widget.search.page" xml:space="preserve">
+    <value>Use the page's search</value>
   </data>
   <data name="lucenesuite.widget.unconfigured" xml:space="preserve">
     <value>Lucene Suite: choose a search in this widget's properties.</value>

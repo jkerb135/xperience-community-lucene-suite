@@ -17,6 +17,7 @@ using Microsoft.Extensions.Logging;
 
 using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.Widgets.Assets;
+using XperienceCommunity.Lucene.Suite.Widgets.Components.PageSearch;
 using XperienceCommunity.Lucene.Suite.Widgets.PageBuilder;
 using XperienceCommunity.Lucene.Suite.Widgets.Search;
 
@@ -33,10 +34,9 @@ namespace XperienceCommunity.Lucene.Suite.Widgets.PageBuilder;
 /// <summary>Properties of the search box widget.</summary>
 public sealed class LuceneSuiteSearchBoxWidgetProperties : IWidgetProperties
 {
-    /// <summary>The declared search whose suggestions the box offers.</summary>
+    /// <summary>The declared search whose suggestions the box offers; empty uses the page's search.</summary>
     [DropDownComponent(Label = "{$lucenesuite.widget.searchbox.search.label$}", ExplanationText = "{$lucenesuite.widget.searchbox.search.explain$}",
-        DataProviderType = typeof(LuceneSuiteSearchOptionsProvider), Order = 1)]
-    [RequiredValidationRule]
+        DataProviderType = typeof(LuceneSuiteWidgetSearchOptionsProvider), Order = 1)]
     public string Search { get; set; } = string.Empty;
 
     /// <summary>Page showing the results; empty submits to the current page.</summary>
@@ -56,10 +56,9 @@ public sealed class LuceneSuiteSearchBoxWidgetProperties : IWidgetProperties
 /// <summary>Properties of the search results widget.</summary>
 public sealed class LuceneSuiteResultsWidgetProperties : IWidgetProperties
 {
-    /// <summary>The declared search whose results the widget shows.</summary>
+    /// <summary>The declared search whose results the widget shows; empty uses the page's search.</summary>
     [DropDownComponent(Label = "{$lucenesuite.widget.results.search.label$}", ExplanationText = "{$lucenesuite.widget.results.search.explain$}",
-        DataProviderType = typeof(LuceneSuiteSearchOptionsProvider), Order = 1)]
-    [RequiredValidationRule]
+        DataProviderType = typeof(LuceneSuiteWidgetSearchOptionsProvider), Order = 1)]
     public string Search { get; set; } = string.Empty;
 
     /// <summary>Whether to show the rule output ("Also searched", "Ignored", and a site's own rule output such as a banner).</summary>
@@ -82,10 +81,9 @@ public sealed class LuceneSuiteResultsWidgetProperties : IWidgetProperties
 /// <summary>Properties of the search filters widget.</summary>
 public sealed class LuceneSuiteFiltersWidgetProperties : IWidgetProperties
 {
-    /// <summary>The declared search whose filters the widget shows.</summary>
+    /// <summary>The declared search whose filters the widget shows; empty uses the page's search.</summary>
     [DropDownComponent(Label = "{$lucenesuite.widget.filters.search.label$}", ExplanationText = "{$lucenesuite.widget.filters.search.explain$}",
-        DataProviderType = typeof(LuceneSuiteSearchOptionsProvider), Order = 1)]
-    [RequiredValidationRule]
+        DataProviderType = typeof(LuceneSuiteWidgetSearchOptionsProvider), Order = 1)]
     public string Search { get; set; } = string.Empty;
 }
 
@@ -110,9 +108,10 @@ public sealed class LuceneSuiteSearchBoxWidget(SuiteSearchPages pages, IHtmlHelp
     public async Task<IViewComponentResult> InvokeAsync(ComponentViewModel<LuceneSuiteSearchBoxWidgetProperties> widget)
     {
         var properties = widget.Properties;
-        if (!WidgetSearch.IsDeclared(pages, properties.Search))
+        string search = WidgetSearch.Resolve(HttpContext, properties.Search);
+        if (!WidgetSearch.IsDeclared(pages, search))
         {
-            return WidgetSearch.Unconfigured(this, logger, properties.Search);
+            return WidgetSearch.Unconfigured(this, logger, search);
         }
 
         string? action = null;
@@ -132,7 +131,7 @@ public sealed class LuceneSuiteSearchBoxWidget(SuiteSearchPages pages, IHtmlHelp
             }
         }
 
-        return new HtmlContentViewComponentResult(await WidgetSearch.Helper(this, html).SearchBoxAsync(properties.Search, action, properties.Label, properties.Placeholder));
+        return new HtmlContentViewComponentResult(await WidgetSearch.Helper(this, html).SearchBoxAsync(search, action, properties.Label, properties.Placeholder));
     }
 }
 
@@ -155,33 +154,34 @@ public sealed class LuceneSuiteResultsWidget(SuiteSearchPages pages, IHtmlHelper
     public async Task<IViewComponentResult> InvokeAsync(ComponentViewModel<LuceneSuiteResultsWidgetProperties> widget)
     {
         var p = widget.Properties;
-        if (!WidgetSearch.IsDeclared(pages, p.Search))
+        string search = WidgetSearch.Resolve(HttpContext, p.Search);
+        if (!WidgetSearch.IsDeclared(pages, search))
         {
-            return WidgetSearch.Unconfigured(this, logger, p.Search);
+            return WidgetSearch.Unconfigured(this, logger, search);
         }
 
         var helper = WidgetSearch.Helper(this, html);
-        var (start, end) = await helper.SearchRootAsync(p.Search);
+        var (start, end) = await helper.SearchRootAsync(search);
         var content = new HtmlContentBuilder().AppendHtml(start);
         if (p.ShowRuleOutput)
         {
-            content.AppendHtml(await helper.RuleOutputAsync(p.Search));
+            content.AppendHtml(await helper.RuleOutputAsync(search));
         }
 
         if (p.ShowDidYouMean)
         {
-            content.AppendHtml(await helper.DidYouMeanAsync(p.Search));
+            content.AppendHtml(await helper.DidYouMeanAsync(search));
         }
 
         if (p.ShowCount)
         {
-            content.AppendHtml(await helper.StatsAsync(p.Search));
+            content.AppendHtml(await helper.StatsAsync(search));
         }
 
-        content.AppendHtml(await helper.HitsAsync(p.Search));
+        content.AppendHtml(await helper.HitsAsync(search));
         if (p.ShowPagination)
         {
-            content.AppendHtml(await helper.PaginationAsync(p.Search));
+            content.AppendHtml(await helper.PaginationAsync(search));
         }
 
         return new HtmlContentViewComponentResult(content.AppendHtml(end));
@@ -203,7 +203,7 @@ public sealed class LuceneSuiteFiltersWidget(SuiteSearchPages pages, IHtmlHelper
     /// <remarks>Runs the search through <see cref="SuiteSearchPages.GetAsync"/>, once per request for all components and widgets.</remarks>
     public async Task<IViewComponentResult> InvokeAsync(ComponentViewModel<LuceneSuiteFiltersWidgetProperties> widget)
     {
-        string search = widget.Properties.Search;
+        string search = WidgetSearch.Resolve(HttpContext, widget.Properties.Search);
         return WidgetSearch.IsDeclared(pages, search)
             ? new HtmlContentViewComponentResult(await WidgetSearch.Helper(this, html).FiltersAsync(search))
             : WidgetSearch.Unconfigured(this, logger, search);
@@ -225,11 +225,21 @@ internal static class WidgetSearch
     /// <summary>The view that shows editors <see cref="UnconfiguredKey"/>.</summary>
     private const string UnconfiguredView = "~/Views/Shared/LuceneSuite/Widgets/Unconfigured.cshtml";
 
+    /// <summary>The resource key of the Search drop-down's first option, which leaves the widget on the page's search.</summary>
+    internal const string PageSearchKey = "lucenesuite.widget.search.page";
+
     private static readonly LogThrottle Warnings = new(TimeProvider.System, TimeSpan.FromMinutes(1));
+
+    /// <summary>The search a widget uses: its own Search property when set, otherwise the page's search.</summary>
+    /// <param name="context">The request, which carries the page search set by <see cref="LuceneSuitePageSearchTagHelper"/>.</param>
+    /// <param name="search">The widget's Search property; may be empty.</param>
+    /// <returns>The search's name; empty when neither the widget nor the page sets one.</returns>
+    public static string Resolve(HttpContext context, string? search) =>
+        string.IsNullOrEmpty(search) ? LuceneSuitePageSearchTagHelper.Current(context) ?? string.Empty : search;
 
     /// <summary>Whether <paramref name="search"/> names a declared search.</summary>
     /// <param name="pages">The declared searches.</param>
-    /// <param name="search">The widget's Search property; may be empty.</param>
+    /// <param name="search">The widget's resolved search; may be empty.</param>
     /// <returns>True when a search is declared under that name, ignoring case.</returns>
     public static bool IsDeclared(SuiteSearchPages pages, string? search) =>
         !string.IsNullOrEmpty(search) && pages.Names.Contains(search, StringComparer.OrdinalIgnoreCase);
@@ -247,7 +257,7 @@ internal static class WidgetSearch
     /// <summary>A widget without a declared search: the localized message for editors in Page Builder edit mode, nothing for visitors.</summary>
     /// <param name="component">The widget.</param>
     /// <param name="logger">Logs a name that is not declared (not an empty one), cut to the longest declared name, at most once a minute.</param>
-    /// <param name="search">The widget's Search property.</param>
+    /// <param name="search">The widget's resolved search.</param>
     /// <returns>The message view, or empty content.</returns>
     public static IViewComponentResult Unconfigured(ViewComponent component, ILogger logger, string? search)
     {

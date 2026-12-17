@@ -98,6 +98,7 @@ public sealed class WidgetConventionTests
         var used = Widgets.SelectMany(AdminStrings)
             .Select(text => text[2..^2])
             .Append(WidgetSearch.UnconfiguredKey)
+            .Append(WidgetSearch.PageSearchKey)
             .Append(WidgetSearch.FiltersPlaceholderKey)
             .Append(WidgetSearch.ResultsPlaceholderKey)
             .Distinct(StringComparer.Ordinal)
