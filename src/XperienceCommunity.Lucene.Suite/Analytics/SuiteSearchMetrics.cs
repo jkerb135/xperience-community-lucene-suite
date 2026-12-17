@@ -218,15 +218,20 @@ public sealed record SuiteMetricsLatency(SuiteMetricsLatencyValue? P50, SuiteMet
 /// <param name="HasPageSearches">Whether the range has page searches (searches recorded without an endpoint).</param>
 public sealed record SuiteMetricsSources(IReadOnlyList<string> Endpoints, bool HasPageSearches);
 
+/// <summary>The content languages with searches in a range.</summary>
+/// <param name="LanguageNames">Language code names, ordered ignoring case; names that differ only by case are listed once.</param>
+/// <param name="HasUnlimitedSearches">Whether the range has searches not limited to a language, including searches recorded before languages were.</param>
+public sealed record SuiteMetricsLanguages(IReadOnlyList<string> LanguageNames, bool HasUnlimitedSearches);
+
 /// <summary>Reads the Search reports numbers through <see cref="SearchReportService"/> and maps them to the public records.</summary>
 /// <param name="reports">The reports page's own queries.</param>
 /// <param name="indexes">Kentico's registered Lucene indexes.</param>
 internal sealed class SuiteSearchMetrics(SearchReportService reports, ILuceneIndexManager indexes) : ISuiteSearchMetrics
 {
     /// <inheritdoc/>
-    public SuiteMetricsOverview Overview(string indexName, DateOnly from, DateOnly to, SuiteSearchSource source = default)
+    public SuiteMetricsOverview Overview(string indexName, DateOnly from, DateOnly to, SuiteSearchSource source = default, string? languageName = null)
     {
-        var overview = reports.Overview(Registered(indexName), from, to, source);
+        var overview = reports.Overview(Registered(indexName), from, to, source, languageName);
         var d = overview.Deltas;
         return new(
             Totals(overview.Current),
@@ -238,9 +243,9 @@ internal sealed class SuiteSearchMetrics(SearchReportService reports, ILuceneInd
     }
 
     /// <inheritdoc/>
-    public SuiteMetricsTrend Trend(string indexName, DateOnly from, DateOnly to, SuiteSearchSource source = default)
+    public SuiteMetricsTrend Trend(string indexName, DateOnly from, DateOnly to, SuiteSearchSource source = default, string? languageName = null)
     {
-        var trend = reports.Trend(Registered(indexName), from, to, source);
+        var trend = reports.Trend(Registered(indexName), from, to, source, languageName);
         return new(
             [.. trend.Days.Select(day => new SuiteMetricsDay(
                 day.Day,
@@ -260,7 +265,7 @@ internal sealed class SuiteSearchMetrics(SearchReportService reports, ILuceneInd
     }
 
     /// <inheritdoc/>
-    public SuiteMetricsQueryPage Queries(string indexName, DateOnly from, DateOnly to, SuiteMetricsQuerySort sort, int skip, int take, SuiteSearchSource source = default)
+    public SuiteMetricsQueryPage Queries(string indexName, DateOnly from, DateOnly to, SuiteMetricsQuerySort sort, int skip, int take, SuiteSearchSource source = default, string? languageName = null)
     {
         var internalSort = sort switch
         {
@@ -271,12 +276,12 @@ internal sealed class SuiteSearchMetrics(SearchReportService reports, ILuceneInd
             SuiteMetricsQuerySort.DidYouMean => QuerySort.DidYouMean,
             _ => throw new ArgumentOutOfRangeException(nameof(sort), sort, "Unknown sort."),
         };
-        var page = reports.Queries(Registered(indexName), from, to, internalSort, skip, take, source);
+        var page = reports.Queries(Registered(indexName), from, to, internalSort, skip, take, source, languageName);
         return new([.. page.Rows.Select(Query)], page.Other is null ? null : Query(page.Other), page.TotalCount, page.CompleteThrough);
     }
 
     /// <inheritdoc/>
-    public SuiteMetricsItemPage TopItems(string indexName, DateOnly from, DateOnly to, SuiteMetricsItemSort sort, int skip, int take, SuiteSearchSource source = default)
+    public SuiteMetricsItemPage TopItems(string indexName, DateOnly from, DateOnly to, SuiteMetricsItemSort sort, int skip, int take, SuiteSearchSource source = default, string? languageName = null)
     {
         var internalSort = sort switch
         {
@@ -285,7 +290,7 @@ internal sealed class SuiteSearchMetrics(SearchReportService reports, ILuceneInd
             SuiteMetricsItemSort.AvgPosition => ItemSort.AvgPosition,
             _ => throw new ArgumentOutOfRangeException(nameof(sort), sort, "Unknown sort."),
         };
-        var page = reports.TopItems(Registered(indexName), from, to, internalSort, skip, take, source);
+        var page = reports.TopItems(Registered(indexName), from, to, internalSort, skip, take, source, languageName);
         return new(
             [.. page.Rows.Select(row => new SuiteMetricsItem(row.ItemGuid, row.ClickedSearches, row.Conversions, row.AvgClickPosition))],
             page.TotalCount,
@@ -294,9 +299,9 @@ internal sealed class SuiteSearchMetrics(SearchReportService reports, ILuceneInd
     }
 
     /// <inheritdoc/>
-    public SuiteMetricsLatency Latency(string indexName, DateOnly from, DateOnly to, SuiteSearchSource source = default)
+    public SuiteMetricsLatency Latency(string indexName, DateOnly from, DateOnly to, SuiteSearchSource source = default, string? languageName = null)
     {
-        var latency = reports.Latency(Registered(indexName), from, to, source);
+        var latency = reports.Latency(Registered(indexName), from, to, source, languageName);
         return new(Latency(latency.P50), Latency(latency.P95), Latency(latency.P99), latency.CompleteThrough);
     }
 
@@ -305,6 +310,13 @@ internal sealed class SuiteSearchMetrics(SearchReportService reports, ILuceneInd
     {
         var sources = reports.Sources(Registered(indexName), from, to);
         return new(sources.Endpoints, sources.HasPageSearches);
+    }
+
+    /// <inheritdoc/>
+    public SuiteMetricsLanguages Languages(string indexName, DateOnly from, DateOnly to)
+    {
+        var languages = reports.Languages(Registered(indexName), from, to);
+        return new(languages.LanguageNames, languages.HasUnlimitedSearches);
     }
 
     /// <summary>Returns <paramref name="indexName"/> when Kentico has a Lucene index of that name.</summary>

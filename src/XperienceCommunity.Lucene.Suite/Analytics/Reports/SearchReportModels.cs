@@ -1,13 +1,30 @@
+using CMS.DataEngine;
+
 namespace XperienceCommunity.Lucene.Suite.Analytics.Reports;
 
-/// <summary>One index, an inclusive UTC day range and the source of the searches counted (all by default).</summary>
-internal sealed record ReportRange(string IndexName, DateOnly From, DateOnly To, SuiteSearchSource Source = default)
+/// <summary>
+/// One index, an inclusive UTC day range, and the source and content language of the searches counted (all sources and every language by
+/// default).
+/// </summary>
+internal sealed record ReportRange(string IndexName, DateOnly From, DateOnly To, SuiteSearchSource Source = default, string? LanguageName = null)
 {
     /// <summary>Number of days in the range.</summary>
     public int Days => To.DayNumber - From.DayNumber + 1;
 
     /// <summary>The equal-length range ending the day before <see cref="From"/>.</summary>
     public ReportRange Previous => this with { From = From.AddDays(-Days), To = From.AddDays(-1) };
+
+    /// <summary>Restricts <paramref name="where"/> to the rows of the range's source and language, of a daily table.</summary>
+    /// <typeparam name="TWhere">The query or condition type.</typeparam>
+    /// <param name="where">The condition to extend.</param>
+    /// <returns><paramref name="where"/>, unchanged for all sources and every language.</returns>
+    /// <remarks>The language is a parameter compared under the column's case-insensitive collation.</remarks>
+    public TWhere Apply<TWhere>(TWhere where)
+        where TWhere : WhereConditionBase<TWhere>, new()
+    {
+        var filtered = Source.Apply(where);
+        return LanguageName is { } language ? filtered.WhereEquals(nameof(SearchDailyInfo.LanguageName), language) : filtered;
+    }
 }
 
 /// <summary>Summed rollup counts with their rates; a rate is null when its denominator is zero.</summary>
@@ -121,6 +138,11 @@ internal sealed record ReportItemPage(IReadOnlyList<ReportItemRow> Rows, int Tot
 /// <param name="Endpoints">Endpoint names, one spelling per name ignoring case, ordered ignoring case.</param>
 /// <param name="HasPageSearches">Whether any page search was rolled up in the range.</param>
 internal sealed record ReportSources(IReadOnlyList<string> Endpoints, bool HasPageSearches);
+
+/// <summary>The content languages with searches in a range.</summary>
+/// <param name="LanguageNames">Language code names, one spelling per name ignoring case, ordered ignoring case.</param>
+/// <param name="HasUnlimitedSearches">Whether any search not limited to a language was rolled up in the range.</param>
+internal sealed record ReportLanguages(IReadOnlyList<string> LanguageNames, bool HasUnlimitedSearches);
 
 /// <summary>Item orders: the counts descending, the average position ascending with items without clicks last; ties by ItemGuid.</summary>
 internal enum ItemSort

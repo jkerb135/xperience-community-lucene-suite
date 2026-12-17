@@ -30,16 +30,17 @@ internal sealed class SearchReportService(
         .. Enumerable.Range(0, SearchDailyInfo.LatencyBucketCount).Select(i => $"LatencyBucket{i}"),
     ];
 
-    /// <summary>Totals of the range and of the equal-length range before it, counting the searches of <paramref name="source"/>.</summary>
+    /// <summary>Totals of the range and of the equal-length range before it, counting the searches of <paramref name="source"/> and <paramref name="languageName"/>.</summary>
     /// <param name="indexName">The reported index.</param>
     /// <param name="from">First UTC day.</param>
     /// <param name="to">Last UTC day.</param>
     /// <param name="source">The searches counted.</param>
-    /// <returns>The overview; the first data day is the index's, whatever the source.</returns>
+    /// <param name="languageName">The content language counted; null counts every language.</param>
+    /// <returns>The overview; the first data day is the index's, whatever the source and language.</returns>
     /// <exception cref="ArgumentException">When the range is invalid (see <see cref="Validate"/>).</exception>
-    public ReportOverview Overview(string indexName, DateOnly from, DateOnly to, SuiteSearchSource source = default)
+    public ReportOverview Overview(string indexName, DateOnly from, DateOnly to, SuiteSearchSource source = default, string? languageName = null)
     {
-        var range = Validate(indexName, from, to, source);
+        var range = Validate(indexName, from, to, source, languageName);
         var previous = range.Previous;
         var days = Summed(range with { From = previous.From }, nameof(SearchDailyInfo.Day)).GetEnumerableTypedResult().ToList();
         var current = ToTotals(days.Where(row => DateOnly.FromDateTime(row.Day) >= range.From));
@@ -62,16 +63,17 @@ internal sealed class SearchReportService(
         return (firstDataDay, firstDataDay is not DateOnly firstDay || range.Previous.From < firstDay);
     }
 
-    /// <summary>One entry per day of the range, counting the searches of <paramref name="source"/>.</summary>
+    /// <summary>One entry per day of the range, counting the searches of <paramref name="source"/> and <paramref name="languageName"/>.</summary>
     /// <param name="indexName">The reported index.</param>
     /// <param name="from">First UTC day.</param>
     /// <param name="to">Last UTC day.</param>
     /// <param name="source">The searches counted.</param>
+    /// <param name="languageName">The content language counted; null counts every language.</param>
     /// <returns>The trend, days without searches included.</returns>
     /// <exception cref="ArgumentException">When the range is invalid (see <see cref="Validate"/>).</exception>
-    public ReportTrend Trend(string indexName, DateOnly from, DateOnly to, SuiteSearchSource source = default)
+    public ReportTrend Trend(string indexName, DateOnly from, DateOnly to, SuiteSearchSource source = default, string? languageName = null)
     {
-        var range = Validate(indexName, from, to, source);
+        var range = Validate(indexName, from, to, source, languageName);
         var byDay = Summed(range, nameof(SearchDailyInfo.Day)).GetEnumerableTypedResult()
             .ToDictionary(row => DateOnly.FromDateTime(row.Day), row => ToTotals([row]));
         var watermark = store.ReadWatermark();
@@ -98,8 +100,9 @@ internal sealed class SearchReportService(
     }
 
     /// <summary>
-    /// A page of surfaced queries and the "(other)" sum, counting the searches of <paramref name="source"/>. Surfacing is decided over every
-    /// source, so a source view names the same queries as the all-sources view, with their counts within the source.
+    /// A page of surfaced queries and the "(other)" sum, counting the searches of <paramref name="source"/> and <paramref name="languageName"/>.
+    /// Surfacing is decided over every source and language, so a source or language view names the same queries as the view of all searches,
+    /// with their counts within the source and language.
     /// </summary>
     /// <param name="indexName">The reported index.</param>
     /// <param name="from">First UTC day.</param>
@@ -108,12 +111,13 @@ internal sealed class SearchReportService(
     /// <param name="skip">Rows to skip.</param>
     /// <param name="take">Rows to return; 1 to <see cref="MaxTake"/>.</param>
     /// <param name="source">The searches counted.</param>
+    /// <param name="languageName">The content language counted; null counts every language.</param>
     /// <returns>The page.</returns>
     /// <exception cref="ArgumentException">When the range is invalid (see <see cref="Validate"/>).</exception>
     /// <exception cref="ArgumentOutOfRangeException">When <paramref name="skip"/> or <paramref name="take"/> is out of range.</exception>
-    public ReportQueryPage Queries(string indexName, DateOnly from, DateOnly to, QuerySort sort, int skip, int take, SuiteSearchSource source = default)
+    public ReportQueryPage Queries(string indexName, DateOnly from, DateOnly to, QuerySort sort, int skip, int take, SuiteSearchSource source = default, string? languageName = null)
     {
-        var range = Validate(indexName, from, to, source);
+        var range = Validate(indexName, from, to, source, languageName);
         ArgumentOutOfRangeException.ThrowIfNegative(skip);
         ArgumentOutOfRangeException.ThrowIfLessThan(take, 1);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(take, MaxTake);
@@ -178,7 +182,7 @@ internal sealed class SearchReportService(
             { "@From", RollupScheduler.Midnight(range.From) },
             { "@To", RollupScheduler.Midnight(range.To) },
         };
-        string source = SourceSql(range.Source, "Daily.Endpoint", parameters);
+        string filter = FilterSql(range, "Daily.", parameters);
         for (int i = 0; i < page.Count; i++)
         {
             parameters.Add($"@Query{i}", page[i].QueryText);
@@ -189,7 +193,7 @@ internal sealed class SearchReportService(
             SELECT Page.Position, Daily.DidYouMeanText, SUM(CAST(Daily.DidYouMeanShownSearches AS bigint)) AS Shown
             FROM (VALUES {values}) AS Page (Position, QueryText)
             JOIN LuceneSuite_SearchDaily AS Daily ON Daily.QueryText = Page.QueryText
-            WHERE Daily.IndexName = @IndexName AND Daily.Day >= @From AND Daily.Day <= @To AND Daily.DidYouMeanText IS NOT NULL{source}
+            WHERE Daily.IndexName = @IndexName AND Daily.Day >= @From AND Daily.Day <= @To AND Daily.DidYouMeanText IS NOT NULL{filter}
             GROUP BY Page.Position, Daily.DidYouMeanText
             """;
         var texts = ConnectionHelper.ExecuteQuery(sql, parameters, QueryTypeEnum.SQLQuery).Tables[0].Rows.Cast<DataRow>()
@@ -207,12 +211,12 @@ internal sealed class SearchReportService(
     }
 
     /// <summary>
-    /// One page of the items clicked or converted on in the range from searches of <paramref name="source"/>, with the item count and range
-    /// sums; one statement over <see cref="ItemDailyInfo"/>.
+    /// One page of the items clicked or converted on in the range from searches of <paramref name="source"/> and <paramref name="languageName"/>
+    /// (null: every language), with the item count and range sums; one statement over <see cref="ItemDailyInfo"/>.
     /// </summary>
-    public ReportItemPage TopItems(string indexName, DateOnly from, DateOnly to, ItemSort sort, int skip, int take, SuiteSearchSource source = default)
+    public ReportItemPage TopItems(string indexName, DateOnly from, DateOnly to, ItemSort sort, int skip, int take, SuiteSearchSource source = default, string? languageName = null)
     {
-        var range = Validate(indexName, from, to, source);
+        var range = Validate(indexName, from, to, source, languageName);
         ArgumentOutOfRangeException.ThrowIfNegative(skip);
         ArgumentOutOfRangeException.ThrowIfLessThan(take, 1);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(take, MaxTake);
@@ -234,7 +238,7 @@ internal sealed class SearchReportService(
             { "@Skip", skip },
             { "@Take", take },
         };
-        string sourceFilter = SourceSql(range.Source, "Endpoint", parameters);
+        string sourceFilter = FilterSql(range, string.Empty, parameters);
 
         // The totals row always comes back, so the count and sums are known even for a page past the end.
         string sql = $"""
@@ -266,16 +270,17 @@ internal sealed class SearchReportService(
             (long)first["TotalConversions"]);
     }
 
-    /// <summary>Response time percentiles and histogram of the range, over the searches of <paramref name="source"/>.</summary>
+    /// <summary>Response time percentiles and histogram of the range, over the searches of <paramref name="source"/> and <paramref name="languageName"/>.</summary>
     /// <param name="indexName">The reported index.</param>
     /// <param name="from">First UTC day.</param>
     /// <param name="to">Last UTC day.</param>
     /// <param name="source">The searches counted.</param>
+    /// <param name="languageName">The content language counted; null counts every language.</param>
     /// <returns>The latency.</returns>
     /// <exception cref="ArgumentException">When the range is invalid (see <see cref="Validate"/>).</exception>
-    public ReportLatency Latency(string indexName, DateOnly from, DateOnly to, SuiteSearchSource source = default)
+    public ReportLatency Latency(string indexName, DateOnly from, DateOnly to, SuiteSearchSource source = default, string? languageName = null)
     {
-        var range = Validate(indexName, from, to, source);
+        var range = Validate(indexName, from, to, source, languageName);
         var buckets = ToTotals(Summed(range, null).GetEnumerableTypedResult()).LatencyBuckets;
         return new ReportLatency(
             LatencyPercentiles.Of(buckets, 0.50m),
@@ -293,18 +298,39 @@ internal sealed class SearchReportService(
     /// <exception cref="ArgumentException">When the range is invalid (see <see cref="Validate"/>).</exception>
     public ReportSources Sources(string indexName, DateOnly from, DateOnly to)
     {
-        var range = Validate(indexName, from, to);
+        var (endpoints, hasNull) = Distinct(Validate(indexName, from, to), nameof(SearchDailyInfo.Endpoint));
+        return new ReportSources(endpoints, hasNull);
+    }
+
+    /// <summary>The content languages with rolled-up searches of the index in the range.</summary>
+    /// <param name="indexName">The reported index.</param>
+    /// <param name="from">First UTC day.</param>
+    /// <param name="to">Last UTC day.</param>
+    /// <returns>The language code names and whether searches not limited to a language exist.</returns>
+    /// <exception cref="ArgumentException">When the range is invalid (see <see cref="Validate"/>).</exception>
+    public ReportLanguages Languages(string indexName, DateOnly from, DateOnly to)
+    {
+        var (languages, hasNull) = Distinct(Validate(indexName, from, to), nameof(SearchDailyInfo.LanguageName));
+        return new ReportLanguages(languages, hasNull);
+    }
+
+    /// <summary>The distinct values of one nullable column over the daily rows of the range's index and days.</summary>
+    /// <param name="range">The index and days.</param>
+    /// <param name="column">Endpoint or LanguageName; a constant column name, never input.</param>
+    /// <returns>The values ordered ignoring case, and whether a NULL was among them.</returns>
+    private (IReadOnlyList<string> Values, bool HasNull) Distinct(ReportRange range, string column)
+    {
         // DISTINCT merges spellings the column's collation equates (days roll up apart, so they can differ) and keeps one of them.
-        var endpoints = daily.Get()
-            .Column(nameof(SearchDailyInfo.Endpoint))
+        var values = daily.Get()
+            .Column(column)
             .Distinct()
             .WhereEquals(nameof(SearchDailyInfo.IndexName), range.IndexName)
             .WhereGreaterOrEquals(nameof(SearchDailyInfo.Day), RollupScheduler.Midnight(range.From))
             .WhereLessOrEquals(nameof(SearchDailyInfo.Day), RollupScheduler.Midnight(range.To))
             .GetEnumerableTypedResult()
-            .Select(row => row.Endpoint)
+            .Select(row => row.GetValue(column) as string)
             .ToList();
-        return new ReportSources([.. endpoints.OfType<string>().Order(StringComparer.OrdinalIgnoreCase)], endpoints.Contains(null));
+        return ([.. values.OfType<string>().Order(StringComparer.OrdinalIgnoreCase)], values.Contains(null));
     }
 
     /// <summary>Checks the request and builds its range.</summary>
@@ -312,11 +338,20 @@ internal sealed class SearchReportService(
     /// <param name="from">First UTC day.</param>
     /// <param name="to">Last UTC day.</param>
     /// <param name="source">The searches counted.</param>
+    /// <param name="languageName">The content language counted; null counts every language.</param>
     /// <returns>The range.</returns>
-    /// <exception cref="ArgumentException">When the index is blank, <paramref name="from"/> is after <paramref name="to"/>, <paramref name="to"/> is after today (UTC), or the range is longer than the daily retention.</exception>
-    internal ReportRange Validate(string indexName, DateOnly from, DateOnly to, SuiteSearchSource source = default)
+    /// <exception cref="ArgumentException">
+    /// When the index is blank, the language is blank or longer than <see cref="SearchEventInfo.LanguageNameMaxLength"/>, <paramref name="from"/> is
+    /// after <paramref name="to"/>, <paramref name="to"/> is after today (UTC), or the range is longer than the daily retention.
+    /// </exception>
+    internal ReportRange Validate(string indexName, DateOnly from, DateOnly to, SuiteSearchSource source = default, string? languageName = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(indexName);
+        if (languageName is not null && (string.IsNullOrWhiteSpace(languageName) || languageName.Length > SearchEventInfo.LanguageNameMaxLength))
+        {
+            throw new ArgumentException($"A language name is not blank and has at most {SearchEventInfo.LanguageNameMaxLength} characters; use null for every language.", nameof(languageName));
+        }
+
         if (from > to)
         {
             throw new ArgumentException($"From ({from:yyyy-MM-dd}) must not be after To ({to:yyyy-MM-dd}).", nameof(from));
@@ -328,7 +363,7 @@ internal sealed class SearchReportService(
             throw new ArgumentException($"To ({to:yyyy-MM-dd}) must not be after today ({today:yyyy-MM-dd}, UTC).", nameof(to));
         }
 
-        var range = new ReportRange(indexName, from, to, source);
+        var range = new ReportRange(indexName, from, to, source, languageName);
         int maxDays = (int)options.Value.Analytics.Retention.DailyRetention.TotalDays;
         if (range.Days > maxDays)
         {
@@ -338,26 +373,32 @@ internal sealed class SearchReportService(
         return range;
     }
 
-    /// <summary>The SQL condition (with a leading AND) that keeps the rows of <paramref name="source"/>, adding its parameter when it has one.</summary>
-    /// <param name="source">The searches counted.</param>
-    /// <param name="column">The qualified Endpoint column; a constant, never input.</param>
-    /// <param name="parameters">The statement's parameters; receives <c>@Endpoint</c> for an endpoint source.</param>
-    /// <returns>Empty for all sources.</returns>
-    private static string SourceSql(SuiteSearchSource source, string column, QueryDataParameters parameters)
+    /// <summary>The SQL condition (with a leading AND) that keeps the rows of the range's source and language, adding their parameters.</summary>
+    /// <param name="range">The source and language counted.</param>
+    /// <param name="prefix">The table alias with its dot, or empty; a constant, never input.</param>
+    /// <param name="parameters">The statement's parameters; receives <c>@Endpoint</c> for an endpoint source and <c>@LanguageName</c> for a language.</param>
+    /// <returns>Empty for all sources and every language.</returns>
+    private static string FilterSql(ReportRange range, string prefix, QueryDataParameters parameters)
     {
-        if (source.IsPages)
+        // Parameters, compared under the columns' case-insensitive collation like WhereEquals.
+        string filter = string.Empty;
+        if (range.Source.IsPages)
         {
-            return $" AND {column} IS NULL";
+            filter = $" AND {prefix}Endpoint IS NULL";
+        }
+        else if (range.Source.EndpointName is { } endpoint)
+        {
+            parameters.Add("@Endpoint", endpoint);
+            filter = $" AND {prefix}Endpoint = @Endpoint";
         }
 
-        if (source.EndpointName is not { } name)
+        if (range.LanguageName is { } language)
         {
-            return string.Empty;
+            parameters.Add("@LanguageName", language);
+            filter += $" AND {prefix}LanguageName = @LanguageName";
         }
 
-        // A parameter, compared under the column's case-insensitive collation like WhereEquals.
-        parameters.Add("@Endpoint", name);
-        return $" AND {column} = @Endpoint";
+        return filter;
     }
 
     internal static ReportDeltas Deltas(ReportTotals current, ReportTotals previous, bool previousIsPartial)
@@ -421,7 +462,7 @@ internal sealed class SearchReportService(
     private ObjectQuery<SearchDailyInfo> Summed(ReportRange range, string? groupBy)
     {
         var sums = SummedColumns.Select(column => (IQueryColumn)new AggregatedColumn(AggregationType.Sum, column).As(column));
-        var query = range.Source.Apply(daily.Get()
+        var query = range.Apply(daily.Get()
             .WhereEquals(nameof(SearchDailyInfo.IndexName), range.IndexName)
             .WhereGreaterOrEquals(nameof(SearchDailyInfo.Day), RollupScheduler.Midnight(range.From))
             .WhereLessOrEquals(nameof(SearchDailyInfo.Day), RollupScheduler.Midnight(range.To)));

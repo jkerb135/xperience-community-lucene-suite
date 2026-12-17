@@ -43,16 +43,20 @@ internal sealed class SearchInsightService(
 
     private readonly LogThrottle annotationThrottle = new(clock, TimeSpan.FromMinutes(1));
 
-    /// <summary>Ranked findings over the range, from the searches of <paramref name="source"/>, annotated with the synonyms that already apply and the rules that already target the query.</summary>
+    /// <summary>
+    /// Ranked findings over the range, from the searches of <paramref name="source"/> and <paramref name="languageName"/>, annotated with the
+    /// synonyms that already apply and the rules that already target the query.
+    /// </summary>
     /// <param name="indexName">The reported index.</param>
     /// <param name="from">First UTC day.</param>
     /// <param name="to">Last UTC day.</param>
-    /// <param name="source">The searches counted; the queries considered are the surfaced ones, decided over every source.</param>
+    /// <param name="source">The searches counted; the queries considered are the surfaced ones, decided over every source and language.</param>
+    /// <param name="languageName">The content language counted; null counts every language.</param>
     /// <returns>The report; rule and synonym failures are logged and flagged rather than thrown.</returns>
-    /// <exception cref="ArgumentException">When the range is invalid.</exception>
-    public InsightReport Insights(string indexName, DateOnly from, DateOnly to, SuiteSearchSource source = default)
+    /// <exception cref="ArgumentException">When the range or language is invalid.</exception>
+    public InsightReport Insights(string indexName, DateOnly from, DateOnly to, SuiteSearchSource source = default, string? languageName = null)
     {
-        var range = reports.Validate(indexName, from, to, source);
+        var range = reports.Validate(indexName, from, to, source, languageName);
         var settings = options.Value.Analytics.Insights;
         var (_, previousIsPartial) = reports.PreviousPeriod(range);
         var (rows, truncated) = Aggregate(range);
@@ -61,7 +65,7 @@ internal sealed class SearchInsightService(
         return new InsightReport(annotated, omitted, rows.Count, truncated, store.ReadWatermark(), previousIsPartial, failed);
     }
 
-    /// <summary>Surfaced, non-browse queries with at least MinSearches in the range and source, most searched first, at most MaxQueries.</summary>
+    /// <summary>Surfaced, non-browse queries with at least MinSearches in the range, source and language, most searched first, at most MaxQueries.</summary>
     internal (IReadOnlyList<InsightRow> Rows, bool Truncated) Aggregate(ReportRange range)
     {
         int maxQueries = options.Value.Analytics.Insights.MaxQueries;
@@ -76,7 +80,7 @@ internal sealed class SearchInsightService(
         var settings = options.Value.Analytics.Insights;
         const string searches = nameof(SearchDailyInfo.Searches);
         // Column expressions are SQL text: they hold only constant column names, the parameter name and validated ints.
-        var query = range.Source.Apply(daily.Get()
+        var query = range.Apply(daily.Get()
             .TopN(settings.MaxQueries + 1)
             .Columns(
             [

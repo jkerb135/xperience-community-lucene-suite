@@ -1,10 +1,10 @@
 #nullable enable
-XperienceCommunity.Lucene.Suite.Analytics.ISuiteSearchMetrics.Latency(string! indexName, System.DateOnly from, System.DateOnly to, XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource source = default(XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource)) -> XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatency!
-XperienceCommunity.Lucene.Suite.Analytics.ISuiteSearchMetrics.Overview(string! indexName, System.DateOnly from, System.DateOnly to, XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource source = default(XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource)) -> XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsOverview!
-XperienceCommunity.Lucene.Suite.Analytics.ISuiteSearchMetrics.Queries(string! indexName, System.DateOnly from, System.DateOnly to, XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuerySort sort, int skip, int take, XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource source = default(XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource)) -> XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQueryPage!
+XperienceCommunity.Lucene.Suite.Analytics.ISuiteSearchMetrics.Latency(string! indexName, System.DateOnly from, System.DateOnly to, XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource source = default(XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource), string? languageName = null) -> XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLatency!
+XperienceCommunity.Lucene.Suite.Analytics.ISuiteSearchMetrics.Overview(string! indexName, System.DateOnly from, System.DateOnly to, XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource source = default(XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource), string? languageName = null) -> XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsOverview!
+XperienceCommunity.Lucene.Suite.Analytics.ISuiteSearchMetrics.Queries(string! indexName, System.DateOnly from, System.DateOnly to, XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQuerySort sort, int skip, int take, XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource source = default(XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource), string? languageName = null) -> XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsQueryPage!
 XperienceCommunity.Lucene.Suite.Analytics.ISuiteSearchMetrics.Sources(string! indexName, System.DateOnly from, System.DateOnly to) -> XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsSources!
-XperienceCommunity.Lucene.Suite.Analytics.ISuiteSearchMetrics.TopItems(string! indexName, System.DateOnly from, System.DateOnly to, XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItemSort sort, int skip, int take, XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource source = default(XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource)) -> XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItemPage!
-XperienceCommunity.Lucene.Suite.Analytics.ISuiteSearchMetrics.Trend(string! indexName, System.DateOnly from, System.DateOnly to, XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource source = default(XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource)) -> XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTrend!
+XperienceCommunity.Lucene.Suite.Analytics.ISuiteSearchMetrics.TopItems(string! indexName, System.DateOnly from, System.DateOnly to, XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItemSort sort, int skip, int take, XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource source = default(XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource), string? languageName = null) -> XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsItemPage!
+XperienceCommunity.Lucene.Suite.Analytics.ISuiteSearchMetrics.Trend(string! indexName, System.DateOnly from, System.DateOnly to, XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource source = default(XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource), string? languageName = null) -> XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTrend!
 XperienceCommunity.Lucene.Suite.Analytics.SearchRecord.Endpoint.get -> string?
 XperienceCommunity.Lucene.Suite.Analytics.SearchRecord.Endpoint.init -> void
 XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsSources
@@ -1514,3 +1514,18 @@ XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.LanguageName.get -> s
 XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.LanguageName.init -> void
 XperienceCommunity.Lucene.Suite.Analytics.SearchRecord.LanguageName.get -> string?
 XperienceCommunity.Lucene.Suite.Analytics.SearchRecord.LanguageName.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.ISuiteSearchMetrics.Languages(string! indexName, System.DateOnly from, System.DateOnly to) -> XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLanguages!
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLanguages
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLanguages.<Clone>$() -> XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLanguages!
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLanguages.Deconstruct(out System.Collections.Generic.IReadOnlyList<string!>! LanguageNames, out bool HasUnlimitedSearches) -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLanguages.Equals(XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLanguages? other) -> bool
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLanguages.HasUnlimitedSearches.get -> bool
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLanguages.HasUnlimitedSearches.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLanguages.LanguageNames.get -> System.Collections.Generic.IReadOnlyList<string!>!
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLanguages.LanguageNames.init -> void
+XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLanguages.SuiteMetricsLanguages(System.Collections.Generic.IReadOnlyList<string!>! LanguageNames, bool HasUnlimitedSearches) -> void
+override XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLanguages.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLanguages.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLanguages.ToString() -> string!
+static XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLanguages.operator !=(XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLanguages? left, XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLanguages? right) -> bool
+static XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLanguages.operator ==(XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLanguages? left, XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsLanguages? right) -> bool

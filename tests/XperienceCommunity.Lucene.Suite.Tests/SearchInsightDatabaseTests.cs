@@ -135,6 +135,21 @@ public sealed class SearchInsightDatabaseTests(ITestOutputHelper output)
     }
 
     [DatabaseFact]
+    public void Insights_OfALanguage_CountOnlyItsSearches_OfTheQueriesSurfacedOverEveryLanguage()
+    {
+        Seed();
+        Execute($"UPDATE LuceneSuite_SearchDaily SET LanguageName = 'de' WHERE IndexName = '{Index}' AND QueryText = 'delta'");
+
+        var german = Service().Insights(Index, From, To, languageName: "de");
+        var english = Service().Insights(Index, From, To, languageName: "en");
+
+        Assert.Equal(["BuriedAnswer delta 11"], german.Findings.Select(f => $"{f.Kind} {f.QueryText.ToLowerInvariant()} {f.Affected}"));
+        Assert.Equal(1, german.Considered);
+        Assert.Equal((0, 0), (english.Findings.Count, english.Considered));
+        Assert.Equal(5, Service().Insights(Index, From, To).Findings.Count);
+    }
+
+    [DatabaseFact]
     public void Insights_WhenThePreviousPeriodIsPartial_ReportNoRegression()
     {
         Seed();

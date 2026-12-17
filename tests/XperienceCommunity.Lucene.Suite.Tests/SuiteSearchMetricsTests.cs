@@ -130,19 +130,21 @@ public sealed class SuiteSearchMetricsTests
     /// <summary>A host's own metrics service, for the registration test.</summary>
     private sealed class HostMetrics : ISuiteSearchMetrics
     {
-        public SuiteMetricsOverview Overview(string indexName, DateOnly from, DateOnly to, SuiteSearchSource source = default) => throw new NotSupportedException();
+        public SuiteMetricsOverview Overview(string indexName, DateOnly from, DateOnly to, SuiteSearchSource source = default, string? languageName = null) => throw new NotSupportedException();
 
-        public SuiteMetricsTrend Trend(string indexName, DateOnly from, DateOnly to, SuiteSearchSource source = default) => throw new NotSupportedException();
+        public SuiteMetricsTrend Trend(string indexName, DateOnly from, DateOnly to, SuiteSearchSource source = default, string? languageName = null) => throw new NotSupportedException();
 
-        public SuiteMetricsQueryPage Queries(string indexName, DateOnly from, DateOnly to, SuiteMetricsQuerySort sort, int skip, int take, SuiteSearchSource source = default) =>
+        public SuiteMetricsQueryPage Queries(string indexName, DateOnly from, DateOnly to, SuiteMetricsQuerySort sort, int skip, int take, SuiteSearchSource source = default, string? languageName = null) =>
             throw new NotSupportedException();
 
-        public SuiteMetricsItemPage TopItems(string indexName, DateOnly from, DateOnly to, SuiteMetricsItemSort sort, int skip, int take, SuiteSearchSource source = default) =>
+        public SuiteMetricsItemPage TopItems(string indexName, DateOnly from, DateOnly to, SuiteMetricsItemSort sort, int skip, int take, SuiteSearchSource source = default, string? languageName = null) =>
             throw new NotSupportedException();
 
-        public SuiteMetricsLatency Latency(string indexName, DateOnly from, DateOnly to, SuiteSearchSource source = default) => throw new NotSupportedException();
+        public SuiteMetricsLatency Latency(string indexName, DateOnly from, DateOnly to, SuiteSearchSource source = default, string? languageName = null) => throw new NotSupportedException();
 
         public SuiteMetricsSources Sources(string indexName, DateOnly from, DateOnly to) => throw new NotSupportedException();
+
+        public SuiteMetricsLanguages Languages(string indexName, DateOnly from, DateOnly to) => throw new NotSupportedException();
     }
 }
 
@@ -275,6 +277,75 @@ public sealed class SuiteSearchMetricsDatabaseTests
         Assert.Equal(["/api/store"], lastDay.Endpoints);
         Assert.False(lastDay.HasPageSearches);
         Assert.Equal(0, metrics.Overview(Index, From, To, SuiteSearchSource.Endpoint("/api/other")).Current.Searches);
+    }
+
+    [DatabaseTheory]
+    [InlineData(nameof(ISuiteSearchMetrics.Overview), 6, 3, 2)]
+    [InlineData(nameof(ISuiteSearchMetrics.Trend), 6, 3, 2)]
+    [InlineData(nameof(ISuiteSearchMetrics.Queries), 6, 3, 2)]
+    [InlineData(nameof(ISuiteSearchMetrics.TopItems), 4, 1, 2)]
+    [InlineData(nameof(ISuiteSearchMetrics.Latency), 25, 25, 1000)]
+    public void EveryMethod_CountsOnlyTheLanguagesSearches_AndEveryLanguageWithoutOne(string method, long all, long english, long german)
+    {
+        SeedLanguages();
+        var metrics = Metrics(SearchReportDatabaseTests.Service());
+        long? Measure(string? languageName) => method switch
+        {
+            nameof(ISuiteSearchMetrics.Overview) => metrics.Overview(Index, From, To, languageName: languageName).Current.Searches,
+            nameof(ISuiteSearchMetrics.Trend) => metrics.Trend(Index, From, To, languageName: languageName).Days.Sum(day => day.Searches),
+            // "oil" meets the surfacing threshold only over every language, and is still named in each, with that language's searches.
+            nameof(ISuiteSearchMetrics.Queries) => metrics.Queries(Index, From, To, SuiteMetricsQuerySort.Searches, 0, 50, languageName: languageName).Rows.SingleOrDefault(row => row.QueryText == "oil")?.Searches,
+            nameof(ISuiteSearchMetrics.TopItems) => metrics.TopItems(Index, From, To, SuiteMetricsItemSort.ClickedSearches, 0, 10, languageName: languageName).ClickedSearches,
+            _ => metrics.Latency(Index, From, To, languageName: languageName).P50?.Milliseconds,
+        };
+
+        // Language names compare ignoring case.
+        Assert.Equal((all, english, german), (Measure(null), Measure("en"), Measure("DE")));
+        Assert.True(Measure("fr") is null or 0);
+    }
+
+    [DatabaseFact]
+    public void Languages_ListTheRecordedLanguagesOfTheRange_AndTheirCountsAddUpWithTheUnlimitedSearches()
+    {
+        SeedLanguages();
+        var metrics = Metrics(SearchReportDatabaseTests.Service());
+
+        var range = metrics.Languages(Index, From, To);
+        var lastDay = metrics.Languages(Index, new DateOnly(2030, 1, 22), new DateOnly(2030, 1, 22));
+
+        Assert.Equal(["de", "en"], range.LanguageNames);
+        Assert.True(range.HasUnlimitedSearches);
+        Assert.Equal(["de"], lastDay.LanguageNames);
+        Assert.False(lastDay.HasUnlimitedSearches);
+        // One search was not limited to a language.
+        Assert.Equal(
+            metrics.Overview(Index, From, To).Current.Searches,
+            range.LanguageNames.Sum(language => metrics.Overview(Index, From, To, languageName: language).Current.Searches) + 1);
+        Assert.Throws<ArgumentException>(() => metrics.Overview(Index, From, To, languageName: " "));
+        Assert.Throws<ArgumentException>(() => metrics.Trend(Index, From, To, languageName: new string('l', SearchEventInfo.LanguageNameMaxLength + 1)));
+    }
+
+    /// <summary>
+    /// Daily rows of the metrics index: "oil" in English (3 searches on 01-21, 25 ms bucket), in German (2 on 01-22, 1000 ms bucket) and not
+    /// limited to a language (1 on 01-23, 25 ms bucket), and one item clicked once in English, twice in German and once without a language.
+    /// </summary>
+    internal static void SeedLanguages()
+    {
+        RollupDb.Reset();
+        static SearchDailyInfo Row(string day, int searches, int bucket, string? languageName)
+        {
+            var buckets = new int[SearchDailyInfo.LatencyBucketCount];
+            buckets[bucket] = searches;
+            return DailyRollupStore.ToInfo(new DailyKpi(
+                DateOnly.Parse(day, CultureInfo.InvariantCulture), Index, "oil", searches, 0, searches, 0, 0, 0, 0, 0, 1, buckets, LanguageName: languageName));
+        }
+
+        static ItemDailyInfo Item(int clicked, string? languageName) => DailyRollupStore.ToInfo(
+            new ItemKpi(new DateOnly(2030, 1, 21), Index, SearchReportDatabaseTests.ItemA, clicked, clicked, 0, LanguageName: languageName));
+
+        var services = KenticoServices.Value;
+        services.GetRequiredService<IInfoProvider<SearchDailyInfo>>().BulkInsert([Row("2030-01-21", 3, 1, "en"), Row("2030-01-22", 2, 6, "de"), Row("2030-01-23", 1, 1, null)]);
+        services.GetRequiredService<IInfoProvider<ItemDailyInfo>>().BulkInsert([Item(1, "en"), Item(2, "de"), Item(1, null)]);
     }
 
     /// <summary>
