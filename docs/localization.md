@@ -8,7 +8,7 @@ nav_order: 85
 
 Show the Suite's search components in your site's languages without copying their views. Every text a visitor sees in the [server components](components) and the [Page Builder widgets](widgets#page-builder-widgets) is a resource string. The package ships English. Your site translates any subset of the strings, per key and per language; keys it leaves out stay English.
 
-This page covers the Razor components and tag helpers, and the visitor text of the shipped JavaScript modules ([Strings in JavaScript](#strings-in-javascript)).
+This page covers the Razor components and tag helpers, the visitor text of the shipped JavaScript modules ([Strings in JavaScript](#strings-in-javascript)), and the server text of the **Site search** application ([The admin's text](#the-admins-text)).
 
 ## How the language is chosen
 
@@ -301,6 +301,47 @@ A copy of a shipped view, or your own component, gets the same strings through `
 ```
 
 `Text(key, ("label", value), …)` fills named placeholders; `Count(key, count, …)` picks the plural category; `List(words)` joins words with `List.Separator`. Both return encoded HTML.
+
+## The admin's text
+
+The text the server sends to the **Site search** application follows the editor's **admin UI language**, not the page's language: application and page names, navigation, listing columns, actions, confirmation dialogs, callouts, form labels, explanations and options, validation messages and the messages after a save. Each is a resource string with a `lucenesuite.admin.*` key, registered in English with Kentico's `RegisterLocalizationResource` for `LocalizationTarget.Server`. The package ships English only; an admin UI language without the Suite's strings shows them in English, key by key.
+
+The failure reasons of the stored-value checks (rules, synonyms, stopwords, index settings and searches) have the keys `lucenesuite.admin.validation.<code>`. Developers get the same reasons in English through `RuleError.Message`.
+
+To show the admin in German:
+
+1. Add a marker class to your web project, for example `Localization/AdminStrings.cs`, and register a German resource file for it:
+
+   ```csharp
+   using CMS.Localization;
+
+   using MySite.Localization;
+
+   [assembly: RegisterLocalizationResource(typeof(AdminStrings), LocalizationTarget.Server, "de-DE")]
+
+   namespace MySite.Localization;
+
+   public sealed class AdminStrings;
+   ```
+
+   Use the culture code of the admin UI language, as Kentico lists it under [Culture codes](https://docs.kentico.com/documentation/developers-and-admins/customization/admin-ui-localization#culture-codes). The web project is discoverable automatically; a class library needs to be [discoverable](https://docs.kentico.com/documentation/developers-and-admins/customization/integrate-custom-code#enable-class-discovery), or Kentico ignores its registration.
+
+2. Add `Localization/AdminStrings.de-DE.resx` next to the class with the keys you translate. Copy the keys and the English text from the package's `Resources/LuceneSuiteAdminResources.resx` ([source](https://github.com/jkerb135/xperience-community-lucene-suite/blob/main/src/XperienceCommunity.Lucene.Suite.Admin/Resources/LuceneSuiteAdminResources.resx)):
+
+   ```xml
+   <data name="lucenesuite.admin.application.name" xml:space="preserve">
+     <value>Websuche</value>
+   </data>
+   <data name="lucenesuite.admin.rules.items.toomany" xml:space="preserve">
+     <value>Es können höchstens {0} Elemente angezeigt werden.</value>
+   </data>
+   ```
+
+An editor whose admin UI language is German now sees **Websuche** as the application's name in the menu and on its tile, and the item limit in German; every key you leave out stays English.
+
+- A string with values names them `{0}`, `{1}` and so on, like the English string of its key. A translation that names a value the key does not have is not shown: Kentico formats the English string instead and logs a `LocalizedStringFormatFailed` warning.
+- Saving does not depend on the admin UI language: numbers, dates and the choices of option fields are stored in the same form in every language.
+- Some text stays English in every admin UI language: entries in the event log, messages of exceptions for developers, the names of the stopword presets, and the texts the application's React screens write themselves, such as the Search reports and Query tester screens.
 
 ## Indexes with several languages
 
