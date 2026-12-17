@@ -23,9 +23,9 @@ import {
 import { latestRequest } from "../query-tester/state.ts";
 import { returnFocus } from "../query-tester/focus.ts";
 import { QUERY_PAGE_SIZES } from "./handoff.ts";
-import { SectionTitle, focusOnMount, visuallyHidden } from "./dashboard.tsx";
+import { SectionTitle, focusOnMount } from "./dashboard.tsx";
 import { DataBar, LoadFailed, Loading, RangeFooter, Stale } from "./patterns.tsx";
-import { openTarget } from "./QueryTable.tsx";
+import { ItemActions } from "./ItemActions.tsx";
 import { DASH, ITEM_SORTS, barRatio, formatCount, formatPosition, itemActionReason, itemSortOf, metricById, type ReportScope } from "./report.ts";
 
 export interface ItemRow {
@@ -98,37 +98,6 @@ const ItemTitle = ({ row }: { row: ItemRow }) => (
     )}
   </span>
 );
-
-/** Icon buttons with full accessible names; a disabled button cannot take focus, so its reason is also hidden text. */
-const ItemActions = ({ row, canManageRules, ruleCreatePath }: ItemActionsProps & { row: ItemRow }) => {
-  const reason = itemActionReason(row.title, canManageRules);
-  const name = row.title === null ? `item ${row.itemGuid}` : `"${row.title}"`;
-  return (
-    <div style={{ display: "flex", flexWrap: "nowrap", alignItems: "center", gap: Spacing.XXS }}>
-      <Button
-        icon="xp-pin"
-        size={ButtonSize.S}
-        color={ButtonColor.Quinary}
-        borderless
-        aria-label={`Pin ${name} in a new rule`}
-        title={reason ?? "Pin in a new rule"}
-        disabled={reason !== null}
-        onClick={() => openTarget("rulePin", ruleCreatePath, row.itemGuid)}
-      />
-      <Button
-        icon="xp-eye-slash"
-        size={ButtonSize.S}
-        color={ButtonColor.Quinary}
-        borderless
-        aria-label={`Hide ${name} in a new rule`}
-        title={reason ?? "Hide in a new rule"}
-        disabled={reason !== null}
-        onClick={() => openTarget("ruleHide", ruleCreatePath, row.itemGuid)}
-      />
-      {reason && <span style={visuallyHidden}>{`Pin and hide unavailable: ${reason}.`}</span>}
-    </div>
-  );
-};
 
 /**
  * One latest-request-wins page of clicked items; a failed or rejected request keeps the last result.
@@ -246,7 +215,14 @@ const ItemsView = ({ state, onSort, actions }: { state: ItemsState; onSort: (sor
         {
           type: CellType.Component,
           columnName: "actions",
-          component: () => <ItemActions row={row} canManageRules={canManageRules} ruleCreatePath={ruleCreatePath} />,
+          component: () => (
+            <ItemActions
+              itemGuid={row.itemGuid}
+              name={row.title === null ? `item ${row.itemGuid}` : `"${row.title}"`}
+              reason={itemActionReason(row.title, canManageRules)}
+              ruleCreatePath={ruleCreatePath}
+            />
+          ),
         } satisfies ComponentCell,
       ],
     }));

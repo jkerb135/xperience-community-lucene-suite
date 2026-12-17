@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { usePageCommandProvider } from "@kentico/xperience-admin-base";
 import {
   Button,
@@ -27,6 +27,7 @@ import {
   humanizeFieldName,
   latestRequest,
   mergeSelectedIntoFacets,
+  pinHideReason,
   pinningRuleName,
   toggleSelection,
   visibleValues,
@@ -52,6 +53,7 @@ import {
 import { ResultsView } from "./ResultsView";
 import { fieldText, type OpenHit } from "./ResultParts";
 import { clear, peek } from "../reports/handoff";
+import { ItemActions } from "../reports/ItemActions";
 import { openerOrFallback, returnFocus } from "./focus";
 import { pageStyle } from "../layout";
 
@@ -74,11 +76,17 @@ interface QueryTesterProps {
   readonly fieldsReadable: boolean;
   /** Most developer filter rows per search (server limit). */
   readonly maxFilters: number;
+  readonly canManageRules: boolean;
+  readonly canManageSynonyms: boolean;
+  readonly ruleCreatePath: string;
+  readonly synonymCreatePath: string;
 }
 
 interface OpenDetail {
   readonly hit: Hit;
   readonly firedRules: readonly FiredRule[];
+  /** The query the hit was found with. */
+  readonly query: string;
   /** Finds the element that gets focus when the panel closes; null when neither the title nor its table is left. */
   readonly returnTo: () => HTMLElement | null;
 }
@@ -118,6 +126,10 @@ export const QueryTesterTemplate = ({
   indexFields,
   fieldsReadable,
   maxFilters,
+  canManageRules,
+  canManageSynonyms,
+  ruleCreatePath,
+  synonymCreatePath,
 }: QueryTesterProps) => {
   const { executeCommand } = usePageCommandProvider();
   const [request] = useState(latestRequest);
@@ -136,6 +148,8 @@ export const QueryTesterTemplate = ({
   const [steps, setSteps] = useState<SearchSteps>({ applyRules: true, applySynonyms: true, applyStopwords: true, applyTypoTolerance: typoToleranceEnabled });
   const stepsRef = useRef(steps);
   const [result, setResult] = useState<SearchResult>();
+  // The query `result` was searched with; the submitted one can already be newer.
+  const [resultQuery, setResultQuery] = useState("");
   // The switches `result` was searched with; those on screen can already be newer.
   const [resultSteps, setResultSteps] = useState<SearchSteps>(steps);
   const [failed, setFailed] = useState(false);
@@ -190,6 +204,7 @@ export const QueryTesterTemplate = ({
       }
       if (value !== undefined) {
         setResult(value);
+        setResultQuery(searchQuery);
         setResultSteps(sentSteps);
         setPage(searchPage);
         setPageSize(size);
@@ -291,7 +306,13 @@ export const QueryTesterTemplate = ({
   };
 
   /** Opens a hit's details; stable, so the result tables keep their rows, and with them the focused title button. */
-  const openHit = useCallback<OpenHit>((hit, firedRules, returnTo) => setDetail({ hit, firedRules, returnTo }), []);
+  // Compare searches the submitted query; Results shows the answer to the last successful search.
+  const detailQuery = compare ? submittedQuery : resultQuery;
+  const openHit = useCallback<OpenHit>((hit, firedRules, returnTo) => setDetail({ hit, firedRules, query: detailQuery, returnTo }), [detailQuery]);
+  const actions = useMemo(
+    () => ({ canManageRules, canManageSynonyms, ruleCreatePath, synonymCreatePath }),
+    [canManageRules, canManageSynonyms, ruleCreatePath, synonymCreatePath],
+  );
 
   // Every way the details close (its button, Esc, a click outside, a new result) returns focus to the title that opened them.
   // Nothing when another hit was opened meanwhile: its panel keeps the focus.
@@ -451,6 +472,8 @@ export const QueryTesterTemplate = ({
         ) : (
           <ResultsView
             result={result}
+            query={resultQuery}
+            actions={actions}
             resultSteps={resultSteps}
             inProgress={inProgress}
             failed={failed}
@@ -541,6 +564,18 @@ export const QueryTesterTemplate = ({
           isVisible={detailHit !== undefined}
           tooltips={{ close: "Close" }}
           onClose={() => setDetail(undefined)}
+          footer={
+            detail && (
+              <ItemActions
+                labeled
+                itemGuid={detail.hit.itemGuid ?? ""}
+                name={`"${(firstField && fieldText(detail.hit, firstField)) || detail.hit.itemGuid || "this document"}"`}
+                reason={pinHideReason(detail.hit.itemGuid, detail.query, canManageRules)}
+                ruleCreatePath={ruleCreatePath}
+                query={detail.query}
+              />
+            )
+          }
         >
           {detailHit && (
             <div ref={focusOnMount} tabIndex={-1} style={{ outline: "none" }}>

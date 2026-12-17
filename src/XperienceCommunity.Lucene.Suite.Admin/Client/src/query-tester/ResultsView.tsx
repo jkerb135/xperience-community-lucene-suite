@@ -21,15 +21,19 @@ import type { Hit, SearchResult, SearchSteps } from "./compare";
 import { resultsStatus, type DeveloperFilters } from "./filters";
 import { DidYouMeanLine, TitleCell, cell, column, componentCell, fieldText, positionColumn, scoreColumn, titleButtonId, type OpenHit } from "./ResultParts";
 import { SearchTrace } from "./SearchTrace";
-import { adminHref, didYouMeanLine, humanizeFieldName, pinningRuleName, position, scoreRatio, traceSteps } from "./state";
+import { ItemActions } from "../reports/ItemActions";
+import { QueryActions, type TesterActions } from "./QueryActions";
+import { adminHref, didYouMeanLine, humanizeFieldName, pinHideReason, pinningRuleName, position, scoreRatio, traceSteps } from "./state";
 
 const PAGE_SIZES = [10, 25, 50];
 
 // Column widths are in 8 px units, and the npm Table adds 32 px of padding to each cell.
 const TITLE_MIN = 20;
 const FIELD_MAX_MIN = 12;
-// What the other fields share of a 740 px wide table (a 1280 px screen) after the #, Title and Score columns.
-const OTHER_FIELDS_PX = 360;
+// The Pin and Hide buttons: two 32 px icon buttons and their gap.
+const ACTIONS_MIN = 9;
+// What the other fields share of a 740 px wide table (a 1280 px screen) after the #, Title, Score and actions columns.
+const OTHER_FIELDS_PX = 360 - (ACTIONS_MIN * 8 + 32);
 
 /** The minimum width of each other field's column, small enough for all of them to fit beside #, Title and Score at 1280 px. */
 const fieldMinWidth = (fields: number) => Math.max(1, Math.min(FIELD_MAX_MIN, Math.floor((OTHER_FIELDS_PX / fields - 32) / 8)));
@@ -37,6 +41,9 @@ const fieldMinWidth = (fields: number) => Math.max(1, Math.min(FIELD_MAX_MIN, Ma
 interface ResultsViewProps {
   /** The last answer; undefined before the first one. */
   readonly result: SearchResult | undefined;
+  /** The query `result` was searched with. */
+  readonly query: string;
+  readonly actions: TesterActions;
   /** The switches that answer was searched with. */
   readonly resultSteps: SearchSteps;
   readonly inProgress: boolean;
@@ -66,6 +73,8 @@ interface ResultsViewProps {
 /** The Results view: what the search did, then the hits it returned with paging. Old rows stay on screen while a search runs. */
 export const ResultsView = ({
   result,
+  query,
+  actions,
   resultSteps,
   inProgress,
   failed,
@@ -96,13 +105,20 @@ export const ResultsView = ({
     const fieldMin = fieldMinWidth(otherFields.length);
     const top = Math.max(0, ...hits.map((hit) => hit.score));
     const title = (hit: Hit) => (titleField && fieldText(hit, titleField)) || hit.itemGuid || "(no title)";
+    const name = (hit: Hit) => `"${title(hit)}"`;
     const open = (i: number) => {
       const id = titleButtonId("results", hits, i);
       onOpenHit(hits[i], rules, () => document.getElementById(id) ?? tableArea.current);
     };
     return {
       open,
-      columns: [positionColumn, column("title", "Title", 40, TITLE_MIN), ...otherFields.map((f) => column(f, humanizeFieldName(f), 16, fieldMin)), scoreColumn],
+      columns: [
+        positionColumn,
+        column("title", "Title", 40, TITLE_MIN),
+        ...otherFields.map((f) => column(f, humanizeFieldName(f), 16, fieldMin)),
+        scoreColumn,
+        column("actions", "Actions", ACTIONS_MIN, ACTIONS_MIN),
+      ],
       rows: hits.map((hit, i): TableRow => {
         const at = position(page, pageSize, i);
         const pinnedBy = pinningRuleName(hit, rules);
@@ -122,11 +138,20 @@ export const ResultsView = ({
             )),
             ...otherFields.map((f) => cell(fieldText(hit, f), f)),
             componentCell("score", () => <DataBar value={hit.score.toFixed(4)} ratio={scoreRatio(hit.score, top)} tone="info" />),
+            componentCell("actions", () => (
+              <ItemActions
+                itemGuid={hit.itemGuid ?? ""}
+                name={name(hit)}
+                reason={pinHideReason(hit.itemGuid, query, actions.canManageRules)}
+                ruleCreatePath={actions.ruleCreatePath}
+                query={query}
+              />
+            )),
           ],
         };
       }),
     };
-  }, [result, page, pageSize, keyFields, onOpenHit]);
+  }, [result, query, actions, page, pageSize, keyFields, onOpenHit]);
 
   const sizes = [...new Set([defaultPageSize, ...PAGE_SIZES])].sort((a, b) => a - b);
   const noHits = result !== undefined && !result.error && result.totalHits === 0 && !inProgress && !failed;
@@ -148,6 +173,7 @@ export const ResultsView = ({
                   <TextWithLabel label="Elapsed" value={`${result.elapsedMilliseconds.toFixed(1)} ms`} />
                 </div>
                 <SearchTrace result={result} steps={trace} />
+                <QueryActions query={query} actions={actions} />
                 <DidYouMeanLine line={didYouMeanLine(result)} onRun={onRunSuggestion} />
                 {result.typoTolerancePreview && (
                   <span style={{ color: "var(--color-text-low-emphasis)" }}>

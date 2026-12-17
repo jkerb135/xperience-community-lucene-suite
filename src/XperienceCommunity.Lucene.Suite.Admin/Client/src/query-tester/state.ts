@@ -1,3 +1,5 @@
+import { MAX_CONDITION_LENGTH, isConditionText } from "../reports/handoff";
+
 export interface FacetValue {
   readonly label: string;
   readonly count: number;
@@ -261,3 +263,32 @@ export const position = (page: number, pageSize: number, index: number) => (page
 /** A score bar's share of the page's top score; 0 (empty bar) for non-finite or non-positive values. */
 export const scoreRatio = (score: number, top: number) =>
   Number.isFinite(score) && Number.isFinite(top) && score > 0 && top > 0 ? Math.min(1, score / top) : 0;
+
+/** Why a tester action that needs the searched query is unavailable for a blank one. */
+const NO_QUERY = "Search with a query first";
+
+/**
+ * Why "Pin for this query" and "Hide for this query" are unavailable for a hit, or null. The query becomes the new rule's
+ * condition, so it must be one a condition can hold; without one the pin or hide would apply to every search.
+ * @param itemGuid The hit's ItemGuid; null when the index does not store one.
+ * @param query The query the hit was found with.
+ */
+export const pinHideReason = (itemGuid: string | null, query: string, canManageRules: boolean): string | null => {
+  const text = query.trim();
+  return itemGuid === null
+    ? "The item has no ItemGuid"
+    : !canManageRules
+      ? "Requires Site search → Manage rules"
+      : text === ""
+        ? NO_QUERY
+        : !isConditionText(text)
+          ? `The query is longer than ${MAX_CONDITION_LENGTH} characters, the most a rule condition holds`
+          : null;
+};
+
+/**
+ * Why Create rule or Add synonym is unavailable for the searched query, or null.
+ * @param permission Name of the Site search permission the action needs, e.g. "Manage rules".
+ */
+export const queryActionReason = (query: string, allowed: boolean, permission: string): string | null =>
+  !allowed ? `Requires Site search → ${permission}` : query.trim() === "" ? NO_QUERY : null;
