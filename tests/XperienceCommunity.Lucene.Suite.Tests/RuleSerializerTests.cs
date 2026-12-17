@@ -23,19 +23,17 @@ public sealed class RuleSerializerTests
 
         Assert.Empty(result.Errors);
         var rule = Assert.IsType<RuleDefinition>(result.Definition);
-        var condition = Assert.Single(rule.Conditions);
+        var condition = Assert.Single(Assert.Single(rule.Groups).Conditions);
         Assert.Equal(RuleAnchoring.Contains, condition.Anchoring);
         Assert.Equal("coffee grinder", condition.Pattern);
         Assert.Equal(new RuleFacet("ContentType", "Article"), Assert.Single(condition.Facets));
         Assert.False(rule.Actions.PinsRespectFilters);
         Assert.Equal("x", rule.Actions.UserData!.Value.GetProperty("banner").GetString());
 
-        string conditionsJson = RuleSerializer.SerializeConditions(rule.Conditions);
-        string actionsJson = RuleSerializer.SerializeActions(rule.Actions);
+        var (conditionsJson, actionsJson) = RuleSerializer.WriteLegacy(rule)!.Value;
         Assert.Contains("\"anchoring\":\"contains\"", conditionsJson);
         var again = RuleSerializer.Parse(Metadata, conditionsJson, actionsJson).Definition!;
-        Assert.Equal(conditionsJson, RuleSerializer.SerializeConditions(again.Conditions));
-        Assert.Equal(actionsJson, RuleSerializer.SerializeActions(again.Actions));
+        Assert.Equal((conditionsJson, actionsJson), RuleSerializer.WriteLegacy(again));
     }
 
     [Fact]
@@ -44,7 +42,7 @@ public sealed class RuleSerializerTests
         var result = RuleSerializer.Parse(Metadata, """[{"anchoring":"is","pattern":"  "}]""", HideOne);
 
         Assert.Empty(result.Errors);
-        Assert.Equal(string.Empty, Assert.Single(result.Definition!.Conditions).Pattern);
+        Assert.Equal(string.Empty, Assert.Single(Assert.Single(result.Definition!.Groups).Conditions).Pattern);
     }
 
     [Fact]
@@ -53,7 +51,7 @@ public sealed class RuleSerializerTests
         var result = RuleSerializer.Parse(Metadata, null, $$"""{"pins":[{"itemGuid":"{{G1}}","position":3}]}""");
 
         var rule = Assert.IsType<RuleDefinition>(result.Definition);
-        Assert.Empty(rule.Conditions);
+        Assert.Empty(rule.Groups);
         Assert.Empty(rule.Actions.Hides);
         Assert.Empty(rule.Actions.Boosts);
         Assert.Null(rule.Actions.UserData);

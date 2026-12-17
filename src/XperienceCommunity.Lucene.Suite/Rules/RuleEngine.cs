@@ -27,12 +27,16 @@ internal sealed record RuleUserData(int RuleId, JsonElement Data);
 /// <param name="Hides">Hidden items ordered by Guid.</param>
 /// <param name="Boosts">Summed, clamped, non-zero boosts ordered by field then value.</param>
 /// <param name="UserData">User data in run order.</param>
+/// <param name="UnevaluatedRuleIds">
+/// Rules that apply to the search but hold a condition or action the engine does not evaluate, by id; they never fire.
+/// </param>
 internal sealed record RuleOutcome(
     IReadOnlyList<int> FiredRuleIds,
     IReadOnlyList<ResolvedPin> Pins,
     IReadOnlyList<Guid> Hides,
     IReadOnlyList<RuleBoost> Boosts,
-    IReadOnlyList<RuleUserData> UserData);
+    IReadOnlyList<RuleUserData> UserData,
+    IReadOnlyList<int> UnevaluatedRuleIds);
 
 /// <summary>Pure, deterministic rule matching and conflict resolution: no I/O, no clock.</summary>
 internal static class RuleEngine
@@ -41,12 +45,30 @@ internal static class RuleEngine
     public static RuleOutcome Evaluate(IEnumerable<RuleDefinition> rules, RuleInput input)
     {
         string query = RuleSerializer.NormalizeText(input.Query);
+        Func<RuleQueryCondition, bool> matches = condition => Matches(condition, input, query);
 
-        var fired = rules
-            .Where(rule => Fires(rule, input, query))
-            .OrderBy(rule => rule.Priority)
-            .ThenBy(rule => rule.Id)
-            .ToList();
+        var fired = new List<RuleDefinition>();
+        var unevaluated = new List<int>();
+        foreach (var rule in rules)
+        {
+            if (!Applies(rule, input))
+            {
+                continue;
+            }
+
+            // A rule is evaluated whole or not at all: one with a typed entry never fires on its built-in parts alone.
+            if (HasTypedEntries(rule))
+            {
+                unevaluated.Add(rule.Id);
+            }
+            else if (Matches(rule, matches))
+            {
+                fired.Add(rule);
+            }
+        }
+
+        fired = [.. fired.OrderBy(rule => rule.Priority).ThenBy(rule => rule.Id)];
+        unevaluated.Sort();
 
         var hides = new SortedSet<Guid>(fired.SelectMany(rule => rule.Actions.Hides));
         return new RuleOutcome(
@@ -54,15 +76,33 @@ internal static class RuleEngine
             ResolvePins(fired, hides),
             [.. hides],
             ResolveBoosts(fired),
-            [.. fired.Where(rule => rule.Actions.UserData is not null).Select(rule => new RuleUserData(rule.Id, rule.Actions.UserData!.Value))]);
+            [.. fired.Where(rule => rule.Actions.UserData is not null).Select(rule => new RuleUserData(rule.Id, rule.Actions.UserData!.Value))],
+            unevaluated);
     }
 
-    private static bool Fires(RuleDefinition rule, RuleInput input, string query) =>
+    /// <summary>Whether the rule's groups match when each built-in condition matches as <paramref name="matches"/> says; typed entries are ignored.</summary>
+    /// <param name="rule">The rule.</param>
+    /// <param name="matches">Decides one built-in condition.</param>
+    /// <returns>True when the rule has no groups, or any or all of them (as the rule says) match.</returns>
+    internal static bool Matches(RuleDefinition rule, Func<RuleQueryCondition, bool> matches) =>
+        rule.Groups.Count == 0
+        || (rule.Match == RuleMatch.Any ? rule.Groups.Any(group => Matches(group, matches)) : rule.Groups.All(group => Matches(group, matches)));
+
+    /// <summary>Whether the rule holds a condition or action that is not built in.</summary>
+    /// <param name="rule">The rule.</param>
+    /// <returns>True when a group has a typed condition or the rule has a typed action.</returns>
+    internal static bool HasTypedEntries(RuleDefinition rule) => rule.TypedActions.Count > 0 || rule.Groups.Any(group => group.Typed.Count > 0);
+
+    /// <summary>Whether the rule is enabled, targets the searched index and is inside its validity window.</summary>
+    private static bool Applies(RuleDefinition rule, RuleInput input) =>
         rule.Enabled
         && string.Equals(rule.IndexName, input.IndexName, StringComparison.OrdinalIgnoreCase)
         && (rule.ValidFromUtc is null || input.NowUtc >= rule.ValidFromUtc)
-        && (rule.ValidUntilUtc is null || input.NowUtc < rule.ValidUntilUtc)
-        && (rule.Conditions.Count == 0 || rule.Conditions.Any(condition => Matches(condition, input, query)));
+        && (rule.ValidUntilUtc is null || input.NowUtc < rule.ValidUntilUtc);
+
+    /// <summary>Whether an empty group, or any or all of its built-in conditions (as the group says), match.</summary>
+    private static bool Matches(RuleGroup group, Func<RuleQueryCondition, bool> matches) =>
+        group.Conditions.Count == 0 || (group.Match == RuleMatch.Any ? group.Conditions.Any(matches) : group.Conditions.All(matches));
 
     private static bool Matches(RuleQueryCondition condition, RuleInput input, string query) =>
         MatchesPattern(condition, query)
@@ -140,7 +180,7 @@ internal static class RuleEngine
                     continue;
                 }
 
-                bySlot[slot] = new ResolvedPin(pin.ItemGuid, slot, rule.Actions.PinsRespectFilters, rule.Id);
+                bySlot[slot] = new ResolvedPin(pin.ItemGuid, slot, pin.RespectFilters ?? rule.Actions.PinsRespectFilters, rule.Id);
                 pinned.Add(pin.ItemGuid);
             }
         }

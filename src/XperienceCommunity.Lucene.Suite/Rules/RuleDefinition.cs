@@ -2,15 +2,17 @@ using System.Text.Json;
 
 namespace XperienceCommunity.Lucene.Suite.Rules;
 
-/// <summary>A validated search rule: when any condition matches a search on <paramref name="IndexName"/>, its actions apply.</summary>
+/// <summary>A validated search rule: when its condition groups match a search on <paramref name="IndexName"/>, its actions apply.</summary>
 /// <param name="Id">Rule id; tie-break after <paramref name="Priority"/>.</param>
 /// <param name="IndexName">Kentico Lucene index the rule targets (case-insensitive).</param>
 /// <param name="Priority">1 runs first; earlier rules win pin conflicts.</param>
 /// <param name="Enabled">Whether the rule can fire.</param>
 /// <param name="ValidFromUtc">Inclusive start of the validity window; null is unbounded.</param>
 /// <param name="ValidUntilUtc">Exclusive end of the validity window; null is unbounded.</param>
-/// <param name="Conditions">OR'd conditions; empty fires on every search of the index.</param>
-/// <param name="Actions">What the rule does when it fires.</param>
+/// <param name="Match">Whether any or all of <paramref name="Groups"/> must match.</param>
+/// <param name="Groups">Condition groups; empty fires on every search of the index.</param>
+/// <param name="Actions">What the built-in actions do when the rule fires.</param>
+/// <param name="TypedActions">Actions of other registered types, or of types no longer registered, in stored order.</param>
 internal sealed record RuleDefinition(
     int Id,
     string IndexName,
@@ -18,8 +20,58 @@ internal sealed record RuleDefinition(
     bool Enabled,
     DateTime? ValidFromUtc,
     DateTime? ValidUntilUtc,
-    IReadOnlyList<RuleQueryCondition> Conditions,
-    RuleActions Actions);
+    RuleMatch Match,
+    IReadOnlyList<RuleGroup> Groups,
+    RuleActions Actions,
+    IReadOnlyList<RuleTypedEntry> TypedActions)
+{
+    /// <summary>
+    /// Creates a rule from conditions of which any must match: each condition becomes a group of its own, the groups combined with Any, so the
+    /// rule fires on exactly the searches it fired on before groups existed.
+    /// </summary>
+    /// <param name="id">Rule id.</param>
+    /// <param name="indexName">Targeted index.</param>
+    /// <param name="priority">1 runs first.</param>
+    /// <param name="enabled">Whether the rule can fire.</param>
+    /// <param name="validFromUtc">Inclusive start; null is unbounded.</param>
+    /// <param name="validUntilUtc">Exclusive end; null is unbounded.</param>
+    /// <param name="conditions">OR'd conditions; empty fires on every search of the index.</param>
+    /// <param name="actions">What the rule does when it fires.</param>
+    public RuleDefinition(
+        int id,
+        string indexName,
+        int priority,
+        bool enabled,
+        DateTime? validFromUtc,
+        DateTime? validUntilUtc,
+        IReadOnlyList<RuleQueryCondition> conditions,
+        RuleActions actions)
+        : this(id, indexName, priority, enabled, validFromUtc, validUntilUtc, RuleMatch.Any,
+            [.. conditions.Select(condition => new RuleGroup(RuleMatch.All, [condition], []))], actions, [])
+    {
+    }
+}
+
+/// <summary>Whether any or all parts must match.</summary>
+internal enum RuleMatch
+{
+    /// <summary>At least one part matches.</summary>
+    Any,
+
+    /// <summary>Every part matches.</summary>
+    All,
+}
+
+/// <summary>A group of conditions; an empty group matches every search.</summary>
+/// <param name="Match">Whether any or all of the conditions must match.</param>
+/// <param name="Conditions">Built-in conditions.</param>
+/// <param name="Typed">Conditions of other registered types, or of types no longer registered, in stored order.</param>
+internal sealed record RuleGroup(RuleMatch Match, IReadOnlyList<RuleQueryCondition> Conditions, IReadOnlyList<RuleTypedEntry> Typed);
+
+/// <summary>A stored condition or action that is not built in: its type identifier and its settings as stored.</summary>
+/// <param name="Type">The registered identifier, kept as stored even when no type is registered under it.</param>
+/// <param name="Properties">The settings object, or null when none was stored.</param>
+internal sealed record RuleTypedEntry(string Type, JsonElement? Properties);
 
 /// <summary>Stored rule fields outside the conditions and actions JSON.</summary>
 /// <param name="Id">Rule id.</param>
@@ -30,7 +82,7 @@ internal sealed record RuleDefinition(
 /// <param name="ValidUntilUtc">Exclusive end; Unspecified kind is read as UTC.</param>
 internal sealed record RuleMetadata(int Id, string IndexName, int Priority, bool Enabled, DateTime? ValidFromUtc, DateTime? ValidUntilUtc);
 
-/// <summary>One condition; every present part must match.</summary>
+/// <summary>A built-in condition; every present part must match.</summary>
 /// <param name="Anchoring">How <paramref name="Pattern"/> is compared; null together with a null pattern means any query.</param>
 /// <param name="Pattern">Normalized pattern; null means any query, "" with <see cref="RuleAnchoring.Is"/> means the empty (browse) query.</param>
 /// <param name="Facets">Facet pairs that must all be applied.</param>
@@ -63,7 +115,7 @@ public enum RuleAnchoring
 /// <param name="Hides">Items removed from results.</param>
 /// <param name="Boosts">Field/value score adjustments; negative buries.</param>
 /// <param name="UserData">Custom JSON object returned with the results.</param>
-/// <param name="PinsRespectFilters">Whether pinned items must still match the applied facets.</param>
+/// <param name="PinsRespectFilters">Whether pinned items without their own setting must still match the applied facets.</param>
 internal sealed record RuleActions(
     IReadOnlyList<RulePin> Pins,
     IReadOnlyList<Guid> Hides,
@@ -74,7 +126,8 @@ internal sealed record RuleActions(
 /// <summary>An item pinned at a 1-based position.</summary>
 /// <param name="ItemGuid">Pinned item.</param>
 /// <param name="Position">1-based position.</param>
-internal sealed record RulePin(Guid ItemGuid, int Position);
+/// <param name="RespectFilters">Whether the item must still match the applied facets; null follows <see cref="RuleActions.PinsRespectFilters"/>.</param>
+internal sealed record RulePin(Guid ItemGuid, int Position, bool? RespectFilters = null);
 
 /// <summary>A score adjustment for documents whose field has the value.</summary>
 /// <param name="Field">Index field name.</param>
@@ -90,8 +143,11 @@ internal sealed record RuleFilter(string Field, string Value);
 /// <summary>Size limits enforced by <see cref="RuleSerializer"/> and <see cref="RuleActionBuilder"/>.</summary>
 internal static class RuleLimits
 {
-    /// <summary>Conditions per rule.</summary>
+    /// <summary>Conditions per rule in the shape without groups, and conditions per group.</summary>
     public const int Conditions = 25;
+
+    /// <summary>Condition groups per rule.</summary>
+    public const int Groups = 25;
 
     /// <summary>Characters per normalized pattern.</summary>
     public const int PatternLength = 200;

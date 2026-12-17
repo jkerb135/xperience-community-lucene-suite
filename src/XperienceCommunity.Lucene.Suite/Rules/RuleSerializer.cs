@@ -69,11 +69,24 @@ internal static partial class RuleSerializer
         return new RuleParseResult(definition, []);
     }
 
-    /// <summary>Serializes conditions to the stored JSON shape.</summary>
-    public static string SerializeConditions(IReadOnlyList<RuleQueryCondition> conditions) => JsonSerializer.Serialize(conditions, Options);
+    /// <summary>
+    /// Writes a rule in the shape without groups, which the rule editor reads: a conditions array of which any must match and an actions object.
+    /// </summary>
+    /// <param name="definition">The rule.</param>
+    /// <returns>The conditions and actions JSON, or null when the rule has typed entries or groups that shape cannot express.</returns>
+    public static (string Conditions, string Actions)? WriteLegacy(RuleDefinition definition)
+    {
+        // Each group must be one condition (or none), and the groups must be combined with Any, the only way the shape combines conditions.
+        if (RuleEngine.HasTypedEntries(definition)
+            || (definition.Match == RuleMatch.All && definition.Groups.Count > 1)
+            || definition.Groups.Any(group => group.Conditions.Count > 1))
+        {
+            return null;
+        }
 
-    /// <summary>Serializes actions to the stored JSON shape.</summary>
-    public static string SerializeActions(RuleActions actions) => JsonSerializer.Serialize(actions, Options);
+        var conditions = definition.Groups.Select(group => group.Conditions.Count == 0 ? new RuleQueryCondition(null, null, [], []) : group.Conditions[0]);
+        return (JsonSerializer.Serialize(conditions, Options), JsonSerializer.Serialize(definition.Actions, Options));
+    }
 
     /// <summary>Trims, collapses whitespace and lower-cases invariantly; no PII placeholders, unlike the analytics scrubber.</summary>
     internal static string NormalizeText(string? text) =>

@@ -200,18 +200,23 @@ internal static class RuleEditMapping
         return RuleSerializer.Parse(metadata, model.Conditions, actions);
     }
 
-    /// <summary>The row's new values: the edited fields, with the normalized JSON of the validated definition.</summary>
-    public static StoredRule Apply(RuleEditModel model, RuleDefinition definition, StoredRule stored) => stored with
+    /// <summary>The row's new values: the edited fields, with the normalized JSON of the validated definition in the shape the editor reads.</summary>
+    /// <exception cref="InvalidOperationException">When the definition cannot be written in the editor's shape.</exception>
+    public static StoredRule Apply(RuleEditModel model, RuleDefinition definition, StoredRule stored)
     {
-        DisplayName = model.DisplayName.Trim(),
-        Description = string.IsNullOrWhiteSpace(model.Description) ? null : model.Description,
-        Enabled = definition.Enabled,
-        Priority = definition.Priority,
-        ValidFromUtc = definition.ValidFromUtc,
-        ValidUntilUtc = definition.ValidUntilUtc,
-        Conditions = RuleSerializer.SerializeConditions(definition.Conditions),
-        Actions = RuleSerializer.SerializeActions(definition.Actions),
-    };
+        var (conditions, actions) = RuleSerializer.WriteLegacy(definition)!.Value;
+        return stored with
+        {
+            DisplayName = model.DisplayName.Trim(),
+            Description = string.IsNullOrWhiteSpace(model.Description) ? null : model.Description,
+            Enabled = definition.Enabled,
+            Priority = definition.Priority,
+            ValidFromUtc = definition.ValidFromUtc,
+            ValidUntilUtc = definition.ValidUntilUtc,
+            Conditions = conditions,
+            Actions = actions,
+        };
+    }
 
     private static void AddArray(JsonObject actions, string name, string? json)
     {

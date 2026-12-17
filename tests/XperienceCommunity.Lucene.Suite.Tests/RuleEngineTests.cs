@@ -68,6 +68,47 @@ public sealed class RuleEngineTests
         Assert.True(Fired(Evaluate([Rule(1)], "water")));
     }
 
+    [Theory]
+    [InlineData(RuleMatch.All, "best coffee grinder", true)]
+    [InlineData(RuleMatch.All, "coffee", false)]
+    [InlineData(RuleMatch.Any, "grinder", true)]
+    [InlineData(RuleMatch.Any, "tea", false)]
+    public void Group_NeedsAllOrAnyOfItsConditions(object match, string query, bool fires)
+    {
+        var rule = Rule(1) with { Groups = [Group((RuleMatch)match, Condition(RuleAnchoring.Contains, "coffee"), Condition(RuleAnchoring.Contains, "grinder"))] };
+
+        Assert.Equal(fires, Fired(Evaluate([rule], query)));
+    }
+
+    [Theory]
+    [InlineData(RuleMatch.All, "best coffee grinder", true)]
+    [InlineData(RuleMatch.All, "coffee", false)]
+    [InlineData(RuleMatch.Any, "coffee", true)]
+    [InlineData(RuleMatch.Any, "tea", false)]
+    public void Rule_NeedsAllOrAnyOfItsGroups(object match, string query, bool fires)
+    {
+        var rule = Rule(1) with
+        {
+            Match = (RuleMatch)match,
+            Groups = [Group(RuleMatch.Any, Condition(RuleAnchoring.Contains, "coffee")), Group(RuleMatch.Any, Condition(RuleAnchoring.Contains, "grinder"))],
+        };
+
+        Assert.Equal(fires, Fired(Evaluate([rule], query)));
+    }
+
+    [Fact]
+    public void RuleWithATypedEntry_NeverFires_AndIsReportedWhenItApplies()
+    {
+        var typedCondition = Rule(1) with { Groups = [new RuleGroup(RuleMatch.Any, [Condition()], [new RuleTypedEntry("Acme.Cart", null)])] };
+        var typedAction = Rule(2) with { TypedActions = [new RuleTypedEntry("Acme.Promote", null)] };
+        var disabled = typedAction with { Id = 4, Enabled = false };
+
+        var outcome = Evaluate([typedCondition, typedAction, Rule(3), disabled]);
+
+        Assert.Equal([3], outcome.FiredRuleIds);
+        Assert.Equal([1, 2], outcome.UnevaluatedRuleIds);
+    }
+
     [Fact]
     public void ValidityWindow_IsFromInclusive_UntilExclusive()
     {
@@ -120,6 +161,14 @@ public sealed class RuleEngineTests
         ]);
 
         Assert.Equal([new ResolvedPin(A, 1, true, 1), new ResolvedPin(C, 2, true, 1), new ResolvedPin(B, 3, false, 2)], outcome.Pins);
+    }
+
+    [Fact]
+    public void PinsOwnFilterFlag_OverridesTheRules()
+    {
+        var outcome = Evaluate([Rule(1, pins: [new(A, 1, false), new(B, 2)], respectFilters: true)]);
+
+        Assert.Equal([new ResolvedPin(A, 1, false, 1), new ResolvedPin(B, 2, true, 1)], outcome.Pins);
     }
 
     [Fact]
@@ -237,6 +286,8 @@ public sealed class RuleEngineTests
 
     private static RuleQueryCondition Condition(RuleAnchoring? anchoring = null, string? pattern = null, RuleFacet[]? facets = null, string[]? contexts = null) =>
         new(anchoring, pattern, facets ?? [], contexts ?? []);
+
+    private static RuleGroup Group(RuleMatch match, params RuleQueryCondition[] conditions) => new(match, conditions, []);
 
     private static RuleInput Input(string? query, Dictionary<string, IReadOnlyList<string>>? facets = null, string[]? contexts = null) =>
         new(Index, query, facets ?? [], new HashSet<string>(contexts ?? [], StringComparer.Ordinal), Now);

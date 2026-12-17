@@ -789,7 +789,7 @@ public sealed class AnalyticsInstallerDatabaseTests
         Assert.Equal((rule.RuleID, "rule-test", 2, true), (definition.Id, definition.IndexName, definition.Priority, definition.Enabled));
         Assert.Equal(new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc), definition.ValidFromUtc);
         Assert.Equal(DateTimeKind.Utc, definition.ValidFromUtc!.Value.Kind);
-        Assert.Equal("coffee grinder", Assert.Single(definition.Conditions).Pattern);
+        Assert.Equal("coffee grinder", Assert.Single(Assert.Single(definition.Groups).Conditions).Pattern);
         Assert.Equal(new RulePin(pinned, 1), Assert.Single(definition.Actions.Pins));
         Execute("DELETE FROM LuceneSuite_Rule WHERE IndexName = 'rule-test'");
     }

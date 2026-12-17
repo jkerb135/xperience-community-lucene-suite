@@ -125,10 +125,10 @@ internal sealed class SearchInsightService(
             buckets);
     }
 
-    /// <summary>Whether the rule has no conditions, or one that asks for nothing, so it fires whatever is searched.</summary>
+    /// <summary>Whether the rule's groups match whatever is searched, counting a condition that asks for nothing as matching.</summary>
     /// <param name="rule">The rule.</param>
     private static bool FiresOnEverySearch(RuleDefinition rule) =>
-        rule.Conditions.Count == 0 || rule.Conditions.Any(condition => condition is { Pattern: null, Facets.Count: 0, Contexts.Count: 0 });
+        !RuleEngine.HasTypedEntries(rule) && RuleEngine.Matches(rule, condition => condition is { Pattern: null, Facets.Count: 0, Contexts.Count: 0 });
 
     /// <summary>Adds the synonyms that apply to each finding's query and the rules that target it; rules that fire on every search are left out.</summary>
     /// <param name="indexName">The reported index.</param>
