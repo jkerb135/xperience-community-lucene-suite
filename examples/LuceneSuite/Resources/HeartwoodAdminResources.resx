@@ -37,4 +37,19 @@
   <data name="heartwood.rules.seasonalsale.label.explain" xml:space="preserve">
     <value>Shown to editors only.</value>
   </data>
+  <data name="heartwood.rules.featurebrand.name" xml:space="preserve">
+    <value>Feature a brand</value>
+  </data>
+  <data name="heartwood.rules.featurebrand.description" xml:space="preserve">
+    <value>Raises one of the store's brands in the results.</value>
+  </data>
+  <data name="heartwood.rules.featurebrand.brand.label" xml:space="preserve">
+    <value>Brand</value>
+  </data>
+  <data name="heartwood.rules.featurebrand.strength.label" xml:space="preserve">
+    <value>Strength</value>
+  </data>
+  <data name="heartwood.rules.featurebrand.strength.explain" xml:space="preserve">
+    <value>1 to 100; a higher strength ranks the brand's products further up.</value>
+  </data>
 </root>

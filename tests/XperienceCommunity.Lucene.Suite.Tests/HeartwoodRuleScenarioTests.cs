@@ -30,4 +30,16 @@ public sealed class HeartwoodRuleScenarioTests
 
         Assert.Equal(fires, result);
     }
+
+    // Bug: the action boosts another field, the wrong brand or a fixed strength instead of the editor's choice.
+    [Fact]
+    public async Task FeatureBrand_BoostsTheChosenBrand_ByTheChosenStrength()
+    {
+        var actions = new RuleActionBuilder();
+
+        await new FeatureBrandAction().Apply(new FeatureBrandProperties { Brand = "Stillwater Lathe", Strength = 70 },
+            new RuleActionContext("Heartwood", null, "lathe", 1), actions, CancellationToken.None);
+
+        Assert.Equal([new RuleBoost("Brand", "Stillwater Lathe", 70)], actions.Boosts);
+    }
 }
