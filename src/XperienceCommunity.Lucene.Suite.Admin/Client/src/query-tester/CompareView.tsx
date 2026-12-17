@@ -24,20 +24,20 @@ import {
   TextWithLabel,
   type TableRow,
 } from "@kentico/xperience-admin-components";
-import type { DeveloperFilters } from "./filters";
+import { compareStatus, type DeveloperFilters } from "./filters";
 import type { ContextChoices } from "./ContextsPanel";
 import { VisitorRow } from "./VisitorRow";
 import { columnArguments, markerLabel, missingFrom, rankChanges, type Hit, type RankChange, type SearchResult, type SideSettings, type Sides } from "./compare";
 import { STEP_FAILED, didYouMeanLine, latestRequest, pinningRuleName, scoreRatio, traceSteps, type FacetSelection, type FiredRule } from "./state";
-import { CorrectionTags, DidYouMeanLine, RuleChips, StopwordTags, SynonymTags, TitleCell, cell, column as tableColumn, componentCell } from "./ResultParts";
+import { CorrectionTags, DidYouMeanLine, RuleChips, StopwordTags, SynonymTags, TitleCell, cell, column as tableColumn, componentCell, positionColumn, scoreColumn, titleButtonId, type OpenHit } from "./ResultParts";
 import { DataBar } from "../reports/patterns";
 import { openTarget } from "../reports/QueryTable";
 import { visuallyHidden } from "../reports/dashboard";
 
 const ComparePageSize = 20;
 
-const BASELINE_COLUMNS = [tableColumn("position", "#", 5, 5), tableColumn("title", "Title"), tableColumn("score", "Score", 22, 20)];
-const TUNED_COLUMNS = [tableColumn("position", "#", 5, 5), tableColumn("title", "Title"), tableColumn("moved", "Moved", 10, 8)];
+const BASELINE_COLUMNS = [positionColumn, tableColumn("title", "Title"), scoreColumn];
+const TUNED_COLUMNS = [positionColumn, tableColumn("title", "Title"), tableColumn("moved", "Moved", 10, 8)];
 
 interface CompareViewProps {
   readonly query: string;
@@ -46,7 +46,7 @@ interface CompareViewProps {
   readonly developer: DeveloperFilters;
   readonly titleField: string | undefined;
   readonly contextChoices: ContextChoices;
-  readonly onOpenHit: (hit: Hit, firedRules: readonly FiredRule[], returnTo: HTMLElement) => void;
+  readonly onOpenHit: OpenHit;
   /** Runs a column's "Did you mean" suggestion as the shared query. */
   readonly onRunSuggestion: (text: string) => void;
   /** Unsaved field weights JSON handed over from Index settings, or null; kept in page state only. */
@@ -97,9 +97,22 @@ const Moved = ({ change }: { change: RankChange }) => {
   );
 };
 
-const titleCell = (hit: Hit, index: number, rules: readonly FiredRule[], titleField: string | undefined) => {
-  const pinnedBy = pinningRuleName(hit, rules);
-  return componentCell("title", () => <TitleCell title={titleOf(hit, titleField)} pinnedAt={pinnedBy === null ? null : index + 1} pinnedBy={pinnedBy} />);
+/** Opens the details of a column's i-th hit; focus returns to its title button, or to the table when the hit is gone by then. */
+const openRow = (table: string, hits: readonly Hit[], i: number, rules: readonly FiredRule[], tableRef: RefObject<HTMLDivElement>, onOpenHit: OpenHit) =>
+  onOpenHit(hits[i], rules, () => document.getElementById(titleButtonId(table, hits, i)) ?? tableRef.current);
+
+/** The title cell of a column's i-th hit. */
+const titleCell = (table: string, hits: readonly Hit[], i: number, rules: readonly FiredRule[], titleField: string | undefined, onOpen: () => void) => {
+  const pinnedBy = pinningRuleName(hits[i], rules);
+  return componentCell("title", () => (
+    <TitleCell
+      id={titleButtonId(table, hits, i)}
+      title={titleOf(hits[i], titleField)}
+      pinnedAt={pinnedBy === null ? null : i + 1}
+      pinnedBy={pinnedBy}
+      onOpen={onOpen}
+    />
+  ));
 };
 
 /**
@@ -120,7 +133,7 @@ const useColumnSearch = (
   const [request] = useState(latestRequest);
   const [result, setResult] = useState<SearchResult>();
   const [lastGood, setLastGood] = useState<SearchResult>();
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -146,6 +159,7 @@ const useColumnSearch = (
 /** The result a column shows: the latest, or the last good one while the latest is a rejection. */
 const shownResult = (search: ReturnType<typeof useColumnSearch>) => (search.result?.error ? search.lastGood : search.result);
 
+/** The Compare view: the shared query searched with two sets of settings, Baseline and Tuned, side by side. */
 export const CompareView = ({
   query,
   selection,
@@ -166,7 +180,6 @@ export const CompareView = ({
   // What each column shows; a rejection is reported from the latest result while these stay visible.
   const baseline = { result: shownResult(baselineSearch) };
   const tuned = { result: shownResult(tunedSearch) };
-  // Table rows cannot take focus, so the details panel returns focus to the column's table.
   const baselineTable = useRef<HTMLDivElement>(null);
   const tunedTable = useRef<HTMLDivElement>(null);
 
@@ -180,30 +193,30 @@ export const CompareView = ({
         disabled: false,
         cells: [
           cell(String(i + 1), "position"),
-          titleCell(hit, i, rules, titleField),
+          titleCell("baseline", hits, i, rules, titleField, () => openRow("baseline", hits, i, rules, baselineTable, onOpenHit)),
           componentCell("score", () => <DataBar value={hit.score.toFixed(4)} ratio={scoreRatio(hit.score, top)} tone="info" />),
         ],
       }),
     );
-  }, [baseline.result, titleField]);
+  }, [baseline.result, titleField, onOpenHit]);
 
   const tunedRows = useMemo(() => {
     const hits = hitsOf(tuned.result);
     const rules = tuned.result?.firedRules ?? [];
     const changes = baseline.result && !baseline.result.error ? rankChanges(baseline.result.hits, hits) : [];
-    return hits.map((hit, i): TableRow => {
+    return hits.map((_, i): TableRow => {
       const change = changes[i];
       return {
         identifier: i,
         disabled: false,
         cells: [
           cell(String(i + 1), "position"),
-          titleCell(hit, i, rules, titleField),
+          titleCell("tuned", hits, i, rules, titleField, () => openRow("tuned", hits, i, rules, tunedTable, onOpenHit)),
           componentCell("moved", () => (change ? <Moved change={change} /> : <span />)),
         ],
       };
     });
-  }, [baseline.result, tuned.result, titleField]);
+  }, [baseline.result, tuned.result, titleField, onOpenHit]);
 
   const column = (
     key: "baseline" | "tuned",
@@ -326,7 +339,7 @@ export const CompareView = ({
                       <Table
                         columns={key === "baseline" ? BASELINE_COLUMNS : TUNED_COLUMNS}
                         rows={rows}
-                        onRowClick={(id) => tableRef.current && onOpenHit(hits[id as number], result.firedRules, tableRef.current)}
+                        onRowClick={(i) => openRow(key, hits, i as number, result.firedRules, tableRef, onOpenHit)}
                       />
                     </div>
                   )}
@@ -351,8 +364,15 @@ export const CompareView = ({
     );
   };
 
+  const loading = baselineSearch.loading || tunedSearch.loading;
+  const total = ({ result }: ReturnType<typeof useColumnSearch>) => (result && !result.error ? result.totalHits : null);
+
   return (
     <Stack spacing={Spacing.XL}>
+      {/* Outside the busy region, whose announcements wait until it is no longer busy. */}
+      <div role="status" style={visuallyHidden}>
+        {loading ? "" : compareStatus(total(baselineSearch), total(tunedSearch))}
+      </div>
       <span style={{ color: "var(--color-text-low-emphasis)" }}>
         {`Each column runs the same query with its own settings. Arrows show how far Tuned moved each document compared with Baseline. Both columns show the first ${ComparePageSize} results and search as the visitor above, unless a column has its own.`}
       </span>
@@ -374,7 +394,7 @@ export const CompareView = ({
             : "Both columns use the saved field weights. Your unsaved ones go back with you to Index settings."}
         </NotificationBarWarning>
       )}
-      <div>
+      <div aria-busy={loading}>
         <Row spacingX={Spacing.L} spacingY={Spacing.L}>
           <Column cols={Cols.Col12} colsMd={Cols.Col6} colsLg={Cols.Col6}>
             {column("baseline", "Baseline", baselineSearch, baselineRows, baselineTable)}

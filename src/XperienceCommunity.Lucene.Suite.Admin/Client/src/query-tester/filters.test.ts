@@ -2,15 +2,16 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   allValid,
+  compareStatus,
   emptyRow,
   hasDeveloperFilters,
   nextKey,
   noDeveloperFilters,
   parseBound,
+  resultsStatus,
   rowErrors,
   searchAfterFilterChange,
   sortLabel,
-  statusText,
   tagLabel,
   toArguments,
   withoutRow,
@@ -88,7 +89,32 @@ test("a filter change searches page 1 again, keeping the query and size", () => 
   assert.deepEqual(searchAfterFilterChange({ query: "bowl", page: 4, size: 25 }), { query: "bowl", page: 1, size: 25 });
 });
 
-test("the status line adds filter and sort counts only when they apply", () => {
-  assert.equal(statusText(36, noDeveloperFilters), "36 results");
-  assert.equal(statusText(1, { rows: [row({}), row({}), row({})], sort: { field: "Price", type: "double", descending: false } }), "1 result, 3 filters, sorted by Price");
+test("the Results status names the hits, what the steps did, and the filters and sort, singular or plural", () => {
+  const answer = (totalHits: number) => ({ totalHits, error: null });
+  const trace = (rules: number, corrections: number) => [
+    { id: "synonyms", state: "ran", count: 3 } as const,
+    { id: "rules", state: "ran", count: rules } as const,
+    { id: "corrections", state: "ran", count: corrections } as const,
+  ];
+  const developer = { rows: [row({}), row({}), row({})], sort: { field: "Price", type: "double" as const, descending: false } };
+
+  assert.equal(resultsStatus(answer(36), false, trace(2, 1), noDeveloperFilters), "36 results, 2 rules fired, 1 correction");
+  assert.equal(resultsStatus(answer(1), false, trace(1, 2), noDeveloperFilters), "1 result, 1 rule fired, 2 corrections");
+  assert.equal(resultsStatus(answer(0), false, trace(0, 0), noDeveloperFilters), "0 results");
+  assert.equal(resultsStatus(answer(1), false, [], developer), "1 result, 3 filters, sorted by Price");
+});
+
+test("the Results status says what failed instead of reading as a normal search", () => {
+  const answer = { totalHits: 36, error: null };
+  assert.equal(resultsStatus(answer, true, [], noDeveloperFilters), "Search failed");
+  assert.equal(resultsStatus({ totalHits: 0, error: "Unknown field." }, false, [], noDeveloperFilters), "Search rejected: Unknown field.");
+  assert.equal(resultsStatus(answer, false, [{ id: "rules", state: "failed", count: 0 }], noDeveloperFilters), "36 results, rules failed");
+});
+
+test("the Compare status gives both totals and names a column that failed", () => {
+  assert.equal(compareStatus(36, 41), "Baseline 36, Tuned 41 results");
+  assert.equal(compareStatus(36, 1), "Baseline 36, Tuned 1 result");
+  assert.equal(compareStatus(null, 41), "Baseline failed, Tuned 41 results");
+  assert.equal(compareStatus(1, null), "Baseline 1 result, Tuned failed");
+  assert.equal(compareStatus(null, null), "Search failed");
 });

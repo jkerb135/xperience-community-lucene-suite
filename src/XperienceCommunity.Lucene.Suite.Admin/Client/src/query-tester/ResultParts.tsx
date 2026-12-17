@@ -23,6 +23,7 @@ import {
   type FiredRule,
   type RemovedStopword,
 } from "./state";
+import type { Hit } from "./compare";
 
 export const column = (name: string, caption: string, maxWidth = 40, minWidth = 12): TableColumn => ({
   name,
@@ -34,6 +35,28 @@ export const column = (name: string, caption: string, maxWidth = 40, minWidth = 
   sortable: false,
   searchable: false,
 });
+
+/** The # column of both views: wide enough for the highest position a search can reach. */
+export const positionColumn = column("position", "#", 5, 4);
+
+/** The Score column of both views, at least as wide as a score with its shortest bar. */
+export const scoreColumn = column("score", "Score", 22, 11);
+
+/** Every stored value of a field, joined; empty when the hit has none. */
+export const fieldText = (hit: Hit, field: string) => (hit.fields[field] ?? []).join(", ");
+
+/**
+ * Opens a hit's details.
+ * @param returnTo Finds the element that gets focus when the details close. It is looked up then, because the table can have rendered again.
+ */
+export type OpenHit = (hit: Hit, firedRules: readonly FiredRule[], returnTo: () => HTMLElement | null) => void;
+
+/**
+ * Id of the title button of the i-th hit. It follows the document rather than its position, so focus finds it after a new render;
+ * several hits of one document (one per language) are numbered.
+ */
+export const titleButtonId = (table: string, hits: readonly Hit[], i: number) =>
+  `${table}-title-${hits[i].itemGuid ?? "none"}-${hits.slice(0, i).filter((hit) => hit.itemGuid === hits[i].itemGuid).length}`;
 
 // Stored fields can hold content HTML: they are only ever passed as plain strings (StringCell, TextWithLabel without valueAsHtml).
 export const cell = (value: string, columnName: string): StringCell => ({ type: CellType.String, value, columnName });
@@ -151,14 +174,48 @@ export const DidYouMeanLine = ({ line, onRun }: { line: DidYouMeanLineState; onR
     </span>
   ) : null;
 
-/** Result title on one line, after a "Pinned #n" Tag when a rule pinned the hit. */
-export const TitleCell = ({ title, pinnedAt, pinnedBy }: { title: string; pinnedAt: number | null; pinnedBy: string | null }) => (
+interface TitleCellProps {
+  /** Id of the button, which focus returns to when the details close. */
+  readonly id: string;
+  readonly title: string;
+  /** Position of a pinned hit; null for an organic one. */
+  readonly pinnedAt: number | null;
+  readonly pinnedBy: string | null;
+  readonly onOpen: () => void;
+}
+
+// A column of results lists many titles, so only the link color marks them as buttons.
+const titleButtonStyle: CSSProperties = {
+  ...suggestionStyle,
+  textDecoration: "none",
+  textAlign: "left",
+  minWidth: 0,
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+};
+
+/** Result title on one line, as a button that opens the hit's details, after a "Pinned #n" Tag when a rule pinned the hit. */
+export const TitleCell = ({ id, title, pinnedAt, pinnedBy, onOpen }: TitleCellProps) => (
   <span style={{ display: "flex", alignItems: "center", gap: Spacing.S, minWidth: 0 }}>
     {pinnedAt !== null && (
       <span style={{ flexShrink: 0 }}>
         <Tag label={`Pinned #${pinnedAt}`} background={{ color: Colors.BackgroundSelected }} tooltipText={pinnedBy ? `Pinned by ${pinnedBy}` : undefined} />
       </span>
     )}
-    <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{title}</span>
+    <button
+      type="button"
+      id={id}
+      title={title}
+      aria-haspopup="dialog"
+      style={titleButtonStyle}
+      onClick={(event) => {
+        // The row opens the details on click too; without this they would open twice.
+        event.stopPropagation();
+        onOpen();
+      }}
+    >
+      {title}
+    </button>
   </span>
 );

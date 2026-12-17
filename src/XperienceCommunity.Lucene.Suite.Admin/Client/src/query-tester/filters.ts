@@ -1,3 +1,5 @@
+import type { TraceStep } from "./state";
+
 /** What a developer filter row tests: an exact term, any value, or a range. */
 export type Condition = "equals" | "exists" | "between";
 
@@ -173,14 +175,61 @@ export const withoutSort = (filters: DeveloperFilters): DeveloperFilters => ({ .
 /** The search to run after the filters change: the same query and size, always from page 1, because the result set changed. */
 export const searchAfterFilterChange = <T extends { readonly page: number }>(last: T): T => ({ ...last, page: 1 });
 
-/** The status line read after a search: "36 results, 3 filters, sorted by Price". */
-export const statusText = (totalHits: number, { rows, sort }: DeveloperFilters) => {
-  const parts = [`${totalHits.toLocaleString()} ${totalHits === 1 ? "result" : "results"}`];
+/** A number with its noun: "1 result", "1,240 results". */
+const counted = (count: number, one: string, many: string) => `${count.toLocaleString()} ${count === 1 ? one : many}`;
+
+/**
+ * The status line read after a Results search: "36 results, 2 rules fired, 1 correction, 3 filters, sorted by Price".
+ * Steps that failed are named, and steps that changed nothing are left out.
+ * @param result The search's answer; undefined before the first one, which reads as nothing.
+ * @param failed Whether the latest search failed.
+ * @param trace What each step of the search did.
+ * @param developer The developer filters and sort it was sent with.
+ */
+export const resultsStatus = (
+  result: { readonly totalHits: number; readonly error: string | null } | undefined,
+  failed: boolean,
+  trace: readonly TraceStep[],
+  { rows, sort }: DeveloperFilters,
+) => {
+  if (failed) {
+    return "Search failed";
+  }
+  if (!result) {
+    return "";
+  }
+  if (result.error) {
+    return `Search rejected: ${result.error}`;
+  }
+  const parts = [counted(result.totalHits, "result", "results")];
+  for (const { id, state, count } of trace) {
+    if (state === "failed") {
+      parts.push(`${id} failed`);
+    } else if (count > 0 && id === "rules") {
+      parts.push(counted(count, "rule fired", "rules fired"));
+    } else if (count > 0 && id === "corrections") {
+      parts.push(counted(count, "correction", "corrections"));
+    }
+  }
   if (rows.length > 0) {
-    parts.push(`${rows.length} ${rows.length === 1 ? "filter" : "filters"}`);
+    parts.push(counted(rows.length, "filter", "filters"));
   }
   if (sort.field.trim() !== "") {
     parts.push(`sorted by ${sort.field.trim()}`);
   }
   return parts.join(", ");
 };
+
+/**
+ * The status line read after both Compare columns finished: "Baseline 36, Tuned 41 results".
+ * @param baseline Baseline's total hits; null when its search failed or was rejected.
+ * @param tuned Tuned's total hits; null when its search failed or was rejected.
+ */
+export const compareStatus = (baseline: number | null, tuned: number | null) =>
+  baseline === null
+    ? tuned === null
+      ? "Search failed"
+      : `Baseline failed, Tuned ${counted(tuned, "result", "results")}`
+    : tuned === null
+      ? `Baseline ${counted(baseline, "result", "results")}, Tuned failed`
+      : `Baseline ${baseline.toLocaleString()}, Tuned ${counted(tuned, "result", "results")}`;
