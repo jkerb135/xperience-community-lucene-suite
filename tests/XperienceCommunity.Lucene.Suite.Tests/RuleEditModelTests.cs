@@ -32,63 +32,31 @@ public sealed class RuleEditModelTests
         """[{"anchoring":"contains","pattern":"coffee"}]""", actions,
         new DateTime(2026, 10, 11, 8, 30, 15, 123, DateTimeKind.Utc));
 
-    // Bug: a rule stored without groups opens in that shape, or the current editor's fields lose the boosts, custom data or the version token.
+    // Bug: a rule stored without groups opens in that shape, or loses its boosts, custom data or the version token.
     [Fact]
-    public void FromRule_OpensTheGroupedShape_FillsTheCurrentEditorsFields_AndCarriesTheVersion()
+    public void FromRule_OpensTheGroupedShape_AndCarriesTheVersion()
     {
         var model = RuleEditMapping.FromRule(Stored($$$"""{"pins":[{{{Pin}}}],"boosts":[{"field":"Type","value":"Article","strength":40}],"userData":{"banner":"x"}}"""));
 
         Assert.Equal("""{"match":"any","groups":[{"match":"all","conditions":[{"type":"LuceneSuite.QueryText","properties":{"anchoring":"contains","pattern":"coffee"}}]}]}""", model.Conditions);
-        Assert.Equal(["LuceneSuite.Pin", "LuceneSuite.Boost", "LuceneSuite.CustomData"], JsonNode.Parse(model.Actions)!.AsArray().Select(entry => entry!["type"]!.GetValue<string>()));
-        Assert.Equal("""[{"field":"Type","value":"Article","strength":40}]""", model.Boosts);
-        Assert.Equal("x", JsonNode.Parse(model.UserData!)!["banner"]!.GetValue<string>());
+        Assert.Equal(
+            """[{"type":"LuceneSuite.Pin","properties":{"itemGuid":"11111111-1111-1111-1111-111111111111","position":2,"respectFilters":true}},{"type":"LuceneSuite.Boost","properties":{"field":"Type","value":"Article","strength":40}},{"type":"LuceneSuite.CustomData","properties":{"data":{"banner":"x"}}}]""",
+            model.Actions);
         Assert.Equal((3, true), (model.Priority, model.Enabled));
         Assert.False(RuleEditMapping.IsStale(model.LoadedVersion, Stored("{}")));
     }
 
-    [Fact]
-    public void PinsHidesAndFilterSetting_RoundTripThroughTheForm()
-    {
-        string stored = $$$"""{"pins":[{{{Pin}}}],"hides":["{{{Hide}}}"],"pinsRespectFilters":false,"boosts":[{"field":"Old","value":"x","strength":5}]}""";
 
-        var model = RuleEditMapping.FromRule(Stored(stored));
-        var actions = JsonNode.Parse(RuleEditMapping.ActionsJson(model))!;
-
-        Assert.False(model.PinsRespectFilters);
-        Assert.True(JsonNode.DeepEquals(JsonNode.Parse(stored), actions));
-    }
-
-    [Fact]
-    public void ActionsJson_DropsEmptyLists_AndAddsCustomData()
-    {
-        var model = new RuleEditModel { Boosts = "[]", Pins = "[]", Hides = " ", UserData = """{"a":1}""" };
-
-        var actions = JsonNode.Parse(RuleEditMapping.ActionsJson(model))!.AsObject();
-
-        Assert.Equal(["userData", "pinsRespectFilters"], actions.Select(property => property.Key));
-        Assert.Equal(1, actions["userData"]!["a"]!.GetValue<int>());
-        Assert.True(actions["pinsRespectFilters"]!.GetValue<bool>());
-    }
 
     [Fact]
     public void Validate_RefusesAnItemBothPinnedAndHidden_OnTheHide()
     {
         var model = RuleEditMapping.FromRule(Stored($$"""{"pins":[{{Pin}}]}"""));
-        model.Hides = """["11111111-1111-1111-1111-111111111111"]""";
+        model.Actions = model.Actions.Replace("]", """,{"type":"LuceneSuite.Hide","properties":{"itemGuid":"11111111-1111-1111-1111-111111111111"}}]""", StringComparison.Ordinal);
 
         Assert.Equal(["actions[1].properties.itemGuid"], RuleEditMapping.Validate(model, Stored("{}"), "articles").Errors.Select(error => error.Path));
     }
 
-    [Fact]
-    public void HidesConflictRule_NamesOverlappingItems_AndIgnoresMalformedJson()
-    {
-        string pins = $"[{Pin}]";
-
-        Assert.Contains("11111111-1111-1111-1111-111111111111", RuleHidesConflictValidationRule.Conflict("""["11111111-1111-1111-1111-111111111111"]""", pins));
-        Assert.Null(RuleHidesConflictValidationRule.Conflict($"""["{Hide}"]""", pins));
-        Assert.Null(RuleHidesConflictValidationRule.Conflict("[{", pins));
-        Assert.Null(RuleHidesConflictValidationRule.Conflict("""["11111111-1111-1111-1111-111111111111"]""", "[1]"));
-    }
 
     [Fact]
     public void ValidateAndApply_StoreNormalizedJson_AndPreservePins()
@@ -96,7 +64,7 @@ public sealed class RuleEditModelTests
         var stored = Stored($$"""{"pins":[{{Pin}}]}""");
         var model = RuleEditMapping.FromRule(stored);
         model.Conditions = """[{"anchoring":"contains","pattern":"  Coffee  GRINDER "}]""";
-        model.Boosts = """[{"field":"Type","value":"Article","strength":50}]""";
+        model.Actions = model.Actions.Replace("]", """,{"type":"LuceneSuite.Boost","properties":{"field":"Type","value":"Article","strength":50}}]""", StringComparison.Ordinal);
 
         var result = RuleEditMapping.Validate(model, stored, "articles");
         var saved = RuleEditMapping.Apply(model, result.Definition!, stored);
@@ -106,16 +74,16 @@ public sealed class RuleEditModelTests
         Assert.Equal(["LuceneSuite.Pin", "LuceneSuite.Boost"], JsonNode.Parse(saved.Actions)!.AsArray().Select(entry => entry!["type"]!.GetValue<string>()));
     }
 
-    // Bug: a save through the current editor, which never shows them, drops conditions and actions of types this site does not register.
+    // Bug: a save drops conditions and actions of types this site does not register.
     [Fact]
-    public void UnknownConditionsAndActions_AreKept_WhenTheCurrentEditorSaves()
+    public void UnknownConditionsAndActions_AreKept_WhenTheEditorSaves()
     {
         var stored = Stored("""[{"type":"Acme.Promote","properties":{"brand":"Acme","boost":3}},{"type":"LuceneSuite.Hide","properties":{"itemGuid":"22222222-2222-2222-2222-222222222222"}}]""") with
         {
             Conditions = """{"match":"all","groups":[{"match":"any","conditions":[{"type":"Acme.CartValue","properties":{"minimum":50}}]}]}""",
         };
         var model = RuleEditMapping.FromRule(stored);
-        model.Boosts = """[{"field":"Type","value":"Article","strength":40}]""";
+        model.Actions = model.Actions.Replace("]", """,{"type":"LuceneSuite.Boost","properties":{"field":"Type","value":"Article","strength":40}}]""", StringComparison.Ordinal);
 
         var saved = RuleEditMapping.Apply(model, RuleEditMapping.Validate(model, stored, "articles").Definition!, stored);
 
@@ -142,24 +110,18 @@ public sealed class RuleEditModelTests
         static RuleDefinition Definition(StoredRule rule) => RuleSerializer.Parse(new RuleMetadata(1, "articles", 1, true, null, null), rule.Conditions, rule.Actions).Definition!;
     }
 
-    // Bug: after a save writes per-pin settings, the current editor's checkbox no longer shows them or no longer changes them.
+    // Bug: opening and saving a rule whose pins differ in their filter setting gives every pin the same one.
     [Fact]
-    public void PinsFilterSetting_SurvivesASave_AndTheCheckboxStillChangesIt()
+    public void PinsKeepTheirOwnFilterSetting_ThroughOpenAndSave()
     {
-        var first = Save(Stored($$"""{"pins":[{{Pin}}],"pinsRespectFilters":false}"""), respectFilters: null);
-        var reopened = RuleEditMapping.FromRule(first);
-        var second = Save(first, respectFilters: true);
+        string pins = """[{"type":"LuceneSuite.Pin","properties":{"itemGuid":"11111111-1111-1111-1111-111111111111","position":1,"respectFilters":true}},{"type":"LuceneSuite.Pin","properties":{"itemGuid":"33333333-3333-3333-3333-333333333333","position":2,"respectFilters":false}}]""";
+        var stored = Stored(pins);
+        var model = RuleEditMapping.FromRule(stored);
 
-        Assert.False(reopened.PinsRespectFilters);
-        Assert.DoesNotContain("respectFilters", reopened.Pins, StringComparison.Ordinal);
-        Assert.Contains("\"respectFilters\":true", second.Actions, StringComparison.Ordinal);
+        var saved = RuleEditMapping.Apply(model, RuleEditMapping.Validate(model, stored, "articles").Definition!, stored);
 
-        static StoredRule Save(StoredRule stored, bool? respectFilters)
-        {
-            var model = RuleEditMapping.FromRule(stored);
-            model.PinsRespectFilters = respectFilters ?? model.PinsRespectFilters;
-            return RuleEditMapping.Apply(model, RuleEditMapping.Validate(model, stored, "articles").Definition!, stored);
-        }
+        Assert.Equal(pins, model.Actions);
+        Assert.Equal(pins, saved.Actions);
     }
 
     // Bug: the editor's save path skips the name check rules saved from code get, so a name only the form's field rule catches is stored.
@@ -203,20 +165,13 @@ public sealed class RuleEditModelTests
     [InlineData(RuleJsonSection.Conditions, "[{", "conditions")]
     [InlineData(RuleJsonSection.Conditions, "[]", "")]
     [InlineData(RuleJsonSection.Conditions, """{"groups":[{"conditions":[{"type":"LuceneSuite.QueryText","properties":{"anchoring":"is"}}]}]}""", "groups[0].conditions[0].properties.pattern")]
-    [InlineData(RuleJsonSection.Boosts, """[{"field":"Type","value":"a","strength":0}]""", "actions.boosts[0].strength")]
-    [InlineData(RuleJsonSection.Boosts, "[{", "actions.boosts")]
-    [InlineData(RuleJsonSection.Boosts, "[]", "")]
-    [InlineData(RuleJsonSection.Pins, $$$"""[{{{Pin}}},{"itemGuid":"33333333-3333-3333-3333-333333333333","position":2}]""", "actions.pins[1].position")]
-    [InlineData(RuleJsonSection.Pins, """[{"itemGuid":"33333333-3333-3333-3333-333333333333","position":301}]""", "actions.pins[0].position")]
-    [InlineData(RuleJsonSection.Pins, "[{", "actions.pins")]
-    [InlineData(RuleJsonSection.Pins, "[]", "")]
-    [InlineData(RuleJsonSection.Hides, $"""["{Hide}","{Hide}"]""", "actions.hides[1]")]
-    [InlineData(RuleJsonSection.Hides, "[{", "actions.hides")]
-    [InlineData(RuleJsonSection.Hides, "[]", "")]
-    [InlineData(RuleJsonSection.UserData, "[1]", "actions.userData")]
-    [InlineData(RuleJsonSection.UserData, "{", "actions.userData")]
-    [InlineData(RuleJsonSection.UserData, "  ", "")]
-    [InlineData(RuleJsonSection.UserData, """{"a":1}""", "")]
+    [InlineData(RuleJsonSection.Actions, """[{"type":"LuceneSuite.Boost","properties":{"field":"Type","value":"a","strength":0}}]""", "actions[0].properties.strength")]
+    [InlineData(RuleJsonSection.Actions, $$$$"""[{"type":"LuceneSuite.Pin","properties":{{{{Pin}}}}},{"type":"LuceneSuite.Pin","properties":{"itemGuid":"33333333-3333-3333-3333-333333333333","position":2}}]""", "actions[1].properties.position")]
+    [InlineData(RuleJsonSection.Actions, $$$"""[{"type":"LuceneSuite.Hide","properties":{"itemGuid":"{{{Hide}}}"}},{"type":"LuceneSuite.Hide","properties":{"itemGuid":"{{{Hide}}}"}}]""", "actions[1].properties.itemGuid")]
+    [InlineData(RuleJsonSection.Actions, """[{"type":"LuceneSuite.CustomData","properties":{"data":"{"}}]""", "actions[0].properties.data")]
+    [InlineData(RuleJsonSection.Actions, """[{"type":"Acme.Gone","properties":{"any":1}}]""", "")]
+    [InlineData(RuleJsonSection.Actions, "[{", "actions")]
+    [InlineData(RuleJsonSection.Actions, "[]", "actions")]
     public void SectionValidator_ReportsOnlyItsOwnPaths(RuleJsonSection section, string json, string expected) =>
         Assert.Equal(expected, string.Join(",", RuleSectionValidator.Validate(section, json).Select(error => error.Path).Order(StringComparer.Ordinal)));
 
@@ -262,12 +217,15 @@ public sealed class RuleEditModelTests
     public void PrimaryAction(string json, string? expected) => Assert.Equal(expected, RuleSummaries.PrimaryAction(json));
 
     [Fact]
-    public void FieldMessage_SummarizesStructuredSections_AndShowsCustomDataErrors()
+    public void FieldMessage_SummarizesErrorsOnControls_AndWordsTheWholeActionsListsOwn()
     {
         RuleError[] two = [new("conditions[0].pattern", "a"), new("conditions[1].pattern", "b")];
 
         Assert.Equal("Fix the 2 highlighted problems.", RuleJsonValidationRule.Message(RuleJsonSection.Conditions, two));
-        Assert.Equal("Must be a JSON object.", RuleJsonValidationRule.Message(RuleJsonSection.UserData, [new("actions.userData", "Must be a JSON object.")]));
+        Assert.Equal("Fix the highlighted problem.", RuleJsonValidationRule.Message(RuleJsonSection.Actions, [new("actions[0].properties.position", "a")]));
+
+        var none = Assert.Single(RuleSectionValidator.Validate(RuleJsonSection.Actions, "[]"));
+        Assert.Equal(("actions", "Add at least one action."), (none.Path, RuleJsonValidationRule.Message(RuleJsonSection.Actions, [none])));
     }
 
     [Fact]
@@ -279,7 +237,7 @@ public sealed class RuleEditModelTests
         model.Status = "Expired";
 
         Assert.Null(plain.Status);
-        Assert.Equal(RuleEditMapping.ActionsJson(plain), RuleEditMapping.ActionsJson(model));
+        Assert.Equal(plain.Actions, model.Actions);
         Assert.Equal(
             RuleEditMapping.Apply(plain, RuleEditMapping.Validate(plain, stored, "articles").Definition!, stored),
             RuleEditMapping.Apply(model, RuleEditMapping.Validate(model, stored, "articles").Definition!, stored));
@@ -325,10 +283,8 @@ public sealed class RuleEditModelTests
 
     [Theory]
     [InlineData("Conditions", "[{\"anchoring\":\"contains\",\"pattern\":\"\"}]", "conditions[0]")]
-    [InlineData("Boosts", "[{\"field\":\"\",\"value\":\"x\",\"factor\":2}]", "actions.boosts[0]")]
-    [InlineData("Pins", "[{\"itemGuid\":\"not-a-guid\",\"position\":1}]", "actions.pins[0]")]
-    [InlineData("Hides", "[\"not-a-guid\"]", "actions.hides[0]")]
-    [InlineData("UserData", "{}", "section")]
+    [InlineData("Actions", "[{\"type\":\"LuceneSuite.Pin\",\"properties\":{\"itemGuid\":\"not-a-guid\",\"position\":1}}]", "actions[0]")]
+    [InlineData("Boosts", "[]", "section")]
     [InlineData("1", "[]", "section")]
     [InlineData(null, "[]", "section")]
     public async Task ValidateSectionCommand_UsesTheSectionValidator_AndRejectsOtherSections(string? section, string json, string pathPrefix)
@@ -415,8 +371,8 @@ public sealed class RuleEditModelTests
         Assert.Equal("ContentType", Assert.Single(facets.Facets).Dimension);
         Assert.Equal("articles", Assert.Single(search.Requests).IndexName);
 
-        Assert.Equal(RuleItemsFormComponent.IndexMissingMessage, (await Conditions(search, log, indexIdentifier: 8).FacetValues()).Result.Error);
-        Assert.Equal(RuleItemsFormComponent.IndexMissingMessage, (await Conditions(search, log, indexIdentifier: 0).FacetValues()).Result.Error);
+        Assert.Equal(RuleActionsFormComponent.IndexMissingMessage, (await Conditions(search, log, indexIdentifier: 8).FacetValues()).Result.Error);
+        Assert.Equal(RuleActionsFormComponent.IndexMissingMessage, (await Conditions(search, log, indexIdentifier: 0).FacetValues()).Result.Error);
         Assert.Single(search.Requests);
 
         var failed = (await Conditions(new RecordingSearch(new InvalidOperationException("boom")), log, indexIdentifier: 7).FacetValues()).Result;

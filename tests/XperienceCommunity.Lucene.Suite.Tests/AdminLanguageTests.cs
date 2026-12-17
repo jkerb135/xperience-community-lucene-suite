@@ -37,8 +37,8 @@ public sealed class AdminLanguageTests
             Assert.Equal("Erstellen Sie eine Suche.", SearchListingPage.EmptyText);
             Assert.Equal("Unbekannter Status 'x'.", RuleListing.UnknownStatus("x"));
             Assert.Equal(
-                "Höchstens 1024 Bytes.",
-                RuleJsonValidationRule.Message(RuleJsonSection.UserData, [ValidationTexts.UserDataTooLarge.At("actions.userData", 1024)]));
+                "Höchstens 10 Pins.",
+                RuleJsonValidationRule.Message(RuleJsonSection.Actions, [ValidationTexts.TooManyPins.At("actions", 10)]));
 
             // The client gets the worded reason at the same path; a message the admin wrote itself is kept.
             Assert.Equal(
@@ -85,7 +85,6 @@ public sealed class AdminLanguageTests
         {
             ["lucenesuite.admin.searches.empty"] = "Erstellen Sie eine Suche.",
             ["lucenesuite.admin.rules.unknownstatus"] = "Unbekannter Status '{0}'.",
-            ["lucenesuite.admin.validation.userdata.toolarge"] = "Höchstens {0} Bytes.",
             ["lucenesuite.admin.validation.pins.toomany"] = "Höchstens {0} Pins.",
         };
 

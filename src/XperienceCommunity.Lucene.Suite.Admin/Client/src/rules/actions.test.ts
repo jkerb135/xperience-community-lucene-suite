@@ -7,6 +7,7 @@ import {
   addHides,
   addPins,
   customDataText,
+  integerOrText,
   newAction,
   parseActions,
   partitionActionErrors,
@@ -104,4 +105,9 @@ test("server errors land on their action or on the whole field", () => {
   assert.deepEqual(errors.entry(12).map((error) => error.field), ["type"]);
   assert.deepEqual(errors.entry(1), []);
   assert.deepEqual(errors.field.map((error) => error.message), ["d"]);
+});
+
+// Bug: a position or strength typed as "1.5" or "x" is saved as some number, so the server never reports it on its input.
+test("a number field posts an integer as a number and anything else as typed", () => {
+  assert.deepEqual(["12", " -40 ", "1.5", "x", ""].map(integerOrText), [12, -40, "1.5", "x", ""]);
 });

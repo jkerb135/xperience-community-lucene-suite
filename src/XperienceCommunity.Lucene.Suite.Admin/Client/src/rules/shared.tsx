@@ -7,11 +7,10 @@ import type { RuleType } from "./ruleTypes";
 import { text } from "../text.ts";
 import { debounce, isShown, submitsPageForm, type RuleError } from "./state";
 
-/** Props the server sends to the rule JSON components (RuleJsonClientProperties). */
+/** Props the server sends to the conditions component (RuleJsonClientProperties). */
 export interface RuleJsonFormComponentProps extends FormComponentProps<string> {
   readonly maxConditions: number;
   readonly maxContexts: number;
-  readonly maxBoosts: number;
 }
 
 export const isEditable = (props: FormComponentProps<string>) => (props.editMode ?? FormEditMode.Default) === FormEditMode.Default && !props.disabled;
@@ -29,7 +28,7 @@ export const keepEnterInside = (onEnter?: (input: HTMLInputElement) => void) => 
 };
 
 /** The rule edit pages' ValidateSection command checks one of these. */
-export type RuleSection = "Conditions" | "Actions" | "Boosts" | "Pins" | "Hides";
+export type RuleSection = "Conditions" | "Actions";
 
 /**
  * Asks the page's ValidateSection command for errors 400 ms after the last change; stale answers are dropped.

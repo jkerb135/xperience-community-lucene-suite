@@ -72,17 +72,17 @@ public sealed class SuiteItemLookupTests
     [Fact]
     public async Task ItemCommands_FailClosed_WhenTheIndexIsUnresolved_OrTheRequestIsTooLarge()
     {
-        var component = new RulePinsFormComponent(new NoLocalization(), new NoIndexes(), null!, null!) { IndexIdentifier = 4 };
+        var component = new RuleActionsFormComponent(new NoLocalization(), new NoIndexes(), null!, null!) { IndexIdentifier = 4 };
 
         var search = await component.Search(new RuleItemSearchArguments { Query = "coffee" });
         var describe = await component.Describe(new RuleItemDescribeArguments { Items = [Shirt] });
         var tooMany = await component.Describe(new RuleItemDescribeArguments { Items = [.. Enumerable.Range(0, SuiteItemLookup.MaxItems + 1).Select(_ => Guid.NewGuid())] });
         var duplicates = await component.Describe(new RuleItemDescribeArguments { Items = [.. Enumerable.Repeat(Shirt, SuiteItemLookup.MaxItems + 1)] });
 
-        Assert.Equal(RuleItemsFormComponent.IndexMissingMessage, search.Result.Error);
-        Assert.Equal(RuleItemsFormComponent.IndexMissingMessage, describe.Result.Error);
+        Assert.Equal(RuleActionsFormComponent.IndexMissingMessage, search.Result.Error);
+        Assert.Equal(RuleActionsFormComponent.IndexMissingMessage, describe.Result.Error);
         Assert.Equal($"At most {SuiteItemLookup.MaxItems} items can be shown.", tooMany.Result.Error);
-        Assert.Equal(RuleItemsFormComponent.IndexMissingMessage, duplicates.Result.Error); // de-duplicated under the cap
+        Assert.Equal(RuleActionsFormComponent.IndexMissingMessage, duplicates.Result.Error); // de-duplicated under the cap
         Assert.Empty(search.Result.Items);
     }
 

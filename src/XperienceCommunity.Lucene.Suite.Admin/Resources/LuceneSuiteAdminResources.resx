@@ -630,9 +630,6 @@
   <data name="lucenesuite.admin.rules.category.actions.tooltip" xml:space="preserve">
     <value>What happens to the results when the rule fires.</value>
   </data>
-  <data name="lucenesuite.admin.rules.field.userdata" xml:space="preserve">
-    <value>Custom data</value>
-  </data>
   <data name="lucenesuite.admin.rules.field.status" xml:space="preserve">
     <value>Status</value>
   </data>
@@ -666,21 +663,6 @@
   <data name="lucenesuite.admin.rules.field.validuntil.explanation" xml:space="preserve">
     <value>In your local time; the status line above shows it in UTC. Leave empty to run indefinitely.</value>
   </data>
-  <data name="lucenesuite.admin.rules.field.boosts" xml:space="preserve">
-    <value>Boosts and buries</value>
-  </data>
-  <data name="lucenesuite.admin.rules.field.pins" xml:space="preserve">
-    <value>Pinned items</value>
-  </data>
-  <data name="lucenesuite.admin.rules.field.pinsrespectfilters" xml:space="preserve">
-    <value>Pinned items must match the applied filters</value>
-  </data>
-  <data name="lucenesuite.admin.rules.field.hides" xml:space="preserve">
-    <value>Hidden items</value>
-  </data>
-  <data name="lucenesuite.admin.rules.field.userdata.explanation" xml:space="preserve">
-    <value>Returned with the search results when the rule fires, for example to show a banner. A JSON object of at most 1 KB.</value>
-  </data>
   <data name="lucenesuite.admin.rules.facetvaluesfailed" xml:space="preserve">
     <value>Facet values could not be loaded.</value>
   </data>
@@ -707,24 +689,6 @@
   </data>
   <data name="lucenesuite.admin.rules.items.toomany" xml:space="preserve">
     <value>At most {0} items can be shown.</value>
-  </data>
-  <data name="lucenesuite.admin.rules.items.conflict" xml:space="preserve">
-    <value>These items are also pinned: {0}. Remove them from one list.</value>
-  </data>
-  <data name="lucenesuite.admin.rules.items.conflict.description" xml:space="preserve">
-    <value>No item is both pinned and hidden</value>
-  </data>
-  <data name="lucenesuite.admin.rules.json.boosts" xml:space="preserve">
-    <value>Boosts are not valid JSON.</value>
-  </data>
-  <data name="lucenesuite.admin.rules.json.pins" xml:space="preserve">
-    <value>Pins are not valid JSON.</value>
-  </data>
-  <data name="lucenesuite.admin.rules.json.hides" xml:space="preserve">
-    <value>Hidden items are not valid JSON.</value>
-  </data>
-  <data name="lucenesuite.admin.rules.json.userdata" xml:space="preserve">
-    <value>Custom data is not valid JSON.</value>
   </data>
   <data name="lucenesuite.admin.synonyms.field.input.explanation" xml:space="preserve">
     <value>Searches for this term also find the terms below; searches for those terms do not find it.</value>
@@ -1120,7 +1084,7 @@
     <value>1–100 letters, digits, '_', '.' or '-'.</value>
   </data>
   <data name="lucenesuite.admin.validation.actions.none" xml:space="preserve">
-    <value>At least one pin, hide, boost or userData is required.</value>
+    <value>Add at least one action.</value>
   </data>
   <data name="lucenesuite.admin.validation.pins.toomany" xml:space="preserve">
     <value>At most {0} pins.</value>

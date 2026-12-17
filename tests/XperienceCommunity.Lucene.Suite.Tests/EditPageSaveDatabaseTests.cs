@@ -88,9 +88,10 @@ public sealed class EditPageSaveDatabaseTests
         }
     }
 
-    // Bug: a save stores a developer's settings that break their form rules, which the editor refuses while editing; or valid ones are not stored grouped.
+    // Bug: a save stores a developer's settings that break their form rules, which the editor refuses while editing; or valid ones, or any
+    // action type, are not stored grouped as posted.
     [DatabaseFact]
-    public async Task Rule_SaveRefusesADevelopersSettingsThatBreakTheirRules_AtTheirPath_AndStoresValidOnesGrouped()
+    public async Task Rule_SaveRefusesADevelopersSettingsThatBreakTheirRules_AtTheirPath_AndStoresValidOnesAndEveryActionTypeGrouped()
     {
         var services = Install();
         var rules = services.GetRequiredService<IInfoProvider<RuleInfo>>();
@@ -110,7 +111,7 @@ public sealed class EditPageSaveDatabaseTests
             Assert.IsType<NavigateResponse>(await Process(page, Sample(minimumResults: 2), Items()));
             var saved = rules.Get().WhereEquals(nameof(RuleInfo.IndexName), Index).Single();
             Assert.Contains("""{"type":"Tests.Editor.Sample","properties":{"phrase":"chuck","minimumResults":2}}""", saved.Conditions, StringComparison.Ordinal);
-            Assert.Equal("""[{"type":"LuceneSuite.CustomData","properties":{"data":{"a":1}}}]""", saved.Actions);
+            Assert.Equal(Actions, saved.Actions);
         }
         finally
         {
@@ -121,11 +122,19 @@ public sealed class EditPageSaveDatabaseTests
         {
             DisplayName = "Sample",
             Conditions = $$$"""{"match":"any","groups":[{"match":"all","conditions":[{"type":"Tests.Editor.Sample","properties":{"phrase":"chuck","minimumResults":{{{minimumResults}}}}}]}]}""",
-            UserData = """{"a":1}""",
+            Actions = Actions,
         };
 
         static ICollection<IFormItem> Items() => [Named(new RuleStatusFormComponent(), nameof(RuleEditModel.Status), null)];
     }
+
+    // In the order a save writes them: pins, hides, boosts, custom data, then other types.
+    private const string Actions =
+        """[{"type":"LuceneSuite.Pin","properties":{"itemGuid":"11111111-1111-1111-1111-111111111111","position":1,"respectFilters":false}},"""
+        + """{"type":"LuceneSuite.Hide","properties":{"itemGuid":"22222222-2222-2222-2222-222222222222"}},"""
+        + """{"type":"LuceneSuite.Boost","properties":{"field":"Type","value":"Article","strength":-20}},"""
+        + """{"type":"LuceneSuite.CustomData","properties":{"data":{"a":1}}},"""
+        + """{"type":"Tests.Editor.SampleAction","properties":{"weight":3}}]""";
 
     // Bug: a developer's setting that breaks its form rules passes the conditions check the editor runs while editing and on save, so the editor
     // cannot show it on its condition; or the check reports it under another path.

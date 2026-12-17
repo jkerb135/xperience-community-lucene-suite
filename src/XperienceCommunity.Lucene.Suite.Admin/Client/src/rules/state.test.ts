@@ -2,29 +2,15 @@ import "../test-english.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  boostAlias,
-  boostControlPaths,
-  canAdd,
   debounce,
   isShown,
   limitText,
-  parseBoosts,
   partitionErrors,
   removeAt,
   replaceAt,
-  serializeBoosts,
-  addHides,
-  addPins,
   fieldValue,
-  hideControlPaths,
   nextFreePositions,
-  parseHides,
-  parsePins,
   pickerRow,
-  pinAlias,
-  pinControlPaths,
-  serializeHides,
-  serializePins,
   submitsPageForm,
   toggleItem,
   TYPED,
@@ -40,43 +26,25 @@ import {
   statusArguments,
 } from "./state.ts";
 
-test("boosts round-trip; a non-integer strength is sent as typed for the server to report", () => {
-  const rows = parseBoosts(JSON.stringify([{ field: "Type", value: "Article", strength: -40 }]));
-
-  assert.deepEqual(rows, [{ field: "Type", value: "Article", strength: "-40" }]);
-  assert.equal(serializeBoosts(rows), '[{"field":"Type","value":"Article","strength":-40}]');
-  assert.equal(serializeBoosts([{ field: "a", value: "b", strength: "1.5" }]), '[{"field":"a","value":"b","strength":"1.5"}]');
-});
-
-test("server errors land on their controls; the rest are listed", () => {
-  const rows = parseBoosts('[{"field":"","value":"b","strength":1}]');
-
+test("server errors land on their controls, through an alias when given; the rest are listed", () => {
   const { byPath, unmatched } = partitionErrors(
     [
-      { path: "actions.boosts[0].field", message: "Required." },
-      { path: "actions.boosts", message: "At most 50 boosts." },
+      { path: "filters[0].field", message: "Required." },
+      { path: "filters[1]", message: "Already filtered." },
+      { path: "filters", message: "At most 10 filters." },
     ],
-    boostControlPaths(rows),
+    ["filters[0].field", "filters[1].value"],
+    (path) => (/^filters\[\d+\]$/.test(path) ? `${path}.value` : path),
   );
 
-  assert.equal(byPath.get("actions.boosts[0].field"), "Required.");
-  assert.deepEqual(unmatched.map((e) => e.path), ["actions.boosts"]);
+  assert.equal(byPath.get("filters[0].field"), "Required.");
+  assert.equal(byPath.get("filters[1].value"), "Already filtered.");
+  assert.deepEqual(unmatched.map((e) => e.path), ["filters"]);
 });
 
-test("a duplicate-boost row error shows on that row's value", () => {
-  const rows = parseBoosts('[{"field":"a","value":"b","strength":1},{"field":"a","value":"b","strength":2}]');
-
-  const { byPath, unmatched } = partitionErrors([{ path: "actions.boosts[1]", message: "Already boosted." }], boostControlPaths(rows), boostAlias);
-
-  assert.equal(byPath.get("actions.boosts[1].value"), "Already boosted.");
-  assert.equal(unmatched.length, 0);
-});
-
-test("list helpers and limits", () => {
+test("list helpers", () => {
   assert.deepEqual(replaceAt(["a", "b"], 1, "c"), ["a", "c"]);
   assert.deepEqual(removeAt(["a", "b", "c"], 1), ["a", "c"]);
-  assert.equal(canAdd(24, 25), true);
-  assert.equal(canAdd(25, 25), false);
 });
 
 test("debounce runs only the last call", async () => {
@@ -96,22 +64,6 @@ test("next free positions fill gaps first", () => {
   assert.deepEqual(nextFreePositions([2], 0), []);
 });
 
-test("addPins appends new items at free positions and skips pinned or repeated ones", () => {
-  const rows = parsePins(JSON.stringify([{ itemGuid: "AAA", position: 1 }, { itemGuid: "bbb", position: 3 }]));
-  const next = addPins(rows, ["aaa", "ccc", "ddd", "CCC"]);
-  assert.deepEqual(next.slice(2), [
-    { itemGuid: "ccc", position: "2" },
-    { itemGuid: "ddd", position: "4" },
-  ]);
-  assert.equal(serializePins(next), '[{"itemGuid":"AAA","position":1},{"itemGuid":"bbb","position":3},{"itemGuid":"ccc","position":2},{"itemGuid":"ddd","position":4}]');
-});
-
-test("pins keep a non-integer position as typed; hides round-trip", () => {
-  assert.equal(serializePins([{ itemGuid: "a", position: "x" }]), '[{"itemGuid":"a","position":"x"}]');
-  assert.deepEqual(addHides(parseHides('["a"]'), ["A", "b", "b"]), ["a", "b"]);
-  assert.equal(serializeHides(["a", "b"]), '["a","b"]');
-});
-
 test("picker rows: added items are checked and disabled, the other list's items are disabled", () => {
   const added = new Set(["a"]);
   const excluded = new Set(["b"]);
@@ -122,27 +74,10 @@ test("picker rows: added items are checked and disabled, the other list's items 
   assert.equal(toggleItem(selected, "c", false).size, 0);
 });
 
-test("pin and hide error paths map to their controls", () => {
-  const rows = parsePins('[{"itemGuid":"a","position":1}]');
-  const { byPath, unmatched } = partitionErrors(
-    [
-      { path: "actions.pins[0]", message: "Must be an object." },
-      { path: "actions.pins[0].position", message: "Must be 1–300." },
-      { path: "actions.pins", message: "At most 300 pins." },
-    ],
-    pinControlPaths(rows),
-    pinAlias,
-  );
-  assert.equal(byPath.get("actions.pins[0].itemGuid"), "Must be an object.");
-  assert.equal(byPath.get("actions.pins[0].position"), "Must be 1–300.");
-  assert.equal(unmatched.length, 1);
-  assert.deepEqual(hideControlPaths(["a", "b"]), ["actions.hides[0]", "actions.hides[1]"]);
-});
-
 test("fieldValue reads another field regardless of key casing", () => {
-  assert.equal(fieldValue({ pins: "[]" }, "Pins"), "[]");
-  assert.equal(fieldValue({ Pins: 1 }, "Pins"), undefined);
-  assert.equal(fieldValue(undefined, "Pins"), undefined);
+  assert.equal(fieldValue({ terms: "[]" }, "TERMS"), "[]");
+  assert.equal(fieldValue({ Terms: 1 }, "TERMS"), undefined);
+  assert.equal(fieldValue(undefined, "TERMS"), undefined);
 });
 
 test("errors stay hidden until the control or its group was left, or a save failed", () => {

@@ -21,7 +21,7 @@ using XperienceCommunity.Lucene.Suite.Search;
 
 namespace XperienceCommunity.Lucene.Suite.Admin.Rules;
 
-/// <summary>Client properties shared by the rule JSON components: the limits the client enforces on "Add".</summary>
+/// <summary>Client properties of the conditions component: the limits the client enforces on "Add".</summary>
 public sealed class RuleJsonClientProperties : FormComponentClientProperties<string>
 {
     /// <summary>Most conditions per rule.</summary>
@@ -29,9 +29,6 @@ public sealed class RuleJsonClientProperties : FormComponentClientProperties<str
 
     /// <summary>Most contexts per condition.</summary>
     public int MaxContexts { get; set; } = RuleLimits.Contexts;
-
-    /// <summary>Most boosts per rule.</summary>
-    public int MaxBoosts { get; set; } = RuleLimits.Boosts;
 }
 
 /// <summary>Errors of a field's JSON, as returned by the edit pages' validation commands.</summary>
@@ -41,7 +38,7 @@ public sealed record RuleJsonValidationResult(IReadOnlyList<RuleError> Errors);
 /// <summary>Arguments of the rule edit pages' ValidateSection command.</summary>
 public sealed class RuleJsonValidationArguments
 {
-    /// <summary>The field's section: Conditions, Boosts, Pins or Hides.</summary>
+    /// <summary>The field's section: Conditions or Actions.</summary>
     public string? Section { get; set; }
 
     /// <summary>The component's current JSON.</summary>
@@ -82,7 +79,7 @@ public sealed class RuleConditionsFormComponent(
         string? indexName = IndexIdentifier > 0 ? indexManager.GetIndex(IndexIdentifier)?.IndexName : null;
         if (indexName is null)
         {
-            return Task.FromResult(ResponseFrom(new RuleFacetValuesResult { Error = RuleItemsFormComponent.IndexMissingMessage }));
+            return Task.FromResult(ResponseFrom(new RuleFacetValuesResult { Error = RuleActionsFormComponent.IndexMissingMessage }));
         }
 
         try
@@ -190,14 +187,6 @@ public sealed class RuleStatusResult
     public string? Detail { get; init; }
 }
 
-/// <summary>Structured editor of a rule's boosts and buries.</summary>
-[ComponentAttribute(typeof(RuleBoostsComponentAttribute))]
-public sealed class RuleBoostsFormComponent : FormComponent<RuleJsonClientProperties, string>
-{
-    /// <inheritdoc />
-    public override string ClientComponentName => "@xperience-community/lucene-suite/RuleBoosts";
-}
-
 /// <summary>Carries a value through the form without rendering anything.</summary>
 [ComponentAttribute(typeof(RuleHiddenComponentAttribute))]
 public sealed class RuleHiddenFormComponent : FormComponent<RuleHiddenClientProperties, string>
@@ -219,9 +208,6 @@ public sealed class RuleStatusClientProperties : FormComponentClientProperties<s
 /// <summary>Edits the property with <see cref="RuleConditionsFormComponent"/>.</summary>
 public sealed class RuleConditionsComponentAttribute : FormComponentAttribute;
 
-/// <summary>Edits the property with <see cref="RuleBoostsFormComponent"/>.</summary>
-public sealed class RuleBoostsComponentAttribute : FormComponentAttribute;
-
 /// <summary>Carries the property with <see cref="RuleHiddenFormComponent"/>.</summary>
 public sealed class RuleHiddenComponentAttribute : FormComponentAttribute;
 
@@ -232,8 +218,8 @@ public sealed class RuleStatusComponentAttribute : FormComponentAttribute;
 public sealed class ServerValidatedClientProperties : ValidationRuleClientProperties;
 
 /// <summary>
-/// Validates one section of the rule JSON with <see cref="RuleSerializer"/> on the server; conditions also get developers' settings checked with
-/// their types' form rules, so a save with such an error marks the conditions field and the editor shows the error on its condition.
+/// Validates one section of the rule JSON with <see cref="RuleSerializer"/> on the server, developers' settings included with their types' form
+/// rules, so a save with such an error marks the field and the editor shows the error on its condition or action.
 /// </summary>
 /// <param name="services">Resolves the registered rule types and Kentico's form engine.</param>
 [ValidationRuleAttribute(typeof(RuleJsonValidationRuleAttribute))]
@@ -258,7 +244,6 @@ public sealed class RuleJsonValidationRule(IServiceProvider services) : Validati
     // actions list (such as no actions), which no control shows.
     internal static string Message(RuleJsonSection section, IReadOnlyList<RuleError> errors) => section switch
     {
-        RuleJsonSection.UserData => LuceneSuiteAdminResources.Message(errors[0]),
         RuleJsonSection.Actions when errors.All(error => error.Path == "actions") => string.Join(" ", errors.Select(LuceneSuiteAdminResources.Message)),
         _ => errors.Count == 1 ? LuceneSuiteAdminResources.Get("lucenesuite.admin.common.fixproblems.one") : LuceneSuiteAdminResources.Format("lucenesuite.admin.common.fixproblems.other", errors.Count),
     };

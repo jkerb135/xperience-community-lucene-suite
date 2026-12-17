@@ -2,52 +2,10 @@ import { contextLabel, type ContactGroup } from "../query-tester/compare.ts";
 import type { Facet } from "../query-tester/state.ts";
 import { formatCount, text } from "../text.ts";
 
-export interface BoostRow {
-  readonly field: string;
-  readonly value: string;
-  readonly strength: string;
-}
-
 export interface RuleError {
   readonly path: string;
   readonly message: string;
 }
-
-export const emptyBoost: BoostRow = { field: "", value: "", strength: "10" };
-
-/** A stored value as text; anything but a string reads as empty. */
-const asString = (value: unknown) => (typeof value === "string" ? value : "");
-const parseArray = (json: string | undefined): unknown[] => {
-  try {
-    const parsed: unknown = JSON.parse(json?.trim() ? json : "[]");
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-};
-const record = (value: unknown): Record<string, unknown> => (value && typeof value === "object" ? (value as Record<string, unknown>) : {});
-
-export const parseBoosts = (json: string | undefined): BoostRow[] =>
-  parseArray(json).map((item) => {
-    const boost = record(item);
-    return { field: asString(boost.field), value: asString(boost.value), strength: boost.strength === undefined ? "" : String(boost.strength) };
-  });
-
-// A non-integer strength is sent as typed, so the server reports it on the strength control.
-export const serializeBoosts = (rows: readonly BoostRow[]): string =>
-  JSON.stringify(
-    rows.map((row) => ({
-      field: row.field,
-      value: row.value,
-      strength: /^-?\d+$/.test(row.strength.trim()) ? Number(row.strength.trim()) : row.strength,
-    })),
-  );
-
-/** Every path a boosts control shows errors for; a row-level error (duplicate) shows on its value. */
-export const boostControlPaths = (rows: readonly BoostRow[]): string[] =>
-  rows.flatMap((_, i) => [`actions.boosts[${i}].field`, `actions.boosts[${i}].value`, `actions.boosts[${i}].strength`]);
-
-export const boostAlias = (path: string) => (/^actions\.boosts\[\d+\]$/.test(path) ? `${path}.value` : path);
 
 /** Splits errors into per-control messages and the rest, which the component lists in a notification bar. */
 export const partitionErrors = (errors: readonly RuleError[], controlPaths: readonly string[], alias: (path: string) => string = (p) => p) => {
@@ -67,7 +25,6 @@ export const partitionErrors = (errors: readonly RuleError[], controlPaths: read
 
 export const replaceAt = <T>(items: readonly T[], index: number, item: T): T[] => items.map((existing, i) => (i === index ? item : existing));
 export const removeAt = <T>(items: readonly T[], index: number): T[] => items.filter((_, i) => i !== index);
-export const canAdd = (count: number, limit: number) => count < limit;
 
 /** What an "Add …" button adds, and to what: a rule's conditions, a condition's facets, and so on. */
 export type LimitedList = "conditions" | "groups" | "contexts" | "boosts" | "pins" | "hides";
@@ -80,7 +37,7 @@ export type LimitedList = "conditions" | "groups" | "contexts" | "boosts" | "pin
  * @param locale The admin's formatting culture for the numbers.
  */
 export const limitText = (count: number, limit: number, list: LimitedList, locale: string | undefined): string | null => {
-  if (canAdd(count, limit)) {
+  if (count < limit) {
     return null;
   }
   const max = formatCount(limit, locale);
@@ -115,11 +72,6 @@ export const debounce = <A extends unknown[]>(run: (...args: A) => void, delayMs
   };
 };
 
-export interface PinRow {
-  readonly itemGuid: string;
-  readonly position: string;
-}
-
 /** An indexed item as the Search and Describe commands return it. */
 export interface RuleItem {
   readonly itemGuid: string;
@@ -128,24 +80,6 @@ export interface RuleItem {
 }
 
 export const sameGuid = (guid: string) => guid.toLowerCase();
-
-export const parsePins = (json: string | undefined): PinRow[] =>
-  parseArray(json).map((item) => {
-    const pin = record(item);
-    return { itemGuid: asString(pin.itemGuid), position: pin.position === undefined ? "" : String(pin.position) };
-  });
-
-// Like boosts, a non-integer position is sent as typed so the server reports it on the position control.
-export const serializePins = (rows: readonly PinRow[]): string =>
-  JSON.stringify(
-    rows.map((row) => ({
-      itemGuid: row.itemGuid,
-      position: /^\d+$/.test(row.position.trim()) ? Number(row.position.trim()) : row.position,
-    })),
-  );
-
-export const parseHides = (json: string | undefined): string[] => parseArray(json).map(asString);
-export const serializeHides = (guids: readonly string[]): string => JSON.stringify(guids);
 
 /** The `count` lowest positions from 1 that are not taken. */
 export const nextFreePositions = (taken: readonly number[], count: number): number[] => {
@@ -157,26 +91,6 @@ export const nextFreePositions = (taken: readonly number[], count: number): numb
     }
   }
   return free;
-};
-
-/** Appends pins for items not pinned yet, at the next free positions, in the order chosen. */
-export const addPins = (rows: readonly PinRow[], guids: readonly string[]): PinRow[] => {
-  const pinned = new Set(rows.map((row) => sameGuid(row.itemGuid)));
-  const fresh = guids.filter((guid, i) => !pinned.has(sameGuid(guid)) && guids.findIndex((g) => sameGuid(g) === sameGuid(guid)) === i);
-  const taken = rows.map((row) => Number(row.position.trim())).filter((position) => Number.isInteger(position));
-  const positions = nextFreePositions(taken, fresh.length);
-  return [...rows, ...fresh.map((itemGuid, i) => ({ itemGuid, position: String(positions[i]) }))];
-};
-
-/** Appends hides for items not hidden yet, in the order chosen. */
-export const addHides = (hides: readonly string[], guids: readonly string[]): string[] => {
-  const result = [...hides];
-  for (const guid of guids) {
-    if (!result.some((existing) => sameGuid(existing) === sameGuid(guid))) {
-      result.push(guid);
-    }
-  }
-  return result;
 };
 
 /** How the picker shows a result: already in this list (checked), in the other list, or free to choose. */
@@ -200,14 +114,6 @@ export const toggleItem = (selected: ReadonlySet<string>, guid: string, checked:
   }
   return next;
 };
-
-/** Every path a pins control shows errors for; a row-level error shows on the item. */
-export const pinControlPaths = (rows: readonly PinRow[]): string[] =>
-  rows.flatMap((_, i) => [`actions.pins[${i}].position`, `actions.pins[${i}].itemGuid`]);
-
-export const pinAlias = (path: string) => (/^actions\.pins\[\d+\]$/.test(path) ? `${path}.itemGuid` : path);
-
-export const hideControlPaths = (hides: readonly string[]): string[] => hides.map((_, i) => `actions.hides[${i}]`);
 
 /** A form field's value by name, ignoring case (the form runtime's key casing is the server's property name). */
 export const fieldValue = (values: Readonly<Record<string, unknown>> | undefined, name: string): string | undefined => {

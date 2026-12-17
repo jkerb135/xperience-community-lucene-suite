@@ -79,7 +79,7 @@ internal static class ValidationTexts
     public static readonly ValidationText ContextName = new("context.name", "1–100 letters, digits, '_', '.' or '-'.");
 
     /// <summary>A rule has no action.</summary>
-    public static readonly ValidationText NoActions = new("actions.none", "At least one pin, hide, boost or userData is required.");
+    public static readonly ValidationText NoActions = new("actions.none", "Add at least one action.");
 
     /// <summary>A rule has too many pins; takes the most.</summary>
     public static readonly ValidationText TooManyPins = new("pins.toomany", "At most {0} pins.");

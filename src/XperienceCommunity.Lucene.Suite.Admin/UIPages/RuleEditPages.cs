@@ -126,11 +126,11 @@ public abstract class RuleEditPageBase(
         await base.ConfigurePage();
     }
 
-    /// <summary>Gives the conditions, pins and hides components this page's index; Kentico also builds the items this way for component commands.</summary>
+    /// <summary>Gives the conditions and actions components this page's index; Kentico also builds the items this way for component commands.</summary>
     protected override async Task<ICollection<IFormItem>> GetFormItems()
     {
         var items = await base.GetFormItems();
-        foreach (var component in items.OfType<RuleItemsFormComponent>())
+        foreach (var component in items.OfType<RuleActionsFormComponent>())
         {
             component.IndexIdentifier = IndexIdentifier;
         }
@@ -164,9 +164,6 @@ public abstract class RuleEditPageBase(
         {
             nameof(RuleJsonSection.Conditions) => RuleJsonSection.Conditions,
             nameof(RuleJsonSection.Actions) => RuleJsonSection.Actions,
-            nameof(RuleJsonSection.Boosts) => RuleJsonSection.Boosts,
-            nameof(RuleJsonSection.Pins) => RuleJsonSection.Pins,
-            nameof(RuleJsonSection.Hides) => RuleJsonSection.Hides,
             _ => null,
         };
         IReadOnlyList<RuleError> errors = section is { } known
@@ -234,7 +231,7 @@ public abstract class RuleEditPageBase(
         var parsed = RuleEditMapping.Validate(model, stored, indexName);
         var errors = parsed.Definition is null
             ? parsed.Errors
-            : await RuleEditMapping.CheckSettings(model.Conditions, RuleEditMapping.MergedActions(model), Registry, PropertiesForm, CancellationToken.None);
+            : await RuleEditMapping.CheckSettings(model.Conditions, model.Actions, Registry, PropertiesForm, CancellationToken.None);
         if (parsed.Definition is not { } definition || errors.Count > 0)
         {
             return await Failure(formItems, string.Join(" ", errors.Select(error => LuceneSuiteAdminResources.Format("lucenesuite.admin.common.patherror", error.Path, LuceneSuiteAdminResources.Message(error)))));

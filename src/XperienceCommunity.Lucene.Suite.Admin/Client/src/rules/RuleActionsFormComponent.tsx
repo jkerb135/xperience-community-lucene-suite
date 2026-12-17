@@ -33,7 +33,7 @@ import { sameGuid } from "./state";
 import { TypeMenu } from "./TypeMenu";
 import { text } from "../text.ts";
 
-/** Props the server sends to the actions component (RuleItemsClientProperties). */
+/** Props the server sends to the actions component (RuleActionsClientProperties). */
 export interface RuleItemsFormComponentProps extends FormComponentProps<string> {
   readonly maxPins: number;
   readonly maxPosition: number;

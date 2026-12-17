@@ -1,6 +1,3 @@
-using System.Text.Json;
-using System.Text.Json.Nodes;
-
 using CMS.Core;
 
 using Kentico.Xperience.Admin.Base;
@@ -17,8 +14,8 @@ using XperienceCommunity.Lucene.Suite.Search;
 
 namespace XperienceCommunity.Lucene.Suite.Admin.Rules;
 
-/// <summary>Client properties of the actions component (and the pins and hides components).</summary>
-public sealed class RuleItemsClientProperties : FormComponentClientProperties<string>
+/// <summary>Client properties of the actions component: the limits the client enforces on "Add".</summary>
+public sealed class RuleActionsClientProperties : FormComponentClientProperties<string>
 {
     /// <summary>Most pins per rule.</summary>
     public int MaxPins { get; set; } = RuleLimits.Pins;
@@ -58,14 +55,21 @@ public sealed class RuleItemDescribeArguments
     public List<Guid>? Items { get; set; }
 }
 
-/// <summary>Shared commands of the pins and hides components: search this index for items, and resolve stored ItemGuids to titles.</summary>
-public abstract class RuleItemsFormComponent(
+/// <summary>
+/// Editor of a rule's actions: one card per built-in action type, developers' actions and unknown actions. Its commands search this index for
+/// items to pin or hide and resolve stored ItemGuids to titles.
+/// </summary>
+[ComponentAttribute(typeof(RuleActionsComponentAttribute))]
+public sealed class RuleActionsFormComponent(
     ILocalizationService localizationService,
     ILuceneIndexManager indexManager,
     ISuiteSearchService searchService,
     IServiceProvider services)
-    : FormComponent<FormComponentProperties, RuleItemsClientProperties, string>(localizationService)
+    : FormComponent<FormComponentProperties, RuleActionsClientProperties, string>(localizationService)
 {
+    /// <inheritdoc />
+    public override string ClientComponentName => "@xperience-community/lucene-suite/RuleActions";
+
     internal const int SearchPageSize = 20;
     /// <summary>The item pickers' answer when the page's index no longer exists.</summary>
     internal static string IndexMissingMessage => LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.items.indexmissing");
@@ -137,87 +141,5 @@ public abstract class RuleItemsFormComponent(
         Task.FromResult(ResponseFrom(new RuleItemsResult([], message)));
 }
 
-/// <summary>Editor of a rule's pinned items.</summary>
-[ComponentAttribute(typeof(RulePinsComponentAttribute))]
-public sealed class RulePinsFormComponent(ILocalizationService localizationService, ILuceneIndexManager indexManager, ISuiteSearchService searchService, IServiceProvider services)
-    : RuleItemsFormComponent(localizationService, indexManager, searchService, services)
-{
-    /// <inheritdoc />
-    public override string ClientComponentName => "@xperience-community/lucene-suite/RulePins";
-}
-
-/// <summary>Editor of a rule's hidden items.</summary>
-[ComponentAttribute(typeof(RuleHidesComponentAttribute))]
-public sealed class RuleHidesFormComponent(ILocalizationService localizationService, ILuceneIndexManager indexManager, ISuiteSearchService searchService, IServiceProvider services)
-    : RuleItemsFormComponent(localizationService, indexManager, searchService, services)
-{
-    /// <inheritdoc />
-    public override string ClientComponentName => "@xperience-community/lucene-suite/RuleHides";
-}
-
-/// <summary>Editor of a rule's actions: one card per built-in action type, developers' actions and unknown actions, with the item picker for pins and hides.</summary>
-[ComponentAttribute(typeof(RuleActionsComponentAttribute))]
-public sealed class RuleActionsFormComponent(ILocalizationService localizationService, ILuceneIndexManager indexManager, ISuiteSearchService searchService, IServiceProvider services)
-    : RuleItemsFormComponent(localizationService, indexManager, searchService, services)
-{
-    /// <inheritdoc />
-    public override string ClientComponentName => "@xperience-community/lucene-suite/RuleActions";
-}
-
 /// <summary>Edits the property with <see cref="RuleActionsFormComponent"/>.</summary>
 public sealed class RuleActionsComponentAttribute : FormComponentAttribute;
-
-/// <summary>Edits the property with <see cref="RulePinsFormComponent"/>.</summary>
-public sealed class RulePinsComponentAttribute : FormComponentAttribute;
-
-/// <summary>Edits the property with <see cref="RuleHidesFormComponent"/>.</summary>
-public sealed class RuleHidesComponentAttribute : FormComponentAttribute;
-
-/// <summary>Refuses items that are both pinned and hidden, on the Hidden items field.</summary>
-[ValidationRuleAttribute(typeof(RuleHidesConflictValidationRuleAttribute))]
-public sealed class RuleHidesConflictValidationRule : ValidationRule<RuleHidesConflictValidationRuleProperties, ServerValidatedClientProperties, string>
-{
-    /// <inheritdoc />
-    public override string ClientRuleName => RuleJsonValidationRule.ServerOnlyClientRule;
-
-    /// <inheritdoc />
-    public override Task<ValidationResult> Validate(string value, IFormFieldValueProvider formFieldValueProvider)
-    {
-        formFieldValueProvider.TryGet<string>(nameof(RuleEditModel.Pins), out var pins);
-        return Conflict(value, pins) is { } message ? ValidationResult.FailResult(message) : ValidationResult.SuccessResult();
-    }
-
-    /// <summary>The error for hidden items that are also pinned, or null. Malformed JSON is left to <see cref="RuleJsonValidationRule"/>.</summary>
-    internal static string? Conflict(string? hidesJson, string? pinsJson)
-    {
-        var hides = Guids(hidesJson, node => node);
-        var pinned = Guids(pinsJson, node => node?["itemGuid"]).ToHashSet();
-        var both = hides.Where(pinned.Contains).Distinct().ToList();
-        return both.Count == 0 ? null : LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.items.conflict", string.Join(", ", both));
-    }
-
-    private static List<Guid> Guids(string? json, Func<JsonNode?, JsonNode?> select)
-    {
-        try
-        {
-            return string.IsNullOrWhiteSpace(json) || JsonNode.Parse(json) is not JsonArray array
-                ? []
-                : [.. array.Select(node => select(node) is JsonValue value && value.TryGetValue<string>(out var text) && Guid.TryParse(text, out var guid) ? guid : Guid.Empty)
-                    .Where(guid => guid != Guid.Empty)];
-        }
-        catch (Exception exception) when (exception is JsonException or InvalidOperationException)
-        {
-            return [];
-        }
-    }
-}
-
-/// <summary>Properties of <see cref="RuleHidesConflictValidationRule"/>.</summary>
-public sealed class RuleHidesConflictValidationRuleProperties : ValidationRuleProperties
-{
-    /// <inheritdoc />
-    public override string GetDescriptionText(ILocalizationService localizationService) => LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.items.conflict.description");
-}
-
-/// <summary>Applies <see cref="RuleHidesConflictValidationRule"/> to a model property.</summary>
-public sealed class RuleHidesConflictValidationRuleAttribute : ValidationRuleAttribute;
