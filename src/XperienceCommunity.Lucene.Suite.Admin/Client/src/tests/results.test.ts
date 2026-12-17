@@ -92,7 +92,7 @@ test("the counted share is of the index's searches, and without complete index t
     const shown = countedText({ ...report, total }, "en-US");
     assert.match(shown, /^Counted 314 searches since the test started\. Only visitors with this test's variant cookie are counted\./);
     assert.doesNotMatch(shown, /%|—/);
-    assert.match(shown, /at the Visitor level/);
+    assert.match(shown, /below Visitor/);
   }
 });
 
