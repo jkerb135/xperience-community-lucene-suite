@@ -408,7 +408,7 @@ public sealed class SearchReportsPageDatabaseTests
             Index,
             days,
             Today,
-            (first, last) => SearchSeeder.Roll(SearchSeeder.Generate(SeedVocabulary.BuiltIn(), first, last, 40, 3, options), Index, options));
+            (first, last, languages) => SearchSeeder.Roll(SearchSeeder.Generate(SeedVocabulary.BuiltIn(), first, last, 40, 3, options, languages), Index, options));
         return (from, to);
     }
 

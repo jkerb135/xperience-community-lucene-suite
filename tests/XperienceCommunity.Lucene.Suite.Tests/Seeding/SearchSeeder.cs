@@ -20,7 +20,12 @@ internal static class SearchSeeder
     private static readonly string[] OffTopic = ["pizza delivery", "shipping costs", "job openings", "returns policy", "parking", "wifi password"];
 
     /// <summary>Generates searches for every day in [<paramref name="from"/>, <paramref name="to"/>]; weekends get half of <paramref name="perWeekday"/>.</summary>
-    public static SeedTraffic Generate(SeedVocabulary vocabulary, DateOnly from, DateOnly to, int perWeekday, int seed, SuiteAnalyticsOptions options)
+    /// <param name="languages">
+    /// The index's language code names, as the site records them. With more than one, each search is in the language of the document its text
+    /// (or, for a typo, its correction) comes from, else in the first; with one or none, searches have no language, as the site records them.
+    /// </param>
+    public static SeedTraffic Generate(SeedVocabulary vocabulary, DateOnly from, DateOnly to, int perWeekday, int seed, SuiteAnalyticsOptions options,
+        IReadOnlyList<string>? languages = null)
     {
         var random = new Random(seed);
         var texts = vocabulary.Texts.OrderBy(_ => random.Next()).ToList();
@@ -44,6 +49,10 @@ internal static class SearchSeeder
             return new Guid(bytes);
         }
 
+        // The site limits searches to a language only on an index with several, and records the index's spelling of it.
+        string? LanguageOf(string text) => languages is not { Count: > 1 } ? null
+            : languages.FirstOrDefault(name => string.Equals(name, vocabulary.LanguageOf(text), StringComparison.OrdinalIgnoreCase)) ?? languages[0];
+
         for (var day = from; day <= to; day = day.AddDays(1))
         {
             int count = day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday ? perWeekday / 2 : perWeekday;
@@ -59,9 +68,11 @@ internal static class SearchSeeder
                 // Starts between 00:10 and 23:00 UTC, so the search and its attribution window stay clear of the next day's rollup.
                 var at = dayStart.AddSeconds(random.Next(600, 82_800));
                 var rows = new List<RawSearchRow>();
+                string? language = LanguageOf(correction ?? text);
                 RawSearchRow Row(string queryText, int page, bool submit)
                 {
-                    var row = new RawSearchRow(++rowId, searchId, rows.Count + 1, session, at, "", queryText, page, PageSize, vocabulary.Match(queryText).Count, Latency(random), submit);
+                    var row = new RawSearchRow(++rowId, searchId, rows.Count + 1, session, at, "", queryText, page, PageSize, vocabulary.Match(queryText).Count, Latency(random), submit,
+                        LanguageName: language);
                     rows.Add(row);
                     at = at.Add(typingGap * (1 + (1.5 * random.NextDouble())));
                     return row;
@@ -96,7 +107,7 @@ internal static class SearchSeeder
                 {
                     // The visitor follows the suggestion: a new search that names the one that showed it.
                     var accepted = new RawSearchRow(++rowId, NewGuid(), 1, session, at.AddSeconds(random.Next(3, 20)), "", correction!, 1, PageSize, corrected.Count, Latency(random), true,
-                        DidYouMeanOf: searchId);
+                        DidYouMeanOf: searchId, LanguageName: language);
                     traffic.Searches.Add(accepted);
                     perDay[day]++;
                     AddInteractions(random, traffic.Interactions, accepted, corrected, NewGuid, ref interactionId);
@@ -156,8 +167,34 @@ internal static class SearchSeeder
         return (to.AddDays(1 - days), to);
     }
 
-    /// <summary>Seeds the range under the rollup lock in one serializable transaction; returns the range and the SearchDaily and ItemDaily rows written.</summary>
-    public static (DateOnly From, DateOnly To, int Rows, int ItemRows) Seed(string connectionString, string indexName, int days, DateOnly today, Func<DateOnly, DateOnly, DailyRollup> rollup)
+    /// <summary>The language code names the Kentico Lucene index lists in the database, in the order they were added; empty when it lists none or the Lucene tables do not exist.</summary>
+    public static IReadOnlyList<string> Languages(SqlConnection connection, SqlTransaction? transaction, string indexName)
+    {
+        using var command = new SqlCommand(
+            """
+            IF OBJECT_ID('KenticoLucene_LuceneIndexLanguageItem') IS NOT NULL
+                SELECT l.LuceneIndexLanguageItemName FROM KenticoLucene_LuceneIndexLanguageItem l
+                JOIN KenticoLucene_LuceneIndexItem i ON i.LuceneIndexItemId = l.LuceneIndexLanguageItemIndexItemId
+                WHERE i.LuceneIndexItemIndexName = @index ORDER BY l.LuceneIndexLanguageItemID
+            """, connection, transaction);
+        command.Parameters.AddWithValue("@index", indexName);
+        var names = new List<string>();
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            names.Add(reader.GetString(0));
+        }
+
+        return names;
+    }
+
+    /// <summary>
+    /// Seeds the range under the rollup lock in one serializable transaction; returns the range and the SearchDaily and ItemDaily rows written.
+    /// <paramref name="rollup"/> gets the range and the index's languages (<see cref="Languages"/>); a row outside the range or index, or with a
+    /// language the site would not record for the index, writes nothing and throws.
+    /// </summary>
+    public static (DateOnly From, DateOnly To, int Rows, int ItemRows) Seed(string connectionString, string indexName, int days, DateOnly today,
+        Func<DateOnly, DateOnly, IReadOnlyList<string>, DailyRollup> rollup)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(days, 1);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(days, 400);
@@ -174,10 +211,17 @@ internal static class SearchSeeder
             }
         }
 
-        var (kpis, items) = rollup(from, to);
+        var languages = Languages(connection, transaction, indexName);
+        var (kpis, items) = rollup(from, to, languages);
         if (kpis.Any(kpi => kpi.Day < from || kpi.Day > to || kpi.IndexName != indexName) || items.Any(item => item.Day < from || item.Day > to || item.IndexName != indexName))
         {
             throw new InvalidOperationException("Generated rows fall outside the seed range or index.");
+        }
+
+        // An index with several languages records each search's language; one with a single language records none.
+        if (kpis.Any(kpi => languages.Count > 1 ? !languages.Contains(kpi.LanguageName ?? "", StringComparer.Ordinal) : kpi.LanguageName is not null))
+        {
+            throw new InvalidOperationException($"Generated rows of '{indexName}' must carry one of its languages ({string.Join(", ", languages)}) when it lists several, and none otherwise.");
         }
 
         BulkCopy(connection, transaction, "LuceneSuite_SearchDaily", ToTable(kpis));
@@ -354,6 +398,7 @@ internal static class SearchSeeder
         }
 
         table.Columns.Add(nameof(SearchDailyInfo.DidYouMeanText), typeof(string));
+        table.Columns.Add(nameof(SearchDailyInfo.LanguageName), typeof(string));
 
         foreach (var kpi in kpis)
         {
@@ -363,6 +408,7 @@ internal static class SearchSeeder
                 kpi.ClickedSearches, kpi.Clicks, kpi.ClickPositionSum, kpi.ConvertedSearches, kpi.Conversions, kpi.SessionCount, .. kpi.LatencyBuckets.Cast<object>(),
                 kpi.DidYouMeanShownSearches, kpi.DidYouMeanAcceptedSearches, kpi.DidYouMeanHelpedSearches,
                 kpi.DidYouMeanPopularShownSearches, kpi.DidYouMeanPopularAcceptedSearches, kpi.DidYouMeanPopularHelpedSearches, (object?)kpi.DidYouMeanText ?? DBNull.Value,
+                (object?)kpi.LanguageName ?? DBNull.Value,
             ]);
         }
 

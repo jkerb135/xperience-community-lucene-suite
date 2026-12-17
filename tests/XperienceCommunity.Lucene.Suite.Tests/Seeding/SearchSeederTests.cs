@@ -134,6 +134,34 @@ public sealed class SearchSeederTests
         }
     }
 
+    // Suggestions on an index with several languages offer only searches recorded in a language, so seeded rows without one would feed none.
+    [Fact]
+    public void OnAnIndexWithSeveralLanguages_EverySeededSearchCarriesTheLanguageOfItsDocument_AndWithOneLanguageNone()
+    {
+        string root = Path.Combine(Path.GetTempPath(), $"seed-index-{Guid.NewGuid():N}");
+        var chisel = Guid.NewGuid();
+        try
+        {
+            WriteIndex(Path.Combine(root, "i-g0000001-p_True"), (chisel, "Oak chisel", "en"), (chisel, "Eichenmeissel", "de"), (Guid.NewGuid(), "Bowl gouge", "en"));
+            var vocabulary = SeedVocabulary.FromIndex(root, "Title");
+
+            var several = SearchSeeder.Roll(SearchSeeder.Generate(vocabulary, From, To, 120, 4, Options, ["en", "de"]), "seed", Options).Kpis;
+            var one = SearchSeeder.Roll(SearchSeeder.Generate(vocabulary, From, To, 120, 4, Options, ["en"]), "seed", Options).Kpis;
+
+            Assert.All(several, kpi => Assert.Contains(kpi.LanguageName, (string?[])["en", "de"]));
+            Assert.All(several.Where(kpi => kpi.QueryText == "eichenmeissel"), kpi => Assert.Equal("de", kpi.LanguageName));
+            Assert.Contains(several, kpi => kpi.QueryText == "eichenmeissel");
+            Assert.All(several.Where(kpi => kpi.QueryText == "bowl gouge"), kpi => Assert.Equal("en", kpi.LanguageName));
+            Assert.All(one, kpi => Assert.Null(kpi.LanguageName));
+            // Only the language changes: the same searches are seeded either way.
+            Assert.Equal(one.Sum(kpi => kpi.Searches), several.Sum(kpi => kpi.Searches));
+        }
+        finally
+        {
+            System.IO.Directory.Delete(root, recursive: true);
+        }
+    }
+
     [Theory]
     [InlineData("Title", " ")]
     [InlineData("Headline", "Bowl gouge")]
@@ -162,17 +190,27 @@ public sealed class SearchSeederTests
         SearchSeeder.Confirm(connection, "demo_db");
     }
 
-    private static void WriteIndex(string folder, params (Guid ItemGuid, string Title)[] documents)
+    private static void WriteIndex(string folder, params (Guid ItemGuid, string Title)[] documents) =>
+        WriteIndex(folder, documents.Select(document => (document.ItemGuid, document.Title, (string?)null)).ToArray());
+
+    /// <summary>Writes one document per entry with its ItemGuid, stored title and, when given, its language as Kentico indexes it.</summary>
+    private static void WriteIndex(string folder, params (Guid ItemGuid, string Title, string? Language)[] documents)
     {
         using var directory = FSDirectory.Open(folder);
         using var writer = new IndexWriter(directory, new IndexWriterConfig(LuceneVersion.LUCENE_48, new StandardAnalyzer(LuceneVersion.LUCENE_48)));
-        foreach (var (itemGuid, title) in documents)
+        foreach (var (itemGuid, title, language) in documents)
         {
-            writer.AddDocument(new Document
+            var document = new Document
             {
                 new StringField(BaseDocumentProperties.ITEM_GUID, itemGuid.ToString(), Field.Store.YES),
                 new TextField("Title", title, Field.Store.YES),
-            });
+            };
+            if (language is not null)
+            {
+                document.Add(new StringField(BaseDocumentProperties.LANGUAGE_NAME, language, Field.Store.YES));
+            }
+
+            writer.AddDocument(document);
         }
 
         writer.Commit();

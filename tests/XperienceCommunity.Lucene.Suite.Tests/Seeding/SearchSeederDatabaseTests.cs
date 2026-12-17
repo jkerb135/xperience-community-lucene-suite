@@ -87,13 +87,44 @@ public sealed class SearchSeederDatabaseTests
         Assert.Equal(from.AddDays(-1), Seed(days: 5).To);
     }
 
+    // Suggestions on an index with several languages offer only searches recorded in a language, so seeded rows without one would feed none.
+    [DatabaseFact]
+    public void Seed_OnAnIndexListingSeveralLanguages_WritesEachRowWithOneOfThem()
+    {
+        RollupDb.Reset();
+        Execute(
+            $"""
+            DELETE l FROM KenticoLucene_LuceneIndexLanguageItem l JOIN KenticoLucene_LuceneIndexItem i ON i.LuceneIndexItemId = l.LuceneIndexLanguageItemIndexItemId WHERE i.LuceneIndexItemIndexName = '{Index}';
+            DELETE FROM KenticoLucene_LuceneIndexItem WHERE LuceneIndexItemIndexName = '{Index}';
+            INSERT INTO KenticoLucene_LuceneIndexItem (LuceneIndexItemGuid, LuceneIndexItemIndexName, LuceneIndexItemStrategyName, LuceneIndexItemAnalyzerName) VALUES (NEWID(), '{Index}', 'Default', 'Standard');
+            INSERT INTO KenticoLucene_LuceneIndexLanguageItem (LuceneIndexLanguageItemName, LuceneIndexLanguageItemGuid, LuceneIndexLanguageItemIndexItemId) VALUES ('en', NEWID(), SCOPE_IDENTITY()), ('de', NEWID(), SCOPE_IDENTITY());
+            """);
+        var vocabulary = new SeedVocabulary([(Guid.NewGuid(), "Oak chisel", "en"), (Guid.NewGuid(), "Eichenmeissel", "de")]);
+        try
+        {
+            var (_, _, rows, _) = SearchSeeder.Seed(ConnectionString, Index, 10, Today,
+                (from, to, languages) => SearchSeeder.Roll(SearchSeeder.Generate(vocabulary, from, to, 60, 7, Options, languages), Index, Options));
+
+            Assert.Equal(rows, Scalar($"SELECT COUNT(*) FROM LuceneSuite_SearchDaily WHERE IndexName = '{Index}' AND LanguageName IN ('en', 'de')"));
+            Assert.True(Scalar($"SELECT COUNT(*) FROM LuceneSuite_SearchDaily WHERE IndexName = '{Index}' AND LanguageName = 'de'") > 0);
+        }
+        finally
+        {
+            Execute(
+                $"""
+                DELETE l FROM KenticoLucene_LuceneIndexLanguageItem l JOIN KenticoLucene_LuceneIndexItem i ON i.LuceneIndexItemId = l.LuceneIndexLanguageItemIndexItemId WHERE i.LuceneIndexItemIndexName = '{Index}';
+                DELETE FROM KenticoLucene_LuceneIndexItem WHERE LuceneIndexItemIndexName = '{Index}';
+                """);
+        }
+    }
+
     [DatabaseFact]
     public void Seed_RefusesRowsOutsideTheRange_AndWritesNothing()
     {
         RollupDb.Reset();
 
-        Assert.Throws<InvalidOperationException>(() => SearchSeeder.Seed(ConnectionString, Index, 5, Today, (_, to) => new DailyRollup([Kpi(to.AddDays(1), Index)], [])));
-        Assert.Throws<InvalidOperationException>(() => SearchSeeder.Seed(ConnectionString, Index, 5, Today, (from, _) => new DailyRollup([Kpi(from, Index)], [new ItemKpi(from, "other-index", Guid.NewGuid(), 1, 1, 0)])));
+        Assert.Throws<InvalidOperationException>(() => SearchSeeder.Seed(ConnectionString, Index, 5, Today, (_, to, _) => new DailyRollup([Kpi(to.AddDays(1), Index)], [])));
+        Assert.Throws<InvalidOperationException>(() => SearchSeeder.Seed(ConnectionString, Index, 5, Today, (from, _, _) => new DailyRollup([Kpi(from, Index)], [new ItemKpi(from, "other-index", Guid.NewGuid(), 1, 1, 0)])));
         Assert.Equal(0, Scalar("SELECT COUNT(*) FROM LuceneSuite_SearchDaily"));
         Assert.Equal(0, Scalar("SELECT COUNT(*) FROM LuceneSuite_ItemDaily"));
     }
@@ -139,7 +170,7 @@ public sealed class SearchSeederDatabaseTests
     }
 
     private static (DateOnly From, DateOnly To, int Rows, int ItemRows) Seed(int days) =>
-        SearchSeeder.Seed(ConnectionString, Index, days, Today, (from, to) => SearchSeeder.Roll(SearchSeeder.Generate(SeedVocabulary.BuiltIn(), from, to, 60, 7, Options), Index, Options));
+        SearchSeeder.Seed(ConnectionString, Index, days, Today, (from, to, languages) => SearchSeeder.Roll(SearchSeeder.Generate(SeedVocabulary.BuiltIn(), from, to, 60, 7, Options, languages), Index, Options));
 
     private static void SetWatermark(string day) =>
         Execute($"UPDATE CMS_SettingsKey SET KeyValue = '{day}' WHERE KeyName = '{AnalyticsModuleInstaller.WatermarkKeyName}'");

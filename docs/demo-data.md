@@ -43,6 +43,7 @@ Set LUCENESUITE_SEED_CONNECTIONSTRING (plus LUCENESUITE_SEED_CONFIRM and LUCENES
 - A typo shows a Did you mean suggestion (its correct text) when the suggestion finds more results, as the live result check requires: 70% from popular searches, 30% from index terms. About 45% of them are followed by a search for the suggestion, so the [Did you mean helped tile and view](search-reports#did-you-mean) have data.
 - It rolls each day with the real rollup engine, so the stored numbers are what the same traffic would have produced live.
 - Search texts and clicked items come from the stored titles of a Lucene index, or from a built-in coffee-shop list when no index path is given.
+- Each search carries a content language, as the site records it. When the index lists several languages in the database (its **Indexed Languages**), a search is in the language of the document its text comes from (the document's stored `LanguageName`), or in the first listed language for texts of no document, such as off-topic queries and the built-in list. When it lists one language, searches carry none. [Query suggestions](suggestions#on-an-index-with-several-languages) on an index with several languages offer only searches that carry a language.
 
 ## What the seed runner writes
 
@@ -54,6 +55,7 @@ Set LUCENESUITE_SEED_CONNECTIONSTRING (plus LUCENESUITE_SEED_CONFIRM and LUCENES
 ## Development and demo databases only
 
 - Seeded rows carry no marker. Clear deletes everything in the range you give it, including "(other)" rows that retention later folds into those days.
+- History seeded by an earlier version carries no language, so on an index with several languages it feeds no suggestions. Clear its range with `LUCENESUITE_SEED_CLEAR`, then seed again: the new rows go into the days before the earliest history that remains.
 - Seeded history counts toward the surfacing threshold of real queries with the same text, so real queries can surface, and later feed suggestions, on less real evidence.
 
 Never seed a production database.

@@ -8,7 +8,7 @@ using Lucene.Net.Store;
 
 namespace XperienceCommunity.Lucene.Suite.Tests.Seeding;
 
-/// <summary>Searchable titles with their ItemGuids; query texts and clicked items for the seed generator.</summary>
+/// <summary>Searchable titles with their ItemGuids and languages; query texts, their languages and clicked items for the seed generator.</summary>
 internal sealed partial class SeedVocabulary
 {
     private const int MaxTextLength = 100;
@@ -23,21 +23,40 @@ internal sealed partial class SeedVocabulary
         "Oat milk barista", "Caramel syrup", "Vanilla syrup", "Dark roast", "Light roast", "Medium roast", "Store opening hours",
     ];
 
-    private readonly IReadOnlyList<(Guid ItemGuid, string Title)> documents;
+    private readonly IReadOnlyList<(Guid ItemGuid, string Title, string? Language)> documents;
 
-    private SeedVocabulary(IEnumerable<(Guid ItemGuid, string Title)> documents)
+    /// <summary>The language of each text: that of the first document the text comes from.</summary>
+    private readonly Dictionary<string, string?> languages = new(StringComparer.Ordinal);
+
+    /// <summary>Builds the vocabulary of the given documents; titles that normalize to nothing are left out.</summary>
+    /// <param name="documents">Each document's ItemGuid, title and content language code name (null when unknown).</param>
+    internal SeedVocabulary(IEnumerable<(Guid ItemGuid, string Title, string? Language)> documents)
     {
-        this.documents = documents.Select(document => (document.ItemGuid, Normalize(document.Title))).Where(document => document.Item2.Length > 0).ToList();
-        Texts = this.documents
-            .SelectMany(document => WordPattern().Matches(document.Title).Select(word => word.Value).Where(word => word.Length >= 4).Prepend(document.Title))
-            .Distinct(StringComparer.Ordinal)
-            .ToList();
+        this.documents = documents.Select(document => (document.ItemGuid, Normalize(document.Title), document.Language)).Where(document => document.Item2.Length > 0).ToList();
+        var texts = new List<string>();
+        foreach (var (_, title, language) in this.documents)
+        {
+            foreach (string text in WordPattern().Matches(title).Select(word => word.Value).Where(word => word.Length >= 4).Prepend(title))
+            {
+                if (languages.TryAdd(text, language))
+                {
+                    texts.Add(text);
+                }
+            }
+        }
+
+        Texts = texts;
     }
 
     /// <summary>Candidate query texts: every title and every word of four or more letters, normalized and distinct.</summary>
     public IReadOnlyList<string> Texts { get; }
 
     public int DocumentCount => documents.Count;
+
+    /// <summary>The content language of a text of <see cref="Texts"/>: that of the first document whose title holds it.</summary>
+    /// <param name="text">A normalized text.</param>
+    /// <returns>The language's code name as the index stores it; null for a text of no document, or a document without a language.</returns>
+    public string? LanguageOf(string text) => languages.GetValueOrDefault(text);
 
     /// <summary>Distinct ItemGuids whose title contains <paramref name="text"/> (case-insensitive), in document order.</summary>
     public IReadOnlyList<Guid> Match(string text)
@@ -48,10 +67,10 @@ internal sealed partial class SeedVocabulary
 
     /// <summary>A fixed coffee-shop catalogue with deterministic ItemGuids (for databases without an index).</summary>
     public static SeedVocabulary BuiltIn() =>
-        new(BuiltInTitles.Select((title, i) => (new Guid(i + 1, 0, 0, new byte[8]), title)));
+        new(BuiltInTitles.Select((title, i) => (new Guid(i + 1, 0, 0, new byte[8]), title, (string?)null)));
 
     /// <summary>
-    /// Reads stored titles and ItemGuids from a Kentico Lucene index folder (or one of its generation folders), read-only.
+    /// Reads stored titles, ItemGuids and languages from a Kentico Lucene index folder (or one of its generation folders), read-only.
     /// Throws when the folder holds no index, or when no document of the index has a title in <paramref name="titleField"/>.
     /// </summary>
     public static SeedVocabulary FromIndex(string path, string titleField)
@@ -60,7 +79,7 @@ internal sealed partial class SeedVocabulary
         using var directory = FSDirectory.Open(folder);
         using var reader = DirectoryReader.Open(directory);
         var liveDocs = MultiFields.GetLiveDocs(reader);
-        var documents = new List<(Guid, string)>();
+        var documents = new List<(Guid, string, string?)>();
         for (int doc = 0; doc < reader.MaxDoc; doc++)
         {
             if (liveDocs is not null && !liveDocs.Get(doc))
@@ -71,7 +90,7 @@ internal sealed partial class SeedVocabulary
             var document = reader.Document(doc);
             if (Guid.TryParse(document.Get(BaseDocumentProperties.ITEM_GUID), out var itemGuid) && document.Get(titleField) is { } title)
             {
-                documents.Add((itemGuid, title));
+                documents.Add((itemGuid, title, document.Get(BaseDocumentProperties.LANGUAGE_NAME)));
             }
         }
 

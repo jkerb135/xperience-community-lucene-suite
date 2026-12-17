@@ -63,7 +63,7 @@ public sealed class SeedRunnerTests(ITestOutputHelper output)
             index,
             days,
             DateOnly.FromDateTime(DateTime.UtcNow),
-            (first, last) => SearchSeeder.Roll(SearchSeeder.Generate(vocabulary, first, last, perDay, seed, options), index, options));
+            (first, last, languages) => SearchSeeder.Roll(SearchSeeder.Generate(vocabulary, first, last, perDay, seed, options, languages), index, options));
 
         output.WriteLine($"Seeded '{index}' {from:yyyy-MM-dd}..{to:yyyy-MM-dd}: {rows} SearchDaily rows and {itemRows} ItemDaily rows from {vocabulary.DocumentCount} documents / {vocabulary.Texts.Count} texts, {perDay} searches per weekday, random seed {seed}.");
         output.WriteLine($"Clear with LUCENESUITE_SEED_CLEAR={from:yyyy-MM-dd}..{to:yyyy-MM-dd}");
