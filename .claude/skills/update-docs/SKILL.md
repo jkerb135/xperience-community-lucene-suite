@@ -13,6 +13,7 @@ Keeps `docs/` (Jekyll + just-the-docs, deployed by `.github/workflows/docs.yml` 
 2. **Map to pages.** Edit the page that owns the change; add a new page only for a new feature area (front matter `title`, `parent`, `nav_order`), and add it to this list.
    - Setup and the overview: `getting-started`, `layers` (How the pieces fit: update its snippet when a quoted Heartwood file changes), `example-store`, `example-store-scenarios`.
    - Indexing and searches in code: `typed-documents`, `registered-filters`, `search-endpoint`, `custom-search-code`.
+   - Rules in code and custom rule types: `rules-in-code`.
    - Page Builder widgets: `widgets`. Tag helpers, HTML helper, markup overrides, scripts and styles: `components`. Search box suggestions and Did you mean UI: `suggestions-ui`. Events, suggest and Did you mean endpoints: `endpoints`.
    - Browser: `javascript`, `javascript-server-pages`, `autocomplete`.
    - Settings and languages: `configuration`, `localization`.
