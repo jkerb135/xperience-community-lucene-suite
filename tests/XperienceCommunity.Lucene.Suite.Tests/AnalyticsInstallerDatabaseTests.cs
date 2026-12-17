@@ -102,6 +102,8 @@ internal static class DatabaseTestHost
         });
         // Kentico Lucene's module, discovered from the referenced packages, needs its own services.
         builder.Services.AddKenticoLucene();
+        // Kentico's admin form engine reads the request context, so admin pages can build their forms here.
+        builder.Services.AddHttpContextAccessor();
         CMSApplication.PreInit(false);
         Service.MergeDescriptors(builder.Services);
         var host = builder.Build();

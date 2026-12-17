@@ -915,14 +915,6 @@ XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.ApplyStopword
 XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.ApplyStopwords.set -> void
 XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.StopwordsFailed.get -> bool
 XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.StopwordsFailed.init -> void
-XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordPresetModel
-XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordPresetModel.Enabled.get -> bool
-XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordPresetModel.Enabled.set -> void
-XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordPresetModel.Language.get -> string?
-XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordPresetModel.Language.set -> void
-XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordPresetModel.Name.get -> string!
-XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordPresetModel.Name.set -> void
-XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordPresetModel.StopwordPresetModel() -> void
 XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordPresetOptionsProvider
 XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordPresetOptionsProvider.GetOptionItems() -> System.Threading.Tasks.Task<System.Collections.Generic.IEnumerable<Kentico.Xperience.Admin.Base.FormAnnotations.DropDownOptionItem!>!>!
 XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordPresetOptionsProvider.StopwordPresetOptionsProvider() -> void
@@ -942,6 +934,14 @@ XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordSetEditModel.UnreadableW
 XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordSetEditModel.UnreadableWords.set -> void
 XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordSetEditModel.Words.get -> string!
 XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordSetEditModel.Words.set -> void
+const XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordSetEditModel.FromEmpty = "empty" -> string!
+const XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordSetEditModel.FromPreset = "preset" -> string!
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordSetEditModel.StartFrom.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordSetEditModel.StartFrom.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordSetEditModel.Language.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordSetEditModel.Language.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordSetEditModel.PresetName.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordSetEditModel.PresetName.set -> void
 XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordValidationRuleProperties
 XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordValidationRuleProperties.StopwordValidationRuleProperties() -> void
 XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordWordsClientProperties
@@ -977,10 +977,6 @@ XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetListingPage
 XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetListingPage.IndexIdentifier.get -> int
 XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetListingPage.IndexIdentifier.set -> void
 XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetListingPage.StopwordSetListingPage(Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo!>! sets, Kentico.Xperience.Admin.Base.IUIPermissionEvaluator! permissionEvaluator) -> void
-XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetPresetPage
-XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetPresetPage.IndexIdentifier.get -> int
-XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetPresetPage.IndexIdentifier.set -> void
-XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetPresetPage.StopwordSetPresetPage(Kentico.Xperience.Admin.Base.Forms.Internal.IFormItemCollectionProvider! formItemCollectionProvider, Kentico.Xperience.Admin.Base.Forms.IFormDataBinder! formDataBinder, Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo!>! sets, Kentico.Xperience.Admin.Base.IPageLinkGenerator! pageLinkGenerator) -> void
 abstract XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetEditPageBase.EditedSetId.get -> int?
 override XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordPresetValidationRule.ClientRuleName.get -> string!
 override XperienceCommunity.Lucene.Suite.Admin.Stopwords.StopwordPresetValidationRule.Validate(string! value, Kentico.Xperience.Admin.Base.Forms.IFormFieldValueProvider! formFieldValueProvider) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.Forms.ValidationResult!>!
@@ -997,9 +993,6 @@ override XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetEditPageBase.V
 override XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetListingPage.ConfigurePage() -> System.Threading.Tasks.Task!
 override XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetListingPage.Delete(int id) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<Kentico.Xperience.Admin.Base.RowActionResult!>!>!
 override XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetListingPage.ValidatePage() -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.PageValidationResult!>!
-override XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetPresetPage.Change(Kentico.Xperience.Admin.Base.FormChangeCommandArguments! args) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<Kentico.Xperience.Admin.Base.FormChangeResult!>!>!
-override XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetPresetPage.Submit(Kentico.Xperience.Admin.Base.FormSubmissionCommandArguments! args) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse!>!
-override XperienceCommunity.Lucene.Suite.Admin.UIPages.StopwordSetPresetPage.ValidatePage() -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.PageValidationResult!>!
 XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterPage.QueryTesterPage(Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, System.IServiceProvider! serviceProvider, XperienceCommunity.Lucene.Suite.Search.ISuiteSearchService! searchService, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Rules.RuleInfo!>! rules, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Synonyms.SynonymInfo!>! synonyms, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo!>! stopwordSets, CMS.DataEngine.IInfoProvider<CMS.ContactManagement.ContactGroupInfo!>! contactGroups, Kentico.Xperience.Admin.Base.Authentication.IAuthenticatedUserAccessor! userAccessor, CMS.Membership.Internal.IApplicationPermissionEvaluator! applicationPermissionEvaluator, Kentico.Xperience.Admin.Base.IUIPermissionEvaluator! permissionEvaluator, Kentico.Xperience.Admin.Base.IPageLinkGenerator! pageLinkGenerator) -> void
 XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword
 XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword.<Clone>$() -> XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterRemovedStopword!

@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Text.Json;
 
 using CMS.DataEngine;
 using CMS.Helpers;
@@ -7,6 +8,7 @@ using CMS.Modules;
 
 using Kentico.Xperience.Admin.Base;
 using Kentico.Xperience.Admin.Base.Forms;
+using Kentico.Xperience.Admin.Base.Forms.Internal;
 using Kentico.Xperience.Lucene.Core.Indexing;
 
 using Lucene.Net.Analysis.De;
@@ -144,36 +146,90 @@ public sealed class StopwordAdminDatabaseTests
     }
 
     [DatabaseFact]
-    public async Task Preset_StoresTheGermanList_AndAnUnknownCodeStoresNothing()
+    public async Task Create_FromAPreset_StoresItsWordsAndNamesItAfterTheLanguage_AndRefusesAnUnknownLanguageOrAMissingName()
     {
         var (sets, links) = Install();
         Cleanup();
         try
         {
-            var page = new StopwordSetPresetPage(null!, null!, new OneIndex(), sets, links) { IndexIdentifier = IndexId };
+            var create = new StopwordSetCreatePage(null!, null!, new OneIndex(), sets, null!, links) { IndexIdentifier = IndexId };
 
-            var unknown = (ICommandResponse<FormSubmissionResult>)await Process(page, new StopwordPresetModel { Language = "xx", Name = "Bogus", Enabled = true }, []);
+            var unknown = (ICommandResponse<FormSubmissionResult>)await Save(create, new StopwordSetEditModel { StartFrom = StopwordSetEditModel.FromPreset, Language = "xx", PresetName = "Bogus" });
             Assert.Equal((FormSubmissionStatus.ValidationFailure, StopwordPresetValidationRule.UnknownMessage), (unknown.Result.Status, Messages(unknown)));
+
+            var unnamed = (ICommandResponse<FormSubmissionResult>)await Save(create, new StopwordSetEditModel { StartFrom = StopwordSetEditModel.FromEmpty, Words = """["buy"]""" });
+            Assert.Equal((FormSubmissionStatus.ValidationFailure, "name: Enter a name."), (unnamed.Result.Status, Messages(unnamed)));
             Assert.Empty(Rows(sets, Index));
 
-            var response = Assert.IsType<NavigateResponse>(await Process(page, new StopwordPresetModel { Language = "de", Name = "German", Enabled = false }, []));
+            // Words posted beside a preset (the hidden Words field keeps its value) are ignored.
+            var response = Assert.IsType<NavigateResponse>(await Save(create, new StopwordSetEditModel
+            {
+                StartFrom = StopwordSetEditModel.FromPreset,
+                Language = "de",
+                PresetName = " ",
+                Name = "Typed before choosing the preset",
+                Words = """["posted"]""",
+                Enabled = false,
+            }));
 
             var stored = Assert.Single(Rows(sets, Index));
             Assert.Equal((EditPath(links, stored.StopwordSetID), "Stopword set created."), (response.NavigationUrl, Messages(response)));
-            Assert.Equal(("German", false), (stored.Name, stored.Enabled));
+            Assert.Equal(("German stopwords", false), (stored.Name, stored.Enabled));
             string[] words = [.. StopwordSerializer.ReadWords(stored.Words)!.Select(word => word!)];
             Assert.Equal(GermanAnalyzer.DefaultStopSet.Count, words.Length);
             Assert.Equal(words.Order(StringComparer.Ordinal), words);
             Assert.All(words, word => Assert.True(GermanAnalyzer.DefaultStopSet.Contains(word), word));
 
-            // The edit page opens the copied words as chips.
+            var named = Assert.IsType<NavigateResponse>(await Save(create, new StopwordSetEditModel { StartFrom = StopwordSetEditModel.FromPreset, Language = "en", PresetName = "Shop English", Enabled = true }));
+            Assert.Equal("Stopword set created.", Messages(named));
+            Assert.Contains(Rows(sets, Index), set => set.Name == "Shop English");
+
+            // The edit page opens the copied words as chips, and an edit never starts over from a preset, whatever is posted.
             var edit = new StopwordSetEditPage(null!, null!, new OneIndex(), sets, null!, links) { IndexIdentifier = IndexId, StopwordSetId = stored.StopwordSetID };
-            Assert.Equal(stored.Words, LoadedModel(edit).Words);
+            var loaded = LoadedModel(edit);
+            Assert.Equal(stored.Words, loaded.Words);
+            Assert.IsType<NavigateResponse>(await Save(edit, new StopwordSetEditModel
+            {
+                StartFrom = StopwordSetEditModel.FromPreset,
+                Language = "en",
+                Name = "German stopwords",
+                Words = """["buy"]""",
+                Enabled = true,
+                LoadedVersion = loaded.LoadedVersion,
+            }));
+            Assert.Equal(("German stopwords", """["buy"]"""), (Row(sets, stored.StopwordSetID).Name, Row(sets, stored.StopwordSetID).Words));
         }
         finally
         {
             Cleanup();
         }
+    }
+
+    [DatabaseFact]
+    public async Task TheCreateForm_ShowsLanguageAndAnOptionalNameForAPreset_AndTheEditFormOnlyNameWordsAndEnabled()
+    {
+        var (sets, links) = Install();
+        var services = KenticoServices.Value;
+        var create = new StopwordSetCreatePage(services.GetRequiredService<IFormItemCollectionProvider>(), services.GetRequiredService<IFormDataBinder>(), new OneIndex(), sets, null!, links) { IndexIdentifier = IndexId };
+
+        Assert.Equal(["StartFrom", "Name", "Words", "Enabled"], await VisibleFields(create, StopwordSetEditModel.FromEmpty));
+        Assert.Equal(["StartFrom", "Language", "PresetName", "Enabled"], await VisibleFields(create, StopwordSetEditModel.FromPreset));
+
+        // The edit form carries the loaded version, which hides the start choice, so Name and Words stay whatever start is posted.
+        Assert.Equal(["Name", "Words", "Enabled"], await VisibleFields(create, StopwordSetEditModel.FromEmpty, loadedVersion: "2026-01-01T00:00:00.0000000"));
+    }
+
+    // The fields a form change shows, as the browser renders them (hidden carrier fields excluded).
+    private static async Task<string[]> VisibleFields(StopwordSetEditPageBase page, string startFrom, string? loadedVersion = null)
+    {
+        var data = new Dictionary<string, JsonElement>
+        {
+            [nameof(StopwordSetEditModel.StartFrom)] = JsonSerializer.SerializeToElement(startFrom),
+            [nameof(StopwordSetEditModel.LoadedVersion)] = JsonSerializer.SerializeToElement(loadedVersion),
+        };
+        var result = await page.Change(new FormChangeCommandArguments { Data = data, ChangedFieldName = nameof(StopwordSetEditModel.StartFrom) });
+        Assert.Empty(result.Messages);
+        return [.. result.Result.Items.OfType<IFormComponentClientProperties>().Where(item => !item.ComponentName.EndsWith("/RuleHidden", StringComparison.Ordinal)).Select(item => item.Name)];
     }
 
     [DatabaseFact]

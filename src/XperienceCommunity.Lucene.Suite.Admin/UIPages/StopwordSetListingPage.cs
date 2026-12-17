@@ -75,7 +75,6 @@ public sealed class StopwordSetListingPage(
         if (canManage)
         {
             PageConfiguration.HeaderActions.AddLink<StopwordSetCreatePage>("Create stopword set", Icons.Plus, parameters: section);
-            PageConfiguration.HeaderActions.AddLink<StopwordSetPresetPage>("Create from preset", Icons.List, parameters: section);
             PageConfiguration.TableActions.AddDeleteAction(nameof(Delete));
         }
 

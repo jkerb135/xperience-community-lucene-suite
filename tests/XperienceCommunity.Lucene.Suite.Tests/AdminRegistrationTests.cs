@@ -71,13 +71,12 @@ public class AdminRegistrationTests
         Assert.Equal(typeof(BlockedSuggestionListingPage), parents[typeof(BlockedSuggestionCreatePage)]);
         Assert.Equal(typeof(SearchTuningSectionPage), parents[typeof(StopwordSetListingPage)]);
         Assert.Equal(typeof(StopwordSetListingPage), parents[typeof(StopwordSetCreatePage)]);
-        Assert.Equal(typeof(StopwordSetListingPage), parents[typeof(StopwordSetPresetPage)]);
         Assert.Equal(typeof(StopwordSetListingPage), parents[typeof(StopwordSetEditPage)]);
         Assert.Equal(typeof(SearchTuningSectionPage), parents[typeof(IndexSettingsEditPage)]);
         Assert.Equal(typeof(SearchTuningSectionPage), parents[typeof(SearchListingPage)]);
         Assert.Equal(typeof(SearchListingPage), parents[typeof(SearchCreatePage)]);
         Assert.Equal(typeof(SearchListingPage), parents[typeof(SearchEditPage)]);
-        Assert.Equal(20, parents.Count);
+        Assert.Equal(19, parents.Count);
     }
 
     [Fact]
@@ -91,7 +90,7 @@ public class AdminRegistrationTests
     [Fact]
     public void Pages_EvaluateViewAndTheSearchCommandRequiresView()
     {
-        Type[] createPages = [typeof(RuleCreatePage), typeof(SynonymCreatePage), typeof(BlockedSuggestionCreatePage), typeof(StopwordSetCreatePage), typeof(StopwordSetPresetPage), typeof(SearchCreatePage)];
+        Type[] createPages = [typeof(RuleCreatePage), typeof(SynonymCreatePage), typeof(BlockedSuggestionCreatePage), typeof(StopwordSetCreatePage), typeof(SearchCreatePage)];
         Assert.All(Pages.Where(p => !createPages.Contains(p.Type)), p => Assert.Equal(SystemPermissions.VIEW, p.Type.GetCustomAttribute<UIEvaluatePermissionAttribute>()?.Permission));
         Assert.Equal(SystemPermissions.VIEW, typeof(QueryTesterPage).GetMethod(nameof(QueryTesterPage.Search))!.GetCustomAttribute<PageCommandAttribute>()!.Permission);
         Assert.Equal(SystemPermissions.VIEW, typeof(SearchReportsPage).GetMethod(nameof(SearchReportsPage.Report))!.GetCustomAttribute<PageCommandAttribute>()!.Permission);
@@ -226,7 +225,8 @@ public class AdminRegistrationTests
         Assert.True(listing.Order < Assert.Single(Pages, p => p.Type == typeof(BlockedSuggestionListingPage)).Order);
 
         Assert.Equal(("create", TemplateNames.EDIT), Shape(typeof(StopwordSetCreatePage)));
-        Assert.Equal(("preset", TemplateNames.EDIT), Shape(typeof(StopwordSetPresetPage)));
+        // One Create page covers empty sets and presets: the listing's only other child is the edit page.
+        Assert.Equal(2, Pages.Count(p => p.ParentType == typeof(StopwordSetListingPage)));
         Assert.Equal((PageParameterConstants.PARAMETERIZED_SLUG, TemplateNames.EDIT), Shape(typeof(StopwordSetEditPage)));
 
         // The name must match the export registered in Client/src/entry.tsx.
@@ -244,7 +244,6 @@ public class AdminRegistrationTests
         Assert.Equal(SystemPermissions.VIEW, typeof(StopwordSetListingPage).GetCustomAttribute<UIEvaluatePermissionAttribute>()?.Permission);
         Assert.Equal(SystemPermissions.VIEW, typeof(StopwordSetEditPage).GetCustomAttribute<UIEvaluatePermissionAttribute>()?.Permission);
         Assert.Equal(manageSynonyms, typeof(StopwordSetCreatePage).GetCustomAttribute<UIEvaluatePermissionAttribute>()?.Permission);
-        Assert.Equal(manageSynonyms, typeof(StopwordSetPresetPage).GetCustomAttribute<UIEvaluatePermissionAttribute>()?.Permission);
         Assert.Equal(manageSynonyms, Command(typeof(StopwordSetListingPage), nameof(StopwordSetListingPage.Delete)));
         foreach (var page in new[] { typeof(StopwordSetCreatePage), typeof(StopwordSetEditPage) })
         {
@@ -252,9 +251,6 @@ public class AdminRegistrationTests
             Assert.Equal(manageSynonyms, Command(page, nameof(StopwordSetEditPageBase.Change)));
             Assert.Equal(manageSynonyms, Command(page, nameof(StopwordSetEditPageBase.ValidateWords)));
         }
-
-        Assert.Equal(manageSynonyms, Command(typeof(StopwordSetPresetPage), nameof(StopwordSetPresetPage.Submit)));
-        Assert.Equal(manageSynonyms, Command(typeof(StopwordSetPresetPage), nameof(StopwordSetPresetPage.Change)));
 
         static string? Command(Type page, string method) =>
             page.GetMethods().Single(m => m.Name == method && m.GetCustomAttribute<PageCommandAttribute>() is not null).GetCustomAttribute<PageCommandAttribute>()!.Permission;

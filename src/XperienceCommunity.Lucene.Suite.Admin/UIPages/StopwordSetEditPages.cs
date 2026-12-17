@@ -22,14 +22,6 @@ using XperienceCommunity.Lucene.Suite.Stopwords;
 
 [assembly: UIPage(
     parentType: typeof(StopwordSetListingPage),
-    slug: "preset",
-    uiPageType: typeof(StopwordSetPresetPage),
-    name: "Create from preset",
-    templateName: TemplateNames.EDIT,
-    order: UIPageOrder.NoOrder)]
-
-[assembly: UIPage(
-    parentType: typeof(StopwordSetListingPage),
     slug: PageParameterConstants.PARAMETERIZED_SLUG,
     uiPageType: typeof(StopwordSetEditPage),
     name: "Edit stopword set",
@@ -38,7 +30,7 @@ using XperienceCommunity.Lucene.Suite.Stopwords;
 
 namespace XperienceCommunity.Lucene.Suite.Admin.UIPages;
 
-/// <summary>Creates a stopword set in the section's index.</summary>
+/// <summary>Creates a stopword set in the section's index, empty or from a language preset.</summary>
 /// <param name="formItemCollectionProvider">Kentico form item builder.</param>
 /// <param name="formDataBinder">Kentico form data binder.</param>
 /// <param name="indexManager">Resolves the section's index.</param>
@@ -185,7 +177,12 @@ public abstract class StopwordSetEditPageBase(
             return await Failure(formItems, ConcurrencyMessage);
         }
 
-        var result = StopwordSetEditMapping.Validate(model.Name, model.Words, indexName);
+        if (StopwordSetEditMapping.ValuesToStore(model, EditedSetId is null) is not { } values)
+        {
+            return await Failure(formItems, StopwordPresetValidationRule.UnknownMessage);
+        }
+
+        var result = StopwordSetEditMapping.Validate(values.Name, values.Words, indexName);
         if (result.Errors.Count > 0)
         {
             return await Failure(formItems, string.Join(" ", result.Errors.Select(error => $"{error.Path}: {error.Message}")));
@@ -215,84 +212,6 @@ public abstract class StopwordSetEditPageBase(
     /// <returns>The set, or null when it does not exist in this index.</returns>
     private StopwordSetInfo? FindSet(int setId) =>
         StopwordSetOwnership.Find(sets, setId, indexManager.GetIndex(IndexIdentifier)?.IndexName ?? string.Empty);
-
-    /// <summary>A validation failure that keeps the form's current items.</summary>
-    /// <param name="formItems">Form items to return.</param>
-    /// <param name="message">Error shown to the user.</param>
-    /// <returns>The failure response.</returns>
-    private async Task<ICommandResponse> Failure(ICollection<IFormItem> formItems, string message) =>
-        ResponseFrom(new FormSubmissionResult(FormSubmissionStatus.ValidationFailure) { Items = await formItems.OnlyVisible().GetClientProperties() })
-            .AddErrorMessage(message);
-}
-
-/// <summary>Creates a stopword set in the section's index from a built-in language list.</summary>
-/// <param name="formItemCollectionProvider">Kentico form item builder.</param>
-/// <param name="formDataBinder">Kentico form data binder.</param>
-/// <param name="indexManager">Resolves the section's index.</param>
-/// <param name="sets">Kentico provider of stopword set rows.</param>
-/// <param name="pageLinkGenerator">Builds the edit page path navigated to after saving.</param>
-[UIEvaluatePermission(SiteSearchPermissions.MANAGE_SYNONYMS)]
-public sealed class StopwordSetPresetPage(
-    IFormItemCollectionProvider formItemCollectionProvider,
-    IFormDataBinder formDataBinder,
-    ILuceneIndexManager indexManager,
-    IInfoProvider<StopwordSetInfo> sets,
-    IPageLinkGenerator pageLinkGenerator)
-    : ModelEditPage<StopwordPresetModel>(formItemCollectionProvider, formDataBinder)
-{
-    private StopwordPresetModel? model;
-
-    /// <summary>Identifier of the index, bound from the section.</summary>
-    [PageParameter(typeof(IntPageModelBinder), typeof(SearchTuningSectionPage))]
-    public int IndexIdentifier { get; set; }
-
-    /// <inheritdoc />
-    protected override StopwordPresetModel Model => model ??= new StopwordPresetModel();
-
-    /// <summary>Repeats the section's index check (Kentico validates only the requested page).</summary>
-    /// <returns>Invalid when the index does not exist.</returns>
-    public override Task<PageValidationResult> ValidatePage() =>
-        Task.FromResult(SearchTuningSectionPage.Validate(indexManager, IndexIdentifier));
-
-    /// <summary>Saving needs Manage synonyms; the base command would require the system Update permission, which Site search does not declare.</summary>
-    /// <param name="args">Submitted form values.</param>
-    /// <returns>The submission result.</returns>
-    [PageCommand(Permission = SiteSearchPermissions.MANAGE_SYNONYMS)]
-    public override Task<ICommandResponse> Submit(FormSubmissionCommandArguments args) => base.Submit(args);
-
-    /// <summary>Form change round trips need Manage synonyms, like saving.</summary>
-    /// <param name="args">Changed form values.</param>
-    /// <returns>The change result.</returns>
-    [PageCommand(Permission = SiteSearchPermissions.MANAGE_SYNONYMS)]
-    public override Task<ICommandResponse<FormChangeResult>> Change(FormChangeCommandArguments args) => base.Change(args);
-
-    /// <summary>Stores a new set holding the chosen preset's words, then opens its edit page.</summary>
-    /// <param name="model">Bound form values.</param>
-    /// <param name="formItems">Form items, returned to the client on failure.</param>
-    /// <returns>A navigation to the new set's edit page, or a validation failure that stores nothing; writes the row (and its event log entry) on success.</returns>
-    protected override async Task<ICommandResponse> ProcessFormData(StopwordPresetModel model, ICollection<IFormItem> formItems)
-    {
-        if (StopwordPresets.Find(model.Language) is not { } preset)
-        {
-            return await Failure(formItems, StopwordPresetValidationRule.UnknownMessage);
-        }
-
-        string indexName = indexManager.GetIndex(IndexIdentifier)?.IndexName ?? string.Empty;
-
-        // Preset words are copied into the set, not referenced: a later library upgrade never changes a stored set.
-        var result = StopwordSetEditMapping.Validate(model.Name, StopwordSerializer.SerializeWords(preset.Words), indexName);
-        if (result.Errors.Count > 0)
-        {
-            return await Failure(formItems, string.Join(" ", result.Errors.Select(error => $"{error.Path}: {error.Message}")));
-        }
-
-        var set = new StopwordSetInfo { IndexName = indexName };
-        StopwordSetEditMapping.Apply(result, model.Enabled, StoredStopwordSet.New).CopyTo(set);
-        sets.Set(set);
-
-        return NavigateTo(StopwordSetEditPageBase.StopwordSetEditUrl(pageLinkGenerator, IndexIdentifier, set.StopwordSetID))
-            .AddSuccessMessage("Stopword set created.");
-    }
 
     /// <summary>A validation failure that keeps the form's current items.</summary>
     /// <param name="formItems">Form items to return.</param>

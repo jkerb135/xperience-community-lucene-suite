@@ -8,54 +8,63 @@ using XperienceCommunity.Lucene.Suite.Stopwords;
 
 namespace XperienceCommunity.Lucene.Suite.Admin.Stopwords;
 
-/// <summary>The stopword set editor form.</summary>
+/// <summary>
+/// The stopword set form. A new set starts from an empty list or from a language preset; an existing set (which carries
+/// <see cref="LoadedVersion"/>) shows only its name, words and Enabled.
+/// </summary>
 public sealed class StopwordSetEditModel
 {
-    /// <summary>Name shown to marketers.</summary>
-    [RequiredValidationRule(ErrorMessage = "Enter a name.")]
-    [MaxLengthValidationRule(StopwordSetInfo.NameMaxLength)]
-    [TextInputComponent(Label = "Name", Order = 1)]
-    public string Name { get; set; } = string.Empty;
+    /// <summary>The <see cref="StartFrom"/> value of a set that starts with no words.</summary>
+    public const string FromEmpty = "empty";
 
-    /// <summary>Words JSON (array of strings); empty when there are no words, so Kentico's required check (skipped until save) reports it.</summary>
-    [RequiredValidationRule(ErrorMessage = "Add at least one word.")]
-    [StopwordWordsValidationRule]
-    [StopwordWordsComponent(Label = "Words", ExplanationText = "Searches ignore these words. Type a word and press Enter, or paste a list separated by commas, spaces or new lines.", Order = 2)]
-    public string Words { get; set; } = string.Empty;
+    /// <summary>The <see cref="StartFrom"/> value of a set that starts with a language preset's words.</summary>
+    public const string FromPreset = "preset";
 
-    /// <summary>Whether searches use the set.</summary>
-    [CheckBoxComponent(Label = "Enabled", Order = 3)]
-    public bool Enabled { get; set; } = true;
-
-    /// <summary>The stored row's LastModified when the form was loaded; a mismatch at save means someone else changed the set.</summary>
-    [RuleHiddenComponent(Order = 4)]
+    /// <summary>The stored row's LastModified when the form was loaded; empty for a new set. A mismatch at save means someone else changed the set.</summary>
+    [RuleHiddenComponent(Order = 0)]
     public string? LoadedVersion { get; set; }
 
     /// <summary>
     /// The stored words text when it is not a JSON array of strings (clipped), so the form can explain that saving replaces it;
     /// null when the stored words were readable. Display only: never written back to the set.
     /// </summary>
-    [RuleHiddenComponent(Order = 5)]
+    [RuleHiddenComponent(Order = 1)]
     public string? UnreadableWords { get; set; }
-}
 
-/// <summary>The create-from-preset form: a Lucene language list copied into a new set.</summary>
-public sealed class StopwordPresetModel
-{
-    /// <summary>Code of the chosen preset (see <see cref="StopwordPresetOptionsProvider"/>).</summary>
+    /// <summary>What a new set starts from: <see cref="FromEmpty"/> or <see cref="FromPreset"/>. Shown only for a new set.</summary>
+    [VisibleIfEmpty(nameof(LoadedVersion))]
+    [RadioGroupComponent(Label = "Start from", Options = FromEmpty + ";Empty set\r\n" + FromPreset + ";Language preset", Inline = true, Order = 2)]
+    public string StartFrom { get; set; } = FromEmpty;
+
+    /// <summary>Code of the chosen preset (see <see cref="StopwordPresetOptionsProvider"/>); shown only when starting from a preset.</summary>
     [RequiredValidationRule(ErrorMessage = "Choose a language.")]
     [StopwordPresetValidationRule]
-    [DropDownComponent(Label = "Language", DataProviderType = typeof(StopwordPresetOptionsProvider), Placeholder = "Choose a language", Order = 1)]
+    [VisibleIfEqualTo(nameof(StartFrom), FromPreset)]
+    [DropDownComponent(Label = "Language", DataProviderType = typeof(StopwordPresetOptionsProvider), Placeholder = "Choose a language", Order = 3)]
     public string? Language { get; set; }
 
-    /// <summary>Name of the new set.</summary>
+    /// <summary>Name shown to marketers; required unless the set starts from a preset (see <see cref="PresetName"/>).</summary>
     [RequiredValidationRule(ErrorMessage = "Enter a name.")]
     [MaxLengthValidationRule(StopwordSetInfo.NameMaxLength)]
-    [TextInputComponent(Label = "Name", Order = 2)]
+    [VisibleIfNotEqualTo(nameof(StartFrom), FromPreset)]
+    [TextInputComponent(Label = "Name", Order = 4)]
     public string Name { get; set; } = string.Empty;
 
-    /// <summary>Whether searches use the new set.</summary>
-    [CheckBoxComponent(Label = "Enabled", Order = 3)]
+    /// <summary>Name of a set that starts from a preset; empty names it "{Language} stopwords" at save.</summary>
+    [MaxLengthValidationRule(StopwordSetInfo.NameMaxLength)]
+    [VisibleIfEqualTo(nameof(StartFrom), FromPreset)]
+    [TextInputComponent(Label = "Name", ExplanationText = "Leave empty to name the set after its language, such as \"English stopwords\".", Order = 5)]
+    public string? PresetName { get; set; }
+
+    /// <summary>Words JSON (array of strings); empty when there are no words, so Kentico's required check (skipped until save) reports it. Not shown when starting from a preset.</summary>
+    [RequiredValidationRule(ErrorMessage = "Add at least one word.")]
+    [StopwordWordsValidationRule]
+    [VisibleIfNotEqualTo(nameof(StartFrom), FromPreset)]
+    [StopwordWordsComponent(Label = "Words", ExplanationText = "Searches ignore these words. Type a word and press Enter, or paste a list separated by commas, spaces or new lines.", Order = 6)]
+    public string Words { get; set; } = string.Empty;
+
+    /// <summary>Whether searches use the set.</summary>
+    [CheckBoxComponent(Label = "Enabled", Order = 7)]
     public bool Enabled { get; set; } = true;
 }
 
@@ -125,6 +134,26 @@ internal static class StopwordSetEditMapping
             LoadedVersion = VersionOf(set),
             UnreadableWords = readable ? null : Clip(set.Words),
         };
+    }
+
+    /// <summary>
+    /// The name and words JSON to validate and store. A new set started from a preset takes the preset's words (copied, so a later
+    /// library upgrade never changes a stored set; posted words are ignored) and, when its name is empty, "{Language} stopwords".
+    /// An existing set never starts from a preset, whatever was posted.
+    /// </summary>
+    /// <param name="model">Bound form values.</param>
+    /// <param name="isNew">Whether the set is being created.</param>
+    /// <returns>The name and words; <see langword="null"/> when the chosen preset is not a listed one.</returns>
+    public static (string? Name, string? Words)? ValuesToStore(StopwordSetEditModel model, bool isNew)
+    {
+        if (!isNew || model.StartFrom != StopwordSetEditModel.FromPreset)
+        {
+            return (model.Name, model.Words);
+        }
+
+        return StopwordPresets.Find(model.Language) is { } preset
+            ? (string.IsNullOrWhiteSpace(model.PresetName) ? $"{preset.DisplayName} stopwords" : model.PresetName, StopwordSerializer.SerializeWords(preset.Words))
+            : null;
     }
 
     /// <summary>Validates an edited set as the search will read it, plus its name.</summary>
