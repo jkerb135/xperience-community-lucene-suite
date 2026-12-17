@@ -73,6 +73,7 @@ public sealed class SearchReportsPage(
         properties.QueryTesterPath = pageLinkGenerator.GetPath<QueryTesterPage>(section);
         properties.RuleCreatePath = pageLinkGenerator.GetPath<RuleCreatePage>(section);
         properties.SynonymCreatePath = pageLinkGenerator.GetPath<SynonymCreatePage>(section);
+        properties.SuggestionCreatePath = pageLinkGenerator.GetPath<CuratedSuggestionCreatePage>(section);
         properties.IndexSettingsPath = pageLinkGenerator.GetPath<IndexSettingsEditPage>(section);
         properties.BlockedSuggestionsPath = pageLinkGenerator.GetPath<BlockedSuggestionListingPage>(section);
         string indexName = (indexManager.GetIndex(IndexIdentifier) ?? throw new InvalidOperationException($"Lucene index {IndexIdentifier} does not exist.")).IndexName;
@@ -595,6 +596,9 @@ public sealed class SearchReportsClientProperties : TemplateClientProperties
 
     /// <summary>Admin-root-relative path of this index's Create synonym page.</summary>
     public string SynonymCreatePath { get; set; } = string.Empty;
+
+    /// <summary>Admin-root-relative path of this index's Add suggestion page.</summary>
+    public string SuggestionCreatePath { get; set; } = string.Empty;
 
     /// <summary>Admin-root-relative path of this index's Index settings page (where Did you mean is turned on).</summary>
     public string IndexSettingsPath { get; set; } = string.Empty;

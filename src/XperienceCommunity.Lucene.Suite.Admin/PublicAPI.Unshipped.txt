@@ -1559,3 +1559,5 @@ override XperienceCommunity.Lucene.Suite.Admin.UIPages.CuratedSuggestionEditPage
 override XperienceCommunity.Lucene.Suite.Admin.UIPages.CuratedSuggestionEditPageBase.Change(Kentico.Xperience.Admin.Base.FormChangeCommandArguments! args) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<Kentico.Xperience.Admin.Base.FormChangeResult!>!>!
 override XperienceCommunity.Lucene.Suite.Admin.UIPages.CuratedSuggestionEditPageBase.GetFormItems() -> System.Threading.Tasks.Task<System.Collections.Generic.ICollection<Kentico.Xperience.Admin.Base.Forms.IFormItem!>!>!
 override XperienceCommunity.Lucene.Suite.Admin.UIPages.CuratedSuggestionEditPageBase.ProcessFormData(XperienceCommunity.Lucene.Suite.Admin.Suggestions.CuratedSuggestionEditModel! model, System.Collections.Generic.ICollection<Kentico.Xperience.Admin.Base.Forms.IFormItem!>! formItems) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsClientProperties.SuggestionCreatePath.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsClientProperties.SuggestionCreatePath.get -> string!

@@ -228,3 +228,15 @@ test("a synonym handoff carries the suggested text after the query; old handoffs
   assert.deepEqual(read.slice(0, 3), ["a", "b", "c"]);
   assert.equal(read.length, 1 + MAX_HANDED_TERMS);
 });
+
+test("a report query reaches Add suggestion unchanged, quotes and markup included, and never an existing suggestion's editor", () => {
+  const storage = memory();
+  const create = "/site-search/indexes/4/suggestions/create";
+  const query = `"bowl" <b>blank</b> & 'maple' \\ 50% {x} ü`;
+  give("suggestionCreate", create, query, NOW, storage);
+
+  assert.equal(take("suggestionCreate", "/admin/site-search/indexes/4/suggestions/12", NOW, storage), null);
+  assert.equal(take("synonymCreate", `/admin${create}`, NOW, storage), null);
+  assert.equal(take("suggestionCreate", `/admin${create}`, NOW, storage), query);
+  assert.equal(take("suggestionCreate", `/admin${create}`, NOW, storage), null);
+});

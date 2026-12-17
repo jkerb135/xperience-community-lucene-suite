@@ -3,7 +3,7 @@ import { DASH, barRatio, formatCount, formatPosition, formatRate, percentileLabe
 export type InsightKind = "ContentGap" | "RelevanceMiss" | "BuriedAnswer" | "SlowQuery" | "Regression";
 
 /** A row action of the query table; RowActions shows a subset of them. */
-export type RowAction = "tester" | "rule" | "synonym" | "block";
+export type RowAction = "tester" | "rule" | "synonym" | "suggest" | "block";
 
 export interface InsightRow {
   readonly kind: InsightKind;

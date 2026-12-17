@@ -110,6 +110,8 @@ interface SearchReportsProps {
   readonly queryTesterPath: string;
   readonly ruleCreatePath: string;
   readonly synonymCreatePath: string;
+  /** Admin-root-relative path of the index's Add suggestion page. */
+  readonly suggestionCreatePath: string;
   /** Admin-root-relative path of the index's Index settings page. */
   readonly indexSettingsPath: string;
   /** Whether Did you mean is off for the index (its "Offer Did you mean below (results)" is 0). */
@@ -772,6 +774,7 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
                   queryTesterPath={props.queryTesterPath}
                   ruleCreatePath={props.ruleCreatePath}
                   synonymCreatePath={props.synonymCreatePath}
+                  suggestionCreatePath={props.suggestionCreatePath}
                   indexSettingsPath={props.indexSettingsPath}
                   didYouMeanOff={props.didYouMeanOff}
                   onBlock={block}

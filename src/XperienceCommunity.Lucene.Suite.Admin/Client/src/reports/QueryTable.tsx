@@ -93,6 +93,8 @@ export interface QueryTableProps {
   readonly queryTesterPath: string;
   readonly ruleCreatePath: string;
   readonly synonymCreatePath: string;
+  /** Admin-root-relative path of the index's Add suggestion page. */
+  readonly suggestionCreatePath: string;
   /** Admin-root-relative path of the index's Index settings page, linked from the Did you mean view when it is off. */
   readonly indexSettingsPath: string;
   /** Whether Did you mean is off for the index. */
@@ -125,8 +127,8 @@ const COLUMNS = [
   column("noResults", "No results", 20, 11, metricById("noResultRate").definition),
   column("ctr", "CTR", 20, 9, `Click-through rate. ${metricById("ctr").definition}`),
   column("p95", "p95", 16, 8, "Response time that 95% of the searches for this query stayed within."),
-  // Four icon buttons in one line, as in native listings.
-  column("actions", "Actions", 15, 11),
+  // Five icon buttons in one line, as in native listings.
+  column("actions", "Actions", 19, 15),
 ];
 
 // The Did you mean view's own columns; the other views keep theirs. The two text columns get the room; the counts stay narrow,
@@ -169,6 +171,8 @@ export interface RowActionsProps {
   readonly queryTesterPath?: string;
   readonly ruleCreatePath: string;
   readonly synonymCreatePath: string;
+  /** Admin-root-relative path of the index's Add suggestion page; shows the Add as suggestion button (query table only). */
+  readonly suggestionCreatePath?: string;
   /** Shows the Block suggestion button (query table only). */
   readonly onBlock?: (query: string) => void;
   /** The text Block suggestion blocks instead of the row's query (the Did you mean view's suggested text). */
@@ -185,12 +189,28 @@ export interface RowActionsProps {
  * Listing-style row actions: icon-only buttons in one line, each with a full accessible name.
  * A disabled button cannot take focus, so its reason is also given as hidden text.
  */
-export const RowActions = ({ row, canManageRules, canManageSynonyms, queryTesterPath, ruleCreatePath, synonymCreatePath, onBlock, blockText, synonymOf, actions, language }: RowActionsProps) => {
+export const RowActions = ({
+  row,
+  canManageRules,
+  canManageSynonyms,
+  queryTesterPath,
+  ruleCreatePath,
+  synonymCreatePath,
+  suggestionCreatePath,
+  onBlock,
+  blockText,
+  synonymOf,
+  actions,
+  language,
+}: RowActionsProps) => {
   const query = row.queryText ?? "";
   const shows = (action: RowAction) => actions === undefined || actions.includes(action);
   const blocked = blockedReason(row);
   const ruleReason = shows("rule") ? (blocked ?? (canManageRules ? null : "Requires Site search → Manage rules")) : null;
   const synonymReason = shows("synonym") ? (blocked ?? (canManageSynonyms ? null : "Requires Site search → Manage synonyms")) : null;
+  const showSuggest = suggestionCreatePath !== undefined && shows("suggest");
+  // A suggestion from a report is the row's text as recorded; the browse row and removed values never make one.
+  const suggestReason = showSuggest ? blockSuggestionReason(row, canManageSynonyms) : null;
   const showBlock = onBlock !== undefined && shows("block");
   // A suggested text is never the browse row and never contains a placeholder: only the permission gates it.
   const blockReason = showBlock ? blockSuggestionReason(blockText === undefined ? row : { isBrowse: false, hasPlaceholder: false }, canManageSynonyms) : null;
@@ -233,6 +253,18 @@ export const RowActions = ({ row, canManageRules, canManageSynonyms, queryTester
           onClick={() => openTarget("synonymCreate", synonymCreatePath, query, synonymOf === undefined ? [] : [synonymOf])}
         />
       )}
+      {showSuggest && (
+        <Button
+          icon="xp-light-bulb"
+          size={ButtonSize.S}
+          color={ButtonColor.Quinary}
+          borderless
+          aria-label={`Add ${name} as a suggestion`}
+          title={suggestReason ?? "Add as suggestion"}
+          disabled={suggestReason !== null}
+          onClick={() => openTarget("suggestionCreate", suggestionCreatePath, query)}
+        />
+      )}
       {showBlock && (
         <Button
           icon="xp-ban-sign"
@@ -245,11 +277,12 @@ export const RowActions = ({ row, canManageRules, canManageSynonyms, queryTester
           onClick={() => onBlock?.(blockText ?? query)}
         />
       )}
-      {(ruleReason || synonymReason || blockReason) && (
+      {(ruleReason || synonymReason || suggestReason || blockReason) && (
         <span style={visuallyHidden}>
           {[
             ruleReason && `Create rule unavailable: ${ruleReason}.`,
             synonymReason && `Add synonym unavailable: ${synonymReason}.`,
+            suggestReason && `Add as suggestion unavailable: ${suggestReason}.`,
             blockReason && `Block suggestion unavailable: ${blockReason}.`,
           ]
             .filter(Boolean)
@@ -323,7 +356,8 @@ export const QueryTable = (props: QueryTableProps) => {
   };
 
   // The npm ComponentCell renders `component` as a component type, not an element.
-  // In the Did you mean view, Block suggestion blocks the suggested text; a row without one has no Block suggestion.
+  // In the Did you mean view, Block suggestion blocks the suggested text; a row without one has no Block suggestion. Add as suggestion is offered
+  // only for the typed queries of the other views.
   const actionsFor = (row: QueryRow, suggestions: boolean): ComponentCell => ({
     type: CellType.Component,
     columnName: "actions",
@@ -335,6 +369,7 @@ export const QueryTable = (props: QueryTableProps) => {
         queryTesterPath={props.queryTesterPath}
         ruleCreatePath={props.ruleCreatePath}
         synonymCreatePath={props.synonymCreatePath}
+        suggestionCreatePath={suggestions ? undefined : props.suggestionCreatePath}
         language={props.language}
         onBlock={suggestions && row.suggestedText === null ? undefined : props.onBlock}
         blockText={suggestions ? (row.suggestedText ?? undefined) : undefined}
@@ -369,7 +404,7 @@ export const QueryTable = (props: QueryTableProps) => {
     }));
   },
   // actionsFor only reads the props below.
-  [result, didYouMean, bucketBounds, props.canManageRules, props.canManageSynonyms, props.queryTesterPath, props.ruleCreatePath, props.synonymCreatePath, props.language, props.onBlock]);
+  [result, didYouMean, bucketBounds, props.canManageRules, props.canManageSynonyms, props.queryTesterPath, props.ruleCreatePath, props.synonymCreatePath, props.suggestionCreatePath, props.language, props.onBlock]);
 
   const empty =
     view === "NoResults" ? (
