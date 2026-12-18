@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 
 using Kentico.Xperience.Lucene.Core;
 using Kentico.Xperience.Lucene.Core.Indexing;
@@ -6,7 +7,10 @@ using Kentico.Xperience.Lucene.Core.Indexing;
 using Lucene.Net.Documents;
 using Lucene.Net.Facet;
 
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
+
+using XperienceCommunity.Lucene.Suite.Semantic;
 
 namespace XperienceCommunity.Lucene.Suite.Documents;
 
@@ -15,7 +19,7 @@ namespace XperienceCommunity.Lucene.Suite.Documents;
 /// <see cref="Write"/> from <c>MapToLuceneDocumentOrNull</c> and <see cref="CreateFacetsConfig"/> from
 /// <c>FacetsConfigFactory</c>. Kentico then adds its own fields (<c>ItemGuid</c>, <c>LanguageName</c>,
 /// <c>ContentTypeName</c>, <c>Url</c>) and builds the facets. Every document also gets the <see cref="SuiteAccess.FieldName"/> field
-/// from <see cref="SuiteDocument.Access"/>.
+/// from <see cref="SuiteDocument.Access"/>. To search by meaning, set <see cref="Embeddings"/> and return <see cref="WriteAsync"/> instead.
 /// </summary>
 /// <typeparam name="T">The document type.</typeparam>
 public sealed class SuiteDocumentWriter<T>
@@ -24,11 +28,20 @@ public sealed class SuiteDocumentWriter<T>
     // One warning per document type per process: a strategy that never sets Access would otherwise log once per secured item.
     private static int securedWithoutAccessReported;
 
+    // One warning per document type per process: a provider that is down would otherwise log once per item of a rebuild.
+    private static int embeddingFailureReported;
+
     private readonly IReadOnlyList<SuiteDocumentField> fields;
+    private readonly SuiteDocumentField[] semanticFields;
+    private readonly int maxEmbeddingCharacters = 2000;
 
     /// <summary>Creates a writer for <typeparamref name="T"/>; the type is validated once per process.</summary>
     /// <exception cref="InvalidOperationException">When <typeparamref name="T"/> is not a valid document type; the message lists every problem.</exception>
-    public SuiteDocumentWriter() => fields = SuiteDocumentMap<T>.Fields;
+    public SuiteDocumentWriter()
+    {
+        fields = SuiteDocumentMap<T>.Fields;
+        semanticFields = [.. fields.Where(field => field.Semantic)];
+    }
 
     /// <summary>
     /// Whether every document also gets a <c>ContentTypeName</c> facet value (the item's content type), for counting
@@ -41,6 +54,23 @@ public sealed class SuiteDocumentWriter<T>
     /// had no access that requires sign-in. The warning names the document type and item GUID only. Without a logger it is not reported.
     /// </summary>
     public ILogger? Logger { get; init; }
+
+    /// <summary>
+    /// Generates the embedding <see cref="WriteAsync"/> stores for each document with semantic fields (<see cref="SuiteTextFieldAttribute.Semantic"/>).
+    /// Null, the default, stores none. The generator receives the semantic fields' text, so a hosted provider receives the indexed content.
+    /// </summary>
+    public IEmbeddingGenerator<string, Embedding<float>>? Embeddings { get; init; }
+
+    /// <summary>
+    /// Most characters of a document's semantic text sent to <see cref="Embeddings"/>; longer text is cut at the last whitespace before the
+    /// limit. Default 2000.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">When set below 1.</exception>
+    public int MaxEmbeddingCharacters
+    {
+        get => maxEmbeddingCharacters;
+        init => maxEmbeddingCharacters = value >= 1 ? value : throw new ArgumentOutOfRangeException(nameof(MaxEmbeddingCharacters), value, "Must be at least 1.");
+    }
 
     /// <summary>Builds the Lucene document of <paramref name="document"/>.</summary>
     /// <param name="document">The values to index. Null values and empty collections add no field.</param>
@@ -92,6 +122,101 @@ public sealed class SuiteDocumentWriter<T>
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// Builds the Lucene document of <paramref name="document"/> like <see cref="Write"/> and, when <see cref="Embeddings"/> is set and the document
+    /// has semantic text, adds its embedding as the <see cref="SuiteEmbedding.FieldName"/> field.
+    /// </summary>
+    /// <param name="document">The values to index.</param>
+    /// <param name="item">The item Kentico is indexing.</param>
+    /// <param name="cancellationToken">Cancels the embedding call.</param>
+    /// <returns>A new document; without an embedding when the generator fails, which is reported to <see cref="Logger"/> once per document type.</returns>
+    /// <exception cref="OperationCanceledException">When <paramref name="cancellationToken"/> is canceled.</exception>
+    /// <remarks>Calls the generator once per document, with <see cref="SuiteEmbeddingPurpose.Document"/> as the purpose.</remarks>
+    public async Task<Document> WriteAsync(T document, IIndexEventItemModel item, CancellationToken cancellationToken = default)
+    {
+        var result = Write(document, item);
+        if (Embeddings is null || EmbeddingInput(document) is not { Length: > 0 } input)
+        {
+            return result;
+        }
+
+        try
+        {
+            var vector = await Embeddings.GenerateVectorAsync(input, SuiteEmbeddingPurpose.Options(SuiteEmbeddingPurpose.Document), cancellationToken);
+            result.Add(new StoredField(SuiteEmbedding.FieldName, SuiteEmbedding.Encode(vector.Span)
+                ?? throw new InvalidOperationException("The embedding generator returned an empty, zero or non-finite vector.")));
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+        {
+            if (Logger is not null && Interlocked.Exchange(ref embeddingFailureReported, 1) == 0)
+            {
+                // Type names only: a provider's exception message may quote the document's text.
+                Logger.LogWarning(
+                    "Lucene Suite indexed item {ItemGuid} without an embedding: generating the embedding of its {DocumentType} document failed ({ExceptionType}). It is still found by its words. Further failures of this document type are not reported.",
+                    item.ItemGuid, typeof(T).Name, exception.GetType().FullName);
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// The text the embedding of <paramref name="document"/> is generated from: the non-blank values of its semantic fields in declaration order,
+    /// joined with a blank line and cut to <see cref="MaxEmbeddingCharacters"/>.
+    /// </summary>
+    /// <param name="document">The document.</param>
+    /// <returns>The text; empty when the type has no semantic field or they hold no text.</returns>
+    internal string EmbeddingInput(T document)
+    {
+        var text = new StringBuilder();
+        foreach (var field in semanticFields)
+        {
+            IEnumerable<string?> values = field.Getter(document) switch
+            {
+                string value => [value],
+                IEnumerable<string?> list => list,
+                _ => [],
+            };
+            foreach (string? value in values)
+            {
+                if (string.IsNullOrWhiteSpace(value) || text.Length > maxEmbeddingCharacters)
+                {
+                    continue;
+                }
+
+                text.Append(text.Length > 0 ? "\n\n" : string.Empty).Append(value.Trim());
+            }
+        }
+
+        return Cut(text.ToString(), maxEmbeddingCharacters);
+    }
+
+    /// <summary>Cuts <paramref name="text"/> to at most <paramref name="max"/> characters, at the last whitespace before the limit when there is one.</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="max">The most characters to keep.</param>
+    /// <returns>The text, or its start without trailing whitespace; never half of a surrogate pair.</returns>
+    private static string Cut(string text, int max)
+    {
+        if (text.Length <= max)
+        {
+            return text;
+        }
+
+        // The character at max is the first one cut; whitespace there means the word before it is whole.
+        int end = max;
+        while (end > 0 && !char.IsWhiteSpace(text[end]))
+        {
+            end--;
+        }
+
+        if (end == 0)
+        {
+            end = char.IsHighSurrogate(text[max - 1]) ? max - 1 : max;
+        }
+
+        return text[..end].TrimEnd();
     }
 
     /// <summary>Creates the facet configuration for <typeparamref name="T"/>, with every multi-valued facet marked as such.</summary>

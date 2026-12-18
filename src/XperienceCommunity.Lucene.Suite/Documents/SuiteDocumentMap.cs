@@ -3,6 +3,8 @@ using System.Reflection;
 
 using Kentico.Xperience.Lucene.Core;
 
+using XperienceCommunity.Lucene.Suite.Semantic;
+
 namespace XperienceCommunity.Lucene.Suite.Documents;
 
 /// <summary>The CLR value type a document field holds, after unwrapping nullables and collections.</summary>
@@ -46,6 +48,7 @@ public enum SuiteValueType
 /// <param name="MultiValued">Whether the property is a string collection.</param>
 /// <param name="Display">Whether searches created in the admin may show the stored value to visitors.</param>
 /// <param name="AsList">Whether a string collection is bound as a <see cref="List{T}"/> rather than an array.</param>
+/// <param name="Semantic">Whether the value is part of the document's embedding input.</param>
 /// <param name="Getter">Reads the property's value, boxed; null when the property is null.</param>
 /// <param name="Setter">Sets the property from a boxed value of the property type (init accessors included).</param>
 internal sealed record SuiteDocumentField(
@@ -58,6 +61,7 @@ internal sealed record SuiteDocumentField(
     bool MultiValued,
     bool Display,
     bool AsList,
+    bool Semantic,
     Func<object, object?> Getter,
     Action<object, object?> Setter);
 
@@ -79,8 +83,8 @@ internal static class SuiteDocumentMap<T>
 internal static class SuiteDocumentMapBuilder
 {
     /// <summary>
-    /// Field names every document gets from Kentico or the writer; <c>Url</c> is allowed only on <see cref="SuiteDocument.Url"/>, and the access
-    /// field only from <see cref="SuiteDocument.Access"/>.
+    /// Field names every document gets from Kentico or the writer; <c>Url</c> is allowed only on <see cref="SuiteDocument.Url"/>, the access
+    /// field only from <see cref="SuiteDocument.Access"/>, and the embedding field only from the writer's embedding generator.
     /// </summary>
     private static readonly HashSet<string> ReservedNames =
     [
@@ -89,6 +93,7 @@ internal static class SuiteDocumentMapBuilder
         BaseDocumentProperties.CONTENT_TYPE_NAME,
         BaseDocumentProperties.URL,
         SuiteAccess.FieldName,
+        SuiteEmbedding.FieldName,
     ];
 
     private static readonly Dictionary<Type, SuiteValueType> ScalarTypes = new()
@@ -217,7 +222,7 @@ internal static class SuiteDocumentMapBuilder
         }
 
         field = new SuiteDocumentField(name, property, kind, valueType, stored, facet, multiValued, display, property.PropertyType == typeof(List<string>),
-            CompileGetter(property), CompileSetter(property));
+            attribute?.IsSemantic ?? false, CompileGetter(property), CompileSetter(property));
         return null;
     }
 

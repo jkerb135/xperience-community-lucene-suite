@@ -1,0 +1,173 @@
+using Kentico.Xperience.Lucene.Core.Indexing;
+
+using Lucene.Net.Documents;
+
+using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Logging;
+
+using XperienceCommunity.Lucene.Suite.Documents;
+using XperienceCommunity.Lucene.Suite.Semantic;
+
+namespace XperienceCommunity.Lucene.Suite.Tests;
+
+/// <summary>Embeddings written at index time by <see cref="SuiteDocumentWriter{T}.WriteAsync"/>.</summary>
+public sealed class SemanticIndexingTests
+{
+    // Bug: no vector is stored, it is stored unnormalized, or the call does not say it embeds a document.
+    [Fact]
+    public async Task WriteAsync_WithAGenerator_StoresTheUnitVector_OfADocument()
+    {
+        var embeddings = new FakeEmbeddings(_ => [3f, 4f]);
+        var writer = new SuiteDocumentWriter<GuideDocument> { Embeddings = embeddings };
+
+        var document = await writer.WriteAsync(new GuideDocument { Title = "Sharpening", Body = "Hone the edge" }, Item());
+
+        Assert.Equal([0.6f, 0.8f], StoredVector(document)!);
+        Assert.Equal(SuiteEmbeddingPurpose.Document, Assert.Single(embeddings.Calls).Purpose);
+    }
+
+    // Bug: a writer without a generator, or a type with no semantic field, still asks for or stores a vector.
+    [Fact]
+    public async Task WriteAsync_StoresNoVector_WithoutAGeneratorOrSemanticFields()
+    {
+        var embeddings = new FakeEmbeddings(_ => [1f, 0f]);
+
+        var withoutGenerator = await new SuiteDocumentWriter<GuideDocument>().WriteAsync(new GuideDocument { Title = "Sharpening" }, Item());
+        var withoutSemantic = await new SuiteDocumentWriter<PlainDocument> { Embeddings = embeddings }.WriteAsync(new PlainDocument { Title = "Mallet" }, Item());
+
+        Assert.Null(withoutGenerator.GetField(SuiteEmbedding.FieldName));
+        Assert.Null(withoutSemantic.GetField(SuiteEmbedding.FieldName));
+        Assert.Empty(embeddings.Calls);
+    }
+
+    // Bug: a provider failure fails the item's indexing, logs every item, or logs the document's text.
+    [Fact]
+    public async Task WriteAsync_WhenTheGeneratorFails_WritesTheDocumentWithoutAVector_AndWarnsOnceWithoutText()
+    {
+        var logger = new RecordingLogger<SemanticIndexingTests>();
+        var writer = new SuiteDocumentWriter<FailingDocument>
+        {
+            Embeddings = new FakeEmbeddings(text => throw new HttpRequestException($"model rejected '{text}'")),
+            Logger = logger,
+        };
+        var item = Item();
+
+        var first = await writer.WriteAsync(new FailingDocument { Title = "Secret plans" }, item);
+        var second = await writer.WriteAsync(new FailingDocument { Title = "Other secret" }, Item());
+
+        Assert.Equal("Secret plans", first.Get(nameof(FailingDocument.Title)));
+        Assert.Null(first.GetField(SuiteEmbedding.FieldName));
+        Assert.Null(second.GetField(SuiteEmbedding.FieldName));
+        var (level, message) = Assert.Single(logger.Entries);
+        Assert.Equal(LogLevel.Warning, level);
+        Assert.Contains(item.ItemGuid.ToString(), message);
+        Assert.DoesNotContain("ecret", message);
+        Assert.Empty(logger.Exceptions);
+    }
+
+    // Bug: a canceled rebuild is swallowed as a provider failure and the document is written without its vector.
+    [Fact]
+    public async Task WriteAsync_WithACanceledToken_Throws()
+    {
+        var writer = new SuiteDocumentWriter<GuideDocument> { Embeddings = new FakeEmbeddings(_ => [1f]) };
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            writer.WriteAsync(new GuideDocument { Title = "Sharpening" }, Item(), new CancellationToken(canceled: true)));
+    }
+
+    // Bug: fields are embedded out of declaration order, blank values add empty paragraphs, or the cut splits a word.
+    [Theory]
+    [InlineData(2000, "Hone the edge\n\nSharpening\n\nsteel\n\nstone")]
+    [InlineData(18, "Hone the edge")]
+    [InlineData(4, "Hone")]
+    [InlineData(3, "Hon")]
+    public async Task EmbeddingInput_IsTheSemanticFieldsInDeclarationOrder_CutOnAWordBoundary(int max, string expected)
+    {
+        var embeddings = new FakeEmbeddings(_ => [1f]);
+        var writer = new SuiteDocumentWriter<GuideDocument> { Embeddings = embeddings, MaxEmbeddingCharacters = max };
+
+        await writer.WriteAsync(new GuideDocument { Body = " Hone the edge ", Title = "Sharpening", Brand = "Hart", Tags = ["steel", " ", "stone"] }, Item());
+
+        Assert.Equal(expected, Assert.Single(embeddings.Calls).Text);
+    }
+
+    // Bug: a document declares the embedding field itself and its text overwrites or corrupts the stored vector.
+    [Fact]
+    public void EmbeddingFieldName_IsReserved() =>
+        Assert.Contains("'LuceneSuiteEmbedding' is a field every document gets", SuiteDocumentMapBuilder.Build(typeof(ReservedEmbedding)).Error);
+
+    /// <summary>The stored embedding of <paramref name="document"/>.</summary>
+    internal static float[]? StoredVector(Document document) =>
+        document.GetBinaryValue(SuiteEmbedding.FieldName) is { } bytes ? SuiteEmbedding.Decode(bytes.Bytes.AsSpan(bytes.Offset, bytes.Length)) : null;
+
+    private static IndexEventReusableItemModel Item() => new(1, Guid.NewGuid(), "en", "Shop.GuidePage", "item", false, 1, 1);
+
+    public sealed class GuideDocument : SuiteDocument
+    {
+        [SuiteTextField(Semantic = true)]
+        public string? Body { get; set; }
+
+        [SuiteTextField(Semantic = true)]
+        public string? Title { get; set; }
+
+        [SuiteKeywordField]
+        public string? Brand { get; set; }
+
+        [SuiteTextField(Semantic = true)]
+        public string[] Tags { get; set; } = [];
+    }
+
+    public sealed class PlainDocument : SuiteDocument
+    {
+        public string? Title { get; set; }
+    }
+
+    public sealed class FailingDocument : SuiteDocument
+    {
+        [SuiteTextField(Semantic = true)]
+        public string? Title { get; set; }
+    }
+
+    public sealed class ReservedEmbedding : SuiteDocument
+    {
+        [SuiteStoredField("LuceneSuiteEmbedding")]
+        public string? Vector { get; set; }
+    }
+}
+
+/// <summary>
+/// An embedding generator that answers each text with the vector <paramref name="vectors"/> returns, and records the texts and purposes it was
+/// called with. It stands in for the embedding provider, the semantic features' only I/O.
+/// </summary>
+/// <param name="vectors">The vector of a text; may throw to fail the call.</param>
+/// <param name="delay">How long each call takes, honoring cancellation.</param>
+internal sealed class FakeEmbeddings(Func<string, float[]> vectors, TimeSpan delay = default) : IEmbeddingGenerator<string, Embedding<float>>
+{
+    private readonly Lock gate = new();
+
+    /// <summary>The texts embedded, with the purpose each call carried.</summary>
+    public List<(string Text, string? Purpose)> Calls { get; } = [];
+
+    public async Task<GeneratedEmbeddings<Embedding<float>>> GenerateAsync(IEnumerable<string> values, EmbeddingGenerationOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var texts = values.ToList();
+        lock (gate)
+        {
+            Calls.AddRange(texts.Select(text => (text, options?.AdditionalProperties?.GetValueOrDefault(SuiteEmbeddingPurpose.PropertyName) as string)));
+        }
+
+        if (delay > TimeSpan.Zero)
+        {
+            await Task.Delay(delay, cancellationToken);
+        }
+
+        return [.. texts.Select(text => new Embedding<float>(vectors(text)))];
+    }
+
+    public object? GetService(Type serviceType, object? serviceKey = null) => null;
+
+    public void Dispose()
+    {
+    }
+}

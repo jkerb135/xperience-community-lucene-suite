@@ -52,6 +52,9 @@ public abstract class SuiteFieldAttribute : Attribute
 
     /// <summary>Whether searches created in the admin may show the stored value to visitors.</summary>
     internal virtual bool IsDisplay => false;
+
+    /// <summary>Whether the value is part of the text a document's embedding is generated from.</summary>
+    internal virtual bool IsSemantic => false;
 }
 
 /// <summary>
@@ -70,6 +73,13 @@ public sealed class SuiteTextFieldAttribute(string? name = null) : SuiteFieldAtt
     /// </summary>
     public bool Display { get; set; }
 
+    /// <summary>
+    /// Whether the value is part of the text the document's embedding is generated from, for searching by meaning. Default false. The
+    /// semantic fields' values are joined in declaration order; the value need not be stored. Takes effect only when the writer has an
+    /// embedding generator, and only after the index is rebuilt.
+    /// </summary>
+    public bool Semantic { get; set; }
+
     /// <inheritdoc />
     internal override SuiteFieldKind Kind => SuiteFieldKind.Text;
 
@@ -78,6 +88,9 @@ public sealed class SuiteTextFieldAttribute(string? name = null) : SuiteFieldAtt
 
     /// <inheritdoc />
     internal override bool IsDisplay => Display;
+
+    /// <inheritdoc />
+    internal override bool IsSemantic => Semantic;
 }
 
 /// <summary>

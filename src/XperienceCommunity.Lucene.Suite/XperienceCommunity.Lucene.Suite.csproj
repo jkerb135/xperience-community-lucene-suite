@@ -7,6 +7,7 @@
     <PackageReference Include="Kentico.Xperience.Core" />
     <PackageReference Include="Kentico.Xperience.Lucene.Core" />
     <PackageReference Include="Kentico.Xperience.WebApp" />
+    <PackageReference Include="Microsoft.Extensions.AI.Abstractions" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="XperienceCommunity.Lucene.Suite.Tests" />

@@ -1986,3 +1986,16 @@ XperienceCommunity.Lucene.Suite.Search.SuiteAssetTextOptions.MaxDecodedBytes.get
 XperienceCommunity.Lucene.Suite.Search.SuiteAssetTextOptions.MaxDecodedBytes.set -> void
 XperienceCommunity.Lucene.Suite.Search.SuiteAssetTextOptions.Timeout.get -> System.TimeSpan
 XperienceCommunity.Lucene.Suite.Search.SuiteAssetTextOptions.Timeout.set -> void
+XperienceCommunity.Lucene.Suite.Documents.SuiteDocumentWriter<T>.Embeddings.get -> Microsoft.Extensions.AI.IEmbeddingGenerator<string!, Microsoft.Extensions.AI.Embedding<float>!>?
+XperienceCommunity.Lucene.Suite.Documents.SuiteDocumentWriter<T>.Embeddings.init -> void
+XperienceCommunity.Lucene.Suite.Documents.SuiteDocumentWriter<T>.MaxEmbeddingCharacters.get -> int
+XperienceCommunity.Lucene.Suite.Documents.SuiteDocumentWriter<T>.MaxEmbeddingCharacters.init -> void
+XperienceCommunity.Lucene.Suite.Documents.SuiteDocumentWriter<T>.WriteAsync(T! document, Kentico.Xperience.Lucene.Core.Indexing.IIndexEventItemModel! item, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Lucene.Net.Documents.Document!>!
+XperienceCommunity.Lucene.Suite.Documents.SuiteTextFieldAttribute.Semantic.get -> bool
+XperienceCommunity.Lucene.Suite.Documents.SuiteTextFieldAttribute.Semantic.set -> void
+XperienceCommunity.Lucene.Suite.Semantic.SuiteEmbedding
+XperienceCommunity.Lucene.Suite.Semantic.SuiteEmbeddingPurpose
+const XperienceCommunity.Lucene.Suite.Semantic.SuiteEmbedding.FieldName = "LuceneSuiteEmbedding" -> string!
+const XperienceCommunity.Lucene.Suite.Semantic.SuiteEmbeddingPurpose.Document = "document" -> string!
+const XperienceCommunity.Lucene.Suite.Semantic.SuiteEmbeddingPurpose.PropertyName = "LuceneSuite.Purpose" -> string!
+const XperienceCommunity.Lucene.Suite.Semantic.SuiteEmbeddingPurpose.Query = "query" -> string!
