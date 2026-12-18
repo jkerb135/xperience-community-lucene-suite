@@ -49,6 +49,7 @@ Every setting of the Suite, with its default, allowed range and effect.
 
 | Key | Default | Range | Meaning |
 |---|---|---|---|
+| `CMSLuceneSearch:IncludeSecuredItems` | false | true/false | Kentico Lucene's setting: index secured pages and items too. Suite searches show each visitor only the documents they may see; see [Secured content](secured-content). With it on, an index built before the access field returns nothing until rebuilt. |
 | `LuceneSuite:SearchFields:{index}:{field}` | none | float boost | Fields the query text is matched against, per index, with their boosts. Index names are case-insensitive. Needed for any search with query text through the default `ISearchQueryFactory`, unless the index has saved field weights; see [Getting started](getting-started#search-fields-are-required) and [Per-index settings](#per-index-settings). |
 | `LuceneSuite:FacetValuesPerDimension` | 10 | 1 – 100 | Most values returned per facet dimension; per-index default |
 

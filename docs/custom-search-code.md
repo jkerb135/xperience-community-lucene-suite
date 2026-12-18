@@ -218,7 +218,7 @@ Register it with `builder.Services.AddSingleton<CampaignSearch>();` (`ISuiteSear
 |---|---|
 | `Filters` | Typed filters (at most 20), created with `SuiteFilter.Equal`, `Exists`, `IntRange`, `LongRange`, `FloatRange`, `DoubleRange` and `TextRange`. They combine with AND, with each other and with `Facets`, and leave scores unchanged. |
 | `FilterQuery` | A raw Lucene `Query`, treated exactly like `Filters`. |
-| `AccessFilter` | A raw Lucene `Query` for what the visitor may see. It always applies, to pins too. |
+| `AccessFilter` | A raw Lucene `Query` for what the visitor may see. It always applies, to pins too, together with the Suite's own member access filter, which it can narrow but not widen ([Secured content › Who sees what](secured-content#who-sees-what)). |
 | `Sort` | A Lucene `Sort`. `null` (the default) orders by relevance. Pins keep their positions, and every hit still carries its score. |
 
 ```csharp

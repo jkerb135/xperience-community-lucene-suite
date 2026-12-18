@@ -8,7 +8,7 @@ nav_order: 32
 
 Pages and content items can require a signed-in member, or a member in certain member roles (**Membership access** in the page's or item's properties). Every document the Suite writes records who may see it, so a search can show each visitor only what Kentico would let them open.
 
-## Keep secured items off until searches filter by access
+## Index secured items
 
 Kentico Lucene indexes secured pages and items only when this setting is on:
 
@@ -22,7 +22,26 @@ Kentico Lucene indexes secured pages and items only when this setting is on:
 
 With the setting off (the default), Kentico leaves secured items out of the index when it rebuilds it and when they are published.
 
-Searches do not filter by access by themselves. Turn the setting on only when every search on the index applies an access filter built from the access field, for example an `AccessFilter` set in the site-wide search service's `OnSearching` ([Custom search code › Filters, access filter and sort](custom-search-code#filters-access-filter-and-sort)). Otherwise anyone can find the text of secured pages.
+Turn it on once your indexing strategy sets each document's access ([below](#set-the-access-in-your-indexing-strategy)); every Suite search then shows each visitor only what they may see ([Who sees what](#who-sees-what)). Rebuild the index after turning it on, and after upgrading from a version without the access field.
+
+## Who sees what
+
+Every search through the Suite's search service (the search endpoints, widgets, tag helpers and your own `ISuiteSearchService` calls) matches only documents whose access field allows the visitor:
+
+| Visitor | Finds documents with |
+| --- | --- |
+| Anonymous | `public` |
+| Signed-in member | `public`, `members` |
+| Signed-in member in roles | `public`, `members`, and `role:<code name>` for each of their roles |
+
+No visitor finds `none`. The filter binds everything the search returns: hits, the total, facet counts, pinned items (a pin to a document the visitor may not see is left out) and the Did you mean check.
+
+- **Your access filter narrows it.** An `AccessFilter` set in `OnSearching` applies together with the Suite's filter, so it can hide more but never show a document the Suite's filter hides ([Custom search code › Filters, access filter and sort](custom-search-code#filters-access-filter-and-sort)).
+- **Page preview.** An editor viewing a page in Kentico's preview sees every document, secured or not, as Kentico's preview shows them every page.
+- **The admin's searches** (the query tester, the search editor's preview, the pin and facet pickers' searches) see public documents only, since no member is signed in there. The query tester can [assume a member](rules-and-synonyms#assume-visitor) to see what that member would.
+- **An index built before the access field** has no access to filter by. While `IncludeSecuredItems` is off it holds no secured items, so its searches are not filtered. While the setting is on, its searches return nothing until it is rebuilt, and the first such search of each index logs a warning that names the index.
+
+Logs never hold the member's name or roles.
 
 ## The access field
 
@@ -85,4 +104,4 @@ When an editor changes a page's membership access and applies it to the page's s
 
 ## In the example store
 
-`Indexing/HeartwoodIndexingStrategy.cs` retrieves pages with secured items included, sets each document's access from its page, and leaves a secured product and secured images out of the page's document (a product page whose product is secured is indexed with its listing card text only, and skipped when the card has no title). While `CMSLuceneSearch:IncludeSecuredItems` is off, it writes no document for a secured page.
+Heartwood turns `CMSLuceneSearch:IncludeSecuredItems` on in `appsettings.json`. `Indexing/HeartwoodIndexingStrategy.cs` retrieves pages with secured items included, sets each document's access from its page, and leaves a secured product and secured images out of the page's document (a product page whose product is secured is indexed with its listing card text only, and skipped when the card has no title). While `CMSLuceneSearch:IncludeSecuredItems` is off, it writes no document for a secured page.
