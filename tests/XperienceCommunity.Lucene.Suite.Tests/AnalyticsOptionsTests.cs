@@ -218,6 +218,8 @@ public sealed class AnalyticsOptionsTests
     [InlineData("ReviewMaxItems", "0")]
     [InlineData("ReviewMaxItems", "101")]
     [InlineData("ReviewTimeout", "00:00:00")]
+    [InlineData("MaxSynonymTerms", "1")]
+    [InlineData("MaxSynonymTerms", "21")]
     public void InvalidChatSetting_FailsNamingTheSetting(string key, string value)
     {
         var error = Assert.Throws<OptionsValidationException>(() => Resolve(new() { ["LuceneSuite:Chat:" + key] = value }));

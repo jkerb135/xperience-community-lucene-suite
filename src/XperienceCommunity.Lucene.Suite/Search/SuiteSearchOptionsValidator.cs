@@ -4,6 +4,7 @@ using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Lucene.Suite.Analytics.Rollup;
 using XperienceCommunity.Lucene.Suite.IndexSettings;
+using XperienceCommunity.Lucene.Suite.Synonyms;
 
 namespace XperienceCommunity.Lucene.Suite.Search;
 
@@ -204,6 +205,11 @@ internal sealed class SuiteSearchOptionsValidator : IValidateOptions<SuiteSearch
         if (options.Chat.ReviewMaxItems is < 1 or > 100)
         {
             failures.Add($"{chat}{nameof(options.Chat.ReviewMaxItems)} must be between 1 and 100 (was {options.Chat.ReviewMaxItems}).");
+        }
+
+        if (options.Chat.MaxSynonymTerms is < 2 or > SynonymLimits.Terms)
+        {
+            failures.Add($"{chat}{nameof(options.Chat.MaxSynonymTerms)} must be between 2 and {SynonymLimits.Terms} (was {options.Chat.MaxSynonymTerms}).");
         }
 
         if (options.Chat.ReviewTimeout <= TimeSpan.Zero)

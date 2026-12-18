@@ -183,6 +183,7 @@ internal sealed class AiReviewService(IServiceProvider services, SearchReportSer
         int segmentId, CancellationToken cancellationToken)
     {
         int max = options.Value.Chat.ReviewMaxItems;
+        int maxTerms = options.Value.Chat.MaxSynonymTerms;
         return RunAsync(indexName, "synonym proposals", () =>
             {
                 var noResults = NoResultQueries(indexName, from, to, languageName, withoutLanguage, segmentId, max);
@@ -193,7 +194,7 @@ internal sealed class AiReviewService(IServiceProvider services, SearchReportSer
                     Existing: ExistingSynonyms(indexName),
                     Terms: FrequentPublicTerms(indexName));
             },
-            (chat, input, token) => ProposeSynonymsAsync(chat, indexName, input.Queries, input.Existing, input.Terms, max, token), cancellationToken);
+            (chat, input, token) => ProposeSynonymsAsync(chat, indexName, input.Queries, input.Existing, input.Terms, max, maxTerms, token), cancellationToken);
     }
 
     /// <summary>Flags the index's suggestion candidates in a language that should be blocked, those with the most searches first.</summary>
@@ -415,11 +416,12 @@ internal sealed class AiReviewService(IServiceProvider services, SearchReportSer
     /// <param name="existing">The index's synonyms, sent so the answer adds to them; a proposal equal to one is dropped.</param>
     /// <param name="terms">Frequent terms of the index's public documents, the words the site uses.</param>
     /// <param name="max">Most queries sent.</param>
+    /// <param name="maxTerms">Most terms of a kept proposal.</param>
     /// <param name="cancellationToken">Cancels the call.</param>
-    /// <returns>Each proposal valid by the synonym rules, new, and helping at least one sent query, with those queries.</returns>
+    /// <returns>Each proposal valid by the synonym rules, of at most <paramref name="maxTerms"/> terms, new, and helping at least one sent query, with those queries.</returns>
     /// <exception cref="JsonException">When the answer is not JSON.</exception>
     internal static async Task<IReadOnlyList<AiSynonymProposal>> ProposeSynonymsAsync(IChatClient chat, string indexName, IReadOnlyList<AiReviewQuery> queries,
-        IReadOnlyList<SynonymDefinition> existing, IReadOnlyList<string> terms, int max, CancellationToken cancellationToken)
+        IReadOnlyList<SynonymDefinition> existing, IReadOnlyList<string> terms, int max, int maxTerms, CancellationToken cancellationToken)
     {
         var sent = Masked(queries, max);
         if (sent.Count == 0)
@@ -430,7 +432,7 @@ internal sealed class AiReviewService(IServiceProvider services, SearchReportSer
         using var answer = await AskAsync(chat, $$"""
             You propose search synonyms for a site search, so the searches given find what the site has. "twoWay": every term finds the others.
             "oneWay": the input also finds the terms, not the reverse. Prefer words from the site's terms. Propose only synonyms the existing ones
-            do not already cover. Each proposal lists the given searches it would help, exactly as given. At most {{SynonymLimits.Terms}} terms each.
+            do not already cover. Each proposal lists the given searches it would help, exactly as given. At most {{maxTerms}} terms each.
             Answer with JSON only: {"synonyms": [{"kind": "twoWay", "input": null, "terms": ["...", "..."], "fixes": ["..."]}]}.
             """, new
         {
@@ -454,9 +456,10 @@ internal sealed class AiReviewService(IServiceProvider services, SearchReportSer
         {
             var fixes = Strings(item, "fixes").Distinct(StringComparer.Ordinal).Where(sent.ContainsKey).Select(fix => sent[fix]).ToList();
             string termsJson = JsonSerializer.Serialize(Strings(item, "terms").ToList());
-            // The synonym editor's own rules: kind, input, term count, length and words per term.
+            // The synonym editor's own rules (kind, input, term count, length and words per term), then the review's tighter term count: a large
+            // set tends to join unrelated searches.
             if (fixes.Count == 0 || SynonymSerializer.Parse(0, indexName, Text(item, "kind"), Given(Text(item, "input")), termsJson).Definition is not { } definition
-                || !known.Add(Key(definition)))
+                || definition.Terms.Count > maxTerms || !known.Add(Key(definition)))
             {
                 continue;
             }

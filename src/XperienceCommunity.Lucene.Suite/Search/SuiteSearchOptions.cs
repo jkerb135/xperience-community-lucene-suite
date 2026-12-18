@@ -68,6 +68,12 @@ public sealed class SuiteChatOptions
 
     /// <summary>Longest wait for the chat client's answer to an AI review; after it the review reports that the service did not answer. Default 30 seconds, greater than zero.</summary>
     public TimeSpan ReviewTimeout { get; set; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>
+    /// Most terms of a synonym an AI review proposes; a proposal with more is dropped, since a large set tends to join unrelated searches.
+    /// Default 5, from 2 to 20.
+    /// </summary>
+    public int MaxSynonymTerms { get; set; } = 5;
 }
 
 /// <summary>

@@ -2604,3 +2604,5 @@ XperienceCommunity.Lucene.Suite.Search.SuiteSemanticOptions.EmbedSecuredDocument
 const XperienceCommunity.Lucene.Suite.Semantic.SuiteEmbedding.ModelFieldName = "LuceneSuiteEmbeddingModel" -> string!
 XperienceCommunity.Lucene.Suite.Search.SuiteSemanticOptions.DocumentTimeout.get -> System.TimeSpan
 XperienceCommunity.Lucene.Suite.Search.SuiteSemanticOptions.DocumentTimeout.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteChatOptions.MaxSynonymTerms.get -> int
+XperienceCommunity.Lucene.Suite.Search.SuiteChatOptions.MaxSynonymTerms.set -> void

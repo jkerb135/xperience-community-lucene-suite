@@ -66,7 +66,7 @@ public sealed partial class AiReviewServiceTests
         var synonyms = new FakeChat(_ => """{"synonyms": [{"kind": "twoWay", "input": "NULL", "terms": ["gouge", "chisel"], "fixes": ["bowl gouge"]}]}""");
 
         var rows = await AiReviewService.TriageAsync(triage, [new("parking", 4), new("tea", 3), new("blnk", 2), new("nul", 1)], 50, default);
-        var proposals = await AiReviewService.ProposeSynonymsAsync(synonyms, Index, [new("bowl gouge", 9)], [], [], 50, default);
+        var proposals = await AiReviewService.ProposeSynonymsAsync(synonyms, Index, [new("bowl gouge", 9)], [], [], 50, 5, default);
 
         Assert.Equal([null, null, null, "nullable"], rows.Select(row => row.Suggestion));
         Assert.Equal(["gouge", "chisel"], Assert.Single(proposals).Terms);
@@ -93,7 +93,7 @@ public sealed partial class AiReviewServiceTests
             """);
         SynonymDefinition existing = new(1, Index, SynonymKind.TwoWay, null, ["turning blank", "blank"]);
 
-        var proposals = await AiReviewService.ProposeSynonymsAsync(chat, Index, [new("bowl gouge", 9), new("chisel set", 4)], [existing], ["gouge", "lathe"], 50, default);
+        var proposals = await AiReviewService.ProposeSynonymsAsync(chat, Index, [new("bowl gouge", 9), new("chisel set", 4)], [existing], ["gouge", "lathe"], 50, 5, default);
 
         Assert.Collection(proposals,
             proposal =>
@@ -112,6 +112,20 @@ public sealed partial class AiReviewServiceTests
         string sent = chat.Calls.Single()[1].Text;
         Assert.Contains("turning blank", sent, StringComparison.Ordinal);
         Assert.Contains("lathe", sent, StringComparison.Ordinal);
+    }
+
+    // Bug: a proposal joining more terms than the review allows (a large set of unrelated searches) is shown, or one at the limit is dropped.
+    [Theory]
+    [InlineData(3, 1)]
+    [InlineData(2, 0)]
+    public async Task SynonymProposals_OverTheTermLimit_AreDropped(int maxTerms, int kept)
+    {
+        var chat = new FakeChat(_ => """{"synonyms": [{"kind": "twoWay", "input": null, "terms": ["gouge", "chisel", "parting tool"], "fixes": ["bowl gouge"]}]}""");
+
+        var proposals = await AiReviewService.ProposeSynonymsAsync(chat, Index, [new("bowl gouge", 9)], [], [], 50, maxTerms, default);
+
+        Assert.Equal(kept, proposals.Count);
+        Assert.Contains($"At most {maxTerms} terms", chat.Calls.Single()[0].Text, StringComparison.Ordinal);
     }
 
     // Bug: a suggestion that was never sent, or one with a reason outside the list, is offered for blocking, or a blocked candidate is sent again.
