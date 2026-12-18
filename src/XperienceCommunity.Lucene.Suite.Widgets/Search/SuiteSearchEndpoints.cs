@@ -100,6 +100,16 @@ public static class SuiteSearchEndpoints
     /// limits and tracking as <see cref="MapLuceneSuiteSearch{TDocument}"/> with that definition and those options. Analytics record each search
     /// under the declared name as its source, and projectors receive it, whatever <c>WithName</c> the route carries, so the declared search's
     /// pages and its endpoint count as one source. One declared search may be mapped at several patterns.
+    /// <para>
+    /// When <paramref name="searchName"/> names a federated search
+    /// (<see cref="LuceneSuiteWidgetsServiceCollectionExtensions.AddLuceneSuiteFederatedSearch"/>), the endpoint runs each of its searches with
+    /// the same <c>q</c> (and <c>lang</c>, resolved per index) for the same visitor and answers <c>{"query", "groups": [{"name", "result"}]}</c>:
+    /// one group per search in declaration order, each <c>result</c> the envelope that search's own endpoint would answer for page 1, with its
+    /// own rules, filters, access, page size and status, so one failing search answers unavailable in its group only. Any other key gives 400.
+    /// Hits are not merged across groups, since scores from different indexes are not comparable. Each group's search is recorded in its own
+    /// index's analytics under its own search id, with the federated name as its source, so a click on a hit counts for the index that holds it.
+    /// One request takes one permit of <see cref="SuiteWidgetsOptions.SearchesPerMinute"/>; responses are <c>no-store</c> like a single search's.
+    /// </para>
     /// </summary>
     /// <param name="endpoints">The route builder, after the application's services are built.</param>
     /// <param name="pattern">The route pattern, for example <c>/api/store</c>.</param>
@@ -108,8 +118,8 @@ public static class SuiteSearchEndpoints
     /// <exception cref="ArgumentNullException">When <paramref name="endpoints"/> is null.</exception>
     /// <exception cref="ArgumentException">When <paramref name="pattern"/> or <paramref name="searchName"/> is blank.</exception>
     /// <exception cref="InvalidOperationException">
-    /// When no search is declared in code as <paramref name="searchName"/> (a search stored in the admin is served by pages and widgets only), or
-    /// the declaration is invalid (the same checks as <see cref="MapLuceneSuiteSearch{TDocument}"/>); the message names the search.
+    /// When no search or federated search is declared in code as <paramref name="searchName"/> (a search stored in the admin is served by pages and
+    /// widgets only), or the declaration is invalid (the same checks as <see cref="MapLuceneSuiteSearch{TDocument}"/>); the message names the search.
     /// </exception>
     public static RouteHandlerBuilder MapLuceneSuiteSearch(this IEndpointRouteBuilder endpoints, string pattern, string searchName)
     {
@@ -119,8 +129,8 @@ public static class SuiteSearchEndpoints
 
         // The declaration is built once; startup validation and every mapping share that instance. Stored searches change at run time,
         // so a mapped route never captures one.
-        var endpoint = endpoints.ServiceProvider.GetRequiredService<SuiteSearchRegistry>().GetDeclared(searchName);
-        Func<HttpContext, Task<IResult>> handler = endpoint.HandleAsync;
+        var registry = endpoints.ServiceProvider.GetRequiredService<SuiteSearchRegistry>();
+        Func<HttpContext, Task<IResult>> handler = registry.GetFederated(searchName) is { } federated ? federated.HandleAsync : registry.GetDeclared(searchName).HandleAsync;
         return endpoints.MapGet(pattern, handler);
     }
 
@@ -327,6 +337,22 @@ internal sealed class SuiteSearchEndpoint
             : Results.ValidationProblem(Problems(run.Input.Errors, run.Input.UnknownKeys), detail: "The query string does not fit this search.");
     }
 
+    /// <summary>
+    /// Runs the search as one group of a federated search: the endpoint's rules on <paramref name="query"/> instead of the request's query string,
+    /// recorded under <paramref name="source"/>. The caller has already taken the rate limit permit and set no-store.
+    /// </summary>
+    /// <param name="context">The federated request.</param>
+    /// <param name="query">The group's parameters: the query text and the page's language.</param>
+    /// <param name="source">The federated search's name, recorded in analytics as the search's source.</param>
+    /// <returns>The group's envelope, or the problems that make the request invalid (never both).</returns>
+    /// <remarks>May record the search in analytics, read the contact's groups and run projectors with the request's services.</remarks>
+    /// <exception cref="OperationCanceledException">When the client aborts while a projector runs.</exception>
+    internal async Task<(SearchEndpointResponse? Envelope, Dictionary<string, string[]>? Problems)> GroupAsync(HttpContext context, IQueryCollection query, string source)
+    {
+        var run = await RunAsync(context, Mode.Endpoint, query, source);
+        return Envelope(run, context.Request) is { } envelope ? (envelope, null) : (null, Problems(run.Input.Errors, run.Input.UnknownKeys));
+    }
+
     /// <summary>Runs the search for a page and builds its public model.</summary>
     /// <param name="context">The page request; its response gets no-store whenever the query string asks for a search.</param>
     /// <returns>
@@ -480,6 +506,8 @@ internal sealed class SuiteSearchEndpoint
     /// </summary>
     /// <param name="context">The request.</param>
     /// <param name="mode">The endpoint's rules or a page's.</param>
+    /// <param name="query">The parameters to read instead of the request's query string; null reads the request's.</param>
+    /// <param name="source">The analytics source to record instead of the search's own name; null records the search's name.</param>
     /// <returns>The outcome; never null.</returns>
     /// <remarks>
     /// On a page, sets no-store unless the outcome is <see cref="SuiteSearchPageStatus.NotSearched"/>, and a search outside edit mode takes a
@@ -487,13 +515,14 @@ internal sealed class SuiteSearchEndpoint
     /// the contact's groups and run projectors with the request's services.
     /// </remarks>
     /// <exception cref="OperationCanceledException">When the client aborts while a projector runs.</exception>
-    private async Task<Run> RunAsync(HttpContext context, Mode mode)
+    private async Task<Run> RunAsync(HttpContext context, Mode mode, IQueryCollection? query = null, string? source = null)
     {
+        query ??= context.Request.Query;
         bool page = mode == Mode.Page;
         var site = widgets.Value;
         int pageSize = options.PageSize ?? site.PageSize;
         int maxPage = SearchExecutor.MaxResultWindow / pageSize;
-        var input = Read(context.Request.Query, maxPage, strict: !page);
+        var input = Read(query, maxPage, strict: !page);
         var previewState = previewReader.Get(context);
         // Fail-closed: an unreadable state counts as preview, so it is never tracked and never gets contact-group results.
         bool preview = previewState.IsPreview;
@@ -528,7 +557,7 @@ internal sealed class SuiteSearchEndpoint
             didYouMeanOf = tracked ? input.DidYouMeanOf : null;
         }
 
-        var bound = binder.Bind(definition, page ? PageValues(context.Request.Query) : WithoutEmptyFilterValues(context.Request.Query), new SuiteSearchRequest
+        var bound = binder.Bind(definition, page ? PageValues(query) : WithoutEmptyFilterValues(query), new SuiteSearchRequest
         {
             IndexName = definition.IndexName,
             Query = input.Query,
@@ -539,7 +568,7 @@ internal sealed class SuiteSearchEndpoint
             IsSubmit = isSubmit,
             DidYouMeanOf = didYouMeanOf,
             TrackAnalytics = tracked,
-            Endpoint = endpointName,
+            Endpoint = source ?? endpointName,
             TypeAheadField = typeAheadField,
         });
 
@@ -548,7 +577,7 @@ internal sealed class SuiteSearchEndpoint
 
         // A page searches in its own language (its URL's); an endpoint request may name the page's language with lang.
         var (languageName, languageProblem) = language.Resolve(context, definition.IndexName,
-            !page && context.Request.Query.TryGetValue(SuiteSearchUrl.LanguageParameter, out var tag) ? tag : (StringValues?)null);
+            !page && query.TryGetValue(SuiteSearchUrl.LanguageParameter, out var tag) ? tag : (StringValues?)null);
         if (languageProblem is not null)
         {
             input.Errors.Add((SuiteSearchUrl.LanguageParameter, languageProblem));
@@ -765,7 +794,7 @@ internal sealed class SuiteSearchEndpoint
     /// <param name="known">Problems of reserved and declared keys, by key.</param>
     /// <param name="unknown">Undeclared keys, as sent.</param>
     /// <returns>The errors for the problem details.</returns>
-    private static Dictionary<string, string[]> Problems(List<(string Key, string Message)> known, List<string> unknown)
+    internal static Dictionary<string, string[]> Problems(List<(string Key, string Message)> known, List<string> unknown)
     {
         var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
         foreach (var (key, message) in known)

@@ -422,3 +422,4 @@ override XperienceCommunity.Lucene.Suite.Widgets.Components.PageSearch.LuceneSui
 XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteWidgetSearchOptionsProvider
 XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteWidgetSearchOptionsProvider.GetOptionItems() -> System.Threading.Tasks.Task<System.Collections.Generic.IEnumerable<Kentico.Xperience.Admin.Base.FormAnnotations.DropDownOptionItem!>!>!
 XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteWidgetSearchOptionsProvider.LuceneSuiteWidgetSearchOptionsProvider(XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPages! pages) -> void
+static XperienceCommunity.Lucene.Suite.Widgets.LuceneSuiteWidgetsServiceCollectionExtensions.AddLuceneSuiteFederatedSearch(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, string! name, params string![]! searchNames) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!

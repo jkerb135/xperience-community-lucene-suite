@@ -207,6 +207,55 @@ public static class LuceneSuiteWidgetsServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentNullException.ThrowIfNull(definition);
+        CheckNewName(services, name);
+        services.AddSingleton(new SuiteSearchDeclaration(name, provider =>
+        {
+            var search = SuiteSearchEndpoints.Create(provider, name, name, definition, configure);
+            return SuiteSearchEndpoints.MissingSearchFields(provider, definition.IndexName) is { } problem ? throw new InvalidOperationException(problem) : search;
+        }));
+        return services;
+    }
+
+    /// <summary>
+    /// Declares a federated search: one request that runs the declared searches <paramref name="searchNames"/> with the same query text and
+    /// visitor and answers one group per search, in this order. Map it with
+    /// <see cref="SuiteSearchEndpoints.MapLuceneSuiteSearch(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder, string, string)"/>, which
+    /// describes the response. Each search keeps its own index, rules, filters, access and settings; pages and widgets do not serve a federated
+    /// search. When the application starts, a named search that is not declared in code with <see cref="AddLuceneSuiteSearch{TDocument}"/>, or
+    /// is invalid, stops startup with an <see cref="OptionsValidationException"/> naming both. Call after AddLuceneSuiteWidgets.
+    /// </summary>
+    /// <param name="services">The application's services.</param>
+    /// <param name="name">The federated search's name: unique among all searches ignoring case, at most 100 characters; recorded as the source of its searches.</param>
+    /// <param name="searchNames">At least two declared searches' names, each once (ignoring case).</param>
+    /// <returns>The same service collection.</returns>
+    /// <exception cref="ArgumentNullException">When <paramref name="services"/> or <paramref name="searchNames"/> is null.</exception>
+    /// <exception cref="ArgumentException">
+    /// When <paramref name="name"/> is blank, longer than 100 characters or already declared, or <paramref name="searchNames"/> has fewer than two
+    /// names, a blank one or a repeated one; the message names it.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">When AddLuceneSuiteWidgets has not been called.</exception>
+    public static IServiceCollection AddLuceneSuiteFederatedSearch(this IServiceCollection services, string name, params string[] searchNames)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        ArgumentNullException.ThrowIfNull(searchNames);
+        if (searchNames.Length < 2 || searchNames.Any(string.IsNullOrWhiteSpace) || searchNames.Distinct(StringComparer.OrdinalIgnoreCase).Count() != searchNames.Length)
+        {
+            throw new ArgumentException($"Lucene Suite federated search '{name}' needs at least two searches, each named once.", nameof(searchNames));
+        }
+
+        CheckNewName(services, name);
+        services.AddSingleton(new SuiteFederatedDeclaration(name, [.. searchNames]));
+        return services;
+    }
+
+    /// <summary>Checks the name of a new search or federated search: its length, the widgets services, and that no other declaration has it.</summary>
+    /// <param name="services">The application's services.</param>
+    /// <param name="name">The new name, not blank.</param>
+    /// <exception cref="ArgumentException">When the name is longer than 100 characters or already declared, ignoring case.</exception>
+    /// <exception cref="InvalidOperationException">When AddLuceneSuiteWidgets has not been called.</exception>
+    private static void CheckNewName(IServiceCollection services, string name)
+    {
         if (name.Length > SearchEventInfo.EndpointMaxLength)
         {
             throw new ArgumentException($"Lucene Suite search name '{name}' is longer than {SearchEventInfo.EndpointMaxLength} characters.", nameof(name));
@@ -217,18 +266,12 @@ public static class LuceneSuiteWidgetsServiceCollectionExtensions
             throw new InvalidOperationException("Lucene Suite searches need the widgets services: call services.AddLuceneSuiteWidgets() before services.AddLuceneSuiteSearch().");
         }
 
-        // The name is the analytics source, so two searches must never share it.
-        if (services.Any(descriptor => descriptor.ImplementationInstance is SuiteSearchDeclaration other && string.Equals(other.Name, name, StringComparison.OrdinalIgnoreCase)))
+        // The name is the analytics source and what MapLuceneSuiteSearch resolves, so two searches must never share it.
+        if (services.Any(descriptor => (descriptor.ImplementationInstance as SuiteSearchDeclaration)?.Name is { } other && string.Equals(other, name, StringComparison.OrdinalIgnoreCase)
+            || (descriptor.ImplementationInstance as SuiteFederatedDeclaration)?.Name is { } federated && string.Equals(federated, name, StringComparison.OrdinalIgnoreCase)))
         {
             throw new ArgumentException($"A Lucene Suite search named '{name}' is already declared; names must be unique, ignoring case.", nameof(name));
         }
-
-        services.AddSingleton(new SuiteSearchDeclaration(name, provider =>
-        {
-            var search = SuiteSearchEndpoints.Create(provider, name, name, definition, configure);
-            return SuiteSearchEndpoints.MissingSearchFields(provider, definition.IndexName) is { } problem ? throw new InvalidOperationException(problem) : search;
-        }));
-        return services;
     }
 
     /// <summary>
