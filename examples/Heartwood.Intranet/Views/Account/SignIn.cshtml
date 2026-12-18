@@ -1,0 +1,21 @@
+@model Heartwood.Intranet.Membership.SignInModel
+@{
+    ViewData["Title"] = "Sign in";
+}
+<h1>Sign in</h1>
+@* The form tag helper adds the antiforgery token the post checks. *@
+<form method="post" asp-action="SignIn">
+    <div asp-validation-summary="ModelOnly" role="alert"></div>
+    <input type="hidden" asp-for="ReturnUrl" />
+    <p>
+        <label asp-for="UserName"></label>
+        <input asp-for="UserName" autocomplete="username" required />
+        <span asp-validation-for="UserName"></span>
+    </p>
+    <p>
+        <label asp-for="Password"></label>
+        <input asp-for="Password" autocomplete="current-password" required />
+        <span asp-validation-for="Password"></span>
+    </p>
+    <button type="submit">Sign in</button>
+</form>

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] · Heartwood intranet</title>
+</head>
+<body>
+    <header>
+        <nav aria-label="Intranet">
+            <a href="/">Heartwood intranet</a>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                @* The member's user name only: the intranet shows no other member data. *@
+                <span>Signed in as @User.Identity.Name</span>
+                <form method="post" asp-controller="Account" asp-action="SignOutMember">
+                    <button type="submit">Sign out</button>
+                </form>
+            }
+            else
+            {
+                <a href="@IntranetMembership.SignInPath">Sign in</a>
+            }
+        </nav>
+    </header>
+    <main>
+        @RenderBody()
+    </main>
+</body>
+</html>
