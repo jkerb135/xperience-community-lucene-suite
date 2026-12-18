@@ -120,6 +120,7 @@ public static class LuceneSuiteServiceCollectionExtensions
         services.TryAddSingleton<SuggestionSource>();
         services.TryAddSingleton<ISuiteSuggestions>(provider => provider.GetRequiredService<SuggestionSource>());
         services.TryAddSingleton<SuiteItemLookup>();
+        services.TryAddSingleton<StaleRoleTokenGuard>();
         services.TryAddSingleton<SuiteFieldValues>();
         // Kentico's asset field and path services locate a file the way its own asset handler does; extractors (such as AddLuceneSuitePdf's) read it.
         services.TryAddSingleton(provider => new SuiteAssetText(

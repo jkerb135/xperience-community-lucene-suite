@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging;
 
 using XperienceCommunity.Lucene.Suite.AbTesting;
 using XperienceCommunity.Lucene.Suite.Analytics;
+using XperienceCommunity.Lucene.Suite.Documents;
 using XperienceCommunity.Lucene.Suite.Segments;
 
 [assembly: AssemblyDiscoverable]
@@ -15,7 +16,7 @@ using XperienceCommunity.Lucene.Suite.Segments;
 
 namespace XperienceCommunity.Lucene.Suite.Analytics;
 
-/// <summary>Installs the analytics classes on application start.</summary>
+/// <summary>Installs the analytics classes on application start, and registers the Suite's Kentico object event handlers.</summary>
 internal sealed class AnalyticsModule : Module
 {
     private IServiceProvider? services;
@@ -30,6 +31,7 @@ internal sealed class AnalyticsModule : Module
         base.OnInit(parameters);
         services = parameters.Services;
         SuiteChangeLog.Register(parameters.Services);
+        StaleRoleTokenGuard.Register(parameters.Services);
 
         // A test's daily counts refer to it by GUID only, so they are deleted with it.
         TestInfo.TYPEINFO.Events.Delete.After += (_, e) =>
