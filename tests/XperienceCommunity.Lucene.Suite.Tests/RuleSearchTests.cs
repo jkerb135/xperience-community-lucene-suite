@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Security.Claims;
 using System.Text.Json;
 
 using Kentico.Xperience.Lucene.Core;
@@ -187,7 +188,7 @@ public sealed class RuleSearchTests(ITestOutputHelper output)
         var preview = new HttpContextAccessor { HttpContext = PreviewContext(isPreview: true) };
 
         Assert.Empty(SearchPlain(searcher, Request("espresso") with { IsAdminSearch = true }, rules, vipVisitor).FiredRuleIds);
-        Assert.Empty(SearchPlain(searcher, Request("espresso") with { ContactGroups = new HashSet<string>() }, rules, vipVisitor).FiredRuleIds);
+        Assert.Empty(SearchPlain(searcher, Request("espresso") with { IsPreview = true }, rules, vipVisitor).FiredRuleIds);
         Assert.Empty(SearchPlain(searcher, Request("espresso"), rules, new StubGroups(7, ["vip"], preview)).FiredRuleIds);
         Assert.Equal(
             [9],
@@ -213,6 +214,64 @@ public sealed class RuleSearchTests(ITestOutputHelper output)
         var (level, message) = Assert.Single(logger.Entries);
         Assert.Equal(LogLevel.Warning, level);
         Assert.DoesNotContain("4242", message, StringComparison.Ordinal);
+        Assert.DoesNotContain("db down", message, StringComparison.Ordinal);
+    }
+
+    // Bug: member rules fire for an anonymous visitor or miss a signed-in member's role, or the admin's query tester, rule and search previews
+    // and page previews treat the editor as a signed-in member.
+    [Fact]
+    public void MemberRules_FireForTheSignedInMember_NeverForAnonymousAdminOrPreviewSearches()
+    {
+        var (searcher, _, _) = PlainIndex();
+        RuleDefinition[] rules = [Rule(5, conditions: [SignedIn]), Rule(7, conditions: [Gold])];
+        var gold = new StubMember(["gold"], MemberContext("jane"));
+
+        Assert.Equal([5, 7], SearchPlain(searcher, Request("espresso"), rules, member: gold).FiredRuleIds);
+        Assert.Equal([5], SearchPlain(searcher, Request("espresso"), rules, member: new StubMember(["silver"], MemberContext("jane"))).FiredRuleIds);
+        Assert.Empty(SearchPlain(searcher, Request("espresso"), rules, member: new StubMember(["gold"], MemberContext(null))).FiredRuleIds);
+        Assert.Empty(SearchPlain(searcher, Request("espresso") with { IsAdminSearch = true }, rules, member: gold).FiredRuleIds);
+        Assert.Empty(SearchPlain(searcher, Request("espresso") with { IsPreview = true }, rules, member: gold).FiredRuleIds);
+        Assert.Empty(SearchPlain(searcher, Request("espresso"), rules, member: new StubMember(["gold"], MemberContext("jane", isPreview: true))).FiredRuleIds);
+    }
+
+    // Bug: every search resolves the member's roles although no enabled rule asks for them.
+    [Fact]
+    public void MemberReader_IsNotUsedWhenNoRuleAsksForAMember()
+    {
+        var (searcher, _, _) = PlainIndex();
+        var unreadable = new ServiceCollection()
+            .AddSingleton<MemberRoleReader>(_ => throw new InvalidOperationException("the member was read"))
+            .BuildServiceProvider();
+
+        var plain = Service(new FixedRules([Rule(3), Rule(7, conditions: [Gold]) with { Enabled = false }]), NullLogger<SuiteSearchService>.Instance, unreadable)
+            .SearchWithRules(Request("espresso"), executor => executor.Search(Request("espresso"), Analyzer, searcher));
+        var targeted = Service(new FixedRules([Rule(3), Rule(5, conditions: [SignedIn])]), NullLogger<SuiteSearchService>.Instance, unreadable)
+            .SearchWithRules(Request("espresso"), executor => executor.Search(Request("espresso"), Analyzer, searcher));
+
+        Assert.Equal([3], plain.FiredRuleIds);
+        Assert.False(plain.RulesFailed);
+        // The control: a member rule does use the reader, which this provider refuses.
+        Assert.True(targeted.RulesFailed);
+    }
+
+    // Bug: a failing member role lookup fails the search or every rule, or logs the member's name or roles.
+    [Fact]
+    public void MemberRoleLookupFailure_SkipsOnlyTheRoleRule_AndWarnsOnceWithoutMemberData()
+    {
+        var (searcher, _, _) = PlainIndex();
+        var logger = new RecordingLogger<MemberRoleReader>();
+        var failing = new StubMember(null, MemberContext("jane.doe@example.com"), logger);
+        RuleDefinition[] rules = [Rule(3), Rule(5, conditions: [SignedIn]), Rule(7, conditions: [Gold])];
+
+        var first = SearchPlain(searcher, Request("espresso"), rules, member: failing);
+        var second = SearchPlain(searcher, Request("espresso"), rules, member: failing);
+
+        Assert.Equal((2, false), (first.TotalHits, first.RulesFailed));
+        Assert.Equal([3, 5], first.FiredRuleIds);
+        Assert.Equal([3, 5], second.FiredRuleIds);
+        var (level, message) = Assert.Single(logger.Entries);
+        Assert.Equal(LogLevel.Warning, level);
+        Assert.DoesNotContain("jane", message, StringComparison.Ordinal);
         Assert.DoesNotContain("db down", message, StringComparison.Ordinal);
     }
 
@@ -504,6 +563,12 @@ public sealed class RuleSearchTests(ITestOutputHelper output)
         return (searcher, new DrillSideways(searcher, config, new DirectoryTaxonomyReader(taxonomyDirectory)), config);
     }
 
+    /// <summary>A condition that the visitor is a signed-in member.</summary>
+    private static readonly RuleQueryCondition SignedIn = new(null, null, [], null) { Member = new RuleMember(null) };
+
+    /// <summary>A condition that the signed-in member has the "gold" role.</summary>
+    private static readonly RuleQueryCondition Gold = new(null, null, [], null) { Member = new RuleMember(["gold"]) };
+
     /// <summary>A condition that the contact is in the "vip" contact group.</summary>
     private static readonly RuleQueryCondition VipOnly = new(null, null, [], ["vip"]);
 
@@ -515,9 +580,25 @@ public sealed class RuleSearchTests(ITestOutputHelper output)
         return new SuiteSearchService(null!, null!, services!, new DefaultSearchQueryFactory(Options.Create(options)), new FixedIndexSettings(options), rules, FixedSynonyms.None, FixedStopwords.None, FixedSuggestionLists.None, new Microsoft.AspNetCore.Http.HttpContextAccessor(), timeProvider, logger);
     }
 
-    private static SuiteSearchResponse SearchPlain(IndexSearcher searcher, SuiteSearchRequest request, RuleDefinition[] rules, ContactGroupReader? groups = null) =>
-        Service(new FixedRules(rules), NullLogger<SuiteSearchService>.Instance, new ServiceCollection().AddSingleton(groups ?? new StubGroups(null, [])).BuildServiceProvider())
+    private static SuiteSearchResponse SearchPlain(
+        IndexSearcher searcher, SuiteSearchRequest request, RuleDefinition[] rules, ContactGroupReader? groups = null, MemberRoleReader? member = null) =>
+        Service(
+            new FixedRules(rules),
+            NullLogger<SuiteSearchService>.Instance,
+            new ServiceCollection().AddSingleton(groups ?? new StubGroups(null, [])).AddSingleton(member ?? new StubMember([], null)).BuildServiceProvider())
             .SearchWithRules(request, executor => executor.Search(request, Analyzer, searcher));
+
+    /// <summary>A request with a signed-in user, as Kentico signs in members, and its preview state.</summary>
+    /// <param name="memberName">The signed-in user's name, or null for an anonymous visitor.</param>
+    /// <param name="isPreview">Whether the request is a preview.</param>
+    private static DefaultHttpContext MemberContext(string? memberName, bool isPreview = false)
+    {
+        var context = PreviewContext(isPreview);
+        context.User = memberName is null
+            ? new ClaimsPrincipal(new ClaimsIdentity())
+            : new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, memberName)], "Identity.Application"));
+        return context;
+    }
 
     /// <summary>A request whose services report Kentico's preview state.</summary>
     /// <param name="isPreview">Whether the request is a preview.</param>

@@ -567,8 +567,8 @@ internal sealed class SuiteSearchEndpoint
         {
             response = search.Search(bound.Request with
             {
-                // An editor's preview is not the visitor contact group rules target; otherwise the search service reads the contact's groups.
-                ContactGroups = preview ? new HashSet<string>() : null,
+                // An editor's preview is not the visitor contact group and member rules target; otherwise the search service reads the visitor's.
+                IsPreview = preview,
                 // Applied after binding, so no query-string value can reach or remove it.
                 ShowOnly = showOnly,
                 LanguageName = languageName,

@@ -98,7 +98,16 @@ internal sealed record RuleQueryCondition(
     RuleAnchoring? Anchoring,
     string? Pattern,
     IReadOnlyList<RuleFacet> Facets,
-    [property: JsonPropertyName("contexts")] IReadOnlyList<string>? ContactGroups);
+    [property: JsonPropertyName("contexts")] IReadOnlyList<string>? ContactGroups)
+{
+    /// <summary>What the visitor must be as a member; null asks nothing. Only the grouped shape stores it.</summary>
+    [JsonIgnore]
+    public RuleMember? Member { get; init; }
+}
+
+/// <summary>A built-in member condition: the visitor is a signed-in member, optionally in one of the member roles.</summary>
+/// <param name="Roles">Member role code names of which the member must have at least one; null asks only for a signed-in member, and an empty list never matches.</param>
+internal sealed record RuleMember(IReadOnlyList<string>? Roles);
 
 /// <summary>An applied facet value.</summary>
 /// <param name="Dimension">Facet dimension (ordinal).</param>
@@ -168,6 +177,9 @@ internal static class RuleLimits
 
     /// <summary>Contact groups per condition.</summary>
     public const int ContactGroups = 20;
+
+    /// <summary>Member roles per condition.</summary>
+    public const int MemberRoles = 20;
 
     /// <summary>Pins per rule.</summary>
     public const int Pins = 300;

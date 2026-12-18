@@ -3,6 +3,7 @@ using System.Globalization;
 using CMS.ContactManagement;
 using CMS.Core;
 using CMS.DataEngine;
+using CMS.Membership;
 using CMS.Membership.Internal;
 
 using Kentico.Xperience.Admin.Base;
@@ -30,6 +31,9 @@ public sealed class RuleJsonClientProperties : FormComponentClientProperties<str
 
     /// <summary>Most contact groups per condition.</summary>
     public int MaxContactGroups { get; set; } = RuleLimits.ContactGroups;
+
+    /// <summary>Most member roles per condition.</summary>
+    public int MaxMemberRoles { get; set; } = RuleLimits.MemberRoles;
 }
 
 /// <summary>Errors of a field's JSON, as returned by the edit pages' validation commands.</summary>
@@ -46,7 +50,7 @@ public sealed class RuleJsonValidationArguments
     public string? Value { get; set; }
 }
 
-/// <summary>Editor of a rule's conditions in the grouped shape, with contact groups and the index's facet values to pick from.</summary>
+/// <summary>Editor of a rule's conditions in the grouped shape, with contact groups, member roles and the index's facet values to pick from.</summary>
 [ComponentAttribute(typeof(RuleConditionsComponentAttribute))]
 public sealed class RuleConditionsFormComponent(
     ILocalizationService localizationService,
@@ -72,6 +76,11 @@ public sealed class RuleConditionsFormComponent(
     [FormComponentCommand]
     public async Task<ICommandResponse<QueryTesterContactGroups>> ContactGroups() =>
         ResponseFrom(await ContactGroupAccess.Get(serviceProvider.GetRequiredService<CustomerDataPlatformGuard>(), userAccessor, permissionEvaluator, contactGroups));
+
+    /// <summary>Member roles offered to pick from; none unless the user may view Kentico's Members application.</summary>
+    [FormComponentCommand]
+    public async Task<ICommandResponse<RuleMemberRoleChoices>> MemberRoles() =>
+        ResponseFrom(await MemberRoleAccess.Get(userAccessor, permissionEvaluator, serviceProvider.GetRequiredService<IInfoProvider<MemberRoleInfo>>()));
 
     /// <summary>The page's index's facet dimensions and values with their own counts; an error message instead of an exception.</summary>
     [FormComponentCommand]

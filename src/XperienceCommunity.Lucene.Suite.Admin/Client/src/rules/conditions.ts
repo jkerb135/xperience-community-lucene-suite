@@ -30,6 +30,8 @@ export const PRESET = {
   queryText: "LuceneSuite.QueryText",
   facet: "LuceneSuite.Facet",
   contactGroup: "LuceneSuite.ContactGroup",
+  signedInMember: "LuceneSuite.SignedInMember",
+  memberRole: "LuceneSuite.MemberRole",
   queryMatchesField: "LuceneSuite.QueryMatchesField",
 } as const;
 
@@ -114,6 +116,8 @@ export const initialProperties = (type: string): unknown => {
       return { dimension: "", value: "" };
     case PRESET.contactGroup:
       return { contactGroups: [""] };
+    case PRESET.memberRole:
+      return { memberRoles: [""] };
     case PRESET.queryMatchesField:
       return { field: "" };
     default:

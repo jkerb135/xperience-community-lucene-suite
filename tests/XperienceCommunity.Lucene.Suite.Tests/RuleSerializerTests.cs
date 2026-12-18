@@ -43,10 +43,10 @@ public sealed class RuleSerializerTests
     {
         const string grouped = """{"groups":[{"conditions":[{"type":"LuceneSuite.ContactGroup","properties":{"contactGroups":["vip","gone"]}}]}]}""";
         const string legacy = """[{"anchoring":"is","pattern":"tea","contexts":["gone","vip"]}]""";
-        IReadOnlySet<string> Missing(IReadOnlyCollection<string> names) => names.Where(name => name != "vip").ToHashSet();
+        var known = new KnownNames(["vip"]);
 
-        var saved = Assert.Single(RuleSerializer.Parse(Metadata, grouped, HideOne, Missing).Errors);
-        var savedLegacy = Assert.Single(RuleSerializer.Parse(Metadata, legacy, HideOne, Missing).Errors);
+        var saved = Assert.Single(RuleSerializer.Parse(Metadata, grouped, HideOne, () => known).Errors);
+        var savedLegacy = Assert.Single(RuleSerializer.Parse(Metadata, legacy, HideOne, () => known).Errors);
 
         Assert.Equal(("groups[0].conditions[0].properties.contactGroups[1]", "contactgroup.unknown"), (saved.Path, saved.Code));
         Assert.Contains("gone", saved.Message, StringComparison.Ordinal);
@@ -54,23 +54,61 @@ public sealed class RuleSerializerTests
         Assert.Equal(["vip", "gone"], Assert.Single(Assert.Single(RuleSerializer.Parse(Metadata, grouped, HideOne).Definition!.Groups).Conditions).ContactGroups);
     }
 
-    // Bug: a rule saved from code through the rule service stores a contact group that does not exist, or the error is not at its path.
+    // Bug: a save stores a member role condition naming a role that does not exist (so the rule silently never fires), checks the role names
+    // against the contact groups, puts the error elsewhere than the name's field, or a stored rule fails to read once one of its roles was deleted.
     [Fact]
-    public async Task RuleService_RefusesAnUnknownContactGroup()
+    public void UnknownMemberRole_FailsASave_AtItsField_ButAStoredRuleStillReads()
     {
-        var service = new SuiteRuleService(null!, new KnownIndexes("articles"), new RuleTypeRegistry([typeof(RuleTypeRegistry).Assembly]), new KnownContactGroups("vip"));
+        const string grouped = """{"groups":[{"conditions":[{"type":"LuceneSuite.ContactGroup","properties":{"contactGroups":["gold"]}},{"type":"LuceneSuite.MemberRole","properties":{"memberRoles":["gold","gone"]}}]}]}""";
+        var known = new KnownNames(contactGroups: ["gold"], memberRoles: ["gold"]);
+
+        var saved = Assert.Single(RuleSerializer.Parse(Metadata, grouped, HideOne, () => known).Errors);
+
+        Assert.Equal(("groups[0].conditions[1].properties.memberRoles[1]", "memberrole.unknown"), (saved.Path, saved.Code));
+        Assert.Contains("gone", saved.Message, StringComparison.Ordinal);
+        var stored = Assert.Single(RuleSerializer.Parse(Metadata, grouped, HideOne).Definition!.Groups).Conditions;
+        Assert.Equal(["gold", "gone"], stored[1].Member!.Roles);
+    }
+
+    // Bug: the member conditions are lost or changed when a rule is written back (the editor and the rule service store what Write returns), or
+    // the settings-free signed-in condition reads as asking nothing of the visitor.
+    [Fact]
+    public void MemberConditions_RoundTrip()
+    {
+        const string conditions = """{"match":"any","groups":[{"match":"all","conditions":[{"type":"LuceneSuite.SignedInMember"},{"type":"LuceneSuite.MemberRole","properties":{"memberRoles":["gold","silver"]}}]}]}""";
+
+        var rule = RuleSerializer.Parse(Metadata, conditions, HideOne).Definition!;
+        var (written, _) = RuleSerializer.Write(rule);
+
+        var parsed = Assert.Single(rule.Groups).Conditions;
+        Assert.Equal(new RuleMember(null), parsed[0].Member);
+        Assert.Equal(["gold", "silver"], parsed[1].Member!.Roles);
+        Assert.Equal(conditions, written);
+    }
+
+    // Bug: a rule saved from code through the rule service stores a contact group or member role that does not exist, or the error is not at
+    // its path.
+    [Fact]
+    public async Task RuleService_RefusesAnUnknownContactGroupOrMemberRole()
+    {
+        var service = new SuiteRuleService(null!, new KnownIndexes("articles"), new RuleTypeRegistry([typeof(RuleTypeRegistry).Assembly]), new KnownNames(["vip"], ["gold"]));
         var rule = new SuiteRule
         {
             IndexName = "articles",
             Name = "Members",
-            Groups = [new SuiteRuleGroup { Conditions = [SuiteRuleCondition.ContactGroup("vip", "gone")] }],
+            Groups = [new SuiteRuleGroup { Conditions = [SuiteRuleCondition.ContactGroup("vip", "gone"), SuiteRuleCondition.SignedInMember(), SuiteRuleCondition.MemberRole("lost", "gold")] }],
             Actions = [SuiteRuleAction.Hide(new Guid(G1))],
         };
 
-        var error = Assert.Single(await service.ValidateAsync(rule));
+        var errors = await service.ValidateAsync(rule);
 
-        Assert.Equal(("groups[0].conditions[0].properties.contactGroups[1]", "contactgroup.unknown"), (error.Path, error.Code));
-        Assert.Empty(await service.ValidateAsync(rule with { Groups = [new SuiteRuleGroup { Conditions = [SuiteRuleCondition.ContactGroup("vip")] }] }));
+        Assert.Equal(
+            [("groups[0].conditions[0].properties.contactGroups[1]", "contactgroup.unknown"), ("groups[0].conditions[2].properties.memberRoles[0]", "memberrole.unknown")],
+            errors.Select(error => (error.Path, error.Code)));
+        Assert.Empty(await service.ValidateAsync(rule with
+        {
+            Groups = [new SuiteRuleGroup { Conditions = [SuiteRuleCondition.ContactGroup("vip"), SuiteRuleCondition.SignedInMember(), SuiteRuleCondition.MemberRole("gold")] }],
+        }));
     }
 
     [Fact]
@@ -340,10 +378,13 @@ public sealed class RuleSerializerTests
             { Group(Entry("LuceneSuite.QueryText", """{"anchoring":"fuzzy"}""")), HideOneAction, "groups[0].conditions[0].properties.anchoring", "wrongtype" },
             { Group(Entry("LuceneSuite.QueryText", """{"pattern":"a","foo":1}""")), HideOneAction, "groups[0].conditions[0].properties.foo", "wrongtype" },
             { Group(Entry("LuceneSuite.Facet", """{"dimension":"","value":"v"}""")), HideOneAction, "groups[0].conditions[0].properties.dimension", "requiredmaxlength" },
-            { Group(Entry("LuceneSuite.ContactGroup", """{"contactGroups":["bad name"]}""")), HideOneAction, "groups[0].conditions[0].properties.contactGroups[0]", "contactgroup.name" },
+            { Group(Entry("LuceneSuite.ContactGroup", """{"contactGroups":["bad name"]}""")), HideOneAction, "groups[0].conditions[0].properties.contactGroups[0]", "codename" },
             { Group(Entry("LuceneSuite.ContactGroup", """{"contactGroups":[]}""")), HideOneAction, "groups[0].conditions[0].properties.contactGroups", "contactgroups.required" },
             { Group(Entry("LuceneSuite.ContactGroup", "{}")), HideOneAction, "groups[0].conditions[0].properties.contactGroups", "contactgroups.required" },
             { Group(Entry("LuceneSuite.ContactGroup", $$"""{"contactGroups":[{{string.Join(',', Enumerable.Range(0, 21).Select(i => $"\"g{i}\""))}}]}""")), HideOneAction, "groups[0].conditions[0].properties.contactGroups", "contactgroups.toomany" },
+            { Group(Entry("LuceneSuite.MemberRole", """{"memberRoles":["bad name"]}""")), HideOneAction, "groups[0].conditions[0].properties.memberRoles[0]", "codename" },
+            { Group(Entry("LuceneSuite.MemberRole", "{}")), HideOneAction, "groups[0].conditions[0].properties.memberRoles", "memberroles.required" },
+            { Group(Entry("LuceneSuite.MemberRole", $$"""{"memberRoles":[{{string.Join(',', Enumerable.Range(0, 21).Select(i => $"\"r{i}\""))}}]}""")), HideOneAction, "groups[0].conditions[0].properties.memberRoles", "memberroles.toomany" },
             { Group(Entry("LuceneSuite.QueryMatchesField", "{}")), HideOneAction, "groups[0].conditions[0].properties.field", "requiredmaxlength" },
 
             // The grouped shape's own rules.

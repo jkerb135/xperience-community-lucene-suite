@@ -14,7 +14,7 @@ The C# files compile against the Suite and `Kentico.Xperience.Admin` (.NET 10, `
 
 ## Custom rule types
 
-The built-in conditions (*Query text*, *Facet value*, *Contact group*, *Query matches a field value*) and actions (*Pin*, *Hide*, *Boost*, *Custom data*) work with what the search and the visitor's contact know. A condition of your own decides with anything your code can read, such as the date, the visitor's cart or a feature flag. An action of your own turns a few settings into boosts, pins, hides, filters or custom data. Marketers pick both in the rule editor, next to the built-in ones.
+The built-in conditions (*Query text*, *Facet value*, *Contact group*, *Signed-in member*, *Member is in role*, *Query matches a field value*) and actions (*Pin*, *Hide*, *Boost*, *Custom data*) work with what the search, the visitor's contact and the signed-in member know. A condition of your own decides with anything your code can read, such as the date, the visitor's cart or a feature flag. An action of your own turns a few settings into boosts, pins, hides, filters or custom data. Marketers pick both in the rule editor, next to the built-in ones.
 
 ### Write a condition
 
@@ -412,6 +412,8 @@ Conditions and actions are created with factories that take the class as a type 
 | `SuiteRuleCondition.QueryText(anchoring, pattern)` | *Query text*: `RuleAnchoring.Is`, `StartsWith`, `EndsWith` or `Contains` the words of `pattern`. An empty pattern with `Is` matches the browse query. |
 | `SuiteRuleCondition.Facet(dimension, value)` | *Facet value*: the facet value is applied |
 | `SuiteRuleCondition.ContactGroup(params contactGroups)` | *Contact group*: the visitor's contact is in at least one of the contact groups, 1–20 code names of existing groups |
+| `SuiteRuleCondition.SignedInMember()` | *Signed-in member*: the visitor is signed in as a member |
+| `SuiteRuleCondition.MemberRole(params memberRoles)` | *Member is in role*: the visitor is a signed-in member with at least one of the roles, 1–20 code names of existing member roles |
 | `SuiteRuleCondition.QueryMatchesField(field)` | *Query matches a field value*: the whole query equals a value of the field |
 | `SuiteRuleAction.Of<TAction>()` | Your action without settings |
 | `SuiteRuleAction.Of<TAction, TProperties>(properties)` | Your action with its settings |
@@ -499,7 +501,7 @@ The codes only `ISuiteRuleService` reports:
 | `rule.guidtaken` | `guid` | `CreateAsync`: another rule already has this GUID |
 | `rule.unknown` | `guid` | `UpdateAsync`: no rule has this GUID |
 
-A *Contact group* condition that names a group that doesn't exist returns `contactgroup.unknown` at that name, such as `groups[0].conditions[0].properties.contactGroups[1]`; the rule editor refuses it too.
+A *Contact group* condition that names a group that doesn't exist returns `contactgroup.unknown` at that name, such as `groups[0].conditions[0].properties.contactGroups[1]`; a *Member is in role* condition that names a role that doesn't exist returns `memberrole.unknown` at that name, such as `groups[0].conditions[0].properties.memberRoles[0]`. The rule editor refuses both too.
 
 The other codes are the rule editor's checks, with the same limits; their English texts are the `lucenesuite.admin.validation.<code>` keys ([Localization › The admin's text](localization#the-admins-text)).
 

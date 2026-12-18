@@ -113,6 +113,16 @@ public sealed record SuiteRuleCondition
     public static SuiteRuleCondition ContactGroup(params string[] contactGroups) =>
         Of<ContactGroupCondition, ContactGroupConditionProperties>(new() { ContactGroups = contactGroups });
 
+    /// <summary>The built-in condition that the visitor is signed in as a member.</summary>
+    /// <returns>The condition.</returns>
+    public static SuiteRuleCondition SignedInMember() => Of<SignedInMemberCondition>();
+
+    /// <summary>The built-in condition that the visitor is a signed-in member with at least one of the member roles.</summary>
+    /// <param name="memberRoles">Member role code names, 1 to 20, each naming an existing member role when the rule is saved.</param>
+    /// <returns>The condition.</returns>
+    public static SuiteRuleCondition MemberRole(params string[] memberRoles) =>
+        Of<MemberRoleCondition, MemberRoleConditionProperties>(new() { MemberRoles = memberRoles });
+
     /// <summary>The built-in condition that the normalized query equals a value stored in a field, for example a brand name.</summary>
     /// <param name="field">The index field.</param>
     /// <returns>The condition.</returns>

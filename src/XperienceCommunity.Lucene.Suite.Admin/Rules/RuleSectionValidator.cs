@@ -22,16 +22,16 @@ internal static class RuleSectionValidator
     /// <summary>Errors under the section's own path; paths are as <see cref="RuleSerializer"/> reports them.</summary>
     /// <param name="section">The section the JSON holds.</param>
     /// <param name="json">The section's JSON.</param>
-    /// <param name="missingContactGroups">Returns the contact group names that name no contact group; null skips that check.</param>
+    /// <param name="names">Returns the check that the contact groups and member roles the conditions name exist; null skips that check.</param>
     /// <returns>The errors; empty when the JSON passes.</returns>
-    public static IReadOnlyList<RuleError> Validate(RuleJsonSection section, string? json, Func<IReadOnlyCollection<string>, IReadOnlySet<string>>? missingContactGroups = null)
+    public static IReadOnlyList<RuleError> Validate(RuleJsonSection section, string? json, Func<RuleNames>? names = null)
     {
         switch (section)
         {
             case RuleJsonSection.Conditions:
                 // A placeholder action keeps the "no actions" rule from firing for a conditions-only check; grouped conditions report at their
                 // own root paths (match, groups), so everything not under actions is the conditions'.
-                return [.. RuleSerializer.Parse(Placeholder, json, """{"userData":{}}""", missingContactGroups).Errors.Where(error => !Under(error.Path, "actions"))];
+                return [.. RuleSerializer.Parse(Placeholder, json, """{"userData":{}}""", names).Errors.Where(error => !Under(error.Path, "actions"))];
 
             case RuleJsonSection.Actions:
                 // Without conditions a rule is valid, so every error is the actions'.
@@ -43,17 +43,17 @@ internal static class RuleSectionValidator
     }
 
     /// <summary>
-    /// The section's errors as a save finds them: the checks of <see cref="Validate"/> including that the contact groups the conditions name
+    /// The section's errors as a save finds them: the checks of <see cref="Validate"/> including that the contact groups and member roles the conditions name
     /// exist, and for a section that passes them, each developer's condition's or action's settings checked with its type's form rules.
     /// </summary>
     /// <param name="section">The section the JSON holds.</param>
     /// <param name="json">The section's JSON.</param>
-    /// <param name="services">Resolves the registered rule types, the contact group check and Kentico's form engine.</param>
+    /// <param name="services">Resolves the registered rule types, the name check and Kentico's form engine.</param>
     /// <param name="cancellationToken">Cancels the form engine's work.</param>
     /// <returns>The errors, each at its path; empty when the JSON passes.</returns>
     public static async Task<IReadOnlyList<RuleError>> ValidateWithSettings(RuleJsonSection section, string? json, IServiceProvider services, CancellationToken cancellationToken)
     {
-        var errors = Validate(section, json, names => services.GetRequiredService<ContactGroupNames>().Missing(names));
+        var errors = Validate(section, json, () => services.GetRequiredService<RuleNames>());
         if (errors.Count > 0 || string.IsNullOrWhiteSpace(json))
         {
             return errors;

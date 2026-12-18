@@ -462,8 +462,8 @@ public abstract partial class SearchEditPageBase(
                     Page = 1,
                     PageSize = draft.Model!.PageSize!.Value,
                     TrackAnalytics = false,
-                    // A preview for the editor, not the editor as a visitor: contact group rules see no groups.
-                    ContactGroups = new HashSet<string>(),
+                    // A preview for the editor, not the editor as a visitor: contact group and member rules see no groups and no member.
+                    IsPreview = true,
                 });
             // The language binds like the site's page language: after binding, so no panel value can change it.
             var response = Search(bound.Request with { ShowOnly = ShowOnlyQuery(draft.Model), LanguageName = languageName });

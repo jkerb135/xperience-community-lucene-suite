@@ -54,7 +54,7 @@ public sealed class RuleEditModelTests
         var model = RuleEditMapping.FromRule(Stored($$"""{"pins":[{{Pin}}]}"""));
         model.Actions = model.Actions.Replace("]", """,{"type":"LuceneSuite.Hide","properties":{"itemGuid":"11111111-1111-1111-1111-111111111111"}}]""", StringComparison.Ordinal);
 
-        Assert.Equal(["actions[1].properties.itemGuid"], RuleEditMapping.Validate(model, Stored("{}"), "articles", KnownContactGroups.Every).Errors.Select(error => error.Path));
+        Assert.Equal(["actions[1].properties.itemGuid"], RuleEditMapping.Validate(model, Stored("{}"), "articles", KnownNames.Every).Errors.Select(error => error.Path));
     }
 
 
@@ -66,7 +66,7 @@ public sealed class RuleEditModelTests
         model.Conditions = """[{"anchoring":"contains","pattern":"  Coffee  GRINDER "}]""";
         model.Actions = model.Actions.Replace("]", """,{"type":"LuceneSuite.Boost","properties":{"field":"Type","value":"Article","strength":50}}]""", StringComparison.Ordinal);
 
-        var result = RuleEditMapping.Validate(model, stored, "articles", KnownContactGroups.Every);
+        var result = RuleEditMapping.Validate(model, stored, "articles", KnownNames.Every);
         var saved = RuleEditMapping.Apply(model, result.Definition!, stored);
 
         Assert.Empty(result.Errors);
@@ -85,7 +85,7 @@ public sealed class RuleEditModelTests
         var model = RuleEditMapping.FromRule(stored);
         model.Actions = model.Actions.Replace("]", """,{"type":"LuceneSuite.Boost","properties":{"field":"Type","value":"Article","strength":40}}]""", StringComparison.Ordinal);
 
-        var saved = RuleEditMapping.Apply(model, RuleEditMapping.Validate(model, stored, "articles", KnownContactGroups.Every).Definition!, stored);
+        var saved = RuleEditMapping.Apply(model, RuleEditMapping.Validate(model, stored, "articles", KnownNames.Every).Definition!, stored);
 
         Assert.Contains("""{"type":"Acme.CartValue","properties":{"minimum":50}}""", saved.Conditions, StringComparison.Ordinal);
         Assert.Contains("""{"type":"Acme.Promote","properties":{"brand":"Acme","boost":3}}""", saved.Actions, StringComparison.Ordinal);
@@ -99,7 +99,7 @@ public sealed class RuleEditModelTests
     {
         var stored = Stored($$"""{"hides":["{{Hide}}"]}""") with { Conditions = conditions };
         var model = RuleEditMapping.FromRule(stored);
-        var saved = RuleEditMapping.Apply(model, RuleEditMapping.Validate(model, stored, "articles", KnownContactGroups.Every).Definition!, stored);
+        var saved = RuleEditMapping.Apply(model, RuleEditMapping.Validate(model, stored, "articles", KnownNames.Every).Definition!, stored);
         var before = Definition(stored);
         var after = Definition(saved);
 
@@ -118,7 +118,7 @@ public sealed class RuleEditModelTests
         var stored = Stored(pins);
         var model = RuleEditMapping.FromRule(stored);
 
-        var saved = RuleEditMapping.Apply(model, RuleEditMapping.Validate(model, stored, "articles", KnownContactGroups.Every).Definition!, stored);
+        var saved = RuleEditMapping.Apply(model, RuleEditMapping.Validate(model, stored, "articles", KnownNames.Every).Definition!, stored);
 
         Assert.Equal(pins, model.Actions);
         Assert.Equal(pins, saved.Actions);
@@ -134,23 +134,23 @@ public sealed class RuleEditModelTests
         var model = RuleEditMapping.FromRule(stored);
         model.DisplayName = name as string ?? new string('n', (int)name);
 
-        Assert.Equal(["metadata.name"], RuleEditMapping.Validate(model, stored, "articles", KnownContactGroups.Every).Errors.Select(error => error.Path));
+        Assert.Equal(["metadata.name"], RuleEditMapping.Validate(model, stored, "articles", KnownNames.Every).Errors.Select(error => error.Path));
     }
 
-    // Bug: the rule editor saves, or its conditions field accepts, a contact group condition naming a group that does not exist.
+    // Bug: the rule editor saves, or its conditions field accepts, a contact group or member role condition naming one that does not exist.
     [Fact]
-    public void Validate_AndTheSectionCheck_RefuseAnUnknownContactGroup()
+    public void Validate_AndTheSectionCheck_RefuseAnUnknownContactGroupOrMemberRole()
     {
-        const string conditions = """{"groups":[{"conditions":[{"type":"LuceneSuite.ContactGroup","properties":{"contactGroups":["vip","gone"]}}]}]}""";
+        const string conditions = """{"groups":[{"conditions":[{"type":"LuceneSuite.ContactGroup","properties":{"contactGroups":["vip","gone"]}},{"type":"LuceneSuite.MemberRole","properties":{"memberRoles":["lost","gold"]}}]}]}""";
         var stored = Stored($$"""{"pins":[{{Pin}}]}""");
         var model = RuleEditMapping.FromRule(stored);
         model.Conditions = conditions;
-        var known = new KnownContactGroups("vip");
-        string path = "groups[0].conditions[0].properties.contactGroups[1]";
+        var known = new KnownNames(["vip"], ["gold"]);
+        string[] paths = ["groups[0].conditions[0].properties.contactGroups[1]", "groups[0].conditions[1].properties.memberRoles[0]"];
 
-        Assert.Equal([path], RuleEditMapping.Validate(model, stored, "articles", known).Errors.Select(error => error.Path));
-        Assert.Equal([path], RuleSectionValidator.Validate(RuleJsonSection.Conditions, conditions, known.Missing).Select(error => error.Path));
-        Assert.Empty(RuleEditMapping.Validate(model, stored, "articles", new KnownContactGroups("vip", "gone")).Errors);
+        Assert.Equal(paths, RuleEditMapping.Validate(model, stored, "articles", known).Errors.Select(error => error.Path));
+        Assert.Equal(paths, RuleSectionValidator.Validate(RuleJsonSection.Conditions, conditions, () => known).Select(error => error.Path));
+        Assert.Empty(RuleEditMapping.Validate(model, stored, "articles", new KnownNames(["vip", "gone"], ["gold", "lost"])).Errors);
     }
 
     [Fact]
@@ -159,7 +159,7 @@ public sealed class RuleEditModelTests
         var stored = Stored("{}");
         var model = new RuleEditModel { DisplayName = "x", Priority = 0, Conditions = """[{"anchoring":"contains","pattern":""}]""" };
 
-        var paths = RuleEditMapping.Validate(model, stored, "articles", KnownContactGroups.Every).Errors.Select(error => error.Path).Order(StringComparer.Ordinal);
+        var paths = RuleEditMapping.Validate(model, stored, "articles", KnownNames.Every).Errors.Select(error => error.Path).Order(StringComparer.Ordinal);
 
         Assert.Equal(["actions", "conditions[0].pattern", "metadata.priority"], paths);
     }
@@ -255,8 +255,8 @@ public sealed class RuleEditModelTests
         Assert.Null(plain.Status);
         Assert.Equal(plain.Actions, model.Actions);
         Assert.Equal(
-            RuleEditMapping.Apply(plain, RuleEditMapping.Validate(plain, stored, "articles", KnownContactGroups.Every).Definition!, stored),
-            RuleEditMapping.Apply(model, RuleEditMapping.Validate(model, stored, "articles", KnownContactGroups.Every).Definition!, stored));
+            RuleEditMapping.Apply(plain, RuleEditMapping.Validate(plain, stored, "articles", KnownNames.Every).Definition!, stored),
+            RuleEditMapping.Apply(model, RuleEditMapping.Validate(model, stored, "articles", KnownNames.Every).Definition!, stored));
         Assert.DoesNotContain(typeof(StoredRule).GetProperties(), property => property.Name == nameof(RuleEditModel.Status));
     }
 
@@ -274,7 +274,7 @@ public sealed class RuleEditModelTests
         static StoredRule Save(StoredRule stored)
         {
             var model = RuleEditMapping.FromRule(stored);
-            return RuleEditMapping.Apply(model, RuleEditMapping.Validate(model, stored, "articles", KnownContactGroups.Every).Definition!, stored);
+            return RuleEditMapping.Apply(model, RuleEditMapping.Validate(model, stored, "articles", KnownNames.Every).Definition!, stored);
         }
     }
 
@@ -349,15 +349,17 @@ public sealed class RuleEditModelTests
                 ("LuceneSuite.QueryText", "condition", "Query text", "xp-magnifier"),
                 ("LuceneSuite.Facet", "condition", "Facet value", "xp-funnel"),
                 ("LuceneSuite.ContactGroup", "condition", "Contact group", "xp-users"),
+                ("LuceneSuite.SignedInMember", "condition", "Signed-in member", "xp-user"),
+                ("LuceneSuite.MemberRole", "condition", "Member is in role", "xp-user-checkbox"),
                 ("LuceneSuite.QueryMatchesField", "condition", "Query matches a field value", "xp-tag"),
                 ("LuceneSuite.Pin", "action", "Pin", "xp-pin"),
                 ("LuceneSuite.Hide", "action", "Hide", "xp-eye-slash"),
                 ("LuceneSuite.Boost", "action", "Boost", "xp-arrows-v"),
                 ("LuceneSuite.CustomData", "action", "Custom data", "xp-braces"),
             ],
-            types.Take(8).Select(type => (type.Identifier, type.Kind, type.DisplayName, type.IconName)));
-        Assert.All(types.Take(8), type => Assert.True(type.IsPreset));
-        Assert.Equal("Places an item at a fixed position.", types[4].Description);
+            types.Take(10).Select(type => (type.Identifier, type.Kind, type.DisplayName, type.IconName)));
+        Assert.All(types.Take(10), type => Assert.True(type.IsPreset));
+        Assert.Equal("Places an item at a fixed position.", types[6].Description);
 
         var sample = Assert.Single(types, type => type.Identifier == RulePropertiesSampleCondition.Identifier);
         Assert.Equal(("condition", "Sample phrase", "Matches a sample phrase.", "xp-puzzle", true, false), (sample.Kind, sample.DisplayName, sample.Description, sample.IconName, sample.HasProperties, sample.IsPreset));

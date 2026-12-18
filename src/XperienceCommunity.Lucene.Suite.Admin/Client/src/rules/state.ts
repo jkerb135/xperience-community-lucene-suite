@@ -27,7 +27,7 @@ export const replaceAt = <T>(items: readonly T[], index: number, item: T): T[] =
 export const removeAt = <T>(items: readonly T[], index: number): T[] => items.filter((_, i) => i !== index);
 
 /** What an "Add …" button adds, and to what: a rule's conditions, a condition's facets, and so on. */
-export type LimitedList = "conditions" | "groups" | "contactGroups" | "boosts" | "pins" | "hides";
+export type LimitedList = "conditions" | "groups" | "contactGroups" | "memberRoles" | "boosts" | "pins" | "hides";
 
 /**
  * Why an "Add …" button is disabled: null below the limit, else a sentence such as "A rule can have up to 25 conditions."
@@ -48,6 +48,8 @@ export const limitText = (count: number, limit: number, list: LimitedList, local
       return text("lucenesuite.client.rules.limit.groups", { max });
     case "contactGroups":
       return text("lucenesuite.client.rules.limit.contactgroups", { max });
+    case "memberRoles":
+      return text("lucenesuite.client.rules.limit.memberroles", { max });
     case "boosts":
       return text("lucenesuite.client.rules.limit.boosts", { max });
     case "pins":
@@ -136,14 +138,15 @@ export const isShown = (path: string, touched: ReadonlySet<string>, invalid: boo
 export const TYPED = " ";
 
 /**
- * The options of a contact group row: the site's contact groups by display name with their code names, and first the row's stored code name
- * when it is not among them (a deleted group, or one past the listed ones), so the stored value still shows and saves unchanged.
- * @param groups The site's contact groups.
+ * The options of a contact group or member role row: the site's contact groups or member roles by display name with their code names, and
+ * first the row's stored code name when it is not among them (a deleted one, or one past the listed ones), so the stored value still shows
+ * and saves unchanged.
+ * @param items The site's contact groups or member roles.
  * @param current The row's stored code name; "" when none is chosen yet.
  */
-export const contactGroupOptions = (groups: readonly ContactGroup[], current: string) => [
-  ...(current !== "" && !groups.some((group) => group.name === current) ? [{ value: current, primary: current, secondary: undefined }] : []),
-  ...groups.map((group) => ({ value: group.name, primary: group.displayName, secondary: group.name })),
+export const nameOptions = (items: readonly ContactGroup[], current: string) => [
+  ...(current !== "" && !items.some((item) => item.name === current) ? [{ value: current, primary: current, secondary: undefined }] : []),
+  ...items.map((item) => ({ value: item.name, primary: item.displayName, secondary: item.name })),
 ];
 
 const listed = (dimension: string, value: string, facets: readonly Facet[] | undefined) =>

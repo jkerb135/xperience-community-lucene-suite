@@ -38,16 +38,43 @@ internal sealed class StubGroups(int? contactId, IEnumerable<string>? groups, IH
     protected override IEnumerable<string> LoadGroups(int contactId) => groups ?? throw new InvalidOperationException("db down");
 }
 
-/// <summary>The contact group check of a save over a fixed set of contact groups.</summary>
-/// <param name="existing">The existing contact groups' code names, or null when every name exists.</param>
-internal sealed class KnownContactGroups(params string[]? existing) : ContactGroupNames(null!, new CustomerDataPlatformGuard(false))
+/// <summary>The member role reader over its real signed-in, preview, caching and failure path; the Kentico query is stubbed (null roles = lookup failure).</summary>
+/// <param name="roles">The member's role names, or null to fail the lookup.</param>
+/// <param name="context">The current request, with its signed-in user and preview state; null is outside a request.</param>
+/// <param name="logger">Receives lookup failures; null discards them.</param>
+internal sealed class StubMember(IEnumerable<string>? roles, HttpContext? context, ILogger<MemberRoleReader>? logger = null)
+    : MemberRoleReader(new FixedHttpContext(context), null!, null!, null!, new PassThroughCache(), TimeProvider.System,
+        logger ?? NullLogger<MemberRoleReader>.Instance)
 {
-    /// <summary>A check under which every contact group exists.</summary>
-    public static KnownContactGroups Every { get; } = new(null);
+    /// <inheritdoc/>
+    protected override IEnumerable<string> LoadRoles(string memberName) => roles ?? throw new InvalidOperationException("db down");
+}
+
+/// <summary>An accessor of one fixed request, which unlike <see cref="HttpContextAccessor"/> does not share its request with other accessors.</summary>
+/// <param name="context">The request; null is outside a request.</param>
+internal sealed class FixedHttpContext(HttpContext? context) : IHttpContextAccessor
+{
+    /// <inheritdoc/>
+    public HttpContext? HttpContext { get => context; set => throw new NotSupportedException(); }
+}
+
+/// <summary>The contact group and member role check of a save over fixed sets of names.</summary>
+/// <param name="contactGroups">The existing contact groups' code names, or null when every name exists.</param>
+/// <param name="memberRoles">The existing member roles' code names, or null when every name exists.</param>
+internal sealed class KnownNames(string[]? contactGroups = null, string[]? memberRoles = null) : RuleNames(null!, null!, new CustomerDataPlatformGuard(false))
+{
+    /// <summary>A check under which every contact group and member role exists.</summary>
+    public static KnownNames Every { get; } = new();
 
     /// <inheritdoc/>
-    public override IReadOnlySet<string> Missing(IReadOnlyCollection<string> names) =>
-        existing is null ? new HashSet<string>() : names.Except(existing, StringComparer.Ordinal).ToHashSet(StringComparer.Ordinal);
+    public override IReadOnlySet<string> MissingContactGroups(IReadOnlyCollection<string> names) => Except(names, contactGroups);
+
+    /// <inheritdoc/>
+    public override IReadOnlySet<string> MissingMemberRoles(IReadOnlyCollection<string> names) => Except(names, memberRoles);
+
+    /// <summary>The names not among <paramref name="existing"/>; none when it is null.</summary>
+    private static HashSet<string> Except(IReadOnlyCollection<string> names, string[]? existing) =>
+        existing is null ? [] : names.Except(existing, StringComparer.Ordinal).ToHashSet(StringComparer.Ordinal);
 }
 
 /// <summary>A Kentico cache that caches nothing: every load runs its loader.</summary>

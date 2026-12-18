@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 
 using CMS.ContactManagement;
 using CMS.DataEngine;
+using CMS.Membership;
 using CMS.Modules;
 
 using Kentico.Xperience.Admin.Base;
@@ -321,17 +322,18 @@ public sealed class EditPageSaveDatabaseTests
         Execute($"DELETE FROM LuceneSuite_Rule WHERE IndexName = '{Index}'; DELETE FROM LuceneSuite_Synonym WHERE IndexName = '{Index}'");
 
     /// <summary>
-    /// Kentico's services plus the rule types of this test assembly and the contact group check over Kentico's contact groups, which the tests'
+    /// Kentico's services plus the rule types of this test assembly and the name check over Kentico's contact groups and member roles, which the tests'
     /// Kentico host does not register.
     /// </summary>
     private sealed class WithRuleTypes(IServiceProvider services) : IServiceProvider
     {
         private static readonly RuleTypeRegistry Registry = new([typeof(RulePropertiesSample).Assembly, typeof(RuleTypeRegistry).Assembly]);
 
-        private readonly ContactGroupNames contactGroups = new(services.GetRequiredService<IInfoProvider<ContactGroupInfo>>(), new CustomerDataPlatformGuard(false));
+        private readonly RuleNames names = new(
+            services.GetRequiredService<IInfoProvider<ContactGroupInfo>>(), services.GetRequiredService<IInfoProvider<MemberRoleInfo>>(), new CustomerDataPlatformGuard(false));
 
         public object? GetService(Type serviceType) =>
-            serviceType == typeof(RuleTypeRegistry) ? Registry : serviceType == typeof(ContactGroupNames) ? contactGroups : services.GetService(serviceType);
+            serviceType == typeof(RuleTypeRegistry) ? Registry : serviceType == typeof(RuleNames) ? names : services.GetService(serviceType);
     }
 
     private sealed class OneIndex : ILuceneIndexManager

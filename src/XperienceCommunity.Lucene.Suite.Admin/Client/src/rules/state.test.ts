@@ -14,7 +14,7 @@ import {
   submitsPageForm,
   toggleItem,
   TYPED,
-  contactGroupOptions,
+  nameOptions,
   dimensionOptions,
   facetChoice,
   facetFromSelect,
@@ -98,16 +98,16 @@ const facets = [{ dimension: "ContentType", values: [{ label: "Article", count: 
 // matches a stored name ignoring case unlike the runtime.
 test("contact group options are the site's groups only, with a stored name that is not listed kept first", () => {
   assert.deepEqual(
-    contactGroupOptions(groups, "VIPs").map((o) => [o.value, o.primary, o.secondary]),
+    nameOptions(groups, "VIPs").map((o) => [o.value, o.primary, o.secondary]),
     [
       ["VIPs", "VIP customers", "VIPs"],
       ["Gold", "Gold members", "Gold"],
     ],
   );
-  assert.deepEqual(contactGroupOptions(groups, "").map((o) => o.value), ["VIPs", "Gold"]);
-  assert.deepEqual(contactGroupOptions(groups, "vips").map((o) => o.value), ["vips", "VIPs", "Gold"]);
+  assert.deepEqual(nameOptions(groups, "").map((o) => o.value), ["VIPs", "Gold"]);
+  assert.deepEqual(nameOptions(groups, "vips").map((o) => o.value), ["vips", "VIPs", "Gold"]);
   // Under the customer data platform, without access or before the groups load, a stored name still shows as itself.
-  assert.deepEqual(contactGroupOptions([], "Gold").map((o) => [o.value, o.primary]), [["Gold", "Gold"]]);
+  assert.deepEqual(nameOptions([], "Gold").map((o) => [o.value, o.primary]), [["Gold", "Gold"]]);
 });
 
 test("stored facet values show as listed or stale, and map back to the identical string", () => {

@@ -63,7 +63,8 @@ import {
 } from "./shared";
 import { limitText, operatorText } from "./state";
 import { TypeMenu } from "./TypeMenu";
-import { ContactGroupCondition } from "./ContactGroupCondition";
+import { NameListCondition, type NameChoices } from "./NameListCondition";
+import { unavailableGroups } from "../query-tester/compare";
 import { text } from "../text.ts";
 
 /** Words of an operator sentence; the admin shell's own text color is not meant for content. */
@@ -74,8 +75,22 @@ const OWNED: Readonly<Record<string, RegExp>> = {
   [PRESET.queryText.toLowerCase()]: /^properties\.(anchoring|pattern)$/,
   [PRESET.facet.toLowerCase()]: /^properties\.(dimension|value)$/,
   [PRESET.contactGroup.toLowerCase()]: /^properties\.contactGroups\[\d+\]$/,
+  [PRESET.memberRole.toLowerCase()]: /^properties\.memberRoles\[\d+\]$/,
   [PRESET.queryMatchesField.toLowerCase()]: /^properties\.field$/,
 };
+
+/** Member roles as the MemberRoles command answers them. */
+interface MemberRolesState {
+  readonly allowed: boolean;
+  readonly truncated: boolean;
+  readonly roles: NameChoices["items"];
+}
+
+/** Picker data in the shape the list condition takes; undefined (loading) and null (failed) pass through. */
+const choicesOf = <T extends { readonly allowed: boolean; readonly truncated: boolean }>(
+  result: T | null | undefined,
+  items: (loaded: T) => NameChoices["items"],
+): NameChoices | null | undefined => (result ? { allowed: result.allowed, truncated: result.truncated, items: items(result) } : result);
 
 /** Calls `load` once, the first time `needed` is true; the value is undefined while pending and null when the call failed. */
 const useLazy = <T,>(load: () => Promise<T | undefined>, needed: boolean) => {
@@ -149,6 +164,7 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
   /** Whether any condition is of the type, which needs its picker data. */
   const uses = (type: string) => shown.groups.some((group) => group.conditions.some((entry) => entry.type.toLowerCase() === type.toLowerCase()));
   const groupsResult = useLazy(() => executeComponentCommand<ContactGroupsState>(props, "ContactGroups"), uses(PRESET.contactGroup));
+  const rolesResult = useLazy(() => executeComponentCommand<MemberRolesState>(props, "MemberRoles"), uses(PRESET.memberRole));
   const facetsResult = useLazy(() => executeComponentCommand<FacetValuesResult>(props, "FacetValues"), uses(PRESET.facet));
   const fieldsResult = useLazy(() => run<IndexFieldsResult>("IndexFields"), uses(PRESET.queryMatchesField));
 
@@ -229,7 +245,42 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
         body = <FacetCondition {...control} facets={facetsResult} />;
         break;
       case PRESET.contactGroup.toLowerCase():
-        body = <ContactGroupCondition {...control} groups={groupsResult} maxContactGroups={props.maxContactGroups} />;
+        body = (
+          <NameListCondition
+            {...control}
+            member="contactGroups"
+            idPrefix="contactgroup"
+            choices={choicesOf(groupsResult, (loaded) => loaded.groups)}
+            unavailable={unavailableGroups(groupsResult)}
+            max={props.maxContactGroups}
+            list="contactGroups"
+            texts={{
+              label: text("lucenesuite.client.rules.contactgroup"),
+              truncated: text("lucenesuite.client.rules.contactgroup.truncated", { max: 500 }),
+              remove: (number) => text("lucenesuite.client.rules.contactgroup.remove", { number }),
+              add: text("lucenesuite.client.rules.contactgroup.add"),
+            }}
+          />
+        );
+        break;
+      case PRESET.memberRole.toLowerCase():
+        body = (
+          <NameListCondition
+            {...control}
+            member="memberRoles"
+            idPrefix="memberrole"
+            choices={choicesOf(rolesResult, (loaded) => loaded.roles)}
+            unavailable={rolesResult && !rolesResult.allowed ? text("lucenesuite.client.rules.memberrole.noaccess") : undefined}
+            max={props.maxMemberRoles}
+            list="memberRoles"
+            texts={{
+              label: text("lucenesuite.client.rules.memberrole"),
+              truncated: text("lucenesuite.client.rules.memberrole.truncated", { max: 500 }),
+              remove: (number) => text("lucenesuite.client.rules.memberrole.remove", { number }),
+              add: text("lucenesuite.client.rules.memberrole.add"),
+            }}
+          />
+        );
         break;
       case PRESET.queryMatchesField.toLowerCase():
         body = <QueryMatchesFieldCondition {...control} fields={fieldsResult} />;

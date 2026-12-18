@@ -81,8 +81,17 @@ internal static class ValidationTexts
     /// <summary>A contact group condition names a contact group that does not exist; takes the name.</summary>
     public static readonly ValidationText UnknownContactGroup = new("contactgroup.unknown", "No contact group is named '{0}'.");
 
-    /// <summary>A contact group code name breaks the naming rule.</summary>
-    public static readonly ValidationText ContactGroupName = new("contactgroup.name", "1–200 letters, digits, '_', '.' or '-'.");
+    /// <summary>A member role condition has too many member roles; takes the most.</summary>
+    public static readonly ValidationText TooManyMemberRoles = new("memberroles.toomany", "At most {0} member roles.");
+
+    /// <summary>A member role condition has no member roles.</summary>
+    public static readonly ValidationText NoMemberRoles = new("memberroles.required", "Choose at least one member role.");
+
+    /// <summary>A member role condition names a member role that does not exist; takes the name.</summary>
+    public static readonly ValidationText UnknownMemberRole = new("memberrole.unknown", "No member role is named '{0}'.");
+
+    /// <summary>A contact group or member role code name breaks the naming rule.</summary>
+    public static readonly ValidationText CodeName = new("codename", "1–200 letters, digits, '_', '.' or '-'.");
 
     /// <summary>A rule has no action.</summary>
     public static readonly ValidationText NoActions = new("actions.none", "Add at least one action.");

@@ -29,7 +29,7 @@ public sealed class RuleTypeTests
         var rule = new RuleDefinition(1, "articles", 1, true, null, null,
             [new RuleQueryCondition(RuleAnchoring.Is, string.Join(' ', context.Words), [], null)], new RuleActions([], [A], [], null));
 
-        var outcome = RuleEngine.Evaluate([rule], new RuleInput("articles", query, new Dictionary<string, IReadOnlyList<string>>(), new Lazy<IReadOnlySet<string>>(new HashSet<string>()), DateTime.UtcNow));
+        var outcome = RuleEngine.Evaluate([rule], new RuleInput("articles", query, new Dictionary<string, IReadOnlyList<string>>(), new Lazy<IReadOnlySet<string>>(new HashSet<string>()), DateTime.UtcNow, new Lazy<bool>(() => false), new Lazy<IReadOnlySet<string>>(new HashSet<string>())));
 
         Assert.Equal(expected, context.Words);
         Assert.Equal([1], outcome.FiredRuleIds);

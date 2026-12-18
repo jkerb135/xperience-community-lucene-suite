@@ -239,7 +239,7 @@ public abstract class RuleEditPageBase(
             return await Failure(formItems, ConcurrencyMessage);
         }
 
-        var parsed = RuleEditMapping.Validate(model, stored, indexName, serviceProvider.GetRequiredService<ContactGroupNames>());
+        var parsed = RuleEditMapping.Validate(model, stored, indexName, serviceProvider.GetRequiredService<RuleNames>());
         var errors = parsed.Definition is null
             ? parsed.Errors
             : await RuleEditMapping.CheckSettings(model.Conditions, model.Actions, Registry, PropertiesForm, CancellationToken.None);

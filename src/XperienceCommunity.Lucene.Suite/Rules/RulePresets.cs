@@ -6,6 +6,8 @@ using XperienceCommunity.Lucene.Suite.Rules;
 [assembly: RegisterRuleCondition<QueryTextCondition>(RulePresets.QueryText, "{$lucenesuite.rules.type.querytext.name$}", Description = "{$lucenesuite.rules.type.querytext.description$}", IconName = "xp-magnifier")]
 [assembly: RegisterRuleCondition<FacetCondition>(RulePresets.Facet, "{$lucenesuite.rules.type.facet.name$}", Description = "{$lucenesuite.rules.type.facet.description$}", IconName = "xp-funnel")]
 [assembly: RegisterRuleCondition<ContactGroupCondition>(RulePresets.ContactGroup, "{$lucenesuite.rules.type.contactgroup.name$}", Description = "{$lucenesuite.rules.type.contactgroup.description$}", IconName = "xp-users")]
+[assembly: RegisterRuleCondition<SignedInMemberCondition>(RulePresets.SignedInMember, "{$lucenesuite.rules.type.signedinmember.name$}", Description = "{$lucenesuite.rules.type.signedinmember.description$}", IconName = "xp-user")]
+[assembly: RegisterRuleCondition<MemberRoleCondition>(RulePresets.MemberRole, "{$lucenesuite.rules.type.memberrole.name$}", Description = "{$lucenesuite.rules.type.memberrole.description$}", IconName = "xp-user-checkbox")]
 [assembly: RegisterRuleCondition<QueryMatchesFieldCondition>(RulePresets.QueryMatchesField, "{$lucenesuite.rules.type.querymatchesfield.name$}", Description = "{$lucenesuite.rules.type.querymatchesfield.description$}", IconName = "xp-tag")]
 [assembly: RegisterRuleAction<PinAction>(RulePresets.Pin, "{$lucenesuite.rules.type.pin.name$}", Description = "{$lucenesuite.rules.type.pin.description$}", IconName = "xp-pin")]
 [assembly: RegisterRuleAction<HideAction>(RulePresets.Hide, "{$lucenesuite.rules.type.hide.name$}", Description = "{$lucenesuite.rules.type.hide.description$}", IconName = "xp-eye-slash")]
@@ -29,6 +31,12 @@ internal static class RulePresets
     /// <summary>The condition the contact group condition replaced; stored rules are rewritten to <see cref="ContactGroup"/> on upgrade.</summary>
     public const string LegacyVisitorContext = "LuceneSuite.VisitorContext";
 
+    /// <summary>The signed-in member condition.</summary>
+    public const string SignedInMember = "LuceneSuite.SignedInMember";
+
+    /// <summary>The member role condition.</summary>
+    public const string MemberRole = "LuceneSuite.MemberRole";
+
     /// <summary>The query-matches-a-field-value condition.</summary>
     public const string QueryMatchesField = "LuceneSuite.QueryMatchesField";
 
@@ -45,7 +53,7 @@ internal static class RulePresets
     public const string CustomData = "LuceneSuite.CustomData";
 
     /// <summary>Every built-in identifier, conditions then actions, in the order editors are offered them.</summary>
-    public static IReadOnlyList<string> All { get; } = [QueryText, Facet, ContactGroup, QueryMatchesField, Pin, Hide, Boost, CustomData];
+    public static IReadOnlyList<string> All { get; } = [QueryText, Facet, ContactGroup, SignedInMember, MemberRole, QueryMatchesField, Pin, Hide, Boost, CustomData];
 
     /// <summary>The error a built-in condition or action throws when called like a custom one.</summary>
     /// <returns>The exception to throw.</returns>
@@ -77,6 +85,13 @@ public sealed class ContactGroupConditionProperties : IRuleConditionProperties
 {
     /// <summary>Contact group code names, 1 to 20; a rule with none cannot be saved, and a stored one with none never matches.</summary>
     public IReadOnlyList<string> ContactGroups { get; set; } = [];
+}
+
+/// <summary>Settings of the built-in member role condition: the visitor is a signed-in member with at least one of the member roles.</summary>
+public sealed class MemberRoleConditionProperties : IRuleConditionProperties
+{
+    /// <summary>Member role code names, 1 to 20; a rule with none cannot be saved, and a stored one with none never matches.</summary>
+    public IReadOnlyList<string> MemberRoles { get; set; } = [];
 }
 
 /// <summary>Settings of the built-in condition that matches when the normalized query equals a value stored in a field.</summary>
@@ -150,6 +165,24 @@ internal sealed class ContactGroupCondition : RuleCondition<ContactGroupConditio
     /// <inheritdoc />
     /// <exception cref="NotSupportedException">Always.</exception>
     public override ValueTask<bool> Evaluate(ContactGroupConditionProperties properties, RuleConditionContext context, CancellationToken cancellationToken) =>
+        throw RulePresets.EvaluatedByEngine();
+}
+
+/// <summary>The built-in signed-in member condition, which has no settings; the rule engine evaluates it.</summary>
+internal sealed class SignedInMemberCondition : RuleCondition
+{
+    /// <inheritdoc />
+    /// <exception cref="NotSupportedException">Always.</exception>
+    public override ValueTask<bool> Evaluate(RuleConditionContext context, CancellationToken cancellationToken) =>
+        throw RulePresets.EvaluatedByEngine();
+}
+
+/// <summary>The built-in member role condition; the rule engine evaluates it.</summary>
+internal sealed class MemberRoleCondition : RuleCondition<MemberRoleConditionProperties>
+{
+    /// <inheritdoc />
+    /// <exception cref="NotSupportedException">Always.</exception>
+    public override ValueTask<bool> Evaluate(MemberRoleConditionProperties properties, RuleConditionContext context, CancellationToken cancellationToken) =>
         throw RulePresets.EvaluatedByEngine();
 }
 

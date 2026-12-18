@@ -2007,3 +2007,36 @@ static XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTest.operator !=
 static XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTest.operator ==(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTest? left, XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTest? right) -> bool
 static XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTestVariant.operator !=(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTestVariant? left, XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTestVariant? right) -> bool
 static XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTestVariant.operator ==(XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTestVariant? left, XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterTestVariant? right) -> bool
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleConditionsFormComponent.MemberRoles() -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRoleChoices!>!>!
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonClientProperties.MaxMemberRoles.get -> int
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonClientProperties.MaxMemberRoles.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRole
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRole.<Clone>$() -> XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRole!
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRole.Deconstruct(out string! Name, out string! DisplayName) -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRole.DisplayName.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRole.DisplayName.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRole.Equals(XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRole? other) -> bool
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRole.Name.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRole.Name.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRole.RuleMemberRole(string! Name, string! DisplayName) -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRoleChoices
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRoleChoices.<Clone>$() -> XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRoleChoices!
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRoleChoices.Allowed.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRoleChoices.Allowed.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRoleChoices.Deconstruct(out bool Allowed, out bool Truncated, out System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRole!>! Roles) -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRoleChoices.Equals(XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRoleChoices? other) -> bool
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRoleChoices.Roles.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRole!>!
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRoleChoices.Roles.init -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRoleChoices.RuleMemberRoleChoices(bool Allowed, bool Truncated, System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRole!>! Roles) -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRoleChoices.Truncated.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRoleChoices.Truncated.init -> void
+override XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRole.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRole.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRole.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRoleChoices.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRoleChoices.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRoleChoices.ToString() -> string!
+static XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRole.operator !=(XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRole? left, XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRole? right) -> bool
+static XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRole.operator ==(XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRole? left, XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRole? right) -> bool
+static XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRoleChoices.operator !=(XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRoleChoices? left, XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRoleChoices? right) -> bool
+static XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRoleChoices.operator ==(XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRoleChoices? left, XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRoleChoices? right) -> bool

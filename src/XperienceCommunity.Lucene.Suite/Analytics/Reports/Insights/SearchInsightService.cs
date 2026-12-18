@@ -151,12 +151,13 @@ internal sealed class SearchInsightService(
             var now = clock.GetUtcNow().UtcDateTime;
             var empty = new Dictionary<string, IReadOnlyList<string>>();
             var noGroups = new Lazy<IReadOnlySet<string>>(() => new HashSet<string>());
-            // Facet and contact group conditions cannot match without facets or a contact, so such rules never show as firing.
+            var noMember = new Lazy<bool>(() => false);
+            // Facet, contact group and member conditions cannot match without facets, a contact or a member, so such rules never show as firing.
             var byText = findings.Select(finding => finding.QueryText).Distinct(StringComparer.Ordinal).ToDictionary(
                 text => text,
                 text => (
                     Synonyms: SynonymEngine.Expand(synonyms, text, maxExpansions).Applied.Select(applied => applied.SynonymId).Distinct().Order().ToList(),
-                    Rules: RuleEngine.Evaluate(rules, new RuleInput(indexName, text, empty, noGroups, now)).FiredRuleIds),
+                    Rules: RuleEngine.Evaluate(rules, new RuleInput(indexName, text, empty, noGroups, now, noMember, noGroups)).FiredRuleIds),
                 StringComparer.Ordinal);
 
             var firedIds = byText.Values.SelectMany(value => value.Rules).Distinct().ToList();

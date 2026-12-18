@@ -1914,3 +1914,9 @@ virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.RankingM
 virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.RankingMethod.set -> void
 virtual XperienceCommunity.Lucene.Suite.AbTesting.TestInfo.AppliedVariantKey.get -> string?
 virtual XperienceCommunity.Lucene.Suite.AbTesting.TestInfo.AppliedVariantKey.set -> void
+XperienceCommunity.Lucene.Suite.Rules.MemberRoleConditionProperties
+XperienceCommunity.Lucene.Suite.Rules.MemberRoleConditionProperties.MemberRoleConditionProperties() -> void
+XperienceCommunity.Lucene.Suite.Rules.MemberRoleConditionProperties.MemberRoles.get -> System.Collections.Generic.IReadOnlyList<string!>!
+XperienceCommunity.Lucene.Suite.Rules.MemberRoleConditionProperties.MemberRoles.set -> void
+static XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition.MemberRole(params string![]! memberRoles) -> XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition!
+static XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition.SignedInMember() -> XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition!

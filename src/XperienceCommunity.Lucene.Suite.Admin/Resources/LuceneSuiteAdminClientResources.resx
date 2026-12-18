@@ -1953,6 +1953,9 @@
   <data name="lucenesuite.client.rules.limit.contactgroups" xml:space="preserve">
     <value>A condition can have up to {{max}} contact groups.</value>
   </data>
+  <data name="lucenesuite.client.rules.limit.memberroles" xml:space="preserve">
+    <value>A condition can have up to {{max}} member roles.</value>
+  </data>
   <data name="lucenesuite.client.rules.limit.boosts" xml:space="preserve">
     <value>A rule can have up to {{max}} boosts.</value>
   </data>
@@ -2003,6 +2006,21 @@
   </data>
   <data name="lucenesuite.client.rules.contactgroup.add" xml:space="preserve">
     <value>Add contact group</value>
+  </data>
+  <data name="lucenesuite.client.rules.memberrole" xml:space="preserve">
+    <value>Member role</value>
+  </data>
+  <data name="lucenesuite.client.rules.memberrole.truncated" xml:space="preserve">
+    <value>Only the first {{max}} member roles are listed.</value>
+  </data>
+  <data name="lucenesuite.client.rules.memberrole.remove" xml:space="preserve">
+    <value>Remove member role {{number}}</value>
+  </data>
+  <data name="lucenesuite.client.rules.memberrole.add" xml:space="preserve">
+    <value>Add member role</value>
+  </data>
+  <data name="lucenesuite.client.rules.memberrole.noaccess" xml:space="preserve">
+    <value>You need Members access to pick member roles.</value>
   </data>
   <data name="lucenesuite.client.rules.condition.remove" xml:space="preserve">
     <value>Remove condition: {{name}}</value>

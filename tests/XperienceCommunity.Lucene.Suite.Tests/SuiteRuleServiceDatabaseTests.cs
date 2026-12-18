@@ -245,7 +245,7 @@ public sealed class SuiteRuleServiceDatabaseTests
                 Actions = [SuiteRuleAction.Hide(Grinder)],
             })).Rule!.Guid;
             string stored = Stored(infos, guid);
-            var withoutTests = new SuiteRuleService(infos, new KnownIndexes(Index), new RuleTypeRegistry([typeof(RuleTypeRegistry).Assembly]), KnownContactGroups.Every);
+            var withoutTests = new SuiteRuleService(infos, new KnownIndexes(Index), new RuleTypeRegistry([typeof(RuleTypeRegistry).Assembly]), KnownNames.Every);
 
             var loaded = (await withoutTests.GetAsync(guid))!;
             var kept = loaded.Groups[0].Conditions[1];
@@ -274,7 +274,7 @@ public sealed class SuiteRuleServiceDatabaseTests
             ReadOnly.Writable,
             NullLogger<AnalyticsModuleInstaller>.Instance).Install();
         var infos = services.GetRequiredService<IInfoProvider<RuleInfo>>();
-        return (new SuiteRuleService(infos, new KnownIndexes(Index), Registry(), KnownContactGroups.Every), infos);
+        return (new SuiteRuleService(infos, new KnownIndexes(Index), Registry(), KnownNames.Every), infos);
     }
 
     private static RuleTypeRegistry Registry() => new([typeof(SuiteRuleServiceDatabaseTests).Assembly, typeof(RuleTypeRegistry).Assembly]);

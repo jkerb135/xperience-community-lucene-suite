@@ -29,7 +29,7 @@ public sealed class RuleDateTests
         model.ValidFrom = new DateTime(2026, 12, 1, 8, 0, 0, DateTimeKind.Local);
         model.ValidUntil = new DateTime(2026, 12, 1, 9, 0, 0, DateTimeKind.Local);
 
-        var rule = RuleEditMapping.Validate(model, Unsaved, "articles", KnownContactGroups.Every, Zone(offsetHours)).Definition!;
+        var rule = RuleEditMapping.Validate(model, Unsaved, "articles", KnownNames.Every, Zone(offsetHours)).Definition!;
 
         Assert.False(Fires(rule, start.AddMinutes(-1)));
         Assert.True(Fires(rule, start));
@@ -83,18 +83,18 @@ public sealed class RuleDateTests
         var again = Save(RuleEditMapping.FromRule(saved, newYork), saved, newYork);
 
         Assert.Equal((Utc(expectedUtc), Utc(expectedUtc)), (saved.ValidUntilUtc, again.ValidUntilUtc));
-        var rule = RuleEditMapping.Validate(model, Unsaved, "articles", KnownContactGroups.Every, newYork).Definition!;
+        var rule = RuleEditMapping.Validate(model, Unsaved, "articles", KnownNames.Every, newYork).Definition!;
         Assert.True(Fires(rule, Utc(expectedUtc).AddMinutes(-1)));
         Assert.False(Fires(rule, Utc(expectedUtc)));
     }
 
     /// <summary>Saves the form as the edit page does.</summary>
     private static StoredRule Save(RuleEditModel model, StoredRule stored, TimeZoneInfo zone) =>
-        RuleEditMapping.Apply(model, RuleEditMapping.Validate(model, stored, "articles", KnownContactGroups.Every, zone).Definition!, stored);
+        RuleEditMapping.Apply(model, RuleEditMapping.Validate(model, stored, "articles", KnownNames.Every, zone).Definition!, stored);
 
     /// <summary>Whether the engine fires the rule on a search at the moment.</summary>
     private static bool Fires(RuleDefinition rule, DateTime nowUtc) =>
-        RuleEngine.Evaluate([rule], new RuleInput("articles", "coffee", new Dictionary<string, IReadOnlyList<string>>(), new Lazy<IReadOnlySet<string>>(new HashSet<string>()), nowUtc)).FiredRuleIds.Count > 0;
+        RuleEngine.Evaluate([rule], new RuleInput("articles", "coffee", new Dictionary<string, IReadOnlyList<string>>(), new Lazy<IReadOnlySet<string>>(new HashSet<string>()), nowUtc, new Lazy<bool>(() => false), new Lazy<IReadOnlySet<string>>(new HashSet<string>()))).FiredRuleIds.Count > 0;
 
     /// <summary>An ISO 8601 text as a UTC instant.</summary>
     private static DateTime Utc(string value) => DateTime.Parse(value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal);

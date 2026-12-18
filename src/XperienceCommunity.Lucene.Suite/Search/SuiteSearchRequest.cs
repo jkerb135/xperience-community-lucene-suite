@@ -109,9 +109,15 @@ public sealed record SuiteSearchRequest
     internal bool IsAdminSearch { get; init; }
 
     /// <summary>
-    /// The contact groups contact group rules see instead of the current contact's: the query tester's simulated visitor, or none for a preview.
-    /// Null reads the current contact's groups, except for an admin search (<see cref="IsAdminSearch"/>), which then has none. The request
-    /// <c>OnSearching</c> returns keeps the caller's.
+    /// The contact groups contact group rules see instead of the current contact's: the query tester's simulated visitor. Null reads the
+    /// current contact's groups, except for an admin search (<see cref="IsAdminSearch"/>) or a preview (<see cref="IsPreview"/>), which then
+    /// have none. The request <c>OnSearching</c> returns keeps the caller's.
     /// </summary>
     internal IReadOnlySet<string>? ContactGroups { get; init; }
+
+    /// <summary>
+    /// Whether the search is an editor's preview, so rules see no contact groups and no signed-in member. The request <c>OnSearching</c>
+    /// returns keeps the caller's.
+    /// </summary>
+    internal bool IsPreview { get; init; }
 }

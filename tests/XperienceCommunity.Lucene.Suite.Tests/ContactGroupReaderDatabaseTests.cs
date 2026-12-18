@@ -1,6 +1,7 @@
 using CMS.ContactManagement;
 using CMS.DataEngine;
 using CMS.Helpers;
+using CMS.Membership;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -12,7 +13,7 @@ using static XperienceCommunity.Lucene.Suite.Tests.DatabaseTestHost;
 
 namespace XperienceCommunity.Lucene.Suite.Tests;
 
-/// <summary>The contact group queries of <see cref="ContactGroupReader"/> and <see cref="ContactGroupNames"/> on the disposable database.</summary>
+/// <summary>The contact group queries of <see cref="ContactGroupReader"/> and <see cref="RuleNames"/> on the disposable database.</summary>
 [Collection(DatabaseCollection.Name)]
 public sealed class ContactGroupReaderDatabaseTests
 {
@@ -58,7 +59,7 @@ public sealed class ContactGroupReaderDatabaseTests
     // Bug: a rule saves with a contact group that does not exist, a recipient list, or a name differing only in case, so it never fires; or
     // an existing group is refused.
     [DatabaseFact]
-    public void Missing_ReturnsTheNamesOfNoContactGroup()
+    public void MissingContactGroups_ReturnsTheNamesOfNoContactGroup()
     {
         var groups = KenticoServices.Value.GetRequiredService<IInfoProvider<ContactGroupInfo>>();
         Cleanup();
@@ -66,12 +67,12 @@ public sealed class ContactGroupReaderDatabaseTests
         {
             groups.Set(Group("Buyers", recipientList: false));
             groups.Set(Group("News", recipientList: true));
-            var names = new ContactGroupNames(groups, new CustomerDataPlatformGuard(false));
+            var names = new RuleNames(groups, KenticoServices.Value.GetRequiredService<IInfoProvider<MemberRoleInfo>>(), new CustomerDataPlatformGuard(false));
 
-            var missing = names.Missing([$"{Prefix}Buyers", $"{Prefix}News", $"{Prefix}buyers", $"{Prefix}Gone"]);
+            var missing = names.MissingContactGroups([$"{Prefix}Buyers", $"{Prefix}News", $"{Prefix}buyers", $"{Prefix}Gone"]);
 
             Assert.Equal([$"{Prefix}Gone", $"{Prefix}News", $"{Prefix}buyers"], missing.Order(StringComparer.Ordinal));
-            Assert.Empty(names.Missing([]));
+            Assert.Empty(names.MissingContactGroups([]));
         }
         finally
         {

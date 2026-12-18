@@ -85,7 +85,7 @@ public sealed class HeartwoodRuleScenarioTests
         IReadOnlySet<string> groups = group is null ? new HashSet<string>() : new HashSet<string> { group };
 
         var outcome = RuleEngine.Evaluate([parsed.Definition!],
-            new RuleInput("Heartwood", "gouge", new Dictionary<string, IReadOnlyList<string>>(), new Lazy<IReadOnlySet<string>>(groups), DateTime.UtcNow));
+            new RuleInput("Heartwood", "gouge", new Dictionary<string, IReadOnlyList<string>>(), new Lazy<IReadOnlySet<string>>(groups), DateTime.UtcNow, new Lazy<bool>(() => false), new Lazy<IReadOnlySet<string>>(new HashSet<string>())));
 
         Assert.Equal(fires, outcome.FiredRuleIds.Count > 0);
     }
@@ -106,7 +106,7 @@ public sealed class HeartwoodRuleScenarioTests
         Assert.Empty(parsed.Errors);
 
         var outcome = RuleEngine.Evaluate([parsed.Definition!],
-            new RuleInput("Heartwood", query, new Dictionary<string, IReadOnlyList<string>>(), new Lazy<IReadOnlySet<string>>(new HashSet<string>()), DateTime.UtcNow));
+            new RuleInput("Heartwood", query, new Dictionary<string, IReadOnlyList<string>>(), new Lazy<IReadOnlySet<string>>(new HashSet<string>()), DateTime.UtcNow, new Lazy<bool>(() => false), new Lazy<IReadOnlySet<string>>(new HashSet<string>())));
 
         Assert.Equal(fires ? """{"banner":"Free sharpening with every gouge"}""" : null, outcome.UserData.SingleOrDefault()?.Data.GetRawText());
     }

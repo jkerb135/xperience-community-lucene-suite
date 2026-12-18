@@ -77,10 +77,41 @@ public sealed class RuleEngineTests
     public void ContactGroups_AreReadOnlyForAConditionThatOtherwiseMatches()
     {
         var unread = new Lazy<IReadOnlySet<string>>(() => throw new InvalidOperationException("the contact's groups were read"));
-        var input = new RuleInput(Index, "coffee", new Dictionary<string, IReadOnlyList<string>>(), unread, Now);
+        var input = new RuleInput(Index, "coffee", new Dictionary<string, IReadOnlyList<string>>(), unread, Now, new Lazy<bool>(() => false), new Lazy<IReadOnlySet<string>>(new HashSet<string>()));
 
         Assert.True(Fired(RuleEngine.Evaluate([Rule(1, conditions: [Condition(RuleAnchoring.Is, "coffee")])], input)));
         Assert.False(Fired(RuleEngine.Evaluate([Rule(1, conditions: [Condition(RuleAnchoring.Is, "tea", contactGroups: ["vip"])])], input)));
+    }
+
+    // Bug: a member condition fires for an anonymous visitor, a role condition fires for a member without any listed role or misses a member
+    // with only one of them, or a stored role condition whose roles were all removed fires for every member.
+    [Fact]
+    public void MemberConditions_MatchTheSignedInMember_AndAnyListedRole()
+    {
+        var signedIn = Rule(1, conditions: [Member(null)]);
+        var goldOrSilver = Rule(1, conditions: [Member(["gold", "silver"])]);
+        var noRoles = Rule(1, conditions: [Member([])]);
+
+        Assert.True(Fired(Evaluate([signedIn], memberRoles: [])));
+        Assert.False(Fired(Evaluate([signedIn])));
+        Assert.True(Fired(Evaluate([goldOrSilver], memberRoles: ["silver"])));
+        Assert.False(Fired(Evaluate([goldOrSilver], memberRoles: ["bronze"])));
+        Assert.False(Fired(Evaluate([noRoles], memberRoles: ["gold"])));
+    }
+
+    // Bug: the member's roles (a database query per member) are read for a search whose rules only ask for a signed-in member, for a rule
+    // without member conditions, or for an anonymous visitor.
+    [Fact]
+    public void MemberRoles_AreReadOnlyForARoleConditionOfASignedInMember()
+    {
+        var unread = new Lazy<IReadOnlySet<string>>(() => throw new InvalidOperationException("the member's roles were read"));
+        var noGroups = new Lazy<IReadOnlySet<string>>(new HashSet<string>());
+        var member = new RuleInput(Index, "coffee", new Dictionary<string, IReadOnlyList<string>>(), noGroups, Now, new Lazy<bool>(() => true), unread);
+        var anonymous = member with { SignedInMember = new Lazy<bool>(() => false) };
+
+        Assert.True(Fired(RuleEngine.Evaluate([Rule(1, conditions: [Condition(RuleAnchoring.Is, "coffee"), Member(null)])], member)));
+        Assert.False(Fired(RuleEngine.Evaluate([Rule(1, conditions: [Member(["gold"])])], anonymous)));
+        Assert.Throws<InvalidOperationException>(() => RuleEngine.Evaluate([Rule(1, conditions: [Member(["gold"])])], member));
     }
 
     [Fact]
@@ -364,13 +395,25 @@ public sealed class RuleEngineTests
     private static RuleQueryCondition Condition(RuleAnchoring? anchoring = null, string? pattern = null, RuleFacet[]? facets = null, string[]? contactGroups = null) =>
         new(anchoring, pattern, facets ?? [], contactGroups);
 
+    /// <summary>A member condition: a signed-in member, in one of <paramref name="roles"/> unless null.</summary>
+    private static RuleQueryCondition Member(string[]? roles) => new(null, null, [], null) { Member = new RuleMember(roles) };
+
     private static RuleGroup Group(RuleMatch match, params RuleQueryCondition[] conditions) => new(match, conditions, []);
 
-    private static RuleInput Input(string? query, Dictionary<string, IReadOnlyList<string>>? facets = null, string[]? contactGroups = null) =>
-        new(Index, query, facets ?? [], new Lazy<IReadOnlySet<string>>(new HashSet<string>(contactGroups ?? [], StringComparer.Ordinal)), Now);
+    /// <summary>A search input; <paramref name="memberRoles"/> null is an anonymous visitor, otherwise a signed-in member with those roles.</summary>
+    private static RuleInput Input(string? query, Dictionary<string, IReadOnlyList<string>>? facets = null, string[]? contactGroups = null, string[]? memberRoles = null) =>
+        new(
+            Index,
+            query,
+            facets ?? [],
+            new Lazy<IReadOnlySet<string>>(new HashSet<string>(contactGroups ?? [], StringComparer.Ordinal)),
+            Now,
+            new Lazy<bool>(() => memberRoles is not null),
+            new Lazy<IReadOnlySet<string>>(new HashSet<string>(memberRoles ?? [], StringComparer.Ordinal)));
 
-    private static RuleOutcome Evaluate(RuleDefinition[] rules, string? query = "coffee", Dictionary<string, IReadOnlyList<string>>? facets = null, string[]? contactGroups = null) =>
-        RuleEngine.Evaluate(rules, Input(query, facets, contactGroups));
+    private static RuleOutcome Evaluate(
+        RuleDefinition[] rules, string? query = "coffee", Dictionary<string, IReadOnlyList<string>>? facets = null, string[]? contactGroups = null, string[]? memberRoles = null) =>
+        RuleEngine.Evaluate(rules, Input(query, facets, contactGroups, memberRoles));
 
     private static bool Fired(RuleOutcome outcome) => outcome.FiredRuleIds.Count > 0;
 

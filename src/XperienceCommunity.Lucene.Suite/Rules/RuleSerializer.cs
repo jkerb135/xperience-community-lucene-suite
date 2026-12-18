@@ -49,28 +49,32 @@ internal static partial class RuleSerializer
     /// <param name="metadata">The stored fields outside the JSON.</param>
     /// <param name="conditionsJson">The conditions JSON.</param>
     /// <param name="actionsJson">The actions JSON.</param>
-    /// <param name="missingContactGroups">
-    /// Given the contact group names the conditions use, returns those that name no contact group; null skips the check. Saves pass it;
-    /// reading a stored rule does not, so a contact group deleted later leaves the rule readable (it never matches that group).
+    /// <param name="names">
+    /// Returns the check of the contact group and member role names the conditions use, called only when they name any; null skips the check.
+    /// Saves pass it; reading a stored rule does not, so a contact group or member role deleted later leaves the rule readable (it never
+    /// matches that name).
     /// </param>
     /// <returns>The definition, or every error found; never throws on bad input.</returns>
-    public static RuleParseResult Parse(
-        RuleMetadata metadata,
-        string? conditionsJson,
-        string? actionsJson,
-        Func<IReadOnlyCollection<string>, IReadOnlySet<string>>? missingContactGroups = null)
+    public static RuleParseResult Parse(RuleMetadata metadata, string? conditionsJson, string? actionsJson, Func<RuleNames>? names = null)
     {
         var errors = new List<RuleError>();
         var (validFrom, validUntil) = ValidateMetadata(metadata, errors);
-        var named = new List<(string Path, IReadOnlyList<string> Names)>();
+        var named = new List<NamedList>();
         var (match, groups) = StartsWith(conditionsJson, '{') ? ParseGroups(conditionsJson!, errors, named) : ParseConditionList(conditionsJson, errors, named);
-        if (missingContactGroups is not null && named.Count > 0)
+        if (names is not null && named.Count > 0)
         {
-            var missing = missingContactGroups([.. named.SelectMany(entry => entry.Names).Distinct(StringComparer.Ordinal)]);
-            foreach (var (path, names) in named)
+            var check = names();
+            foreach (var kind in named.Select(list => list.Kind).Distinct())
             {
-                errors.AddRange(names.Select((name, j) => (name, j)).Where(entry => missing.Contains(entry.name))
-                    .Select(entry => ValidationTexts.UnknownContactGroup.At($"{path}[{entry.j}]", entry.name)));
+                var lists = named.Where(list => list.Kind == kind).ToList();
+                IReadOnlyCollection<string> distinct = [.. lists.SelectMany(list => list.Names).Distinct(StringComparer.Ordinal)];
+                var missing = kind == NameKind.MemberRole ? check.MissingMemberRoles(distinct) : check.MissingContactGroups(distinct);
+                var unknown = kind == NameKind.MemberRole ? ValidationTexts.UnknownMemberRole : ValidationTexts.UnknownContactGroup;
+                foreach (var list in lists)
+                {
+                    errors.AddRange(list.Names.Select((name, j) => (name, j)).Where(entry => missing.Contains(entry.name))
+                        .Select(entry => unknown.At($"{list.Path}[{entry.j}]", entry.name)));
+                }
             }
         }
 
@@ -141,6 +145,15 @@ internal static partial class RuleSerializer
         if (condition.ContactGroups is { } contactGroups)
         {
             entries.Add(Entry(RulePresets.ContactGroup, new ContactGroupConditionProperties { ContactGroups = contactGroups }));
+        }
+
+        if (condition.Member is { Roles: { } roles })
+        {
+            entries.Add(Entry(RulePresets.MemberRole, new MemberRoleConditionProperties { MemberRoles = roles }));
+        }
+        else if (condition.Member is not null)
+        {
+            entries.Add(new StoredEntry(RulePresets.SignedInMember, null));
         }
 
         // A condition that asks for nothing matches every search, as a query text condition without a pattern does.
@@ -268,7 +281,7 @@ internal static partial class RuleSerializer
     }
 
     /// <summary>Parses conditions stored as an array of which any must match: each becomes a group of its own, combined with Any.</summary>
-    private static (RuleMatch Match, List<RuleGroup>? Groups) ParseConditionList(string? json, List<RuleError> errors, List<(string Path, IReadOnlyList<string> Names)> named)
+    private static (RuleMatch Match, List<RuleGroup>? Groups) ParseConditionList(string? json, List<RuleError> errors, List<NamedList> named)
     {
         var conditions = Deserialize<List<RuleQueryCondition?>>(json, "[]", "conditions", errors);
         if (conditions is null)
@@ -308,7 +321,7 @@ internal static partial class RuleSerializer
             var contactGroups = condition.ContactGroups is { Count: > 0 } listed ? listed : null;
             if (contactGroups is not null)
             {
-                CheckContactGroups(contactGroups, $"{path}.contexts", errors, named);
+                CheckNames(contactGroups, NameKind.ContactGroup, $"{path}.contexts", errors, named);
             }
 
             groups.Add(new RuleGroup(RuleMatch.All, [new RuleQueryCondition(condition.Anchoring, pattern, facets, contactGroups)], []));
@@ -318,7 +331,7 @@ internal static partial class RuleSerializer
     }
 
     /// <summary>Parses conditions stored as an object with groups; built-in types become conditions, any other type is kept as stored.</summary>
-    private static (RuleMatch Match, List<RuleGroup>? Groups) ParseGroups(string json, List<RuleError> errors, List<(string Path, IReadOnlyList<string> Names)> named)
+    private static (RuleMatch Match, List<RuleGroup>? Groups) ParseGroups(string json, List<RuleError> errors, List<NamedList> named)
     {
         var stored = Deserialize<StoredConditions>(json, "{}", "conditions", errors, memberRoot: string.Empty);
         if (stored is null)
@@ -380,8 +393,22 @@ internal static partial class RuleSerializer
                     if (Properties<ContactGroupConditionProperties>(element, properties, errors) is { } visitor)
                     {
                         var contactGroups = visitor.ContactGroups ?? [];
-                        CheckContactGroups(contactGroups, $"{properties}.contactGroups", errors, named);
+                        CheckNames(contactGroups, NameKind.ContactGroup, $"{properties}.contactGroups", errors, named);
                         conditions.Add(new RuleQueryCondition(null, null, [], contactGroups));
+                    }
+                }
+                else if (Is(type, RulePresets.SignedInMember))
+                {
+                    // The condition has no settings; any stored with it are dropped.
+                    conditions.Add(new RuleQueryCondition(null, null, [], null) { Member = new RuleMember(null) });
+                }
+                else if (Is(type, RulePresets.MemberRole))
+                {
+                    if (Properties<MemberRoleConditionProperties>(element, properties, errors) is { } member)
+                    {
+                        var roles = member.MemberRoles ?? [];
+                        CheckNames(roles, NameKind.MemberRole, $"{properties}.memberRoles", errors, named);
+                        conditions.Add(new RuleQueryCondition(null, null, [], null) { Member = new RuleMember(roles) });
                     }
                 }
                 else if (Is(type, RulePresets.QueryMatchesField))
@@ -559,36 +586,42 @@ internal static partial class RuleSerializer
         CheckText(facet.Value, RuleLimits.ValueLength, $"{path}.value", errors);
     }
 
-    /// <summary>Checks a contact group list at <paramref name="path"/>: 1 to 20 code names; well-formed ones are added to <paramref name="named"/>.</summary>
-    /// <param name="contactGroups">The code names.</param>
+    /// <summary>
+    /// Checks a contact group or member role list at <paramref name="path"/>: 1 to 20 code names; a well-formed list is added to
+    /// <paramref name="named"/>.
+    /// </summary>
+    /// <param name="list">The code names.</param>
+    /// <param name="kind">What the names name.</param>
     /// <param name="path">Path of the list.</param>
     /// <param name="errors">Receives the errors.</param>
     /// <param name="named">Receives the list with its path, for the existence check of a save.</param>
-    private static void CheckContactGroups(IReadOnlyList<string> contactGroups, string path, List<RuleError> errors, List<(string Path, IReadOnlyList<string> Names)> named)
+    private static void CheckNames(IReadOnlyList<string> list, NameKind kind, string path, List<RuleError> errors, List<NamedList> named)
     {
-        if (contactGroups.Count == 0)
+        bool roles = kind == NameKind.MemberRole;
+        if (list.Count == 0)
         {
-            errors.Add(ValidationTexts.NoContactGroups.At(path));
+            errors.Add((roles ? ValidationTexts.NoMemberRoles : ValidationTexts.NoContactGroups).At(path));
         }
 
-        if (contactGroups.Count > RuleLimits.ContactGroups)
+        int limit = roles ? RuleLimits.MemberRoles : RuleLimits.ContactGroups;
+        if (list.Count > limit)
         {
-            errors.Add(ValidationTexts.TooManyContactGroups.At(path, RuleLimits.ContactGroups));
+            errors.Add((roles ? ValidationTexts.TooManyMemberRoles : ValidationTexts.TooManyContactGroups).At(path, limit));
         }
 
         bool wellFormed = true;
-        for (int j = 0; j < contactGroups.Count; j++)
+        for (int j = 0; j < list.Count; j++)
         {
-            if (contactGroups[j] is null || !ContactGroupName().IsMatch(contactGroups[j]))
+            if (list[j] is null || !CodeName().IsMatch(list[j]))
             {
-                errors.Add(ValidationTexts.ContactGroupName.At($"{path}[{j}]"));
+                errors.Add(ValidationTexts.CodeName.At($"{path}[{j}]"));
                 wellFormed = false;
             }
         }
 
         if (wellFormed)
         {
-            named.Add((path, contactGroups));
+            named.Add(new NamedList(path, list, kind));
         }
     }
 
@@ -733,7 +766,23 @@ internal static partial class RuleSerializer
 
     // Kentico's code name characters, up to the length of a contact group's code name.
     [GeneratedRegex(@"^[A-Za-z0-9_.-]{1,200}\z", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]
-    private static partial Regex ContactGroupName();
+    private static partial Regex CodeName();
+
+    /// <summary>What the names of a <see cref="NamedList"/> name.</summary>
+    private enum NameKind
+    {
+        /// <summary>Contact group code names.</summary>
+        ContactGroup,
+
+        /// <summary>Member role code names.</summary>
+        MemberRole,
+    }
+
+    /// <summary>A well-formed list of contact group or member role names in the conditions, for the existence check of a save.</summary>
+    /// <param name="Path">Path of the list.</param>
+    /// <param name="Names">The names.</param>
+    /// <param name="Kind">What they name.</param>
+    private sealed record NamedList(string Path, IReadOnlyList<string> Names, NameKind Kind);
 
     /// <summary>Conditions as stored with groups.</summary>
     /// <param name="Match">Whether any or all groups must match; absent is any.</param>

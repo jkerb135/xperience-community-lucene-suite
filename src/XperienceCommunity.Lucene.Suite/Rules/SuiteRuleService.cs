@@ -13,8 +13,8 @@ namespace XperienceCommunity.Lucene.Suite.Rules;
 /// <param name="rules">The stored rules.</param>
 /// <param name="indexes">The Kentico Lucene indexes.</param>
 /// <param name="registry">The registered condition and action types.</param>
-/// <param name="contactGroups">Checks that the contact groups a rule names exist.</param>
-internal sealed class SuiteRuleService(IInfoProvider<RuleInfo> rules, ILuceneIndexManager indexes, RuleTypeRegistry registry, ContactGroupNames contactGroups) : ISuiteRuleService
+/// <param name="names">Checks that the contact groups and member roles a rule names exist.</param>
+internal sealed class SuiteRuleService(IInfoProvider<RuleInfo> rules, ILuceneIndexManager indexes, RuleTypeRegistry registry, RuleNames names) : ISuiteRuleService
 {
     private const string MetadataPrefix = "metadata.";
 
@@ -23,17 +23,17 @@ internal sealed class SuiteRuleService(IInfoProvider<RuleInfo> rules, ILuceneInd
 
     /// <summary>
     /// The save checks the admin's rule editor and this service share: the name, then everything <see cref="RuleSerializer.Parse"/> checks
-    /// (index name, priority, dates, conditions and actions), and that every contact group the conditions name exists.
+    /// (index name, priority, dates, conditions and actions), and that every contact group and member role the conditions name exists.
     /// </summary>
     /// <param name="name">The rule's name.</param>
     /// <param name="metadata">The stored fields outside the JSON.</param>
     /// <param name="conditionsJson">The conditions JSON.</param>
     /// <param name="actionsJson">The actions JSON.</param>
-    /// <param name="contactGroups">Checks the contact groups; reads the database when the conditions name any.</param>
+    /// <param name="names">Checks the contact groups and member roles; reads the database when the conditions name any.</param>
     /// <returns>The definition, or every error found; a name error is at <c>metadata.name</c>.</returns>
-    internal static RuleParseResult Check(string? name, RuleMetadata metadata, string? conditionsJson, string? actionsJson, ContactGroupNames contactGroups)
+    internal static RuleParseResult Check(string? name, RuleMetadata metadata, string? conditionsJson, string? actionsJson, RuleNames names)
     {
-        var parsed = RuleSerializer.Parse(metadata, conditionsJson, actionsJson, contactGroups.Missing);
+        var parsed = RuleSerializer.Parse(metadata, conditionsJson, actionsJson, () => names);
         return string.IsNullOrWhiteSpace(name) || name.Length > RuleInfo.DisplayNameMaxLength
             ? new RuleParseResult(null, [ValidationTexts.RequiredMaxLength.At(MetadataPrefix + "name", RuleInfo.DisplayNameMaxLength), .. parsed.Errors])
             : parsed;
@@ -148,7 +148,7 @@ internal sealed class SuiteRuleService(IInfoProvider<RuleInfo> rules, ILuceneInd
             new RuleMetadata(0, rule.IndexName, rule.Priority, rule.Enabled, rule.ValidFromUtc, rule.ValidUntilUtc),
             JsonSerializer.Serialize(conditions, RuleSerializer.Options),
             JsonSerializer.Serialize(actions, RuleSerializer.Options),
-            contactGroups);
+            names);
         errors.AddRange(parsed.Errors.Select(Map));
         return (parsed.Definition, errors);
     }

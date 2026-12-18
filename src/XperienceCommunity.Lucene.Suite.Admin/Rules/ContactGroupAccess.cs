@@ -31,15 +31,20 @@ internal static class ContactGroupAccess
             return Result(allowed: false, []) with { CustomerDataPlatform = true };
         }
 
-        return await CanView(userAccessor, permissionEvaluator) ? Result(allowed: true, Load(contactGroups)) : Result(allowed: false, []);
+        return await CanView(ContactGroupsApplication.IDENTIFIER, userAccessor, permissionEvaluator) ? Result(allowed: true, Load(contactGroups)) : Result(allowed: false, []);
     }
 
-    public static async Task<bool> CanView(IAuthenticatedUserAccessor userAccessor, IApplicationPermissionEvaluator permissionEvaluator)
+    /// <summary>Whether the current user is an administrator or may view the admin application.</summary>
+    /// <param name="application">The application's identifier.</param>
+    /// <param name="userAccessor">Reads the current user.</param>
+    /// <param name="permissionEvaluator">Evaluates the user's permissions.</param>
+    /// <returns>False without a signed-in user.</returns>
+    public static async Task<bool> CanView(string application, IAuthenticatedUserAccessor userAccessor, IApplicationPermissionEvaluator permissionEvaluator)
     {
         var user = await userAccessor.Get();
         return user is not null && (user.IsAdministrator() || permissionEvaluator.Evaluate(new ApplicationPermissionEvaluationContext
         {
-            ApplicationName = ContactGroupsApplication.IDENTIFIER,
+            ApplicationName = application,
             PermissionName = SystemPermissions.VIEW,
             User = user,
         }));

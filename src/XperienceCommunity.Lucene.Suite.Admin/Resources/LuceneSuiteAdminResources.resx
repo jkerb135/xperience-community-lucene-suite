@@ -192,6 +192,18 @@
   <data name="lucenesuite.admin.rules.summary.contactgroup.other" xml:space="preserve">
     <value>Visitor is in '{0}' or {1} more</value>
   </data>
+  <data name="lucenesuite.admin.rules.summary.signedinmember" xml:space="preserve">
+    <value>Visitor is a signed-in member</value>
+  </data>
+  <data name="lucenesuite.admin.rules.summary.nomemberrole" xml:space="preserve">
+    <value>Member has no chosen role</value>
+  </data>
+  <data name="lucenesuite.admin.rules.summary.memberrole.one" xml:space="preserve">
+    <value>Member has role '{0}'</value>
+  </data>
+  <data name="lucenesuite.admin.rules.summary.memberrole.other" xml:space="preserve">
+    <value>Member has role '{0}' or {1} more</value>
+  </data>
   <data name="lucenesuite.admin.rules.summary.field" xml:space="preserve">
     <value>Query matches a {0} value</value>
   </data>
@@ -1092,7 +1104,16 @@
   <data name="lucenesuite.admin.validation.contactgroup.unknown" xml:space="preserve">
     <value>No contact group is named '{0}'.</value>
   </data>
-  <data name="lucenesuite.admin.validation.contactgroup.name" xml:space="preserve">
+  <data name="lucenesuite.admin.validation.memberroles.toomany" xml:space="preserve">
+    <value>At most {0} member roles.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.memberroles.required" xml:space="preserve">
+    <value>Choose at least one member role.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.memberrole.unknown" xml:space="preserve">
+    <value>No member role is named '{0}'.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.codename" xml:space="preserve">
     <value>1–200 letters, digits, '_', '.' or '-'.</value>
   </data>
   <data name="lucenesuite.admin.validation.actions.none" xml:space="preserve">
@@ -1394,6 +1415,18 @@
   </data>
   <data name="lucenesuite.rules.type.contactgroup.description" xml:space="preserve">
     <value>The visitor's contact is in one of the contact groups.</value>
+  </data>
+  <data name="lucenesuite.rules.type.signedinmember.name" xml:space="preserve">
+    <value>Signed-in member</value>
+  </data>
+  <data name="lucenesuite.rules.type.signedinmember.description" xml:space="preserve">
+    <value>The visitor is signed in as a member.</value>
+  </data>
+  <data name="lucenesuite.rules.type.memberrole.name" xml:space="preserve">
+    <value>Member is in role</value>
+  </data>
+  <data name="lucenesuite.rules.type.memberrole.description" xml:space="preserve">
+    <value>The visitor is a signed-in member with one of the member roles.</value>
   </data>
   <data name="lucenesuite.rules.type.querymatchesfield.name" xml:space="preserve">
     <value>Query matches a field value</value>

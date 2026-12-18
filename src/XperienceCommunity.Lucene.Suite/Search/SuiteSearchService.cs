@@ -144,13 +144,14 @@ public class SuiteSearchService : ISuiteSearchService
             throw new InvalidOperationException("OnSearching must not change IndexName.");
         }
 
-        // The caller's show-only restriction, viewed variant, admin origin and contact groups survive a hook that returns a new request.
+        // The caller's show-only restriction, viewed variant, admin origin, contact groups and preview state survive a hook that returns a new request.
         request = searched with
         {
             ShowOnly = request.ShowOnly,
             ViewAsVariant = request.ViewAsVariant,
             IsAdminSearch = request.IsAdminSearch,
             ContactGroups = request.ContactGroups,
+            IsPreview = request.IsPreview,
         };
         SearchExecutor.Validate(request);
 
@@ -291,7 +292,12 @@ public class SuiteSearchService : ISuiteSearchService
                     request.Query,
                     request.Facets,
                     new Lazy<IReadOnlySet<string>>(() => ContactGroupsOf(request)),
-                    timeProvider.GetUtcNow().UtcDateTime);
+                    timeProvider.GetUtcNow().UtcDateTime,
+                    // An admin search or a preview is never the visitor's, so it has no member.
+                    new Lazy<bool>(() => !request.IsAdminSearch && !request.IsPreview && serviceProvider.GetRequiredService<MemberRoleReader>().SignedIn()),
+                    new Lazy<IReadOnlySet<string>>(() => request.IsAdminSearch || request.IsPreview
+                        ? new HashSet<string>(StringComparer.Ordinal)
+                        : serviceProvider.GetRequiredService<MemberRoleReader>().Roles()));
                 outcome = RuleEngine.Evaluate(rules, input);
 
                 // Only rules with custom conditions or actions need the evaluator; it finishes them against the searched index's reader.
@@ -526,12 +532,12 @@ public class SuiteSearchService : ISuiteSearchService
     /// <summary>The contact groups contact group rules see; called only when a rule asks.</summary>
     /// <param name="request">The search.</param>
     /// <returns>
-    /// The request's own groups when set; none for an admin search, which is never the visitor's; otherwise the current contact's, read through
+    /// The request's own groups when set; none for an admin search or a preview, which are never the visitor's; otherwise the current contact's, read through
     /// <see cref="ContactGroupReader"/> (cached, empty when unreadable).
     /// </returns>
     private IReadOnlySet<string> ContactGroupsOf(SuiteSearchRequest request) =>
         request.ContactGroups
-        ?? (request.IsAdminSearch ? new HashSet<string>(StringComparer.Ordinal) : serviceProvider.GetRequiredService<ContactGroupReader>().Get());
+        ?? (request.IsAdminSearch || request.IsPreview ? new HashSet<string>(StringComparer.Ordinal) : serviceProvider.GetRequiredService<ContactGroupReader>().Get());
 
     /// <summary>
     /// The variant of the index's running A/B test the search uses: the one the request views, else the visitor's, resolved once per request.

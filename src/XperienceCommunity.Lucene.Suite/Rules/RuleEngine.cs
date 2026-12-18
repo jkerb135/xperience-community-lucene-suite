@@ -12,12 +12,16 @@ namespace XperienceCommunity.Lucene.Suite.Rules;
 /// Code names of the current contact's contact groups, read on first use, so a search whose rules ask nothing of the visitor never reads them.
 /// </param>
 /// <param name="NowUtc">Evaluation time for validity windows.</param>
+/// <param name="SignedInMember">Whether the visitor is a signed-in member, read on first use.</param>
+/// <param name="MemberRoles">Code names of the signed-in member's roles, read on first use; empty without a member.</param>
 internal sealed record RuleInput(
     string IndexName,
     string? Query,
     IReadOnlyDictionary<string, IReadOnlyList<string>> Facets,
     Lazy<IReadOnlySet<string>> ContactGroups,
-    DateTime NowUtc);
+    DateTime NowUtc,
+    Lazy<bool> SignedInMember,
+    Lazy<IReadOnlySet<string>> MemberRoles);
 
 /// <summary>A pin after conflict resolution.</summary>
 internal sealed record ResolvedPin(Guid ItemGuid, int Position, bool RespectFilters, int RuleId);
@@ -149,13 +153,16 @@ internal static class RuleEngine
     /// <param name="condition">The condition.</param>
     /// <param name="input">The search.</param>
     /// <param name="query">The search's query, normalized with <see cref="RuleSerializer.NormalizeText"/>.</param>
-    /// <returns>True when its pattern, facets and contact groups all match.</returns>
+    /// <returns>True when its pattern, facets, contact groups and member requirement all match.</returns>
     internal static bool Matches(RuleQueryCondition condition, RuleInput input, string query) =>
         MatchesPattern(condition, query)
         && condition.Facets.All(facet => input.Facets.TryGetValue(facet.Dimension, out var values) && values.Contains(facet.Value, StringComparer.Ordinal))
         // Checked last, so the contact's groups are read only for a condition that would otherwise match. An empty list never matches,
         // so a rule whose groups were all removed targets nobody rather than every visitor.
-        && (condition.ContactGroups is not { } groups || groups.Any(input.ContactGroups.Value.Contains));
+        && (condition.ContactGroups is not { } groups || groups.Any(input.ContactGroups.Value.Contains))
+        // Likewise last: the member's roles are read only for a role condition, after the cheaper signed-in check.
+        && (condition.Member is not { } member
+            || (input.SignedInMember.Value && (member.Roles is not { } roles || roles.Any(input.MemberRoles.Value.Contains))));
 
     // Query and pattern are both normalized (single spaces, no edges), so whole-word matching is a substring
     // match bounded by a space or the string edge on both sides.

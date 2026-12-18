@@ -130,6 +130,21 @@ internal static class RuleSummaries
             };
         }
 
+        if (Is(type, RulePresets.SignedInMember))
+        {
+            return LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.summary.signedinmember");
+        }
+
+        if (Is(type, RulePresets.MemberRole) && Read<MemberRoleConditionProperties>(condition).MemberRoles is var memberRoles)
+        {
+            return memberRoles.Count switch
+            {
+                0 => LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.summary.nomemberrole"),
+                1 => LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.summary.memberrole.one", memberRoles[0]),
+                _ => LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.summary.memberrole.other", memberRoles[0], memberRoles.Count - 1),
+            };
+        }
+
         if (Is(type, RulePresets.QueryMatchesField))
         {
             return LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.summary.field", Read<QueryMatchesFieldConditionProperties>(condition).Field);

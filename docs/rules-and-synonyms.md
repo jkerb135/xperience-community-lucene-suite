@@ -156,6 +156,8 @@ A rule with **no** conditions fires on every search of the index. While there ar
 | **Query text** | **Query** (*Is*, *Starts with*, *Ends with* or *Contains*) and **Words** | The query is these words, starts with them, ends with them, or holds them together and in order. *Is* with empty **Words** matches the empty (browse) query. |
 | **Facet value** | **Facet** and **Value** | The visitor applied this facet value |
 | **Contact group** | One or more contact groups | The visitor's contact is in at least one of them |
+| **Signed-in member** | None | The visitor is signed in as a member |
+| **Member is in role** | One or more member roles | The visitor is a signed-in member with at least one of them |
 | **Query matches a field value** | **Field** | The whole query equals a value of that index field, such as a brand name |
 | Your developers' types | Their own fields | What your developers made them check |
 
@@ -166,7 +168,7 @@ How *Query text* compares the words:
 - **Punctuation is kept**: *Contains* `black friday` does not match `black friday!`. Synonyms trim punctuation; rules do not.
 - Rules see the query **as typed**, never its synonym variants.
 
-Facet dimensions, facet values and contact group code names are compared exactly (case-sensitive).
+Facet dimensions, facet values, contact group and member role code names are compared exactly (case-sensitive).
 
 In a *Facet value* card, **Facet** lists the index's facet dimensions; **Value** lists the dimension's values with their document counts, as an empty search with rules and synonyms off reports them (the top values, as many as the index's [**Values per filter**](index-settings#filters) setting allows). Choose **Other value…** to type a value that is not listed. A stored dimension or value the index no longer reports is kept and marked *not in the index*. For an index without facets, or when the values cannot be loaded, you type the dimension and value. To require two facet values, add two *Facet value* conditions to a group that needs all of its conditions.
 
@@ -187,6 +189,19 @@ What the visitor's contact groups are:
 - Membership is read when a rule with a *Contact group* condition is checked, and cached per contact for 5 minutes or until a contact group or its members change. A search whose enabled rules have no such condition reads no groups.
 - Page preview, Page Builder and the admin's own searches (rule and search previews, the query tester) never use the editor's contact: there the visitor is in no group, except for the groups you choose in the [query tester](#testing-in-the-admin).
 - When the groups can't be read, the search still runs: *Contact group* conditions don't match, and a warning is logged at most once a minute, without the visitor's data.
+
+#### Members
+
+*Signed-in member* and *Member is in role* target visitors signed in to the site as [members](https://docs.kentico.com/documentation/business-users/members). *Signed-in member* matches any signed-in visitor. *Member is in role* matches a signed-in member with at least one of the condition's member roles. Like contact groups, they work the same in every search, and the site's code sends nothing for them.
+
+A *Member is in role* card holds 1–20 member roles; **Add member role** adds one more. You pick each role by its display name, and the rule stores its code name. At most 500 roles are listed. Saving checks that every chosen role exists; a role deleted later stays in the rule and simply never matches. Picking needs Members → View (administrators always have it); without it, the card says so, and the rule's roles show by code name.
+
+What the visitor's membership is:
+
+- A visitor is a member while signed in to the site. Anonymous visitors match neither condition.
+- A member's roles are read only when a rule with a *Member is in role* condition is checked for a signed-in visitor, and cached for 5 minutes or until a member, role or role assignment changes. A search whose enabled rules have no member condition reads nothing.
+- Page preview, Page Builder and the admin's own searches (rule and search previews, the query tester) never treat the editor as a member: neither condition matches there.
+- When the roles can't be read, the search still runs: *Member is in role* conditions don't match, and a warning is logged at most once a minute, without the member's data. Nothing about the member is stored.
 
 #### Query matches a field value
 
@@ -314,6 +329,7 @@ All fired rules apply together, in priority order:
 | Conditions per rule, in all groups together | 25 |
 | Words of a *Query text* condition | 200 characters |
 | Contact groups per *Contact group* condition | 20 |
+| Member roles per *Member is in role* condition | 20 |
 | Pins per rule / highest position | 300 / 300 |
 | Hides per rule | 50 |
 | Boosts per rule | 50 |
