@@ -1999,3 +1999,18 @@ const XperienceCommunity.Lucene.Suite.Semantic.SuiteEmbedding.FieldName = "Lucen
 const XperienceCommunity.Lucene.Suite.Semantic.SuiteEmbeddingPurpose.Document = "document" -> string!
 const XperienceCommunity.Lucene.Suite.Semantic.SuiteEmbeddingPurpose.PropertyName = "LuceneSuite.Purpose" -> string!
 const XperienceCommunity.Lucene.Suite.Semantic.SuiteEmbeddingPurpose.Query = "query" -> string!
+XperienceCommunity.Lucene.Suite.Ranking.RankingContext.QueryEmbedding.get -> System.ReadOnlyMemory<float>?
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchOptions.Semantic.get -> XperienceCommunity.Lucene.Suite.Search.SuiteSemanticOptions!
+XperienceCommunity.Lucene.Suite.Search.SuiteSemanticOptions
+XperienceCommunity.Lucene.Suite.Search.SuiteSemanticOptions.LexicalCandidates.get -> int
+XperienceCommunity.Lucene.Suite.Search.SuiteSemanticOptions.LexicalCandidates.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSemanticOptions.MinSimilarity.get -> double
+XperienceCommunity.Lucene.Suite.Search.SuiteSemanticOptions.MinSimilarity.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSemanticOptions.QueryTimeout.get -> System.TimeSpan
+XperienceCommunity.Lucene.Suite.Search.SuiteSemanticOptions.QueryTimeout.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSemanticOptions.RrfK.get -> double
+XperienceCommunity.Lucene.Suite.Search.SuiteSemanticOptions.RrfK.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSemanticOptions.SuiteSemanticOptions() -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSemanticOptions.VectorCandidates.get -> int
+XperienceCommunity.Lucene.Suite.Search.SuiteSemanticOptions.VectorCandidates.set -> void
+virtual XperienceCommunity.Lucene.Suite.Ranking.RankingMethod.UsesQueryEmbedding.get -> bool

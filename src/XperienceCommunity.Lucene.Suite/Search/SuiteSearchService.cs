@@ -9,6 +9,7 @@ using Kentico.Xperience.Lucene.Core.Indexing;
 using Kentico.Xperience.Lucene.Core.Search;
 
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -18,6 +19,7 @@ using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Ranking;
 using XperienceCommunity.Lucene.Suite.Rules;
+using XperienceCommunity.Lucene.Suite.Semantic;
 using XperienceCommunity.Lucene.Suite.Stopwords;
 using XperienceCommunity.Lucene.Suite.Suggestions;
 using XperienceCommunity.Lucene.Suite.Synonyms;
@@ -57,6 +59,7 @@ public class SuiteSearchService : ISuiteSearchService
     private readonly LogThrottle abandonedLogThrottle;
     private readonly LogThrottle testLogThrottle;
     private readonly LogThrottle rankingLogThrottle;
+    private readonly LogThrottle embeddingLogThrottle;
     // Indexes already reported as missing the access field; one warning each per process.
     private readonly ConcurrentDictionary<string, byte> accessWarnings = new(StringComparer.Ordinal);
 
@@ -107,6 +110,7 @@ public class SuiteSearchService : ISuiteSearchService
         abandonedLogThrottle = new(timeProvider, TimeSpan.FromMinutes(1));
         testLogThrottle = new(timeProvider, TimeSpan.FromMinutes(1));
         rankingLogThrottle = new(timeProvider, TimeSpan.FromMinutes(1));
+        embeddingLogThrottle = new(timeProvider, TimeSpan.FromMinutes(1));
     }
 
     /// <summary>
@@ -124,7 +128,8 @@ public class SuiteSearchService : ISuiteSearchService
 
     /// <summary>
     /// Runs <see cref="OnSearching"/>, then the search (rules, synonyms, stopwords, typo tolerance, pins, filters, Did you mean, with
-    /// <see cref="BuildQuery"/>), then <see cref="OnSearched"/>.
+    /// <see cref="BuildQuery"/>), then <see cref="OnSearched"/>. When the ranking method <see cref="RankingMethod.UsesQueryEmbedding"/>, the search
+    /// text, with email addresses and long numbers masked, is first sent to the registered embedding generator.
     /// </summary>
     /// <param name="request">The search to run.</param>
     /// <param name="cancellationToken">Cancels the search.</param>
@@ -135,7 +140,7 @@ public class SuiteSearchService : ISuiteSearchService
     /// <exception cref="ArgumentException">When the request (after <see cref="OnSearching"/>) is invalid or names an index that does not exist.</exception>
     /// <exception cref="InvalidOperationException">When a hook returns null, or <see cref="OnSearching"/> changes the index.</exception>
     /// <exception cref="OperationCanceledException">When <paramref name="cancellationToken"/> is canceled.</exception>
-    public Task<SuiteSearchResponse> SearchAsync(SuiteSearchRequest request, CancellationToken cancellationToken = default)
+    public async Task<SuiteSearchResponse> SearchAsync(SuiteSearchRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
         cancellationToken.ThrowIfCancellationRequested();
@@ -172,15 +177,17 @@ public class SuiteSearchService : ISuiteSearchService
         // draw or write the variant cookie.
         var testVariant = ResolveTestVariant(request);
 
+        // The only awaited step: the Lucene search below is synchronous.
+        var queryEmbedding = await QueryEmbeddingAsync(request, testVariant, cancellationToken);
         var response = SearchWithRules(request, testVariant, executor => facetsConfig is not null
             ? searchService.UseSearcherWithDrillSideways(index, (searcher, drillSideways) =>
                 executor.Search(request, index.LuceneAnalyzer, searcher, drillSideways, facetsConfig))
             : searchService.UseSearcher(index, searcher =>
-                executor.Search(request, index.LuceneAnalyzer, searcher)));
+                executor.Search(request, index.LuceneAnalyzer, searcher)), queryEmbedding);
 
         var mapped = OnSearched(request, response)
             ?? throw new InvalidOperationException("OnSearched returned null; return the response.");
-        return Task.FromResult(mapped with { Elapsed = stopwatch.Elapsed, LanguageName = request.LanguageName, TestVariant = response.TestVariant });
+        return mapped with { Elapsed = stopwatch.Elapsed, LanguageName = request.LanguageName, TestVariant = response.TestVariant };
     }
 
     /// <summary>
@@ -230,15 +237,14 @@ public class SuiteSearchService : ISuiteSearchService
     /// <param name="request">The search to run.</param>
     /// <param name="testVariant">The variant searched, or null when the index runs no test.</param>
     /// <param name="run">Runs the executor against the index.</param>
+    /// <param name="queryEmbedding">The search text's unit-length embedding for the ranking method, or null.</param>
     /// <returns>
     /// The response, carrying the variant searched; excluded from the test's metrics when its ranking method failed and the standard ranking ran instead.
     /// </returns>
-    internal SuiteSearchResponse SearchWithRules(SuiteSearchRequest request, SuiteTestVariant? testVariant, Func<SearchExecutor, SuiteSearchResponse> run)
+    internal SuiteSearchResponse SearchWithRules(SuiteSearchRequest request, SuiteTestVariant? testVariant, Func<SearchExecutor, SuiteSearchResponse> run,
+        ReadOnlyMemory<float>? queryEmbedding = null)
     {
-        // The variant's settings are validated when the test is read; any value that no longer fits the index's (a typo length pair) keeps the index's.
-        using var variantSettings = testVariant?.Changes.Settings is { } changed
-            ? IndexSettingsProvider.UseOverride(request.IndexName, index => IndexSettingsProvider.Merge(changed, index).Settings)
-            : null;
+        using var variantSettings = UseVariantSettings(request.IndexName, testVariant);
 
         // Read once per request; a read failure falls back to the appsettings defaults.
         var settings = indexSettings.GetOrDefaults(request.IndexName);
@@ -344,7 +350,7 @@ public class SuiteSearchService : ISuiteSearchService
         string? variantMethod = testVariant?.Changes.RankingMethod;
         Func<Query, SuiteSearchRequest, Analyzer, IndexReader, Query>? rank = (variantMethod ?? settings.RankingMethod) is { } method
             && !string.Equals(method, StandardRankingMethod.Identifier, StringComparison.OrdinalIgnoreCase)
-                ? (ranked, searched, analyzer, reader) => Rank(method, variantMethod is not null, new RankingContext(searched.IndexName, searched.Query, ranked, settings.FieldWeights, analyzer, reader), requestAborted, ref rankingFailed)
+                ? (ranked, searched, analyzer, reader) => Rank(method, variantMethod is not null, new RankingContext(searched.IndexName, searched.Query, ranked, settings.FieldWeights, analyzer, reader) { QueryEmbedding = queryEmbedding }, requestAborted, ref rankingFailed)
                 : null;
 
         var executor = new SearchExecutor(queryFactory, settings, outcome, expansion, stopwordsApplied ? searchText : null, DidYouMeanLists, stopwordsFailed ? null : stopwords, BuildQuery, finishRules, rank);
@@ -422,6 +428,93 @@ public class SuiteSearchService : ISuiteSearchService
             TestVariant = rankingFailed && variantMethod is not null ? testVariant! with { Included = false } : testVariant,
             TestRankingFailed = rankingFailed && variantMethod is not null,
         };
+    }
+
+    /// <summary>Applies an A/B test variant's index settings over the index's until disposed.</summary>
+    /// <param name="indexName">The searched index.</param>
+    /// <param name="testVariant">The variant searched, or null.</param>
+    /// <returns>The override scope; null when there is no variant or it changes no setting.</returns>
+    /// <remarks>
+    /// The variant's settings are validated when the test is read; any value that no longer fits the index's (a typo length pair) keeps the index's.
+    /// </remarks>
+    private static IDisposable? UseVariantSettings(string indexName, SuiteTestVariant? testVariant) =>
+        testVariant?.Changes.Settings is { } changed
+            ? IndexSettingsProvider.UseOverride(indexName, index => IndexSettingsProvider.Merge(changed, index).Settings)
+            : null;
+
+    /// <summary>
+    /// The unit-length embedding of the search text, when the search's ranking method (the variant's, else the index's) uses one, an embedding
+    /// generator is registered, the search has text and is not a type-ahead search. The generator receives the text with email addresses and long
+    /// numbers masked, and <see cref="SuiteEmbeddingPurpose.Query"/> as the purpose.
+    /// </summary>
+    /// <param name="request">The validated request.</param>
+    /// <param name="testVariant">The variant searched, or null.</param>
+    /// <param name="cancellationToken">The caller's cancellation.</param>
+    /// <returns>
+    /// The embedding, or null when none is needed or it failed or took longer than <see cref="SuiteSemanticOptions.QueryTimeout"/> (logged with the
+    /// exception's type only, at most once a minute).
+    /// </returns>
+    /// <exception cref="OperationCanceledException">When <paramref name="cancellationToken"/> is canceled.</exception>
+    private async Task<ReadOnlyMemory<float>?> QueryEmbeddingAsync(SuiteSearchRequest request, SuiteTestVariant? testVariant, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(request.Query) || request.TypeAheadField is not null
+            || serviceProvider.GetService<IEmbeddingGenerator<string, Embedding<float>>>() is not { } generator)
+        {
+            return null;
+        }
+
+        string? method;
+        using (UseVariantSettings(request.IndexName, testVariant))
+        {
+            method = testVariant?.Changes.RankingMethod ?? indexSettings.GetOrDefaults(request.IndexName).RankingMethod;
+        }
+
+        if (method is null || string.Equals(method, StandardRankingMethod.Identifier, StringComparison.OrdinalIgnoreCase) || !UsesQueryEmbedding(method))
+        {
+            return null;
+        }
+
+        var timeout = serviceProvider.GetRequiredService<IOptions<SuiteSearchOptions>>().Value.Semantic.QueryTimeout;
+        try
+        {
+            // The generator gets the timeout through its token; WaitAsync stops waiting for one that ignores it.
+            using var timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeoutSource.CancelAfter(timeout);
+            var vector = await generator.GenerateVectorAsync(QueryScrubber.Mask(request.Query), SuiteEmbeddingPurpose.Options(SuiteEmbeddingPurpose.Query), timeoutSource.Token)
+                .WaitAsync(timeout, timeProvider, cancellationToken);
+            return SuiteEmbedding.Normalized(vector.Span) ?? throw new InvalidOperationException("The embedding generator returned an empty, zero or non-finite vector.");
+        }
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            if (embeddingLogThrottle.ShouldLog())
+            {
+                // The provider's exception message may quote the search text, so only its type is logged.
+                logger.LogWarning("Lucene Suite could not embed the search text on index {Index} ({ExceptionType}); it ranked by keywords only (further failures suppressed for a minute).", request.IndexName, exception.GetType().FullName);
+            }
+
+            return null;
+        }
+    }
+
+    /// <summary>Whether the registered ranking method <paramref name="identifier"/> ranks with the embedding of the search text.</summary>
+    /// <param name="identifier">The ranking method's identifier.</param>
+    /// <returns>False when it does not, is not registered or cannot be created; ranking reports those failures.</returns>
+    private bool UsesQueryEmbedding(string identifier)
+    {
+        try
+        {
+            if (serviceProvider.GetRequiredService<RankingMethodRegistry>().Find(identifier) is not { } registration)
+            {
+                return false;
+            }
+
+            using var scope = serviceProvider.GetRequiredService<IServiceScopeFactory>().CreateScope();
+            return registration.Create(scope.ServiceProvider).UsesQueryEmbedding;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
     }
 
     /// <summary>Ranks a search with a registered ranking method, created through dependency injection for this search.</summary>

@@ -40,6 +40,38 @@ public sealed class SuiteSearchOptions
 
     /// <summary>Limits on reading the text of asset files for indexing (<c>LuceneSuite:AssetText</c>).</summary>
     public SuiteAssetTextOptions AssetText { get; } = new();
+
+    /// <summary>Search by meaning with the Hybrid ranking method (<c>LuceneSuite:Semantic</c>); one set for every index.</summary>
+    public SuiteSemanticOptions Semantic { get; } = new();
+}
+
+/// <summary>
+/// Settings of the Hybrid ranking method (<c>LuceneSuite:Semantic</c>), which fuses the keyword ranking with the documents closest in meaning to the
+/// search text.
+/// </summary>
+public sealed class SuiteSemanticOptions
+{
+    /// <summary>
+    /// Longest wait for the embedding of the search text; after it the search ranks by keywords only. Default 1.5 seconds, greater than zero.
+    /// </summary>
+    public TimeSpan QueryTimeout { get; set; } = TimeSpan.FromSeconds(1.5);
+
+    /// <summary>Most keyword matches fused, best first. Default 1000, at least 1.</summary>
+    public int LexicalCandidates { get; set; } = 1000;
+
+    /// <summary>Most documents fused for their meaning, closest first. Default 50, at least 1.</summary>
+    public int VectorCandidates { get; set; } = 50;
+
+    /// <summary>
+    /// Lowest cosine similarity between the search text and a document for the document to be fused for its meaning. Default 0.5, from 0 to 1.
+    /// </summary>
+    public double MinSimilarity { get; set; } = 0.5;
+
+    /// <summary>
+    /// The constant k of Reciprocal Rank Fusion: a document scores 1 / (k + rank) for each ranking it is in, so a larger k weighs lower ranks
+    /// closer to the top ones. Default 60, greater than zero.
+    /// </summary>
+    public double RrfK { get; set; } = 60;
 }
 
 /// <summary>Limits on reading the text of asset files for indexing (<c>LuceneSuite:AssetText</c>), applied by <see cref="Documents.SuiteAssetText"/>.</summary>

@@ -152,6 +152,34 @@ internal sealed class SuiteSearchOptionsValidator : IValidateOptions<SuiteSearch
             failures.Add($"{assetText}{nameof(options.AssetText.Timeout)} must be greater than zero (was {options.AssetText.Timeout}).");
         }
 
+        const string semantic = SuiteSearchOptions.SectionName + ":Semantic:";
+        var semanticOptions = options.Semantic;
+        if (semanticOptions.QueryTimeout <= TimeSpan.Zero)
+        {
+            failures.Add($"{semantic}{nameof(semanticOptions.QueryTimeout)} must be greater than zero (was {semanticOptions.QueryTimeout}).");
+        }
+
+        if (semanticOptions.LexicalCandidates < 1)
+        {
+            failures.Add($"{semantic}{nameof(semanticOptions.LexicalCandidates)} must be at least 1 (was {semanticOptions.LexicalCandidates}).");
+        }
+
+        if (semanticOptions.VectorCandidates < 1)
+        {
+            failures.Add($"{semantic}{nameof(semanticOptions.VectorCandidates)} must be at least 1 (was {semanticOptions.VectorCandidates}).");
+        }
+
+        // Negated so NaN fails too.
+        if (!(semanticOptions.MinSimilarity >= 0 && semanticOptions.MinSimilarity <= 1))
+        {
+            failures.Add($"{semantic}{nameof(semanticOptions.MinSimilarity)} must be between 0 and 1 (was {semanticOptions.MinSimilarity}).");
+        }
+
+        if (!(semanticOptions.RrfK > 0 && double.IsFinite(semanticOptions.RrfK)))
+        {
+            failures.Add($"{semantic}{nameof(semanticOptions.RrfK)} must be greater than zero (was {semanticOptions.RrfK}).");
+        }
+
         const string synonyms = SuiteSearchOptions.SectionName + ":Synonyms:";
         if (!(options.Synonyms.Weight > 0 && options.Synonyms.Weight <= 1))
         {

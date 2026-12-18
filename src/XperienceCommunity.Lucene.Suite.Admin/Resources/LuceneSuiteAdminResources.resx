@@ -1410,6 +1410,12 @@
   <data name="lucenesuite.ranking.standard.description" xml:space="preserve">
     <value>Scores results with the index's field weights, synonyms, typo tolerance and rule boosts, as searches outside a test do.</value>
   </data>
+  <data name="lucenesuite.ranking.hybrid.name" xml:space="preserve">
+    <value>Hybrid (keywords and meaning)</value>
+  </data>
+  <data name="lucenesuite.ranking.hybrid.description" xml:space="preserve">
+    <value>Combines the standard ranking with the documents closest in meaning to the search text, so a result can be found without its exact words. Needs an embedding generator, semantic fields and a rebuilt index; without them it ranks like the standard ranking.</value>
+  </data>
   <data name="lucenesuite.rules.type.querytext.name" xml:space="preserve">
     <value>Query text</value>
   </data>

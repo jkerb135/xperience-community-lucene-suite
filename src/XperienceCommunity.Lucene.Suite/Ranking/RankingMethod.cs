@@ -25,6 +25,13 @@ public abstract class RankingMethod
     }
 
     /// <summary>
+    /// Whether the method ranks with the embedding of the search text (<see cref="RankingContext.QueryEmbedding"/>). Only then does the search ask the
+    /// registered <c>IEmbeddingGenerator&lt;string, Embedding&lt;float&gt;&gt;</c> for it, with the text's email addresses and long numbers masked.
+    /// Default false.
+    /// </summary>
+    public virtual bool UsesQueryEmbedding => false;
+
+    /// <summary>
     /// Returns the query that scores the search. Pins, hidden items, filters and the access filter are applied to the returned query, so it
     /// changes scores but cannot show what they exclude. Keep it read-only and fast: it runs on every search of the variant.
     /// </summary>
@@ -77,6 +84,12 @@ public sealed class RankingContext
 
     /// <summary>Reader of the searched index, for term statistics; do not dispose it.</summary>
     public IndexReader Reader { get; }
+
+    /// <summary>
+    /// The embedding of the search text, scaled to unit length, when the method <see cref="RankingMethod.UsesQueryEmbedding"/>. Null when it does
+    /// not, no embedding generator is registered, the search has no text or is a type-ahead search, or generating the embedding failed or timed out.
+    /// </summary>
+    public ReadOnlyMemory<float>? QueryEmbedding { get; internal init; }
 }
 
 /// <summary>

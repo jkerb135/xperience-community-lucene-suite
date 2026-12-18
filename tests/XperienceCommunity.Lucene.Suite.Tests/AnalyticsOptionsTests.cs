@@ -192,6 +192,22 @@ public sealed class AnalyticsOptionsTests
         Assert.Contains(error.Failures, failure => failure.StartsWith("LuceneSuite:AssetText:" + key + " ", StringComparison.Ordinal));
     }
 
+    // Bug: a setting that makes Hybrid search fuse nothing, divide by zero or never wait for the embedding starts the site instead of failing it.
+    [Theory]
+    [InlineData("QueryTimeout", "00:00:00")]
+    [InlineData("LexicalCandidates", "0")]
+    [InlineData("VectorCandidates", "-1")]
+    [InlineData("MinSimilarity", "-0.1")]
+    [InlineData("MinSimilarity", "1.1")]
+    [InlineData("MinSimilarity", "NaN")]
+    [InlineData("RrfK", "0")]
+    public void InvalidSemanticSetting_FailsNamingTheSetting(string key, string value)
+    {
+        var error = Assert.Throws<OptionsValidationException>(() => Resolve(new() { ["LuceneSuite:Semantic:" + key] = value }));
+
+        Assert.Contains(error.Failures, failure => failure.StartsWith("LuceneSuite:Semantic:" + key + " ", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void StopwordDefaults_AreValid_AndBindFromTheStopwordsSection()
     {
