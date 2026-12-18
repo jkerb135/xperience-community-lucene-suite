@@ -69,7 +69,7 @@ Claude Haiku 5.5 thinks before it answers, at medium effort unless the request s
 builder.Services.AddSingleton<IChatClient>(_ => new LowEffortChatClient(new AnthropicClient().AsIChatClient("claude-haiku-5-5")));
 ```
 
-The example store registers it in place of the Ollama chat client when `Heartwood:Anthropic:Enabled` is `true`, with `Heartwood:Anthropic:Model` (default `claude-haiku-5-5`); Ollama still makes the embeddings when `Heartwood:Ollama:Enabled` is `true` ([Example store scenarios › Chat features from Claude](example-store-scenarios#chat-features-from-claude)).
+The example store registers it in place of the Ollama chat client when `Heartwood:Anthropic:Enabled` is `true`, with `Heartwood:Anthropic:Model` (default `claude-haiku-5-5`) and the API key from `Heartwood:Anthropic:ApiKey` when set; Ollama still makes the embeddings when `Heartwood:Ollama:Enabled` is `true` ([Example store scenarios › Chat features from Claude](example-store-scenarios#chat-features-from-claude)).
 
 ## When a search is turned into filters
 

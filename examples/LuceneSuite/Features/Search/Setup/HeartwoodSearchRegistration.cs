@@ -103,12 +103,18 @@ public static class HeartwoodSearchRegistration
             }
         }
 
-        // The chat features from Claude through the Anthropic API; embeddings stay with Ollama, as Anthropic offers none. The SDK reads the API key
-        // from the ANTHROPIC_API_KEY environment variable. Masked search text and public page text leave the site for Anthropic's servers.
+        // The chat features from Claude through the Anthropic API; embeddings stay with Ollama, as Anthropic offers none. The API key comes from
+        // Heartwood:Anthropic:ApiKey (user secrets in Development), else the SDK reads the ANTHROPIC_API_KEY environment variable. Masked search
+        // text and public page text leave the site for Anthropic's servers.
         if (configuration.GetValue<bool>("Heartwood:Anthropic:Enabled"))
         {
             string claudeModel = configuration["Heartwood:Anthropic:Model"] ?? "claude-haiku-5-5";
-            services.AddSingleton<IChatClient>(_ => new LowEffortChatClient(new AnthropicClient().AsIChatClient(claudeModel)));
+            string? apiKey = configuration["Heartwood:Anthropic:ApiKey"];
+            services.AddSingleton<IChatClient>(_ =>
+            {
+                var client = string.IsNullOrWhiteSpace(apiKey) ? new AnthropicClient() : new AnthropicClient { ApiKey = apiKey };
+                return new LowEffortChatClient(client.AsIChatClient(claudeModel));
+            });
         }
 
         // AddLuceneSuiteWidgets requires AddLuceneSuite first.
