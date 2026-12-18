@@ -172,8 +172,9 @@ export const RelevanceTemplate = ({ canManage, canDraft, languages, rankingMetho
           </Callout>
         ) : (
           <Stack spacing={Spacing.M}>
-            {/* The baseline names the method it was measured with, so a switch is visible once its answer arrives. */}
-            <div aria-live="polite" style={{ fontWeight: 700, fontVariantNumeric: "tabular-nums", opacity: loading ? 0.6 : 1 }}>
+            {/* The baseline names the method it was measured with, so a switch is visible once its answer arrives. It sets the body text
+                color: the color it would inherit on this page is the admin's alert red. */}
+            <div aria-live="polite" style={{ color: "var(--color-text-default-on-light)", fontVariantNumeric: "tabular-nums", opacity: loading ? 0.6 : 1 }}>
               {baselineText(result, rankingMethods, locale)}
             </div>
             <Table
