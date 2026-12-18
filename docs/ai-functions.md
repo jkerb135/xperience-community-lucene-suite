@@ -61,6 +61,7 @@ Dates are UTC days as `yyyy-MM-dd`. A range ends today at the latest and spans a
 | `explain_query` | `index`, `query` | The synonym substitutions, the stopwords removed and the rules that fire for the query now |
 | `validate_synonym` | `index`, `kind`, `terms`, `input` | Whether the admin would accept the synonym, the errors with their field paths, and the terms as they would be saved |
 | `validate_rule` | `rule` (JSON text) | Whether the admin would accept the rule, and the errors with their paths in the JSON |
+| `relevance_baseline` | `index`, `method`, `language` | The [relevance grades](relevance-grades) baseline: the ranking method measured, the mean NDCG@10 and each graded search with its NDCG@10 and confirmed grades. `method` is a ranking method identifier, such as `LuceneSuite.Hybrid`; without it the index's own method is measured. `language` reads that language's grades; without it, the grades kept for all languages. The searches run again without being recorded |
 
 `take` defaults to 20 and is clamped to 1–50.
 

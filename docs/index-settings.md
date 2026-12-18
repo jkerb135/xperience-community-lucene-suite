@@ -161,7 +161,7 @@ Natural-language filters need an AI chat service set up in the site's code.
 |---|---|---|
 | **Allow AI review in Search reports** | Off | On or off |
 
-**Allow AI review in Search reports** adds **Review with AI** to the index's [Search reports](search-reports#ai-review). It sends the reported search texts, with email addresses and long numbers masked, and the index's synonyms and frequent words of its public pages to the site's AI chat service, which sorts searches without results, proposes synonyms and flags suggestions to block. Nothing is saved until an editor acts on a row. **Reset to site defaults** turns it off.
+**Allow AI review in Search reports** adds **Review with AI** to the index's [Search reports](search-reports#ai-review). It sends the reported search texts, with email addresses and long numbers masked, and the index's synonyms and frequent words of its public pages to the site's AI chat service, which sorts searches without results, proposes synonyms and flags suggestions to block. It also adds **Draft with AI** to the [Relevance page](relevance-grades#draft-grades-with-ai). Nothing is saved until an editor acts on a row or saves the drafts. **Reset to site defaults** turns it off.
 
 AI review needs an AI chat service set up in the site's code.
 [Ask a developer to set up AI review](chat-features#ai-review)

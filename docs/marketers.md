@@ -32,3 +32,5 @@ Tune what site search returns and measure how it performs, in the **Site search*
 | See what visitors search for and click | [Search reports › On the report page](search-reports#on-the-report-page) |
 | Find out which searches to fix first | [Search insights › Where you see them](insights#where-you-see-them) |
 | Let the AI service sort searches without results and propose synonyms | [Search reports › AI review](search-reports#ai-review) |
+| Measure how well the index orders results for your key searches | [Relevance grades › Grade a search](relevance-grades#grade-a-search) |
+| Compare ranking methods before an A/B test | [Relevance grades › Compare ranking methods](relevance-grades#compare-ranking-methods) |

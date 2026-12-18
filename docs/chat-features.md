@@ -8,7 +8,7 @@ nav_order: 98
 
 Let the site's AI chat service turn a sentence-like search into filters. A visitor who searches *a hart mallet under 50 dollars* gets the *Brand* filter set to *Hart*, the *Price* filter set to *..50*, and a search for *mallet*, with a notice that says so and a link back to the words as typed.
 
-It is off for every index until a marketer turns it on in the index settings ([Index settings › Filters](index-settings#filters)), and it does nothing until the site registers a chat client. The same chat client powers [AI review](#ai-review) in Search reports.
+It is off for every index until a marketer turns it on in the index settings ([Index settings › Filters](index-settings#filters)), and it does nothing until the site registers a chat client. The same chat client powers [AI review](#ai-review) in Search reports and [relevance drafts](#relevance-drafts) on the Relevance page.
 
 ## Register a chat client
 
@@ -79,6 +79,18 @@ Each review is one chat request with a JSON schema response format:
 
 At most `LuceneSuite:Chat:ReviewMaxItems` searches or suggestions are sent. When the chat client fails, takes longer than `LuceneSuite:Chat:ReviewTimeout`, or answers something other than the JSON asked for, the panel shows a generic message and a warning is logged (the exception's type only, at most once a minute). Nothing is saved by a review.
 
+## Relevance drafts
+
+**Draft with AI** on the [Relevance page](relevance-grades#draft-grades-with-ai) drafts grades for the results of one search. It uses the same chat client and the same index setting as AI review, and is offered only to users with **Manage relevance grades**. The `DraftGrades` page command checks the setting, the chat client and the permission on every run.
+
+The command runs the panel's search again as the admin does (public documents only, nothing recorded) and sends one chat request with a JSON schema response format:
+
+| Sent | Answer kept |
+|---|---|
+| The search, masked; for each of the top 10 results its number, title (the index's first searched field) and summary (the first stored text of the index's other searched fields, cut to 500 characters) | For each result number that was sent, the first grade from 0 to 3 |
+
+Grades for numbers that were not sent, outside 0 to 3 or not whole numbers are dropped. Failures, timeouts (`LuceneSuite:Chat:ReviewTimeout`) and unreadable answers are handled as in AI review. The command returns the drafts to the panel and saves nothing; an editor saves them, and drafts count toward the baseline only once a person confirms them.
+
 ## Settings
 
 Under `LuceneSuite:Chat`, one set for every index:
@@ -89,7 +101,7 @@ Under `LuceneSuite:Chat`, one set for every index:
 | `LuceneSuite:Chat:NaturalLanguageMinWords` | 5 | at least 2 | Fewest words a submitted search needs before it is sent to the chat client. |
 | `LuceneSuite:Chat:MaxFilterValues` | 50 | at least 1 | Most known values of one filter listed to the chat client. |
 | `LuceneSuite:Chat:ReviewMaxItems` | 50 | 1 to 100 | Most searches or suggestions one AI review sends. |
-| `LuceneSuite:Chat:ReviewTimeout` | 00:00:30 | above zero | Longest wait for an AI review's answer. |
+| `LuceneSuite:Chat:ReviewTimeout` | 00:00:30 | above zero | Longest wait for an AI review's or relevance draft's answer. |
 
 A value outside its range stops the application at startup with an `OptionsValidationException` naming the key.
 
@@ -98,11 +110,13 @@ A value outside its range stops the application at startup with an `OptionsValid
 - **What is sent.** Each interpreted search sends the declared filters' names, labels and known values, and the visitor's search text after the Suite masks it: email addresses become `{email}`; phone-number-like runs and any other run of 6 or more digits become `{number}` ([Semantic search › Privacy](semantic-search#privacy) lists the patterns). Names and other personal data a visitor types are not masked, so a hosted provider receives them; a local model keeps them on your servers.
 - **What is not sent.** No contact, member, session or segment data, and no facet value of a document only some visitors may see.
 - **AI review.** A review sends the reported search texts or suggestion candidates, masked the same way, with their counts; a synonym review also sends the index's synonyms and frequent words of its public documents, never a word only restricted documents hold. Segment names and visitor data are not sent.
+- **Relevance drafts.** A draft sends the search, masked the same way, and the titles and summaries of public results only. No visitor data is sent.
 - **Logs.** No warning of the Suite's natural-language filters contains the search text.
 
 ### Related pages
 
 - [Index settings › Filters](index-settings#filters)
 - [Search reports › AI review](search-reports#ai-review)
+- [Relevance grades](relevance-grades)
 - [Search endpoint](search-endpoint)
 - [AI functions](ai-functions)

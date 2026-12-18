@@ -333,6 +333,7 @@ A **Site search** application in the *Digital marketing* category:
 
 - **Indexes**: the Kentico Lucene indexes. Each opens a **Search tuning** section with:
   - **Search reports**: KPIs, trends and query tables; see [Search reports](search-reports).
+  - **Relevance**: graded searches and the NDCG@10 baseline per ranking method; see [Relevance grades](relevance-grades).
   - **A/B tests**: tests that compare changes to the index's search on real visitors; see [A/B tests](ab-tests).
   - **Query tester**: runs searches through `ISuiteSearchService` without recording analytics. You can search as a chosen visitor, switch rules, synonyms, stopwords and typo tolerance on or off, see what each of them did to the search, and compare two settings side by side. Unsaved field weights sent from Index settings can be compared with the saved ones.
   - **Rules**, **Synonyms** and **Stopwords**: see [Rules and synonyms](rules-and-synonyms).
@@ -352,10 +353,11 @@ Permissions, assignable per role in **Roles**:
 | Manage searches | `LuceneSuite.ManageSearches` | Create, edit and delete [searches](searches) |
 | Manage A/B tests | `LuceneSuite.ManageTests` | Create, edit, start, stop and delete [A/B tests](ab-tests), and apply a variant |
 | Manage report segments | `LuceneSuite.ManageSegments` | Create, edit, enable, disable and delete [report segments](segments) |
+| Manage relevance grades | `LuceneSuite.ManageRelevance` | Grade, add and delete searches on the [Relevance page](relevance-grades), and draft grades with AI |
 
 The example store's [Search editor role](example-store-scenarios#search-editor-role) grants **View**, **Manage rules** and **Manage synonyms, stopwords and suggestions**.
 
-A role holds only the permissions granted to it: **Manage rules** or **Manage synonyms, stopwords and suggestions** do not include **Manage index settings**, **Manage searches**, **Manage A/B tests** or **Manage report segments**. Grant those in **Roles** to the roles that should change index settings, searches, tests or segments. Applying an A/B test variant can need more than **Manage A/B tests**: [A/B tests › Open the tests](ab-tests#open-the-tests).
+A role holds only the permissions granted to it: **Manage rules** or **Manage synonyms, stopwords and suggestions** do not include **Manage index settings**, **Manage searches**, **Manage A/B tests**, **Manage report segments** or **Manage relevance grades**. Grant those in **Roles** to the roles that should change index settings, searches, tests, segments or relevance grades. Applying an A/B test variant can need more than **Manage A/B tests**: [A/B tests › Open the tests](ab-tests#open-the-tests).
 
 ## Next steps
 
