@@ -22,6 +22,28 @@ builder.Services.AddSingleton<IChatClient>(provider => CreateChatClientForYourPr
 
 Then turn on **Turn sentence-like searches into filters** in **Site search → Indexes → (index) → Index settings**.
 
+### Example: Ollama
+
+[Ollama](https://ollama.com) serves chat models on the web server itself, so search text never leaves your servers. Pull a model once, such as `ollama pull llama3.2`; the example store's `docker-compose.yml` starts Ollama and pulls it (`examples/LuceneSuite/README.md`). The example store's client calls Ollama's `api/chat` endpoint with `HttpClient`, so it needs no Ollama package: `examples/LuceneSuite/Features/Search/Setup/OllamaChatClient.cs`. It sends the messages' roles and text without streaming, turns a JSON schema response format into Ollama's `format`, passes on `Temperature` and `MaxOutputTokens`, and throws on an error status, so the Suite searches as typed or shows the review's generic message. It supports no tool calls; the Suite needs none.
+
+Register it in `Program.cs` as a typed HTTP client:
+
+```csharp
+using Microsoft.Extensions.AI;
+
+using MySite.Search;
+
+builder.Services.AddHttpClient("OllamaChat", client =>
+    {
+        client.BaseAddress = new Uri("http://localhost:11434/");
+        // LuceneSuite:Chat:Timeout and ReviewTimeout cancel the call; the HTTP client adds no limit of its own.
+        client.Timeout = Timeout.InfiniteTimeSpan;
+    })
+    .AddTypedClient<IChatClient>(client => new OllamaChatClient(client, "llama3.2"));
+```
+
+The example store registers it with its embedding generator when `Heartwood:Ollama:Enabled` is `true`, with `Heartwood:Ollama:ChatModel` (default `llama3.2`). A small local model answers slower than a hosted one, and its first answer waits while the model loads: raise `LuceneSuite:Chat:Timeout` ([Settings](#settings)) if searches fall back to the words as typed too often.
+
 ## When a search is turned into filters
 
 Only searches of a [declared search](search-endpoint) with filters, through the Widgets package's search endpoint or a server-rendered search page, and only when all of these hold:

@@ -34,7 +34,14 @@ To try semantic search and the chat features with local models, start Ollama wit
 docker compose up -d
 ```
 
-It serves Ollama on `localhost:11434` (this machine only) and pulls `nomic-embed-text` and `llama3.2` (about 2.3 GB together; the first start waits for the download). The models stay in the `heartwood-ai_ollama` volume. Then start the store with `Heartwood__Ollama__Enabled=true` and rebuild the Heartwood index ([Semantic search › Example: Ollama](../../docs/semantic-search.md#example-ollama)). To pull other models, set `EMBEDDING_MODEL` or `CHAT_MODEL` before `docker compose up -d`, and set `Heartwood__Ollama__Model` to match. Stop it with `docker compose down`; add `-v` to delete the models too.
+It serves Ollama on `localhost:11434` (this machine only) and pulls `nomic-embed-text` and `llama3.2` (about 2.3 GB together; the first start waits for the download). The models stay in the `heartwood-ai_ollama` volume. Then start the store with `Heartwood__Ollama__Enabled=true` and rebuild the Heartwood index ([Semantic search › Example: Ollama](../../docs/semantic-search.md#example-ollama)). To pull other models, set `EMBEDDING_MODEL` or `CHAT_MODEL` before `docker compose up -d`, and set `Heartwood__Ollama__Model` or `Heartwood__Ollama__ChatModel` to match. Stop it with `docker compose down`; add `-v` to delete the models too.
+
+With Ollama on, the store also registers a chat client for `llama3.2` ([Chat features › Example: Ollama](../../docs/chat-features.md#example-ollama)). The chat features stay off until you turn them on for the index: in the admin, open **Site search → Indexes → Heartwood → Index settings** and turn on
+
+- **Turn sentence-like searches into filters** (section **Filters**) for searches such as *a hart mallet under 50 dollars*, and
+- **Allow AI review in Search reports** (section **AI review**) for **Review with AI** in Search reports and **Draft with AI** on the Relevance page.
+
+Saving writes the index settings to the CI repository, so don't commit that change unless the example should ship with them on. A local model's first answer can take longer than the 2 seconds `LuceneSuite:Chat:Timeout` allows a search, while the model loads; the search then runs as typed.
 
 To let an AI assistant read the Suite's search reports, synonyms and rules, set `Heartwood__Mcp__Key` and run in Development: the Suite's MCP endpoint is then at `/lucene-suite/mcp`, behind that key as a bearer token ([MCP server › On the example store](../../docs/mcp-server.md#on-the-example-store)).
 
