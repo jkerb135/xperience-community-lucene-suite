@@ -320,7 +320,7 @@ Run `-SeedHistory` once per database: the seed runner writes the 60 days before 
 | An indexing strategy that writes each page's access | `Search/IntranetIndexingStrategy.cs`, `Search/IntranetDocument.cs` |
 | The search page on a declared search | `Program.cs` (`AddLuceneSuiteSearch`), `Views/Search/Index.cshtml` |
 
-The intranet needs a website channel named `HeartwoodIntranet`, with the domain `localhost:41435`, and the page content type `Heartwood.IntranetPage` with the text fields `Title` and `Summary` and the rich text field `Body`. The example database does not have them yet.
+The intranet needs a website channel named `HeartwoodIntranet`, with the domain `localhost:41435` and its **Home page** setting (**Channel management → Channel settings → Content tree-based routing**) set to the tree path of a public intranet page, which Kentico then serves at `/` (without it `/` answers 404), and the page content type `Heartwood.IntranetPage` with the text fields `Title` and `Summary` and the rich text field `Body`. The example database does not have them yet.
 
 1. Give the demo members a password. It must have at least six characters, with an uppercase letter, a lowercase letter, a digit and a symbol (Identity's default rules). The password is kept in your user secrets, outside the repository:
 
