@@ -1,0 +1,34 @@
+# Local AI models for the example store: Ollama on localhost:11434, the address Heartwood:Ollama:BaseUrl defaults to.
+# Start with `docker compose up -d` in this folder; the models service pulls the models once, then exits.
+name: heartwood-ai
+
+services:
+  ollama:
+    image: ollama/ollama:latest
+    # Bound to the loopback address only: the models answer this machine, not the network.
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - ollama:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  models:
+    image: ollama/ollama:latest
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: ollama:11434
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-nomic-embed-text}
+      CHAT_MODEL: ${CHAT_MODEL:-llama3.2}
+    # A model already in the volume is only checked for updates, so a restart is quick.
+    entrypoint: ["sh", "-c", "ollama pull \"$$EMBEDDING_MODEL\" && ollama pull \"$$CHAT_MODEL\""]
+    restart: "no"
+
+volumes:
+  ollama:

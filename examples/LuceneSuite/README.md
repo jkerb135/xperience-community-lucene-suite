@@ -28,6 +28,14 @@ The admin is at `/admin`; sign in as `administrator` with the password you gave.
 
 To use the Management API and the Component Registry MCP endpoint (`/mcp`), which the `seed/` scripts and coding agents call, set the `XBYK_MANAGEMENT_SECRET` environment variable (32+ characters) and run in Development. Without it both stay off.
 
+To try semantic search and the chat features with local models, start Ollama with Docker from this folder:
+
+```powershell
+docker compose up -d
+```
+
+It serves Ollama on `localhost:11434` (this machine only) and pulls `nomic-embed-text` and `llama3.2` (about 2.3 GB together; the first start waits for the download). The models stay in the `heartwood-ai_ollama` volume. Then start the store with `Heartwood__Ollama__Enabled=true` and rebuild the Heartwood index ([Semantic search › Example: Ollama](../../docs/semantic-search.md#example-ollama)). To pull other models, set `EMBEDDING_MODEL` or `CHAT_MODEL` before `docker compose up -d`, and set `Heartwood__Ollama__Model` to match. Stop it with `docker compose down`; add `-v` to delete the models too.
+
 To let an AI assistant read the Suite's search reports, synonyms and rules, set `Heartwood__Mcp__Key` and run in Development: the Suite's MCP endpoint is then at `/lucene-suite/mcp`, behind that key as a bearer token ([MCP server › On the example store](../../docs/mcp-server.md#on-the-example-store)).
 
 ## German pages

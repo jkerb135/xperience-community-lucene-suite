@@ -22,7 +22,7 @@ Use the same model for indexing and searching: embeddings of two models can't be
 
 ### Example: Ollama
 
-[Ollama](https://ollama.com) serves embedding models on the web server itself. Install it, then pull the model once: `ollama pull nomic-embed-text`. This generator calls Ollama's `api/embed` endpoint with `HttpClient`, so it needs no Ollama package. It is the one the [example store](example-store) uses (`examples/LuceneSuite/Features/Search/Setup/OllamaEmbeddingGenerator.cs`):
+[Ollama](https://ollama.com) serves embedding models on the web server itself. Install it, then pull the model once: `ollama pull nomic-embed-text`. The example store also has a `docker-compose.yml` that starts Ollama on `localhost:11434` and pulls the model (`examples/LuceneSuite/README.md`). This generator calls Ollama's `api/embed` endpoint with `HttpClient`, so it needs no Ollama package. It is the one the [example store](example-store) uses (`examples/LuceneSuite/Features/Search/Setup/OllamaEmbeddingGenerator.cs`):
 
 ```csharp
 using System.Net.Http.Json;
