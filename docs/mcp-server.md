@@ -84,7 +84,7 @@ A tool returns its function's result as JSON text. Input that is not valid retur
 
 ## Rate limiting
 
-The endpoint has no rate limit of its own. `MapLuceneSuiteMcp` returns the endpoint's convention builder, so add ASP.NET Core's rate limiter:
+The endpoint has no rate limit of its own, and each tool call reads the reports or runs searches. `MapLuceneSuiteMcp` returns the endpoint's convention builder (`IEndpointConventionBuilder`), so add ASP.NET Core's rate limiter in three steps: register a fixed-window policy with `AddRateLimiter`, add the middleware with `UseRateLimiter`, and attach the policy with `RequireRateLimiting`:
 
 ```csharp
 using Microsoft.AspNetCore.RateLimiting;
@@ -104,11 +104,11 @@ app.UseRateLimiter();
 app.MapLuceneSuiteMcp("/lucene-suite/mcp", "SearchAssistant").RequireRateLimiting("SearchAssistant");
 ```
 
-A client over 60 requests a minute gets `429` until the window ends. Add `.RequireCors(...)` the same way when a browser-based client calls the endpoint from another origin.
+Over 60 requests a minute, counted for every caller together, get `429` until the window ends. Add `.RequireCors(...)` the same way when a browser-based client calls the endpoint from another origin.
 
 ## Privacy
 
-Every tool result goes to the model the MCP client uses, which is the client's provider, not the site's. Query texts are masked as for the AI functions: emails as `{email}`, phone-number-like digit runs and runs of six or more digits as `{number}` ([AI functions › Privacy](ai-functions#privacy)). A name a visitor typed is still in the query text. The tools return aggregates and the site's settings; none returns a contact, a member or an email address.
+Every tool result goes to the model the MCP client uses, which is the client's provider, not the site's. Query texts are masked as for the AI functions: emails as `{email}`, phone-number-like digit runs and runs of six or more digits as `{number}` ([AI functions › Privacy](ai-functions#privacy)). A name a visitor typed is still in the query text. The tools return aggregates and the site's settings; none returns a contact, a member or an email address. `top_items` lists only items a visitor who is not signed in may see, so titles of members-only and role-restricted pages never reach the client's provider.
 
 ## On the example store
 
