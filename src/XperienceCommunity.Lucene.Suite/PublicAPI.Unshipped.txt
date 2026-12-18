@@ -2014,3 +2014,5 @@ XperienceCommunity.Lucene.Suite.Search.SuiteSemanticOptions.SuiteSemanticOptions
 XperienceCommunity.Lucene.Suite.Search.SuiteSemanticOptions.VectorCandidates.get -> int
 XperienceCommunity.Lucene.Suite.Search.SuiteSemanticOptions.VectorCandidates.set -> void
 virtual XperienceCommunity.Lucene.Suite.Ranking.RankingMethod.UsesQueryEmbedding.get -> bool
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.RelatedTo.get -> System.Guid?
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.RelatedTo.init -> void

@@ -20,12 +20,12 @@ internal static class SuiteVectors
     /// <param name="top">Most documents returned.</param>
     /// <param name="minSimilarity">Lowest similarity of a returned document.</param>
     /// <param name="cancellationToken">Checked before each segment.</param>
-    /// <returns>Top-level document ids, closest first.</returns>
+    /// <returns>Top-level document ids with their similarity, closest first.</returns>
     /// <exception cref="OperationCanceledException">When <paramref name="cancellationToken"/> is canceled.</exception>
-    public static IReadOnlyList<int> Nearest(IndexReader reader, ReadOnlySpan<float> query, int top, double minSimilarity, CancellationToken cancellationToken)
+    public static IReadOnlyList<(int Doc, float Similarity)> Nearest(IndexReader reader, ReadOnlySpan<float> query, int top, double minSimilarity, CancellationToken cancellationToken)
     {
         // A min-heap of the best so far: its root is the weakest kept document, replaced when a closer one comes.
-        var best = new PriorityQueue<int, float>(top + 1);
+        var best = new PriorityQueue<(int Doc, float Similarity), float>(top + 1);
         foreach (var leaf in reader.Leaves)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -44,7 +44,7 @@ internal static class SuiteVectors
                     continue;
                 }
 
-                best.Enqueue(leaf.DocBase + doc, similarity);
+                best.Enqueue((leaf.DocBase + doc, similarity), similarity);
                 if (best.Count > top)
                 {
                     best.Dequeue();
@@ -52,13 +52,25 @@ internal static class SuiteVectors
             }
         }
 
-        var nearest = new int[best.Count];
+        var nearest = new (int Doc, float Similarity)[best.Count];
         for (int i = nearest.Length - 1; i >= 0; i--)
         {
             nearest[i] = best.Dequeue();
         }
 
         return nearest;
+    }
+
+    /// <summary>The stored embedding of one document of <paramref name="reader"/>, read through the segment cache.</summary>
+    /// <param name="reader">The index reader.</param>
+    /// <param name="doc">The top-level document id.</param>
+    /// <returns>The unit embedding; null when the document has none.</returns>
+    public static float[]? Of(IndexReader reader, int doc)
+    {
+        var leaf = reader.Leaves[ReaderUtil.SubIndex(doc, reader.Leaves)];
+        var vectors = Of(leaf.AtomicReader);
+        int local = doc - leaf.DocBase;
+        return local < vectors.Length ? vectors[local] : null;
     }
 
     /// <summary>The decoded embeddings of one segment, read on first use and cached until the segment is released.</summary>

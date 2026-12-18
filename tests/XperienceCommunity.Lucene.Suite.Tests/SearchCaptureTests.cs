@@ -89,6 +89,19 @@ public sealed class SearchCaptureTests
         Assert.NotEqual(Guid.Empty, response.SearchId);
     }
 
+    // Bug: showing related items on a page records a search the visitor never made, or mints a search id clicks would be attributed to.
+    [Fact]
+    public async Task RelatedItemsRequest_IsNotRecorded_AndHasNoSearchId()
+    {
+        var harness = new Harness();
+
+        var response = await harness.SearchAsync(Request() with { Query = null, RelatedTo = Guid.NewGuid() });
+
+        Assert.Empty(harness.Drain());
+        Assert.Equal(Guid.Empty, response.SearchId);
+        Assert.Empty(harness.Activities.Logged);
+    }
+
     [Theory]
     [InlineData(SuiteDidYouMeanSource.PopularSearch, SearchEventInfo.DidYouMeanSourcePopularSearch)]
     [InlineData(SuiteDidYouMeanSource.IndexTerms, SearchEventInfo.DidYouMeanSourceIndexTerms)]

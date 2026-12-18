@@ -45,6 +45,12 @@ internal sealed class SearchCaptureService(
     /// <inheritdoc />
     public async Task<SuiteSearchResponse> SearchAsync(SuiteSearchRequest request, CancellationToken cancellationToken = default)
     {
+        // Related items are not a visitor's search: nothing is recorded and the response carries no search id.
+        if (request.RelatedTo is not null)
+        {
+            return await inner.SearchAsync(request, cancellationToken);
+        }
+
         var response = (await inner.SearchAsync(request, cancellationToken)) with { SearchId = request.SearchId ?? Guid.NewGuid() };
         try
         {

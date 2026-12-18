@@ -348,12 +348,17 @@ public class SuiteSearchService : ISuiteSearchService
         // which then never counts toward the variant when the method was the variant's; a failing index method affects every variant alike.
         bool rankingFailed = false;
         string? variantMethod = testVariant?.Changes.RankingMethod;
-        Func<Query, SuiteSearchRequest, Analyzer, IndexReader, Query>? rank = (variantMethod ?? settings.RankingMethod) is { } method
+        Func<Query, SuiteSearchRequest, Analyzer, IndexReader, Query>? rank = request.RelatedTo is null && (variantMethod ?? settings.RankingMethod) is { } method
             && !string.Equals(method, StandardRankingMethod.Identifier, StringComparison.OrdinalIgnoreCase)
                 ? (ranked, searched, analyzer, reader) => Rank(method, variantMethod is not null, new RankingContext(searched.IndexName, searched.Query, ranked, settings.FieldWeights, analyzer, reader) { QueryEmbedding = queryEmbedding }, requestAborted, ref rankingFailed)
                 : null;
 
-        var executor = new SearchExecutor(queryFactory, settings, outcome, expansion, stopwordsApplied ? searchText : null, DidYouMeanLists, stopwordsFailed ? null : stopwords, BuildQuery, finishRules, rank);
+        // A related-items request ranks by its source item, on the reader and with the cancellation of the search, like a ranking method.
+        var semantic = serviceProvider.GetRequiredService<IOptions<SuiteSearchOptions>>().Value.Semantic;
+        Func<Guid, Query?, Analyzer, IndexReader, Query>? related = request.RelatedTo is null ? null : (source, sourceFilter, analyzer, reader) =>
+            RelatedItems.Query(reader, source, sourceFilter, settings.FieldWeights, analyzer, semantic, requestAborted);
+
+        var executor = new SearchExecutor(queryFactory, settings, outcome, expansion, stopwordsApplied ? searchText : null, DidYouMeanLists, stopwordsFailed ? null : stopwords, BuildQuery, finishRules, rank, related);
         var rewriting = executor;
         bool typoFailed = false;
         SuiteSearchResponse response;
@@ -375,7 +380,7 @@ public class SuiteSearchService : ISuiteSearchService
 
             // The plain run searches the typed text alone, so it builds no typo variant either.
             // The variant's ranking still applies, so the variant's search stays the variant's.
-            executor = new SearchExecutor(queryFactory, settings with { Typos = settings.Typos with { Enabled = false } }, didYouMeanLists: DidYouMeanLists, buildQuery: BuildQuery, rank: rank);
+            executor = new SearchExecutor(queryFactory, settings with { Typos = settings.Typos with { Enabled = false } }, didYouMeanLists: DidYouMeanLists, buildQuery: BuildQuery, rank: rank, related: related);
             response = run(executor);
         }
 

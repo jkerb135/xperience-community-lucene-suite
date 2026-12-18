@@ -33,7 +33,7 @@ namespace XperienceCommunity.Lucene.Suite.Tests;
 /// <summary>The Hybrid ranking method end to end: embeddings written at index time, the query embedded at search time, fused and restricted.</summary>
 public sealed class HybridSearchTests
 {
-    private const string Index = "hybrid-test";
+    internal const string Index = "hybrid-test";
     private const string Hybrid = "LuceneSuite.Hybrid";
     private const string Standard = "LuceneSuite.Standard";
     internal static readonly Analyzer Analyzer = new StandardAnalyzer(LuceneVersion.LUCENE_48);
@@ -233,6 +233,7 @@ public sealed class HybridSearchTests
     /// <summary>
     /// The search service over <paramref name="index"/> for an anonymous visitor, with <paramref name="method"/> as the index's ranking method.
     /// The index is this class's test index unless <paramref name="luceneIndex"/> names another, whose strategy <paramref name="register"/> adds.
+    /// Did you mean loads its candidates from <paramref name="suggestions"/>, by default none.
     /// </summary>
     internal static CapturingSearch Service(
         IndexParts index,
@@ -242,7 +243,8 @@ public sealed class HybridSearchTests
         Action<SuiteSearchOptions>? configure = null,
         RuleDefinition[]? rules = null,
         Action<IServiceCollection>? register = null,
-        LuceneIndex? luceneIndex = null)
+        LuceneIndex? luceneIndex = null,
+        FixedSuggestionLists? suggestions = null)
     {
         luceneIndex ??= TestIndexes.Named(Index, typeof(HybridStrategy), Analyzer);
         var options = new SuiteSearchOptions();
@@ -271,7 +273,7 @@ public sealed class HybridSearchTests
             new FixedRules(rules ?? []),
             FixedSynonyms.None,
             FixedStopwords.None,
-            FixedSuggestionLists.None,
+            suggestions ?? FixedSuggestionLists.None,
             new FixedHttpContext(context),
             TimeProvider.System,
             logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger<SuiteSearchService>.Instance));
@@ -291,7 +293,7 @@ public sealed class HybridSearchTests
 
     /// <summary>
     /// Indexes <paramref name="documents"/> in memory as Kentico does, each written by <paramref name="writer"/> (with its embedding when the
-    /// writer has a generator) and its item's ItemGuid, and opens a searcher with its drill-sideways counter.
+    /// writer has a generator) and its item's ItemGuid and language, and opens a searcher with its drill-sideways counter.
     /// </summary>
     /// <param name="writer">Writes each document.</param>
     /// <param name="documents">The documents with the items they are written for, in index order.</param>
@@ -308,6 +310,7 @@ public sealed class HybridSearchTests
             {
                 var document = await writer.WriteAsync(source, item);
                 document.Add(new StringField(BaseDocumentProperties.ITEM_GUID, item.ItemGuid.ToString(), Field.Store.YES));
+                document.Add(new StringField(BaseDocumentProperties.LANGUAGE_NAME, item.LanguageName, Field.Store.YES));
                 index.AddDocument(config.Build(taxonomyWriter, document));
             }
         }

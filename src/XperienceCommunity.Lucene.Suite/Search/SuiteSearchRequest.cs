@@ -13,6 +13,15 @@ public sealed record SuiteSearchRequest
     /// <summary>Query text; null, empty or whitespace matches every document.</summary>
     public string? Query { get; init; }
 
+    /// <summary>
+    /// The ItemGuid of an item to find related items for, or null for an ordinary search. A related search ranks by the item's stored embedding
+    /// (its nearest documents) or, without one, by the words of its stored searched fields, and never returns the item itself. It runs no typo
+    /// tolerance, synonyms, stopwords, ranking method, rule boosts or Did you mean, and is never recorded in analytics; filters, facets, access,
+    /// hides, pins and paging apply as usual. It needs an empty <see cref="Query"/>. When no document the visitor may see in the requested
+    /// language has this ItemGuid, the response is empty.
+    /// </summary>
+    public Guid? RelatedTo { get; init; }
+
     /// <summary>Facet filters: dimension → values; values within a dimension are OR'd, dimensions are AND'd.</summary>
     public IReadOnlyDictionary<string, IReadOnlyList<string>> Facets { get; init; } = new Dictionary<string, IReadOnlyList<string>>();
 

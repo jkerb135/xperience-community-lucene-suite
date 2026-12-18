@@ -43,6 +43,11 @@ namespace XperienceCommunity.Lucene.Suite.Search;
 /// Replaces the scored query with an A/B test variant's ranking method's, given the scored query, the request, the analyzer and the index reader;
 /// null keeps the standard ranking. Runs before <paramref name="buildQuery"/>.
 /// </param>
+/// <param name="related">
+/// Builds the scored query of a related-items request instead of the text query and <paramref name="rank"/>, given the source's ItemGuid, the
+/// search's access, show-only and language restriction, the analyzer and the index reader; required when the request sets
+/// <see cref="SuiteSearchRequest.RelatedTo"/>.
+/// </param>
 internal sealed class SearchExecutor(
     ISearchQueryFactory queryFactory,
     EffectiveIndexSettings settings,
@@ -53,7 +58,8 @@ internal sealed class SearchExecutor(
     StopwordSet? stopwords = null,
     Func<Query, SuiteSearchRequest, Query>? buildQuery = null,
     Func<IndexReader, Analyzer, Query?, RuleOutcome>? finishRules = null,
-    Func<Query, SuiteSearchRequest, Analyzer, IndexReader, Query>? rank = null)
+    Func<Query, SuiteSearchRequest, Analyzer, IndexReader, Query>? rank = null,
+    Func<Guid, Query?, Analyzer, IndexReader, Query>? related = null)
 {
     internal const int MaxPageSize = 100;
     internal const int MaxResultWindow = 1000;
@@ -123,6 +129,10 @@ internal sealed class SearchExecutor(
         if ((long)request.Page * request.PageSize > MaxResultWindow)
         {
             throw new ArgumentOutOfRangeException(nameof(request), request.Page, $"Page × PageSize must not exceed {MaxResultWindow}.");
+        }
+        if (request.RelatedTo is { } relatedTo && (relatedTo == Guid.Empty || !string.IsNullOrWhiteSpace(request.Query)))
+        {
+            throw new ArgumentException("RelatedTo must be a non-empty GUID and needs an empty Query.", nameof(request));
         }
         if (request.Query?.Length > MaxTextLength)
         {
@@ -473,12 +483,23 @@ internal sealed class SearchExecutor(
     private TermsFilter PinnedFilter() =>
         new(Pins.Select(pin => new Term(BaseDocumentProperties.ITEM_GUID, pin.ItemGuid.ToString())).ToList());
 
-    // Order: scored query → ranking method → hook → pins join → hides → filters → access. Everything after the hook is applied to its result,
-    // so a custom query changes scores but cannot drop pins, show hidden items or widen past the filters and access filter.
+    // Order: scored query (or a related-items query) → ranking method → hook → pins join → hides → filters → access. Everything after the hook
+    // is applied to its result, so a custom query changes scores but cannot drop pins, show hidden items or widen past the filters and access filter.
     private Query CreateQuery(SuiteSearchRequest request, Analyzer analyzer, IndexReader reader)
     {
-        var ranked = CreateRankedQuery(request, analyzer);
-        return Restricted(Restricted(WithPinsAndHides(Hooked(rank is null ? ranked : rank(ranked, request, analyzer, reader), request)), restrict), access);
+        Query scored;
+        if (request.RelatedTo is { } source)
+        {
+            // The source is looked up through the same restriction as the results, so its relations never show a visitor what they may not see.
+            scored = (related ?? throw new InvalidOperationException("A related-items request needs the related query builder."))(source, access, analyzer, reader);
+        }
+        else
+        {
+            var ranked = CreateRankedQuery(request, analyzer);
+            scored = rank is null ? ranked : rank(ranked, request, analyzer, reader);
+        }
+
+        return Restricted(Restricted(WithPinsAndHides(Hooked(scored, request)), restrict), access);
     }
 
     /// <summary>Runs the query hook on <paramref name="ranked"/>, recording in <see cref="HookFailure"/> anything it throws before rethrowing.</summary>
