@@ -1,30 +1,51 @@
+@using System.Security.Claims
+@{
+    bool signedIn = User.Identity?.IsAuthenticated == true;
+    // The signed-in member's own roles: they decide which pages and documents the member opens and finds.
+    var roles = User.FindAll(ClaimTypes.Role).Select(role => role.Value).Order(StringComparer.OrdinalIgnoreCase).ToList();
+    string path = Context.Request.Path.Value ?? "/";
+}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>@ViewData["Title"] · Heartwood intranet</title>
+    <link rel="preload" href="~/fonts/public-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <lucene-suite-styles />
+    <link rel="stylesheet" href="~/css/intranet.css" asp-append-version="true" />
 </head>
 <body>
-    <header>
-        <nav aria-label="Intranet">
-            <a href="/">Heartwood intranet</a>
-            @if (User.Identity?.IsAuthenticated == true)
-            {
-                @* The member's user name only: the intranet shows no other member data. *@
-                <span>Signed in as @User.Identity.Name</span>
-                <form method="post" asp-controller="Account" asp-action="SignOutMember">
-                    <button type="submit">Sign out</button>
-                </form>
-            }
-            else
-            {
-                <a href="@IntranetMembership.SignInPath">Sign in</a>
-            }
-        </nav>
+    <a class="in-skip" href="#main">Skip to content</a>
+    <header class="in-band">
+        <div class="in-band__inner">
+            <a class="in-wordmark" href="/">Heartwood <span>Intranet</span></a>
+            <nav class="in-nav" aria-label="Intranet">
+                <a href="/" aria-current="@(path == "/" ? "page" : null)">Home</a>
+                <a href="/search" aria-current="@(path.StartsWith("/search", StringComparison.OrdinalIgnoreCase) ? "page" : null)">Search</a>
+            </nav>
+            <div class="in-member">
+                @if (signedIn)
+                {
+                    @* The member's user name and roles only: the intranet shows no other member data. *@
+                    <p class="in-member__who">Signed in as <strong>@User.Identity!.Name</strong> · @(roles.Count == 0 ? "no member roles" : string.Join(", ", roles))</p>
+                    <form method="post" asp-controller="Account" asp-action="SignOutMember">
+                        <button type="submit" class="in-link-button">Sign out</button>
+                    </form>
+                }
+                else
+                {
+                    <p class="in-member__who">Not signed in</p>
+                    <a class="in-link-button" href="@IntranetMembership.SignInPath">Sign in</a>
+                }
+            </div>
+        </div>
     </header>
-    <main>
+    <main id="main">
         @RenderBody()
     </main>
+    <footer class="in-foot">
+        <p>Heartwood Supply is fictional. Its staff, pages and documents are sample content for the Lucene Suite.</p>
+    </footer>
 </body>
 </html>

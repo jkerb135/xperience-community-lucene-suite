@@ -2,20 +2,24 @@
 @{
     ViewData["Title"] = "Sign in";
 }
-<h1>Sign in</h1>
-@* The form tag helper adds the antiforgery token the post checks. *@
-<form method="post" asp-action="SignIn">
-    <div asp-validation-summary="ModelOnly" role="alert"></div>
-    <input type="hidden" asp-for="ReturnUrl" />
-    <p>
-        <label asp-for="UserName"></label>
-        <input asp-for="UserName" autocomplete="username" required />
-        <span asp-validation-for="UserName"></span>
-    </p>
-    <p>
-        <label asp-for="Password"></label>
-        <input asp-for="Password" autocomplete="current-password" required />
-        <span asp-validation-for="Password"></span>
-    </p>
-    <button type="submit">Sign in</button>
-</form>
+<div class="in-signin">
+    <h1>Sign in</h1>
+    <p class="in-lede">Staff pages and documents open for the member roles on your account.</p>
+    @* The form tag helper adds the antiforgery token the post checks. *@
+    <form method="post" asp-action="SignIn" novalidate>
+        <div class="in-alert" asp-validation-summary="ModelOnly" role="alert"></div>
+        <input type="hidden" asp-for="ReturnUrl" />
+        <div class="in-field">
+            <label asp-for="UserName"></label>
+            <input asp-for="UserName" autocomplete="username" required aria-describedby="UserName-error" />
+            <span class="in-field__error" id="UserName-error" asp-validation-for="UserName"></span>
+        </div>
+        <div class="in-field">
+            <label asp-for="Password"></label>
+            <input asp-for="Password" autocomplete="current-password" required aria-describedby="Password-error" />
+            <span class="in-field__error" id="Password-error" asp-validation-for="Password"></span>
+        </div>
+        <button type="submit" class="in-button">Sign in</button>
+    </form>
+    <p class="in-note">Demo members: <strong>hr.admin</strong>, <strong>billing.admin</strong> and <strong>staff</strong>, with the password set in the intranet's user secrets.</p>
+</div>
