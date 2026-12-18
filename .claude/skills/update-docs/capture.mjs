@@ -15,6 +15,7 @@
 // - redact: selectors whose matched elements are painted over with an opaque box before the capture.
 // - status: the HTTP status the shown page must answer with, for an error page that is the subject of the shot (such as 403).
 // - steps, in order: { "click": sel }, { "type": sel, "text": "..." }, { "submit": form sel }, { "waitFor": sel }, { "scrollTo": sel }.
+//   Each waits up to 10 seconds for its selector; "timeout": seconds waits longer, for an answer that takes a while (an AI model).
 // A shot fails when the page it would show answered with an HTTP status of 400 or more (or other than its status), also after a
 // step loaded another page.
 // Steps never click a consent, cookie or tracking control: shots run as a new visitor who has not consented, and a visible
@@ -321,7 +322,7 @@ async function requireGoodStatus(cdp, session, expected) {
 async function runStep(cdp, session, step) {
   const selector = step.click ?? step.type ?? step.submit ?? step.waitFor ?? step.scrollTo;
   if (!selector) throw new Error(`unknown step ${JSON.stringify(step)}`);
-  if (!(await waitForSelector(cdp, session, selector))) throw new Error(`selector not found: ${selector}`);
+  if (!(await waitForSelector(cdp, session, selector, step.timeout > 0 ? step.timeout * 1000 : undefined))) throw new Error(`selector not found: ${selector}`);
   const element = `document.querySelector(${JSON.stringify(selector)})`;
   if (step.click) await evaluate(cdp, session, `${element}.click()`);
   // Submits the form as Enter in one of its fields would, for search boxes that have no search button.

@@ -275,7 +275,9 @@ The **Fix these first** card on the same page is described in [Search insights](
 2. Check the **Date range** and **Segment** shown in the panel. They are the report's; change them on the report page. **Suggestions to block** uses the language chosen on the report, not the range or segment.
 3. Select **Run**. A review can take a few seconds; **Cancel** stops it.
 
-The results are suggestions only. Nothing changes until you act on a row, and a review is not stored: close the panel or choose another review and it is gone.
+![The AI review side panel after a No-result searches run for the last 30 days and all searches: rows such as gogue (22 searches, Typo, suggestion gouge), job openings (Missing synonym), wifi password, pizza delivery and returns policy (Missing content), and parking and shipping costs (Out of scope), each with its row actions]({{ "/assets/images/admin/search-reports-ai-review.png" | relative_url }})
+
+The results are suggestions only. Nothing changes until you act on a row, and a review is not stored: close the panel or choose another review and it is gone. Check each row before you act on it: in the example above, the AI service also proposed *sedeary* for *seady*, where *steady* was meant.
 
 | Review | Columns | Row actions |
 |---|---|---|

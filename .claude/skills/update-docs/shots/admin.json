@@ -500,5 +500,128 @@
       "[data-testid=\"account-panel\"]"
     ],
     "scale": 0.75
+  },
+  {
+    "name": "search-reports-ai-review",
+    "url": "http://heartwood.localhost:41413/admin/site-search/indexes/2/reports",
+    "path": "docs/assets/images/admin/search-reports-ai-review.png",
+    "viewport": {
+      "width": 1440,
+      "height": 1800
+    },
+    "steps": [
+      {
+        "waitFor": "#chartdiv canvas, #chartdiv svg"
+      },
+      {
+        "click": "button[aria-label=\"Review with AI\"]"
+      },
+      {
+        "click": "[role=\"dialog\"] button[aria-label=\"Run\"]"
+      },
+      {
+        "waitFor": "[role=\"dialog\"] [data-testid^=\"table-cell-\"]",
+        "timeout": 180
+      }
+    ],
+    "clip": {
+      "selector": "[role=\"dialog\"][class*=\"side-panel___\"]:has([data-testid^=\"table-cell-\"])",
+      "descendants": false
+    },
+    "redact": [
+      "[data-testid=\"account-panel\"]"
+    ],
+    "scale": 0.75
+  },
+  {
+    "name": "relevance-draft",
+    "url": "http://heartwood.localhost:41413/admin/site-search/indexes/2/relevance",
+    "path": "docs/assets/images/admin/relevance-draft.png",
+    "viewport": {
+      "width": 1440,
+      "height": 1800
+    },
+    "steps": [
+      {
+        "click": "button[aria-label=\"Grade a search\"]"
+      },
+      {
+        "type": "[role=\"dialog\"] form[role=\"search\"] input",
+        "text": "lathe chisel"
+      },
+      {
+        "submit": "[role=\"dialog\"] form[role=\"search\"]"
+      },
+      {
+        "waitFor": "[role=\"dialog\"] ol li"
+      },
+      {
+        "click": "[role=\"dialog\"] button[aria-label=\"Draft with AI\"]"
+      },
+      {
+        "waitFor": "[role=\"dialog\"] ol button[aria-label=\"Confirm\"]",
+        "timeout": 180
+      }
+    ],
+    "clip": {
+      "selector": "[role=\"dialog\"][class*=\"side-panel___\"]:has(ol)",
+      "descendants": false
+    },
+    "redact": [
+      "[data-testid=\"account-panel\"]"
+    ],
+    "scale": 0.75
+  },
+  {
+    "name": "relevance-baseline",
+    "url": "http://heartwood.localhost:41413/admin/site-search/indexes/2/relevance",
+    "path": "docs/assets/images/admin/relevance-baseline.png",
+    "viewport": "desktop",
+    "steps": [
+      {
+        "click": "button[aria-label=\"Grade a search\"]"
+      },
+      {
+        "type": "[role=\"dialog\"] form[role=\"search\"] input",
+        "text": "lathe chisel"
+      },
+      {
+        "submit": "[role=\"dialog\"] form[role=\"search\"]"
+      },
+      {
+        "waitFor": "[role=\"dialog\"] ol li"
+      },
+      {
+        "click": "[role=\"dialog\"] ol li:nth-child(2) input[value=\"3\"]"
+      },
+      {
+        "click": "[role=\"dialog\"] button[aria-label=\"Draft with AI\"]"
+      },
+      {
+        "waitFor": "[role=\"dialog\"] ol button[aria-label=\"Confirm\"]",
+        "timeout": 180
+      },
+      {
+        "click": "[role=\"dialog\"] button[aria-label=\"Save grades\"]"
+      },
+      {
+        "waitFor": "[role=\"dialog\"] button[aria-label=\"Save grades\"][disabled]"
+      },
+      {
+        "click": "[role=\"dialog\"] button[data-testid=\"side-panel-close\"]"
+      },
+      {
+        "waitFor": "[data-testid=\"table-cell-query\"]",
+        "timeout": 30
+      }
+    ],
+    "clip": {
+      "selector": "header[data-testid=\"Header\"] + div",
+      "descendants": false
+    },
+    "redact": [
+      "[data-testid=\"account-panel\"]"
+    ],
+    "scale": 0.75
   }
 ]

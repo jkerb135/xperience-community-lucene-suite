@@ -334,5 +334,36 @@
       }
     ],
     "scale": 0.75
+  },
+  {
+    "name": "related-tools-desktop",
+    "url": "http://heartwood.localhost:41413/shop/lathes-accessories/stillwater-12x18-midi-lathe",
+    "path": "docs/assets/images/example-store/related-tools-desktop.png",
+    "viewport": "desktop",
+    "steps": [
+      {
+        "waitFor": ".lucene-suite-related__item"
+      },
+      {
+        "scrollTo": ".lucene-suite-related"
+      }
+    ],
+    "clip": {
+      "selector": ".lucene-suite-related",
+      "padding": 16
+    },
+    "scale": 0.75
+  },
+  {
+    "name": "search-interpretation-desktop",
+    "url": "http://heartwood.localhost:41413/search?q=show%20me%20ironbark%20tools%20for%20turning%20bowls",
+    "path": "docs/assets/images/example-store/search-interpretation-desktop.png",
+    "viewport": "desktop",
+    "steps": [
+      {
+        "waitFor": ".lucene-suite-interpretation"
+      }
+    ],
+    "scale": 0.75
   }
 ]

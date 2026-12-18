@@ -54,6 +54,10 @@ In the browser, `endpointUrl(endpoint, state, names, { relatedTo })` from the [J
 
 Both find a page by its web page item GUID, the `ItemGuid` Kentico Lucene indexes a page under, and neither is ever recorded. A search that shows only one content type ([Search endpoint › Show only](search-endpoint#show-only)) keeps the list to that type, for example products under a product.
 
+In the example store, every product page ends with **Related tools** ([Example store scenarios › Related tools](example-store-scenarios#related-tools)). With embeddings from a local Ollama, the *Stillwater 12x18 Midi Lathe* gets four tools picked by meaning, none with *lathe* in its title:
+
+![The Related tools section under the Stillwater 12x18 Midi Lathe in the example store: four product cards, Tool Rest Set, Steady Rest, Grinder Platform and Ironbark 1" Oval Skew, each with its brand, price and stock](assets/images/example-store/related-tools-desktop.png)
+
 ## How related items are picked
 
 - **With embeddings.** When the item has a stored embedding ([Semantic search](semantic-search)), its related items are the documents whose embeddings are closest to it by cosine similarity: at most `LuceneSuite:Semantic:VectorCandidates` (default 50) at a similarity of at least `MinSimilarity` (default 0.55) ([Semantic search › Settings](semantic-search#settings)). Each scores its similarity. No embedding generator is called: the item's own stored embedding is compared.

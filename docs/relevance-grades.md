@@ -31,6 +31,8 @@ In **Site search → Indexes**, open an index and choose **Relevance**, next to 
 
 The header shows the baseline, as in *Mean NDCG@10: 0.71 over 24 graded searches (Standard ranking)*. The table lists each graded search with **Graded results** (the drafts not yet confirmed in brackets), **NDCG@10** and **Last graded**. When the index holds several languages, **Language** chooses whose searches you see; each language has its own grades, and *All languages* has its own too.
 
+![The Relevance page of the Heartwood index: Ranking method Standard ranking, Language All languages, the baseline "Mean NDCG@10: 0.63 over 1 graded search (Standard ranking)", and one row, lathe chisel, with Graded results "1 (8 drafts)", NDCG@10 0.63 and its Last graded date](assets/images/admin/relevance-baseline.png)
+
 ## Grade a search
 
 1. Choose **Grade a search**, or **Grade** in a search's row menu.
@@ -57,6 +59,10 @@ Grade a few results of each search, at least the ones that should come first. Th
 - Drafts fill only results you have not graded, and each shows a **Drafted** tag.
 - A drafted grade stays a draft until you change it or choose **Confirm**.
 - **Save grades** saves drafts as drafts. They are listed in **Graded results** in brackets, and they do not count toward the score until a person confirms them.
+
+![The Grade a search panel for "lathe chisel" after Draft with AI: nine results, each with a Drafted tag and a drafted grade, such as Relevant for Stillwater 12x18 Midi Lathe and Perfect for the article Taming the skew chisel, with Confirm and Clear next to each grade, and Save grades, Draft with AI and Close at the bottom](assets/images/admin/relevance-draft.png)
+
+The table under [Open the page](#open-the-page) shows the same search saved with *Taming the skew chisel* graded **Perfect** by hand and the other eight results drafted: **Graded results** reads *1 (8 drafts)*, and the score of 0.63 counts only the hand grade.
 
 The AI service receives the search, with email addresses and long numbers masked, and the titles and summaries of the results the panel shows. Results only signed-in visitors can see are never in the panel, so they are never sent.
 

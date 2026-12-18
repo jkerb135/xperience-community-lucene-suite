@@ -85,6 +85,12 @@ Only the submitted search is interpreted. From then on it is an ordinary filtere
 
 The Results widget and the `<lucene-suite-interpretation search="…" />` tag helper show each applied filter's label with its values, as in *Showing Brand: Hart; Price: ≤ 50 for “mallet”* (or without *for “…”* when no words are left) with a link labeled *Search the words instead*. The link searches the sentence as typed with `nl=off`. A facet or sort value shows as its option's label when the filter lists that option, else as bound; a range shows as *10–50*, *≥ 10* or *≤ 50*. Nothing renders when the search ran as typed. In code, `LuceneSuiteHtmlHelper.InterpretationAsync(search)` renders the same.
 
+On the example store's widgets search page with llama3.2, *show me ironbark tools for turning bowls* became the *Brand* filter *Ironbark Tool Co.* and the words *ironbark turning bowls* ([Example store scenarios › Natural-language filters](example-store-scenarios#natural-language-filters)):
+
+![The example store's search page for "show me ironbark tools for turning bowls": above "4 results", the notice "Showing Brand: Ironbark Tool Co. for “ironbark turning bowls”" with the link Search the words instead, and Ironbark product cards below](assets/images/example-store/search-interpretation-desktop.png)
+
+The model's answer can differ from one search to the next: the same sentence can also come back with *Section: Product* or a sort, or with nothing usable, in which case it is searched as typed.
+
 The view is `~/Views/Shared/LuceneSuite/Interpretation.cshtml`, with the `SuiteSearchPage` as its model; a site overrides it by placing a view at the same path. The strings are `Interpretation.Showing`, `Interpretation.ShowingFilters` and `Interpretation.SearchWords` ([Localization](localization)).
 
 ## AI review

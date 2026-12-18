@@ -643,6 +643,86 @@ Every product page ends with **Related tools**: up to four other products like i
 | Click a related tool, then open **Search reports** | Nothing new: related items are never recorded |
 | Home page, after the seed's Page Builder step (`seed/pagebuilder.py`) | The band **Tools for your first bowl**: the **Lucene Suite related items** widget with **Related to** the article *Your first bowl* and **Search** *Related tools* ([Widgets › Page Builder widgets](widgets#page-builder-widgets)) |
 
+## AI search with local models
+
+The store runs every AI feature of the Suite on local models: embeddings from `nomic-embed-text` for meaning, and the chat model `llama3.2` for natural-language filters, AI review and relevance drafts. Search text stays on the machine. All of it is off until you start the models and turn it on.
+
+### Start the models
+
+1. Start Ollama with Docker, from the repository root:
+
+   ```powershell
+   docker compose -f examples/LuceneSuite/docker-compose.yml up -d
+   ```
+
+   `docker-compose.yml` serves Ollama on `127.0.0.1:11434`, the default of `Heartwood:Ollama:BaseUrl`, and its `models` service pulls `nomic-embed-text` and `llama3.2` once (about 2.3 GB together), then exits. To pull other models, set `EMBEDDING_MODEL` or `CHAT_MODEL` before `docker compose up -d`, and set `Heartwood__Ollama__Model` or `Heartwood__Ollama__ChatModel` to match. `docker compose -f examples/LuceneSuite/docker-compose.yml down` stops it; add `-v` to delete the models too.
+2. Start the store with the models on and longer chat timeouts, in the same PowerShell window:
+
+   ```powershell
+   $env:Heartwood__Ollama__Enabled = "true"
+   $env:LuceneSuite__Chat__Timeout = "00:00:10"
+   $env:LuceneSuite__Chat__ReviewTimeout = "00:02:00"
+   dotnet run --project examples/LuceneSuite
+   ```
+
+   - `Heartwood__Ollama__Enabled` registers the Ollama embedding generator and the Ollama chat client (`Features/Search/Setup/HeartwoodSearchRegistration.cs`).
+   - `LuceneSuite__Chat__Timeout` is how long a search waits for the chat model before it runs as typed (default 2 seconds). A local model's first answer waits while the model loads.
+   - `LuceneSuite__Chat__ReviewTimeout` is how long **Review with AI** and **Draft with AI** wait (default 30 seconds). An AI review on llama3.2 on a CPU takes about 45 seconds.
+
+   Each default and range is in [Chat features › Settings](chat-features#settings).
+3. Rebuild the Heartwood index in the Kentico Lucene administration application, so every document gets its embedding ([Semantic search › Rebuild the index](semantic-search#rebuild-the-index)).
+4. In the admin, open **Site search → Indexes → Heartwood → Index settings**, turn on **Turn sentence-like searches into filters** (section **Filters**) and **Allow AI review in Search reports** (section **AI review**), and select **Save** ([Index settings › Filters](index-settings#filters), [Index settings › AI review](index-settings#ai-review)). With Continuous Integration on, saving writes the index settings to the repository; don't commit that file unless the example should ship with them on.
+
+When it worked, **Search reports** shows **Review with AI** at the top, and a product's **Related tools** change from products that share its words to products close in meaning.
+
+### Related tools by meaning
+
+| Try | What you see |
+|---|---|
+| `/shop/lathes-accessories/stillwater-12x18-midi-lathe` | **Related tools** with four products by meaning: *Tool Rest Set*, *Steady Rest*, *Grinder Platform* and *Ironbark 1" Oval Skew*, none with *lathe* in its title ([Related items › Show them on a page](related-items#show-them-on-a-page)). The tag and its search are in [Related tools](#related-tools) |
+| The same page with `Heartwood__Ollama__Enabled` off | The products that share the lathe's distinctive title and summary words ([Related items › How related items are picked](related-items#how-related-items-are-picked)) |
+
+### Natural-language filters
+
+A submitted search of at least 5 words, with no filter chosen, goes to the chat model, which picks values of the Store search's filters ([Chat features › When a search is turned into filters](chat-features#when-a-search-is-turned-into-filters)).
+
+| Try | What you see |
+|---|---|
+| `/search?q=show me ironbark tools for turning bowls` | Above the results, a notice such as *Showing Brand: Ironbark Tool Co. for “ironbark turning bowls”* with *Search the words instead*; the **Brand** filter shows *Ironbark Tool Co.* selected ([Chat features › The notice](chat-features#the-notice)) |
+| The same search again | Often a different answer: the model is not deterministic, and can add *Section: Product* or a sort, or answer nothing usable, in which case the sentence is searched as typed without a notice |
+| **Search the words instead** | The sentence searched as typed, with `nl=off` in the URL and no notice |
+| `/search?q=ironbark bowl gouge` | No notice: 3 words, fewer than `LuceneSuite:Chat:NaturalLanguageMinWords` (5) |
+
+### AI review
+
+| Where | Do | What you see |
+|---|---|---|
+| **Search reports** | **Review with AI** → **Review** *No-result searches* → **Run** | After about 45 seconds on a CPU, the period's no-result searches sorted into **Typo**, **Missing synonym**, **Missing content** and **Out of scope**, such as `gogue` → *gouge* (Typo) and `wifi password` (Missing content), with **Content gaps** below ([Search reports › AI review](search-reports#ai-review)) |
+| The same panel | **Review** *Synonym ideas* → **Run** | Synonym ideas with **Kind** and **Searches it would fix**, each with **Add synonym** |
+| The same panel | **Review** *Suggestions to block* → **Run** | Suggestions the model flags, each with a **Reason** and **Block suggestion** |
+
+Nothing is saved until you act on a row. llama3.2 is a small model, and its reviews show it: in a test run it proposed *sedeary* for `seady`, offered one "synonym" that joined twenty unrelated searches, and flagged harmless suggestions such as *tool rest set* as a sensitive topic. Read every row before you act on it. To try another chat model, pull it with `CHAT_MODEL` and select it with `Heartwood__Ollama__ChatModel` ([Start the models](#start-the-models)).
+
+### Relevance grades with drafts
+
+| Where | Do | What you see |
+|---|---|---|
+| **Relevance** | **Grade a search** → `lathe chisel` → **Search** → **Draft with AI** | Each of the 9 results gets a grade with a **Drafted** tag, such as **Perfect** for the article *Taming the skew chisel* ([Relevance grades › Draft grades with AI](relevance-grades#draft-grades-with-ai)) |
+| The same panel | Grade one result yourself, then **Save grades** | The table lists `lathe chisel` with **Graded results** such as *1 (8 drafts)*, and the baseline line above it, such as *Mean NDCG@10: 0.63 over 1 graded search (Standard ranking)*: only grades a person gave or confirmed count |
+
+With Continuous Integration on, saving also writes each grade, drafts included, as a file under `App_Data/CIRepository/@global/lucenesuite.relevancegrade/`; don't commit those files unless the example should ship with the grades.
+
+### Meaning and Hybrid
+
+The Heartwood index keeps **Standard ranking** in **Index settings → Ranking method**, so the storefront ranks by keywords even with embeddings. The embeddings still pick [related tools](#related-tools-by-meaning). To compare Hybrid with it without changing the index's setting:
+
+| Where | Do | What you see |
+|---|---|---|
+| **Relevance**, with at least one graded search | **Ranking method** → *Hybrid (keywords and meaning)* | Every score and the baseline measured with Hybrid; the index keeps its own method ([Relevance grades › Compare ranking methods](relevance-grades#compare-ranking-methods)) |
+| **A/B tests** | A variant with **Ranking method** *Hybrid (keywords and meaning)* | Visitors of that variant get Hybrid; the test compares it with Standard ([Semantic search › Choose Hybrid](semantic-search#choose-hybrid)) |
+
+How Hybrid combines the two lists is in [Semantic search › How Hybrid ranks](semantic-search#how-hybrid-ranks).
+
 ## Popular searches
 
 An empty search page (`/search`, `/search/mvc`, `/search/htmx`, `/search/tag-helpers`) lists up to 6 **Popular searches**: the most searched queries of the last 30 complete UTC days, from `ISuiteSearchMetrics.Queries` ([Read search metrics](analytics-from-code#read-search-metrics)). `Features/Search/PopularSearchesViewComponent.cs` keeps a query only when:
