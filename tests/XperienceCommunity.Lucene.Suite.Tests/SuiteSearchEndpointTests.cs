@@ -608,6 +608,9 @@ public sealed class SuiteSearchEndpointTests
             builder.Host.UseDefaultServiceProvider(provider => (provider.ValidateOnBuild, provider.ValidateScopes) = (false, true));
             var options = new SuiteSearchOptions();
             options.SearchFields[index] = new() { ["Title"] = 1f };
+            // The default endpoints' indexes have fields too, whichever index the host resolves: a mapped search over an index without them fails.
+            options.SearchFields.TryAdd(Index, new() { ["Title"] = 1f });
+            options.SearchFields.TryAdd("gone", new() { ["Title"] = 1f });
             var collection = builder.Services;
             collection.AddSingleton<TimeProvider>(new ManualClock(new DateTimeOffset(2026, 12, 10, 12, 0, 0, TimeSpan.Zero)));
             collection.AddSingleton<ILuceneIndexManager>(new KnownIndex(index));

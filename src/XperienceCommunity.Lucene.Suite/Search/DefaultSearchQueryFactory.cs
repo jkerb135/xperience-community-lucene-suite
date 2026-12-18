@@ -33,17 +33,26 @@ public sealed class DefaultSearchQueryFactory : ISearchQueryFactory
     /// <summary>True when the factory searches the effective index settings (so a draft field weights scope reaches it); false for the appsettings-only factory.</summary>
     internal bool ReadsIndexSettings => indexSettings is not null;
 
+    /// <summary>The fields searched in <paramref name="indexName"/> with their boosts: the admin's Index settings, else <c>LuceneSuite:SearchFields</c>; empty when neither has any.</summary>
+    /// <param name="indexName">The index.</param>
+    internal IReadOnlyCollection<KeyValuePair<string, float>> Fields(string indexName) =>
+        indexSettings is not null
+            ? indexSettings.GetOrDefaults(indexName).FieldWeights
+            : options.Value.SearchFields.TryGetValue(indexName, out var configured) ? configured : [];
+
+    /// <summary>The message for an index with no searched fields, naming it and both places to set them.</summary>
+    /// <param name="indexName">The index.</param>
+    internal static string NoFields(string indexName) =>
+        $"No search fields are configured for index '{indexName}'. Save field weights in Index settings in the admin, or set LuceneSuite:SearchFields[\"{indexName}\"] (for example in AddLuceneSuite's options).";
+
     /// <inheritdoc />
     /// <exception cref="InvalidOperationException">The index has no searched fields in either the admin's Index settings or appsettings.</exception>
     public Query Create(string indexName, string queryText, Analyzer analyzer)
     {
-        IReadOnlyCollection<KeyValuePair<string, float>> fields = indexSettings is not null
-            ? indexSettings.GetOrDefaults(indexName).FieldWeights
-            : options.Value.SearchFields.TryGetValue(indexName, out var configured) ? configured : [];
+        var fields = Fields(indexName);
         if (fields.Count == 0)
         {
-            throw new InvalidOperationException(
-                $"No search fields are configured for index '{indexName}'. Save field weights in Index settings in the admin, or set LuceneSuite:SearchFields[\"{indexName}\"].");
+            throw new InvalidOperationException(NoFields(indexName));
         }
 
         var builder = new QueryBuilder(analyzer);

@@ -133,8 +133,10 @@ To skip the dev server, build in `Release` (`dotnet build -c Release`), which em
 `SearchFields` tells the default query builder which index fields the query text is matched against, and their boosts. Field weights saved for an index in its Index settings replace this entry for that index (see [Per-index settings](configuration#per-index-settings)). A search with query text on an index that has neither throws:
 
 ```
-System.InvalidOperationException: No search fields are configured for index 'SiteSearch'. Save field weights in Index settings in the admin, or set LuceneSuite:SearchFields["SiteSearch"].
+System.InvalidOperationException: No search fields are configured for index 'SiteSearch'. Save field weights in Index settings in the admin, or set LuceneSuite:SearchFields["SiteSearch"] (for example in AddLuceneSuite's options).
 ```
+
+A search declared with `AddLuceneSuiteSearch` or mapped with `MapLuceneSuiteSearch` over such an index fails at startup instead, with the same message (for a declared search, in an `OptionsValidationException` naming the search). A site that registers its own `ISearchQueryFactory` chooses the fields itself and is not checked.
 
 Searches without query text (browse) work without it. Index names are case-insensitive. You can set the fields in `appsettings.json` instead of code; see [Configuration](configuration).
 

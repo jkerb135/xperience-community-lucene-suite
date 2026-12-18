@@ -55,7 +55,8 @@ public static class SuiteSearchEndpoints
     /// <exception cref="ArgumentNullException">When <paramref name="endpoints"/> or <paramref name="definition"/> is null.</exception>
     /// <exception cref="ArgumentException">When <paramref name="pattern"/> is blank.</exception>
     /// <exception cref="InvalidOperationException">
-    /// When <typeparamref name="TDocument"/> or the definition is invalid, an option is out of range, a projector for the index projects another
+    /// When <typeparamref name="TDocument"/> or the definition is invalid, the index has no searched fields (in the admin's Index settings or
+    /// <c>LuceneSuite:SearchFields</c>, unless the site registered its own query factory), an option is out of range, a projector for the index projects another
     /// document type or shares a content type or schema with another, a schema projector's schema is unknown or ambiguous for a content type, or
     /// the Suite's services are not registered; the message names the problem, so the
     /// application fails at startup rather than on the first request. Also when the type-ahead field is blank or is declared on
@@ -71,6 +72,11 @@ public static class SuiteSearchEndpoints
         ArgumentNullException.ThrowIfNull(definition);
 
         var endpoint = Create(endpoints.ServiceProvider, pattern, null, definition, configure);
+        if (MissingSearchFields(endpoints.ServiceProvider, definition.IndexName) is { } problem)
+        {
+            throw new InvalidOperationException($"Lucene Suite search endpoint '{pattern}': {problem}");
+        }
+
         // Typed as a Delegate so minimal APIs write the returned IResult; a bare lambda over HttpContext would bind as a RequestDelegate and discard it.
         Func<HttpContext, Task<IResult>> handler = endpoint.HandleAsync;
         var builder = endpoints.MapGet(pattern, handler);
@@ -117,6 +123,18 @@ public static class SuiteSearchEndpoints
         Func<HttpContext, Task<IResult>> handler = endpoint.HandleAsync;
         return endpoints.MapGet(pattern, handler);
     }
+
+    /// <summary>
+    /// Says why every search of <paramref name="indexName"/> would fail with the Suite's own query factory: no searched fields in the admin's
+    /// Index settings or in <c>LuceneSuite:SearchFields</c>. Null when it has fields, or when the site registered its own query factory, which
+    /// chooses the fields itself. Reads the index settings, which may read the database.
+    /// </summary>
+    /// <param name="services">The application's root services.</param>
+    /// <param name="indexName">The searched index.</param>
+    internal static string? MissingSearchFields(IServiceProvider services, string indexName) =>
+        services.GetService<ISearchQueryFactory>() is DefaultSearchQueryFactory factory && factory.Fields(indexName).Count == 0
+            ? DefaultSearchQueryFactory.NoFields(indexName)
+            : null;
 
     /// <summary>Checks a search and builds what runs it: the search service, the projection and the endpoint around them.</summary>
     /// <typeparam name="TDocument">The index's document type.</typeparam>

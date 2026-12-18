@@ -185,7 +185,8 @@ public static class LuceneSuiteWidgetsServiceCollectionExtensions
     /// endpoint that maps it (<see cref="SuiteSearchEndpoints.MapLuceneSuiteSearch(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder, string, string)"/>).
     /// Analytics record its searches under <paramref name="name"/> as their source, and projectors receive it as
     /// <see cref="Projection.SuiteProjectionContext.EndpointName"/>. The declaration is checked when the application starts, with the checks
-    /// <see cref="SuiteSearchEndpoints.MapLuceneSuiteSearch{TDocument}"/> runs, whether or not an endpoint maps it; an invalid one stops startup
+    /// <see cref="SuiteSearchEndpoints.MapLuceneSuiteSearch{TDocument}"/> runs (including that its index has searched fields), whether or not an
+    /// endpoint maps it; an invalid one stops startup
     /// with an <see cref="OptionsValidationException"/> naming it. Call after AddLuceneSuiteWidgets.
     /// </summary>
     /// <typeparam name="TDocument">The index's document type.</typeparam>
@@ -222,7 +223,11 @@ public static class LuceneSuiteWidgetsServiceCollectionExtensions
             throw new ArgumentException($"A Lucene Suite search named '{name}' is already declared; names must be unique, ignoring case.", nameof(name));
         }
 
-        services.AddSingleton(new SuiteSearchDeclaration(name, provider => SuiteSearchEndpoints.Create(provider, name, name, definition, configure)));
+        services.AddSingleton(new SuiteSearchDeclaration(name, provider =>
+        {
+            var search = SuiteSearchEndpoints.Create(provider, name, name, definition, configure);
+            return SuiteSearchEndpoints.MissingSearchFields(provider, definition.IndexName) is { } problem ? throw new InvalidOperationException(problem) : search;
+        }));
         return services;
     }
 

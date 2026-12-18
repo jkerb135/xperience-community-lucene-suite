@@ -35,7 +35,7 @@ To build a search page on an endpoint in the browser, the Suite's JavaScript cor
 
 4. Start the site and open `/api/store?q=lathe`. The response is JSON with `"status": "ok"` ([Response](#response)).
 
-Mapping checks the document type, the definition and the [options](#endpoint-options). A problem throws `InvalidOperationException` with a message that names it, so the site fails at startup instead of on the first request. Mapping without `AddLuceneSuiteWidgets` throws too.
+Mapping checks the document type, the definition, the [options](#endpoint-options) and that the index has [search fields](getting-started#search-fields-are-required). A problem throws `InvalidOperationException` with a message that names it, so the site fails at startup instead of on the first request. Mapping without `AddLuceneSuiteWidgets` throws too.
 
 `MapLuceneSuiteSearch` returns the endpoint's `RouteHandlerBuilder`; see [Authorization, CORS and names](#authorization-cors-and-names).
 
