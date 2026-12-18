@@ -10,6 +10,7 @@ using Lucene.Net.Facet;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 
+using XperienceCommunity.Lucene.Suite.Search;
 using XperienceCommunity.Lucene.Suite.Semantic;
 
 namespace XperienceCommunity.Lucene.Suite.Documents;
@@ -57,9 +58,16 @@ public sealed class SuiteDocumentWriter<T>
 
     /// <summary>
     /// Generates the embedding <see cref="WriteAsync"/> stores for each document with semantic fields (<see cref="SuiteTextFieldAttribute.Semantic"/>).
-    /// Null, the default, stores none. The generator receives the semantic fields' text, so a hosted provider receives the indexed content.
+    /// Null, the default, stores none. The generator receives the semantic fields' text, so a hosted provider receives the indexed content of
+    /// public documents, and of secured ones only with <see cref="SuiteSemanticOptions.EmbedSecuredDocuments"/>.
     /// </summary>
     public IEmbeddingGenerator<string, Embedding<float>>? Embeddings { get; init; }
+
+    /// <summary>
+    /// The site's <c>LuceneSuite:Semantic</c> settings <see cref="WriteAsync"/> applies: whether secured documents are
+    /// embedded. Null, the default, applies their defaults. Pass <c>IOptions&lt;SuiteSearchOptions&gt;.Value.Semantic</c>.
+    /// </summary>
+    public SuiteSemanticOptions? Semantic { get; init; }
 
     /// <summary>
     /// Most characters of a document's semantic text sent to <see cref="Embeddings"/>, counted on the plain text after markup is removed; longer
@@ -80,7 +88,13 @@ public sealed class SuiteDocumentWriter<T>
     /// A secured item (<see cref="IIndexEventItemModel.IsSecured"/>) whose document has no <see cref="SuiteDocument.Access"/>, or
     /// <see cref="SuiteAccess.Public"/>, is written as <see cref="SuiteAccess.Nobody"/> and reported to <see cref="Logger"/>.
     /// </remarks>
-    public Document Write(T document, IIndexEventItemModel item)
+    public Document Write(T document, IIndexEventItemModel item) => Build(document, item).Document;
+
+    /// <summary>Builds the Lucene document of <paramref name="document"/>, as <see cref="Write"/> describes.</summary>
+    /// <param name="document">The values to index.</param>
+    /// <param name="item">The item Kentico is indexing.</param>
+    /// <returns>The document and the access written into it.</returns>
+    private (Document Document, SuiteAccess Access) Build(T document, IIndexEventItemModel item)
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(item);
@@ -116,18 +130,21 @@ public sealed class SuiteDocumentWriter<T>
             result.Add(new FacetField(BaseDocumentProperties.CONTENT_TYPE_NAME, item.ContentTypeName));
         }
 
-        foreach (var token in Access(document, item).Tokens)
+        var access = Access(document, item);
+        foreach (var token in access.Tokens)
         {
             result.Add(new StringField(SuiteAccess.FieldName, token, Field.Store.NO));
         }
 
-        return result;
+        return (result, access);
     }
 
     /// <summary>
     /// Builds the Lucene document of <paramref name="document"/> like <see cref="Write"/> and, when <see cref="Embeddings"/> is set and the document
     /// has semantic text, adds its embedding as the <see cref="SuiteEmbedding.FieldName"/> field. The generator receives plain text: HTML in the
-    /// semantic fields (rich text) is sent without its tags, scripts and styles, with entities decoded.
+    /// semantic fields (rich text) is sent without its tags, scripts and styles, with entities decoded. A document a visitor who is not signed in
+    /// may not see (members-only, role-restricted or written as visible to nobody) gets no embedding, so its text never reaches the provider,
+    /// unless <see cref="SuiteSemanticOptions.EmbedSecuredDocuments"/> is on; it is still found by its words.
     /// </summary>
     /// <param name="document">The values to index.</param>
     /// <param name="item">The item Kentico is indexing.</param>
@@ -137,8 +154,11 @@ public sealed class SuiteDocumentWriter<T>
     /// <remarks>Calls the generator once per document, with <see cref="SuiteEmbeddingPurpose.Document"/> as the purpose.</remarks>
     public async Task<Document> WriteAsync(T document, IIndexEventItemModel item, CancellationToken cancellationToken = default)
     {
-        var result = Write(document, item);
-        if (Embeddings is null || EmbeddingInput(document) is not { Length: > 0 } input)
+        var (result, access) = Build(document, item);
+        var semantic = Semantic ?? new SuiteSemanticOptions();
+        // Public as the search sees it: the access holds a token of a visitor who is not signed in.
+        bool isPublic = access.Tokens.Intersect(SuiteAccess.VisitorTokens(false, []), StringComparer.Ordinal).Any();
+        if (Embeddings is null || !isPublic && !semantic.EmbedSecuredDocuments || EmbeddingInput(document) is not { Length: > 0 } input)
         {
             return result;
         }

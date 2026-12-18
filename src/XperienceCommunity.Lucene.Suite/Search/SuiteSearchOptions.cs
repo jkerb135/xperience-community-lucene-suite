@@ -97,6 +97,13 @@ public sealed class SuiteSemanticOptions
     /// closer to the top ones. Default 60, greater than zero.
     /// </summary>
     public double RrfK { get; set; } = 60;
+
+    /// <summary>
+    /// Whether documents a visitor who is not signed in may not see (members-only or role-restricted) are embedded at index time too. Off by
+    /// default: their text then never reaches the embedding provider, and they are found by their words only. Turn it on only with a provider that
+    /// keeps the text on your servers, or one you may share secured content with.
+    /// </summary>
+    public bool EmbedSecuredDocuments { get; set; }
 }
 
 /// <summary>Limits on reading the text of asset files for indexing (<c>LuceneSuite:AssetText</c>), applied by <see cref="Documents.SuiteAssetText"/>.</summary>

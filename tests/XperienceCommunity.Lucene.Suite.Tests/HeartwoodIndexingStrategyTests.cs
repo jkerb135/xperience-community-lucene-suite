@@ -13,6 +13,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Lucene.Suite.Documents;
+using XperienceCommunity.Lucene.Suite.Search;
 using XperienceCommunity.Lucene.Suite.Semantic;
 
 namespace XperienceCommunity.Lucene.Suite.Tests;
@@ -119,7 +120,7 @@ public sealed class HeartwoodIndexingStrategyTests
         ProductPage page, bool pageSecured, bool includeSecured, string language = "en", IEmbeddingGenerator<string, Embedding<float>>? embeddings = null)
     {
         var options = Options.Create(new LuceneSearchOptions { IncludeSecuredItems = includeSecured });
-        var strategy = new HeartwoodIndexingStrategy(null!, null!, null!, options, NullLogger<HeartwoodIndexingStrategy>.Instance, embeddings);
+        var strategy = new HeartwoodIndexingStrategy(null!, null!, null!, options, Options.Create(new SuiteSearchOptions()), NullLogger<HeartwoodIndexingStrategy>.Instance, embeddings);
         var item = new IndexEventWebPageItemModel(1, Guid.NewGuid(), language, ProductPage.CONTENT_TYPE_NAME, "payroll", pageSecured, 1, 1, "Heartwood", "/shop/payroll", 0);
         return strategy.Map(page, item);
     }

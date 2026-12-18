@@ -6,6 +6,7 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 
 using XperienceCommunity.Lucene.Suite.Documents;
+using XperienceCommunity.Lucene.Suite.Search;
 using XperienceCommunity.Lucene.Suite.Semantic;
 
 namespace XperienceCommunity.Lucene.Suite.Tests;
@@ -38,6 +39,32 @@ public sealed class SemanticIndexingTests
         Assert.Null(withoutGenerator.GetField(SuiteEmbedding.FieldName));
         Assert.Null(withoutSemantic.GetField(SuiteEmbedding.FieldName));
         Assert.Empty(embeddings.Calls);
+    }
+
+    // Bug: the text of members-only or role-restricted documents (or a secured item written as visible to nobody) is sent to the provider by
+    // default, the opt-in does not embed them, or public documents stop being embedded.
+    [Theory]
+    [InlineData("public", false, false, true)]
+    [InlineData("members", false, false, false)]
+    [InlineData("roles", false, false, false)]
+    [InlineData("public", true, false, false)]
+    [InlineData("members", false, true, true)]
+    [InlineData("roles", false, true, true)]
+    public async Task WriteAsync_EmbedsDocumentsOfVisitorsWhoAreNotSignedIn_AndSecuredOnesOnlyWhenOptedIn(
+        string access, bool itemSecured, bool embedSecured, bool embedded)
+    {
+        var embeddings = new FakeEmbeddings(_ => [1f, 0f]);
+        var writer = new SuiteDocumentWriter<GuideDocument> { Embeddings = embeddings, Semantic = new SuiteSemanticOptions { EmbedSecuredDocuments = embedSecured } };
+        var document = new GuideDocument
+        {
+            Title = "Payroll",
+            Access = access switch { "members" => SuiteAccess.Members, "roles" => SuiteAccess.Roles(["HR"]), _ => SuiteAccess.Public },
+        };
+
+        var written = await writer.WriteAsync(document, new IndexEventReusableItemModel(1, Guid.NewGuid(), "en", "Shop.GuidePage", "item", itemSecured, 1, 1));
+
+        Assert.Equal(embedded, written.GetField(SuiteEmbedding.FieldName) is not null);
+        Assert.Equal(embedded, embeddings.Calls.Count > 0);
     }
 
     // Bug: a provider failure fails the item's indexing, logs every item, or logs the document's text.

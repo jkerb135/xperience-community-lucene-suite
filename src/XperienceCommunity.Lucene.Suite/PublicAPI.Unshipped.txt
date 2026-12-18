@@ -2597,3 +2597,7 @@ virtual XperienceCommunity.Lucene.Suite.Relevance.RelevanceGradeInfo.RelevanceGr
 virtual XperienceCommunity.Lucene.Suite.Relevance.RelevanceGradeInfo.RelevanceGradeID.get -> int
 virtual XperienceCommunity.Lucene.Suite.Relevance.RelevanceGradeInfo.RelevanceGradeID.set -> void
 XperienceCommunity.Lucene.Suite.Ai.SuiteAiFunctions.RelevanceBaselineAsync(string! index, string? method = null, string? language = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceMeasure!>!
+XperienceCommunity.Lucene.Suite.Documents.SuiteDocumentWriter<T>.Semantic.get -> XperienceCommunity.Lucene.Suite.Search.SuiteSemanticOptions?
+XperienceCommunity.Lucene.Suite.Documents.SuiteDocumentWriter<T>.Semantic.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSemanticOptions.EmbedSecuredDocuments.get -> bool
+XperienceCommunity.Lucene.Suite.Search.SuiteSemanticOptions.EmbedSecuredDocuments.set -> void
