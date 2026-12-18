@@ -30,7 +30,7 @@ import {
   type TableRow,
 } from "@kentico/xperience-admin-components";
 import { compareStatus, type DeveloperFilters } from "./filters";
-import type { ContextChoices } from "./ContextsPanel";
+import type { GroupChoices } from "./ContactGroupsPanel";
 import { VisitorRow } from "./VisitorRow";
 import {
   columnArguments,
@@ -71,7 +71,7 @@ interface CompareViewProps {
   /** The shared developer filters and sort, sent by both columns. */
   readonly developer: DeveloperFilters;
   readonly titleField: string | undefined;
-  readonly contextChoices: ContextChoices;
+  readonly groupChoices: GroupChoices;
   readonly onOpenHit: OpenHit;
   /** Runs a column's "Did you mean" suggestion as the shared query. */
   readonly onRunSuggestion: (text: string) => void;
@@ -84,8 +84,8 @@ interface CompareViewProps {
   /** Both columns' settings, held by the page so they survive a switch to Results and back. */
   readonly sides: Sides;
   readonly onSidesChange: (change: (current: Sides) => Sides) => void;
-  /** Contexts of the visitor both views share; a column without its own searches with them. */
-  readonly sharedContexts: readonly string[];
+  /** Contact groups of the visitor both views share; a column without its own searches with them. */
+  readonly sharedGroups: readonly string[];
   /** The content language both columns search, as the page's Language choice sets it; null for every language. */
   readonly language: string | null;
   /** Results per column, one of {@link COMPARE_ROWS}; held by the page like the column settings. */
@@ -156,15 +156,15 @@ const useColumnSearch = (
   query: string,
   selection: FacetSelection,
   settings: SideSettings,
-  sharedContexts: readonly string[],
+  sharedGroups: readonly string[],
   draft: string | null,
   developer: DeveloperFilters,
   rows: number,
   language: string | null,
   variant: ViewedVariant | null,
 ) => {
-  // Resolved here, so a change of the shared contexts does not search a column with its own again.
-  const contexts = settings.contexts ?? sharedContexts;
+  // Resolved here, so a change of the shared contact groups does not search a column with its own again.
+  const contactGroups = settings.contactGroups ?? sharedGroups;
   const { executeCommand } = usePageCommandProvider();
   const [request] = useState(latestRequest);
   const [result, setResult] = useState<SearchResult>();
@@ -178,7 +178,7 @@ const useColumnSearch = (
       const { latest, value } = await request((abort) =>
         executeCommand<SearchResult, object>(
           "Search",
-          columnArguments(query, selection, rows, settings, contexts, draft, developer, language, variant),
+          columnArguments(query, selection, rows, settings, contactGroups, draft, developer, language, variant),
           undefined,
           abort,
         ),
@@ -192,7 +192,7 @@ const useColumnSearch = (
         }
       }
     })();
-  }, [executeCommand, request, query, selection, settings, contexts, draft, developer, rows, language, variant]);
+  }, [executeCommand, request, query, selection, settings, contactGroups, draft, developer, rows, language, variant]);
 
   return { result, lastGood, loading, failed };
 };
@@ -221,7 +221,7 @@ export const CompareView = ({
   selection,
   developer,
   titleField,
-  contextChoices,
+  groupChoices,
   onOpenHit,
   onRunSuggestion,
   draft,
@@ -229,7 +229,7 @@ export const CompareView = ({
   indexSettingsPath,
   sides,
   onSidesChange,
-  sharedContexts,
+  sharedGroups,
   language,
   rows,
   onRowsChange,
@@ -241,8 +241,8 @@ export const CompareView = ({
   const variantKey = variant?.key;
   const baselineVariant = useMemo(() => (testId === undefined ? null : { testId, key: CONTROL }), [testId]);
   const tunedVariant = useMemo(() => (testId === undefined || variantKey === undefined ? null : { testId, key: variantKey }), [testId, variantKey]);
-  const baselineSearch = useColumnSearch(query, selection, sides.baseline, sharedContexts, draft, developer, rows, language, baselineVariant);
-  const tunedSearch = useColumnSearch(query, selection, sides.tuned, sharedContexts, draft, developer, rows, language, tunedVariant);
+  const baselineSearch = useColumnSearch(query, selection, sides.baseline, sharedGroups, draft, developer, rows, language, baselineVariant);
+  const tunedSearch = useColumnSearch(query, selection, sides.tuned, sharedGroups, draft, developer, rows, language, tunedVariant);
   // What each column shows; a rejection is reported from the latest result while these stay visible.
   const baseline = { result: shownResult(baselineSearch) };
   const tuned = { result: shownResult(tunedSearch) };
@@ -358,18 +358,18 @@ export const CompareView = ({
             <VisitorRow
               id={`compare-${key}`}
               caption={
-                settings.contexts === null
+                settings.contactGroups === null
                   ? text("lucenesuite.client.compare.visitor.shared")
                   : baselineSide
                     ? text("lucenesuite.client.compare.visitor.baseline")
                     : text("lucenesuite.client.compare.visitor.tuned")
               }
               changeLabel={baselineSide ? text("lucenesuite.client.compare.visitor.change.baseline") : text("lucenesuite.client.compare.visitor.change.tuned")}
-              contexts={settings.contexts ?? sharedContexts}
-              removable={settings.contexts !== null}
-              choices={contextChoices}
-              onChange={(contexts) => update({ contexts })}
-              onUseShared={settings.contexts === null ? undefined : () => update({ contexts: null })}
+              contactGroups={settings.contactGroups ?? sharedGroups}
+              removable={settings.contactGroups !== null}
+              choices={groupChoices}
+              onChange={(contactGroups) => update({ contactGroups })}
+              onUseShared={settings.contactGroups === null ? undefined : () => update({ contactGroups: null })}
             />
             {failedSteps.map((step) => (
               <NotificationBarWarning key={step.id}>{stepFailed(step.id)}</NotificationBarWarning>

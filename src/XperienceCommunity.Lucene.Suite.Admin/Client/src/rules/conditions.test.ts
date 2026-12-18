@@ -71,14 +71,14 @@ test("switching a group between any and all changes only that group", () => {
 
 test("server errors land on their condition, their group, or the whole field", () => {
   const errors = partitionConditionErrors([
-    { path: "groups[1].conditions[0].properties.contexts[2]", message: "a" },
+    { path: "groups[1].conditions[0].properties.contactGroups[2]", message: "a" },
     { path: "groups[1].conditions[0]", message: "b" },
     { path: "groups[1].conditions", message: "c" },
     { path: "groups[10].conditions[0].type", message: "d" },
     { path: "match", message: "e" },
   ]);
 
-  assert.deepEqual(errors.entry(1, 0).map((error) => [error.field, error.message]), [["properties.contexts[2]", "a"], ["", "b"]]);
+  assert.deepEqual(errors.entry(1, 0).map((error) => [error.field, error.message]), [["properties.contactGroups[2]", "a"], ["", "b"]]);
   assert.deepEqual(errors.entry(10, 0).map((error) => error.field), ["type"]);
   assert.deepEqual(errors.entry(1, 1), []);
   assert.deepEqual(errors.group(1).map((error) => error.message), ["c"]);

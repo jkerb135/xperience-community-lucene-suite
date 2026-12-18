@@ -29,7 +29,7 @@ export interface ConditionsModel {
 export const PRESET = {
   queryText: "LuceneSuite.QueryText",
   facet: "LuceneSuite.Facet",
-  visitorContext: "LuceneSuite.VisitorContext",
+  contactGroup: "LuceneSuite.ContactGroup",
   queryMatchesField: "LuceneSuite.QueryMatchesField",
 } as const;
 
@@ -112,8 +112,8 @@ export const initialProperties = (type: string): unknown => {
       return { anchoring: "contains", pattern: "" };
     case PRESET.facet:
       return { dimension: "", value: "" };
-    case PRESET.visitorContext:
-      return { contexts: [""] };
+    case PRESET.contactGroup:
+      return { contactGroups: [""] };
     case PRESET.queryMatchesField:
       return { field: "" };
     default:
@@ -195,7 +195,7 @@ export const fieldControl = (result: IndexFieldsResult | null | undefined): "loa
 
 /**
  * The path of a condition's setting below the condition, as server errors name it.
- * @param field The setting's path below the settings, such as "pattern" or "contexts[1]".
+ * @param field The setting's path below the settings, such as "pattern" or "contactGroups[1]".
  */
 export const settingPath = (field: string) => ["properties", field].join(".");
 
@@ -287,7 +287,7 @@ export interface EntryControlProps {
   readonly editable: boolean;
   /** A page-unique id for a control of this condition. */
   readonly id: (suffix: string) => string;
-  /** The error props of the control editing `field`, a path below the settings such as "pattern" or "contexts[1]". */
+  /** The error props of the control editing `field`, a path below the settings such as "pattern" or "contactGroups[1]". */
   readonly error: (field: string) => { invalid: boolean; validationMessage?: string; onBlur: (event: FocusEvent<HTMLElement>) => void };
   /** Marks `field` as left, so its error may show. */
   readonly touch: (field: string) => void;

@@ -2,27 +2,25 @@ import "../test-english.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  customerDataPlatformGroups,
-  addContext,
   columnArguments,
   compareSummary,
-  contextLabel,
   defaultSides,
   draftArgument,
   markerLabel,
   missingFrom,
   rankChanges,
+  groupLabel,
   searchArguments,
-  typedContextHelp,
-  withGroups,
+  toggleGroup,
+  unavailableGroups,
 } from "./compare.ts";
 
 const hits = (...guids: Array<string | null>) => guids.map((itemGuid) => ({ itemGuid }));
 
 test("without a draft, defaults compare an untuned baseline with a tuned column, both as the shared visitor", () => {
   assert.deepEqual(defaultSides(false, true, false), {
-    baseline: { applyRules: false, applySynonyms: false, applyStopwords: false, applyTypoTolerance: false, contexts: null, draftWeights: false },
-    tuned: { applyRules: true, applySynonyms: true, applyStopwords: true, applyTypoTolerance: false, contexts: null, draftWeights: false },
+    baseline: { applyRules: false, applySynonyms: false, applyStopwords: false, applyTypoTolerance: false, contactGroups: null, draftWeights: false },
+    tuned: { applyRules: true, applySynonyms: true, applyStopwords: true, applyTypoTolerance: false, contactGroups: null, draftWeights: false },
   });
 });
 
@@ -35,7 +33,7 @@ test("without a draft, typo tolerance starts off for Baseline and at the index's
 
 test("with a draft, both columns search as a visitor does and only the draft weights differ", () => {
   for (const typoTolerance of [true, false]) {
-    const visitor = { applyRules: true, applySynonyms: true, applyStopwords: true, applyTypoTolerance: typoTolerance, contexts: null };
+    const visitor = { applyRules: true, applySynonyms: true, applyStopwords: true, applyTypoTolerance: typoTolerance, contactGroups: null };
     assert.deepEqual(defaultSides(true, true, typoTolerance), {
       baseline: { ...visitor, draftWeights: false },
       tuned: { ...visitor, draftWeights: true },
@@ -68,7 +66,7 @@ test("each column sends its typo tolerance switch explicitly, on or off, with th
     applySynonyms: true,
     applyStopwords: true,
     applyTypoTolerance: true,
-    contexts: [],
+    contactGroups: [],
     draftFieldWeights: draft,
   });
   assert.equal("draftFieldWeights" in baseline, false);
@@ -118,20 +116,21 @@ test("a chosen test variant is sent by the column and the Results search that us
   assert.equal("testId" in columnArguments("bowl", {}, 20, tuned, [], null), false);
 });
 
-test("a column without its own contexts follows the shared ones; a column with its own does not", () => {
+// Bug: a column's own contact groups leak into the other column, or a column without its own stops following the shared visitor.
+test("a column without its own contact groups follows the shared ones; a column with its own does not", () => {
   const { baseline, tuned } = defaultSides(false, true, false);
-  const own = { ...tuned, contexts: ["wholesale"] };
-  const anonymous = { ...tuned, contexts: [] };
+  const own = { ...tuned, contactGroups: ["wholesale"] };
+  const none = { ...tuned, contactGroups: [] };
 
   for (const shared of [[], ["VIP"], ["VIP", "mobile"]]) {
-    assert.deepEqual(columnArguments("mug", {}, 20, baseline, shared, null).contexts, shared);
-    assert.deepEqual(columnArguments("mug", {}, 20, own, shared, null).contexts, ["wholesale"]);
-    // Its own contexts can also be none: that column stays an anonymous visitor.
-    assert.deepEqual(columnArguments("mug", {}, 20, anonymous, shared, null).contexts, []);
+    assert.deepEqual(columnArguments("mug", {}, 20, baseline, shared, null).contactGroups, shared);
+    assert.deepEqual(columnArguments("mug", {}, 20, own, shared, null).contactGroups, ["wholesale"]);
+    // Its own contact groups can also be none: that column stays a visitor in no group.
+    assert.deepEqual(columnArguments("mug", {}, 20, none, shared, null).contactGroups, []);
   }
 });
 
-test("a Results search carries the shared contexts with its page and switches", () => {
+test("a Results search carries the shared contact groups with its page and switches", () => {
   const steps = { applyRules: true, applySynonyms: false, applyStopwords: true, applyTypoTolerance: false };
   assert.deepEqual(searchArguments({ query: "mug", page: 3, pageSize: 25, facets: { Color: ["Red"] } }, steps, ["VIP"]), {
     query: "mug",
@@ -139,7 +138,7 @@ test("a Results search carries the shared contexts with its page and switches", 
     pageSize: 25,
     facets: { Color: ["Red"] },
     ...steps,
-    contexts: ["VIP"],
+    contactGroups: ["VIP"],
   });
 });
 
@@ -198,20 +197,19 @@ test("missing lists Baseline items Tuned did not return, once each", () => {
   assert.deepEqual(missingFrom(hits("a", "x", "X", "b", null), hits("b", "a")), hits("x"));
 });
 
-test("addContext trims, refuses empty, too long, duplicate and over-limit contexts", () => {
-  assert.deepEqual(addContext(["vip"], "  mobile ", 50, 100), { contexts: ["vip", "mobile"] });
-  assert.ok("error" in addContext([], "  ", 50, 100));
-  assert.ok("error" in addContext([], "x".repeat(101), 50, 100));
-  assert.deepEqual(addContext(["vip"], "vip", 50, 100), { error: '"vip" is already a context.' });
-  assert.deepEqual(addContext(["vip"], "VIP", 50, 100), { contexts: ["vip", "VIP"] });
-  assert.deepEqual(addContext(["a"], "b", 1, 100), { error: "At most 1 contexts." });
+// Bug: toggling one group's checkbox adds a duplicate, drops or reorders another chosen group, or leaves an unchecked group chosen.
+test("toggling a contact group changes only that group, by code name", () => {
+  assert.deepEqual(toggleGroup(["VIP", "Gold"], "Coffee_lovers", true), ["VIP", "Gold", "Coffee_lovers"]);
+  assert.deepEqual(toggleGroup(["VIP", "Gold"], "VIP", true), ["VIP", "Gold"]);
+  assert.deepEqual(toggleGroup(["VIP", "Gold", "Coffee_lovers"], "Gold", false), ["VIP", "Coffee_lovers"]);
+  assert.deepEqual(toggleGroup(["VIP"], "vip", false), ["VIP"], "code names match exactly, as at runtime");
 });
 
-test("contact groups merge with free text by code name; chips show display names", () => {
-  const groups = [{ name: "Coffee_lovers", displayName: "Coffee lovers" }, { name: "VIP", displayName: "VIP customers" }];
-  assert.deepEqual(withGroups(["mobile", "VIP"], groups, ["Coffee_lovers"]), ["mobile", "Coffee_lovers"]);
-  assert.equal(contextLabel("Coffee_lovers", groups), "Coffee lovers");
-  assert.equal(contextLabel("mobile", groups), "mobile");
+// Bug: a chip shows a group's code name where its display name is known, or nothing for a group that is no longer listed.
+test("chips show a contact group's display name, else its code name", () => {
+  const groups = [{ name: "Coffee_lovers", displayName: "Coffee lovers" }];
+  assert.equal(groupLabel("Coffee_lovers", groups), "Coffee lovers");
+  assert.equal(groupLabel("Gone", groups), "Gone");
 });
 
 test("marker labels are readable and announced", () => {
@@ -223,12 +221,13 @@ test("marker labels are readable and announced", () => {
   assert.deepEqual(markerLabel({ kind: "same" }), { text: "—", hidden: "Unchanged" });
 });
 
-test("typed context help says why groups cannot be picked: customer data platform first, then permission", () => {
-  const help = "For example a contact group code name.";
-  assert.equal(typedContextHelp({ allowed: false, customerDataPlatform: true }, help), `${customerDataPlatformGroups()} ${help}`);
-  assert.equal(typedContextHelp({ allowed: false, customerDataPlatform: false }, help), `You need Contact groups access to pick groups. ${help}`);
-  assert.equal(typedContextHelp({ allowed: false }, help), `You need Contact groups access to pick groups. ${help}`);
-  assert.equal(typedContextHelp({ allowed: true }, help), help);
-  assert.equal(typedContextHelp(undefined, help), help);
-  assert.equal(typedContextHelp(null, help), help);
+// Bug: under the customer data platform the editor is told to ask for Contact groups access, or a loading or failed list claims groups are
+// unavailable.
+test("unavailable groups say why: customer data platform first, then permission", () => {
+  assert.equal(unavailableGroups({ allowed: false, customerDataPlatform: true }), "Contact groups aren't available while Kentico's customer data platform is on.");
+  assert.equal(unavailableGroups({ allowed: false, customerDataPlatform: false }), "You need Contact groups access to pick contact groups.");
+  assert.equal(unavailableGroups({ allowed: false }), "You need Contact groups access to pick contact groups.");
+  assert.equal(unavailableGroups({ allowed: true }), undefined);
+  assert.equal(unavailableGroups(undefined), undefined);
+  assert.equal(unavailableGroups(null), undefined);
 });

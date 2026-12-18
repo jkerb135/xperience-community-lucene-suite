@@ -2,20 +2,17 @@ import { hasDeveloperFilters, noDeveloperFilters, toArguments, type DeveloperFil
 import type { AppliedSynonym, Correction, DidYouMean, Facet, FacetSelection, FiredRule, RemovedStopword, SkippedRule } from "./state";
 import { text } from "../text.ts";
 
-/** Shown where contact groups would be picked while Kentico's customer data platform, which replaces contact groups with segments, is on. */
-export const customerDataPlatformGroups = (): string => text("lucenesuite.client.contexts.customerdataplatform");
-
 /**
- * Help for typing a context by hand: why contact groups cannot be picked, then `help`.
+ * Why contact groups cannot be picked: Kentico's customer data platform, which replaces contact groups with segments, is on, or the user lacks
+ * Contact groups access; undefined when they can be (or are still loading or failed to load, which the caller reports).
  * @param groups The ContactGroups command's answer; undefined while loading, null when loading failed.
- * @param help The context format help that always follows.
  */
-export const typedContextHelp = (groups: { readonly allowed: boolean; readonly customerDataPlatform?: boolean } | null | undefined, help: string) =>
+export const unavailableGroups = (groups: { readonly allowed: boolean; readonly customerDataPlatform?: boolean } | null | undefined): string | undefined =>
   groups?.customerDataPlatform
-    ? text("lucenesuite.client.contexts.customerdataplatform.help", { help })
+    ? text("lucenesuite.client.contactgroups.customerdataplatform")
     : groups && !groups.allowed
-      ? text("lucenesuite.client.contexts.noaccess.help", { help })
-      : help;
+      ? text("lucenesuite.client.contactgroups.noaccess")
+      : undefined;
 
 export interface Hit {
   readonly itemGuid: string | null;
@@ -68,8 +65,8 @@ export interface SearchSteps {
 
 /** One column's search settings. */
 export interface SideSettings extends SearchSteps {
-  /** Contexts of this column only; null searches as the visitor both views share. */
-  readonly contexts: readonly string[] | null;
+  /** Contact groups of this column's simulated visitor only; null searches as the visitor both views share. */
+  readonly contactGroups: readonly string[] | null;
   /** Search with the draft field weights handed over from Index settings instead of the saved ones (Tuned only). */
   readonly draftWeights: boolean;
 }
@@ -102,7 +99,7 @@ export interface Sides {
  * @param typoTolerance Whether typo tolerance is on for the index as saved.
  */
 export const defaultSides = (draft: boolean, draftSupported: boolean, typoTolerance: boolean): Sides => {
-  const visitor: SideSettings = { applyRules: true, applySynonyms: true, applyStopwords: true, applyTypoTolerance: typoTolerance, contexts: null, draftWeights: false };
+  const visitor: SideSettings = { applyRules: true, applySynonyms: true, applyStopwords: true, applyTypoTolerance: typoTolerance, contactGroups: null, draftWeights: false };
   return {
     baseline: draft ? visitor : { ...visitor, applyRules: false, applySynonyms: false, applyStopwords: false, applyTypoTolerance: false },
     tuned: { ...visitor, draftWeights: draft && draftSupported },
@@ -113,7 +110,7 @@ export const defaultSides = (draft: boolean, draftSupported: boolean, typoTolera
  * The Search command arguments of either view. Every switch is sent explicitly, so typo tolerance is forced on or off rather than left to the saved state.
  * @param search The query text, 1-based page, hits per page and facet selection.
  * @param steps Which search steps run.
- * @param contexts The contexts of the simulated visitor; empty for an anonymous one.
+ * @param contactGroups The code names of the simulated visitor's contact groups; empty for a visitor in none.
  * @param developer The shared developer filters and sort.
  * @param language The code name of the content language searched, as a visitor's page in it searches; null for every language.
  * @param variant The test variant searched as; null searches the index as it is.
@@ -122,7 +119,7 @@ export const defaultSides = (draft: boolean, draftSupported: boolean, typoTolera
 export const searchArguments = (
   search: { readonly query: string; readonly page: number; readonly pageSize: number; readonly facets: FacetSelection },
   steps: SearchSteps,
-  contexts: readonly string[],
+  contactGroups: readonly string[],
   developer: DeveloperFilters = noDeveloperFilters,
   language: string | null = null,
   variant: ViewedVariant | null = null,
@@ -137,7 +134,7 @@ export const searchArguments = (
   applySynonyms: steps.applySynonyms,
   applyStopwords: steps.applyStopwords,
   applyTypoTolerance: steps.applyTypoTolerance,
-  contexts,
+  contactGroups,
   // Sent only when chosen, like the developer filters; absent searches every language.
   ...(language !== null ? { languageName: language } : {}),
   ...(variant !== null ? { testId: variant.testId, variantKey: variant.key } : {}),
@@ -149,7 +146,7 @@ export const searchArguments = (
  * @param selection The shared facet selection.
  * @param pageSize Hits per column.
  * @param settings The column's settings.
- * @param sharedContexts The shared visitor's contexts, sent unless the column has its own.
+ * @param sharedGroups The shared visitor's contact groups, sent unless the column has its own.
  * @param draft The handed-over draft field weights JSON, or null when there is none.
  * @param developer The shared developer filters and sort; both columns send them.
  * @param language The shared content language; both columns search it, null for every language.
@@ -161,13 +158,13 @@ export const columnArguments = (
   selection: FacetSelection,
   pageSize: number,
   settings: SideSettings,
-  sharedContexts: readonly string[],
+  sharedGroups: readonly string[],
   draft: string | null,
   developer: DeveloperFilters = noDeveloperFilters,
   language: string | null = null,
   variant: ViewedVariant | null = null,
 ) => ({
-  ...searchArguments({ query, page: 1, pageSize, facets: selection }, settings, settings.contexts ?? sharedContexts, developer, language, variant),
+  ...searchArguments({ query, page: 1, pageSize, facets: selection }, settings, settings.contactGroups ?? sharedGroups, developer, language, variant),
   ...draftArgument(settings, draft),
 });
 
@@ -265,33 +262,17 @@ export const compareSummary = (
   ].join(" · ");
 };
 
-/** Adds a free-text context; contexts match exactly on the server, so duplicates are compared as typed. */
-export const addContext = (contexts: readonly string[], typed: string, max: number, maxLength: number): { contexts: string[] } | { error: string } => {
-  const context = typed.trim();
-  if (!context) {
-    return { error: text("lucenesuite.client.contexts.error.empty") };
-  }
-  if (context.length > maxLength) {
-    return { error: text("lucenesuite.client.contexts.error.length", { max: maxLength }) };
-  }
-  if (contexts.includes(context)) {
-    return { error: text("lucenesuite.client.contexts.error.duplicate", { context }) };
-  }
-  if (contexts.length >= max) {
-    return { error: text("lucenesuite.client.contexts.error.count", { max }) };
-  }
-  return { contexts: [...contexts, context] };
-};
+/**
+ * The chosen contact groups after a group's checkbox changed: added at the end when checked (once), removed when not, the others kept in order.
+ * @param chosen The chosen code names.
+ * @param name The toggled group's code name.
+ * @param checked Whether its checkbox is now checked.
+ */
+export const toggleGroup = (chosen: readonly string[], name: string, checked: boolean): string[] =>
+  checked ? (chosen.includes(name) ? [...chosen] : [...chosen, name]) : chosen.filter((group) => group !== name);
 
-/** Free-text contexts plus the chosen contact groups (by code name), without duplicates, in a stable order. */
-export const withGroups = (contexts: readonly string[], groups: readonly ContactGroup[], chosen: readonly string[]): string[] => {
-  const groupNames = new Set(groups.map((group) => group.name));
-  return [...contexts.filter((context) => !groupNames.has(context)), ...chosen];
-};
-
-/** The chip label: a contact group's display name, else the context as typed. */
-export const contextLabel = (context: string, groups: readonly ContactGroup[]) =>
-  groups.find((group) => group.name === context)?.displayName ?? context;
+/** The chip label: a contact group's display name, else its code name (a group that is no longer listed). */
+export const groupLabel = (name: string, groups: readonly ContactGroup[]) => groups.find((group) => group.name === name)?.displayName ?? name;
 
 /**
  * The Moved cell: visible text plus the hidden text a screen reader gets instead of the arrow or dash.

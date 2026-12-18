@@ -10,7 +10,7 @@ import { debounce, isShown, submitsPageForm, type RuleError } from "./state";
 /** Props the server sends to the conditions component (RuleJsonClientProperties). */
 export interface RuleJsonFormComponentProps extends FormComponentProps<string> {
   readonly maxConditions: number;
-  readonly maxContexts: number;
+  readonly maxContactGroups: number;
 }
 
 export const isEditable = (props: FormComponentProps<string>) => (props.editMode ?? FormEditMode.Default) === FormEditMode.Default && !props.disabled;

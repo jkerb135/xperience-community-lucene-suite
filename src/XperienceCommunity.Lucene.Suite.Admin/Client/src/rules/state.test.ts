@@ -14,10 +14,7 @@ import {
   submitsPageForm,
   toggleItem,
   TYPED,
-  contextChoice,
-  contextFromSelect,
-  contextOptions,
-  contextSelectValue,
+  contactGroupOptions,
   dimensionOptions,
   facetChoice,
   facetFromSelect,
@@ -97,33 +94,20 @@ const groups = [
 ];
 const facets = [{ dimension: "ContentType", values: [{ label: "Article", count: 12 }, { label: "Cafe", count: 3 }] }];
 
-test("stored contexts show as their group or as a custom context, and map back to the identical string", () => {
-  assert.equal(contextChoice("VIPs", groups, false), "group");
-  assert.equal(contextChoice("mobile", groups, false), "custom");
-  assert.equal(contextChoice("", groups, false), "none");
-  assert.equal(contextChoice("", groups, true), "custom");
-  assert.equal(contextChoice("vips", groups, false), "custom", "code names match exactly, as at runtime");
-
-  for (const stored of ["VIPs", "mobile", "Gold"]) {
-    const shown = contextSelectValue(stored, groups, false);
-    assert.deepEqual(contextFromSelect(shown, stored, groups).value, stored, stored);
-  }
-  // Before the groups arrive every stored value is custom, and still maps back unchanged.
-  assert.equal(contextFromSelect(contextSelectValue("VIPs", [], false), "VIPs", []).value, "VIPs");
-});
-
-test("choosing a context: a group stores its code name, Custom context keeps a typed value and starts empty from a group", () => {
-  assert.deepEqual(contextFromSelect("Gold", "VIPs", groups), { value: "Gold", typed: false });
-  assert.deepEqual(contextFromSelect(TYPED, "VIPs", groups), { value: "", typed: true });
-  assert.deepEqual(contextFromSelect(TYPED, "mobile", groups), { value: "mobile", typed: true });
+// Bug: the contact group picker offers free text, hides a stored group that is no longer listed (so it shows empty or saves as another), or
+// matches a stored name ignoring case unlike the runtime.
+test("contact group options are the site's groups only, with a stored name that is not listed kept first", () => {
   assert.deepEqual(
-    contextOptions(groups).map((o) => [o.value, o.primary, o.secondary]),
+    contactGroupOptions(groups, "VIPs").map((o) => [o.value, o.primary, o.secondary]),
     [
-      ["VIPs", "VIP customers", "Contact group"],
-      ["Gold", "Gold members", "Contact group"],
-      [TYPED, "Custom context…", undefined],
+      ["VIPs", "VIP customers", "VIPs"],
+      ["Gold", "Gold members", "Gold"],
     ],
   );
+  assert.deepEqual(contactGroupOptions(groups, "").map((o) => o.value), ["VIPs", "Gold"]);
+  assert.deepEqual(contactGroupOptions(groups, "vips").map((o) => o.value), ["vips", "VIPs", "Gold"]);
+  // Under the customer data platform, without access or before the groups load, a stored name still shows as itself.
+  assert.deepEqual(contactGroupOptions([], "Gold").map((o) => [o.value, o.primary]), [["Gold", "Gold"]]);
 });
 
 test("stored facet values show as listed or stale, and map back to the identical string", () => {
@@ -157,7 +141,7 @@ test("facet options: values with counts, a stale value labelled, Other value las
   assert.deepEqual(facetFromSelect(TYPED, "ContentType", "Podcast", facets), { value: "Podcast", typed: true });
 });
 
-test("the option sentinel can never be a stored context or facet value (the server rejects whitespace-only)", () => {
+test("the option sentinel can never be a stored facet value (the server rejects whitespace-only)", () => {
   assert.equal(TYPED.trim(), "");
 });
 
@@ -172,13 +156,6 @@ test("status arguments carry picked dates as UTC instants and server strings unt
   assert.deepEqual(statusArguments({ Enabled: false, ValidFrom: "", ValidUntil: null }), { enabled: false, validFromUtc: null, validUntilUtc: null });
   assert.deepEqual(statusArguments(undefined), { enabled: false, validFromUtc: null, validUntilUtc: null });
   assert.equal(statusArguments({ validFrom: new Date(NaN) }).validFromUtc, null);
-});
-
-test("under the customer data platform no groups load, and stored contact-group contexts are kept as custom contexts", () => {
-  for (const stored of ["VIPs", "Gold"]) {
-    assert.equal(contextChoice(stored, [], false), "custom");
-    assert.equal(contextFromSelect(TYPED, stored, []).value, stored);
-  }
 });
 
 // Bug: Enter in a form component's input (a search label, the Preview or item picker search box) submits the edit form and saves it.

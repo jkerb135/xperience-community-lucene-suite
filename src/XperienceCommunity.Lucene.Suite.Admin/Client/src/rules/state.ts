@@ -1,4 +1,4 @@
-import { contextLabel, type ContactGroup } from "../query-tester/compare.ts";
+import type { ContactGroup } from "../query-tester/compare.ts";
 import type { Facet } from "../query-tester/state.ts";
 import { formatCount, text } from "../text.ts";
 
@@ -27,7 +27,7 @@ export const replaceAt = <T>(items: readonly T[], index: number, item: T): T[] =
 export const removeAt = <T>(items: readonly T[], index: number): T[] => items.filter((_, i) => i !== index);
 
 /** What an "Add …" button adds, and to what: a rule's conditions, a condition's facets, and so on. */
-export type LimitedList = "conditions" | "groups" | "contexts" | "boosts" | "pins" | "hides";
+export type LimitedList = "conditions" | "groups" | "contactGroups" | "boosts" | "pins" | "hides";
 
 /**
  * Why an "Add …" button is disabled: null below the limit, else a sentence such as "A rule can have up to 25 conditions."
@@ -46,8 +46,8 @@ export const limitText = (count: number, limit: number, list: LimitedList, local
       return text("lucenesuite.client.rules.limit.conditions", { max });
     case "groups":
       return text("lucenesuite.client.rules.limit.groups", { max });
-    case "contexts":
-      return text("lucenesuite.client.rules.limit.contexts", { max });
+    case "contactGroups":
+      return text("lucenesuite.client.rules.limit.contactgroups", { max });
     case "boosts":
       return text("lucenesuite.client.rules.limit.boosts", { max });
     case "pins":
@@ -130,29 +130,20 @@ export const isShown = (path: string, touched: ReadonlySet<string>, invalid: boo
   invalid || [...touched].some((t) => t === "" || path === t || path.startsWith(`${t}.`) || path.startsWith(`${t}[`));
 
 /**
- * Select value of the "Custom context…" / "Other value…" options. Whitespace only, which the server never stores as a context
- * or a facet value, so it can never be mistaken for a stored one.
+ * Select value of the "Other value…" option. Whitespace only, which the server never stores as a facet value, so it can never be mistaken for a
+ * stored one.
  */
 export const TYPED = " ";
 
-/** How a context row shows: a contact group, a typed context (Input revealed), or nothing chosen yet. */
-export const contextChoice = (value: string, groups: readonly ContactGroup[], typed: boolean): "group" | "custom" | "none" =>
-  !typed && groups.some((group) => group.name === value) ? "group" : typed || value !== "" ? "custom" : "none";
-
-export const contextSelectValue = (value: string, groups: readonly ContactGroup[], typed: boolean) => {
-  const choice = contextChoice(value, groups, typed);
-  return choice === "group" ? value : choice === "custom" ? TYPED : "";
-};
-
-/** The stored context after the user picks `selected`: "Custom context…" keeps a typed value and starts empty from a group. */
-export const contextFromSelect = (selected: string | undefined, current: string, groups: readonly ContactGroup[]) =>
-  selected === TYPED
-    ? { value: groups.some((group) => group.name === current) ? "" : current, typed: true }
-    : { value: selected ?? "", typed: false };
-
-export const contextOptions = (groups: readonly ContactGroup[]) => [
-  ...groups.map((group) => ({ value: group.name, primary: contextLabel(group.name, groups), secondary: text("lucenesuite.client.rules.context.group") })),
-  { value: TYPED, primary: text("lucenesuite.client.rules.context.custom.option"), secondary: undefined },
+/**
+ * The options of a contact group row: the site's contact groups by display name with their code names, and first the row's stored code name
+ * when it is not among them (a deleted group, or one past the listed ones), so the stored value still shows and saves unchanged.
+ * @param groups The site's contact groups.
+ * @param current The row's stored code name; "" when none is chosen yet.
+ */
+export const contactGroupOptions = (groups: readonly ContactGroup[], current: string) => [
+  ...(current !== "" && !groups.some((group) => group.name === current) ? [{ value: current, primary: current, secondary: undefined }] : []),
+  ...groups.map((group) => ({ value: group.name, primary: group.displayName, secondary: group.name })),
 ];
 
 const listed = (dimension: string, value: string, facets: readonly Facet[] | undefined) =>

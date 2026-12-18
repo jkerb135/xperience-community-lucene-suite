@@ -1377,68 +1377,47 @@
   <data name="lucenesuite.client.filters.sort.highlow" xml:space="preserve">
     <value>Sort: {{field}}, high to low</value>
   </data>
-  <data name="lucenesuite.client.contexts.intro" xml:space="preserve">
-    <value>Contexts are sent as the site would send them; contact-group membership is not checked.</value>
+  <data name="lucenesuite.client.contactgroups.intro" xml:space="preserve">
+    <value>Choose the contact groups the simulated visitor is in. Contact group rules see these groups, never your own contact.</value>
   </data>
-  <data name="lucenesuite.client.contexts.chosen" xml:space="preserve">
-    <value>Chosen contexts</value>
+  <data name="lucenesuite.client.contactgroups.chosen" xml:space="preserve">
+    <value>Chosen contact groups</value>
   </data>
-  <data name="lucenesuite.client.contexts.none" xml:space="preserve">
-    <value>No contexts chosen: searches as an anonymous visitor.</value>
+  <data name="lucenesuite.client.contactgroups.none" xml:space="preserve">
+    <value>No contact groups chosen: searches as a visitor in none.</value>
   </data>
-  <data name="lucenesuite.client.contexts.add" xml:space="preserve">
-    <value>Add a context</value>
+  <data name="lucenesuite.client.contactgroups.anonymous" xml:space="preserve">
+    <value>In no contact group</value>
   </data>
-  <data name="lucenesuite.client.contexts.add.explanation" xml:space="preserve">
-    <value>Press Enter to add it.</value>
-  </data>
-  <data name="lucenesuite.client.contexts.anonymous" xml:space="preserve">
-    <value>Anonymous</value>
-  </data>
-  <data name="lucenesuite.client.contexts.change" xml:space="preserve">
+  <data name="lucenesuite.client.contactgroups.change" xml:space="preserve">
     <value>Change</value>
   </data>
-  <data name="lucenesuite.client.contexts.useshared" xml:space="preserve">
+  <data name="lucenesuite.client.contactgroups.useshared" xml:space="preserve">
     <value>Use the shared visitor</value>
   </data>
-  <data name="lucenesuite.client.contexts.groups" xml:space="preserve">
+  <data name="lucenesuite.client.contactgroups.groups" xml:space="preserve">
     <value>Contact groups</value>
   </data>
-  <data name="lucenesuite.client.contexts.groups.failed" xml:space="preserve">
+  <data name="lucenesuite.client.contactgroups.failed" xml:space="preserve">
     <value>Contact groups could not be loaded. Close the panel and try again.</value>
   </data>
-  <data name="lucenesuite.client.contexts.groups.none" xml:space="preserve">
+  <data name="lucenesuite.client.contactgroups.sitenone" xml:space="preserve">
     <value>This site has no contact groups.</value>
   </data>
-  <data name="lucenesuite.client.contexts.groups.truncated" xml:space="preserve">
+  <data name="lucenesuite.client.contactgroups.truncated" xml:space="preserve">
     <value>Showing the first {{max}} contact groups.</value>
   </data>
-  <data name="lucenesuite.client.contexts.groups.filter" xml:space="preserve">
+  <data name="lucenesuite.client.contactgroups.filter" xml:space="preserve">
     <value>Filter contact groups</value>
   </data>
-  <data name="lucenesuite.client.contexts.groups.nomatch" xml:space="preserve">
+  <data name="lucenesuite.client.contactgroups.nomatch" xml:space="preserve">
     <value>No contact groups match the filter.</value>
   </data>
-  <data name="lucenesuite.client.contexts.customerdataplatform" xml:space="preserve">
+  <data name="lucenesuite.client.contactgroups.customerdataplatform" xml:space="preserve">
     <value>Contact groups aren't available while Kentico's customer data platform is on.</value>
   </data>
-  <data name="lucenesuite.client.contexts.customerdataplatform.help" xml:space="preserve">
-    <value>Contact groups aren't available while Kentico's customer data platform is on. {{help}}</value>
-  </data>
-  <data name="lucenesuite.client.contexts.noaccess.help" xml:space="preserve">
-    <value>You need Contact groups access to pick groups. {{help}}</value>
-  </data>
-  <data name="lucenesuite.client.contexts.error.empty" xml:space="preserve">
-    <value>Type a context to add.</value>
-  </data>
-  <data name="lucenesuite.client.contexts.error.length" xml:space="preserve">
-    <value>At most {{max}} characters.</value>
-  </data>
-  <data name="lucenesuite.client.contexts.error.duplicate" xml:space="preserve">
-    <value>"{{context}}" is already a context.</value>
-  </data>
-  <data name="lucenesuite.client.contexts.error.count" xml:space="preserve">
-    <value>At most {{max}} contexts.</value>
+  <data name="lucenesuite.client.contactgroups.noaccess" xml:space="preserve">
+    <value>You need Contact groups access to pick contact groups.</value>
   </data>
   <data name="lucenesuite.client.compare.baseline" xml:space="preserve">
     <value>Baseline</value>
@@ -1971,8 +1950,8 @@
   <data name="lucenesuite.client.rules.limit.conditions" xml:space="preserve">
     <value>A rule can have up to {{max}} conditions.</value>
   </data>
-  <data name="lucenesuite.client.rules.limit.contexts" xml:space="preserve">
-    <value>A condition can have up to {{max}} visitor contexts.</value>
+  <data name="lucenesuite.client.rules.limit.contactgroups" xml:space="preserve">
+    <value>A condition can have up to {{max}} contact groups.</value>
   </data>
   <data name="lucenesuite.client.rules.limit.boosts" xml:space="preserve">
     <value>A rule can have up to {{max}} boosts.</value>
@@ -1992,26 +1971,17 @@
   <data name="lucenesuite.client.rules.noconditions" xml:space="preserve">
     <value>No conditions: this rule applies to every search.</value>
   </data>
-  <data name="lucenesuite.client.rules.context.group" xml:space="preserve">
-    <value>Contact group</value>
-  </data>
-  <data name="lucenesuite.client.rules.context.custom.option" xml:space="preserve">
-    <value>Custom context…</value>
-  </data>
   <data name="lucenesuite.client.rules.facet.stale" xml:space="preserve">
     <value>not in the index</value>
   </data>
   <data name="lucenesuite.client.rules.facet.other" xml:space="preserve">
     <value>Other value…</value>
   </data>
-  <data name="lucenesuite.client.rules.context.help" xml:space="preserve">
-    <value>For example a contact group code name. Letters, digits, '_', '.' and '-'.</value>
-  </data>
   <data name="lucenesuite.client.rules.facets.failed" xml:space="preserve">
     <value>Facet values could not be loaded.</value>
   </data>
   <data name="lucenesuite.client.rules.groups.failed" xml:space="preserve">
-    <value>Contact groups could not be loaded. Type contexts instead.</value>
+    <value>Contact groups could not be loaded.</value>
   </data>
   <data name="lucenesuite.client.rules.facet" xml:space="preserve">
     <value>Facet</value>
@@ -2022,20 +1992,17 @@
   <data name="lucenesuite.client.rules.facet.typed" xml:space="preserve">
     <value>Facet value</value>
   </data>
-  <data name="lucenesuite.client.rules.context" xml:space="preserve">
-    <value>Visitor context</value>
+  <data name="lucenesuite.client.rules.contactgroup" xml:space="preserve">
+    <value>Contact group</value>
   </data>
-  <data name="lucenesuite.client.rules.context.truncated" xml:space="preserve">
+  <data name="lucenesuite.client.rules.contactgroup.truncated" xml:space="preserve">
     <value>Only the first {{max}} contact groups are listed.</value>
   </data>
-  <data name="lucenesuite.client.rules.context.custom" xml:space="preserve">
-    <value>Custom context</value>
+  <data name="lucenesuite.client.rules.contactgroup.remove" xml:space="preserve">
+    <value>Remove contact group {{number}}</value>
   </data>
-  <data name="lucenesuite.client.rules.context.remove" xml:space="preserve">
-    <value>Remove visitor context {{number}}</value>
-  </data>
-  <data name="lucenesuite.client.rules.context.add" xml:space="preserve">
-    <value>Add visitor context</value>
+  <data name="lucenesuite.client.rules.contactgroup.add" xml:space="preserve">
+    <value>Add contact group</value>
   </data>
   <data name="lucenesuite.client.rules.condition.remove" xml:space="preserve">
     <value>Remove condition: {{name}}</value>

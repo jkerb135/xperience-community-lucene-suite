@@ -1,29 +1,29 @@
 import { useRef, useState } from "react";
 import { Button, ButtonColor, ButtonSize, Spacing, Tag } from "@kentico/xperience-admin-components";
-import { contextLabel } from "./compare";
-import { ContextsPanel, type ContextChoices } from "./ContextsPanel";
+import { groupLabel } from "./compare";
+import { ContactGroupsPanel, type GroupChoices } from "./ContactGroupsPanel";
 import { returnFocus } from "./focus";
 import { text } from "../text.ts";
 
 interface VisitorRowProps {
   /** Unique prefix of the row's element ids. */
   readonly id: string;
-  /** The text before the contexts, with its colon, e.g. "Visitor:". */
+  /** The text before the contact groups, with its colon, e.g. "Visitor:". */
   readonly caption: string;
   /** The Change button's accessible name and the panel's headline, e.g. "Change the visitor for Baseline". */
   readonly changeLabel: string;
-  /** The contexts searched with; empty is an anonymous visitor. */
-  readonly contexts: readonly string[];
-  /** False when the contexts belong to another row, so they cannot be removed here. */
+  /** The contact groups searched with; empty is a visitor in none. */
+  readonly contactGroups: readonly string[];
+  /** False when the contact groups belong to another row, so they cannot be removed here. */
   readonly removable?: boolean;
-  readonly choices: ContextChoices;
-  readonly onChange: (contexts: readonly string[]) => void;
+  readonly choices: GroupChoices;
+  readonly onChange: (contactGroups: readonly string[]) => void;
   /** Goes back to the shared visitor; its presence shows the button. */
   readonly onUseShared?: () => void;
 }
 
-/** Who a search runs as: "Anonymous" or the chosen contexts as tags, with a Change button that opens the contexts panel. */
-export const VisitorRow = ({ id, caption, changeLabel, contexts, removable = true, choices, onChange, onUseShared }: VisitorRowProps) => {
+/** Who a search runs as: "In no contact group" or the chosen contact groups as tags, with a Change button that opens the contact groups panel. */
+export const VisitorRow = ({ id, caption, changeLabel, contactGroups, removable = true, choices, onChange, onUseShared }: VisitorRowProps) => {
   const [draft, setDraft] = useState<readonly string[]>();
   const changeButton = useRef<HTMLButtonElement>(null);
 
@@ -34,7 +34,7 @@ export const VisitorRow = ({ id, caption, changeLabel, contexts, removable = tru
     if (!choices.groups) {
       choices.onLoadGroups();
     }
-    setDraft(contexts);
+    setDraft(contactGroups);
   };
 
   return (
@@ -42,18 +42,18 @@ export const VisitorRow = ({ id, caption, changeLabel, contexts, removable = tru
       <span id={`${id}-caption`} style={{ color: "var(--color-text-default-on-light)" }}>
         {caption}
       </span>
-      {contexts.length === 0 ? (
-        <span style={{ color: "var(--color-text-default-on-light)" }}>{text("lucenesuite.client.contexts.anonymous")}</span>
+      {contactGroups.length === 0 ? (
+        <span style={{ color: "var(--color-text-default-on-light)" }}>{text("lucenesuite.client.contactgroups.anonymous")}</span>
       ) : (
         <ul aria-labelledby={`${id}-caption`} style={{ display: "flex", flexWrap: "wrap", gap: Spacing.S, listStyle: "none", margin: 0, padding: 0 }}>
-          {contexts.map((context) => (
-            <li key={context}>
+          {contactGroups.map((name) => (
+            <li key={name}>
               <Tag
-                label={contextLabel(context, choices.groups?.groups ?? [])}
+                label={groupLabel(name, choices.groups?.groups ?? [])}
                 onRemoveClick={
                   removable
                     ? () => {
-                        onChange(contexts.filter((c) => c !== context));
+                        onChange(contactGroups.filter((group) => group !== name));
                         focusChange();
                       }
                     : undefined
@@ -64,7 +64,7 @@ export const VisitorRow = ({ id, caption, changeLabel, contexts, removable = tru
         </ul>
       )}
       <Button
-        label={text("lucenesuite.client.contexts.change")}
+        label={text("lucenesuite.client.contactgroups.change")}
         aria-label={changeLabel}
         size={ButtonSize.S}
         color={ButtonColor.Tertiary}
@@ -73,7 +73,7 @@ export const VisitorRow = ({ id, caption, changeLabel, contexts, removable = tru
       />
       {onUseShared && (
         <Button
-          label={text("lucenesuite.client.contexts.useshared")}
+          label={text("lucenesuite.client.contactgroups.useshared")}
           size={ButtonSize.S}
           color={ButtonColor.Tertiary}
           onClick={() => {
@@ -82,12 +82,11 @@ export const VisitorRow = ({ id, caption, changeLabel, contexts, removable = tru
           }}
         />
       )}
-      <ContextsPanel
+      <ContactGroupsPanel
         id={id}
         headline={changeLabel}
         draft={draft}
         choices={choices}
-        // A text box that loses focus while the panel closes must not open it again.
         onChange={(next) => setDraft((current) => (current === undefined ? current : next))}
         onCancel={() => {
           setDraft(undefined);

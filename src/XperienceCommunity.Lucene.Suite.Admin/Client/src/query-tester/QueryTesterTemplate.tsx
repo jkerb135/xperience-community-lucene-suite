@@ -40,7 +40,7 @@ import {
 } from "./state";
 import { defaultSides, searchArguments, type Hit, type SearchResult, type SearchSteps, type ViewedVariant } from "./compare";
 import { COMPARE_DEFAULT_ROWS, CompareView } from "./CompareView";
-import type { ContactGroupsState, ContextChoices } from "./ContextsPanel";
+import type { ContactGroupsState, GroupChoices } from "./ContactGroupsPanel";
 import { ViewToggle, type View } from "./ViewToggle";
 import { VisitorRow } from "./VisitorRow";
 import { DeveloperFiltersPanel } from "./DeveloperFiltersPanel";
@@ -70,8 +70,6 @@ interface QueryTesterProps {
   readonly pageSize: number;
   readonly maxResultWindow: number;
   readonly keyFields: string[];
-  readonly maxContexts: number;
-  readonly maxContextLength: number;
   /** False when the host replaced the query factory, so draft field weights cannot be compared. */
   readonly draftSupported: boolean;
   /** Admin path of the index's Index settings page. */
@@ -170,8 +168,6 @@ export const QueryTesterTemplate = ({
   pageSize: defaultPageSize,
   maxResultWindow,
   keyFields,
-  maxContexts,
-  maxContextLength,
   draftSupported,
   indexSettingsPath,
   typoToleranceEnabled,
@@ -213,7 +209,7 @@ export const QueryTesterTemplate = ({
   const [pageSize, setPageSize] = useState(defaultPageSize);
   const lastSearch = useRef<SearchArgs>(undefined);
   const [selection, setSelection] = useState<FacetSelection>({});
-  // The refs let search() read the latest switches and contexts without a stale closure.
+  // The refs let search() read the latest switches and contact groups without a stale closure.
   const [steps, setSteps] = useState<SearchSteps>({ applyRules: true, applySynonyms: true, applyStopwords: true, applyTypoTolerance: typoToleranceEnabled });
   const stepsRef = useRef(steps);
   const [result, setResult] = useState<SearchResult>();
@@ -230,9 +226,9 @@ export const QueryTesterTemplate = ({
   const compare = view === "compare";
   const [groups, setGroups] = useState<ContactGroupsState | null>();
   const [draft, setDraft] = useState<FacetSelection>();
-  // Contexts of the visitor both views search as; a Compare column can set its own.
-  const [contexts, setContexts] = useState<readonly string[]>([]);
-  const contextsRef = useRef(contexts);
+  // Contact groups of the visitor both views search as; a Compare column can set its own.
+  const [contactGroups, setContactGroups] = useState<readonly string[]>([]);
+  const contactGroupsRef = useRef(contactGroups);
   // Compare's column settings live here, so they survive a switch to Results and back.
   // A handed-over draft starts on for Tuned, unless the host's query factory would ignore it.
   // A handed variant compares like a draft: both columns search as a visitor does, so the variant's changes are the only difference.
@@ -263,7 +259,7 @@ export const QueryTesterTemplate = ({
           searchArguments(
             { query: searchQuery, page: searchPage, pageSize: size, facets },
             sentSteps,
-            contextsRef.current,
+            contactGroupsRef.current,
             developerRef.current,
             languageRef.current,
             variantRef.current,
@@ -396,9 +392,9 @@ export const QueryTesterTemplate = ({
   };
 
   /** Sets the visitor both views search as and searches again from page 1, since other rules can apply. */
-  const changeContexts = (next: readonly string[]) => {
-    contextsRef.current = next;
-    setContexts(next);
+  const changeContactGroups = (next: readonly string[]) => {
+    contactGroupsRef.current = next;
+    setContactGroups(next);
     void search(submittedQuery, 1, selection, pageSize);
   };
 
@@ -419,7 +415,7 @@ export const QueryTesterTemplate = ({
     }
   };
 
-  /** Loads the site's contact groups for the contexts panels; a failure leaves null, which the panel reports. */
+  /** Loads the site's contact groups for the contact groups panels; a failure leaves null, which the panel reports. */
   const loadGroups = () => {
     void (async () => {
       setGroups(undefined);
@@ -477,7 +473,7 @@ export const QueryTesterTemplate = ({
   const facets = isFaceted ? mergeSelectedIntoFacets(result?.facets ?? [], selection) : [];
   const applied = Object.entries(selection).flatMap(([dimension, labels]) => labels.map((label) => ({ dimension, label })));
   const anyFilters = applied.length > 0 || hasDeveloperFilters(developer);
-  const contextChoices: ContextChoices = { groups, onLoadGroups: loadGroups, maxContexts, maxContextLength };
+  const groupChoices: GroupChoices = { groups, onLoadGroups: loadGroups };
 
   return (
     <div style={pageStyle}>
@@ -535,9 +531,9 @@ export const QueryTesterTemplate = ({
             id="visitor"
             caption={text("lucenesuite.client.querytester.visitor")}
             changeLabel={text("lucenesuite.client.querytester.visitor.change")}
-            contexts={contexts}
-            choices={contextChoices}
-            onChange={changeContexts}
+            contactGroups={contactGroups}
+            choices={groupChoices}
+            onChange={changeContactGroups}
           />
           {languages.length > 1 && (
             <div style={{ minWidth: "14rem" }}>
@@ -647,7 +643,7 @@ export const QueryTesterTemplate = ({
             selection={selection}
             developer={developer}
             titleField={firstField}
-            contextChoices={contextChoices}
+            groupChoices={groupChoices}
             onOpenHit={openHit}
             onRunSuggestion={runSuggestion}
             draft={handedDraft}
@@ -655,7 +651,7 @@ export const QueryTesterTemplate = ({
             indexSettingsPath={indexSettingsPath}
             sides={sides}
             onSidesChange={setSides}
-            sharedContexts={contexts}
+            sharedGroups={contactGroups}
             language={language}
             rows={compareRows}
             onRowsChange={setCompareRows}

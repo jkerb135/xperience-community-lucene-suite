@@ -13,7 +13,7 @@ import {
   Spacing,
   Stack,
 } from "@kentico/xperience-admin-components";
-import type { ContactGroupsState } from "../query-tester/ContextsPanel";
+import type { ContactGroupsState } from "../query-tester/ContactGroupsPanel";
 import { clear, peek } from "../reports/handoff";
 import { visuallyHidden } from "../reports/dashboard";
 import { EntryCard } from "./EntryCard";
@@ -63,7 +63,7 @@ import {
 } from "./shared";
 import { limitText, operatorText } from "./state";
 import { TypeMenu } from "./TypeMenu";
-import { VisitorContextCondition } from "./VisitorContextCondition";
+import { ContactGroupCondition } from "./ContactGroupCondition";
 import { text } from "../text.ts";
 
 /** Words of an operator sentence; the admin shell's own text color is not meant for content. */
@@ -73,7 +73,7 @@ const SENTENCE: CSSProperties = { color: "var(--color-text-default-on-light)" };
 const OWNED: Readonly<Record<string, RegExp>> = {
   [PRESET.queryText.toLowerCase()]: /^properties\.(anchoring|pattern)$/,
   [PRESET.facet.toLowerCase()]: /^properties\.(dimension|value)$/,
-  [PRESET.visitorContext.toLowerCase()]: /^properties\.contexts\[\d+\]$/,
+  [PRESET.contactGroup.toLowerCase()]: /^properties\.contactGroups\[\d+\]$/,
   [PRESET.queryMatchesField.toLowerCase()]: /^properties\.field$/,
 };
 
@@ -148,7 +148,7 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
   // Picker data only feeds the controls; it never changes the stored value.
   /** Whether any condition is of the type, which needs its picker data. */
   const uses = (type: string) => shown.groups.some((group) => group.conditions.some((entry) => entry.type.toLowerCase() === type.toLowerCase()));
-  const groupsResult = useLazy(() => executeComponentCommand<ContactGroupsState>(props, "ContactGroups"), uses(PRESET.visitorContext));
+  const groupsResult = useLazy(() => executeComponentCommand<ContactGroupsState>(props, "ContactGroups"), uses(PRESET.contactGroup));
   const facetsResult = useLazy(() => executeComponentCommand<FacetValuesResult>(props, "FacetValues"), uses(PRESET.facet));
   const fieldsResult = useLazy(() => run<IndexFieldsResult>("IndexFields"), uses(PRESET.queryMatchesField));
 
@@ -228,8 +228,8 @@ export const RuleConditionsFormComponent = (props: RuleJsonFormComponentProps) =
       case PRESET.facet.toLowerCase():
         body = <FacetCondition {...control} facets={facetsResult} />;
         break;
-      case PRESET.visitorContext.toLowerCase():
-        body = <VisitorContextCondition {...control} groups={groupsResult} maxContexts={props.maxContexts} />;
+      case PRESET.contactGroup.toLowerCase():
+        body = <ContactGroupCondition {...control} groups={groupsResult} maxContactGroups={props.maxContactGroups} />;
         break;
       case PRESET.queryMatchesField.toLowerCase():
         body = <QueryMatchesFieldCondition {...control} fields={fieldsResult} />;
