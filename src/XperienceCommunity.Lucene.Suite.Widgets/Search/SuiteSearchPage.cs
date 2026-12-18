@@ -65,6 +65,12 @@ public sealed class SuiteSearchPage
     /// <summary>The correction the search suggests (text and source), as the search endpoint sends it; null when there is none or <see cref="Status"/> is not <see cref="SuiteSearchPageStatus.Ok"/>.</summary>
     public SuiteDidYouMean? DidYouMean { get; internal init; }
 
+    /// <summary>
+    /// The filters the site's chat client read from the visitor's sentence and the words searched instead, as the search endpoint's
+    /// <c>interpretation</c> sends them; null when the search ran as typed or <see cref="Status"/> is not <see cref="SuiteSearchPageStatus.Ok"/>.
+    /// </summary>
+    public SuiteInterpretation? Interpretation { get; internal init; }
+
     /// <summary>The search ID the search was recorded under; null when it is not tracked (preview, tracking off) or did not run.</summary>
     public Guid? SearchId { get; internal init; }
 

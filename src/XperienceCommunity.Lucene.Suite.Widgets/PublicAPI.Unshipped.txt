@@ -453,3 +453,6 @@ const XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.RelatedItems.LuceneSui
 override XperienceCommunity.Lucene.Suite.Widgets.Components.Related.LuceneSuiteRelatedTagHelper.ProcessAsync(Microsoft.AspNetCore.Razor.TagHelpers.TagHelperContext! context, Microsoft.AspNetCore.Razor.TagHelpers.TagHelperOutput! output) -> System.Threading.Tasks.Task!
 XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.RelatedItems.LuceneSuiteRelatedItemsWidgetProperties.RelatedTo.get -> System.Collections.Generic.IEnumerable<CMS.Websites.WebPageRelatedItem!>!
 XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.RelatedItems.LuceneSuiteRelatedItemsWidgetProperties.RelatedTo.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPage.Interpretation.get -> XperienceCommunity.Lucene.Suite.Search.SuiteInterpretation?
+const XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchUrl.NaturalLanguageOff = "off" -> string!
+const XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchUrl.NaturalLanguageParameter = "nl" -> string!

@@ -20,6 +20,7 @@ using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.Analytics.Reports;
 using XperienceCommunity.Lucene.Suite.Analytics.Reports.Insights;
 using XperienceCommunity.Lucene.Suite.Analytics.Rollup;
+using XperienceCommunity.Lucene.Suite.Chat;
 using XperienceCommunity.Lucene.Suite.ContentTypes;
 using XperienceCommunity.Lucene.Suite.Documents;
 using XperienceCommunity.Lucene.Suite.Filters;
@@ -148,6 +149,7 @@ public static class LuceneSuiteServiceCollectionExtensions
         // Content type to reusable field schema, from the generated classes; scanned on the first ForSchema bind or schema projector.
         services.TryAddSingleton<ReusableSchemaMap>();
         services.TryAddSingleton<ISuiteSearchBinder, SuiteSearchBinder>();
+        services.TryAddSingleton<NaturalLanguageFilters>();
         services.TryAddSingleton(TimeProvider.System);
         services.AddHttpContextAccessor();
         services.TryAddSingleton<SearchSessionCookie>();

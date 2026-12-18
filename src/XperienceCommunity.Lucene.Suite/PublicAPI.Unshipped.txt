@@ -2494,3 +2494,35 @@ XperienceCommunity.Lucene.Suite.Search.SuiteChatOptions.Timeout.set -> void
 XperienceCommunity.Lucene.Suite.Search.SuiteSearchOptions.Chat.get -> XperienceCommunity.Lucene.Suite.Search.SuiteChatOptions!
 virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.NaturalLanguageFilters.get -> bool?
 virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.NaturalLanguageFilters.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteInterpretation
+XperienceCommunity.Lucene.Suite.Search.SuiteInterpretation.<Clone>$() -> XperienceCommunity.Lucene.Suite.Search.SuiteInterpretation!
+XperienceCommunity.Lucene.Suite.Search.SuiteInterpretation.Deconstruct(out System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Search.SuiteInterpretedFilter!>! Filters, out string! Text) -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteInterpretation.Equals(XperienceCommunity.Lucene.Suite.Search.SuiteInterpretation? other) -> bool
+XperienceCommunity.Lucene.Suite.Search.SuiteInterpretation.Filters.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Search.SuiteInterpretedFilter!>!
+XperienceCommunity.Lucene.Suite.Search.SuiteInterpretation.Filters.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteInterpretation.SuiteInterpretation(System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Search.SuiteInterpretedFilter!>! Filters, string! Text) -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteInterpretation.Text.get -> string!
+XperienceCommunity.Lucene.Suite.Search.SuiteInterpretation.Text.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteInterpretedFilter
+XperienceCommunity.Lucene.Suite.Search.SuiteInterpretedFilter.<Clone>$() -> XperienceCommunity.Lucene.Suite.Search.SuiteInterpretedFilter!
+XperienceCommunity.Lucene.Suite.Search.SuiteInterpretedFilter.Deconstruct(out string! Name, out string! Label, out System.Collections.Generic.IReadOnlyList<string!>! Values) -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteInterpretedFilter.Equals(XperienceCommunity.Lucene.Suite.Search.SuiteInterpretedFilter? other) -> bool
+XperienceCommunity.Lucene.Suite.Search.SuiteInterpretedFilter.Label.get -> string!
+XperienceCommunity.Lucene.Suite.Search.SuiteInterpretedFilter.Label.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteInterpretedFilter.Name.get -> string!
+XperienceCommunity.Lucene.Suite.Search.SuiteInterpretedFilter.Name.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteInterpretedFilter.SuiteInterpretedFilter(string! Name, string! Label, System.Collections.Generic.IReadOnlyList<string!>! Values) -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteInterpretedFilter.Values.get -> System.Collections.Generic.IReadOnlyList<string!>!
+XperienceCommunity.Lucene.Suite.Search.SuiteInterpretedFilter.Values.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.Interpretation.get -> XperienceCommunity.Lucene.Suite.Search.SuiteInterpretation?
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse.Interpretation.init -> void
+override XperienceCommunity.Lucene.Suite.Search.SuiteInterpretation.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Search.SuiteInterpretation.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Search.SuiteInterpretation.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Search.SuiteInterpretedFilter.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Search.SuiteInterpretedFilter.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Search.SuiteInterpretedFilter.ToString() -> string!
+static XperienceCommunity.Lucene.Suite.Search.SuiteInterpretation.operator !=(XperienceCommunity.Lucene.Suite.Search.SuiteInterpretation? left, XperienceCommunity.Lucene.Suite.Search.SuiteInterpretation? right) -> bool
+static XperienceCommunity.Lucene.Suite.Search.SuiteInterpretation.operator ==(XperienceCommunity.Lucene.Suite.Search.SuiteInterpretation? left, XperienceCommunity.Lucene.Suite.Search.SuiteInterpretation? right) -> bool
+static XperienceCommunity.Lucene.Suite.Search.SuiteInterpretedFilter.operator !=(XperienceCommunity.Lucene.Suite.Search.SuiteInterpretedFilter? left, XperienceCommunity.Lucene.Suite.Search.SuiteInterpretedFilter? right) -> bool
+static XperienceCommunity.Lucene.Suite.Search.SuiteInterpretedFilter.operator ==(XperienceCommunity.Lucene.Suite.Search.SuiteInterpretedFilter? left, XperienceCommunity.Lucene.Suite.Search.SuiteInterpretedFilter? right) -> bool

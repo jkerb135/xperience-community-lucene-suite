@@ -96,6 +96,12 @@ public sealed record SuiteSearchRequest
     internal string? Endpoint { get; init; }
 
     /// <summary>
+    /// The visitor's own text, recorded in analytics instead of <see cref="Query"/>; null records <see cref="Query"/>. Set only when natural-language
+    /// filters replaced the text with the words left over.
+    /// </summary>
+    internal string? RecordedQuery { get; init; }
+
+    /// <summary>
     /// Field the last typed word also matches as a prefix (type-ahead), or null for an ordinary search. Set only by a type-ahead endpoint mapping.
     /// </summary>
     internal string? TypeAheadField { get; init; }

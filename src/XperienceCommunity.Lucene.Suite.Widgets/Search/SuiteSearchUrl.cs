@@ -36,6 +36,15 @@ public static class SuiteSearchUrl
     /// </summary>
     public const string LanguageParameter = "lang";
 
+    /// <summary>
+    /// Parameter that turns natural-language filters off for one search (<c>nl=off</c>), so a sentence is searched as typed; the only value is
+    /// <c>off</c>. The interpretation notice's "Search the words instead" link sets it.
+    /// </summary>
+    public const string NaturalLanguageParameter = "nl";
+
+    /// <summary>The value of <see cref="NaturalLanguageParameter"/> that searches the text as typed.</summary>
+    public const string NaturalLanguageOff = "off";
+
     /// <summary>Highest sequence a continuation link may carry.</summary>
     public const int MaxSequence = SearchStepLedger.MaxSequence;
 

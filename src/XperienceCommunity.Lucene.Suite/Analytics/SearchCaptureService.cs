@@ -86,7 +86,8 @@ internal sealed class SearchCaptureService(
             new SearchRecord
             {
                 IndexName = request.IndexName,
-                Query = request.Query ?? string.Empty,
+                // The visitor's own words, also when natural-language filters searched only the words left over.
+                Query = request.RecordedQuery ?? request.Query ?? string.Empty,
                 TotalHits = response.TotalHits,
                 Elapsed = response.Elapsed,
                 // The response id is the recorded id: a minted search keeps the id the caller already received.

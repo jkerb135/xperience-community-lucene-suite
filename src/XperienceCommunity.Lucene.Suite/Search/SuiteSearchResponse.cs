@@ -86,7 +86,24 @@ public sealed record SuiteSearchResponse(
 
     /// <summary>True when the variant's own ranking method failed, so this search used the standard ranking and does not count toward the test.</summary>
     internal bool TestRankingFailed { get; init; }
+
+    /// <summary>
+    /// The filters the site's chat client read from the visitor's sentence and the words searched instead of it; null when the search ran as
+    /// typed. Set by the Widgets search endpoints and pages of an index with natural-language filters on.
+    /// </summary>
+    public SuiteInterpretation? Interpretation { get; init; }
 }
+
+/// <summary>How a sentence-like search was turned into filters.</summary>
+/// <param name="Filters">The filters applied, in declaration order.</param>
+/// <param name="Text">The words searched instead of the visitor's text; empty when only the filters were searched. Visitor text: encode it when rendering.</param>
+public sealed record SuiteInterpretation(IReadOnlyList<SuiteInterpretedFilter> Filters, string Text);
+
+/// <summary>One filter applied from a sentence-like search.</summary>
+/// <param name="Name">The declared filter name, as in the URL.</param>
+/// <param name="Label">The filter's declared label.</param>
+/// <param name="Values">The raw values bound, in the filter's URL format.</param>
+public sealed record SuiteInterpretedFilter(string Name, string Label, IReadOnlyList<string> Values);
 
 /// <summary>A synonym substitution used by a search.</summary>
 /// <param name="SynonymId">Synonym that supplied it.</param>

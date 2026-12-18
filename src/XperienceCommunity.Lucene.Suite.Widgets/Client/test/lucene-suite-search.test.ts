@@ -120,7 +120,7 @@ test("language: endpoint requests carry the root's nearest lang, else the docume
 });
 
 test("pageUrl keeps foreign keys and drops request-only keys", () => {
-  const url = pageUrl({ pathname: "/s", search: "?a=1&seq=2&submit=1&q=old" }, { q: "new", page: 3, filters: { brand: ["Hart"], other: ["x"] } }, ["brand"]);
+  const url = pageUrl({ pathname: "/s", search: "?a=1&seq=2&submit=1&nl=off&q=old" }, { q: "new", page: 3, filters: { brand: ["Hart"], other: ["x"] } }, ["brand"]);
   assert.equal(url, "/s?a=1&q=new&page=3&brand=Hart");
 });
 

@@ -15,8 +15,11 @@ const SUBMIT_ON_CHANGE = "data-lucene-suite-submit-on-change";
 const BINDABLE = "[data-lucene-suite-plugin], [data-lucene-suite-filter]";
 /** Attribute a plugin gives a control it rebuilds, with a value unique in the root: focus moves to the new control with the same value. */
 const FOCUS = "data-lucene-suite-focus";
-/** Query-string keys the store owns besides the declared filters; the last four belong to endpoint requests and never stay in the page URL. */
-const RESERVED = ["q", "page", "sid", "seq", "submit", "dym"];
+/**
+ * Query-string keys the store owns besides the declared filters; `sid`, `seq`, `submit` and `dym` belong to endpoint requests and never stay
+ * in the page URL, and `nl` (`nl=off`, the interpretation notice's link) is dropped by any change, so the next search may be interpreted again.
+ */
+const RESERVED = ["q", "page", "sid", "seq", "submit", "dym", "nl"];
 /** Hook names accepted by `store.on`. */
 const HOOKS = ["beforeSearch", "afterSearch", "stateChange"];
 /**

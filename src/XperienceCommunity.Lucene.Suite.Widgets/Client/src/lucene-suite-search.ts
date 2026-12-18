@@ -22,8 +22,11 @@ const BINDABLE = "[data-lucene-suite-plugin], [data-lucene-suite-filter]";
 /** Attribute a plugin gives a control it rebuilds, with a value unique in the root: focus moves to the new control with the same value. */
 const FOCUS = "data-lucene-suite-focus";
 
-/** Query-string keys the store owns besides the declared filters; the last four belong to endpoint requests and never stay in the page URL. */
-const RESERVED = ["q", "page", "sid", "seq", "submit", "dym"];
+/**
+ * Query-string keys the store owns besides the declared filters; `sid`, `seq`, `submit` and `dym` belong to endpoint requests and never stay
+ * in the page URL, and `nl` (`nl=off`, the interpretation notice's link) is dropped by any change, so the next search may be interpreted again.
+ */
+const RESERVED = ["q", "page", "sid", "seq", "submit", "dym", "nl"];
 
 /** Hook names accepted by `store.on`. */
 const HOOKS = ["beforeSearch", "afterSearch", "stateChange"];
@@ -69,6 +72,12 @@ const MARK_LIMIT = 20;
 
 /** The search keys: text, 1-based page and the values of declared filters (a filter without values is absent). */
 export type SearchState = { q: string, page: number, filters: Record<string, string[]> };
+
+/**
+ * The endpoint answer's `interpretation`: the filters the site's chat client read from a sentence-like search, with their raw values, and the
+ * words searched instead (empty for none). Absent when the search ran as typed.
+ */
+export type SearchInterpretation = { filters: { name: string, label: string, values: string[] }[], text: string };
 
 /** What a search shows: nothing searched yet, waiting for an answer, or how the answer came out. */
 export type SearchStatus = "notSearched" | "loading" | "ok" | "invalid" | "unavailable";

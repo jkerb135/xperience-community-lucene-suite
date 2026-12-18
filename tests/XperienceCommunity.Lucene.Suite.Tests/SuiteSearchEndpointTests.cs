@@ -103,6 +103,7 @@ public sealed class SuiteSearchEndpointTests
     [InlineData("?sid=8b7e1f6c2a3d4e5f9a1b0c2d3e4f5a6b", "sid")]
     [InlineData("?q=a&submit=zqx", "submit")]
     [InlineData("?dym=00000000-0000-0000-0000-000000000000", "dym")]
+    [InlineData("?q=a&nl=zqx", "nl")]
     [InlineData("?relatedTo=zqx", "relatedTo")]
     [InlineData("?relatedTo=00000000-0000-0000-0000-000000000000", "relatedTo")]
     [InlineData("?q=zqx&relatedTo=8b7e1f6c-2a3d-4e5f-9a1b-0c2d3e4f5a6b", "relatedTo")]

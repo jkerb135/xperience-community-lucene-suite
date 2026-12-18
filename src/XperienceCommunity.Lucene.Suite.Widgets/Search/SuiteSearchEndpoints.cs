@@ -1,5 +1,6 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 using Kentico.Xperience.Lucene.Core;
 
@@ -14,6 +15,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Primitives;
 
 using XperienceCommunity.Lucene.Suite.Analytics;
+using XperienceCommunity.Lucene.Suite.Chat;
 using XperienceCommunity.Lucene.Suite.ContentTypes;
 using XperienceCommunity.Lucene.Suite.Documents;
 using XperienceCommunity.Lucene.Suite.Filters;
@@ -429,6 +431,7 @@ internal sealed class SuiteSearchEndpoint
             TotalPages = run.TotalPages,
             TotalHits = run.Status == SuiteSearchPageStatus.Ok ? run.Response!.TotalHits : 0,
             DidYouMean = run.Status == SuiteSearchPageStatus.Ok ? run.Response!.DidYouMean : null,
+            Interpretation = run.Status == SuiteSearchPageStatus.Ok ? run.Response!.Interpretation : null,
             SearchId = run.SearchId,
             Sequence = run.Sequence,
             Hits = hits,
@@ -506,7 +509,10 @@ internal sealed class SuiteSearchEndpoint
         // Rule custom data is marketer-authored, so it reaches the browser only when the endpoint opts in.
         var rules = SearchEndpointRules.From(response, options.IncludeRuleData);
         return new SearchEndpointResponse("ok", input.Query, response.TotalHits, input.Page, run.PageSize, run.TotalPages, input.Page > 1,
-            input.Page < run.TotalPages, didYouMean, run.SearchId, run.Sequence, Filters(Manifest(run, request.HttpContext), run.Bound), hits, rules);
+            input.Page < run.TotalPages, didYouMean, run.SearchId, run.Sequence, Filters(Manifest(run, request.HttpContext), run.Bound), hits, rules)
+        {
+            Interpretation = response.Interpretation,
+        };
     }
 
     /// <summary>
@@ -633,6 +639,16 @@ internal sealed class SuiteSearchEndpoint
             }
         }
 
+        // A submitted sentence may become filters plus the words left over; the visitor's text stays the run's query and the recorded one.
+        // Editors in edit mode see no results, so their searches never call the chat client.
+        SuiteInterpretation? interpretation = null;
+        if (!input.NaturalLanguageOff && !previewState.IsEditMode
+            && await context.RequestServices.GetRequiredService<NaturalLanguageFilters>().InterpretAsync(bound, languageName, context.RequestAborted) is { } interpreted)
+        {
+            (bound, interpretation) = interpreted;
+            run = run with { Bound = bound };
+        }
+
         SuiteSearchResponse response;
         try
         {
@@ -643,7 +659,7 @@ internal sealed class SuiteSearchEndpoint
                 // Applied after binding, so no query-string value can reach or remove it.
                 ShowOnly = showOnly,
                 LanguageName = languageName,
-            }, context.RequestAborted);
+            }, context.RequestAborted) with { Interpretation = interpretation };
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -744,7 +760,7 @@ internal sealed class SuiteSearchEndpoint
             }
 
             if (name is not (SuiteSearchUrl.QueryParameter or SuiteSearchUrl.PageParameter or SuiteSearchUrl.SearchIdParameter or SuiteSearchUrl.SequenceParameter
-                or SuiteSearchUrl.SubmitParameter or SuiteSearchUrl.DidYouMeanParameter))
+                or SuiteSearchUrl.SubmitParameter or SuiteSearchUrl.DidYouMeanParameter or SuiteSearchUrl.NaturalLanguageParameter))
             {
                 // lang is read by the language scope, which ignores it where no scope applies.
                 if (strict && name is not (ResultReferenceParameter or SuiteSearchUrl.LanguageParameter) && !declared.ContainsKey(key))
@@ -795,6 +811,10 @@ internal sealed class SuiteSearchEndpoint
                 case SuiteSearchUrl.SubmitParameter:
                     input.IsSubmit = value == "1";
                     problem = input.IsSubmit ? null : "Use 1, or leave the parameter out.";
+                    break;
+                case SuiteSearchUrl.NaturalLanguageParameter:
+                    input.NaturalLanguageOff = value == SuiteSearchUrl.NaturalLanguageOff;
+                    problem = input.NaturalLanguageOff ? null : "Use off, or leave the parameter out.";
                     break;
                 default:
                     input.DidYouMeanOf = SuiteSearchHttp.TryParseSearchId(value, out var shownBy) ? shownBy : null;
@@ -929,6 +949,9 @@ internal sealed class SuiteSearchEndpoint
         /// <summary>The ItemGuid of the item whose related items are searched, or null for a text search.</summary>
         public Guid? RelatedTo { get; set; }
 
+        /// <summary>Whether <c>nl=off</c> asked to search the text as typed, without natural-language filters.</summary>
+        public bool NaturalLanguageOff { get; set; }
+
         /// <summary>Problems of reserved and declared keys.</summary>
         public List<(string Key, string Message)> Errors { get; } = [];
 
@@ -979,7 +1002,12 @@ internal sealed class SuiteSearchEndpoint
 /// <param name="Rules">What synonyms, stopwords and rules did to the search; null when it did not run or failed.</param>
 internal sealed record SearchEndpointResponse(string Status, string Query, int TotalHits, int Page, int PageSize, int TotalPages, bool HasPrevious, bool HasNext,
     SearchEndpointDidYouMean? DidYouMean, Guid? SearchId, int? Sequence, IReadOnlyList<SearchEndpointFilter> Filters, IReadOnlyList<SearchEndpointHit> Hits,
-    SearchEndpointRules? Rules);
+    SearchEndpointRules? Rules)
+{
+    /// <summary>The filters read from the visitor's sentence and the words searched instead; left out of the JSON when the search ran as typed.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SuiteInterpretation? Interpretation { get; init; }
+}
 
 /// <summary>The rule output of a search, derived from the visitor's own text and the fired rules.</summary>
 /// <param name="Synonyms">Words synonyms added to the search, each once (case-insensitive).</param>

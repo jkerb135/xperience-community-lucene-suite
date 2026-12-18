@@ -4,6 +4,18 @@ export type SearchState = {
     page: number;
     filters: Record<string, string[]>;
 };
+/**
+ * The endpoint answer's `interpretation`: the filters the site's chat client read from a sentence-like search, with their raw values, and the
+ * words searched instead (empty for none). Absent when the search ran as typed.
+ */
+export type SearchInterpretation = {
+    filters: {
+        name: string;
+        label: string;
+        values: string[];
+    }[];
+    text: string;
+};
 /** What a search shows: nothing searched yet, waiting for an answer, or how the answer came out. */
 export type SearchStatus = "notSearched" | "loading" | "ok" | "invalid" | "unavailable";
 /**
