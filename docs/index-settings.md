@@ -155,6 +155,18 @@ Natural-language filters need an AI chat service set up in the site's code.
 [Ask a developer to set up natural-language filters](chat-features#register-a-chat-client)
 {: .developer }
 
+## AI review
+
+| Setting | Default | Allowed values |
+|---|---|---|
+| **Allow AI review in Search reports** | Off | On or off |
+
+**Allow AI review in Search reports** adds **Review with AI** to the index's [Search reports](search-reports#ai-review). It sends the reported search texts, with email addresses and long numbers masked, and the index's synonyms and frequent words of its public pages to the site's AI chat service, which sorts searches without results, proposes synonyms and flags suggestions to block. Nothing is saved until an editor acts on a row. **Reset to site defaults** turns it off.
+
+AI review needs an AI chat service set up in the site's code.
+[Ask a developer to set up AI review](chat-features#ai-review)
+{: .developer }
+
 ## When a save is refused
 
 Nothing is saved when one setting has a problem. The page shows *The settings were not saved. Fix the fields marked below.*, and the reason is under each field:

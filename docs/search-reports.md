@@ -264,6 +264,36 @@ The **Top clicked items** card shows what visitors open from the results: the 10
 
 The **Fix these first** card on the same page is described in [Search insights](insights).
 
+### AI review
+
+**Review with AI** asks the site's AI chat service for a second opinion on the report. The button shows only when the index has **Allow AI review in Search reports** on ([Index settings › AI review](index-settings#ai-review)) and the site has an AI chat service. It opens the **AI review** side panel:
+
+1. Under **Review**, choose what to look at:
+   - **No-result searches**: the searches of the period that found nothing, each sorted into **Typo**, **Missing synonym**, **Missing content** or **Out of scope**.
+   - **Synonym ideas**: synonyms that would help the period's searches without results or clicks.
+   - **Suggestions to block**: suggestions visitors may see as they type that are offensive, show personal data or touch a sensitive topic.
+2. Check the **Date range** and **Segment** shown in the panel. They are the report's; change them on the report page. **Suggestions to block** uses the language chosen on the report, not the range or segment.
+3. Select **Run**. A review can take a few seconds; **Cancel** stops it.
+
+The results are suggestions only. Nothing changes until you act on a row, and a review is not stored: close the panel or choose another review and it is gone.
+
+| Review | Columns | Row actions |
+|---|---|---|
+| No-result searches | Search, Searches (without results), Kind, Suggestion (the corrected spelling, the other word, or the topic) | **Open in query tester**; **Add synonym** for typos and missing synonyms, with the suggestion as a second term; **Create rule** for the others |
+| Synonym ideas | Terms, Kind (**Two-way** or **One-way**), Searches it would fix | **Add synonym** opens **Create synonym** with the terms filled in. For a one-way idea, set **Kind** and the input words yourself. |
+| Suggestions to block | Suggestion, Reason | **Block suggestion**, after you confirm, adds it to the index's [blocklist](suggestions#blocklist) |
+
+- Below the no-result searches, **Content gaps** lists the searches the site has no content for. **Copy as text** copies the list, one search per line, for a content brief.
+- Synonym ideas are checked like a synonym you type: an idea with too many or too long terms, or one the index already has, is not shown.
+- When the AI service fails or takes too long, the panel says **The AI service did not answer. Try again.**
+- The actions need the same permissions as in the query table: **Add synonym** and **Block suggestion** need Site search → **Manage synonyms, stopwords and suggestions**, **Create rule** needs **Manage rules**.
+
+The panel says what leaves the site: the search texts, with email addresses and long numbers removed, and their counts. Names a visitor typed are sent as typed.
+
+AI review needs an AI chat service set up in the site's code.
+[Ask a developer to set up AI review](chat-features#ai-review)
+{: .developer }
+
 ## The same numbers in the site's code
 
 The site can show these numbers outside the admin, for example on an internal dashboard. This needs code.

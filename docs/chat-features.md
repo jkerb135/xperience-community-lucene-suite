@@ -8,7 +8,7 @@ nav_order: 98
 
 Let the site's AI chat service turn a sentence-like search into filters. A visitor who searches *a hart mallet under 50 dollars* gets the *Brand* filter set to *Hart*, the *Price* filter set to *..50*, and a search for *mallet*, with a notice that says so and a link back to the words as typed.
 
-It is off for every index until a marketer turns it on in the index settings ([Index settings › Filters](index-settings#filters)), and it does nothing until the site registers a chat client.
+It is off for every index until a marketer turns it on in the index settings ([Index settings › Filters](index-settings#filters)), and it does nothing until the site registers a chat client. The same chat client powers [AI review](#ai-review) in Search reports.
 
 ## Register a chat client
 
@@ -65,6 +65,20 @@ The Results widget and the `<lucene-suite-interpretation search="…" />` tag he
 
 The view is `~/Views/Shared/LuceneSuite/Interpretation.cshtml`, with the `SuiteSearchPage` as its model; a site overrides it by placing a view at the same path. The strings are `Interpretation.Showing`, `Interpretation.ShowingFilters` and `Interpretation.SearchWords` ([Localization](localization)).
 
+## AI review
+
+**Review with AI** in [Search reports](search-reports#ai-review) uses the same chat client. It is off for every index until a marketer turns on **Allow AI review in Search reports** in the index settings ([Index settings › AI review](index-settings#ai-review)). The admin page command checks the setting and the chat client on every run, not only when it shows the button.
+
+Each review is one chat request with a JSON schema response format:
+
+| Review | Sent | Answer kept |
+|---|---|---|
+| No-result searches | The period's searches with no-result searches, most first, and their counts | A kind from `typo`, `missing_synonym`, `missing_content`, `out_of_scope` for a search that was sent |
+| Synonym ideas | The period's searches without results, then those with the lowest CTR; the index's enabled synonyms (at most 200); the 200 most frequent words of the searched fields in public documents | A synonym that helps a search that was sent, passes the synonym editor's checks (at most 20 terms, 100 characters and 5 words a term), and is not one the index has |
+| Suggestions to block | The index's unblocked suggestion candidates in the report's language, most searched first | A reason from `offensive`, `personal_data`, `sensitive_topic` for a suggestion that was sent |
+
+At most `LuceneSuite:Chat:ReviewMaxItems` searches or suggestions are sent. When the chat client fails, takes longer than `LuceneSuite:Chat:ReviewTimeout`, or answers something other than the JSON asked for, the panel shows a generic message and a warning is logged (the exception's type only, at most once a minute). Nothing is saved by a review.
+
 ## Settings
 
 Under `LuceneSuite:Chat`, one set for every index:
@@ -74,6 +88,8 @@ Under `LuceneSuite:Chat`, one set for every index:
 | `LuceneSuite:Chat:Timeout` | 00:00:02 | above zero | Longest wait for the chat client's answer. After it the sentence is searched as typed. |
 | `LuceneSuite:Chat:NaturalLanguageMinWords` | 5 | at least 2 | Fewest words a submitted search needs before it is sent to the chat client. |
 | `LuceneSuite:Chat:MaxFilterValues` | 50 | at least 1 | Most known values of one filter listed to the chat client. |
+| `LuceneSuite:Chat:ReviewMaxItems` | 50 | 1 to 100 | Most searches or suggestions one AI review sends. |
+| `LuceneSuite:Chat:ReviewTimeout` | 00:00:30 | above zero | Longest wait for an AI review's answer. |
 
 A value outside its range stops the application at startup with an `OptionsValidationException` naming the key.
 
@@ -81,10 +97,12 @@ A value outside its range stops the application at startup with an `OptionsValid
 
 - **What is sent.** Each interpreted search sends the declared filters' names, labels and known values, and the visitor's search text after the Suite masks it: email addresses become `{email}`; phone-number-like runs and any other run of 6 or more digits become `{number}` ([Semantic search › Privacy](semantic-search#privacy) lists the patterns). Names and other personal data a visitor types are not masked, so a hosted provider receives them; a local model keeps them on your servers.
 - **What is not sent.** No contact, member, session or segment data, and no facet value of a document only some visitors may see.
+- **AI review.** A review sends the reported search texts or suggestion candidates, masked the same way, with their counts; a synonym review also sends the index's synonyms and frequent words of its public documents, never a word only restricted documents hold. Segment names and visitor data are not sent.
 - **Logs.** No warning of the Suite's natural-language filters contains the search text.
 
 ### Related pages
 
 - [Index settings › Filters](index-settings#filters)
+- [Search reports › AI review](search-reports#ai-review)
 - [Search endpoint](search-endpoint)
 - [AI functions](ai-functions)
