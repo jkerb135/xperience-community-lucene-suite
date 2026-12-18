@@ -31,6 +31,7 @@ using XperienceCommunity.Lucene.Suite.Filters;
 using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Rules;
 using XperienceCommunity.Lucene.Suite.Search;
+using XperienceCommunity.Lucene.Suite.Segments;
 using XperienceCommunity.Lucene.Suite.Stopwords;
 using XperienceCommunity.Lucene.Suite.Suggestions;
 using XperienceCommunity.Lucene.Suite.Synonyms;
@@ -615,6 +616,7 @@ public sealed class SuiteSearchEndpointTests
             collection.AddSingleton<ISearchQueryFactory>(new DefaultSearchQueryFactory(Microsoft.Extensions.Options.Options.Create(options)));
             collection.AddSingleton<IndexSettingsProvider>(new FixedIndexSettings(options));
             collection.AddSingleton<RuleProvider>(new FixedRules([]));
+            collection.AddSingleton<SegmentEvaluator>(StubSegments.None);
             collection.AddSingleton<SynonymProvider>(FixedSynonyms.None);
             collection.AddSingleton<StopwordProvider>(FixedStopwords.None);
             collection.AddSingleton<SuggestionSource>(FixedSuggestionLists.None);

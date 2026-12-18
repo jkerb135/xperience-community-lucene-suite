@@ -36,6 +36,7 @@ internal sealed class SuiteSearchOptionsValidator : IValidateOptions<SuiteSearch
         AtLeastOne(a.QueueCapacity, nameof(a.QueueCapacity));
         AtLeastOne(a.BatchSize, nameof(a.BatchSize));
         Positive(a.FlushInterval, nameof(a.FlushInterval));
+        Positive(a.SegmentBudget, nameof(a.SegmentBudget));
 
         Positive(a.Merge.TextChangeWindow, "Merge:" + nameof(a.Merge.TextChangeWindow));
         AtLeastOne(a.Merge.TypoOneEditMinLength, "Merge:" + nameof(a.Merge.TypoOneEditMinLength));

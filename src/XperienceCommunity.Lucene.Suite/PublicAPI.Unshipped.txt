@@ -1943,3 +1943,8 @@ virtual XperienceCommunity.Lucene.Suite.Segments.SegmentInfo.SegmentGuid.get -> 
 virtual XperienceCommunity.Lucene.Suite.Segments.SegmentInfo.SegmentGuid.set -> void
 virtual XperienceCommunity.Lucene.Suite.Segments.SegmentInfo.SegmentID.get -> int
 virtual XperienceCommunity.Lucene.Suite.Segments.SegmentInfo.SegmentID.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteAnalyticsOptions.SegmentBudget.get -> System.TimeSpan
+XperienceCommunity.Lucene.Suite.Search.SuiteAnalyticsOptions.SegmentBudget.set -> void
+const XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.SegmentIdsMaxLength = 219 -> int
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.SegmentIds.get -> string?
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.SegmentIds.set -> void

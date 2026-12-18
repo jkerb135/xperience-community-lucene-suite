@@ -1,5 +1,7 @@
 using System.Text.Json;
 
+using Microsoft.Extensions.DependencyInjection;
+
 using XperienceCommunity.Lucene.Suite.Search;
 
 namespace XperienceCommunity.Lucene.Suite.Rules;
@@ -21,7 +23,27 @@ internal sealed record RuleInput(
     Lazy<IReadOnlySet<string>> ContactGroups,
     DateTime NowUtc,
     Lazy<bool> SignedInMember,
-    Lazy<IReadOnlySet<string>> MemberRoles);
+    Lazy<IReadOnlySet<string>> MemberRoles)
+{
+    /// <summary>The input of a search, with the visitor's contact groups and membership read on first use.</summary>
+    /// <param name="request">The search; an admin search or a preview is never the visitor's, so it has no contact groups and no member.</param>
+    /// <param name="nowUtc">Evaluation time for validity windows.</param>
+    /// <param name="services">Resolves <see cref="ContactGroupReader"/> and <see cref="MemberRoleReader"/> on first use.</param>
+    /// <returns>The input; the request's own contact groups, when set, replace the visitor's.</returns>
+    public static RuleInput Of(SuiteSearchRequest request, DateTime nowUtc, IServiceProvider services)
+    {
+        bool noVisitor = request.IsAdminSearch || request.IsPreview;
+        return new(
+            request.IndexName,
+            request.Query,
+            request.Facets,
+            new Lazy<IReadOnlySet<string>>(() => request.ContactGroups
+                ?? (noVisitor ? new HashSet<string>(StringComparer.Ordinal) : services.GetRequiredService<ContactGroupReader>().Get())),
+            nowUtc,
+            new Lazy<bool>(() => !noVisitor && services.GetRequiredService<MemberRoleReader>().SignedIn()),
+            new Lazy<IReadOnlySet<string>>(() => noVisitor ? new HashSet<string>(StringComparer.Ordinal) : services.GetRequiredService<MemberRoleReader>().Roles()));
+    }
+}
 
 /// <summary>A pin after conflict resolution.</summary>
 internal sealed record ResolvedPin(Guid ItemGuid, int Position, bool RespectFilters, int RuleId);

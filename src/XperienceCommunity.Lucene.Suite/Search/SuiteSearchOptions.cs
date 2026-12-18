@@ -156,6 +156,12 @@ public sealed class SuiteAnalyticsOptions
     /// <summary>Maximum events per bulk insert. Default 500.</summary>
     public int BatchSize { get; set; } = 500;
 
+    /// <summary>
+    /// Total time developers' conditions of the report segments may take per recorded search; a segment still waiting then counts as unmatched.
+    /// Default 30 ms.
+    /// </summary>
+    public TimeSpan SegmentBudget { get; set; } = TimeSpan.FromMilliseconds(30);
+
     /// <summary>How requests merge into logical searches; clients must use the same values.</summary>
     public SuiteMergeOptions Merge { get; } = new();
 

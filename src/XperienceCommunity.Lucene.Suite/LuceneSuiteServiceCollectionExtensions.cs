@@ -25,6 +25,7 @@ using XperienceCommunity.Lucene.Suite.Ranking;
 using XperienceCommunity.Lucene.Suite.Rules;
 using XperienceCommunity.Lucene.Suite.Search;
 using XperienceCommunity.Lucene.Suite.Searches;
+using XperienceCommunity.Lucene.Suite.Segments;
 using XperienceCommunity.Lucene.Suite.Stopwords;
 using XperienceCommunity.Lucene.Suite.Suggestions;
 using XperienceCommunity.Lucene.Suite.Synonyms;
@@ -132,6 +133,7 @@ public static class LuceneSuiteServiceCollectionExtensions
         services.TryAddSingleton<ContactGroupReader>();
         services.TryAddSingleton<RuleNames>();
         services.TryAddSingleton<MemberRoleReader>();
+        services.TryAddSingleton<SegmentEvaluator>();
         // Content type to reusable field schema, from the generated classes; scanned on the first ForSchema bind or schema projector.
         services.TryAddSingleton<ReusableSchemaMap>();
         services.TryAddSingleton<ISuiteSearchBinder, SuiteSearchBinder>();

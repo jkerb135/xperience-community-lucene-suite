@@ -12,7 +12,9 @@ using Microsoft.Extensions.Logging.Abstractions;
 using XperienceCommunity.Lucene.Suite.Activities;
 using XperienceCommunity.Lucene.Suite.Documents;
 using XperienceCommunity.Lucene.Suite.Rules;
+using XperienceCommunity.Lucene.Suite.Search;
 using XperienceCommunity.Lucene.Suite.Searches;
+using XperienceCommunity.Lucene.Suite.Segments;
 using XperienceCommunity.Lucene.Suite.Widgets.PageBuilder;
 using XperienceCommunity.Lucene.Suite.Widgets.Resources;
 using XperienceCommunity.Lucene.Suite.Widgets.Search;
@@ -48,6 +50,38 @@ internal sealed class StubMember(IEnumerable<string>? roles, HttpContext? contex
 {
     /// <inheritdoc/>
     protected override IEnumerable<string> LoadRoles(string memberName) => roles ?? throw new InvalidOperationException("db down");
+}
+
+/// <summary>Report segments over fixed conditions, matched like the real ones; no database.</summary>
+/// <param name="segments">Each segment's ID and conditions JSON; none by default.</param>
+/// <param name="services">Resolves the rule types, the custom conditions' scope and the visitor readers; null is an empty container.</param>
+/// <param name="budget">The custom conditions' budget; null is the default.</param>
+/// <param name="logger">Receives the warnings.</param>
+internal sealed class StubSegments(
+    (int Id, string Conditions)[]? segments = null,
+    IServiceProvider? services = null,
+    TimeSpan? budget = null,
+    ILogger<SegmentEvaluator>? logger = null)
+    : SegmentEvaluator(
+        null!,
+        new PassThroughCache(),
+        services ?? new ServiceCollection().BuildServiceProvider(),
+        Microsoft.Extensions.Options.Options.Create(new SuiteAnalyticsOptions { SegmentBudget = budget ?? new SuiteAnalyticsOptions().SegmentBudget }),
+        TimeProvider.System,
+        logger ?? NullLogger<SegmentEvaluator>.Instance)
+{
+    /// <summary>No segments.</summary>
+    public static StubSegments None { get; } = new();
+
+    /// <summary>How many times the segments were read.</summary>
+    public int Reads { get; private set; }
+
+    /// <inheritdoc/>
+    protected override IReadOnlyList<RuleDefinition> Enabled()
+    {
+        Reads++;
+        return [.. (segments ?? []).Select(segment => Parse(segment.Id, segment.Conditions)).OfType<RuleDefinition>()];
+    }
 }
 
 /// <summary>An accessor of one fixed request, which unlike <see cref="HttpContextAccessor"/> does not share its request with other accessors.</summary>

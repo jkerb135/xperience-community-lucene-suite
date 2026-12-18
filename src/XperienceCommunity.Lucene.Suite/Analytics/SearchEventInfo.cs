@@ -42,6 +42,9 @@ public class SearchEventInfo : AbstractInfo<SearchEventInfo, IInfoProvider<Searc
     /// <summary>Maximum length of <see cref="LanguageName"/>, as of a Kentico content language's code name.</summary>
     public const int LanguageNameMaxLength = 200;
 
+    /// <summary>Maximum length of <see cref="SegmentIds"/>: 20 IDs of up to 10 digits and their commas.</summary>
+    public const int SegmentIdsMaxLength = 219;
+
     /// <summary><see cref="DidYouMeanSource"/> of a suggestion taken from popular past searches.</summary>
     public const int DidYouMeanSourcePopularSearch = 1;
 
@@ -250,5 +253,16 @@ public class SearchEventInfo : AbstractInfo<SearchEventInfo, IInfoProvider<Searc
     {
         get => GetValue(nameof(VariantKey)) as string;
         set => SetValue(nameof(VariantKey), value);
+    }
+
+    /// <summary>
+    /// IDs of the report segments the search matched, ascending and joined by commas (such as "3,7"); null when it matched none or was recorded
+    /// before segments existed. Nothing about the visitor is stored.
+    /// </summary>
+    [DatabaseField]
+    public virtual string? SegmentIds
+    {
+        get => GetValue(nameof(SegmentIds)) as string;
+        set => SetValue(nameof(SegmentIds), value);
     }
 }

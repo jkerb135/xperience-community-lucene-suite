@@ -44,7 +44,7 @@ internal sealed class AnalyticsModuleInstaller(
     internal const string WatermarkKeyName = "LuceneSuiteRollupWatermark";
 
     /// <summary>Schema version this build installs; bump it and add a migration step when the schema changes.</summary>
-    internal const int Version = 24;
+    internal const int Version = 25;
 
     internal const string ReceivedIndexName = "IX_LuceneSuite_SearchEvent_ReceivedUtc_SearchId";
 
@@ -259,6 +259,8 @@ internal sealed class AnalyticsModuleInstaller(
         // Version 24: report segments.
         EnsureClass(resource, SegmentInfo.TYPEINFO, "Lucene Suite report segment", SegmentForm());
 
+        // Version 25: the nullable SegmentIds column, added to an older SearchEvent class by its step above.
+
         if (installed < Version)
         {
             versionKey.KeyValue = Version.ToString(CultureInfo.InvariantCulture);
@@ -292,6 +294,9 @@ internal sealed class AnalyticsModuleInstaller(
         // Nullable: searches outside an A/B test, excluded from one, or recorded before version 21 count toward no variant.
         Add(form, nameof(SearchEventInfo.TestGuid), FieldDataType.Guid, allowEmpty: true);
         Add(form, nameof(SearchEventInfo.VariantKey), FieldDataType.Text, TestVariantInfo.VariantKeyMaxLength, allowEmpty: true);
+
+        // Nullable: searches matching no segment, or recorded before version 25.
+        Add(form, nameof(SearchEventInfo.SegmentIds), FieldDataType.Text, SearchEventInfo.SegmentIdsMaxLength, allowEmpty: true);
         return form;
     }
 

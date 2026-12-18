@@ -101,7 +101,8 @@ internal sealed class SearchCaptureService(
             state: SearchStepLedger.Fingerprint(request),
             // Only a visitor's own assignment counts; the variant always comes from this server's resolution, never from the caller.
             // A search during an index rebuild may see a partial index, so it counts toward no variant.
-            testVariant: response.TestVariant is { Included: true } variant && !rebuildSignal.IsRebuilding(request.IndexName, response.IndexDocumentCount) ? variant : null).Sequence;
+            testVariant: response.TestVariant is { Included: true } variant && !rebuildSignal.IsRebuilding(request.IndexName, response.IndexDocumentCount) ? variant : null,
+            segmentsOf: request).Sequence;
     }
 
     /// <summary>Maps a suggestion source to its stored <see cref="SearchEventInfo.DidYouMeanSource"/> value.</summary>

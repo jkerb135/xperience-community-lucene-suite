@@ -177,6 +177,7 @@ internal sealed class SearchEventWriter : ApplicationLifecycleBackgroundService
         LanguageName = e.LanguageName,
         TestGuid = e.TestGuid,
         VariantKey = e.VariantKey,
+        SegmentIds = e.SegmentIds,
     };
 
     private static SearchInteractionInfo ToInfo(SearchInteractionEvent e) => new()

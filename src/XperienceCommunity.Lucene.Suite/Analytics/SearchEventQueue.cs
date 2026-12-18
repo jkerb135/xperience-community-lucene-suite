@@ -36,7 +36,8 @@ internal sealed record SearchEvent(
     string? Endpoint = null,
     string? LanguageName = null,
     Guid? TestGuid = null,
-    string? VariantKey = null) : AnalyticsEvent;
+    string? VariantKey = null,
+    string? SegmentIds = null) : AnalyticsEvent;
 
 /// <summary>A validated click or conversion waiting to be written.</summary>
 internal sealed record SearchInteractionEvent(

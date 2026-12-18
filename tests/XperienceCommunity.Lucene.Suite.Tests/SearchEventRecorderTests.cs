@@ -251,6 +251,7 @@ public sealed class SearchEventRecorderTests
                 new AnalyticsRequestFilter(accessor, options),
                 activityLogger,
                 new SearchStepLedger(options, TimeProvider.System),
+                StubSegments.None,
                 TimeProvider.System,
                 NullLogger<SearchEventRecorder>.Instance);
         }

@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using XperienceCommunity.Lucene.Suite.AbTesting;
 using XperienceCommunity.Lucene.Suite.Activities;
 using XperienceCommunity.Lucene.Suite.Search;
+using XperienceCommunity.Lucene.Suite.Segments;
 
 namespace XperienceCommunity.Lucene.Suite.Analytics;
 
@@ -16,6 +17,7 @@ internal sealed class SearchEventRecorder(
     AnalyticsRequestFilter requestFilter,
     SearchActivityLogger activityLogger,
     SearchStepLedger ledger,
+    SegmentEvaluator segments,
     TimeProvider timeProvider,
     ILogger<SearchEventRecorder> logger) : ISearchEventRecorder
 {
@@ -24,7 +26,8 @@ internal sealed class SearchEventRecorder(
     public Guid Record(SearchRecord search)
     {
         Validate(search);
-        return Capture(search).SearchId;
+        // The site's own search: its segments see the index, text and language it recorded, and no facets.
+        return Capture(search, segmentsOf: new SuiteSearchRequest { IndexName = search.IndexName, Query = search.Query, LanguageName = search.LanguageName }).SearchId;
     }
 
     /// <summary>Records an already validated search; the shared capture path for <see cref="Record"/> and the built-in search.</summary>
@@ -37,12 +40,15 @@ internal sealed class SearchEventRecorder(
     /// Hash of the full searched state from <see cref="SearchStepLedger.Fingerprint(SuiteSearchRequest)"/>; a seen sequence with another state is
     /// then recorded under a fresh sequence. Null hashes the record's coarser state and never renumbers, since the caller cannot learn the new sequence.
     /// </param>
+    /// <param name="segmentsOf">
+    /// The search the recorded report segments are matched against, only once the search is known to be recorded; null records none.
+    /// </param>
     /// <returns>The search id used (<see cref="SearchRecord.SearchId"/> or a new one) and the sequence the search was recorded under.</returns>
     /// <remarks>
     /// Queues one event and may log a Kentico activity; a repeat of a step already recorded with the same state is queued again but is not a submit,
     /// logs no activity and credits no suggestion. Any failure is logged (throttled) and swallowed.
     /// </remarks>
-    internal (Guid SearchId, int Sequence) Capture(SearchRecord search, string? didYouMeanText = null, int? didYouMeanSource = null, bool serverMinted = false, long? state = null, SuiteTestVariant? testVariant = null)
+    internal (Guid SearchId, int Sequence) Capture(SearchRecord search, string? didYouMeanText = null, int? didYouMeanSource = null, bool serverMinted = false, long? state = null, SuiteTestVariant? testVariant = null, SuiteSearchRequest? segmentsOf = null)
     {
         // A search without an id is a new search the server started, so it counts as submitted at sequence 1.
         bool minted = serverMinted || search.SearchId is null;
@@ -80,7 +86,8 @@ internal sealed class SearchEventRecorder(
                 search.Endpoint,
                 search.LanguageName is { } language ? Truncate(language, SearchEventInfo.LanguageNameMaxLength) : null,
                 testVariant?.TestGuid,
-                testVariant?.VariantKey));
+                testVariant?.VariantKey,
+                segmentsOf is null ? null : segments.Match(segmentsOf)));
             if (submitted && search.LogActivity)
             {
                 activityLogger.LogSearch(search.IndexName, query, search.TotalHits);

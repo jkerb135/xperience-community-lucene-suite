@@ -13,6 +13,7 @@ using XperienceCommunity.Lucene.Suite.AbTesting;
 using XperienceCommunity.Lucene.Suite.Activities;
 using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.Search;
+using XperienceCommunity.Lucene.Suite.Segments;
 using XperienceCommunity.Lucene.Suite.Suggestions;
 
 namespace XperienceCommunity.Lucene.Suite.Tests;
@@ -616,6 +617,62 @@ public sealed class SearchCaptureTests
         Assert.Equal([false, false, true], harness.Drain().Select(e => e.TestGuid.HasValue));
     }
 
+    // Bug: a recorded search stores segments it does not match, misses one it matches, or stores them unsorted; or an untracked, bot or admin
+    // search reads and evaluates the segments.
+    [Fact]
+    public void TrackedSearch_StoresTheSegmentsItMatches_AndUntrackedBotAndAdminSearchesEvaluateNone()
+    {
+        (int, string)[] segments =
+        [
+            (7, Conditions("""{"type":"LuceneSuite.ContactGroup","properties":{"contactGroups":["vip"]}}""")),
+            (5, Conditions("""{"type":"LuceneSuite.QueryText","properties":{"anchoring":"contains","pattern":"tea"}}""")),
+            (3, Conditions("""{"type":"LuceneSuite.QueryText","properties":{"anchoring":"contains","pattern":"coffee"}}""")),
+        ];
+        var stub = new StubSegments(segments);
+        var harness = new Harness(segments: stub);
+
+        harness.Search(Request() with { ContactGroups = new HashSet<string> { "vip" } });
+        Assert.Equal("3,7", Assert.Single(harness.Drain()).SegmentIds);
+
+        int reads = stub.Reads;
+        harness.Search(Request() with { TrackAnalytics = false });
+        harness.Search(Request() with { IsAdminSearch = true });
+        var bot = new Harness(userAgent: "Mozilla/5.0 (compatible; Googlebot/2.1)", segments: stub);
+        bot.Search(Request());
+
+        Assert.Equal(reads, stub.Reads);
+        Assert.All(harness.Drain(), e => Assert.Null(e.SegmentIds));
+        Assert.Empty(bot.Drain());
+    }
+
+    // Bug: a developer's condition that throws or never ends fails the search's capture or holds it past the budget, or the segments it decides
+    // are stored as matched.
+    [Fact]
+    public void ThrowingOrSlowSegmentConditions_LeaveTheirSegmentsUnmatched_WithinTheBudget_AndTheSearchIsRecorded()
+    {
+        var services = new ServiceCollection()
+            .AddSingleton(new Rules.RuleTypeRegistry([typeof(RuleEvaluationSearchTests).Assembly, typeof(Rules.RuleTypeRegistry).Assembly]))
+            .BuildServiceProvider();
+        (int, string)[] segments =
+        [
+            (1, Conditions("""{"type":"Tests.Eval.Flag","properties":{"matches":true}}""")),
+            (2, Conditions("""{"type":"Tests.Eval.Throws"}""")),
+            (3, Conditions("""{"type":"Tests.Eval.Waits"}""")),
+            // Decided after the budget ran out, so it can't match.
+            (4, Conditions("""{"type":"Tests.Eval.Flag","properties":{"matches":true}}""")),
+            (5, Conditions("""{"type":"LuceneSuite.QueryText","properties":{"anchoring":"contains","pattern":"coffee"}}""")),
+        ];
+        var harness = new Harness(segments: new StubSegments(segments, services, TimeSpan.FromMilliseconds(50)));
+
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        harness.Search(Request());
+
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(2), $"took {watch.Elapsed}");
+        Assert.Equal("1,5", Assert.Single(harness.Drain()).SegmentIds);
+    }
+
+    private static string Conditions(string condition) => $$"""{"match":"any","groups":[{"match":"all","conditions":[{{condition}}]}]}""";
+
     private static SuiteSearchRequest Request() => new() { IndexName = "products", Query = "coffee" };
 
     private sealed class Harness
@@ -633,7 +690,8 @@ public sealed class SearchCaptureTests
             SuiteDidYouMean? didYouMean = null,
             string? searchedLanguage = null,
             SuiteTestVariant? testVariant = null,
-            FakeStorage? storage = null)
+            FakeStorage? storage = null,
+            SegmentEvaluator? segments = null)
         {
             var time = Clock;
             var options = Microsoft.Extensions.Options.Options.Create(new SuiteSearchOptions());
@@ -646,7 +704,7 @@ public sealed class SearchCaptureTests
             var activityLogger = new SearchActivityLogger(Activities, _ => true, _ => false, Accessor, time, NullLogger<SearchActivityLogger>.Instance);
             var recorder = new SearchEventRecorder(
                 new KnownIndexes("products"), Queue, Cookie, new AnalyticsRequestFilter(Accessor, options), activityLogger, new SearchStepLedger(options, time),
-                time, NullLogger<SearchEventRecorder>.Instance);
+                segments ?? StubSegments.None, time, NullLogger<SearchEventRecorder>.Instance);
             service = new SearchCaptureService(
                 new FakeInner(indexDocumentCount, innerFailure, didYouMean, searchedLanguage, testVariant),
                 recorder,
