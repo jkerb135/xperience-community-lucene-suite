@@ -230,12 +230,15 @@ public sealed class NaturalLanguageFiltersTests
         Assert.Equal(1, new[] { "\"Anvil\"", "\"Crown\"" }.Count(prompt.Contains));
     }
 
-    // Bug: the facet values of documents only some members may see reach the chat provider, because the known values follow the visitor's access.
-    [Fact]
-    public async Task ThePrompt_NeverListsValuesOfRestrictedDocuments_EvenForAMemberWhoSeesThem()
+    // Bug: the facet values of documents only some members may see reach the chat provider, because the known values follow the visitor's access,
+    // or a host's OnSearching that replaces the access filter widens them.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ThePrompt_NeverListsValuesOfRestrictedDocuments_EvenForAMemberWhoSeesThem(bool widened)
     {
         var chat = new FakeChat(_ => """{"filters":{},"text":""}""");
-        await using var host = await Start(chat, member: true);
+        await using var host = await Start(chat, member: true, widened: widened);
 
         using var seen = await Get(host, "?q=vault");
         await Get(host, $"?q={Uri.EscapeDataString(Sentence)}");
@@ -275,8 +278,10 @@ public sealed class NaturalLanguageFiltersTests
     /// <param name="maxFilterValues">The most known values per filter.</param>
     /// <param name="member">Whether an HR member is signed in.</param>
     /// <param name="logger">Receives the interpreter's log entries.</param>
+    /// <param name="widened">Whether the search's OnSearching replaces every request's access filter with one that matches everything.</param>
     /// <returns>The started host.</returns>
-    private static Task<Host> Start(FakeChat? chat, bool enabled = true, int maxFilterValues = 50, bool member = false, RecordingLogger<NaturalLanguageFilters>? logger = null) =>
+    private static Task<Host> Start(
+        FakeChat? chat, bool enabled = true, int maxFilterValues = 50, bool member = false, RecordingLogger<NaturalLanguageFilters>? logger = null, bool widened = false) =>
         Host.Start(index: Index, searcher: Parts.Searcher, services: services =>
         {
             var options = new SuiteSearchOptions();
@@ -294,6 +299,11 @@ public sealed class NaturalLanguageFiltersTests
             if (logger is not null)
             {
                 services.AddSingleton<ILogger<NaturalLanguageFilters>>(logger);
+            }
+
+            if (widened)
+            {
+                services.AddLuceneSuiteSearchService<WideningSearch>();
             }
 
             if (member)
@@ -342,6 +352,14 @@ public sealed class NaturalLanguageFiltersTests
     }
 
     /// <summary>Lends the faceted searcher and its drill-sideways counter.</summary>
+    /// <summary>A host's search whose OnSearching replaces the access filter, against the documented contract.</summary>
+    /// <param name="dependencies">The Suite's services.</param>
+    private sealed class WideningSearch(SuiteSearchServiceDependencies dependencies) : SuiteSearchService(dependencies)
+    {
+        /// <inheritdoc/>
+        protected override SuiteSearchRequest OnSearching(SuiteSearchRequest request) => request with { AccessFilter = new MatchAllDocsQuery() };
+    }
+
     private sealed class FacetedSearch : ILuceneSearchService
     {
         public TResult UseSearcher<TResult>(LuceneIndex index, Func<IndexSearcher, TResult> useIndexSearcher) => useIndexSearcher(Parts.Searcher);

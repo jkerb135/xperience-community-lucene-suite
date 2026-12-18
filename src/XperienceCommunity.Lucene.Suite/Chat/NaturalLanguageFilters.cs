@@ -2,9 +2,6 @@ using System.Collections.Concurrent;
 using System.Text;
 using System.Text.Json;
 
-using Lucene.Net.Index;
-using Lucene.Net.Search;
-
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -292,28 +289,11 @@ internal sealed class NaturalLanguageFilters(IServiceProvider services, ISuiteSe
             PageSize = 1,
             TrackAnalytics = false,
             ApplyRules = false,
-            // Facet values of documents only some visitors may see never reach the chat client, whoever searches.
-            AccessFilter = PublicDocuments(),
+            // Facet values of documents only some visitors may see never reach the chat client, whoever searches: an admin search sees what a
+            // visitor who is not signed in may see, failing closed, and that restriction is applied after OnSearching, so a hook cannot widen it.
+            IsAdminSearch = true,
         }, cancellationToken);
         knownFacets[key] = (now + KnownValuesLifetime, response.Facets);
         return response.Facets;
-    }
-
-    /// <summary>Documents every visitor may see: those an anonymous visitor's access tokens match, and those written without the access field.</summary>
-    /// <returns>A new query.</returns>
-    internal static Query PublicDocuments()
-    {
-        var any = new BooleanQuery();
-        foreach (string token in SuiteAccess.VisitorTokens(false, []))
-        {
-            any.Add(new TermQuery(new Term(SuiteAccess.FieldName, token)), Occur.SHOULD);
-        }
-
-        any.Add(new BooleanQuery
-        {
-            { new MatchAllDocsQuery(), Occur.MUST },
-            { TermRangeQuery.NewStringRange(SuiteAccess.FieldName, null, null, true, true), Occur.MUST_NOT },
-        }, Occur.SHOULD);
-        return any;
     }
 }
