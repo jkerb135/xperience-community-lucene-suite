@@ -241,8 +241,8 @@ public sealed partial class SuiteSearchComponentsTests
 
     // Bug: the notice shows although the chat client applied nothing, or the results widget leaves a visitor without the notice and its link.
     [Theory]
-    [InlineData("""{"filters":{},"text":"tools"}""", "&part=interpretation", "interpretation", false)]
-    [InlineData("""{"filters":{"price":["..25"]},"text":"tools"}""", "", "results", true)]
+    [InlineData("""{"filters":{},"text":"mallet"}""", "&part=interpretation", "interpretation", false)]
+    [InlineData("""{"filters":{"price":["..25"]},"text":"mallet"}""", "", "results", true)]
     public async Task TheNotice_ShowsOnlyWhenFiltersWereApplied_AlsoInTheResultsWidget(string answer, string part, string region, bool shown)
     {
         await using var host = await StartInterpreting(new FakeChat(_ => answer));
@@ -997,7 +997,7 @@ public sealed partial class SuiteSearchComponentsTests
         });
 
     /// <summary>A sentence of six words whose first word is markup, as natural-language filters receive it.</summary>
-    private const string InterpretedQuery = "?q=%3Cscript%3Ealert(1)%3C%2Fscript%3E%20tools%20under%2025%20dollars%20please";
+    private const string InterpretedQuery = "?q=%3Cscript%3Ealert(1)%3C%2Fscript%3E%20mallet%20under%2025%20dollars%20please";
 
     /// <summary>A host from <see cref="Start"/> whose index has natural-language filters on, with <paramref name="chat"/> as the site's chat client.</summary>
     /// <param name="chat">The chat client.</param>

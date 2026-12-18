@@ -12,8 +12,8 @@ public sealed partial class SuiteSearchComponentsTests
     private const string GoldenInterpretation =
         """
         <p class="lucene-suite-interpretation">
-            Showing price for “&lt;script&gt;alert(1)&lt;/script&gt;”
-            <a href="?q=%3Cscript%3Ealert(1)%3C%2Fscript%3E%20tools%20under%2025%20dollars%20please&amp;nl=off" rel="nofollow">Search the words instead</a>
+            Showing price for “&lt;script&gt;alert(1)&lt;/script&gt; mallet”
+            <a href="?q=%3Cscript%3Ealert(1)%3C%2Fscript%3E%20mallet%20under%2025%20dollars%20please&amp;nl=off" rel="nofollow">Search the words instead</a>
         </p>
         """;
 
@@ -253,7 +253,7 @@ public sealed partial class SuiteSearchComponentsTests
     [InlineData("html")]
     public async Task Interpretation_IsTheGoldenMarkup_WithTheTextEncoded(string helper)
     {
-        await using var host = await StartInterpreting(new FakeChat(_ => """{"filters":{"price":["..25"]},"text":"<script>alert(1)</script>"}"""));
+        await using var host = await StartInterpreting(new FakeChat(_ => """{"filters":{"price":["..25"]},"text":"<script>alert(1)</script> mallet"}"""));
 
         string notice = Region(await Get(host, $"{InterpretedQuery}&part=interpretation&helper={helper}"), "interpretation");
 
