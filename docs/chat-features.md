@@ -1,0 +1,90 @@
+---
+title: Chat features
+parent: Developers
+nav_order: 98
+---
+
+# Chat features
+
+Let the site's AI chat service turn a sentence-like search into filters. A visitor who searches *a hart mallet under 50 dollars* gets the *Brand* filter set to *Hart*, the *Price* filter set to *..50*, and a search for *mallet*, with a notice that says so and a link back to the words as typed.
+
+It is off for every index until a marketer turns it on in the index settings ([Index settings › Filters](index-settings#filters)), and it does nothing until the site registers a chat client.
+
+## Register a chat client
+
+Register an `IChatClient` (Microsoft.Extensions.AI) for your model provider, as [Microsoft.Extensions.AI](https://learn.microsoft.com/dotnet/ai/microsoft-extensions-ai) shows; `CreateChatClientForYourProvider` below stands for your provider's client. The Suite resolves it from the application's services; it needs no function invocation and no tools. The model must answer with JSON when asked for a JSON schema response format.
+
+```csharp
+using Microsoft.Extensions.AI;
+
+builder.Services.AddSingleton<IChatClient>(provider => CreateChatClientForYourProvider(provider));
+```
+
+Then turn on **Turn sentence-like searches into filters** in **Site search → Indexes → (index) → Index settings**.
+
+## When a search is turned into filters
+
+Only searches of a [declared search](search-endpoint) with filters, through the Widgets package's search endpoint or a server-rendered search page, and only when all of these hold:
+
+- the index has **Turn sentence-like searches into filters** on and an `IChatClient` is registered;
+- the request is the visitor's submitted search: not a type-ahead keystroke, not a related-items request, not a page or filter change of an earlier search;
+- the text has at least `LuceneSuite:Chat:NaturalLanguageMinWords` words;
+- the visitor has chosen no value of any of the search's filters;
+- the URL has no `nl=off`;
+- the page is not in Page Builder edit mode.
+
+The chat client is offered the search's **Facet**, **Boolean**, **Range** and **Sort** filters. **Term**, **Custom** and filter types of your own are never offered, because their value format is unknown to the Suite. Each offered filter is described by its name, its label, and its values: a facet filter's values come from the index's public documents (at most `LuceneSuite:Chat:MaxFilterValues`, and no more than the index's **Values per filter**), a sort filter's are its keys, a Boolean filter's is `true`, and a range filter's is the `min..max` format.
+
+The answer is only data. A filter that is not offered, a facet or sort value that is not listed, and a value the filter does not accept as a URL value are dropped. The words searched instead of the sentence are the answer's remaining words that the visitor typed, each as often as typed; the chat client cannot add words. When no value is left, the sentence is searched as typed.
+
+When the chat client fails, takes longer than `LuceneSuite:Chat:Timeout`, or answers something other than the JSON asked for, the sentence is searched as typed and a warning is logged (the exception's type only, at most once a minute).
+
+## What the search returns
+
+The search endpoint's answer has an `interpretation` property, left out when the search ran as typed:
+
+```json
+"interpretation": {
+  "filters": [
+    { "name": "brand", "label": "Brand", "values": ["Hart"] },
+    { "name": "price", "label": "Price", "values": ["..50"] }
+  ],
+  "text": "mallet"
+}
+```
+
+The `query` property stays the visitor's sentence, and the applied filters show as selected in the answer's `filters`. On a server-rendered page, `SuiteSearchPage.Interpretation` holds the same values, and the filter components show the applied values as selected. In .NET, `SuiteSearchResponse.Interpretation` carries it as `SuiteInterpretation`.
+
+Analytics record the visitor's sentence, masked as every recorded search is, not the remaining words.
+
+Only the submitted search is interpreted. Its page and filter links carry the sentence with the applied filters, so the next page searches the whole sentence as text within those filters. A script-rendered search keeps its own state, so a filter change there starts from the visitor's choices.
+
+## The notice
+
+The Results widget and the `<lucene-suite-interpretation search="…" />` tag helper show *Showing Brand, Price for “mallet”* (or *Showing Brand, Price* when no words are left) with a link labeled *Search the words instead*. The link searches the sentence as typed with `nl=off`. Nothing renders when the search ran as typed. In code, `LuceneSuiteHtmlHelper.InterpretationAsync(search)` renders the same.
+
+The view is `~/Views/Shared/LuceneSuite/Interpretation.cshtml`, with the `SuiteSearchPage` as its model; a site overrides it by placing a view at the same path. The strings are `Interpretation.Showing`, `Interpretation.ShowingFilters` and `Interpretation.SearchWords` ([Localization](localization)).
+
+## Settings
+
+Under `LuceneSuite:Chat`, one set for every index:
+
+| Key | Default | Range | Meaning |
+|---|---|---|---|
+| `LuceneSuite:Chat:Timeout` | 00:00:02 | above zero | Longest wait for the chat client's answer. After it the sentence is searched as typed. |
+| `LuceneSuite:Chat:NaturalLanguageMinWords` | 5 | at least 2 | Fewest words a submitted search needs before it is sent to the chat client. |
+| `LuceneSuite:Chat:MaxFilterValues` | 50 | at least 1 | Most known values of one filter listed to the chat client. |
+
+A value outside its range stops the application at startup with an `OptionsValidationException` naming the key.
+
+## Privacy
+
+- **What is sent.** Each interpreted search sends the declared filters' names, labels and known values, and the visitor's search text after the Suite masks it: email addresses become `{email}`; phone-number-like runs and any other run of 6 or more digits become `{number}` ([Semantic search › Privacy](semantic-search#privacy) lists the patterns). Names and other personal data a visitor types are not masked, so a hosted provider receives them; a local model keeps them on your servers.
+- **What is not sent.** No contact, member, session or segment data, and no facet value of a document only some visitors may see.
+- **Logs.** No warning of the Suite's natural-language filters contains the search text.
+
+### Related pages
+
+- [Index settings › Filters](index-settings#filters)
+- [Search endpoint](search-endpoint)
+- [AI functions](ai-functions)

@@ -80,6 +80,7 @@ The endpoint reads two kinds of keys, matched ignoring case:
 | `dym` | A GUID other than the empty GUID | The `searchId` of the search whose Did you mean suggestion the visitor followed. |
 | `sr` | Anything | Accepted and ignored: it belongs to the page a result link opens ([Analytics from code › Conversions on a later page](analytics-from-code#conversions-on-a-later-page)). |
 | `relatedTo` | A GUID other than the empty GUID | The `ItemGuid` of an item whose related items are searched instead of text; send it without `q`. Never recorded ([Related items](related-items#search-from-the-endpoint)). Not on a type-ahead endpoint. |
+| `nl` | `off` | Search the text as typed, without [natural-language filters](chat-features). |
 | `lang` | A BCP 47 tag, such as `de-DE`: at most 35 letters, digits and hyphens | The page's language. On an index with several languages the search shows only the index language it names, and every language when it names none; elsewhere it is ignored ([Localization › Indexes with several languages](localization#indexes-with-several-languages)). |
 
 An empty value of a declared filter (`brand=`, or the sort form's relevance option `sort=`) is ignored, as if the key were absent.
@@ -94,7 +95,7 @@ The endpoint answers `400` with `application/problem+json` when the query string
 - a filter value the filter type does not bind, such as `price=abc` ([Registered filters › Values that do not bind](registered-filters#values-that-do-not-bind));
 - more than 20 values for one filter, or a filter value longer than 256 characters (a page does not run such a search either: it shows "This search could not be run. Try different words or remove some filters.");
 - a filter whose values would take the request past 20 typed filters;
-- `q` longer than 256 characters, or a `page`, `sid`, `seq`, `submit` or `dym` value outside the table above;
+- `q` longer than 256 characters, or a `page`, `sid`, `seq`, `submit`, `dym` or `nl` value outside the table above;
 - `seq` without `sid`, or `sid` without `seq`;
 - `relatedTo` that is not a GUID, is the empty GUID or is given more than once, or `relatedTo` together with `q`;
 - a reserved key other than `sr` and `lang` given more than once;
@@ -172,6 +173,7 @@ A request that passes the checks gets `200` with this body:
 | `filters` | One entry per declared filter, in declaration order: `name`, `identifier` (the filter type's registered identifier), `label` (the declared heading, else the name; [Registered filters › Labels](registered-filters#labels); translated as in [Localization › Translate your labels](localization#translate-your-labels)), `active`, `visible` ([Registered filters › Show only the filters that can match](registered-filters#show-only-the-filters-that-can-match)), `value` (the bound value; for a `CustomFilter`, the request values it took), `data` (the filter type's static data, such as a range's bounds) and `options` (facet values with counts, sort choices, a Boolean filter's option; `null` for other types, inactive filters, and `notSearched` and `unavailable` responses; [Registered filters › Filter options](registered-filters#filter-options)). Each option has `value`, `label`, `count` and `selected`. Render `label` as text, never as HTML. Sort and Boolean option labels are translated like the headings; facet values are not. A sort's relevance option is labeled with the search's `RelevanceLabel`, else with the [`Sort.Relevance`](localization#keys) string in the language Kentico resolves for the request URL. |
 | `hits` | The hits of this page, best first. |
 | `rules` | What synonyms, stopwords and rules did to the search ([Rule output](#rule-output)); `null` for `notSearched` and `unavailable`. |
+| `interpretation` | Only when [natural-language filters](chat-features#what-the-search-returns) turned the sentence into filters: `filters` (each `name`, `label` and the raw `values` applied) and `text` (the words searched instead; empty for none). Render both as text. |
 
 Each hit has:
 

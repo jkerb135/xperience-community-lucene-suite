@@ -162,14 +162,16 @@ The [Page Builder widget](widgets#page-builder-widgets) **Lucene Suite related i
 |---|---|---|
 | `<lucene-suite-stats>` | `@await Html.LuceneSuite().StatsAsync("Store")` | `search` (**required**, the declared name, matched ignoring case) |
 | `<lucene-suite-did-you-mean>` | `@await Html.LuceneSuite().DidYouMeanAsync("Store")` | `search` (**required**) |
+| `<lucene-suite-interpretation>` | `@await Html.LuceneSuite().InterpretationAsync("Store")` | `search` (**required**) |
 | `<lucene-suite-pagination>` | `@await Html.LuceneSuite().PaginationAsync("Store")` | `search` (**required**) |
 
-They read the same search as the hits, so the page still runs and records one search. A name that is not declared throws `InvalidOperationException` naming it when the component renders. In Page Builder edit mode all three render nothing.
+They read the same search as the hits, so the page still runs and records one search. A name that is not declared throws `InvalidOperationException` naming it when the component renders. In Page Builder edit mode they render nothing.
 
 | Component | Renders | Renders nothing |
 |---|---|---|
 | Result count | `<p class="lucene-suite-results__status">`: "1 result" or "{N} results" (digits grouped in the page's language, for example "1,234 results" in English; see [Localization › Numbers and dates](localization#numbers-and-dates)), then " for “{text}”" when the search has query text, the text as the visitor typed it | Unless the search ran (status `Ok`) and found at least one hit; the hits show the zero, invalid and unavailable lines, so a line never shows twice |
 | Did you mean | `<p class="lucene-suite-did-you-mean">Did you mean <a href="?q=lathe&amp;dym=…" rel="nofollow">lathe</a>?</p>`, the paragraph of [The results line](suggestions-ui#the-results-line). The link is `DidYouMeanLink()` ([Your own component](#your-own-component)) | Without a correction |
+| Natural-language notice | `<p class="lucene-suite-interpretation">Showing Brand, Price for “mallet” <a href="?q=…&amp;nl=off" rel="nofollow">Search the words instead</a></p>`; the link is `SearchWordsLink()` ([Chat features › The notice](chat-features#the-notice)) | Unless [natural-language filters](chat-features) turned the search into filters |
 | Pagination | `<nav class="lucene-suite-pagination" aria-label="Search results pages">` holding `<ul class="lucene-suite-pagination__list">`: `<a class="lucene-suite-pagination__previous" rel="prev nofollow">Previous</a>` after page 1, `<a class="lucene-suite-pagination__page" rel="nofollow">` for each page from two before to two after the current one (the current one with `aria-current="page"`), and `<a class="lucene-suite-pagination__next" rel="next nofollow">Next</a>` before the last page; each in an `<li>` | Unless the search ran and has more than one page; also on a `page` past the last one, where the hits link back to page 1 |
 
 **Every page link** is `LinkToPage(n)`: the query text, the filters, `page` (left out for page 1) and, when the search is tracked, `sid` with the next `seq`, so paging continues the search instead of counting a new one.
@@ -387,7 +389,7 @@ A view in the site at the same path replaces the package's:
 | `Views/Shared/LuceneSuite/Hits/Default.cshtml` | `SuiteSearchPageHit` |
 | `Views/Shared/LuceneSuite/Filters.cshtml` (`<lucene-suite-filters>`) and `Filter.cshtml` (`<lucene-suite-filter>`) | `LuceneSuiteFiltersModel` |
 | `Views/Shared/LuceneSuite/Filters/{FilterType}.cshtml` | `LuceneSuiteFilterModel` ([Filter templates](#filter-templates)) |
-| `Views/Shared/LuceneSuite/Stats.cshtml` (`<lucene-suite-stats>`) and `DidYouMean.cshtml` (`<lucene-suite-did-you-mean>`) | `SuiteSearchPage` |
+| `Views/Shared/LuceneSuite/Stats.cshtml` (`<lucene-suite-stats>`), `DidYouMean.cshtml` (`<lucene-suite-did-you-mean>`) and `Interpretation.cshtml` (`<lucene-suite-interpretation>`) | `SuiteSearchPage` |
 | `Views/Shared/LuceneSuite/Pagination.cshtml` (`<lucene-suite-pagination>`) | `LuceneSuitePaginationModel` |
 | `Views/Shared/LuceneSuite/RuleOutput.cshtml` (`<lucene-suite-rule-output>`) | `SuiteSearchPage` ([Rule output](#rule-output)) |
 | `Views/Shared/LuceneSuite/Related.cshtml` (`<lucene-suite-related>` and the related items widget) | `LuceneSuiteRelatedModel` ([Related items](#related-items)) |
@@ -464,6 +466,7 @@ The links are same-page query strings (`?q=lathe&brand=Hart`, or `?` alone when 
 | `Page`, `PageSize`, `TotalPages` | The 1-based page asked for, results per page, and the pages inside the [result window](#result-count-did-you-mean-and-pagination) (0 unless `Ok`) |
 | `TotalHits` | The hits across all pages, as the search endpoint's `totalHits`; 0 unless `Ok` |
 | `DidYouMean` | The correction, a `SuiteDidYouMean` with `Text` and `Source` ([Did you mean in your own UI](suggestions-ui#did-you-mean-in-your-own-ui)); null without one or unless `Ok` |
+| `Interpretation` | What [natural-language filters](chat-features) did: a `SuiteInterpretation` with the applied `Filters` (`Name`, `Label`, `Values`) and the `Text` searched instead; null when the search ran as typed or unless `Ok`. `SearchWordsLink()` is the link that searches the visitor's text as typed |
 | `SearchId`, `Sequence` | What the search was recorded under; null when it is not tracked |
 | `Hits` | The page's hits in rank order, empty unless `Ok`; a hit a projector left out is absent and the others keep their positions |
 | `Synonyms`, `Stopwords` | The words synonyms added and the words left out as stopwords, each once (ignoring case), as the search endpoint's `rules.synonyms` and `rules.stopwords`; empty unless `Ok` |

@@ -145,8 +145,15 @@ Searching by meaning needs an embedding model set up in the site's code and a re
 | Setting | Default | Allowed values |
 |---|---|---|
 | **Values per filter** | 10 | A whole number from 1 to 100, both included |
+| **Turn sentence-like searches into filters** | Off | On or off |
 
 **Values per filter** is the most values a filter lists, such as the projects in a *Project* filter. The values with the most results are kept, and a value the visitor has chosen always stays listed. Raise it when visitors miss values in a filter; lower it to keep the filters short. It also limits the values listed in the query tester's **Filter** panel and in a rule's [**Value** list](rules-and-synonyms#conditions).
+
+**Turn sentence-like searches into filters** sends a submitted search of several words to the site's AI chat service, which picks filter values from it. A search for *a hart mallet under 50 dollars* then shows Hart products under 50 that match *mallet*, with a notice and a *Search the words instead* link. Searches with a filter the visitor chose, and short searches, are searched as typed. The search text goes to the AI chat service with email addresses and long numbers masked; names a visitor types are sent as typed. **Reset to site defaults** turns it off.
+
+Natural-language filters need an AI chat service set up in the site's code.
+[Ask a developer to set up natural-language filters](chat-features#register-a-chat-client)
+{: .developer }
 
 ## When a save is refused
 

@@ -145,6 +145,10 @@ Limits on reading the text of asset files, such as PDFs, for indexing ([Searchin
 
 The `LuceneSuite:Semantic` settings of the Hybrid ranking method (query embedding timeout, candidate counts, similarity floor and fusion constant) are listed with their defaults in [Semantic search › Settings](semantic-search#settings).
 
+## Chat features
+
+The `LuceneSuite:Chat` settings of natural-language filters (answer timeout, fewest words, most values per filter) are listed with their defaults in [Chat features › Settings](chat-features#settings). Each index turns the feature on in its Index settings; there is no site-wide switch.
+
 ## Typo tolerance
 
 Typo tolerance is **off until an index turns it on**: the appsettings default is `Enabled = false`, and an index opts in by setting Typo tolerance to On in its Index settings (or a site turns it on for every index with `LuceneSuite:Typos:Enabled`). How corrections are made and ranked is described in [Rules and synonyms](rules-and-synonyms#typo-tolerance).
