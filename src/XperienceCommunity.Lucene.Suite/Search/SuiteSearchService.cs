@@ -347,18 +347,18 @@ public class SuiteSearchService : ISuiteSearchService
         // A variant's ranking method overrides the index's. A ranking method that fails is replaced by the standard ranking for this search,
         // which then never counts toward the variant when the method was the variant's; a failing index method affects every variant alike.
         bool rankingFailed = false;
-        // Stored embeddings are compared only when they come from the registered generator's model.
-        string? embeddingModel = SuiteEmbedding.ModelId(serviceProvider.GetService<IEmbeddingGenerator<string, Embedding<float>>>());
+        // Stored embeddings are compared only when they come from the registered generator's model; read only by searches that compare them.
+        string? EmbeddingModel() => SuiteEmbedding.ModelId(serviceProvider.GetService<IEmbeddingGenerator<string, Embedding<float>>>());
         string? variantMethod = testVariant?.Changes.RankingMethod;
         Func<Query, SuiteSearchRequest, Analyzer, IndexReader, Query>? rank = request.RelatedTo is null && (variantMethod ?? settings.RankingMethod) is { } method
             && !string.Equals(method, StandardRankingMethod.Identifier, StringComparison.OrdinalIgnoreCase)
-                ? (ranked, searched, analyzer, reader) => Rank(method, variantMethod is not null, new RankingContext(searched.IndexName, searched.Query, ranked, settings.FieldWeights, analyzer, reader) { QueryEmbedding = queryEmbedding, EmbeddingModel = embeddingModel }, requestAborted, ref rankingFailed)
+                ? (ranked, searched, analyzer, reader) => Rank(method, variantMethod is not null, new RankingContext(searched.IndexName, searched.Query, ranked, settings.FieldWeights, analyzer, reader) { QueryEmbedding = queryEmbedding, EmbeddingModel = queryEmbedding is null ? null : EmbeddingModel() }, requestAborted, ref rankingFailed)
                 : null;
 
         // A related-items request ranks by its source item, on the reader and with the cancellation of the search, like a ranking method.
         Func<Guid, Query?, Analyzer, IndexReader, Query>? related = request.RelatedTo is null ? null : (source, sourceFilter, analyzer, reader) =>
             RelatedItems.Query(reader, source, sourceFilter, settings.FieldWeights, analyzer,
-                serviceProvider.GetRequiredService<IOptions<SuiteSearchOptions>>().Value.Semantic, embeddingModel, requestAborted);
+                serviceProvider.GetRequiredService<IOptions<SuiteSearchOptions>>().Value.Semantic, EmbeddingModel(), requestAborted);
 
         var executor = new SearchExecutor(queryFactory, settings, outcome, expansion, stopwordsApplied ? searchText : null, DidYouMeanLists, stopwordsFailed ? null : stopwords, BuildQuery, finishRules, rank, related);
         var rewriting = executor;
