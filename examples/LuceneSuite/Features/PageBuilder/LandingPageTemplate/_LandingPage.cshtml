@@ -1,0 +1,12 @@
+@using Heartwood.Models
+@using Kentico.Content.Web.Mvc.PageBuilder
+@addTagHelper *, Kentico.Content.Web.Mvc
+@model TemplateViewModel
+@{
+    // Outside Views/, so the layout is set here rather than by _ViewStart.
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var landing = Model.GetTemplateModel<LandingPage>();
+    ViewData["Title"] = landing.LandingPageTitle;
+}
+<h1 class="hw-visually-hidden">@landing.LandingPageTitle</h1>
+<editable-area area-identifier="main" />
