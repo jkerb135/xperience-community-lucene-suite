@@ -254,9 +254,9 @@ public sealed class RuleSearchTests(ITestOutputHelper output)
         Assert.True(targeted.RulesFailed);
     }
 
-    // Bug: a failing member role lookup fails the search or every rule, or logs the member's name or roles.
+    // Bug: a failing member lookup fails the search or every rule, treats the user as a member anyway, or logs the member's name or roles.
     [Fact]
-    public void MemberRoleLookupFailure_SkipsOnlyTheRoleRule_AndWarnsOnceWithoutMemberData()
+    public void MemberLookupFailure_SkipsOnlyTheMemberRules_AndWarnsOnceWithoutMemberData()
     {
         var (searcher, _, _) = PlainIndex();
         var logger = new RecordingLogger<MemberRoleReader>();
@@ -267,8 +267,8 @@ public sealed class RuleSearchTests(ITestOutputHelper output)
         var second = SearchPlain(searcher, Request("espresso"), rules, member: failing);
 
         Assert.Equal((2, false), (first.TotalHits, first.RulesFailed));
-        Assert.Equal([3, 5], first.FiredRuleIds);
-        Assert.Equal([3, 5], second.FiredRuleIds);
+        Assert.Equal([3], first.FiredRuleIds);
+        Assert.Equal([3], second.FiredRuleIds);
         var (level, message) = Assert.Single(logger.Entries);
         Assert.Equal(LogLevel.Warning, level);
         Assert.DoesNotContain("jane", message, StringComparison.Ordinal);

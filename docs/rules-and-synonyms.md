@@ -192,7 +192,7 @@ What the visitor's contact groups are:
 
 #### Members
 
-*Signed-in member* and *Member is in role* target visitors signed in to the site as [members](https://docs.kentico.com/documentation/business-users/members). *Signed-in member* matches any signed-in visitor. *Member is in role* matches a signed-in member with at least one of the condition's member roles. Like contact groups, they work the same in every search, and the site's code sends nothing for them.
+*Signed-in member* and *Member is in role* target visitors signed in to the site as [members](https://docs.kentico.com/documentation/business-users/members). *Signed-in member* matches a signed-in visitor whose user name is a member's; a visitor signed in some other way, such as an employee login whose name no member has, does not match. *Member is in role* matches a signed-in member with at least one of the condition's member roles. Like contact groups, they work the same in every search, and the site's code sends nothing for them.
 
 A *Member is in role* card holds 1–20 member roles; **Add member role** adds one more. You pick each role by its display name, and the rule stores its code name. At most 500 roles are listed. Saving checks that every chosen role exists; a role deleted later stays in the rule and simply never matches. Picking needs Members → View (administrators always have it); without it, the card says so, and the rule's roles show by code name.
 

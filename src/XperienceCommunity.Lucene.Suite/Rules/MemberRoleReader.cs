@@ -39,18 +39,19 @@ internal class MemberRoleReader(
 
     private readonly LogThrottle failures = new(timeProvider, TimeSpan.FromMinutes(1));
 
-    /// <summary>Whether the current visitor is signed in as a member.</summary>
+    /// <summary>Whether the current visitor is signed in as a Kentico member.</summary>
     /// <returns>
-    /// True for an authenticated request outside preview; false otherwise, or when the state cannot be read, which logs a warning without the
-    /// exception's message at most once a minute.
+    /// True for an authenticated request outside preview whose user name is a member's; false for any other signed-in user (such as one of another
+    /// authentication scheme), outside a request or preview, or when the state cannot be read, which logs a warning without the exception's
+    /// message at most once a minute.
     /// </returns>
     public bool SignedIn()
     {
         try
         {
-            return MemberName() is not null;
+            return MemberName() is { } name && Membership(name).IsMember;
         }
-        catch (Exception exception)
+        catch (Exception exception) when (exception is not OperationCanceledException)
         {
             Warn(exception);
             return false;
@@ -67,27 +68,7 @@ internal class MemberRoleReader(
     {
         try
         {
-            if (MemberName() is not { } name)
-            {
-                return Empty;
-            }
-
-            return cache.Load(
-                settings =>
-                {
-                    if (settings.Cached)
-                    {
-                        settings.CacheDependency = CacheHelper.GetCacheDependency(
-                            [$"{MemberInfo.OBJECT_TYPE}|all", $"{MemberRoleInfo.OBJECT_TYPE}|all", $"{MemberRoleMemberInfo.OBJECT_TYPE}|all"]);
-                    }
-
-                    return (IReadOnlySet<string>)LoadRoles(name)
-                        .Where(role => !string.IsNullOrWhiteSpace(role))
-                        .Take(MaxRoles)
-                        .ToHashSet(StringComparer.Ordinal);
-                },
-                // Keyed by a hash, so the member's name is not visible among the cache keys.
-                new CacheSettings(5, "lucenesuite", "memberroles", Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(name)))));
+            return MemberName() is { } name ? Membership(name).Roles : Empty;
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -95,6 +76,27 @@ internal class MemberRoleReader(
             return Empty;
         }
     }
+
+    /// <summary>Whether a member has the user name, and that member's roles; cached for 5 minutes, dropped when a member, role or assignment changes.</summary>
+    /// <param name="name">The signed-in user's name.</param>
+    /// <returns>The membership; no roles for a name no member has.</returns>
+    /// <exception cref="Exception">When the lookup fails.</exception>
+    private (bool IsMember, IReadOnlySet<string> Roles) Membership(string name) =>
+        cache.Load(
+            settings =>
+            {
+                if (settings.Cached)
+                {
+                    settings.CacheDependency = CacheHelper.GetCacheDependency(
+                        [$"{MemberInfo.OBJECT_TYPE}|all", $"{MemberRoleInfo.OBJECT_TYPE}|all", $"{MemberRoleMemberInfo.OBJECT_TYPE}|all"]);
+                }
+
+                return IsMember(name)
+                    ? (true, (IReadOnlySet<string>)LoadRoles(name).Where(role => !string.IsNullOrWhiteSpace(role)).Take(MaxRoles).ToHashSet(StringComparer.Ordinal))
+                    : (false, Empty);
+            },
+            // Keyed by a hash, so the user's name is not visible among the cache keys.
+            new CacheSettings(5, "lucenesuite", "membership", Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(name)))));
 
     /// <summary>No roles.</summary>
     private static IReadOnlySet<string> Empty => new HashSet<string>(StringComparer.Ordinal);
@@ -111,6 +113,12 @@ internal class MemberRoleReader(
             ? name
             : null;
     }
+
+    /// <summary>Whether a Kentico member has the user name; replaceable in tests.</summary>
+    /// <param name="memberName">The signed-in user's name.</param>
+    /// <returns>True when a member has it.</returns>
+    protected virtual bool IsMember(string memberName) =>
+        members.Get().WhereEquals(nameof(MemberInfo.MemberName), memberName).Column(nameof(MemberInfo.MemberID)).TopN(1).Any();
 
     /// <summary>Reads the member's role code names from the database; replaceable in tests.</summary>
     /// <param name="memberName">The member's name.</param>

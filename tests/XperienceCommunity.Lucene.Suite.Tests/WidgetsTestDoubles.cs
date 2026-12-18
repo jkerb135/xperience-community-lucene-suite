@@ -44,12 +44,16 @@ internal sealed class StubGroups(int? contactId, IEnumerable<string>? groups, IH
 /// <param name="roles">The member's role names, or null to fail the lookup.</param>
 /// <param name="context">The current request, with its signed-in user and preview state; null is outside a request.</param>
 /// <param name="logger">Receives lookup failures; null discards them.</param>
-internal sealed class StubMember(IEnumerable<string>? roles, HttpContext? context, ILogger<MemberRoleReader>? logger = null)
+/// <param name="isMember">Whether a Kentico member has the signed-in user's name.</param>
+internal sealed class StubMember(IEnumerable<string>? roles, HttpContext? context, ILogger<MemberRoleReader>? logger = null, bool isMember = true)
     : MemberRoleReader(new FixedHttpContext(context), null!, null!, null!, new PassThroughCache(), TimeProvider.System,
         logger ?? NullLogger<MemberRoleReader>.Instance)
 {
     /// <inheritdoc/>
     protected override IEnumerable<string> LoadRoles(string memberName) => roles ?? throw new InvalidOperationException("db down");
+
+    /// <inheritdoc/>
+    protected override bool IsMember(string memberName) => roles is null ? throw new InvalidOperationException("db down") : isMember;
 }
 
 /// <summary>Report segments over fixed conditions, matched like the real ones; no database.</summary>

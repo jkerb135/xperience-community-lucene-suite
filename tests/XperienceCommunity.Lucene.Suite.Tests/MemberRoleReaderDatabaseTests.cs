@@ -56,6 +56,30 @@ public sealed class MemberRoleReaderDatabaseTests
         }
     }
 
+    // Bug: a signed-in user of another authentication scheme (an employee login, an API token) counts as a Signed-in member, so member rules and
+    // segments fire for people who are not members.
+    [DatabaseFact]
+    public void SignedIn_IsTrueOnlyForAUserNameAMemberHas()
+    {
+        var services = KenticoServices.Value;
+        var members = services.GetRequiredService<IInfoProvider<MemberInfo>>();
+        Cleanup();
+        try
+        {
+            members.Set(Member("Jane"));
+            var roles = services.GetRequiredService<IInfoProvider<MemberRoleInfo>>();
+            var assignments = services.GetRequiredService<IInfoProvider<MemberRoleMemberInfo>>();
+
+            Assert.True(new Probe(members, roles, assignments, $"{Prefix}Jane").SignedIn());
+            Assert.False(new Probe(members, roles, assignments, $"{Prefix}Employee").SignedIn());
+            Assert.Empty(new Probe(members, roles, assignments, $"{Prefix}Employee").Roles());
+        }
+        finally
+        {
+            Cleanup();
+        }
+    }
+
     // Bug: a rule saves with a member role that does not exist or differs only in case, so it never fires; or an existing role is refused.
     [DatabaseFact]
     public void MissingMemberRoles_ReturnsTheNamesOfNoRole()
@@ -108,10 +132,12 @@ public sealed class MemberRoleReaderDatabaseTests
         Execute($"DELETE FROM CMS_Member WHERE MemberName LIKE '{Prefix}%'");
     }
 
-    /// <summary>Exposes the real query; the request and cache are not used by it.</summary>
-    private sealed class Probe(IInfoProvider<MemberInfo> members, IInfoProvider<MemberRoleInfo> roles, IInfoProvider<MemberRoleMemberInfo> assignments)
-        : MemberRoleReader(null!, members, roles, assignments, null!, TimeProvider.System, NullLogger<MemberRoleReader>.Instance)
+    /// <summary>Exposes the real queries, as a request signed in with <paramref name="userName"/> (none by default); nothing is cached.</summary>
+    private sealed class Probe(IInfoProvider<MemberInfo> members, IInfoProvider<MemberRoleInfo> roles, IInfoProvider<MemberRoleMemberInfo> assignments, string? userName = null)
+        : MemberRoleReader(null!, members, roles, assignments, new PassThroughCache(), TimeProvider.System, NullLogger<MemberRoleReader>.Instance)
     {
         public List<string> Load(string memberName) => [.. LoadRoles(memberName)];
+
+        protected override string? MemberName() => userName;
     }
 }
