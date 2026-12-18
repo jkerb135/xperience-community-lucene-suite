@@ -585,6 +585,9 @@
   <data name="lucenesuite.admin.querytester.assumed.invalid" xml:space="preserve">
     <value>An assumed condition needs a condition type other than the query text, facet, field value and contact group conditions, and settings as an object.</value>
   </data>
+  <data name="lucenesuite.admin.querytester.assumed.toolarge" xml:space="preserve">
+    <value>An assumed condition can name at most {0} member roles, and its settings can be at most {1} KB.</value>
+  </data>
   <data name="lucenesuite.admin.querytester.assumed.toomany" xml:space="preserve">
     <value>At most {0} conditions can be assumed.</value>
   </data>

@@ -505,7 +505,7 @@ How a rule's condition counts as met:
 - **Member conditions simulate a member:** assuming *Signed-in member* or *Member is in role* makes the visitor a signed-in member in every role the assumed conditions name, and the rules' member conditions are checked against that member. Assuming *Member is in role: Editors* meets *Member is in role: Editors, Authors* in any order, and *Signed-in member*, but not *Member is in role: Authors*. Assuming *Signed-in member* alone meets no role condition.
 - **Developers' conditions: same type, same settings:** a developer's condition is met when an assumed condition has its type and the same field values. Settings that differ only in the order of their fields or in spacing count as the same. An assumed developer's condition is not run, so its time budget and failures don't apply to it.
 - **Everything else as usual:** conditions that aren't assumed are checked as for any admin search, where no one is a member ([Members](#members)).
-- **Limits:** up to 10 conditions; a *Member is in role* card holds up to 20 roles, and blank role rows are dropped on **Apply**.
+- **Limits:** up to 10 conditions; a *Member is in role* card holds up to 20 roles, and blank role rows are dropped on **Apply**. The search refuses more roles, or a condition whose settings are over 4 KB, with a message.
 - **Only here:** assumed conditions apply to the query tester's searches only. A visitor's search, a widget or a search address can't set them.
 
 In **Compare**, each column can assume its own conditions: **Change the assumed conditions for Baseline** (or Tuned) sets that column only, and **Use the shared conditions** goes back to the ones under **Visitor**.

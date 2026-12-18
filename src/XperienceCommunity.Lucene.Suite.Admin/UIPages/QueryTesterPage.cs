@@ -284,10 +284,16 @@ public sealed class QueryTesterPage(
     /// <summary>Most conditions the visitor can be assumed to meet.</summary>
     internal const int MaxAssumed = 10;
 
+    /// <summary>Largest settings of one assumed condition, in UTF-8 bytes of their JSON.</summary>
+    internal const int MaxAssumedPropertiesBytes = 4096;
+
     /// <summary>Checks the conditions the visitor is assumed to meet.</summary>
     /// <param name="assumed">The conditions as the client sends them; null for none.</param>
     /// <returns>The conditions as the rules see them.</returns>
-    /// <exception cref="ArgumentException">More than <see cref="MaxAssumed"/>, a blank or query-bound type, or settings that are not an object.</exception>
+    /// <exception cref="ArgumentException">
+    /// More than <see cref="MaxAssumed"/>, a blank or query-bound type, settings that are not an object or are over
+    /// <see cref="MaxAssumedPropertiesBytes"/>, or a Member is in role condition with more roles than a rule's condition may have.
+    /// </exception>
     internal static IReadOnlyList<RuleTypedEntry> AssumedConditions(List<QueryTesterAssumedCondition?>? assumed)
     {
         if (assumed is null or { Count: 0 })
@@ -303,9 +309,24 @@ public sealed class QueryTesterPage(
         return [.. assumed.Select(condition =>
             condition is { Type: { } type } && !string.IsNullOrWhiteSpace(type) && !QueryBoundTypes.Contains(type, StringComparer.OrdinalIgnoreCase)
                 && condition.Properties is null or { ValueKind: JsonValueKind.Object or JsonValueKind.Null }
-                ? new RuleTypedEntry(type, condition.Properties)
+                ? WithinLimits(type, condition.Properties)
+                    ? new RuleTypedEntry(type, condition.Properties)
+                    : throw new ArgumentException(
+                        LuceneSuiteAdminResources.Format("lucenesuite.admin.querytester.assumed.toolarge", RuleLimits.MemberRoles, MaxAssumedPropertiesBytes / 1024),
+                        nameof(assumed))
                 : throw new ArgumentException(LuceneSuiteAdminResources.Get("lucenesuite.admin.querytester.assumed.invalid"), nameof(assumed)))];
     }
+
+    /// <summary>Whether an assumed condition's settings fit the size limit and, for Member is in role, name no more roles than a rule's condition may.</summary>
+    /// <param name="type">The condition type.</param>
+    /// <param name="properties">Its settings: an object or null.</param>
+    /// <returns>True when the settings are within the limits.</returns>
+    private static bool WithinLimits(string type, JsonElement? properties) =>
+        properties is not { ValueKind: JsonValueKind.Object } settings
+        || (System.Text.Encoding.UTF8.GetByteCount(settings.GetRawText()) <= MaxAssumedPropertiesBytes
+            && !(string.Equals(type, RulePresets.MemberRole, StringComparison.OrdinalIgnoreCase)
+                && settings.TryGetProperty("memberRoles", out var roles) && roles.ValueKind == JsonValueKind.Array
+                && roles.GetArrayLength() > RuleLimits.MemberRoles));
 
     /// <summary>Contact groups the compare mode can simulate; empty unless the user may view Kentico's Contact groups application, and empty under the customer data platform.</summary>
     [PageCommand(Permission = SystemPermissions.VIEW)]

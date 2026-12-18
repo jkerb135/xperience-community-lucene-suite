@@ -240,6 +240,23 @@ public sealed class RuleEditModelTests
         Assert.Empty(QueryTesterPage.Request(new QueryTesterArguments(), "index").AssumedConditions!);
     }
 
+    // Bug: the query tester takes an assumed Member is in role condition with more roles than a rule's condition may have, or settings of any
+    // size, which every rule's assumed-condition check then canonicalizes; or refuses conditions within the limits.
+    [Fact]
+    public void AssumedConditions_AreRefusedPastTheMemberRoleAndSettingsSizeLimits()
+    {
+        static QueryTesterAssumedCondition Condition(string type, string properties) =>
+            new() { Type = type, Properties = JsonDocument.Parse(properties).RootElement.Clone() };
+        static string Roles(int count) => JsonSerializer.Serialize(new { memberRoles = Enumerable.Range(0, count).Select(i => $"role{i}") });
+        static string Text(int bytes) => JsonSerializer.Serialize(new { text = new string('a', bytes - """{"text":""}""".Length) });
+        SuiteSearchRequest Search(QueryTesterAssumedCondition condition) => QueryTesterPage.Request(new QueryTesterArguments { AssumedConditions = [condition] }, "index");
+
+        Assert.Single(Search(Condition("LuceneSuite.MemberRole", Roles(20))).AssumedConditions!);
+        Assert.Throws<ArgumentException>(() => Search(Condition("luceneSuite.memberRole", Roles(21))));
+        Assert.Single(Search(Condition("Tests.Flag", Text(4096))).AssumedConditions!);
+        Assert.Throws<ArgumentException>(() => Search(Condition("Tests.Flag", Text(4097))));
+    }
+
     // Bug: a condition reads in the listing as something else than it matches (wrong subject, preset, developer type or count), or an unknown type is hidden.
     [Theory]
     [InlineData("[]", "Every search")]
