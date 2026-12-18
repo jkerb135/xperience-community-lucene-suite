@@ -1824,4 +1824,25 @@
   <data name="lucenesuite.admin.segments.log.deleted" xml:space="preserve">
     <value>Segment "{0}" (ID {1}) deleted.</value>
   </data>
+  <data name="lucenesuite.admin.permission.managerelevance" xml:space="preserve">
+    <value>Manage relevance grades</value>
+  </data>
+  <data name="lucenesuite.admin.relevance.name" xml:space="preserve">
+    <value>Relevance</value>
+  </data>
+  <data name="lucenesuite.admin.relevance.noquery" xml:space="preserve">
+    <value>Enter a search.</value>
+  </data>
+  <data name="lucenesuite.admin.relevance.invalidgrade" xml:space="preserve">
+    <value>Each grade is 0 (Not relevant) to 3 (Perfect). Nothing was saved.</value>
+  </data>
+  <data name="lucenesuite.admin.relevance.indexmissing" xml:space="preserve">
+    <value>The index does not exist.</value>
+  </data>
+  <data name="lucenesuite.admin.relevance.unknownmethod" xml:space="preserve">
+    <value>The ranking method "{0}" is not registered.</value>
+  </data>
+  <data name="lucenesuite.admin.relevance.toomany" xml:space="preserve">
+    <value>Pick at most {0} searches at a time.</value>
+  </data>
 </root>

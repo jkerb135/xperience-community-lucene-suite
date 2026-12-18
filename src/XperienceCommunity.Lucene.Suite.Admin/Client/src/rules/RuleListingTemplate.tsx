@@ -11,7 +11,6 @@ import {
   CalloutType,
   CellType,
   ColumnContentType,
-  Dialog,
   Headline,
   HeadlineSize,
   Icon,
@@ -42,6 +41,7 @@ import {
   type TableColumn,
   type TableRow,
 } from "@kentico/xperience-admin-components";
+import { ConfirmDialog } from "../ConfirmDialog.tsx";
 import { pageStyle } from "../layout.ts";
 import { returnFocus } from "../query-tester/focus.ts";
 import { adminHref, latestRequest } from "../query-tester/state.ts";
@@ -200,39 +200,6 @@ const useAriaLabel = (ref: RefObject<HTMLInputElement>, label: string) =>
   useEffect(() => {
     ref.current?.setAttribute("aria-label", label);
   });
-
-interface ConfirmProps {
-  readonly isOpen: boolean;
-  readonly headline: string;
-  readonly confirmLabel: string;
-  readonly destructive?: boolean;
-  readonly disabled?: boolean;
-  readonly busy: boolean;
-  readonly error?: string;
-  readonly returnFocus: boolean;
-  readonly onConfirm: () => void;
-  readonly onClose: () => void;
-  readonly onAfterOpen?: () => void;
-  readonly children: ReactNode;
-}
-
-const ConfirmDialog = (props: ConfirmProps) => (
-  <Dialog
-    isOpen={props.isOpen}
-    headline={props.headline}
-    headerCloseButton={{ tooltipText: text("lucenesuite.client.common.close") }}
-    isDismissable={!props.busy}
-    shouldReturnFocusAfterClose={props.returnFocus}
-    onAfterOpen={props.onAfterOpen}
-    onClose={props.onClose}
-    actionInProgress={props.busy}
-    notificationBar={props.error ? <NotificationBarAlert>{props.error}</NotificationBarAlert> : undefined}
-    cancelAction={{ label: text("lucenesuite.client.common.cancel"), onClick: props.onClose, disabled: props.busy }}
-    confirmAction={{ label: props.confirmLabel, destructive: props.destructive, inProgress: props.busy, disabled: props.disabled, onClick: props.onConfirm }}
-  >
-    <div style={{ color: TEXT }}>{props.children}</div>
-  </Dialog>
-);
 
 type DialogKind = "Disable" | "Delete" | "ChangePriority";
 

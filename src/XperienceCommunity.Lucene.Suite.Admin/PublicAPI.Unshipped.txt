@@ -2171,3 +2171,127 @@ XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiTriageRow.Suggestio
 XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsClientProperties.AiReview.get -> bool
 XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsClientProperties.AiReview.set -> void
 XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsPage.AiReview(XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiReviewArguments! arguments, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiReviewResult!>!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceAddArguments
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceAddArguments.Language.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceAddArguments.Language.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceAddArguments.Queries.get -> System.Collections.Generic.IReadOnlyList<string!>?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceAddArguments.Queries.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceAddArguments.RelevanceAddArguments() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceChangeResult
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceChangeResult.Count.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceChangeResult.Count.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceChangeResult.Error.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceChangeResult.Error.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceChangeResult.RelevanceChangeResult() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceClientProperties
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceClientProperties.CanManage.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceClientProperties.CanManage.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceClientProperties.IndexRankingMethod.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceClientProperties.IndexRankingMethod.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceClientProperties.Languages.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchLanguageChoice!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceClientProperties.Languages.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceClientProperties.RankingMethods.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.IndexSettings.RankingMethodOption!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceClientProperties.RankingMethods.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceClientProperties.RelevanceClientProperties() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceGradeChange
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceGradeChange.Grade.get -> int?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceGradeChange.Grade.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceGradeChange.IsDraft.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceGradeChange.IsDraft.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceGradeChange.ItemGuid.get -> System.Guid
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceGradeChange.ItemGuid.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceGradeChange.RelevanceGradeChange() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceLanguageArguments
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceLanguageArguments.Language.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceLanguageArguments.Language.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceLanguageArguments.RelevanceLanguageArguments() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceMeasureArguments
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceMeasureArguments.Language.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceMeasureArguments.Language.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceMeasureArguments.Method.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceMeasureArguments.Method.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceMeasureArguments.RelevanceMeasureArguments() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceMeasureResult
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceMeasureResult.Error.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceMeasureResult.Error.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceMeasureResult.MeanNdcg.get -> double?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceMeasureResult.MeanNdcg.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceMeasureResult.RankingMethod.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceMeasureResult.RankingMethod.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceMeasureResult.RelevanceMeasureResult() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceMeasureResult.Rows.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceRow!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceMeasureResult.Rows.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceMeasureResult.ScoredSearches.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceMeasureResult.ScoredSearches.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevancePage
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevancePage.AddTopSearches(XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceAddArguments! arguments) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceChangeResult!>!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevancePage.DeleteQuery(XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceQueryArguments! arguments) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceChangeResult!>!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevancePage.IndexIdentifier.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevancePage.IndexIdentifier.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevancePage.Measure(XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceMeasureArguments! arguments, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceMeasureResult!>!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevancePage.RelevancePage(Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexManager, System.IServiceProvider! serviceProvider, Kentico.Xperience.Admin.Base.IUIPermissionEvaluator! permissionEvaluator, System.TimeProvider! clock) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevancePage.SaveGrades(XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceSaveArguments! arguments) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceChangeResult!>!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevancePage.Search(XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceQueryArguments! arguments, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceSearchResult!>!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevancePage.TopSearches(XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceLanguageArguments! arguments) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceTopSearchesResult!>!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceQueryArguments
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceQueryArguments.Language.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceQueryArguments.Language.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceQueryArguments.Query.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceQueryArguments.Query.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceQueryArguments.RelevanceQueryArguments() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceResult
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceResult.ContentType.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceResult.ContentType.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceResult.Grade.get -> int?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceResult.Grade.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceResult.IsDraft.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceResult.IsDraft.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceResult.ItemGuid.get -> System.Guid
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceResult.ItemGuid.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceResult.RelevanceResult() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceResult.Title.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceResult.Title.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceRow
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceRow.Drafts.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceRow.Drafts.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceRow.GradedResults.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceRow.GradedResults.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceRow.LastGraded.get -> System.DateTime?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceRow.LastGraded.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceRow.Ndcg.get -> double?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceRow.Ndcg.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceRow.Query.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceRow.Query.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceRow.RelevanceRow() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceSaveArguments
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceSaveArguments.Grades.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceGradeChange!>?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceSaveArguments.Grades.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceSaveArguments.Language.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceSaveArguments.Language.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceSaveArguments.Query.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceSaveArguments.Query.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceSaveArguments.RelevanceSaveArguments() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceSearchResult
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceSearchResult.Error.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceSearchResult.Error.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceSearchResult.Query.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceSearchResult.Query.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceSearchResult.RelevanceSearchResult() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceSearchResult.Results.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceResult!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceSearchResult.Results.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceTopSearch
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceTopSearch.Query.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceTopSearch.Query.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceTopSearch.RelevanceTopSearch() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceTopSearch.Searches.get -> long
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceTopSearch.Searches.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceTopSearchesResult
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceTopSearchesResult.Error.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceTopSearchesResult.Error.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceTopSearchesResult.RelevanceTopSearchesResult() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceTopSearchesResult.Searches.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceTopSearch!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceTopSearchesResult.Searches.set -> void
+const XperienceCommunity.Lucene.Suite.Admin.SiteSearchPermissions.MANAGE_RELEVANCE = "LuceneSuite.ManageRelevance" -> string!
+const XperienceCommunity.Lucene.Suite.Admin.SiteSearchPermissions.MANAGE_RELEVANCE_DISPLAY_NAME = "{$lucenesuite.admin.permission.managerelevance$}" -> string!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevancePage.ConfigureTemplateProperties(XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceClientProperties! properties) -> System.Threading.Tasks.Task<XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceClientProperties!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevancePage.ValidatePage() -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.PageValidationResult!>!

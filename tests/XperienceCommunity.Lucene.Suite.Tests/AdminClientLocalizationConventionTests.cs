@@ -89,6 +89,7 @@ public sealed partial class AdminClientLocalizationConventionTests
         ["Queries"] = "a page command name",
         ["Insights"] = "a page command name",
         ["Report"] = "a page command name",
+        ["Measure"] = "a page command name",
         ["And"] = "a condition operator, worded by operatorText",
         ["Or"] = "a condition operator, worded by operatorText",
         ["Conditions"] = "a rule section the ValidateSection command checks",

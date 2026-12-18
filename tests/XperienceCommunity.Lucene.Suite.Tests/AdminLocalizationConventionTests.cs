@@ -88,6 +88,7 @@ public sealed partial class AdminLocalizationConventionTests
         ["StopwordSetEditModel.cs: \"Only a valid result can be applied.\""] = "Developer exception: the caller passed an unchecked result.",
         ["QueryTesterPage.cs: $\"PageSize must be between 1 and {MaxPageSize}.\""] = "Developer exception: the page offers only valid page sizes.",
         ["QueryTesterPage.cs: $\"Lucene index {IndexIdentifier} does not exist.\""] = "Developer exception: the page validated the index before.",
+        ["RelevancePage.cs: $\"Lucene index {IndexIdentifier} does not exist.\""] = "Developer exception: the page validated the index before.",
         ["SearchReportsPage.cs: $\"Lucene index {IndexIdentifier} does not exist.\""] = "Developer exception: the page validated the index before.",
         ["SiteSearchIndexListingPage.cs: \"Lucene index statistics are unavailable.\""] = "Log entry for developers.",
         ["RuleListing.cs: $\"Index: {indexName}. {action}: {changes.Count} changed, {failed.Count} failed.\""] = "Event log entry.",

@@ -3048,4 +3048,169 @@
   <data name="lucenesuite.client.aireview.block.text" xml:space="preserve">
     <value>Visitors will no longer see "{{suggestion}}" as a suggestion. You can remove it from Blocked suggestions later.</value>
   </data>
+  <data name="lucenesuite.client.relevance.actions" xml:space="preserve">
+    <value>Actions for “{{query}}”</value>
+  </data>
+  <data name="lucenesuite.client.relevance.baseline_one" xml:space="preserve">
+    <value>Mean NDCG@10: {{mean}} over {{searches}} graded search ({{method}})</value>
+  </data>
+  <data name="lucenesuite.client.relevance.baseline_other" xml:space="preserve">
+    <value>Mean NDCG@10: {{mean}} over {{searches}} graded searches ({{method}})</value>
+  </data>
+  <data name="lucenesuite.client.relevance.baseline.none" xml:space="preserve">
+    <value>No search has a relevant result graded yet, so there is no baseline.</value>
+  </data>
+  <data name="lucenesuite.client.relevance.clear" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="lucenesuite.client.relevance.column.actions" xml:space="preserve">
+    <value>Actions</value>
+  </data>
+  <data name="lucenesuite.client.relevance.column.graded" xml:space="preserve">
+    <value>Graded results</value>
+  </data>
+  <data name="lucenesuite.client.relevance.column.last" xml:space="preserve">
+    <value>Last graded</value>
+  </data>
+  <data name="lucenesuite.client.relevance.column.ndcg" xml:space="preserve">
+    <value>NDCG@10</value>
+  </data>
+  <data name="lucenesuite.client.relevance.column.search" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="lucenesuite.client.relevance.confirm" xml:space="preserve">
+    <value>Confirm</value>
+  </data>
+  <data name="lucenesuite.client.relevance.delete" xml:space="preserve">
+    <value>Delete grades</value>
+  </data>
+  <data name="lucenesuite.client.relevance.delete.text" xml:space="preserve">
+    <value>All grades of “{{query}}” are deleted, and it no longer counts toward the baseline.</value>
+  </data>
+  <data name="lucenesuite.client.relevance.delete.title" xml:space="preserve">
+    <value>Delete grades?</value>
+  </data>
+  <data name="lucenesuite.client.relevance.deleted" xml:space="preserve">
+    <value>The grades of “{{query}}” were deleted.</value>
+  </data>
+  <data name="lucenesuite.client.relevance.drafted" xml:space="preserve">
+    <value>Drafted</value>
+  </data>
+  <data name="lucenesuite.client.relevance.empty" xml:space="preserve">
+    <value>No searches graded yet</value>
+  </data>
+  <data name="lucenesuite.client.relevance.empty.manage" xml:space="preserve">
+    <value>Grade a few of the searches visitors run most to get a baseline for comparing ranking methods.</value>
+  </data>
+  <data name="lucenesuite.client.relevance.empty.view" xml:space="preserve">
+    <value>Editors with the Manage relevance grades permission grade searches here.</value>
+  </data>
+  <data name="lucenesuite.client.relevance.grade" xml:space="preserve">
+    <value>Grade a search</value>
+  </data>
+  <data name="lucenesuite.client.relevance.grade.0" xml:space="preserve">
+    <value>Not relevant</value>
+  </data>
+  <data name="lucenesuite.client.relevance.grade.1" xml:space="preserve">
+    <value>Somewhat</value>
+  </data>
+  <data name="lucenesuite.client.relevance.grade.2" xml:space="preserve">
+    <value>Relevant</value>
+  </data>
+  <data name="lucenesuite.client.relevance.grade.3" xml:space="preserve">
+    <value>Perfect</value>
+  </data>
+  <data name="lucenesuite.client.relevance.grade.label" xml:space="preserve">
+    <value>Grade of {{title}}</value>
+  </data>
+  <data name="lucenesuite.client.relevance.grade.row" xml:space="preserve">
+    <value>Grade</value>
+  </data>
+  <data name="lucenesuite.client.relevance.graded.drafts_one" xml:space="preserve">
+    <value>{{graded}} ({{drafts}} draft)</value>
+  </data>
+  <data name="lucenesuite.client.relevance.graded.drafts_other" xml:space="preserve">
+    <value>{{graded}} ({{drafts}} drafts)</value>
+  </data>
+  <data name="lucenesuite.client.relevance.heading" xml:space="preserve">
+    <value>Relevance</value>
+  </data>
+  <data name="lucenesuite.client.relevance.loadfailed" xml:space="preserve">
+    <value>The graded searches could not be loaded.</value>
+  </data>
+  <data name="lucenesuite.client.relevance.loading" xml:space="preserve">
+    <value>Searching…</value>
+  </data>
+  <data name="lucenesuite.client.relevance.loading.page" xml:space="preserve">
+    <value>Loading graded searches…</value>
+  </data>
+  <data name="lucenesuite.client.relevance.method" xml:space="preserve">
+    <value>Ranking method</value>
+  </data>
+  <data name="lucenesuite.client.relevance.noresults" xml:space="preserve">
+    <value>The search finds nothing to grade.</value>
+  </data>
+  <data name="lucenesuite.client.relevance.panel.title" xml:space="preserve">
+    <value>Grade a search</value>
+  </data>
+  <data name="lucenesuite.client.relevance.results" xml:space="preserve">
+    <value>Top results</value>
+  </data>
+  <data name="lucenesuite.client.relevance.save" xml:space="preserve">
+    <value>Save grades</value>
+  </data>
+  <data name="lucenesuite.client.relevance.saved" xml:space="preserve">
+    <value>Grades saved.</value>
+  </data>
+  <data name="lucenesuite.client.relevance.savefailed" xml:space="preserve">
+    <value>The change could not be saved. Try again.</value>
+  </data>
+  <data name="lucenesuite.client.relevance.search" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="lucenesuite.client.relevance.search.run" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="lucenesuite.client.relevance.searchfailed" xml:space="preserve">
+    <value>The search could not run. Try again.</value>
+  </data>
+  <data name="lucenesuite.client.relevance.top" xml:space="preserve">
+    <value>Add top searches</value>
+  </data>
+  <data name="lucenesuite.client.relevance.top.add_one" xml:space="preserve">
+    <value>Add {{count}} search</value>
+  </data>
+  <data name="lucenesuite.client.relevance.top.add_other" xml:space="preserve">
+    <value>Add {{count}} searches</value>
+  </data>
+  <data name="lucenesuite.client.relevance.top.added_one" xml:space="preserve">
+    <value>{{count}} search was added.</value>
+  </data>
+  <data name="lucenesuite.client.relevance.top.added_other" xml:space="preserve">
+    <value>{{count}} searches were added.</value>
+  </data>
+  <data name="lucenesuite.client.relevance.top.failed" xml:space="preserve">
+    <value>The top searches could not be loaded.</value>
+  </data>
+  <data name="lucenesuite.client.relevance.top.loading" xml:space="preserve">
+    <value>Loading top searches…</value>
+  </data>
+  <data name="lucenesuite.client.relevance.top.none" xml:space="preserve">
+    <value>Every frequent search of the last 30 days is listed already.</value>
+  </data>
+  <data name="lucenesuite.client.relevance.top.search_one" xml:space="preserve">
+    <value>{{query}} ({{searches}} search)</value>
+  </data>
+  <data name="lucenesuite.client.relevance.top.search_other" xml:space="preserve">
+    <value>{{query}} ({{searches}} searches)</value>
+  </data>
+  <data name="lucenesuite.client.relevance.top.text" xml:space="preserve">
+    <value>The most frequent searches of the last 30 days that are not listed yet. Pick the ones to grade.</value>
+  </data>
+  <data name="lucenesuite.client.relevance.top.title" xml:space="preserve">
+    <value>Add top searches</value>
+  </data>
+  <data name="lucenesuite.client.relevance.view.row" xml:space="preserve">
+    <value>View grades</value>
+  </data>
 </root>

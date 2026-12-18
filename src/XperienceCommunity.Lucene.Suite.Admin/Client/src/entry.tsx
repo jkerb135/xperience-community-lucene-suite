@@ -18,3 +18,4 @@ export { RankingMethodFormComponent } from "./index-settings/RankingMethodFormCo
 export { TestStatusFormComponent } from "./tests/TestStatusFormComponent";
 export { TestVariantsFormComponent } from "./tests/TestVariantsFormComponent";
 export { TestResultsTemplate } from "./tests/TestResultsTemplate";
+export { RelevanceTemplate } from "./relevance/RelevanceTemplate";

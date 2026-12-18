@@ -41,13 +41,13 @@ public class AdminRegistrationTests
 
     // Bug: a role cannot be granted A/B test management, or it is granted under the old ManageExperiments code name that old grants may still hold.
     [Fact]
-    public void Application_DeclaresViewAndTheSixCustomPermissions()
+    public void Application_DeclaresViewAndTheSevenCustomPermissions()
     {
         var permissions = typeof(SiteSearchApplication).GetCustomAttributes<UIPermissionAttribute>()
             .ToDictionary(p => p.Name, p => p.DisplayName);
 
         Assert.Equal(
-            new HashSet<string> { SystemPermissions.VIEW, "LuceneSuite.ManageRules", "LuceneSuite.ManageSynonyms", "LuceneSuite.ManageIndexSettings", "LuceneSuite.ManageSearches", "LuceneSuite.ManageTests", "LuceneSuite.ManageSegments" },
+            new HashSet<string> { SystemPermissions.VIEW, "LuceneSuite.ManageRules", "LuceneSuite.ManageSynonyms", "LuceneSuite.ManageIndexSettings", "LuceneSuite.ManageSearches", "LuceneSuite.ManageTests", "LuceneSuite.ManageSegments", "LuceneSuite.ManageRelevance" },
             permissions.Keys.ToHashSet());
         Assert.Equal("Manage rules", AdminText.Resolve(permissions[SiteSearchPermissions.MANAGE_RULES]));
         Assert.Equal("Manage synonyms, stopwords and suggestions", AdminText.Resolve(permissions[SiteSearchPermissions.MANAGE_SYNONYMS]));
@@ -55,6 +55,28 @@ public class AdminRegistrationTests
         Assert.Equal("Manage searches", AdminText.Resolve(permissions[SiteSearchPermissions.MANAGE_SEARCHES]));
         Assert.Equal("Manage A/B tests", AdminText.Resolve(permissions[SiteSearchPermissions.MANAGE_TESTS]));
         Assert.Equal("Manage report segments", AdminText.Resolve(permissions[SiteSearchPermissions.MANAGE_SEGMENTS]));
+        Assert.Equal("Manage relevance grades", AdminText.Resolve(permissions[SiteSearchPermissions.MANAGE_RELEVANCE]));
+    }
+
+    // Bug: a viewer can change grades by calling the commands directly, a viewer cannot open the page or measure, or the page is not beside
+    // Search reports in the index section.
+    [Fact]
+    public void RelevancePage_SitsInTheIndexSection_AndEveryWriteCommandNeedsManageRelevance()
+    {
+        const string manageRelevance = "LuceneSuite.ManageRelevance";
+        var page = Assert.Single(Pages, p => p.Type == typeof(RelevancePage));
+        Assert.Equal((typeof(SearchTuningSectionPage), "relevance", "Relevance", "@xperience-community/lucene-suite/Relevance"), (page.ParentType, page.Slug, AdminText.Resolve(page.Name), page.TemplateName));
+
+        Assert.Equal(SystemPermissions.VIEW, typeof(RelevancePage).GetCustomAttribute<UIEvaluatePermissionAttribute>()?.Permission);
+        Assert.Equal(SystemPermissions.VIEW, Command(nameof(RelevancePage.Measure)));
+        Assert.Equal(SystemPermissions.VIEW, Command(nameof(RelevancePage.Search)));
+        Assert.Equal(SystemPermissions.VIEW, Command(nameof(RelevancePage.TopSearches)));
+        Assert.Equal(manageRelevance, Command(nameof(RelevancePage.SaveGrades)));
+        Assert.Equal(manageRelevance, Command(nameof(RelevancePage.DeleteQuery)));
+        Assert.Equal(manageRelevance, Command(nameof(RelevancePage.AddTopSearches)));
+
+        static string? Command(string method) =>
+            typeof(RelevancePage).GetMethods().Single(m => m.Name == method && m.GetCustomAttribute<PageCommandAttribute>() is not null).GetCustomAttribute<PageCommandAttribute>()!.Permission;
     }
 
     // Bug: a user without Manage segments can change segments by calling the commands directly, or a viewer cannot open the list and the
@@ -121,7 +143,8 @@ public class AdminRegistrationTests
         Assert.Equal(typeof(SiteSearchApplication), parents[typeof(SegmentListingPage)]);
         Assert.Equal(typeof(SegmentListingPage), parents[typeof(SegmentCreatePage)]);
         Assert.Equal(typeof(SegmentListingPage), parents[typeof(SegmentEditPage)]);
-        Assert.Equal(30, parents.Count);
+        Assert.Equal(typeof(SearchTuningSectionPage), parents[typeof(RelevancePage)]);
+        Assert.Equal(31, parents.Count);
     }
 
     [Fact]

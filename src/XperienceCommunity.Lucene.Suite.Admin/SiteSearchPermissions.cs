@@ -38,4 +38,10 @@ public static class SiteSearchPermissions
 
     /// <summary>Display name of <see cref="MANAGE_SEGMENTS"/>: a localization expression Kentico resolves in the editor's admin language.</summary>
     public const string MANAGE_SEGMENTS_DISPLAY_NAME = "{$lucenesuite.admin.permission.managesegments$}";
+
+    /// <summary>Save and delete the relevance grades of an index's searches.</summary>
+    public const string MANAGE_RELEVANCE = "LuceneSuite.ManageRelevance";
+
+    /// <summary>Display name of <see cref="MANAGE_RELEVANCE"/>: a localization expression Kentico resolves in the editor's admin language.</summary>
+    public const string MANAGE_RELEVANCE_DISPLAY_NAME = "{$lucenesuite.admin.permission.managerelevance$}";
 }
