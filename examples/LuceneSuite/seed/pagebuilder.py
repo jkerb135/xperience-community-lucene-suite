@@ -10,7 +10,7 @@ def build(page, lang, sections):
     """
     base = f"/web-pages/{page}/language/{lang}/page-builder"
     config = call("GET", f"{base}/configuration")
-    area = next((a for a in config["editableAreas"] if a["identifier"] == "main"), None)
+    area = next((a for a in config["editableAreas"] if a["name"] == "main"), None)
     if area and area["sections"]:
         print("skip", page)
         return
