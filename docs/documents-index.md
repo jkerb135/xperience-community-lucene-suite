@@ -103,6 +103,8 @@ Each file that is missing, too large, unreadable (including over `MaxDecodedByte
 
 ## Secured documents
 
+The index files hold each file's text, up to `MaxCharacters`, in plain form, secured files included; protect `App_Data` and rebuild after an erasure request ([Secured content › The index files hold secured text](secured-content#the-index-files-hold-secured-text)).
+
 Set `Access` from the item's own membership access with `SuiteAccess.Of(item)`, as for pages ([Secured content](secured-content)). A search then shows the document only to members whose roles open the item.
 
 The hit can link straight to the file's asset URL (`ContentItemAsset.Url`). Kentico checks the item's membership access before it serves the asset, with the same role logic as for the item: a visitor who is not signed in gets 401, and a signed-in member without one of the required roles gets 403. A copied link does not open the file for anyone the item does not let in.

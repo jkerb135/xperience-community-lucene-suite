@@ -24,6 +24,13 @@ With the setting off (the default), Kentico leaves secured items out of the inde
 
 Turn it on once your indexing strategy sets each document's access ([below](#set-the-access-in-your-indexing-strategy)); every Suite search then shows each visitor only what they may see ([Who sees what](#who-sees-what)). Rebuild the index after turning it on, and after upgrading from a version without the access field.
 
+### The index files hold secured text
+
+The Suite filters what searches return, not what the index stores. With secured items indexed, the index files hold the text of secured pages and items (and, with [Searching PDF documents](documents-index), up to `MaxCharacters` of each secured file's text) in plain form, on every instance that keeps a copy under `App_Data`:
+
+- Keep `App_Data` out of reach: never serve it, and give only the site's own account access to it and to its backups.
+- A deleted or unpublished item's text stays in the index's segment files until Lucene merges them away. After an erasure request, rebuild the index so no copy of the text is left.
+
 ## Who sees what
 
 Every search through the Suite's search service (the search endpoints, widgets, tag helpers and your own `ISuiteSearchService` calls) matches only documents whose access field allows the visitor:
