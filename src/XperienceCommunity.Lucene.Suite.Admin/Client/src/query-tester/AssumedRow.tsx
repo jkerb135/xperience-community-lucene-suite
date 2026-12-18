@@ -1,16 +1,17 @@
 import { useRef, useState } from "react";
-import { Button, ButtonColor, ButtonSize, Spacing, Tag } from "@kentico/xperience-admin-components";
+import { Button, ButtonColor, ButtonSize } from "@kentico/xperience-admin-components";
 import { AssumePanel, type AssumeChoices } from "./AssumePanel";
 import { assumedLabel, type AssumedCondition } from "./compare";
 import { returnFocus } from "./focus";
+import { PickerBox } from "./PickerBox";
 import { text } from "../text.ts";
 
 interface AssumedRowProps {
   /** Unique prefix of the row's element ids. */
   readonly id: string;
-  /** The text before the conditions, with its colon, e.g. "Assumed conditions:". */
+  /** The field label above the box, e.g. "Assumed conditions". */
   readonly caption: string;
-  /** The Change button's accessible name and the panel's headline. */
+  /** The picker panel's headline. */
   readonly changeLabel: string;
   /** The conditions searched with; empty assumes none. */
   readonly assumed: readonly AssumedCondition[];
@@ -22,64 +23,50 @@ interface AssumedRowProps {
   readonly onUseShared?: () => void;
 }
 
-/** The conditions a search's visitor is assumed to meet, as tags, with a Change button that opens the Assume visitor panel. */
+/** The conditions a search's visitor is assumed to meet, in a picker box: the conditions as tags under a button that opens the Assume visitor panel. */
 export const AssumedRow = ({ id, caption, changeLabel, assumed, removable = true, choices, onChange, onUseShared }: AssumedRowProps) => {
   const [editing, setEditing] = useState<readonly AssumedCondition[]>();
   const changeButton = useRef<HTMLButtonElement>(null);
 
-  /** Focus goes to Change after the panel closed or the focused control disappeared. */
+  /** Focus goes to the select button after the panel closed or the focused control disappeared. */
   const focusChange = () => returnFocus(() => changeButton.current);
 
   return (
-    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: Spacing.S }}>
-      <span id={`${id}-assumed-caption`} style={{ color: "var(--color-text-default-on-light)" }}>
-        {caption}
-      </span>
-      {assumed.length === 0 ? (
-        <span style={{ color: "var(--color-text-default-on-light)" }}>{text("lucenesuite.client.assume.none")}</span>
-      ) : (
-        <ul aria-labelledby={`${id}-assumed-caption`} style={{ display: "flex", flexWrap: "wrap", gap: Spacing.S, listStyle: "none", margin: 0, padding: 0 }}>
-          {assumed.map((condition, index) => (
-            <li key={index}>
-              <Tag
-                label={assumedLabel(condition, choices.types ?? [])}
-                onRemoveClick={
-                  removable
-                    ? () => {
-                        onChange(assumed.filter((_, i) => i !== index));
-                        focusChange();
-                      }
-                    : undefined
-                }
-              />
-            </li>
-          ))}
-        </ul>
-      )}
-      <Button
-        label={text("lucenesuite.client.assume.change")}
-        aria-label={changeLabel}
-        size={ButtonSize.S}
-        color={ButtonColor.Tertiary}
-        buttonRef={changeButton}
-        onClick={() => {
+    <div>
+      <PickerBox
+        id={`${id}-assumed`}
+        label={caption}
+        selectLabel={text("lucenesuite.client.assume.change")}
+        selectRef={changeButton}
+        onSelect={() => {
           if (!choices.types) {
             choices.onLoadTypes();
           }
           setEditing(assumed);
         }}
-      />
-      {onUseShared && (
-        <Button
-          label={text("lucenesuite.client.assume.useshared")}
-          size={ButtonSize.S}
-          color={ButtonColor.Tertiary}
-          onClick={() => {
-            onUseShared();
-            focusChange();
-          }}
-        />
-      )}
+        chips={assumed.map((condition, index) => ({ key: String(index), label: assumedLabel(condition, choices.types ?? []) }))}
+        emptyText={text("lucenesuite.client.assume.none")}
+        onRemove={
+          removable
+            ? (key) => {
+                onChange(assumed.filter((_, i) => String(i) !== key));
+                focusChange();
+              }
+            : undefined
+        }
+      >
+        {onUseShared && (
+          <Button
+            label={text("lucenesuite.client.assume.useshared")}
+            size={ButtonSize.S}
+            color={ButtonColor.Tertiary}
+            onClick={() => {
+              onUseShared();
+              focusChange();
+            }}
+          />
+        )}
+      </PickerBox>
       <AssumePanel
         id={id}
         headline={changeLabel}

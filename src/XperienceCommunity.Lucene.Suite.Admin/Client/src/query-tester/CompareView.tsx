@@ -13,7 +13,6 @@ import {
   Headline,
   HeadlineSize,
   Icon,
-  Inline,
   MenuItem,
   NotificationBarAlert,
   NotificationBarWarning,
@@ -22,25 +21,18 @@ import {
   Spacing,
   Spinner,
   Stack,
-  Switch,
-  SwitchSize,
   Table,
   Tag,
   TextWithLabel,
   type TableRow,
 } from "@kentico/xperience-admin-components";
 import { compareStatus, type DeveloperFilters } from "./filters";
-import type { GroupChoices } from "./ContactGroupsPanel";
-import { VisitorRow } from "./VisitorRow";
-import type { AssumeChoices } from "./AssumePanel";
-import { AssumedRow } from "./AssumedRow";
 import {
   columnArguments,
   compareSummary,
   markerLabel,
   missingFrom,
   rankChanges,
-  simulatedMember,
   type Hit,
   type RankChange,
   type SearchResult,
@@ -49,6 +41,7 @@ import {
   type ViewedVariant,
   type AssumedCondition,
 } from "./compare";
+import { columnSummary } from "./settings";
 import { didYouMeanLine, formatElapsed, formatScore, latestRequest, pinningRuleName, scoreRatio, stepFailed, traceSteps, type FacetSelection, type FiredRule } from "./state";
 import { CorrectionTags, DidYouMeanLine, RuleChips, StopwordTags, SynonymTags, TitleCell, cell, column as tableColumn, componentCell, positionColumn, scoreColumn, titleButtonId, type OpenHit } from "./ResultParts";
 import { DataBar } from "../reports/patterns";
@@ -75,20 +68,17 @@ interface CompareViewProps {
   /** The shared developer filters and sort, sent by both columns. */
   readonly developer: DeveloperFilters;
   readonly titleField: string | undefined;
-  readonly groupChoices: GroupChoices;
-  readonly assumeChoices: AssumeChoices;
   readonly onOpenHit: OpenHit;
   /** Runs a column's "Did you mean" suggestion as the shared query. */
   readonly onRunSuggestion: (text: string) => void;
   /** Unsaved field weights JSON handed over from Index settings, or null; kept in page state only. */
   readonly draft: string | null;
-  /** False when the host replaced the query factory, so drafts cannot be compared. */
-  readonly draftSupported: boolean;
   /** Admin path of the index's Index settings page, which the draft warning's button opens with the draft. */
   readonly indexSettingsPath: string | null;
-  /** Both columns' settings, held by the page so they survive a switch to Results and back. */
+  /** Whether typo tolerance is on for the index as saved; each column's summary line names a difference from it. */
+  readonly typoTolerance: boolean;
+  /** Both columns' settings, held by the page so they survive a switch to Results and back; the Search settings panel changes them. */
   readonly sides: Sides;
-  readonly onSidesChange: (change: (current: Sides) => Sides) => void;
   /** Contact groups of the visitor both views share; a column without its own searches with them. */
   readonly sharedGroups: readonly string[];
   /** Conditions the visitor both views share is assumed to meet; a column without its own searches with them. */
@@ -230,15 +220,12 @@ export const CompareView = ({
   selection,
   developer,
   titleField,
-  groupChoices,
-  assumeChoices,
   onOpenHit,
   onRunSuggestion,
   draft,
-  draftSupported,
   indexSettingsPath,
+  typoTolerance,
   sides,
-  onSidesChange,
   sharedGroups,
   sharedAssumed,
   language,
@@ -304,7 +291,6 @@ export const CompareView = ({
     tableRef: RefObject<HTMLDivElement>,
   ) => {
     const settings = sides[key];
-    const update = (next: Partial<SideSettings>) => onSidesChange((current) => ({ ...current, [key]: { ...current[key], ...next } }));
     const result = shownResult(search);
     const rejection = search.result?.error;
     const hits = hitsOf(result);
@@ -326,79 +312,9 @@ export const CompareView = ({
       >
         <section aria-labelledby={headingId}>
           <Stack spacing={Spacing.M}>
+            <span style={{ color: "var(--color-text-low-emphasis)" }}>{columnSummary(settings, typoTolerance)}</span>
             {search.failed && <NotificationBarAlert>{text("lucenesuite.client.compare.failed")}</NotificationBarAlert>}
             {rejection && <NotificationBarAlert>{rejection}</NotificationBarAlert>}
-            {key === "tuned" && draft !== null && (
-              <Inline spacingX={Spacing.S} spacingY={Spacing.XS}>
-                <Switch
-                  label={text("lucenesuite.client.compare.draft")}
-                  size={SwitchSize.M}
-                  value={settings.draftWeights}
-                  disabled={!draftSupported}
-                  onChange={(value) => update({ draftWeights: value })}
-                />
-                {!draftSupported && <span style={{ color: "var(--color-text-low-emphasis)" }}>{text("lucenesuite.client.compare.draft.unsupported")}</span>}
-              </Inline>
-            )}
-            <Inline spacingX={Spacing.L} spacingY={Spacing.S}>
-              <Switch
-                label={text("lucenesuite.client.querytester.apply.rules")}
-                size={SwitchSize.M}
-                value={settings.applyRules}
-                onChange={(value) => update({ applyRules: value })}
-              />
-              <Switch
-                label={text("lucenesuite.client.querytester.apply.synonyms")}
-                size={SwitchSize.M}
-                value={settings.applySynonyms}
-                onChange={(value) => update({ applySynonyms: value })}
-              />
-              <Switch
-                label={text("lucenesuite.client.querytester.apply.stopwords")}
-                size={SwitchSize.M}
-                value={settings.applyStopwords}
-                onChange={(value) => update({ applyStopwords: value })}
-              />
-              <Switch
-                label={text("lucenesuite.client.querytester.apply.typotolerance")}
-                size={SwitchSize.M}
-                value={settings.applyTypoTolerance}
-                onChange={(value) => update({ applyTypoTolerance: value })}
-              />
-            </Inline>
-            <VisitorRow
-              id={`compare-${key}`}
-              caption={
-                settings.contactGroups === null
-                  ? text("lucenesuite.client.compare.visitor.shared")
-                  : baselineSide
-                    ? text("lucenesuite.client.compare.visitor.baseline")
-                    : text("lucenesuite.client.compare.visitor.tuned")
-              }
-              changeLabel={baselineSide ? text("lucenesuite.client.compare.visitor.change.baseline") : text("lucenesuite.client.compare.visitor.change.tuned")}
-              member={simulatedMember(settings.assumed ?? sharedAssumed)}
-              contactGroups={settings.contactGroups ?? sharedGroups}
-              removable={settings.contactGroups !== null}
-              choices={groupChoices}
-              onChange={(contactGroups) => update({ contactGroups })}
-              onUseShared={settings.contactGroups === null ? undefined : () => update({ contactGroups: null })}
-            />
-            <AssumedRow
-              id={`compare-${key}`}
-              caption={
-                settings.assumed === null
-                  ? text("lucenesuite.client.assume.caption.shared")
-                  : baselineSide
-                    ? text("lucenesuite.client.assume.caption.baseline")
-                    : text("lucenesuite.client.assume.caption.tuned")
-              }
-              changeLabel={baselineSide ? text("lucenesuite.client.assume.change.baseline") : text("lucenesuite.client.assume.change.tuned")}
-              assumed={settings.assumed ?? sharedAssumed}
-              removable={settings.assumed !== null}
-              choices={assumeChoices}
-              onChange={(assumed) => update({ assumed })}
-              onUseShared={settings.assumed === null ? undefined : () => update({ assumed: null })}
-            />
             {failedSteps.map((step) => (
               <NotificationBarWarning key={step.id}>{stepFailed(step.id)}</NotificationBarWarning>
             ))}

@@ -13,16 +13,12 @@ import {
   Icon,
   Inline,
   Input,
-  MenuItem,
   NotificationBarWarning,
-  Select,
   SidePanel,
   SidePanelSize,
   Spacing,
   Spinner,
   Stack,
-  Switch,
-  SwitchSize,
   Tag,
   TextWithLabel,
 } from "@kentico/xperience-admin-components";
@@ -38,14 +34,14 @@ import {
   type FacetSelection,
   type FiredRule,
 } from "./state";
-import { defaultSides, searchArguments, simulatedMember, type AssumedCondition, type Hit, type SearchResult, type SearchSteps, type ViewedVariant } from "./compare";
+import { defaultSides, searchArguments, type Hit, type SearchResult, type ViewedVariant } from "./compare";
 import type { AssumeChoices } from "./AssumePanel";
-import { AssumedRow } from "./AssumedRow";
 import { COMPARE_DEFAULT_ROWS, CompareView } from "./CompareView";
 import type { ContactGroupsState, GroupChoices } from "./ContactGroupsPanel";
 import { ViewToggle, type View } from "./ViewToggle";
-import { VisitorRow } from "./VisitorRow";
 import { DeveloperFiltersPanel } from "./DeveloperFiltersPanel";
+import { SearchSettingsPanel, variantFromValue, type TestChoice } from "./SearchSettingsPanel";
+import { clearAll, closeSettings, defaultSettings, handedLanguage, seedTuned, settingsChips, type SearchSettings, type SettingsDraft } from "./settings";
 import {
   hasDeveloperFilters,
   noDeveloperFilters,
@@ -59,13 +55,13 @@ import {
 import { ResultsView } from "./ResultsView";
 import { fieldText, type OpenHit } from "./ResultParts";
 import { clear, peek, peekLanguage } from "../reports/handoff";
-import { ALL_LANGUAGES, languageFromValue, languageHint, languageValue, type LanguageChoice } from "../reports/report";
+import type { LanguageChoice } from "../reports/report";
 import { ItemActions } from "../reports/ItemActions";
 import { openerOrFallback, returnFocus } from "./focus";
 import { pageStyle } from "../layout";
 import { usePageCommand } from "../rules/shared";
 import type { RuleType } from "../rules/ruleTypes";
-import { CONTROL, keyLabel } from "../tests/variants.ts";
+import { keyLabel } from "../tests/variants.ts";
 import { formatCount, text } from "../text.ts";
 
 interface QueryTesterProps {
@@ -99,26 +95,6 @@ interface QueryTesterProps {
   readonly runningTest: TestChoice | null;
 }
 
-/** An A/B test whose variants the tester can search as (QueryTesterTest). */
-interface TestChoice {
-  readonly testId: number;
-  readonly name: string;
-  /** The control first. */
-  readonly variants: readonly { readonly key: string; readonly name: string }[];
-}
-
-/** The Test variant choice's value for searching the index as it is. */
-const NO_VARIANT = "none";
-
-/** A test variant as the Test variant choice's value: "testId:key". */
-const variantValue = (variant: ViewedVariant | null) => (variant === null ? NO_VARIANT : `${variant.testId}:${variant.key}`);
-
-/** The variant a Test variant value or a View as variant handoff ("testId:key") names; null for none. */
-const variantFromValue = (value: string | null): ViewedVariant | null => {
-  const [id, key] = value === null || value === NO_VARIANT ? [] : value.split(":");
-  return id && key ? { testId: Number(id), key } : null;
-};
-
 interface OpenDetail {
   readonly hit: Hit;
   readonly firedRules: readonly FiredRule[];
@@ -136,33 +112,6 @@ interface SearchArgs {
 }
 
 const collapsedFacetValues = 5;
-const STEP_SWITCHES: readonly { readonly step: keyof SearchSteps; readonly label: string }[] = [
-  {
-    step: "applyRules",
-    get label() {
-      return text("lucenesuite.client.querytester.apply.rules");
-    },
-  },
-  {
-    step: "applySynonyms",
-    get label() {
-      return text("lucenesuite.client.querytester.apply.synonyms");
-    },
-  },
-  {
-    step: "applyStopwords",
-    get label() {
-      return text("lucenesuite.client.querytester.apply.stopwords");
-    },
-  },
-  {
-    step: "applyTypoTolerance",
-    get label() {
-      return text("lucenesuite.client.querytester.apply.typotolerance");
-    },
-  },
-];
-
 // Module-level so the callback ref is stable: it focuses a panel's content once, when it mounts.
 const focusOnMount = (element: HTMLElement | null) => element?.focus();
 
@@ -198,19 +147,21 @@ export const QueryTesterTemplate = ({
   const [handedQuery] = useState(() => peek("queryTester", window.location.pathname));
   // Unsaved field weights handed over by Index settings open Compare mode; they live in this page's state only.
   const [handedDraft] = useState(() => peek("queryTesterDraft", window.location.pathname));
-  // A report filtered to a language hands it over with the query; a language this index does not list searches every language.
-  const [language, setLanguage] = useState<string | null>(() => {
-    const handed = peekLanguage("queryTester", window.location.pathname)?.toLowerCase();
-    return languages.find((choice) => choice.name.toLowerCase() === handed)?.name ?? null;
-  });
-  // The ref lets search() read the latest language without a stale closure.
-  const languageRef = useRef(language);
+  // What Clear all and each chip's × return to.
+  const [defaults] = useState(() => defaultSettings(typoToleranceEnabled));
+  // Who and how both views search. A report filtered to a language hands it over with the query; a language this index does not list searches every language.
+  // The ref lets search() read the latest settings without a stale closure.
+  const [settings, setSettings] = useState<SearchSettings>(() => ({ ...defaults, language: handedLanguage(peekLanguage("queryTester", window.location.pathname), languages) }));
+  const settingsRef = useRef(settings);
+  // The Search settings panel's staged edits; undefined while it is closed.
+  const [settingsDraft, setSettingsDraft] = useState<SettingsDraft>();
+  const settingsButton = useRef<HTMLButtonElement>(null);
+  // The gear or the chip that opened the Search settings panel.
+  const settingsOpener = useRef<HTMLElement | null>(null);
   // View as variant names a test and variant; its test (a Draft or the running one) is loaded below, and the page opens in Compare.
   const [handedVariant] = useState(() => variantFromValue(peek("queryTesterVariant", window.location.pathname)));
   // The test the Test variant choice offers: the handed one once loaded, else the running test; a Draft is offered only when handed.
   const [test, setTest] = useState<TestChoice | null>(runningTest ?? null);
-  const [variant, setVariant] = useState<ViewedVariant | null>(null);
-  const variantRef = useRef(variant);
   const [query, setQuery] = useState(handedQuery ?? "");
   const [submittedQuery, setSubmittedQuery] = useState(handedQuery ?? "");
   // Page and size describe the rows on screen: both are committed only with a successful result.
@@ -218,14 +169,11 @@ export const QueryTesterTemplate = ({
   const [pageSize, setPageSize] = useState(defaultPageSize);
   const lastSearch = useRef<SearchArgs>(undefined);
   const [selection, setSelection] = useState<FacetSelection>({});
-  // The refs let search() read the latest switches and contact groups without a stale closure.
-  const [steps, setSteps] = useState<SearchSteps>({ applyRules: true, applySynonyms: true, applyStopwords: true, applyTypoTolerance: typoToleranceEnabled });
-  const stepsRef = useRef(steps);
   const [result, setResult] = useState<SearchResult>();
   // The query `result` was searched with; the submitted one can already be newer.
   const [resultQuery, setResultQuery] = useState("");
-  // The switches `result` was searched with; those on screen can already be newer.
-  const [resultSteps, setResultSteps] = useState<SearchSteps>(steps);
+  // The switches `result` was searched with; those set can already be newer.
+  const [resultSteps, setResultSteps] = useState(settings.steps);
   const [failed, setFailed] = useState(false);
   const [failures, setFailures] = useState(0);
   const [inProgress, setInProgress] = useState(false);
@@ -235,12 +183,6 @@ export const QueryTesterTemplate = ({
   const compare = view === "compare";
   const [groups, setGroups] = useState<ContactGroupsState | null>();
   const [draft, setDraft] = useState<FacetSelection>();
-  // Contact groups of the visitor both views search as; a Compare column can set its own.
-  const [contactGroups, setContactGroups] = useState<readonly string[]>([]);
-  const contactGroupsRef = useRef(contactGroups);
-  // Conditions the visitor both views search as is assumed to meet; a Compare column can set its own.
-  const [assumed, setAssumed] = useState<readonly AssumedCondition[]>([]);
-  const assumedRef = useRef(assumed);
   const [ruleTypes, setRuleTypes] = useState<readonly RuleType[] | null>();
   // Compare's column settings live here, so they survive a switch to Results and back.
   // A handed-over draft starts on for Tuned, unless the host's query factory would ignore it.
@@ -262,7 +204,8 @@ export const QueryTesterTemplate = ({
     async (searchQuery: string, searchPage: number, facets: FacetSelection, size: number) => {
       lastSearch.current = { query: searchQuery, page: searchPage, facets, size };
       setInProgress(true);
-      const sentSteps = stepsRef.current;
+      const sent = settingsRef.current;
+      const sentSteps = sent.steps;
       const { latest, value } = await request((abort) =>
         executeCommand<
           SearchResult,
@@ -272,11 +215,11 @@ export const QueryTesterTemplate = ({
           searchArguments(
             { query: searchQuery, page: searchPage, pageSize: size, facets },
             sentSteps,
-            contactGroupsRef.current,
+            sent.contactGroups,
             developerRef.current,
-            languageRef.current,
-            variantRef.current,
-            assumedRef.current,
+            sent.language,
+            sent.variant,
+            sent.assumed,
           ),
           undefined,
           abort,
@@ -307,11 +250,11 @@ export const QueryTesterTemplate = ({
     clear("queryTesterDraft", window.location.pathname);
   }, []);
 
-  /** Sets the test variant both views search as and searches again from page 1; null searches the index as it is. */
+  /** Sets a handed-over test variant as the one both views search as and searches again from page 1. */
   const chooseVariant = useCallback(
-    (next: ViewedVariant | null) => {
-      variantRef.current = next;
-      setVariant(next);
+    (next: ViewedVariant) => {
+      settingsRef.current = { ...settingsRef.current, variant: next };
+      setSettings(settingsRef.current);
       const last = lastSearch.current;
       void search(last?.query ?? "", 1, last?.facets ?? {}, last?.size ?? defaultPageSize);
     },
@@ -379,6 +322,16 @@ export const QueryTesterTemplate = ({
     applySelection({});
   };
 
+  /** Clears facet values, developer filters, the sort and every search setting together, and searches page 1. */
+  const clearEverything = () => {
+    const cleared = clearAll(defaults);
+    settingsRef.current = cleared.settings;
+    setSettings(cleared.settings);
+    developerRef.current = cleared.developer;
+    setDeveloper(cleared.developer);
+    applySelection(cleared.selection);
+  };
+
   const openDeveloperFilters = () => {
     developerOpener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setDeveloperDraft(developer);
@@ -392,48 +345,44 @@ export const QueryTesterTemplate = ({
     returnFocus(() => openerOrFallback(developerOpener.current, developerButton.current));
   };
 
-  /** Turns one search step on or off and re-runs the current search with it; nothing is saved. */
-  const toggleStep = (step: keyof SearchSteps, value: boolean) => {
-    stepsRef.current = { ...stepsRef.current, [step]: value };
-    setSteps(stepsRef.current);
-    void search(submittedQuery, page, selection, pageSize);
+  /** Sets the settings both views search with and searches again from page 1, since the hits, facet counts and fired rules can change. */
+  const applySettings = (next: SearchSettings) => {
+    settingsRef.current = next;
+    setSettings(next);
+    void search(submittedQuery, 1, selection, pageSize);
   };
 
   /** Turns typo tolerance on for the tester's searches and searches again; focus moves to the query box because the clicked button disappears. */
   const turnOnTypoTolerance = () => {
     queryInput.current?.focus();
-    toggleStep("applyTypoTolerance", true);
+    applySettings({ ...settingsRef.current, steps: { ...settingsRef.current.steps, applyTypoTolerance: true } });
   };
 
-  /** Sets the visitor both views search as and searches again from page 1, since other rules can apply. */
-  const changeContactGroups = (next: readonly string[]) => {
-    contactGroupsRef.current = next;
-    setContactGroups(next);
-    void search(submittedQuery, 1, selection, pageSize);
+  /** Opens the Search settings panel with the applied settings and columns staged; the gear or chip that opened it gets focus back. */
+  const openSettings = () => {
+    settingsOpener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setSettingsDraft({ settings, sides });
   };
 
-  /** Sets the conditions the visitor both views search as is assumed to meet and searches again from page 1, since other rules can apply. */
-  const changeAssumed = (next: readonly AssumedCondition[]) => {
-    assumedRef.current = next;
-    setAssumed(next);
-    void search(submittedQuery, 1, selection, pageSize);
-  };
-
-  /** Sets the language both views search and searches again from page 1, since the hits, facet counts and pins change with it. */
-  const changeLanguage = (value: string | undefined) => {
-    if (!value) {
-      return;
+  /** Closes the Search settings panel; Apply takes the staged edits and searches again from page 1, every other way discards them. */
+  const closeSettingsPanel = (apply: boolean) => {
+    const applied = closeSettings(settingsDraft, apply, { query: submittedQuery, page, facets: selection, size: pageSize });
+    if (applied) {
+      setSides(applied.sides);
+      settingsRef.current = applied.settings;
+      setSettings(applied.settings);
+      void search(applied.search.query, applied.search.page, applied.search.facets, applied.search.size);
     }
-    const chosen = languageFromValue(value);
-    languageRef.current = chosen.kind === "language" ? (chosen.name ?? null) : null;
-    setLanguage(languageRef.current);
-    void search(submittedQuery, 1, selection, pageSize);
+    setSettingsDraft(undefined);
+    returnFocus(() => openerOrFallback(settingsOpener.current, settingsButton.current));
   };
 
-  const changeVariant = (value: string | undefined) => {
-    if (value) {
-      chooseVariant(variantFromValue(value));
+  /** Switches between Results and Compare; opening Compare gives its right column the Results view's steps. */
+  const changeView = (next: View) => {
+    if (next === "compare" && !compare) {
+      setSides((current) => seedTuned(current, settings.steps));
     }
+    setView(next);
   };
 
   /** Loads the site's contact groups for the contact groups panels; a failure leaves null, which the panel reports. */
@@ -506,6 +455,13 @@ export const QueryTesterTemplate = ({
   const facets = isFaceted ? mergeSelectedIntoFacets(result?.facets ?? [], selection) : [];
   const applied = Object.entries(selection).flatMap(([dimension, labels]) => labels.map((label) => ({ dimension, label })));
   const anyFilters = applied.length > 0 || hasDeveloperFilters(developer);
+  // Compare's columns search with their own steps, so only the Results view shows its steps as chips.
+  const chips = settingsChips(
+    settings,
+    defaults,
+    { languages, variants: test?.variants ?? [], groups: groups?.groups ?? [], types: ruleTypes ?? [] },
+    !compare,
+  );
   const groupChoices: GroupChoices = { groups, onLoadGroups: loadGroups };
   const assumeChoices: AssumeChoices = { types: ruleTypes, onLoadTypes: loadRuleTypes, max: maxAssumedConditions, maxMemberRoles };
 
@@ -560,68 +516,7 @@ export const QueryTesterTemplate = ({
             onClick={openDeveloperFilters}
           />
         </div>
-        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: `${Spacing.M} ${Spacing.XL}` }}>
-          <VisitorRow
-            id="visitor"
-            caption={text("lucenesuite.client.querytester.visitor")}
-            changeLabel={text("lucenesuite.client.querytester.visitor.change")}
-            member={simulatedMember(assumed)}
-            contactGroups={contactGroups}
-            choices={groupChoices}
-            onChange={changeContactGroups}
-          />
-          <AssumedRow
-            id="visitor"
-            caption={text("lucenesuite.client.assume.caption")}
-            changeLabel={text("lucenesuite.client.assume.change.label")}
-            assumed={assumed}
-            choices={assumeChoices}
-            onChange={changeAssumed}
-          />
-          {languages.length > 1 && (
-            <div style={{ minWidth: "14rem" }}>
-              <Select
-                label={text("lucenesuite.client.common.language")}
-                explanationText={languageHint()}
-                value={languageValue(language === null ? ALL_LANGUAGES : { kind: "language", name: language })}
-                onChange={changeLanguage}
-              >
-                <MenuItem primaryLabel={text("lucenesuite.client.common.language.all")} value={languageValue(ALL_LANGUAGES)} selected={language === null} />
-                {languages.map((choice) => (
-                  <MenuItem
-                    key={choice.name}
-                    primaryLabel={choice.displayName}
-                    value={languageValue({ kind: "language", name: choice.name })}
-                    selected={language === choice.name}
-                  />
-                ))}
-              </Select>
-            </div>
-          )}
-          {test !== null && (
-            <div style={{ minWidth: "14rem" }}>
-              <Select label={text("lucenesuite.client.querytester.variant")} value={variantValue(variant)} onChange={changeVariant}>
-                <MenuItem primaryLabel={text("lucenesuite.client.querytester.variant.none")} value={NO_VARIANT} selected={variant === null} />
-                {test.variants.map((choice) => {
-                  const value = variantValue({ testId: test.testId, key: choice.key });
-                  return (
-                    <MenuItem
-                      key={choice.key}
-                      primaryLabel={
-                        choice.key === CONTROL
-                          ? text("lucenesuite.client.querytester.variant.control", { test: test.name, key: keyLabel(CONTROL) })
-                          : text("lucenesuite.client.querytester.variant.option", { test: test.name, key: keyLabel(choice.key), name: choice.name })
-                      }
-                      value={value}
-                      selected={variantValue(variant) === value}
-                    />
-                  );
-                })}
-              </Select>
-            </div>
-          )}
-        </div>
-        {anyFilters && (
+        {(anyFilters || chips.length > 0) && (
           <Inline spacingX={Spacing.S} spacingY={Spacing.S}>
             <div style={{ display: "flex", alignItems: "center", height: "100%", color: "var(--color-text-low-emphasis)", whiteSpace: "nowrap" }}>
               {text("lucenesuite.client.querytester.applied")}
@@ -632,8 +527,11 @@ export const QueryTesterTemplate = ({
               size={ButtonSize.S}
               color={ButtonColor.Tertiary}
               disabled={inProgress}
-              onClick={clearAllFilters}
+              onClick={clearEverything}
             />
+            {chips.map((chip) => (
+              <Tag key={chip.key} label={chip.label} disabled={inProgress} onClick={openSettings} onRemoveClick={() => applySettings(chip.without)} />
+            ))}
             {applied.map(({ dimension, label }) => (
               <Tag
                 key={`${dimension}\u0000${label}`}
@@ -664,21 +562,23 @@ export const QueryTesterTemplate = ({
           </Inline>
         )}
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: `${Spacing.L} ${Spacing.XL}` }}>
-          <ViewToggle view={view} onChange={setView} />
-          {!compare && (
-            <div role="group" aria-labelledby="search-steps" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: `${Spacing.S} ${Spacing.L}` }}>
-              <span id="search-steps" style={{ color: "var(--color-text-default-on-light)" }}>
-                {text("lucenesuite.client.querytester.steps")}
-              </span>
-              {STEP_SWITCHES.map(({ step, label }) => (
-                <Switch key={step} label={label} size={SwitchSize.M} value={steps[step]} onChange={(value) => toggleStep(step, value)} />
-              ))}
-            </div>
-          )}
+          <ViewToggle view={view} onChange={changeView} />
           {!compare && inProgress && hits.length > 0 && <Spinner />}
+          {/* The gear sits at the end of the view row, as Content hub places its view settings. */}
+          <div style={{ marginLeft: "auto" }}>
+            <Button
+              icon="xp-cogwheel"
+              aria-label={text("lucenesuite.client.querytester.settings")}
+              title={text("lucenesuite.client.querytester.settings")}
+              color={ButtonColor.Quinary}
+              badge={chips.length > 0}
+              buttonRef={settingsButton}
+              onClick={openSettings}
+            />
+          </div>
         </div>
-        {!compare && result?.variantRankingFailed && variant && (
-          <NotificationBarWarning>{text("lucenesuite.client.querytester.variant.rankingfailed", { key: keyLabel(variant.key) })}</NotificationBarWarning>
+        {!compare && result?.variantRankingFailed && settings.variant && (
+          <NotificationBarWarning>{text("lucenesuite.client.querytester.variant.rankingfailed", { key: keyLabel(settings.variant.key) })}</NotificationBarWarning>
         )}
         {compare ? (
           <CompareView
@@ -686,21 +586,18 @@ export const QueryTesterTemplate = ({
             selection={selection}
             developer={developer}
             titleField={firstField}
-            groupChoices={groupChoices}
-            assumeChoices={assumeChoices}
             onOpenHit={openHit}
             onRunSuggestion={runSuggestion}
             draft={handedDraft}
-            draftSupported={draftSupported}
             indexSettingsPath={indexSettingsPath}
+            typoTolerance={typoToleranceEnabled}
             sides={sides}
-            onSidesChange={setSides}
-            sharedGroups={contactGroups}
-            sharedAssumed={assumed}
-            language={language}
+            sharedGroups={settings.contactGroups}
+            sharedAssumed={settings.assumed}
+            language={settings.language}
             rows={compareRows}
             onRowsChange={setCompareRows}
-            variant={variant && { ...variant, name: test?.variants.find((choice) => choice.key === variant.key)?.name ?? "" }}
+            variant={settings.variant && { ...settings.variant, name: test?.variants.find((choice) => choice.key === settings.variant?.key)?.name ?? "" }}
           />
         ) : (
           <ResultsView
@@ -726,6 +623,18 @@ export const QueryTesterTemplate = ({
             onPage={(p, size) => void search(submittedQuery, p, selection, size)}
           />
         )}
+        <SearchSettingsPanel
+          draft={settingsDraft}
+          compare={compare}
+          languages={languages}
+          test={test}
+          fieldWeightsDraft={handedDraft}
+          draftSupported={draftSupported}
+          groupChoices={groupChoices}
+          assumeChoices={assumeChoices}
+          onChange={setSettingsDraft}
+          onClose={closeSettingsPanel}
+        />
         <DeveloperFiltersPanel
           draft={developerDraft}
           fields={indexFields}

@@ -964,7 +964,7 @@
     <value>Filter</value>
   </data>
   <data name="lucenesuite.client.querytester.visitor" xml:space="preserve">
-    <value>Visitor:</value>
+    <value>Visitor</value>
   </data>
   <data name="lucenesuite.client.querytester.visitor.change" xml:space="preserve">
     <value>Change the visitor</value>
@@ -1013,6 +1013,51 @@
   </data>
   <data name="lucenesuite.client.querytester.apply.typotolerance" xml:space="preserve">
     <value>Apply typo tolerance</value>
+  </data>
+  <data name="lucenesuite.client.querytester.settings" xml:space="preserve">
+    <value>Search settings</value>
+  </data>
+  <data name="lucenesuite.client.querytester.settings.left" xml:space="preserve">
+    <value>Left column</value>
+  </data>
+  <data name="lucenesuite.client.querytester.settings.right" xml:space="preserve">
+    <value>Right column</value>
+  </data>
+  <data name="lucenesuite.client.querytester.chip.language" xml:space="preserve">
+    <value>Language: {{language}}</value>
+  </data>
+  <data name="lucenesuite.client.querytester.chip.variant" xml:space="preserve">
+    <value>Variant: {{key}} ({{name}})</value>
+  </data>
+  <data name="lucenesuite.client.querytester.chip.variant.key" xml:space="preserve">
+    <value>Variant: {{key}}</value>
+  </data>
+  <data name="lucenesuite.client.querytester.chip.group" xml:space="preserve">
+    <value>Contact group: {{group}}</value>
+  </data>
+  <data name="lucenesuite.client.querytester.step.rules.off" xml:space="preserve">
+    <value>Rules off</value>
+  </data>
+  <data name="lucenesuite.client.querytester.step.synonyms.off" xml:space="preserve">
+    <value>Synonyms off</value>
+  </data>
+  <data name="lucenesuite.client.querytester.step.stopwords.off" xml:space="preserve">
+    <value>Stopwords off</value>
+  </data>
+  <data name="lucenesuite.client.querytester.step.typotolerance.off" xml:space="preserve">
+    <value>Typo tolerance off</value>
+  </data>
+  <data name="lucenesuite.client.querytester.step.typotolerance.on" xml:space="preserve">
+    <value>Typo tolerance on</value>
+  </data>
+  <data name="lucenesuite.client.compare.column.visitor" xml:space="preserve">
+    <value>As a visitor searches</value>
+  </data>
+  <data name="lucenesuite.client.compare.column.ownvisitor" xml:space="preserve">
+    <value>Own visitor</value>
+  </data>
+  <data name="lucenesuite.client.compare.column.ownassumed" xml:space="preserve">
+    <value>Own assumed conditions</value>
   </data>
   <data name="lucenesuite.client.querytester.nofacets" xml:space="preserve">
     <value>These results have nothing to filter by. Try a different query.</value>
@@ -1405,22 +1450,22 @@
     <value>Sort: {{field}}, high to low</value>
   </data>
   <data name="lucenesuite.client.assume.caption" xml:space="preserve">
-    <value>Assumed conditions:</value>
+    <value>Assumed conditions</value>
   </data>
   <data name="lucenesuite.client.assume.caption.shared" xml:space="preserve">
-    <value>Shared assumed conditions:</value>
+    <value>Shared assumed conditions</value>
   </data>
   <data name="lucenesuite.client.assume.caption.baseline" xml:space="preserve">
-    <value>Baseline's own assumed conditions:</value>
+    <value>Baseline's own assumed conditions</value>
   </data>
   <data name="lucenesuite.client.assume.caption.tuned" xml:space="preserve">
-    <value>Tuned's own assumed conditions:</value>
+    <value>Tuned's own assumed conditions</value>
   </data>
   <data name="lucenesuite.client.assume.none" xml:space="preserve">
     <value>None</value>
   </data>
   <data name="lucenesuite.client.assume.change" xml:space="preserve">
-    <value>Change</value>
+    <value>Select conditions</value>
   </data>
   <data name="lucenesuite.client.assume.change.label" xml:space="preserve">
     <value>Change the assumed conditions</value>
@@ -1462,7 +1507,7 @@
     <value>In no contact group</value>
   </data>
   <data name="lucenesuite.client.contactgroups.change" xml:space="preserve">
-    <value>Change</value>
+    <value>Select contact groups</value>
   </data>
   <data name="lucenesuite.client.contactgroups.useshared" xml:space="preserve">
     <value>Use the shared visitor</value>
@@ -1507,13 +1552,13 @@
     <value>Draft field weights need the built-in query factory</value>
   </data>
   <data name="lucenesuite.client.compare.visitor.shared" xml:space="preserve">
-    <value>Shared visitor:</value>
+    <value>Shared visitor</value>
   </data>
   <data name="lucenesuite.client.compare.visitor.baseline" xml:space="preserve">
-    <value>Baseline's own visitor:</value>
+    <value>Baseline's own visitor</value>
   </data>
   <data name="lucenesuite.client.compare.visitor.tuned" xml:space="preserve">
-    <value>Tuned's own visitor:</value>
+    <value>Tuned's own visitor</value>
   </data>
   <data name="lucenesuite.client.compare.visitor.change.baseline" xml:space="preserve">
     <value>Change the visitor for Baseline</value>
@@ -1567,10 +1612,10 @@
     <value>Unchanged</value>
   </data>
   <data name="lucenesuite.client.compare.intro" xml:space="preserve">
-    <value>Each column runs the same query with its own settings. Arrows show how far Tuned moved each document compared with Baseline. Both columns show the first {{rows}} results and search as the visitor above, unless a column has its own.</value>
+    <value>Each column runs the same query with its own settings. Arrows show how far Tuned moved each document compared with Baseline. Both columns show the first {{rows}} results. Set each column's visitor and search steps under Search settings.</value>
   </data>
   <data name="lucenesuite.client.compare.intro.variant" xml:space="preserve">
-    <value>Each column runs the same query with its own settings. Arrows show how far the variant moved each document compared with the control. Both columns show the first {{rows}} results and search as the visitor above, unless a column has its own.</value>
+    <value>Each column runs the same query with its own settings. Arrows show how far the variant moved each document compared with the control. Both columns show the first {{rows}} results. Set each column's visitor and search steps under Search settings.</value>
   </data>
   <data name="lucenesuite.client.compare.rows" xml:space="preserve">
     <value>Rows per column</value>
