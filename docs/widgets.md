@@ -93,7 +93,9 @@ If a page template restricts widgets per editable area or section, allow the `Xp
 In the Page Builder:
 
 - **Edit mode:** the results and filters show their placeholders, and the result count, Did you mean, rule output and pagination render nothing.
-- **No search:** a widget whose search (its own, or the page's when it is on *Use the page's search*) is empty or names no declared search and no servable stored search (for example a stored search that was renamed, deleted or is *Not served*) shows "Lucene Suite: choose a search in this widget's properties." in Page Builder edit mode, in the editor's admin UI language, and renders nothing elsewhere, preview included. A name that is not found also logs a warning, at most once a minute.
+- **No search:** a widget whose search (its own, or the page's when it is on *Use the page's search*) is empty or names no declared search and no servable stored search (for example a stored search that was renamed, deleted or is *Not served*) shows a message in Page Builder edit mode, in the editor's admin UI language, and renders nothing elsewhere, preview included. A name that is not found also logs a warning, at most once a minute. The message depends on where the search comes from:
+  - a widget whose own **Search** names no search: "Lucene Suite: choose a search in this widget's properties." (`lucenesuite.widget.unconfigured`);
+  - a widget on *Use the page's search* whose page sets none, or one that is not a search: "Lucene Suite: this widget uses the page's search, and the page sets none or one that is not a search. Choose a search in this widget's properties, or put the page on a page template that sets one." (`lucenesuite.widget.unconfigured.page`).
 - **Preview:** the search box is disabled, because Kentico signs preview URLs and a submitted query would fail.
 - **Never tracked:** searches in preview and edit mode record no analytics, send no contact-group contexts and render no click beacons.
 

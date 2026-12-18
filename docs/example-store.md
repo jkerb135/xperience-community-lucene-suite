@@ -82,7 +82,7 @@ Two views of the site change what the widgets render, without code in the widget
 | `/search?q=gouge` | The banner "Free sharpening with every gouge" above the result count, from the rule's custom data |
 | `/search?q=the bowl` | "Ignored: the" above the result count |
 | `/search?q=lathe`, then **Price: high to low** under Sort | The page reloads at once with the products from the highest price down, the articles after them; the URL has `sort=price-desc`. The Sort form has no **Apply** button |
-| The page in the admin's Page Builder | The results and filters show their placeholders; the template's properties hold **Search** (`Store`), and each widget's **Search** is *Use the page's search*. A widget without a search shows "Lucene Suite: choose a search in this widget's properties." |
+| The page in the admin's Page Builder | The results and filters show their placeholders; the template's properties hold **Search** (`Store`), and each widget's **Search** is *Use the page's search*. A widget whose own **Search** names no search shows "Lucene Suite: choose a search in this widget's properties."; one on *Use the page's search* on a page without a search (such as the home page, which has no template) says the page sets none |
 
 ### The JavaScript interface
 

@@ -111,7 +111,7 @@ public sealed class LuceneSuiteSearchBoxWidget(SuiteSearchPages pages, IHtmlHelp
         string search = WidgetSearch.Resolve(HttpContext, properties.Search);
         if (!WidgetSearch.IsDeclared(pages, search))
         {
-            return WidgetSearch.Unconfigured(this, logger, search);
+            return WidgetSearch.Unconfigured(this, logger, properties.Search, search);
         }
 
         string? action = null;
@@ -157,7 +157,7 @@ public sealed class LuceneSuiteResultsWidget(SuiteSearchPages pages, IHtmlHelper
         string search = WidgetSearch.Resolve(HttpContext, p.Search);
         if (!WidgetSearch.IsDeclared(pages, search))
         {
-            return WidgetSearch.Unconfigured(this, logger, search);
+            return WidgetSearch.Unconfigured(this, logger, p.Search, search);
         }
 
         var helper = WidgetSearch.Helper(this, html);
@@ -206,15 +206,18 @@ public sealed class LuceneSuiteFiltersWidget(SuiteSearchPages pages, IHtmlHelper
         string search = WidgetSearch.Resolve(HttpContext, widget.Properties.Search);
         return WidgetSearch.IsDeclared(pages, search)
             ? new HtmlContentViewComponentResult(await WidgetSearch.Helper(this, html).FiltersAsync(search))
-            : WidgetSearch.Unconfigured(this, logger, search);
+            : WidgetSearch.Unconfigured(this, logger, widget.Properties.Search, search);
     }
 }
 
 /// <summary>What the widgets share: the declared-search check, the component helper and the unconfigured state.</summary>
 internal static class WidgetSearch
 {
-    /// <summary>The resource key of the message editors see on a widget without a declared search.</summary>
+    /// <summary>The resource key of the message editors see on a widget whose own Search names no declared search.</summary>
     internal const string UnconfiguredKey = "lucenesuite.widget.unconfigured";
+
+    /// <summary>The resource key of the message editors see on a widget on the page's search when the page sets none, or no declared one.</summary>
+    internal const string UnconfiguredPageKey = "lucenesuite.widget.unconfigured.page";
 
     /// <summary>The resource key of the placeholder editors see in place of the filters in Page Builder edit mode.</summary>
     internal const string FiltersPlaceholderKey = "lucenesuite.widget.filters.placeholder";
@@ -222,7 +225,7 @@ internal static class WidgetSearch
     /// <summary>The resource key of the placeholder editors see in place of the results in Page Builder edit mode.</summary>
     internal const string ResultsPlaceholderKey = "lucenesuite.widget.results.placeholder";
 
-    /// <summary>The view that shows editors <see cref="UnconfiguredKey"/>.</summary>
+    /// <summary>The view that shows editors <see cref="UnconfiguredKey"/> or <see cref="UnconfiguredPageKey"/>, the key being its model.</summary>
     private const string UnconfiguredView = "~/Views/Shared/LuceneSuite/Widgets/Unconfigured.cshtml";
 
     /// <summary>The resource key of the Search drop-down's first option, which leaves the widget on the page's search.</summary>
@@ -257,9 +260,10 @@ internal static class WidgetSearch
     /// <summary>A widget without a declared search: the localized message for editors in Page Builder edit mode, nothing for visitors.</summary>
     /// <param name="component">The widget.</param>
     /// <param name="logger">Logs a name that is not declared (not an empty one), cut to the longest declared name, at most once a minute.</param>
+    /// <param name="own">The widget's own Search property; empty means it is on the page's search, which picks the message.</param>
     /// <param name="search">The widget's resolved search.</param>
     /// <returns>The message view, or empty content.</returns>
-    public static IViewComponentResult Unconfigured(ViewComponent component, ILogger logger, string? search)
+    public static IViewComponentResult Unconfigured(ViewComponent component, ILogger logger, string? own, string? search)
     {
         if (!string.IsNullOrEmpty(search) && Warnings.ShouldLog())
         {
@@ -268,7 +272,7 @@ internal static class WidgetSearch
                 search.Length > SearchEventInfo.EndpointMaxLength ? search[..SearchEventInfo.EndpointMaxLength] : search);
         }
 
-        return LuceneSuiteHtmlHelper.Preview(component.HttpContext).IsEditMode ? component.View(UnconfiguredView) : component.Content(string.Empty);
+        return LuceneSuiteHtmlHelper.Preview(component.HttpContext).IsEditMode ? component.View(UnconfiguredView, string.IsNullOrEmpty(own) ? UnconfiguredPageKey : UnconfiguredKey) : component.Content(string.Empty);
     }
 }
 

@@ -99,6 +99,9 @@
   <data name="lucenesuite.widget.search.page" xml:space="preserve">
     <value>Use the page's search</value>
   </data>
+  <data name="lucenesuite.widget.unconfigured.page" xml:space="preserve">
+    <value>Lucene Suite: this widget uses the page's search, and the page sets none or one that is not a search. Choose a search in this widget's properties, or put the page on a page template that sets one.</value>
+  </data>
   <data name="lucenesuite.widget.unconfigured" xml:space="preserve">
     <value>Lucene Suite: choose a search in this widget's properties.</value>
   </data>

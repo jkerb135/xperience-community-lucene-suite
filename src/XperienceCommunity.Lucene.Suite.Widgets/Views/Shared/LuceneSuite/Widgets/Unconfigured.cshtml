@@ -1,4 +1,6 @@
 @using XperienceCommunity.Lucene.Suite.Widgets.PageBuilder
+@model string
 @inject ISuiteEditorStrings EditorStrings
-@* The message editors see on a Lucene Suite widget without a declared search, in their admin UI language; visitors never get this view. *@
-<p class="lucene-suite-widget__unconfigured">@EditorStrings.Get(Context, WidgetSearch.UnconfiguredKey)</p>
+@* The message editors see on a Lucene Suite widget without a declared search, in their admin UI language; the model is its resource key.
+   Visitors never get this view. *@
+<p class="lucene-suite-widget__unconfigured">@EditorStrings.Get(Context, Model)</p>

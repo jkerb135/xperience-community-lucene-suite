@@ -453,14 +453,16 @@ public sealed partial class SuiteSearchComponentsTests
         Assert.Equal(Ids().Replace(tag, "id"), Ids().Replace(widget, "id"));
     }
 
+    // Bug: editors get no message, the wrong one for the case (a widget on the page's search told to fix its own Search, or one naming an
+    // unknown search told about the page), or visitors see it.
     [Theory]
-    [InlineData("box", "-")]
-    [InlineData("box", "Stroe")]
-    [InlineData("results", "-")]
-    [InlineData("results", "Stroe")]
-    [InlineData("filters", "-")]
-    [InlineData("filters", "Stroe")]
-    public async Task Widget_WithoutADeclaredSearch_TellsEditorsInTheirLanguage_AndShowsVisitorsNothing(string kind, string search)
+    [InlineData("box", "-", PageUnconfigured)]
+    [InlineData("box", "Stroe", WidgetUnconfigured)]
+    [InlineData("results", "-", PageUnconfigured)]
+    [InlineData("results", "Stroe", WidgetUnconfigured)]
+    [InlineData("filters", "-", PageUnconfigured)]
+    [InlineData("filters", "Stroe", WidgetUnconfigured)]
+    public async Task Widget_WithoutADeclaredSearch_TellsEditorsInTheirLanguage_AndShowsVisitorsNothing(string kind, string search, string message)
     {
         await using var host = await Start();
 
@@ -468,9 +470,16 @@ public sealed partial class SuiteSearchComponentsTests
         string editor = Region(await Get(host, "?q=chisel", edit: true, path: $"/test/widget/{kind}/{search}/all"), kind);
 
         Assert.Equal("", visitor);
-        Assert.Equal("<p class=\"lucene-suite-widget__unconfigured\">Lucene Suite: choose a search in this widget&#x27;s properties.</p>", editor);
+        Assert.Equal($"<p class=\"lucene-suite-widget__unconfigured\">{message}</p>", editor);
         Assert.Empty(host.Drain());
     }
+
+    /// <summary>The editor message of a widget whose own Search names no declared search, HTML-encoded.</summary>
+    private const string WidgetUnconfigured = "Lucene Suite: choose a search in this widget&#x27;s properties.";
+
+    /// <summary>The editor message of a widget on the page's search when the page sets none or no declared one, HTML-encoded.</summary>
+    private const string PageUnconfigured = "Lucene Suite: this widget uses the page&#x27;s search, and the page sets none or one that is not a search. "
+        + "Choose a search in this widget&#x27;s properties, or put the page on a page template that sets one.";
 
     [Fact]
     public async Task BoxFiltersAndResultsWidgets_OnOnePage_RecordOneSearch()
@@ -509,8 +518,8 @@ public sealed partial class SuiteSearchComponentsTests
         Assert.Equal(["Other", Store], host.Drain().Select(recorded => recorded.Endpoint).Order(StringComparer.Ordinal));
     }
 
-    // Bug: a page search naming no declared search throws or searches anyway, instead of the unconfigured state. (No page search at all is
-    // the empty Search case of Widget_WithoutADeclaredSearch_TellsEditorsInTheirLanguage_AndShowsVisitorsNothing.)
+    // Bug: a page search naming no declared search throws or searches anyway, instead of the page's unconfigured state. (No page search at
+    // all is the empty Search case of Widget_WithoutADeclaredSearch_TellsEditorsInTheirLanguage_AndShowsVisitorsNothing.)
     [Fact]
     public async Task Widget_OnAPageSearchThatIsNotDeclared_TellsEditors_AndShowsVisitorsNothing()
     {
@@ -520,7 +529,7 @@ public sealed partial class SuiteSearchComponentsTests
         string editor = Region(await Get(host, "?q=chisel", edit: true, path: "/test/page-search/unknown"), "a");
 
         Assert.Equal("", visitor);
-        Assert.Equal("<p class=\"lucene-suite-widget__unconfigured\">Lucene Suite: choose a search in this widget&#x27;s properties.</p>", editor);
+        Assert.Equal($"<p class=\"lucene-suite-widget__unconfigured\">{PageUnconfigured}</p>", editor);
         Assert.Empty(host.Drain());
     }
 
