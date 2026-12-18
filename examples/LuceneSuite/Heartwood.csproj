@@ -3,6 +3,7 @@
     <TargetFramework Condition="'$(TargetFramework)' == ''">net10.0</TargetFramework>
     <IsPackable>false</IsPackable>
     <RootNamespace>Heartwood</RootNamespace>
+    <UserSecretsId>5cb807d3-b342-41af-b44e-97d4183e8c8e</UserSecretsId>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\XperienceCommunity.Lucene.Suite\XperienceCommunity.Lucene.Suite.csproj" />
