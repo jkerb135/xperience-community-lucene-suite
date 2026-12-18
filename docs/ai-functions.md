@@ -8,7 +8,7 @@ nav_order: 97
 
 Give a chat model read access to an index's search reports, insights, synonyms, stopwords and rules, and let it check the synonyms and rules it proposes. `SuiteAiFunctions` (namespace `XperienceCommunity.Lucene.Suite.Ai`) holds the functions. `AddLuceneSuite` registers it as a singleton, so nothing else needs registering.
 
-- `Functions` is a list of `AIFunction` (Microsoft.Extensions.AI) for `ChatOptions.Tools` or an MCP server.
+- `Functions` is a list of `AIFunction` (Microsoft.Extensions.AI) for `ChatOptions.Tools`. The [MCP server](mcp-server) package serves them to MCP clients.
 - Each function also exists as a typed method (`SearchOverview`, `TopSearches`, `ValidateRuleAsync`, …) for .NET code.
 
 No function writes anything. The model can propose a synonym or a rule and check it, and a person saves it in the admin.
@@ -107,3 +107,4 @@ Everything a function returns goes to your model provider. Query texts come from
 
 - [Analytics from code › Read search metrics](analytics-from-code#read-search-metrics): the same numbers as typed C# results, with paging and sources.
 - [Rules in code](rules-in-code): saving rules from code.
+- [MCP server](mcp-server): the functions as MCP tools for an AI assistant.

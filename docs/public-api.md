@@ -52,6 +52,12 @@ Everything else in the package is public only because Kentico's admin discovers 
 |---|---|---|
 | `LuceneSuitePdfServiceCollectionExtensions` | `XperienceCommunity.Lucene.Suite.Pdf` | `AddLuceneSuitePdf`, so `SuiteAssetText` reads PDFs; see [Searching PDF documents](documents-index) |
 
+## MCP: `XperienceCommunity.Lucene.Suite.Mcp`
+
+| Type | Namespace | Use |
+|---|---|---|
+| `LuceneSuiteMcpExtensions` | `XperienceCommunity.Lucene.Suite.Mcp` | `AddLuceneSuiteMcp` and `MapLuceneSuiteMcp`, the AI functions as MCP tools behind your policy; see [MCP server](mcp-server) |
+
 ## Widgets: `XperienceCommunity.Lucene.Suite.Widgets`
 
 | Type | Namespace | Use |

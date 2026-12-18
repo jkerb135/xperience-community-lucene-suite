@@ -28,6 +28,8 @@ The admin is at `/admin`; sign in as `administrator` with the password you gave.
 
 To use the Management API and the Component Registry MCP endpoint (`/mcp`), which the `seed/` scripts and coding agents call, set the `XBYK_MANAGEMENT_SECRET` environment variable (32+ characters) and run in Development. Without it both stay off.
 
+To let an AI assistant read the Suite's search reports, synonyms and rules, set `Heartwood__Mcp__Key` and run in Development: the Suite's MCP endpoint is then at `/lucene-suite/mcp`, behind that key as a bearer token ([MCP server › On the example store](../../docs/mcp-server.md#on-the-example-store)).
+
 ## German pages
 
 A demo German translation, not reviewed by a native speaker, runs at the `/de/` prefix:
