@@ -1,0 +1,221 @@
+using System.Text.Json;
+using System.Text.RegularExpressions;
+
+using Lucene.Net.Analysis.Standard;
+using Lucene.Net.Documents;
+using Lucene.Net.Index;
+using Lucene.Net.Store;
+using Lucene.Net.Util;
+
+using Microsoft.Extensions.AI;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+
+using XperienceCommunity.Lucene.Suite.Chat;
+using XperienceCommunity.Lucene.Suite.Documents;
+using XperienceCommunity.Lucene.Suite.IndexSettings;
+using XperienceCommunity.Lucene.Suite.Search;
+using XperienceCommunity.Lucene.Suite.Suggestions;
+using XperienceCommunity.Lucene.Suite.Synonyms;
+
+namespace XperienceCommunity.Lucene.Suite.Tests;
+
+public sealed partial class AiReviewServiceTests
+{
+    private const string Index = "ai-review-test";
+
+    // Bug: a kind outside the list, a query that was never sent, or a second answer for one query reaches the report, or rows lose the reports' order.
+    [Fact]
+    public async Task Triage_KeepsSentQueriesWithAKnownKind_InTheReportsOrder()
+    {
+        var chat = new FakeChat(_ => """
+            {"queries": [
+              {"query": "walnut blnk", "kind": "typo", "suggestion": "  walnut blank  "},
+              {"query": "bowl gouge", "kind": "missing_content", "suggestion": "bowl gouges"},
+              {"query": "never sent", "kind": "typo", "suggestion": "x"},
+              {"query": "lathe", "kind": "spam"},
+              {"query": "walnut blnk", "kind": "out_of_scope"},
+              {"query": "pizza", "kind": "out_of_scope"}
+            ]}
+            """);
+
+        var rows = await AiReviewService.TriageAsync(chat, [new("bowl gouge", 9), new("walnut blnk", 4), new("lathe", 3), new("pizza", 2)], 50, default);
+
+        Assert.Equal(
+            [new AiTriageRow("bowl gouge", 9, AiTriageKind.MissingContent, "bowl gouges"), new AiTriageRow("walnut blnk", 4, AiTriageKind.Typo, "walnut blank"),
+                new AiTriageRow("pizza", 2, AiTriageKind.OutOfScope, null)],
+            rows);
+    }
+
+    // Bug: a proposal the synonym editor would refuse, one the index already has, one fixing no sent search, or a repeat is shown, or the
+    // searches it would fix are lost.
+    [Fact]
+    public async Task SynonymProposals_KeepOnlyValidNewOnesWithTheSearchesTheyFix()
+    {
+        string tooMany = JsonSerializer.Serialize(Enumerable.Range(0, 21).Select(i => $"term{i}"));
+        string tooLong = JsonSerializer.Serialize(new[] { "gouge", new string('g', 101) });
+        var chat = new FakeChat(_ => $$"""
+            {"synonyms": [
+              {"kind": "twoWay", "input": null, "terms": ["gouge", "chisel"], "fixes": ["bowl gouge", "chisel set", "never sent"]},
+              {"kind": "twoWay", "input": null, "terms": {{tooMany}}, "fixes": ["bowl gouge"]},
+              {"kind": "twoWay", "input": null, "terms": {{tooLong}}, "fixes": ["bowl gouge"]},
+              {"kind": "twoWay", "input": null, "terms": ["Blank", "turning blank"], "fixes": ["chisel set"]},
+              {"kind": "oneWay", "input": "tool", "terms": ["lathe"], "fixes": ["never sent"]},
+              {"kind": "sideways", "input": null, "terms": ["a", "b"], "fixes": ["bowl gouge"]},
+              {"kind": "twoWay", "input": null, "terms": ["Chisel", "gouge"], "fixes": ["chisel set"]},
+              {"kind": "oneWay", "input": "Wood", "terms": ["walnut", "maple"], "fixes": ["chisel set"]}
+            ]}
+            """);
+        SynonymDefinition existing = new(1, Index, SynonymKind.TwoWay, null, ["turning blank", "blank"]);
+
+        var proposals = await AiReviewService.ProposeSynonymsAsync(chat, Index, [new("bowl gouge", 9), new("chisel set", 4)], [existing], ["gouge", "lathe"], 50, default);
+
+        Assert.Collection(proposals,
+            proposal =>
+            {
+                Assert.Equal((SynonymSerializer.TwoWay, (string?)null), (proposal.Kind, proposal.Input));
+                Assert.Equal(["gouge", "chisel"], proposal.Terms);
+                Assert.Equal(["bowl gouge", "chisel set"], proposal.Fixes);
+                Assert.Equal(13, proposal.Searches);
+            },
+            proposal =>
+            {
+                Assert.Equal(SynonymSerializer.OneWay, proposal.Kind);
+                Assert.Equal(["walnut", "maple"], proposal.Terms);
+                Assert.Equal(["chisel set"], proposal.Fixes);
+            });
+        string sent = chat.Calls.Single()[1].Text;
+        Assert.Contains("turning blank", sent, StringComparison.Ordinal);
+        Assert.Contains("lathe", sent, StringComparison.Ordinal);
+    }
+
+    // Bug: a suggestion that was never sent, or one with a reason outside the list, is offered for blocking, or a blocked candidate is sent again.
+    [Fact]
+    public async Task Screening_FlagsOnlySentCandidates_WithAKnownReason_AndSkipsBlockedOnes()
+    {
+        var chat = new FakeChat(_ => """
+            {"flagged": [
+              {"suggestion": "john smith address", "reason": "personal_data"},
+              {"suggestion": "rude words", "reason": "offensive"},
+              {"suggestion": "bowl", "reason": "boring"},
+              {"suggestion": "made up", "reason": "offensive"}
+            ]}
+            """);
+        var lists = new SuggestionLists(
+            [new("bowl", "bowl", 50), new("rude words", "rude words", 3), new("john smith address", "john smith address", 9), new("blocked one", "blocked one", 80)],
+            [new SuggestionBlock("blocked one", false)]);
+
+        var outcome = await Service(chat, lists: lists).ScreenSuggestionsAsync(Index, null, default);
+
+        Assert.Equal(AiReviewStatus.Done, outcome.Status);
+        Assert.Equal([new AiFlaggedSuggestion("john smith address", 9, AiFlagReason.PersonalData), new AiFlaggedSuggestion("rude words", 3, AiFlagReason.Offensive)], outcome.Rows);
+        Assert.DoesNotContain("blocked one", chat.Calls.Single()[1].Text, StringComparison.Ordinal);
+    }
+
+    // Bug: an email, phone number or order number leaves the site, or a review sends more items than ReviewMaxItems.
+    [Fact]
+    public async Task SentText_IsMasked_AndCappedAtTheMaximum()
+    {
+        var chat = new FakeChat(_ => """{"queries": []}""");
+
+        await AiReviewService.TriageAsync(chat,
+            [new("mail jane.doe@example.com", 5), new("call +1 555 010 9999", 4), new("order 1234567", 3), new("fourth", 2)], 3, default);
+
+        string sent = string.Join('\n', chat.Calls.Single().Select(message => message.Text));
+        Assert.DoesNotMatch(Personal(), sent);
+        var searches = JsonDocument.Parse(chat.Calls.Single()[1].Text).RootElement.GetProperty("searches");
+        Assert.Equal(["mail {email}", "call {number}", "order {number}"], searches.EnumerateArray().Select(search => search.GetProperty("query").GetString()));
+    }
+
+    // Bug: the review runs although the index has it off or no chat client is registered (the button only hides it).
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public async Task Review_IsRefused_WhenOffOrWithoutAChatClient(bool on, bool registered)
+    {
+        var chat = new FakeChat(_ => """{"flagged": []}""");
+        var service = Service(registered ? chat : null, on, new SuggestionLists([new("bowl", "bowl", 5)], []));
+
+        var outcome = await service.ScreenSuggestionsAsync(Index, null, default);
+
+        Assert.Equal((AiReviewStatus.Off, 0), (outcome.Status, outcome.Rows.Count));
+        Assert.False(service.IsAvailable(Index));
+        Assert.Empty(chat.Calls);
+    }
+
+    // Bug: a failing, silent or garbled chat service throws out of the review instead of reporting that it did not answer.
+    [Theory]
+    [InlineData("throw")]
+    [InlineData("hang")]
+    [InlineData("not json")]
+    public async Task Review_ReportsAFailure_WhenTheChatServiceFailsTimesOutOrAnswersGarbage(string behavior)
+    {
+        var chat = new FakeChat(_ => behavior switch
+        {
+            "throw" => throw new HttpRequestException("bowl"),
+            "hang" => null,
+            _ => "not json",
+        });
+        var options = new SuiteSearchOptions();
+        options.Chat.ReviewTimeout = TimeSpan.FromMilliseconds(50);
+
+        var outcome = await Service(chat, lists: new SuggestionLists([new("bowl", "bowl", 5)], []), options: options).ScreenSuggestionsAsync(Index, null, default);
+
+        Assert.Equal((AiReviewStatus.Failed, 0), (outcome.Status, outcome.Rows.Count));
+    }
+
+    // Bug: a word only restricted documents hold goes to the model, or numbers and fragments crowd out the site's words.
+    [Fact]
+    public void PublicTerms_ComeOnlyFromPublicDocuments_MostFrequentFirst()
+    {
+        using var directory = new RAMDirectory();
+        using (var writer = new IndexWriter(directory, new IndexWriterConfig(LuceneVersion.LUCENE_48, new StandardAnalyzer(LuceneVersion.LUCENE_48))))
+        {
+            void Add(string title, SuiteAccess? access)
+            {
+                var document = new Document { new TextField("Title", title, Field.Store.NO) };
+                foreach (string token in access?.Tokens ?? [])
+                {
+                    document.Add(new StringField(SuiteAccess.FieldName, token, Field.Store.NO));
+                }
+
+                writer.AddDocument(document);
+            }
+
+            Add("lathe lathe maple 1234567 sku1234567 ab", SuiteAccess.Public);
+            Add("lathe walnut", null);
+            Add("maple", SuiteAccess.Public);
+            Add("lathe", SuiteAccess.Public);
+            for (int i = 0; i < 5; i++)
+            {
+                Add("merger lathe", SuiteAccess.Roles(["Board"]));
+                Add("payroll", SuiteAccess.Members);
+            }
+        }
+
+        using var reader = DirectoryReader.Open(directory);
+
+        Assert.Equal(["lathe", "maple", "walnut"], AiReviewService.PublicTerms(reader, ["Title"], 200));
+        Assert.Equal(["lathe"], AiReviewService.PublicTerms(reader, ["Title"], 1));
+    }
+
+    /// <summary>A review service whose chat client, setting, suggestion lists and options the test chooses; reads no database.</summary>
+    private static AiReviewService Service(IChatClient? chat, bool on = true, SuggestionLists? lists = null, SuiteSearchOptions? options = null)
+    {
+        options ??= new SuiteSearchOptions();
+        var services = new ServiceCollection();
+        if (chat is not null)
+        {
+            services.AddSingleton(chat);
+        }
+
+        var settings = EffectiveIndexSettings.Defaults(options, Index) with { AiReview = on };
+        return new AiReviewService(services.BuildServiceProvider(), null!, null!, new FixedSuggestionLists(lists ?? SuggestionLists.Empty), null!, null!,
+            new FixedIndexSettings(options, settings), Options.Create(options), TimeProvider.System, NullLogger<AiReviewService>.Instance);
+    }
+
+    // An email, a phone-number-like run or six digits in a row.
+    [GeneratedRegex(@"@|\d{6,}|\d[\s\-]\d{3}[\s\-]\d")]
+    private static partial Regex Personal();
+}

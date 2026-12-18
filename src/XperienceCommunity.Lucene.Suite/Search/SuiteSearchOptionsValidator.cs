@@ -196,6 +196,16 @@ internal sealed class SuiteSearchOptionsValidator : IValidateOptions<SuiteSearch
             failures.Add($"{chat}{nameof(options.Chat.MaxFilterValues)} must be at least 1 (was {options.Chat.MaxFilterValues}).");
         }
 
+        if (options.Chat.ReviewMaxItems is < 1 or > 100)
+        {
+            failures.Add($"{chat}{nameof(options.Chat.ReviewMaxItems)} must be between 1 and 100 (was {options.Chat.ReviewMaxItems}).");
+        }
+
+        if (options.Chat.ReviewTimeout <= TimeSpan.Zero)
+        {
+            failures.Add($"{chat}{nameof(options.Chat.ReviewTimeout)} must be greater than zero (was {options.Chat.ReviewTimeout}).");
+        }
+
         const string synonyms = SuiteSearchOptions.SectionName + ":Synonyms:";
         if (!(options.Synonyms.Weight > 0 && options.Synonyms.Weight <= 1))
         {

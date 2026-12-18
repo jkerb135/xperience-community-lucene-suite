@@ -29,6 +29,9 @@ internal sealed record EffectiveIndexSettings(
     /// <summary>Whether sentence-like searches of the index are turned into filter values by the site's chat client; off unless the index's row turns it on.</summary>
     public bool NaturalLanguageFilters { get; init; }
 
+    /// <summary>Whether Search reports offers AI review of the index's searches with the site's chat client; off unless the index's row turns it on.</summary>
+    public bool AiReview { get; init; }
+
     /// <summary>Builds the settings of an index from appsettings alone.</summary>
     /// <param name="options">Suite options.</param>
     /// <param name="indexName">Index whose <see cref="SuiteSearchOptions.SearchFields"/> entry supplies the field weights (case-insensitive).</param>

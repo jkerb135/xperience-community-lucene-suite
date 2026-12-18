@@ -2110,3 +2110,5 @@ XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.MaxMem
 XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.MaxMemberRoles.set -> void
 XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.NaturalLanguageFilters.get -> bool
 XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.NaturalLanguageFilters.set -> void
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.AiReview.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.AiReview.set -> void

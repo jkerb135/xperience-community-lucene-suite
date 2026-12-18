@@ -114,8 +114,8 @@ internal class IndexSettingsProvider(
     {
         var (settings, invalid) = Merge(row is null ? null : IndexSettingsValues.From(row), EffectiveIndexSettings.Defaults(options, indexName));
 
-        // Natural-language filters have no appsettings default: only the index's own row turns them on.
-        return (settings with { NaturalLanguageFilters = row?.NaturalLanguageFilters == true }, invalid);
+        // Natural-language filters and AI review have no appsettings default: only the index's own row turns them on.
+        return (settings with { NaturalLanguageFilters = row?.NaturalLanguageFilters == true, AiReview = row?.AiReview == true }, invalid);
     }
 
     /// <summary>Merges override values over underlying settings, one setting at a time.</summary>
@@ -177,6 +177,7 @@ internal class IndexSettingsProvider(
         {
             RankingMethod = defaults.RankingMethod,
             NaturalLanguageFilters = defaults.NaturalLanguageFilters,
+            AiReview = defaults.AiReview,
         };
 
         // Whether the method is registered is checked when a search ranks with it, which then falls back to the standard ranking.

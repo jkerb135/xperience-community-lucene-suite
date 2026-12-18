@@ -357,6 +357,39 @@ public sealed class IndexSettingsEditDatabaseTests
         }
     }
 
+    // Bug: the AI review checkbox does not save, does not reopen checked, leaves the review off, or unchecking leaves it on.
+    [DatabaseFact]
+    public async Task AiReview_SaveForThisIndexOnly_Reopen_AndUncheckBackToOff()
+    {
+        var (rows, links) = Install();
+        var provider = new IndexSettingsProvider(rows, KenticoServices.Value.GetRequiredService<IProgressiveCache>(), Options.Create(AppsettingsOptions()), TimeProvider.System, NullLogger<IndexSettingsProvider>.Instance);
+        Cleanup();
+        try
+        {
+            var opened = LoadedModel(Page(rows, links, Fields()));
+            Assert.False(opened.AiReview);
+
+            Assert.IsType<NavigateResponse>(await Save(Page(rows, links, Fields()), new IndexSettingsEditModel { AiReview = true, LoadedVersion = opened.LoadedVersion }));
+
+            var row = Assert.Single(Rows(rows));
+            Assert.True(row.AiReview);
+            Assert.Null(row.NaturalLanguageFilters);
+            Assert.True(provider.Get(Index).AiReview);
+            Assert.False(provider.Get("indexsettings-edit-other").AiReview);
+            var reopened = LoadedModel(Page(rows, links, Fields()));
+            Assert.True(reopened.AiReview);
+
+            Assert.IsType<NavigateResponse>(await Save(Page(rows, links, Fields()), new IndexSettingsEditModel { LoadedVersion = reopened.LoadedVersion }));
+
+            Assert.Null(Assert.Single(Rows(rows)).AiReview);
+            Assert.False(provider.Get(Index).AiReview);
+        }
+        finally
+        {
+            Cleanup();
+        }
+    }
+
     [DatabaseFact]
     public async Task InvalidTypoValues_AreRefusedUnderTheirField_AndWriteNothing()
     {

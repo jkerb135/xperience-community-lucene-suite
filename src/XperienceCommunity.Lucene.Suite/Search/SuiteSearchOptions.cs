@@ -62,6 +62,12 @@ public sealed class SuiteChatOptions
 
     /// <summary>Most known values of one filter offered to the chat client. Default 50, at least 1.</summary>
     public int MaxFilterValues { get; set; } = 50;
+
+    /// <summary>Most queries or suggestions one AI review in Search reports sends, those with the most searches first. Default 50, from 1 to 100.</summary>
+    public int ReviewMaxItems { get; set; } = 50;
+
+    /// <summary>Longest wait for the chat client's answer to an AI review; after it the review reports that the service did not answer. Default 30 seconds, greater than zero.</summary>
+    public TimeSpan ReviewTimeout { get; set; } = TimeSpan.FromSeconds(30);
 }
 
 /// <summary>

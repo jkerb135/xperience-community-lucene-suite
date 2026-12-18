@@ -75,6 +75,10 @@ public sealed class IndexSettingsEditModel
     [CheckBoxComponent(Label = "{$lucenesuite.admin.settings.field.naturallanguagefilters$}", ExplanationText = "{$lucenesuite.admin.settings.field.naturallanguagefilters.explanation$}", Order = 42)]
     public bool NaturalLanguageFilters { get; set; }
 
+    /// <summary>Whether Search reports offers AI review of the index's searches with the site's chat client; unchecked hides it.</summary>
+    [CheckBoxComponent(Label = "{$lucenesuite.admin.settings.field.aireview$}", ExplanationText = "{$lucenesuite.admin.settings.field.aireview.explanation$}", Order = 43)]
+    public bool AiReview { get; set; }
+
     /// <summary>The stored row's LastModified when the form was loaded (empty when the index had no row); a mismatch at save means someone else saved first.</summary>
     [RuleHiddenComponent(Order = 50)]
     public string? LoadedVersion { get; set; }
@@ -115,6 +119,9 @@ internal sealed record StoredIndexSettings(
     /// <summary>Stored natural-language filters switch; null is off.</summary>
     public bool? NaturalLanguageFilters { get; init; }
 
+    /// <summary>Stored AI review switch; null is off.</summary>
+    public bool? AiReview { get; init; }
+
     /// <summary>An index without a row: every setting unset.</summary>
     public static StoredIndexSettings None { get; } = new(null, null, null, null, null, null, null, null, null, null, null, null, null);
 
@@ -140,6 +147,7 @@ internal sealed record StoredIndexSettings(
         {
             RankingMethod = row.RankingMethod,
             NaturalLanguageFilters = row.NaturalLanguageFilters,
+            AiReview = row.AiReview,
         };
 
     /// <summary>Writes these values to a row (in memory; the caller saves it). Null values store NULL.</summary>
@@ -160,6 +168,7 @@ internal sealed record StoredIndexSettings(
         row.TypoWeight = TypoWeight;
         row.RankingMethod = RankingMethod;
         row.NaturalLanguageFilters = NaturalLanguageFilters;
+        row.AiReview = AiReview;
     }
 }
 
@@ -215,6 +224,7 @@ internal static class IndexSettingsEditMapping
         TypoWeight = ToDecimal(stored.TypoWeight),
         RankingMethod = stored.RankingMethod,
         NaturalLanguageFilters = stored.NaturalLanguageFilters == true,
+        AiReview = stored.AiReview == true,
         LoadedVersion = VersionOf(stored),
     };
 
@@ -370,6 +380,7 @@ internal static class IndexSettingsEditMapping
             RankingMethod = string.IsNullOrEmpty(model.RankingMethod) ? null : model.RankingMethod,
             // Unchecked stores NULL, the off state an index without a row has.
             NaturalLanguageFilters = model.NaturalLanguageFilters ? true : null,
+            AiReview = model.AiReview ? true : null,
         };
     }
 

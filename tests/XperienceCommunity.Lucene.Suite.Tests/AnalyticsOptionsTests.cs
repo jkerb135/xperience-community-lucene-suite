@@ -208,11 +208,15 @@ public sealed class AnalyticsOptionsTests
         Assert.Contains(error.Failures, failure => failure.StartsWith("LuceneSuite:Semantic:" + key + " ", StringComparison.Ordinal));
     }
 
-    // Bug: a chat setting that never waits for the answer, turns two-word searches into filters, or offers the model no values starts the site.
+    // Bug: a chat setting that never waits for the answer, turns two-word searches into filters, offers the model no values, or reviews no
+    // or too many items starts the site.
     [Theory]
     [InlineData("Timeout", "00:00:00")]
     [InlineData("NaturalLanguageMinWords", "1")]
     [InlineData("MaxFilterValues", "0")]
+    [InlineData("ReviewMaxItems", "0")]
+    [InlineData("ReviewMaxItems", "101")]
+    [InlineData("ReviewTimeout", "00:00:00")]
     public void InvalidChatSetting_FailsNamingTheSetting(string key, string value)
     {
         var error = Assert.Throws<OptionsValidationException>(() => Resolve(new() { ["LuceneSuite:Chat:" + key] = value }));

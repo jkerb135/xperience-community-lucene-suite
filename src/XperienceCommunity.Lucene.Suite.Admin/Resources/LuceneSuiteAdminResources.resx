@@ -1491,6 +1491,12 @@
   <data name="lucenesuite.admin.settings.field.naturallanguagefilters.explanation" xml:space="preserve">
     <value>A submitted search of several words is sent to the site's AI chat service, which picks filter values from it; the search then runs with those filters and the remaining words. Emails and long numbers are masked before sending. Needs a chat client registered in the site's code.</value>
   </data>
+  <data name="lucenesuite.admin.settings.field.aireview" xml:space="preserve">
+    <value>Allow AI review in Search reports</value>
+  </data>
+  <data name="lucenesuite.admin.settings.field.aireview.explanation" xml:space="preserve">
+    <value>Search reports gets a Review with AI button that sends this index's search texts, with emails and long numbers masked, to the site's AI chat service, which sorts no-result searches, proposes synonyms and flags suggestions to block. Nothing is saved without an editor. Needs a chat client registered in the site's code.</value>
+  </data>
   <data name="lucenesuite.admin.settings.field.rankingmethod.explanation" xml:space="preserve">
     <value>How this index ranks results. Applying an A/B test variant can also set it.</value>
   </data>

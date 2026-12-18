@@ -150,6 +150,7 @@ public static class LuceneSuiteServiceCollectionExtensions
         services.TryAddSingleton<ReusableSchemaMap>();
         services.TryAddSingleton<ISuiteSearchBinder, SuiteSearchBinder>();
         services.TryAddSingleton<NaturalLanguageFilters>();
+        services.TryAddSingleton<AiReviewService>();
         services.TryAddSingleton(TimeProvider.System);
         services.AddHttpContextAccessor();
         services.TryAddSingleton<SearchSessionCookie>();

@@ -300,7 +300,7 @@ internal sealed class NaturalLanguageFilters(IServiceProvider services, ISuiteSe
 
     /// <summary>Documents every visitor may see: those an anonymous visitor's access tokens match, and those written without the access field.</summary>
     /// <returns>A new query.</returns>
-    private static Query PublicDocuments()
+    internal static Query PublicDocuments()
     {
         var any = new BooleanQuery();
         foreach (string token in SuiteAccess.VisitorTokens(false, []))

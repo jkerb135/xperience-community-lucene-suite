@@ -224,6 +224,14 @@ public class IndexSettingsInfo : AbstractInfo<IndexSettingsInfo, IInfoProvider<I
         set => SetValue(nameof(NaturalLanguageFilters), value);
     }
 
+    /// <summary>Whether Search reports offers AI review of the index's searches with the site's chat client; null or false hides it.</summary>
+    [DatabaseField]
+    public virtual bool? AiReview
+    {
+        get => GetValue(nameof(AiReview)) is bool value ? value : null;
+        set => SetValue(nameof(AiReview), value);
+    }
+
     /// <summary>Last change, maintained by Kentico.</summary>
     [DatabaseField]
     public virtual DateTime LastModified

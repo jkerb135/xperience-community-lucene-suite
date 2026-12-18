@@ -2526,3 +2526,9 @@ static XperienceCommunity.Lucene.Suite.Search.SuiteInterpretation.operator !=(Xp
 static XperienceCommunity.Lucene.Suite.Search.SuiteInterpretation.operator ==(XperienceCommunity.Lucene.Suite.Search.SuiteInterpretation? left, XperienceCommunity.Lucene.Suite.Search.SuiteInterpretation? right) -> bool
 static XperienceCommunity.Lucene.Suite.Search.SuiteInterpretedFilter.operator !=(XperienceCommunity.Lucene.Suite.Search.SuiteInterpretedFilter? left, XperienceCommunity.Lucene.Suite.Search.SuiteInterpretedFilter? right) -> bool
 static XperienceCommunity.Lucene.Suite.Search.SuiteInterpretedFilter.operator ==(XperienceCommunity.Lucene.Suite.Search.SuiteInterpretedFilter? left, XperienceCommunity.Lucene.Suite.Search.SuiteInterpretedFilter? right) -> bool
+XperienceCommunity.Lucene.Suite.Search.SuiteChatOptions.ReviewMaxItems.get -> int
+XperienceCommunity.Lucene.Suite.Search.SuiteChatOptions.ReviewMaxItems.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteChatOptions.ReviewTimeout.get -> System.TimeSpan
+XperienceCommunity.Lucene.Suite.Search.SuiteChatOptions.ReviewTimeout.set -> void
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.AiReview.get -> bool?
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.AiReview.set -> void

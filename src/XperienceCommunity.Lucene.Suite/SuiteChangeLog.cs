@@ -81,6 +81,7 @@ internal static class SuiteChangeLog
         Add("typo weight", settings.TypoWeight);
         Add("ranking method", settings.RankingMethod);
         Add("natural-language filters", settings.NaturalLanguageFilters is { } naturalLanguage ? (naturalLanguage ? "on" : "off") : null);
+        Add("AI review", settings.AiReview is { } aiReview ? (aiReview ? "on" : "off") : null);
         return $"Index settings {settings.IndexSettingsID} on index '{settings.IndexName}': {(saved.Count == 0 ? "all defaults" : string.Join("; ", saved))}";
     }
 
