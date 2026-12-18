@@ -12,32 +12,84 @@ Meaning comes from embeddings: vectors an embedding model generates from text. T
 
 Setting it up takes four steps: register a generator, mark the fields to embed, write documents with `WriteAsync`, and rebuild the index. Then choose Hybrid for the index or for an A/B test variant.
 
-The C# files compile against the Suite, `Kentico.Xperience.Lucene.Core` and `Microsoft.Extensions.AI.Abstractions` (.NET 10, `ImplicitUsings` on); the `Program.cs` lines also need the OllamaSharp package.
+The C# files compile against the Suite, `Kentico.Xperience.Lucene.Core` and `Microsoft.Extensions.AI.Abstractions` (.NET 10, `ImplicitUsings` on, an ASP.NET Core site).
 
 ## Register an embedding generator
 
-Register one `IEmbeddingGenerator<string, Embedding<float>>` in `Program.cs`. Any Microsoft.Extensions.AI provider package supplies one: a local model through Ollama keeps every text on your servers, a hosted service (OpenAI, Azure OpenAI) receives it ([Privacy](#privacy)).
+Register one `IEmbeddingGenerator<string, Embedding<float>>` in `Program.cs`. Any Microsoft.Extensions.AI provider package supplies one, or a small class of your own does ([Example: Ollama](#example-ollama)): a local model through Ollama keeps every text on your servers, a hosted service (OpenAI, Azure OpenAI) receives it ([Privacy](#privacy)).
 
-With Ollama running `nomic-embed-text` on the web server, through the OllamaSharp package:
+Use the same model for indexing and searching: embeddings of two models can't be compared.
+
+### Example: Ollama
+
+[Ollama](https://ollama.com) serves embedding models on the web server itself. Install it, then pull the model once: `ollama pull nomic-embed-text`. This generator calls Ollama's `api/embed` endpoint with `HttpClient`, so it needs no Ollama package. It is the one the [example store](example-store) uses (`examples/LuceneSuite/Features/Search/Setup/OllamaEmbeddingGenerator.cs`):
+
+```csharp
+using System.Net.Http.Json;
+
+using Microsoft.Extensions.AI;
+
+using XperienceCommunity.Lucene.Suite.Semantic;
+
+namespace MySite.Search;
+
+/// <summary>Embeds text with a model served by Ollama, with nomic-embed-text's task prefix from the purpose the Suite sends.</summary>
+public sealed class OllamaEmbeddingGenerator(HttpClient http, string model) : IEmbeddingGenerator<string, Embedding<float>>
+{
+    public async Task<GeneratedEmbeddings<Embedding<float>>> GenerateAsync(
+        IEnumerable<string> values, EmbeddingGenerationOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        string prefix = options?.AdditionalProperties?.GetValueOrDefault(SuiteEmbeddingPurpose.PropertyName) switch
+        {
+            SuiteEmbeddingPurpose.Document => "search_document: ",
+            SuiteEmbeddingPurpose.Query => "search_query: ",
+            _ => string.Empty,
+        };
+        string[] input = [.. values.Select(value => prefix + value)];
+
+        using var response = await http.PostAsJsonAsync("api/embed", new EmbedRequest(model, input), cancellationToken);
+        response.EnsureSuccessStatusCode();
+        var body = await response.Content.ReadFromJsonAsync<EmbedResponse>(cancellationToken);
+        if (body?.Embeddings is not { } embeddings || embeddings.Length != input.Length)
+        {
+            throw new InvalidOperationException($"Ollama returned {body?.Embeddings?.Length ?? 0} embeddings for {input.Length} texts.");
+        }
+
+        return [.. embeddings.Select(vector => new Embedding<float>(vector))];
+    }
+
+    public object? GetService(Type serviceType, object? serviceKey = null) => null;
+
+    public void Dispose()
+    {
+    }
+
+    private sealed record EmbedRequest(string Model, string[] Input);
+
+    private sealed record EmbedResponse(float[][]? Embeddings);
+}
+```
+
+Register it in `Program.cs` as a typed HTTP client:
 
 ```csharp
 using Microsoft.Extensions.AI;
 
 using MySite.Search;
 
-using OllamaSharp;
-
-builder.Services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(
-    new NomicTaskPrefixes(new OllamaApiClient(new Uri("http://localhost:11434"), "nomic-embed-text")));
+builder.Services.AddHttpClient("Ollama", client => client.BaseAddress = new Uri("http://localhost:11434/"))
+    .AddTypedClient<IEmbeddingGenerator<string, Embedding<float>>>(client => new OllamaEmbeddingGenerator(client, "nomic-embed-text"));
 ```
 
-Use the same model for indexing and searching: embeddings of two models can't be compared.
+An Ollama error status, an unreachable server or a short answer throws, and the Suite then indexes the document without an embedding or ranks the search by keywords ([When the generator fails](#write-documents-with-writeasync)).
+
+The example store registers it only when `Heartwood:Ollama:Enabled` is `true` (default `false` in `appsettings.json`), with `Heartwood:Ollama:BaseUrl` (default `http://localhost:11434/`) and `Heartwood:Ollama:Model` (default `nomic-embed-text`). To try it, start the store with the environment variable `Heartwood__Ollama__Enabled=true` and rebuild the Heartwood index. Its index keeps the standard ranking; compare Hybrid with it through an A/B test variant or the query tester ([Choose Hybrid](#choose-hybrid)).
 
 ### Documents and queries are embedded differently
 
 Every call the Suite makes says what it embeds: `EmbeddingGenerationOptions.AdditionalProperties` holds the key `SuiteEmbeddingPurpose.PropertyName` (`LuceneSuite.Purpose`) with `SuiteEmbeddingPurpose.Document` (`document`) when it indexes a document and `SuiteEmbeddingPurpose.Query` (`query`) when it embeds search text. The constants are in `XperienceCommunity.Lucene.Suite.Semantic`.
 
-Models such as `nomic-embed-text` expect a task prefix on every text, `search_document: ` or `search_query: `. This wrapper adds it from the purpose:
+Models such as `nomic-embed-text` expect a task prefix on every text, `search_document: ` or `search_query: `. The [Ollama generator](#example-ollama) adds it itself. A provider package's generator doesn't; wrap it in this class, registered as `new NomicTaskPrefixes(providerGenerator)`:
 
 ```csharp
 using Microsoft.Extensions.AI;
@@ -163,6 +215,79 @@ Under `LuceneSuite:Semantic`, one set for every index:
 | `LuceneSuite:Semantic:RrfK` | 60 | above zero | The k of Reciprocal Rank Fusion. A larger k flattens the difference between top and lower ranks. |
 
 A value outside its range stops the application at startup with an `OptionsValidationException` naming the key.
+
+## Measuring relevance
+
+Whether Hybrid ranks your site's searches better than keywords alone, and which [settings](#settings) suit your content, is measured, not guessed: a set of real searches, each with the documents that should come back, scored for both rankings.
+
+### The Suite's own evaluation set
+
+The Suite's tests hold one for the example store, in `tests/XperienceCommunity.Lucene.Suite.Tests/Evaluation/`:
+
+- `heartwood-corpus.json`: the store's 24 products and 12 journal articles, with the title and body text its indexing strategy writes.
+- `heartwood-queries.json`: 40 searches with a grade for each relevant document: 3 the answer, 2 closely relevant, 1 related. Half use the catalog's own words ("bowl gouge"); half describe a need in other words ("tool to sharpen chisels"), which keywords miss.
+- `heartwood-vectors.json`: the `nomic-embed-text` embeddings of every document and search text, recorded once, so the tests need no model.
+
+`EvaluationSetTests` indexes the corpus with `WriteAsync` and the recorded embeddings, runs every search with the standard ranking and with Hybrid, and scores each by its mean NDCG@10 (below). The test fails when Hybrid scores below the standard ranking or below its recorded floor, or when the Suite embeds a text that was not recorded. `EvaluationRecording` records the embeddings again from a local Ollama after the corpus, the searches or the embedded text change: set the environment variable `LUCENESUITE_RECORD_OLLAMA` to `http://localhost:11434/` and run it with `dotnet test --filter EvaluationRecording`.
+
+### Measure your own site
+
+1. **Pick the searches.** Take 30 to 50 from [Search reports](search-reports): the most frequent ones and the ones that found nothing. Keep the visitor's wording.
+2. **Judge the results.** For each search, list the documents that should come back by a stored field that names them, such as the URL, and grade each: 3 the answer, 2 closely relevant, 1 related. Unlisted documents count as irrelevant.
+3. **Score a ranking.** Run every search through `ISuiteSearchService` and score the top 10 hits. This class returns the mean NDCG@10 of the index's current ranking method, from 0 (nothing relevant found) to 1 (every search returns its graded documents best first):
+
+   ```csharp
+   using XperienceCommunity.Lucene.Suite.Search;
+
+   namespace MySite.Search;
+
+   /// <summary>A search text with the grade (1 to 3) of each relevant document, by the value of one of its stored fields.</summary>
+   public sealed record JudgedSearch(string Query, IReadOnlyDictionary<string, int> Grades);
+
+   public static class RelevanceScore
+   {
+       /// <summary>The mean NDCG@10 of the index's current ranking method over the searches.</summary>
+       public static async Task<double> MeanNdcgAsync(ISuiteSearchService search, string indexName, string keyField,
+           IReadOnlyList<JudgedSearch> searches, CancellationToken cancellationToken = default)
+       {
+           double total = 0;
+           foreach (var judged in searches)
+           {
+               var response = await search.SearchAsync(
+                   new SuiteSearchRequest { IndexName = indexName, Query = judged.Query, PageSize = 10, TrackAnalytics = false }, cancellationToken);
+               var grades = response.Hits.Select(hit => hit.Fields.TryGetValue(keyField, out var values) ? judged.Grades.GetValueOrDefault(values[0]) : 0);
+               total += Dcg(grades) / Dcg(judged.Grades.Values.OrderDescending());
+           }
+
+           return total / searches.Count;
+       }
+
+       /// <summary>Each grade's gain, 2^grade - 1, discounted by log2 of its rank + 1, summed over the top 10.</summary>
+       private static double Dcg(IEnumerable<int> grades) =>
+           grades.Take(10).Select((grade, index) => (Math.Pow(2, grade) - 1) / Math.Log2(index + 2)).Sum();
+   }
+   ```
+
+   Call it from a development-only endpoint of your site, on a copy of the production index, so the scoring searches stay out of Search reports (`TrackAnalytics = false`) and off the live site:
+
+   ```csharp
+   using XperienceCommunity.Lucene.Suite.Search;
+
+   using MySite.Search;
+
+   if (app.Environment.IsDevelopment())
+   {
+       app.MapGet("/dev/relevance", async (ISuiteSearchService search, CancellationToken cancellationToken) =>
+       {
+           var searches = System.Text.Json.JsonSerializer.Deserialize<List<JudgedSearch>>(
+               await File.ReadAllTextAsync("relevance-searches.json", cancellationToken), System.Text.Json.JsonSerializerOptions.Web)!;
+           return await RelevanceScore.MeanNdcgAsync(search, "Store", "Url", searches, cancellationToken);
+       });
+   }
+   ```
+
+   `relevance-searches.json` holds the judged searches, such as `[{ "query": "bowl gouge", "grades": { "/shop/bowl-gouge": 3, "/journal/sharpening": 2 } }]`.
+4. **Compare.** Open `/dev/relevance` with the index's **Ranking method** set to the standard ranking, then to **Hybrid (keywords and meaning)** ([Index settings › Ranking](index-settings#ranking)), and note both numbers. Hybrid is worth turning on when its number is higher. To tune it, change one [setting](#settings) at a time in `appsettings.Development.json`, restart and open the page again; keep the change when the number rises.
 
 ## Privacy
 

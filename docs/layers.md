@@ -31,7 +31,7 @@ namespace Heartwood.Indexing;
 
 public sealed class HeartwoodDocument : SuiteDocument
 {
-    [SuiteTextField(Display = true)]
+    [SuiteTextField(Display = true, Semantic = true)]
     public string? Title { get; init; }
 
     [SuiteStoredField(Display = true)]
@@ -59,9 +59,10 @@ The writer is your Kentico Lucene indexing strategy. It maps each content item t
 public sealed class HeartwoodIndexingStrategy(
     IContentRetriever contentRetriever,
     IContentQueryExecutor executor,
-    ITaxonomyRetriever taxonomy) : DefaultLuceneIndexingStrategy
+    ITaxonomyRetriever taxonomy,
+    IEmbeddingGenerator<string, Embedding<float>>? embeddings = null) : DefaultLuceneIndexingStrategy
 {
-    private readonly SuiteDocumentWriter<HeartwoodDocument> writer = new() { IncludeContentTypeFacet = true };
+    private readonly SuiteDocumentWriter<HeartwoodDocument> writer = new() { IncludeContentTypeFacet = true, Embeddings = embeddings };
 
     public override FacetsConfig FacetsConfigFactory() => writer.CreateFacetsConfig();
 
@@ -75,7 +76,7 @@ public sealed class HeartwoodIndexingStrategy(
         return page.ContentTypeName switch
         {
             ArticlePage.CONTENT_TYPE_NAME => await GetPage<ArticlePage>(page) is { } article
-                ? writer.Write(await MapArticle(article, page.LanguageName), item)
+                ? await writer.WriteAsync(await MapArticle(article, page.LanguageName), item)
                 : null,
             _ => null
         };
@@ -92,7 +93,7 @@ services.AddKenticoLucene(builder => builder
     configuration);
 ```
 
-The writer's options and the errors it raises: [Typed documents › Write documents in your indexing strategy](typed-documents#write-documents-in-your-indexing-strategy).
+The writer's options and the errors it raises: [Typed documents › Write documents in your indexing strategy](typed-documents#write-documents-in-your-indexing-strategy). The embeddings of the `Semantic` fields, written when the site registers an embedding generator: [Semantic search](semantic-search).
 
 ## Registered filters
 

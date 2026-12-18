@@ -656,6 +656,7 @@ The list is cached for 1 hour. If it cannot be read, the page shows none. `/sear
 | `LuceneSuite:Analytics:Job:RollupInterval` | `appsettings.Development.json` | 5 minutes | A finished day reaches [Search reports](search-reports) within 5 minutes of becoming complete instead of 15. A day is complete at 02:05 UTC the next day ([When a day appears](search-reports#days-and-ranges)), so a demo search shows the next day |
 | `LuceneSuite:Analytics:Insights:MinSearches` | `appsettings.json` | 10 | A small store: a query needs 10 searches in the range, not 20, before [Search insights](insights) judge it |
 | `Heartwood:SearchPath` | `appsettings.json` | `/search` | The page the header search box submits to; any of the five interfaces continues the header's search ([Global autocomplete](#global-autocomplete)) |
+| `Heartwood:Ollama:Enabled` | `appsettings.json` | `false` | No embedding generator: documents are indexed without embeddings and the Heartwood index keeps the standard ranking. `true` embeds with a local Ollama ([Semantic search › Example: Ollama](semantic-search#example-ollama)) |
 | Other `LuceneSuite:Analytics:*` settings | not set | [defaults](configuration#analytics) | The merge rules, attribution window and retention suit a store this size |
 
 ## Did you mean
