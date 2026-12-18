@@ -518,7 +518,9 @@ The search box on `/search/js` offers past searches in a native `<datalist>` ([Y
 
 ## Returning searchers
 
-The rule *Returning searchers: sharpening guide* (priority 5, so it runs before *Gouge searches: free sharpening banner* at 10 and its banner wins) fires for a `gouge` search only when the search carries the visitor context `HeartwoodSearchers`. It pins the article "Sharpening a bowl gouge on a jig" first and adds the banner "Back again? Our sharpening guide keeps your gouges keen." The widgets and `/search/mvc`, `/search/htmx` and `/search/tag-helpers` send the current contact's contact group code names as contexts, because `SuiteWidgetsOptions.ContactGroupContexts` is `true` by default ([Visitor contexts](rules-and-synonyms#visitor-contexts)). No contact is created to read them.
+The rule *Returning searchers: sharpening guide* (priority 5, so it runs before *Gouge searches: free sharpening banner* at 10 and its banner wins) fires for a `gouge` search only when the visitor's contact is in the contact group `HeartwoodSearchers`. It pins the article "Sharpening a bowl gouge on a jig" first and adds the banner "Back again? Our sharpening guide keeps your gouges keen." Every interface of the store gets it, with no setting: the rule reads the current contact's groups itself ([Contact groups](rules-and-synonyms#contact-groups)). No contact is created to read them.
+
+The rule is stored in the repository as written before condition groups (`"contexts":["HeartwoodSearchers"]`); the Suite reads that key as contact groups, and the rule editor shows it as a *Contact group* condition.
 
 | Try | What you see |
 |---|---|
@@ -537,7 +539,7 @@ The **Search editor** role (`HeartwoodSearchEditor`) holds:
 | Application | Permissions |
 |---|---|
 | Site search | View; Manage rules; Manage synonyms, stopwords and suggestions |
-| Contact groups | View, so the rule editor lists contact groups by name under **Add visitor context** |
+| Contact groups | View, so the rule editor lists contact groups by name on a *Contact group* condition |
 
 ![The Permissions page of the Search editor role in Role management: Site search allows View, Manage rules and "Manage synonyms, stopwords and suggestions", and Contact groups allows View](assets/images/admin/search-editor-role.png)
 
@@ -558,7 +560,7 @@ Sign in to `/admin` and open **Site search** → **Heartwood**. Each row is one 
 | **Search reports** → **Top clicked items** | **Pin "Steady Rest" in a new rule** | A new rule with *Steady Rest* on the **Pin** card at position 1 and no conditions, not saved until **Save** |
 | **Query tester** | `gogue bowel`, then turn on **Apply typo tolerance** | Off: 0 results and *Did you mean gouge bowl?*. On: 11 results, and the **Corrections: 2** step lists `gogue → gouge`, `bowel → bowl`, and a note that typo tolerance is off for this index ([Typo tolerance](rules-and-synonyms#typo-tolerance)) |
 | **Query tester** → **Developer filters** | `bowl`; **Add filter**: field `Price`, condition *between*, type *Double*, from `0` to `50`; **Apply** | 11 results become 1: *Maple Bowl Blank 10"* |
-| **Query tester** → **Compare** | See [Returning searchers](#returning-searchers) | The context changes which rules fire |
+| **Query tester** → **Compare** | See [Returning searchers](#returning-searchers) | The simulated visitor's contact groups change which rules fire |
 
 Typo tolerance stays off in **Index settings** on purpose, so the Did you mean examples keep working; the tester's switch previews it without saving.
 
@@ -620,7 +622,6 @@ The list is cached for 1 hour. If it cannot be read, the page shows none. `/sear
 | `LuceneSuite:Analytics:Job:RollupInterval` | `appsettings.Development.json` | 5 minutes | A finished day reaches [Search reports](search-reports) within 5 minutes of becoming complete instead of 15. A day is complete at 02:05 UTC the next day ([When a day appears](search-reports#days-and-ranges)), so a demo search shows the next day |
 | `LuceneSuite:Analytics:Insights:MinSearches` | `appsettings.json` | 10 | A small store: a query needs 10 searches in the range, not 20, before [Search insights](insights) judge it |
 | `Heartwood:SearchPath` | `appsettings.json` | `/search` | The page the header search box submits to; any of the five interfaces continues the header's search ([Global autocomplete](#global-autocomplete)) |
-| `ContactGroupContexts` | not set | `true` | Contact group code names go with each page search, so [Returning searchers](#returning-searchers) can target `HeartwoodSearchers` |
 | Other `LuceneSuite:Analytics:*` settings | not set | [defaults](configuration#analytics) | The merge rules, attribution window and retention suit a store this size |
 
 ## Did you mean

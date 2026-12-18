@@ -106,7 +106,7 @@ With the customer data platform enabled, Kentico replaces **Contact management**
 **Off under the customer data platform**
 
 - **Search activities.** The three types are not installed, and nothing is logged for searches, searches without results or result clicks, even if the types already existed.
-- **Contact-group contexts.** Kentico replaces contact groups with segments, so searches carry no contact-group contexts and rules whose conditions name a contact group never fire. In the admin, the query tester and the rule conditions editor list no contact groups and say "Contact groups aren't available while Kentico's customer data platform is on." Contexts already stored in a rule are kept and shown as custom contexts; contexts typed by hand still work.
+- **Contact group rules.** Kentico replaces contact groups with segments, so no contact groups are read and *Contact group* conditions never match ([Rules and synonyms › Contact groups](rules-and-synonyms#contact-groups)). In the admin, the query tester and the rule conditions editor list no contact groups and say "Contact groups aren't available while Kentico's customer data platform is on." Contact groups already stored in a rule are kept and shown by code name.
 
 **Keeps working**
 

@@ -14,7 +14,7 @@ The C# files compile against the Suite and `Kentico.Xperience.Admin` (.NET 10, `
 
 ## Custom rule types
 
-The built-in conditions (*Query text*, *Facet value*, *Visitor context*, *Query matches a field value*) and actions (*Pin*, *Hide*, *Boost*, *Custom data*) work with what the search itself knows. A condition of your own decides with anything your code can read, such as the date, the visitor's cart or a feature flag. An action of your own turns a few settings into boosts, pins, hides, filters or custom data. Marketers pick both in the rule editor, next to the built-in ones.
+The built-in conditions (*Query text*, *Facet value*, *Contact group*, *Query matches a field value*) and actions (*Pin*, *Hide*, *Boost*, *Custom data*) work with what the search and the visitor's contact know. A condition of your own decides with anything your code can read, such as the date, the visitor's cart or a feature flag. An action of your own turns a few settings into boosts, pins, hides, filters or custom data. Marketers pick both in the rule editor, next to the built-in ones.
 
 ### Write a condition
 
@@ -90,7 +90,7 @@ What `RuleConditionContext` holds:
 | `Query` | The query as the visitor typed it; empty for a browse search |
 | `Words` | The query's words as *Query text* conditions compare them: trimmed, split on whitespace and lower-cased. Empty for a browse search. |
 | `Facets` | The applied facet values, dimension to values, compared case-sensitively |
-| `Contexts` | The visitor contexts the site sent with the search, such as contact group code names |
+| `ContactGroups` | The code names of the current contact's contact groups, compared ordinally; read (cached) on first use. Empty without a contact, under the customer data platform, in preview and for the admin's searches, where the query tester supplies its simulated groups ([Rules and synonyms › Contact groups](rules-and-synonyms#contact-groups)). |
 | `RuleId` | The id of the rule being evaluated |
 
 ### Write an action
@@ -411,7 +411,7 @@ Conditions and actions are created with factories that take the class as a type 
 | `SuiteRuleCondition.Of<TCondition, TProperties>(properties)` | Your condition with its settings |
 | `SuiteRuleCondition.QueryText(anchoring, pattern)` | *Query text*: `RuleAnchoring.Is`, `StartsWith`, `EndsWith` or `Contains` the words of `pattern`. An empty pattern with `Is` matches the browse query. |
 | `SuiteRuleCondition.Facet(dimension, value)` | *Facet value*: the facet value is applied |
-| `SuiteRuleCondition.VisitorContext(params contexts)` | *Visitor context*: the visitor has at least one of the contexts |
+| `SuiteRuleCondition.ContactGroup(params contactGroups)` | *Contact group*: the visitor's contact is in at least one of the contact groups, 1–20 code names of existing groups |
 | `SuiteRuleCondition.QueryMatchesField(field)` | *Query matches a field value*: the whole query equals a value of the field |
 | `SuiteRuleAction.Of<TAction>()` | Your action without settings |
 | `SuiteRuleAction.Of<TAction, TProperties>(properties)` | Your action with its settings |
@@ -498,6 +498,8 @@ The codes only `ISuiteRuleService` reports:
 | `wrongtype` | The entry's `properties` | The settings cannot be written as JSON and read back into the registered settings class |
 | `rule.guidtaken` | `guid` | `CreateAsync`: another rule already has this GUID |
 | `rule.unknown` | `guid` | `UpdateAsync`: no rule has this GUID |
+
+A *Contact group* condition that names a group that doesn't exist returns `contactgroup.unknown` at that name, such as `groups[0].conditions[0].properties.contactGroups[1]`; the rule editor refuses it too.
 
 The other codes are the rule editor's checks, with the same limits; their English texts are the `lucenesuite.admin.validation.<code>` keys ([Localization › The admin's text](localization#the-admins-text)).
 

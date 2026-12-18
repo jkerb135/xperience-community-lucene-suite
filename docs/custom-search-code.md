@@ -109,10 +109,11 @@ The request fields:
 | `Page`, `PageSize` | 1, 10 | `PageSize` 1–100; `Page × PageSize` ≤ 1 000 |
 | `SearchId`, `Sequence`, `IsSubmit` | null, null, false | Analytics: see [Analytics client contract](analytics-client-contract) §1. Not `Guid.Empty`; `Sequence` ≥ 1. |
 | `TrackAnalytics` | true | `false` for probes, previews and admin tools |
-| `Contexts` | empty | Visitor contexts for rule conditions; at most 50, each 1–100 characters |
 | `ApplyRules`, `ApplySynonyms` | true, true | See [Rules and synonyms](rules-and-synonyms) |
 | `ApplyStopwords` | true | `false` searches the full text, without the index's stopword sets |
 | `ApplyTypoTolerance` | true | `false` searches without the typo-corrected variant on an index that has typo tolerance on |
+
+The request carries nothing about the visitor for rules: a *Contact group* condition reads the current contact's groups itself, whatever code runs the search ([Rules and synonyms › Contact groups](rules-and-synonyms#contact-groups)).
 
 `InvalidOperationException` means configuration is missing (no `SearchFields` for the index). Let it surface as a 500 rather than a 400.
 
@@ -189,14 +190,10 @@ public sealed record SearchPage(SuiteSearchResponse Response, string? BannerText
 
 public sealed class CampaignSearch(ISuiteSearchService search)
 {
-    public SearchPage Run(string query, IReadOnlyCollection<string> contactGroups)
+    public SearchPage Run(string query)
     {
-        var response = search.Search(new SuiteSearchRequest
-        {
-            IndexName = "SiteSearch",
-            Query = query,
-            Contexts = contactGroups, // e.g. ["VipCustomers"]; rule conditions can require one of them
-        });
+        // Rules with a Contact group condition read the current contact's groups themselves.
+        var response = search.Search(new SuiteSearchRequest { IndexName = "SiteSearch", Query = query });
 
         // Custom data of every fired rule, in run order; take the first "banner".
         string? banner = response.UserData
@@ -351,7 +348,7 @@ To change every search the Suite runs, derive from `SuiteSearchService` (namespa
 
 | Hook | Runs | Use it to |
 |---|---|---|
-| `OnSearching(request)` | First, before the request is checked | Return a changed request: add `Filters`, an `AccessFilter`, a `Sort` or `Contexts` for the current visitor. Rules, pins, the search and Did you mean all use the returned request. |
+| `OnSearching(request)` | First, before the request is checked | Return a changed request: add `Filters`, an `AccessFilter` or a `Sort` for the current visitor. Rules, pins, the search and Did you mean all use the returned request. |
 | `BuildQuery(rankedQuery, request)` | After the text query, synonym and typo variants, and rule boosts are built | Return a query that scores differently. Pins, rule hides, `Filters`, `FilterQuery` and `AccessFilter` are applied to what you return, so it cannot show what they exclude or drop a pinned item. |
 | `OnSearched(request, response)` | Last | Return a changed response: map hits, remove fields. `Elapsed` is set afterwards and includes all three hooks. |
 

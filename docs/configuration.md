@@ -298,7 +298,6 @@ builder.Services.AddLuceneSuiteWidgets(options =>
 |---|---|---|---|
 | `PageSize` | 10 | 1 – 100 | Results per page of every [declared search](components#declare-a-search) and search endpoint that sets no `PageSize` of its own, the Page Builder widgets' searches included |
 | `SearchOnEmptyQuery` | `false` | | Whether a declared search or endpoint whose own `SearchOnEmptyQuery` is not set searches when the visitor has entered no text and chosen no filter (browse all) |
-| `ContactGroupContexts` | `true` | | Whether a declared search or endpoint whose own `ContactGroupContexts` is not set sends the current contact's contact group code names as rule contexts. A contact is never created for this. |
 | `EventsPerMinute` | 60 | 0 – 10 000 | Click and conversion events accepted per client IP on the events endpoint: bursts of up to this many, then this many a minute ([how the limits count](search-endpoint#rate-limit)); 0 turns the limit off |
 | `SuggestionIndexes` | empty | index names, case-insensitive; not null | Indexes the suggest endpoint serves; a search box, the widget's included, offers suggestions when its search's index is listed. Empty turns the endpoint off. |
 | `SuggestionsPerMinute` | 300 | 0 – 10 000 | Suggest and Did you mean requests per client IP: bursts of up to this many, then this many a minute; 0 turns the limit off |

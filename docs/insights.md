@@ -18,7 +18,7 @@ Open **Site search → Indexes → (index) → Search reports**. The **Fix these
 - the query, with its number of searches in the range ("{n} searches");
 - a bar with the figure the finding is about: the no-result rate (**No results**), the CTR (**Results not clicked**), the average click position on a scale of 10 (**Answer buried**), the share of slow searches (**Slow**), or, for **Got worse**, whichever of the no-result rate and the CTR got worse by more points;
 - one line with the numbers behind it;
-- any synonyms and rules already in place for the query, after **Already applies:**. Not listed: rules that apply to every search, and rules that need a filter or a context, such as a contact group. The [Query tester](rules-and-synonyms#testing-in-the-admin) shows every rule that fires for a search;
+- any synonyms and rules already in place for the query, after **Already applies:**. Not listed: rules that apply to every search, and rules that need a filter or a contact group. The [Query tester](rules-and-synonyms#testing-in-the-admin) shows every rule that fires for a search;
 - buttons for the fixes that suit it.
 
 | Finding | Buttons |
@@ -59,7 +59,7 @@ For **Got worse**, the previous period must also have at least 20 searches of th
 
 Each finding lists the synonyms that already change the query and the rules that already fire for it, so you can see whether something has been tried.
 
-- Rules are checked against the query text alone, at the current time. A rule whose conditions also need a facet or a visitor context (such as a contact group) is not shown, even if it fires for some visitors.
+- Rules are checked against the query text alone, at the current time. A rule whose conditions also need a facet or a contact group is not shown, even if it fires for some visitors.
 - If the rules or synonyms cannot be loaded, the findings are still shown, without this list, and the card says *Existing fixes could not be checked.*
 
 ## Insights come from history

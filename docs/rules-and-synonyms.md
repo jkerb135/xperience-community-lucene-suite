@@ -145,7 +145,7 @@ To build the conditions:
 3. Choose **any** or **all** in the sentences at the top of the section and of each group.
 4. To remove a condition, select the bin on its card. Removing the last condition of a group removes the group; the bin beside a group's sentence removes the whole group.
 
-![The Add condition menu open under a group: Query text, Facet value, Visitor context and Query matches a field value, each with its icon and a line that explains it, then below a divider the developers' Seasonal sale condition, "Matches searches made during a sale's months, in UTC."](assets/images/admin/rule-editor-condition-menu.png)
+![The Add condition menu open under a group: Query text, Facet value, Contact group and Query matches a field value, each with its icon and a line that explains it, then below a divider the developers' Seasonal sale condition, "Matches searches made during a sale's months, in UTC."](assets/images/admin/rule-editor-condition-menu.png)
 
 The type menu lists the built-in conditions first, then the ones your developers added, each with its icon, name and a line that explains it. With more than 12 condition types, **Find a type** above the list keeps the types whose name contains the text.
 
@@ -155,7 +155,7 @@ A rule with **no** conditions fires on every search of the index. While there ar
 |---|---|---|
 | **Query text** | **Query** (*Is*, *Starts with*, *Ends with* or *Contains*) and **Words** | The query is these words, starts with them, ends with them, or holds them together and in order. *Is* with empty **Words** matches the empty (browse) query. |
 | **Facet value** | **Facet** and **Value** | The visitor applied this facet value |
-| **Visitor context** | One or more contexts | At least one of them is among the contexts the site sent with the search |
+| **Contact group** | One or more contact groups | The visitor's contact is in at least one of them |
 | **Query matches a field value** | **Field** | The whole query equals a value of that index field, such as a brand name |
 | Your developers' types | Their own fields | What your developers made them check |
 
@@ -166,26 +166,27 @@ How *Query text* compares the words:
 - **Punctuation is kept**: *Contains* `black friday` does not match `black friday!`. Synonyms trim punctuation; rules do not.
 - Rules see the query **as typed**, never its synonym variants.
 
-Facet dimensions, facet values and contexts are compared exactly (case-sensitive).
+Facet dimensions, facet values and contact group code names are compared exactly (case-sensitive).
 
 In a *Facet value* card, **Facet** lists the index's facet dimensions; **Value** lists the dimension's values with their document counts, as an empty search with rules and synonyms off reports them (the top values, as many as the index's [**Values per filter**](index-settings#filters) setting allows). Choose **Other value…** to type a value that is not listed. A stored dimension or value the index no longer reports is kept and marked *not in the index*. For an index without facets, or when the values cannot be loaded, you type the dimension and value. To require two facet values, add two *Facet value* conditions to a group that needs all of its conditions.
 
-#### Visitor contexts
+#### Contact groups
 
-A context is a text the site sends with each search. In a rule it may hold 1–100 letters, digits, `_`, `.` or `-`. The Suite's search widgets send the current contact's **contact group code names** by default, so *Visitor context* `VipCustomers` targets the contact group with that code name.
+A *Contact group* condition targets visitors by Kentico's [contact groups](https://docs.kentico.com/documentation/business-users/digital-marketing/contact-groups). It matches when the current visitor's contact is in at least one of the condition's groups. Every search reads it the same way, whatever runs it: the search widgets and endpoints, a page's own search code, or the search service called from code. No setting turns it on, and the site's code sends nothing for it.
 
 See it in the example store: [Returning searchers](example-store-scenarios#returning-searchers).
 
-You can type any other context in a rule, such as a region (`region.emea`), but the admin can't make the site send it: a rule with that context fires only once the site's search code sends it with each search.
+A *Contact group* card holds 1–20 contact groups; **Add contact group** adds one more. You pick each group by its display name, and the rule stores its code name. Recipient lists are not offered, and at most 500 groups are listed. Saving checks that every chosen group exists; a group deleted later stays in the rule and simply never matches.
 
-A developer adds the context to every search request the site makes, for example from the visitor's region, so rules can target it.
-[Send custom visitor contexts with each search](custom-search-code#reading-rule-output)
-{: .developer }
+- Picking needs Contact groups → View (administrators always have it). Without it, the card says so, and the rule's groups show by code name.
+- Under Kentico's customer data platform, which replaces contact groups with segments, no contact groups are offered and no *Contact group* condition matches.
 
-A *Visitor context* card holds up to 20 contexts; **Add visitor context** adds one more:
+What the visitor's contact groups are:
 
-- With Contact groups → View (administrators always have it), you pick a contact group by its display name, and the rule stores its code name. Recipient lists are not offered, and at most 500 groups are listed. Choose **Custom context…** to type any other context.
-- Without that permission, or when the contact groups cannot be loaded, you type the context.
+- Only contacts that already exist count. The Suite never creates a contact to read its groups, so a visitor without a contact (for example before consenting to tracking) is in no group.
+- Membership is read when a rule with a *Contact group* condition is checked, and cached per contact for 5 minutes or until a contact group or its members change. A search whose enabled rules have no such condition reads no groups.
+- Page preview, Page Builder and the admin's own searches (rule and search previews, the query tester) never use the editor's contact: there the visitor is in no group, except for the groups you choose in the [query tester](#testing-in-the-admin).
+- When the groups can't be read, the search still runs: *Contact group* conditions don't match, and a warning is logged at most once a minute, without the visitor's data.
 
 #### Query matches a field value
 
@@ -312,7 +313,7 @@ All fired rules apply together, in priority order:
 |---|---|
 | Conditions per rule, in all groups together | 25 |
 | Words of a *Query text* condition | 200 characters |
-| Contexts per *Visitor context* condition | 20 |
+| Contact groups per *Contact group* condition | 20 |
 | Pins per rule / highest position | 300 / 300 |
 | Hides per rule | 50 |
 | Boosts per rule | 50 |
@@ -469,12 +470,9 @@ The query tester's **Corrections** step lists each correction as "typed → corr
 
 **Site search → Indexes → (index) → Query tester** runs searches the way the site does, without recording analytics. Type a query and press Enter; an empty query lists all documents. On a faceted index, **Filter** applies facet values.
 
-**Visitor** shows who the search runs as: *Anonymous*, or the contexts you chose. To search as someone else, select **Change**, then:
+**Visitor** shows who the search runs as: *In no contact group*, or the contact groups you chose. To search as a visitor in other groups, select **Change**, then tick groups under **Contact groups**; **Filter contact groups** narrows the list by name. Picking needs Contact groups → View; under the customer data platform no groups are offered.
 
-- type a context in **Add a context** and press Enter; or
-- for users who can view Kentico's Contact groups application, tick groups under **Contact groups**. **Filter contact groups** narrows the list by name.
-
-Select **Apply**, and the search runs again as that visitor, in both the **Results** and the **Compare** view. Contexts are sent as the site would send them; contact-group membership is not checked. Remove one with its ×.
+Select **Apply**, and the search runs again as a visitor in those groups, in both the **Results** and the **Compare** view. *Contact group* conditions see the chosen groups, never your own contact. Remove one with its ×.
 
 **Results** and **Compare** switch between the two views. Switching keeps the query, the filters, the visitor, the language and every setting.
 

@@ -97,7 +97,7 @@ In the Page Builder:
   - a widget whose own **Search** names no search: "Lucene Suite: choose a search in this widget's properties." (`lucenesuite.widget.unconfigured`);
   - a widget on *Use the page's search* whose page sets none, or one that is not a search: "Lucene Suite: this widget uses the page's search, and the page sets none or one that is not a search. Choose a search in this widget's properties, or put the page on a page template that sets one." (`lucenesuite.widget.unconfigured.page`).
 - **Preview:** the search box is disabled, because Kentico signs preview URLs and a submitted query would fail.
-- **Never tracked:** searches in preview and edit mode record no analytics, send no contact-group contexts and render no click beacons.
+- **Never tracked:** searches in preview and edit mode record no analytics, match no *Contact group* rule conditions and render no click beacons.
 
 The widgets' names, descriptions, property labels and explanations are resource strings (`lucenesuite.widget.*`), registered in English for the Page Builder as the fallback for every admin UI language.
 

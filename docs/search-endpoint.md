@@ -6,7 +6,7 @@ nav_order: 40
 
 # Search endpoint
 
-Map a JSON search for a browser, an app or another front end with one call. The Suite owns the request: it checks the query string and answers 400 for a mistake, pages inside the result window, records the search in [Search reports](search-reports) with the same rules as the search page, applies rules and contact group contexts, limits requests per client IP, and sends only the data your [projectors](#projectors) return, with safe links.
+Map a JSON search for a browser, an app or another front end with one call. The Suite owns the request: it checks the query string and answers 400 for a mistake, pages inside the result window, records the search in [Search reports](search-reports) with the same rules as the search page, applies rules, limits requests per client IP, and sends only the data your [projectors](#projectors) return, with safe links.
 
 The endpoint searches a [registered-filter definition](registered-filters#declare-a-search). To render the endpoint's search on the server too, [declare it](#map-a-declared-search) and place the [server components](components) or the [Page Builder widgets](widgets#page-builder-widgets).
 
@@ -394,7 +394,6 @@ app.MapLuceneSuiteSearch("/api/store", StoreSearches.Store, options =>
 | `PageSize` | `null`: `SuiteWidgetsOptions.PageSize` (10) | 1 – 100 | Results per page. |
 | `Track` | `true` | | Whether searches are recorded and responses carry `searchId`, `sequence` and `sr`. Turn it off for requests that are not visitor searches, such as listing saved items. |
 | `SearchOnEmptyQuery` | `null`: `SuiteWidgetsOptions.SearchOnEmptyQuery` (`false`) | | Whether a request without text and without a filter value searches everything. |
-| `ContactGroupContexts` | `null`: `SuiteWidgetsOptions.ContactGroupContexts` (`true`) | | Whether the current contact's contact groups are sent as rule contexts. |
 | `TitleField` | `Title` | not blank | Stored field read for the default projection's `data.title`. |
 | `UrlField` | `Url` | not blank | Stored field read for the default projection's `data.url`, and the link that decides `sr`. |
 | `SummaryField` | `null` (no summary) | a field name or `null` | Stored field read for the default projection's `data.summary`. |

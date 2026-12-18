@@ -101,7 +101,7 @@ On an index with several languages, **Language**, under **Search text**, chooses
 2. Use **Filters and sort** to try the filters and sort options with the values the results hold.
 3. Read the result count (for example *14 results; the first 6 are shown.*) and the results of the first page.
 
-Preview saves nothing and records nothing: no search in Search reports and no contact activity. The search's rules and synonyms apply as for visitors; rules for a [visitor context](rules-and-synonyms#visitor-contexts), such as a contact group, do not. When the settings have a problem that would stop the search being served, Preview shows *This search can't be served:* with the problems instead of results. Each problem starts with the name of its field, or of its section and row, such as *Show only, condition 1*.
+Preview saves nothing and records nothing: no search in Search reports and no contact activity. The search's rules and synonyms apply as for visitors; rules with a [*Contact group* condition](rules-and-synonyms#contact-groups) do not. When the settings have a problem that would stop the search being served, Preview shows *This search can't be served:* with the problems instead of results. Each problem starts with the name of its field, or of its section and row, such as *Show only, condition 1*.
 
 ### Show only
 

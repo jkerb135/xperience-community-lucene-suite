@@ -41,7 +41,7 @@ The [server components](components) (`<lucene-suite-search-box>`, `<lucene-suite
 - `sid`/`seq` are honoured only on same-origin navigation (`Sec-Fetch-Site: same-origin`, or no header). A pasted, bookmarked or cross-site link starts a new search instead of colliding with the original visitor's rows.
 - Result links get `sr=` and click-beacon attributes only when they stay on the site; other URLs are linked plainly, and anything that is not a relative path or http/https URL is not linked.
 - A page that ran a search is sent with `Cache-Control: no-store` and is never stored by ASP.NET output caching. Do not cache search URLs in a CDN either: cached HTML replays one visitor's `sid`/`seq` and context-specific results to everyone. Add `X-Robots-Tag: noindex` yourself if results pages should not be indexed.
-- The declared search's settings ([Server components › Declare a search](components#declare-a-search)) set the page size, browse-all and contact group contexts; the site-wide defaults are `PageSize`, `SearchOnEmptyQuery` and `ContactGroupContexts` ([Configuration › Widgets](configuration#widgets-suitewidgetsoptions)). With `ContactGroupContexts` on, the current contact's contact groups are sent as rule contexts, cached 5 minutes per contact; a contact is never created for this.
+- The declared search's settings ([Server components › Declare a search](components#declare-a-search)) set the page size and browse-all; the site-wide defaults are `PageSize` and `SearchOnEmptyQuery` ([Configuration › Widgets](configuration#widgets-suitewidgetsoptions)). *Contact group* rule conditions read the current contact's groups themselves ([Rules and synonyms › Contact groups](rules-and-synonyms#contact-groups)); a contact is never created for this.
 - Override the markup with views at `Views/Shared/LuceneSuite/` in the site ([Server components › Overriding the component markup](components#overriding-the-component-markup)).
 
 ### Plugins on server-rendered pages
@@ -54,7 +54,7 @@ The DOM events `lucene-suite:hit-click` and `lucene-suite:suggestion` ([JavaScri
 
 The three widgets ([Widgets › Page Builder widgets](widgets#page-builder-widgets)) render the [server components](components) of the search they name, so they read the URL and record searches as a [search endpoint](search-endpoint#tracking) does, under the search's name.
 
-- **Preview and Page Builder edit mode are never tracked.** Searches there send `TrackAnalytics = false` and no contact-group contexts, and result links carry no `sr=` or beacon data. If the preview state cannot be read, the search is treated as preview: it is not tracked. Projectors still get `IsPreview` `false` then, and the search box widget resolves its results page as published, so no draft content reaches visitors.
+- **Preview and Page Builder edit mode are never tracked.** Searches there send `TrackAnalytics = false`, *Contact group* rule conditions see no contact groups, and result links carry no `sr=` or beacon data. If the preview state cannot be read, the search is treated as preview: it is not tracked. Projectors still get `IsPreview` `false` then, and the search box widget resolves its results page as published, so no draft content reaches visitors.
 - **Do not cache pages that contain these widgets.** That means no `<cache>` tag helper around them, no Kentico page output caching and no CDN caching of search URLs. Cached HTML replays one visitor's `sid`/`seq` links and context-specific results to everyone, and skips analytics.
 
 ## 1. Search requests
