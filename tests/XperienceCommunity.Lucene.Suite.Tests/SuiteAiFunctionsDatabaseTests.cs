@@ -12,6 +12,7 @@ using XperienceCommunity.Lucene.Suite.Ai;
 using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.Analytics.Rollup;
 using XperienceCommunity.Lucene.Suite.Documents;
+using XperienceCommunity.Lucene.Suite.Relevance;
 using XperienceCommunity.Lucene.Suite.Search;
 using XperienceCommunity.Lucene.Suite.Segments;
 
@@ -63,6 +64,28 @@ public sealed class SuiteAiFunctionsDatabaseTests
         Assert.Equal(["order {number}", "mail {email}"], page.Queries.Take(2).Select(query => query.Query));
         Assert.Equal(SuiteAiFunctions.MaxTake, page.Queries.Count);
         Assert.Equal(62, page.TotalQueries);
+    }
+
+    // Bug: a graded search holding an order number or an email reaches the model unmasked through the relevance baseline.
+    [DatabaseFact]
+    public async Task RelevanceBaseline_MasksQueryTexts()
+    {
+        var grades = KenticoServices.Value.GetRequiredService<IInfoProvider<RelevanceGradeInfo>>();
+        RelevanceGradeDatabaseTests.Cleanup(grades);
+        try
+        {
+            RelevanceGradeDatabaseTests.Add(grades, null, "order 1234567", SuiteRelevanceTests.Tea, 3, false);
+            RelevanceGradeDatabaseTests.Add(grades, null, "mail jo@example.com", SuiteRelevanceTests.Tea, 3, false);
+            var (relevance, _) = await SuiteRelevanceTests.RelevanceAsync(grades);
+
+            var measure = await SuiteAiFunctionsTests.Functions(relevance: relevance).RelevanceBaselineAsync(SuiteRelevanceTests.Index);
+
+            Assert.Equal(["mail {email}", "order {number}"], measure.Searches.Select(score => score.Query));
+        }
+        finally
+        {
+            RelevanceGradeDatabaseTests.Cleanup(grades);
+        }
     }
 
     // Bug: a segment filter shows a query only one or two of the segment's visitors searched for.

@@ -482,14 +482,18 @@ public sealed class SuiteAiFunctions
     /// <param name="method">A registered ranking method's identifier to compare with; null for the index's own.</param>
     /// <param name="language">The language whose grades are measured; null for the grades of searches in every language.</param>
     /// <param name="cancellationToken">Cancels the reads and searches.</param>
-    /// <returns>The measure; reads the grades and runs one untracked search per graded search.</returns>
+    /// <returns>The measure, with emails and long numbers in the search texts masked; reads the grades and runs one untracked search per graded search.</returns>
     /// <exception cref="ArgumentException">When the index does not exist or the ranking method is not registered.</exception>
-    public Task<SuiteRelevanceMeasure> RelevanceBaselineAsync(
+    public async Task<SuiteRelevanceMeasure> RelevanceBaselineAsync(
         [Description(IndexText)] string index,
         [Description("A ranking method identifier, as list_indexes returns an index's, to compare with; omit for the index's own.")] string? method = null,
         [Description("Content language code name whose graded searches are measured; omit for searches graded for every language.")] string? language = null,
-        CancellationToken cancellationToken = default) =>
-        relevance.MeasureAsync(Registered(index), method, language, cancellationToken);
+        CancellationToken cancellationToken = default)
+    {
+        var measure = await relevance.MeasureAsync(Registered(index), method, language, cancellationToken);
+        // Graded searches are visitors' words, masked like every other query text a function returns.
+        return measure with { Searches = [.. measure.Searches.Select(score => score with { Query = QueryScrubber.Mask(score.Query) })] };
+    }
 
     /// <summary>The index's registered name.</summary>
     /// <param name="index">The name as given; matched ignoring case.</param>

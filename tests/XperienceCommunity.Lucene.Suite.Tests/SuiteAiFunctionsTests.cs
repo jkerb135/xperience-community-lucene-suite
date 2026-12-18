@@ -11,6 +11,7 @@ using Microsoft.Extensions.Options;
 using XperienceCommunity.Lucene.Suite.Activities;
 using XperienceCommunity.Lucene.Suite.Ai;
 using XperienceCommunity.Lucene.Suite.Analytics.Reports;
+using XperienceCommunity.Lucene.Suite.Relevance;
 using XperienceCommunity.Lucene.Suite.Rules;
 using XperienceCommunity.Lucene.Suite.Search;
 using XperienceCommunity.Lucene.Suite.Stopwords;
@@ -160,9 +161,10 @@ public sealed partial class SuiteAiFunctionsTests
     /// </summary>
     internal static SuiteAiFunctions Functions(
         SearchReportService? reports = null, ISuiteRuleService? ruleService = null, RuleProvider? rules = null, SynonymProvider? synonyms = null, StopwordProvider? stopwords = null,
-        SuiteItemLookup? items = null)
+        SuiteItemLookup? items = null, SuiteRelevance? relevance = null)
     {
-        var indexes = new NamedIndexes((Index, typeof(DefaultLuceneIndexingStrategy)), (SearchReportDatabaseTests.Index, typeof(DefaultLuceneIndexingStrategy)));
+        var indexes = new NamedIndexes(
+            (Index, typeof(DefaultLuceneIndexingStrategy)), (SearchReportDatabaseTests.Index, typeof(DefaultLuceneIndexingStrategy)), (SuiteRelevanceTests.Index, typeof(DefaultLuceneIndexingStrategy)));
         var clock = new ManualClock(DateTimeOffset.Parse("2030-01-31T12:00:00Z", CultureInfo.InvariantCulture));
         var ruleTypes = new RuleTypeRegistry([typeof(RuleTypeRegistry).Assembly]);
         return new(
@@ -179,7 +181,7 @@ public sealed partial class SuiteAiFunctionsTests
             stopwords ?? FixedStopwords.None,
             rules ?? new FixedRules([]),
             ruleTypes,
-            null!,
+            relevance!,
             clock);
     }
 

@@ -73,10 +73,10 @@ public sealed class RelevanceGradeDatabaseTests
     }
 
     /// <summary>Stores one grade row of the test index.</summary>
-    private static void Add(IInfoProvider<RelevanceGradeInfo> grades, string? language, string query, Guid? item, int grade, bool draft) =>
+    internal static void Add(IInfoProvider<RelevanceGradeInfo> grades, string? language, string query, Guid? item, int grade, bool draft) =>
         grades.Set(new RelevanceGradeInfo { IndexName = SuiteRelevanceTests.Index, LanguageName = language, QueryText = query, ItemGuid = item, Grade = grade, IsDraft = draft });
 
     /// <summary>Deletes every grade row of the test index.</summary>
-    private static void Cleanup(IInfoProvider<RelevanceGradeInfo> grades) =>
+    internal static void Cleanup(IInfoProvider<RelevanceGradeInfo> grades) =>
         grades.BulkDelete(new WhereCondition().WhereEquals(nameof(RelevanceGradeInfo.IndexName), SuiteRelevanceTests.Index));
 }
