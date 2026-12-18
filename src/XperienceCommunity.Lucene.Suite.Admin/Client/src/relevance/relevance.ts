@@ -43,7 +43,8 @@ export interface MeasureResult {
 export interface SearchResult {
   readonly itemGuid: string;
   readonly title: string;
-  readonly contentType: string | null;
+  /** A safe link to the item; null when there is none. */
+  readonly url: string | null;
   readonly grade: number | null;
   readonly isDraft: boolean;
 }

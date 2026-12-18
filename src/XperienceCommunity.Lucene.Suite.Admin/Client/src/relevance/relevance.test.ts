@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { baselineText, gradeChanges, hasChanges, panelReducer, type GradedResult, type MeasureResult, type PanelState, type SearchAnswer, type SearchResult } from "./relevance.ts";
 
-const result = (itemGuid: string, grade: number | null, isDraft = false): SearchResult => ({ itemGuid, title: itemGuid, contentType: null, grade, isDraft });
+const result = (itemGuid: string, grade: number | null, isDraft = false): SearchResult => ({ itemGuid, title: itemGuid, url: null, grade, isDraft });
 
 const answer = (...results: SearchResult[]): SearchAnswer => ({ error: null, query: "lathe", results });
 

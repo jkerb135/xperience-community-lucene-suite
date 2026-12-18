@@ -1,11 +1,14 @@
 using CMS.DataEngine;
 
+using Kentico.Xperience.Lucene.Core;
+
 using Microsoft.Extensions.DependencyInjection;
 
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
 using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.Analytics.Rollup;
 using XperienceCommunity.Lucene.Suite.Relevance;
+using XperienceCommunity.Lucene.Suite.Search;
 
 using static XperienceCommunity.Lucene.Suite.Tests.DatabaseTestHost;
 
@@ -119,6 +122,37 @@ public sealed class RelevancePageDatabaseTests
             Cleanup(grades);
         }
     }
+
+    // Bug: the panel shows an unsafe or missing link, a later hit's link, an item twice, or another item's stored grade or draft flag.
+    [DatabaseFact]
+    public void SearchResults_ShowEachItemOnce_WithItsSafeLinkAndStoredGrade()
+    {
+        IReadOnlyList<SuiteSearchHit> hits =
+        [
+            Hit(First, "Lathe", "~/lathes/one"),
+            Hit(Second, "Chisel", "javascript:alert(1)"),
+            Hit(First, "Lathe again", "/other"),
+            Hit(Third, "Gouge", null),
+        ];
+        RelevanceGradeInfo[] stored =
+        [
+            new() { IndexName = Index, QueryText = "lathe", ItemGuid = null, Grade = 0 },
+            new() { IndexName = Index, QueryText = "lathe", ItemGuid = Second, Grade = 2, IsDraft = true },
+            new() { IndexName = Index, QueryText = "lathe", ItemGuid = Third, Grade = 1 },
+        ];
+
+        var results = RelevancePage.Results(hits, "Title", stored);
+
+        Assert.Equal(
+            ["Lathe|/lathes/one||False", "Chisel||2|True", "Gouge||1|False"],
+            results.Select(result => $"{result.Title}|{result.Url}|{result.Grade}|{result.IsDraft}"));
+    }
+
+    /// <summary>A hit of <paramref name="item"/> with a title and, unless null, a link.</summary>
+    private static SuiteSearchHit Hit(Guid item, string title, string? url) =>
+        new(item, 1, url is null
+            ? new Dictionary<string, IReadOnlyList<string>> { ["Title"] = [title] }
+            : new Dictionary<string, IReadOnlyList<string>> { ["Title"] = [title], [BaseDocumentProperties.URL] = [url] });
 
     /// <summary>The grade table.</summary>
     private static IInfoProvider<RelevanceGradeInfo> Grades() => KenticoServices.Value.GetRequiredService<IInfoProvider<RelevanceGradeInfo>>();

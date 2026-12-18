@@ -160,7 +160,7 @@ export const GradingPanel = ({ isVisible, query, language, canManage, onClose, o
   );
 };
 
-/** One result: its rank, title and content type, its 0 to 3 grade, and the Drafted tag with Confirm while the grade is a draft. */
+/** One result: its rank, title and link, its 0 to 3 grade, and the Drafted tag with Confirm while the grade is a draft. */
 const ResultRow = ({
   result,
   position,
@@ -180,7 +180,7 @@ const ResultRow = ({
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: Spacing.S }}>
           <span style={{ color: "var(--color-text-low-emphasis)", fontVariantNumeric: "tabular-nums" }}>{position}.</span>
           <span style={{ fontWeight: 700, overflowWrap: "anywhere" }}>{result.title}</span>
-          {result.contentType && <span style={{ color: "var(--color-text-low-emphasis)" }}>{result.contentType}</span>}
+          {result.url && <span style={{ color: "var(--color-text-low-emphasis)", overflowWrap: "anywhere" }}>{result.url}</span>}
           {result.grade !== null && result.isDraft && <Tag label={text("lucenesuite.client.relevance.drafted")} />}
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: Spacing.M }}>

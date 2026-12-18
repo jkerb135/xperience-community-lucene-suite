@@ -2,6 +2,7 @@ using CMS.DataEngine;
 using CMS.Membership;
 
 using Kentico.Xperience.Admin.Base;
+using Kentico.Xperience.Lucene.Core;
 using Kentico.Xperience.Lucene.Core.Indexing;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -9,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using XperienceCommunity.Lucene.Suite.Admin;
 using XperienceCommunity.Lucene.Suite.Admin.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Admin.Resources;
+using XperienceCommunity.Lucene.Suite.Admin.Searches;
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
 using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.Analytics.Reports;
@@ -107,19 +109,10 @@ public sealed class RelevancePage(
                 IsAdminSearch = true,
             },
             cancellationToken);
-        var stored = Rows(Grades(), indexName, languageName, query).Where(row => row.ItemGuid is not null).ToDictionary(row => row.ItemGuid!.Value);
-        var lookup = serviceProvider.GetRequiredService<SuiteItemLookup>();
         return ResponseFrom(new RelevanceSearchResult
         {
             Query = query,
-            Results = [.. SuiteItemLookup.FromHits(response.Hits, lookup.TitleField(indexName)).Select(item => new RelevanceResult
-            {
-                ItemGuid = item.ItemGuid,
-                Title = item.Title,
-                ContentType = item.ContentType,
-                Grade = stored.TryGetValue(item.ItemGuid, out var row) ? row.Grade : null,
-                IsDraft = stored.TryGetValue(item.ItemGuid, out var drafted) && drafted.IsDraft,
-            })],
+            Results = Results(response.Hits, serviceProvider.GetRequiredService<SuiteItemLookup>().TitleField(indexName), Rows(Grades(), indexName, languageName, query)),
         });
     }
 
@@ -346,6 +339,27 @@ public sealed class RelevancePage(
         return new RelevanceChangeResult { Count = added };
     }
 
+    /// <summary>A search's hits as the grading panel lists them: once per item, with its title, safe link and stored grade.</summary>
+    /// <param name="hits">The hits, best first.</param>
+    /// <param name="titleField">The index's title field; null shows each item's GUID.</param>
+    /// <param name="stored">The search's stored grade rows.</param>
+    /// <returns>The results in hit order; hits without an ItemGuid are left out.</returns>
+    internal static IReadOnlyList<RelevanceResult> Results(IReadOnlyList<SuiteSearchHit> hits, string? titleField, IEnumerable<RelevanceGradeInfo> stored)
+    {
+        var grades = stored.Where(row => row.ItemGuid is not null).ToDictionary(row => row.ItemGuid!.Value);
+        // The first hit of an item gives its link, as it gives its title.
+        var links = hits.Where(hit => hit.ItemGuid is not null).GroupBy(hit => hit.ItemGuid!.Value)
+            .ToDictionary(group => group.Key, group => SearchEditMapping.SafeLink(group.First().Fields.GetValueOrDefault(BaseDocumentProperties.URL)?.FirstOrDefault()));
+        return [.. SuiteItemLookup.FromHits(hits, titleField).Select(item => new RelevanceResult
+        {
+            ItemGuid = item.ItemGuid,
+            Title = item.Title,
+            Url = links[item.ItemGuid],
+            Grade = grades.TryGetValue(item.ItemGuid, out var row) ? row.Grade : null,
+            IsDraft = row?.IsDraft ?? false,
+        })];
+    }
+
     /// <summary>The grade rows of an index and language, of one search or of all.</summary>
     /// <param name="grades">The grade table.</param>
     /// <param name="indexName">The index.</param>
@@ -488,8 +502,8 @@ public sealed class RelevanceResult
     /// <summary>Its title (the index's first searched field), or its GUID.</summary>
     public string Title { get; set; } = string.Empty;
 
-    /// <summary>Its content type; null when the index does not store one.</summary>
-    public string? ContentType { get; set; }
+    /// <summary>Its link (a root-relative path or an http or https URL); null when the index stores none or it is not safe to follow.</summary>
+    public string? Url { get; set; }
 
     /// <summary>Its stored grade; null when ungraded.</summary>
     public int? Grade { get; set; }
