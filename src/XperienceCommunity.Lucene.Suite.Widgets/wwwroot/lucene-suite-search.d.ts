@@ -72,8 +72,9 @@ export declare function searchParams(state: SearchState, names: string[]): URLSe
  * @param state The state.
  * @param names The declared filter names.
  * @param tracking The tracker's search ID and
- *   sequence, whether the request is the visitor's submit, the search whose Did you mean started it, and the page's language (`lang`, left
- *   out when empty).
+ *   sequence, whether the request is the visitor's submit, the search whose Did you mean started it, the page's language (`lang`, left
+ *   out when empty), and `relatedTo`: the ItemGuid of an item whose related items are searched instead of text (send no `q` with it; the
+ *   endpoint never records it).
  * @returns The URL.
  */
 export declare function endpointUrl(endpoint: string, state: SearchState, names: string[], tracking?: {
@@ -82,6 +83,7 @@ export declare function endpointUrl(endpoint: string, state: SearchState, names:
     submit?: boolean;
     dym?: string | null;
     lang?: string;
+    relatedTo?: string;
 }): string;
 /**
  * A link's URL with the carried search keys of a state: the link's own path and other query keys stay, each carried key is replaced by

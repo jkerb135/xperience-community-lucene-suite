@@ -115,8 +115,9 @@ export function searchParams(state, names) {
  * @param state The state.
  * @param names The declared filter names.
  * @param tracking The tracker's search ID and
- *   sequence, whether the request is the visitor's submit, the search whose Did you mean started it, and the page's language (`lang`, left
- *   out when empty).
+ *   sequence, whether the request is the visitor's submit, the search whose Did you mean started it, the page's language (`lang`, left
+ *   out when empty), and `relatedTo`: the ItemGuid of an item whose related items are searched instead of text (send no `q` with it; the
+ *   endpoint never records it).
  * @returns The URL.
  */
 export function endpointUrl(endpoint, state, names, tracking = {}) {
@@ -131,6 +132,8 @@ export function endpointUrl(endpoint, state, names, tracking = {}) {
         params.set("dym", tracking.dym);
     if (tracking.lang)
         params.set("lang", tracking.lang);
+    if (tracking.relatedTo)
+        params.set("relatedTo", tracking.relatedTo);
     const query = params.toString();
     return query ? `${endpoint}${endpoint.includes("?") ? "&" : "?"}${query}` : endpoint;
 }

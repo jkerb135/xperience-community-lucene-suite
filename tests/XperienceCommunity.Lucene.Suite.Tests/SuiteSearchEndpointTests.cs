@@ -103,6 +103,9 @@ public sealed class SuiteSearchEndpointTests
     [InlineData("?sid=8b7e1f6c2a3d4e5f9a1b0c2d3e4f5a6b", "sid")]
     [InlineData("?q=a&submit=zqx", "submit")]
     [InlineData("?dym=00000000-0000-0000-0000-000000000000", "dym")]
+    [InlineData("?relatedTo=zqx", "relatedTo")]
+    [InlineData("?relatedTo=00000000-0000-0000-0000-000000000000", "relatedTo")]
+    [InlineData("?q=zqx&relatedTo=8b7e1f6c-2a3d-4e5f-9a1b-0c2d3e4f5a6b", "relatedTo")]
     [InlineData("?maker=zqx&maker=b&maker=c&maker=d&maker=e&maker=f&maker=g&maker=h&maker=i&maker=j&maker=k&maker=l&maker=m&maker=n&maker=o&maker=p&maker=q&maker=r&maker=s&maker=t&maker=u", "maker")]
     public async Task InvalidQueryString_Is400_NamingTheKeyWithoutTheValue(string query, string key)
     {
@@ -116,6 +119,22 @@ public sealed class SuiteSearchEndpointTests
         Assert.Equal("no-store", response.Headers.CacheControl?.ToString());
         Assert.Equal([key], Errors(body).Keys);
         Assert.DoesNotContain("zq", body);
+        Assert.Empty(host.Drain());
+    }
+
+    // Bug: relatedTo is dropped, so the endpoint answers notSearched or lists the whole index; or a related request is recorded as a search
+    // or answers with a search id for click tracking.
+    [Fact]
+    public async Task RelatedTo_SearchesTheItemsRelatedToIt_Unrecorded()
+    {
+        await using var host = await Host.Start();
+
+        var response = await host.Client.GetAsync($"{Tracked}?relatedTo={Products[0].ItemGuid}");
+
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal("ok", json.RootElement.GetProperty("status").GetString());
+        Assert.Empty(json.RootElement.GetProperty("hits").EnumerateArray());
+        Assert.Equal(JsonValueKind.Null, json.RootElement.GetProperty("searchId").ValueKind);
         Assert.Empty(host.Drain());
     }
 

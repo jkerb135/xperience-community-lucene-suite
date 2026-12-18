@@ -243,6 +243,9 @@ internal sealed class SuiteSearchEndpoint
     /// <summary>The <c>sr</c> parameter: accepted and ignored, since it belongs to the landing page of a result link.</summary>
     private const string ResultReferenceParameter = SuiteResultReference.QueryParameter;
 
+    /// <summary>The <c>relatedTo</c> parameter of the JSON endpoint: the ItemGuid of an item whose related items are searched instead of text.</summary>
+    internal const string RelatedToParameter = "relatedTo";
+
     private readonly string label;
     private readonly string? name;
     private readonly SuiteSearchDefinition definition;
@@ -545,10 +548,10 @@ internal sealed class SuiteSearchEndpoint
         }
         else
         {
-            // Tracking: never in preview, for bots or prefetches, or from another site; continuation only with sid and seq.
+            // Tracking: never in preview, for bots or prefetches, or from another site, or for related items; continuation only with sid and seq.
             // The record-off header (sent by sections that follow a page's main search) can only turn recording off, so a search is never counted twice.
             // A type-ahead keystroke is recorded only as a step of a search the browser already tracks, so typing never counts as new searches.
-            tracked = options.Track && (typeAheadField is null || input.SearchId is not null) && !preview && SuiteSearchHttp.IsSameOrigin(context.Request)
+            tracked = options.Track && input.RelatedTo is null && (typeAheadField is null || input.SearchId is not null) && !preview && SuiteSearchHttp.IsSameOrigin(context.Request)
                 && !SuiteSearchHttp.IsRecordOff(context.Request) && requestFilter.ShouldCapture();
             continues = tracked && input.SearchId is not null;
             // A new search is the visitor's submit; a continued one is a page or filter change unless the client says it was submitted.
@@ -561,6 +564,7 @@ internal sealed class SuiteSearchEndpoint
         {
             IndexName = definition.IndexName,
             Query = input.Query,
+            RelatedTo = input.RelatedTo,
             Page = input.Page,
             PageSize = pageSize,
             SearchId = continues ? input.SearchId : null,
@@ -592,7 +596,7 @@ internal sealed class SuiteSearchEndpoint
             return run with { Status = SuiteSearchPageStatus.Invalid };
         }
 
-        if (input.Query.Length == 0 && bound.State.Count == 0 && !(options.SearchOnEmptyQuery ?? site.SearchOnEmptyQuery))
+        if (input.Query.Length == 0 && input.RelatedTo is null && bound.State.Count == 0 && !(options.SearchOnEmptyQuery ?? site.SearchOnEmptyQuery))
         {
             return run with { Status = SuiteSearchPageStatus.NotSearched };
         }
@@ -706,6 +710,19 @@ internal sealed class SuiteSearchEndpoint
         foreach (var (key, values) in query)
         {
             string name = key.ToLowerInvariant();
+
+            // relatedTo belongs to the JSON endpoint alone: a page and a type-ahead endpoint treat it like any key they do not own.
+            if (strict && options.TypeAheadField is null && string.Equals(key, RelatedToParameter, StringComparison.OrdinalIgnoreCase))
+            {
+                input.RelatedTo = values.Count == 1 && SuiteSearchHttp.TryParseSearchId(values[0], out var source) ? source : null;
+                if (input.RelatedTo is null)
+                {
+                    input.Errors.Add((RelatedToParameter, "Use one item GUID other than the empty one."));
+                }
+
+                continue;
+            }
+
             if (name is not (SuiteSearchUrl.QueryParameter or SuiteSearchUrl.PageParameter or SuiteSearchUrl.SearchIdParameter or SuiteSearchUrl.SequenceParameter
                 or SuiteSearchUrl.SubmitParameter or SuiteSearchUrl.DidYouMeanParameter))
             {
@@ -781,6 +798,11 @@ internal sealed class SuiteSearchEndpoint
         else if (strict && searchIdGiven && !sequenceGiven)
         {
             input.Errors.Add((SuiteSearchUrl.SearchIdParameter, "Send sid together with seq."));
+        }
+
+        if (input.RelatedTo is not null && input.Query.Length > 0)
+        {
+            input.Errors.Add((RelatedToParameter, "Send relatedTo without q."));
         }
 
         (input.SearchId, input.Sequence) = searchId is not null && sequence is not null ? (searchId, sequence) : (null, null);
@@ -883,6 +905,9 @@ internal sealed class SuiteSearchEndpoint
 
         /// <summary>The search whose Did you mean suggestion started this one.</summary>
         public Guid? DidYouMeanOf { get; set; }
+
+        /// <summary>The ItemGuid of the item whose related items are searched, or null for a text search.</summary>
+        public Guid? RelatedTo { get; set; }
 
         /// <summary>Problems of reserved and declared keys.</summary>
         public List<(string Key, string Message)> Errors { get; } = [];
