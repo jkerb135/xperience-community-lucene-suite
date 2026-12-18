@@ -10,6 +10,7 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
 using XperienceCommunity.Lucene.Suite.Documents;
+using XperienceCommunity.Lucene.Suite.Relevance;
 using XperienceCommunity.Lucene.Suite.Search;
 using XperienceCommunity.Lucene.Suite.Semantic;
 
@@ -95,21 +96,11 @@ internal static class HeartwoodEvaluationSet
         return total / queries.Count;
     }
 
-    /// <summary>
-    /// The normalized discounted cumulative gain of <paramref name="ranked"/> at <see cref="Depth"/>: the gain 2^grade − 1 of each hit, discounted by
-    /// log2 of its rank + 1, divided by the same sum for the judged ids in the best order. 1 is the ideal ranking, 0 finds nothing relevant.
-    /// </summary>
+    /// <summary>The library's NDCG@<see cref="Depth"/> of <paramref name="ranked"/> against <paramref name="judgments"/>.</summary>
     /// <param name="ranked">The ids of the hits, best first.</param>
     /// <param name="judgments">The grade of each relevant id; ids not listed are irrelevant.</param>
-    internal static double Ndcg(IReadOnlyList<string> ranked, IReadOnlyDictionary<string, int> judgments)
-    {
-        double ideal = Dcg(judgments.Values.OrderDescending());
-        return ideal == 0 ? 0 : Dcg(ranked.Select(id => judgments.GetValueOrDefault(id))) / ideal;
-    }
-
-    /// <summary>The discounted cumulative gain of the first <see cref="Depth"/> grades, in rank order.</summary>
-    private static double Dcg(IEnumerable<int> grades) =>
-        grades.Take(Depth).Select((grade, index) => (Math.Pow(2, grade) - 1) / Math.Log2(index + 2)).Sum();
+    internal static double Ndcg(IReadOnlyList<string> ranked, IReadOnlyDictionary<string, int> judgments) =>
+        SuiteRelevance.Ndcg(Depth, [.. ranked.Select(id => judgments.GetValueOrDefault(id))], [.. judgments.Values]);
 
     /// <summary>Reads <paramref name="file"/> in <paramref name="folder"/> as camel-cased JSON.</summary>
     private static T Read<T>(string folder, string file) =>

@@ -18,6 +18,7 @@ using XperienceCommunity.Lucene.Suite.Activities;
 using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Rules;
 using XperienceCommunity.Lucene.Suite.Searches;
+using XperienceCommunity.Lucene.Suite.Relevance;
 using XperienceCommunity.Lucene.Suite.Segments;
 using XperienceCommunity.Lucene.Suite.Stopwords;
 using XperienceCommunity.Lucene.Suite.Suggestions;
@@ -44,7 +45,7 @@ internal sealed class AnalyticsModuleInstaller(
     internal const string WatermarkKeyName = "LuceneSuiteRollupWatermark";
 
     /// <summary>Schema version this build installs; bump it and add a migration step when the schema changes.</summary>
-    internal const int Version = 27;
+    internal const int Version = 28;
 
     internal const string ReceivedIndexName = "IX_LuceneSuite_SearchEvent_ReceivedUtc_SearchId";
 
@@ -88,6 +89,9 @@ internal sealed class AnalyticsModuleInstaller(
     internal const string RunningTestIndexName = "IX_LuceneSuite_Test_IndexName_Running";
     internal const string TestVariantKeyIndexName = "IX_LuceneSuite_TestVariant_TestID_VariantKey";
     internal const string TestDailyKeyIndexName = "IX_LuceneSuite_TestDaily_Day_TestGuid_VariantKey";
+
+    /// <summary>The unique key of relevance grades: one grade per index, language, search and item (one listing row per search, its item NULL).</summary>
+    internal const string RelevanceGradeKeyIndexName = "IX_LuceneSuite_RelevanceGrade_IndexName_LanguageName_QueryText_ItemGuid";
 
     private const string LockResource = "LuceneSuite.Install";
     private const int LockTimeoutMs = 120_000;
@@ -276,6 +280,18 @@ internal sealed class AnalyticsModuleInstaller(
         // Version 26: the nullable NaturalLanguageFilters column (NULL = off), added to an older IndexSettings class by its step above.
 
         // Version 27: the nullable AiReview column (NULL = off), added to an older IndexSettings class by its step above.
+
+        // Version 28: relevance grades. SQL Server treats two NULLs as equal in the unique key, so a search is listed once per language (and
+        // once for every language), and its listing row (item NULL) exists once.
+        EnsureClass(resource, RelevanceGradeInfo.TYPEINFO, "Lucene Suite relevance grade", RelevanceGradeForm());
+        CreateAscendingIndex(
+            RelevanceGradeKeyIndexName,
+            RelevanceGradeInfo.CLASS_NAME,
+            true,
+            nameof(RelevanceGradeInfo.IndexName),
+            nameof(RelevanceGradeInfo.LanguageName),
+            nameof(RelevanceGradeInfo.QueryText),
+            nameof(RelevanceGradeInfo.ItemGuid));
 
         if (installed < Version)
         {
@@ -500,6 +516,21 @@ internal sealed class AnalyticsModuleInstaller(
 
     /// <summary>Declared columns of the report segment class; only the first-enabled time allows NULL, meaning never enabled.</summary>
     /// <returns>A form definition with every column; only missing columns are added to an existing class.</returns>
+    /// <summary>The relevance grade class's columns.</summary>
+    internal static FormInfo RelevanceGradeForm()
+    {
+        var form = FormHelper.GetBasicFormDefinition(nameof(RelevanceGradeInfo.RelevanceGradeID));
+        Add(form, nameof(RelevanceGradeInfo.RelevanceGradeGuid), FieldDataType.Guid);
+        Add(form, nameof(RelevanceGradeInfo.IndexName), FieldDataType.Text, SearchEventInfo.IndexNameMaxLength);
+        Add(form, nameof(RelevanceGradeInfo.LanguageName), FieldDataType.Text, SearchEventInfo.LanguageNameMaxLength, allowEmpty: true);
+        Add(form, nameof(RelevanceGradeInfo.QueryText), FieldDataType.Text, SearchEventInfo.QueryTextMaxLength);
+        Add(form, nameof(RelevanceGradeInfo.ItemGuid), FieldDataType.Guid, allowEmpty: true);
+        Add(form, nameof(RelevanceGradeInfo.Grade), FieldDataType.Integer);
+        Add(form, nameof(RelevanceGradeInfo.IsDraft), FieldDataType.Boolean);
+        Add(form, nameof(RelevanceGradeInfo.LastModified), FieldDataType.DateTime);
+        return form;
+    }
+
     internal static FormInfo SegmentForm()
     {
         var form = FormHelper.GetBasicFormDefinition(nameof(SegmentInfo.SegmentID));

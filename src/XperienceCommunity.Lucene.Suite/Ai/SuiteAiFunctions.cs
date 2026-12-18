@@ -12,6 +12,7 @@ using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.Analytics.Reports;
 using XperienceCommunity.Lucene.Suite.Analytics.Reports.Insights;
 using XperienceCommunity.Lucene.Suite.IndexSettings;
+using XperienceCommunity.Lucene.Suite.Relevance;
 using XperienceCommunity.Lucene.Suite.Rules;
 using XperienceCommunity.Lucene.Suite.Search;
 using XperienceCommunity.Lucene.Suite.Segments;
@@ -56,6 +57,7 @@ public sealed class SuiteAiFunctions
     private readonly StopwordProvider stopwordProvider;
     private readonly RuleProvider ruleProvider;
     private readonly RuleTypeRegistry ruleTypes;
+    private readonly SuiteRelevance relevance;
     private readonly TimeProvider clock;
 
     /// <summary>Creates the functions over the Suite's services.</summary>
@@ -72,6 +74,7 @@ public sealed class SuiteAiFunctions
     /// <param name="stopwordProvider">The stopwords searches use.</param>
     /// <param name="ruleProvider">The rules searches use.</param>
     /// <param name="ruleTypes">The registered rule condition and action types.</param>
+    /// <param name="relevance">Measures the graded searches.</param>
     /// <param name="clock">The time rules are evaluated at.</param>
     internal SuiteAiFunctions(
         ILuceneIndexManager indexes,
@@ -87,11 +90,12 @@ public sealed class SuiteAiFunctions
         StopwordProvider stopwordProvider,
         RuleProvider ruleProvider,
         RuleTypeRegistry ruleTypes,
+        SuiteRelevance relevance,
         TimeProvider clock)
     {
         (this.indexes, this.reports, this.insights, this.items, this.indexSettings) = (indexes, reports, insights, items, indexSettings);
         (this.ruleService, this.synonyms, this.stopwordSets, this.segments) = (ruleService, synonyms, stopwordSets, segments);
-        (this.synonymProvider, this.stopwordProvider, this.ruleProvider, this.ruleTypes, this.clock) = (synonymProvider, stopwordProvider, ruleProvider, ruleTypes, clock);
+        (this.synonymProvider, this.stopwordProvider, this.ruleProvider, this.ruleTypes, this.relevance, this.clock) = (synonymProvider, stopwordProvider, ruleProvider, ruleTypes, relevance, clock);
         Functions =
         [
             Function(nameof(ListIndexes), "list_indexes",
@@ -115,6 +119,8 @@ public sealed class SuiteAiFunctions
             Function(nameof(ValidateSynonym), "validate_synonym",
                 "Checks a proposed synonym as the admin would, without saving it; the user saves synonyms in the admin. Returns whether it is valid, the errors with their field paths, and the synonym normalized as it would be saved. Limits: at most 20 terms, 100 characters and 5 words per term."),
             Function(nameof(ValidateRuleAsync), "validate_rule", RuleDescription()),
+            Function(nameof(RelevanceBaselineAsync), "relevance_baseline",
+                "How well an index ranks the searches people graded in the admin (Site search → Relevance): the mean NDCG@10 from 0 (nothing relevant on top) to 1 (the best results first), and each graded search's score. Drafted grades do not count. Runs the searches as the admin preview does, without recording them; give a ranking method to compare it with the index's own."),
         ];
     }
 
@@ -466,6 +472,20 @@ public sealed class SuiteAiFunctions
         var found = await ruleService.ValidateAsync(suiteRule, cancellationToken);
         return new SuiteAiRuleValidation(found.Count == 0, [.. found.Select(error => new SuiteAiValidationError(error.Path, error.Message))]);
     }
+
+    /// <summary>Measures an index's graded searches, as the Relevance page's baseline does.</summary>
+    /// <param name="index">The index name.</param>
+    /// <param name="method">A registered ranking method's identifier to compare with; null for the index's own.</param>
+    /// <param name="language">The language whose grades are measured; null for the grades of searches in every language.</param>
+    /// <param name="cancellationToken">Cancels the reads and searches.</param>
+    /// <returns>The measure; reads the grades and runs one untracked search per graded search.</returns>
+    /// <exception cref="ArgumentException">When the index does not exist or the ranking method is not registered.</exception>
+    public Task<SuiteRelevanceMeasure> RelevanceBaselineAsync(
+        [Description(IndexText)] string index,
+        [Description("A ranking method identifier, as list_indexes returns an index's, to compare with; omit for the index's own.")] string? method = null,
+        [Description("Content language code name whose graded searches are measured; omit for searches graded for every language.")] string? language = null,
+        CancellationToken cancellationToken = default) =>
+        relevance.MeasureAsync(Registered(index), method, language, cancellationToken);
 
     /// <summary>The index's registered name.</summary>
     /// <param name="index">The name as given; matched ignoring case.</param>

@@ -22,6 +22,7 @@ using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Rules;
 using XperienceCommunity.Lucene.Suite.Searches;
+using XperienceCommunity.Lucene.Suite.Relevance;
 using XperienceCommunity.Lucene.Suite.Segments;
 using XperienceCommunity.Lucene.Suite.Suggestions;
 using XperienceCommunity.Lucene.Suite.Stopwords;
@@ -408,7 +409,7 @@ public sealed class AnalyticsInstallerDatabaseTests
         AssertInstalledOnce();
         Assert.Equal(definitions, kept.Select(ClassDefinition).ToArray());
         Assert.Equal(
-            indexes.Append(AnalyticsModuleInstaller.StopwordSetIndexName).Append(AnalyticsModuleInstaller.IndexSettingsIndexName).Append(AnalyticsModuleInstaller.SearchDefinitionIndexName).Append(AnalyticsModuleInstaller.CuratedSuggestionIndexName).Concat(TestKeys).Order(StringComparer.Ordinal),
+            indexes.Append(AnalyticsModuleInstaller.StopwordSetIndexName).Append(AnalyticsModuleInstaller.IndexSettingsIndexName).Append(AnalyticsModuleInstaller.SearchDefinitionIndexName).Append(AnalyticsModuleInstaller.CuratedSuggestionIndexName).Concat(TestKeys).Append(AnalyticsModuleInstaller.RelevanceGradeKeyIndexName).Order(StringComparer.Ordinal),
             Strings("SELECT name FROM sys.indexes WHERE name LIKE 'IX[_]LuceneSuite[_]%'").Order(StringComparer.Ordinal));
         Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_Class WHERE ClassName = '{StopwordSetInfo.CLASS_NAME}' AND ClassDisplayName = 'Lucene Suite stopword set'"));
         Assert.Equal(
@@ -440,7 +441,7 @@ public sealed class AnalyticsInstallerDatabaseTests
         AssertInstalledOnce();
         Assert.Equal(definitions, kept.Select(ClassDefinition).ToArray());
         Assert.Equal(
-            indexes.Append(AnalyticsModuleInstaller.IndexSettingsIndexName).Append(AnalyticsModuleInstaller.SearchDefinitionIndexName).Append(AnalyticsModuleInstaller.CuratedSuggestionIndexName).Concat(TestKeys).Order(StringComparer.Ordinal),
+            indexes.Append(AnalyticsModuleInstaller.IndexSettingsIndexName).Append(AnalyticsModuleInstaller.SearchDefinitionIndexName).Append(AnalyticsModuleInstaller.CuratedSuggestionIndexName).Concat(TestKeys).Append(AnalyticsModuleInstaller.RelevanceGradeKeyIndexName).Order(StringComparer.Ordinal),
             Strings("SELECT name FROM sys.indexes WHERE name LIKE 'IX[_]LuceneSuite[_]%'").Order(StringComparer.Ordinal));
         Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_Class WHERE ClassName = '{IndexSettingsInfo.CLASS_NAME}' AND ClassDisplayName = 'Lucene Suite index settings'"));
         Assert.Equal(
@@ -1423,6 +1424,42 @@ public sealed class AnalyticsInstallerDatabaseTests
         Execute("DELETE FROM LuceneSuite_IndexSettings WHERE IndexName = 'upgrade-test'");
     }
 
+    // Bug: a version 27 database gets no grade table (the Relevance page fails), gets it twice, or without the key that keeps one grade per
+    // search and item, one listing row per search, and one per language.
+    [DatabaseFact]
+    public void Version27Database_UpgradesToVersion28_CreatingTheRelevanceGradeClassWithItsUniqueKey()
+    {
+        var services = KenticoServices.Value;
+        CreateInstaller(services).Install();
+        Assert.True(AnalyticsModuleInstaller.Version >= 28);
+        string[] kept = [SearchEventInfo.CLASS_NAME, SearchInteractionInfo.CLASS_NAME, SearchDailyInfo.CLASS_NAME, RuleInfo.CLASS_NAME, SynonymInfo.CLASS_NAME, BlockedSuggestionInfo.CLASS_NAME, ItemDailyInfo.CLASS_NAME, StopwordSetInfo.CLASS_NAME, IndexSettingsInfo.CLASS_NAME, SearchDefinitionInfo.CLASS_NAME, CuratedSuggestionInfo.CLASS_NAME, TestInfo.CLASS_NAME, TestVariantInfo.CLASS_NAME, TestDailyInfo.CLASS_NAME, SegmentInfo.CLASS_NAME];
+        RemoveSuiteObjects(keep: kept);
+        SetInstalledVersion(27);
+
+        CreateInstaller(services).Install();
+        CreateInstaller(services).Install();
+
+        AssertInstalledOnce();
+        Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_Class WHERE ClassName = '{RelevanceGradeInfo.CLASS_NAME}' AND ClassDisplayName = 'Lucene Suite relevance grade'"));
+        Assert.Equal(
+            "Grade:int:0,IndexName:nvarchar:0,IsDraft:bit:0,ItemGuid:uniqueidentifier:1,LanguageName:nvarchar:1,LastModified:datetime2:0,QueryText:nvarchar:0,RelevanceGradeGuid:uniqueidentifier:0,RelevanceGradeID:int:0",
+            string.Join(',', Columns("LuceneSuite_RelevanceGrade")));
+        Assert.True(RelevanceGradeInfo.TYPEINFO.ContinuousIntegrationSettings.Enabled);
+
+        const string item = "'dddddddd-0000-0000-0000-000000000001'";
+        Execute(GradeInsert("NULL", "NULL") + GradeInsert("NULL", item) + GradeInsert("'de'", "NULL") + GradeInsert("'de'", item));
+        Assert.Throws<SqlException>(() => Execute(GradeInsert("NULL", item)));
+        Assert.Throws<SqlException>(() => Execute(GradeInsert("NULL", "NULL")));
+        Assert.Throws<SqlException>(() => Execute(GradeInsert("'de'", item)));
+        Execute("DELETE FROM LuceneSuite_RelevanceGrade WHERE IndexName = 'upgrade-test'");
+
+        static string GradeInsert(string language, string itemGuid) =>
+            $"""
+            INSERT INTO LuceneSuite_RelevanceGrade (RelevanceGradeGuid, IndexName, LanguageName, QueryText, ItemGuid, Grade, IsDraft, LastModified)
+            VALUES (NEWID(), 'upgrade-test', {language}, 'lathe', {itemGuid}, 2, 0, SYSUTCDATETIME());
+            """;
+    }
+
     // Bug: a version 23 database gets no segment table (saving a segment fails), gets it twice, or with a column that refuses a segment never enabled.
     [DatabaseFact]
     public void Version23Database_UpgradesToVersion24_CreatingTheSegmentClass()
@@ -1598,7 +1635,7 @@ public sealed class AnalyticsInstallerDatabaseTests
     // Raw SQL because Kentico refuses to delete a class whose Info type is compiled in; the caches are cleared afterwards.
     private static void RemoveSuiteObjects(string[] keep)
     {
-        string[] all = [SegmentInfo.CLASS_NAME, TestDailyInfo.CLASS_NAME, TestVariantInfo.CLASS_NAME, TestInfo.CLASS_NAME, CuratedSuggestionInfo.CLASS_NAME, SearchDefinitionInfo.CLASS_NAME, IndexSettingsInfo.CLASS_NAME, StopwordSetInfo.CLASS_NAME, ItemDailyInfo.CLASS_NAME, BlockedSuggestionInfo.CLASS_NAME, SynonymInfo.CLASS_NAME, RuleInfo.CLASS_NAME, SearchDailyInfo.CLASS_NAME, SearchInteractionInfo.CLASS_NAME, SearchEventInfo.CLASS_NAME];
+        string[] all = [RelevanceGradeInfo.CLASS_NAME, SegmentInfo.CLASS_NAME, TestDailyInfo.CLASS_NAME, TestVariantInfo.CLASS_NAME, TestInfo.CLASS_NAME, CuratedSuggestionInfo.CLASS_NAME, SearchDefinitionInfo.CLASS_NAME, IndexSettingsInfo.CLASS_NAME, StopwordSetInfo.CLASS_NAME, ItemDailyInfo.CLASS_NAME, BlockedSuggestionInfo.CLASS_NAME, SynonymInfo.CLASS_NAME, RuleInfo.CLASS_NAME, SearchDailyInfo.CLASS_NAME, SearchInteractionInfo.CLASS_NAME, SearchEventInfo.CLASS_NAME];
         foreach (string className in all.Except(keep))
         {
             Execute($"DROP TABLE IF EXISTS [{className.Replace('.', '_')}]; DELETE FROM CMS_Class WHERE ClassName = '{className}';");

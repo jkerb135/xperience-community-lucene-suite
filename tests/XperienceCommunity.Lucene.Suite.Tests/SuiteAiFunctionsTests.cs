@@ -49,6 +49,7 @@ public sealed partial class SuiteAiFunctionsTests
     [InlineData("list_synonyms", """{"index":"typo"}""", "'typo'")]
     [InlineData("list_stopwords", """{"index":"typo"}""", "'typo'")]
     [InlineData("list_rules", """{"index":"typo"}""", "'typo'")]
+    [InlineData("relevance_baseline", """{"index":"typo"}""", "'typo'")]
     [InlineData("search_overview", """{"index":"ai-test","from":"2030-01-05","to":"2030-01-02"}""", "must not be after To")]
     [InlineData("top_searches", """{"index":"ai-test","from":"2030-01-01","to":"2030-02-01"}""", "after today")]
     [InlineData("top_searches", """{"index":"ai-test","from":"2030-01-01","to":"2030-01-02","sort":"best"}""", "'best'")]
@@ -177,6 +178,7 @@ public sealed partial class SuiteAiFunctionsTests
             stopwords ?? FixedStopwords.None,
             rules ?? new FixedRules([]),
             ruleTypes,
+            null!,
             clock);
     }
 

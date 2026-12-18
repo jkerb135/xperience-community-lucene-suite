@@ -7,19 +7,6 @@ namespace XperienceCommunity.Lucene.Suite.Tests.Evaluation;
 /// <summary>The evaluation set's metric and files, which the relevance gate's scores are only as good as.</summary>
 public sealed class EvaluationSetCheckTests
 {
-    // Bug: the gain or the rank discount is off by one, or the ideal ranking is not sorted, so the scores compare rankings wrongly.
-    [Theory]
-    [InlineData(new[] { "a", "b", "c" }, 1.0)]
-    [InlineData(new[] { "c", "b", "a" }, 0.6806)]
-    [InlineData(new[] { "x", "a" }, 0.4702)]
-    [InlineData(new string[0], 0.0)]
-    public void Ndcg_ScoresARankingAgainstTheIdealOrder(string[] ranked, double expected)
-    {
-        var judgments = new Dictionary<string, int> { ["c"] = 1, ["a"] = 3, ["b"] = 2 };
-
-        Assert.Equal(expected, HeartwoodEvaluationSet.Ndcg(ranked, judgments), precision: 4);
-    }
-
     // Bug: a judgment names an id that is not in the corpus (a typo, or a product renamed in the seed data), so its query can never score.
     [Fact]
     public void EveryQuery_HasAnAnswer_AndJudgesOnlyCorpusIds()

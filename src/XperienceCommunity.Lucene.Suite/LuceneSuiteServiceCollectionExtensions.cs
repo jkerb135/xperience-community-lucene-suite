@@ -26,6 +26,7 @@ using XperienceCommunity.Lucene.Suite.Documents;
 using XperienceCommunity.Lucene.Suite.Filters;
 using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Ranking;
+using XperienceCommunity.Lucene.Suite.Relevance;
 using XperienceCommunity.Lucene.Suite.Rules;
 using XperienceCommunity.Lucene.Suite.Search;
 using XperienceCommunity.Lucene.Suite.Searches;
@@ -177,6 +178,12 @@ public static class LuceneSuiteServiceCollectionExtensions
         services.TryAddSingleton<SearchReportService>();
         services.TryAddSingleton<ISuiteSearchMetrics, SuiteSearchMetrics>();
         services.TryAddSingleton<SearchInsightService>();
+        services.TryAddSingleton(provider => new SuiteRelevance(
+            provider.GetRequiredService<SuiteSearchService>(),
+            provider.GetRequiredService<IInfoProvider<RelevanceGradeInfo>>(),
+            provider.GetRequiredService<ILuceneIndexManager>(),
+            provider.GetRequiredService<IndexSettingsProvider>(),
+            provider.GetRequiredService<RankingMethodRegistry>()));
         services.TryAddSingleton(provider => new SuiteAiFunctions(
             provider.GetRequiredService<ILuceneIndexManager>(),
             provider.GetRequiredService<SearchReportService>(),
@@ -191,6 +198,7 @@ public static class LuceneSuiteServiceCollectionExtensions
             provider.GetRequiredService<StopwordProvider>(),
             provider.GetRequiredService<RuleProvider>(),
             provider.GetRequiredService<RuleTypeRegistry>(),
+            provider.GetRequiredService<SuiteRelevance>(),
             provider.GetRequiredService<TimeProvider>()));
         services.AddHostedService<AnalyticsRollupJob>();
         services.Configure<CookieLevelOptions>(cookies =>

@@ -233,7 +233,8 @@ public sealed class HybridSearchTests
     /// <summary>
     /// The search service over <paramref name="index"/> for an anonymous visitor, with <paramref name="method"/> as the index's ranking method.
     /// The index is this class's test index unless <paramref name="luceneIndex"/> names another, whose strategy <paramref name="register"/> adds.
-    /// Did you mean loads its candidates from <paramref name="suggestions"/>, by default none.
+    /// Did you mean loads its candidates from <paramref name="suggestions"/>, by default none. A given <paramref name="indexSettings"/> replaces the
+    /// fixed settings, <paramref name="method"/> included.
     /// </summary>
     internal static CapturingSearch Service(
         IndexParts index,
@@ -244,7 +245,8 @@ public sealed class HybridSearchTests
         RuleDefinition[]? rules = null,
         Action<IServiceCollection>? register = null,
         LuceneIndex? luceneIndex = null,
-        FixedSuggestionLists? suggestions = null)
+        FixedSuggestionLists? suggestions = null,
+        IndexSettingsProvider? indexSettings = null)
     {
         luceneIndex ??= TestIndexes.Named(Index, typeof(HybridStrategy), Analyzer);
         var options = new SuiteSearchOptions();
@@ -269,7 +271,7 @@ public sealed class HybridSearchTests
             new FacetedSearch(index),
             services.BuildServiceProvider(),
             new DefaultSearchQueryFactory(Microsoft.Extensions.Options.Options.Create(options)),
-            new FixedIndexSettings(options, EffectiveIndexSettings.Defaults(options, luceneIndex.IndexName) with { RankingMethod = method }),
+            indexSettings ?? new FixedIndexSettings(options, EffectiveIndexSettings.Defaults(options, luceneIndex.IndexName) with { RankingMethod = method }),
             new FixedRules(rules ?? []),
             FixedSynonyms.None,
             FixedStopwords.None,

@@ -2532,3 +2532,68 @@ XperienceCommunity.Lucene.Suite.Search.SuiteChatOptions.ReviewTimeout.get -> Sys
 XperienceCommunity.Lucene.Suite.Search.SuiteChatOptions.ReviewTimeout.set -> void
 virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.AiReview.get -> bool?
 virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.AiReview.set -> void
+XperienceCommunity.Lucene.Suite.Relevance.RelevanceGradeInfo
+XperienceCommunity.Lucene.Suite.Relevance.RelevanceGradeInfo.RelevanceGradeInfo() -> void
+XperienceCommunity.Lucene.Suite.Relevance.RelevanceGradeInfo.RelevanceGradeInfo(System.Data.DataRow! dr) -> void
+XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevance
+XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevance.MeasureAsync(string! indexName, string? rankingMethod = null, string? languageName = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceMeasure!>!
+XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceMeasure
+XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceMeasure.<Clone>$() -> XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceMeasure!
+XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceMeasure.Deconstruct(out string! RankingMethod, out double? MeanNdcg, out System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceScore!>! Searches) -> void
+XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceMeasure.Equals(XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceMeasure? other) -> bool
+XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceMeasure.MeanNdcg.get -> double?
+XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceMeasure.MeanNdcg.init -> void
+XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceMeasure.RankingMethod.get -> string!
+XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceMeasure.RankingMethod.init -> void
+XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceMeasure.Searches.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceScore!>!
+XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceMeasure.Searches.init -> void
+XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceMeasure.SuiteRelevanceMeasure(string! RankingMethod, double? MeanNdcg, System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceScore!>! Searches) -> void
+XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceScore
+XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceScore.<Clone>$() -> XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceScore!
+XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceScore.Deconstruct(out string! Query, out double? Ndcg, out int GradedResults) -> void
+XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceScore.Equals(XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceScore? other) -> bool
+XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceScore.GradedResults.get -> int
+XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceScore.GradedResults.init -> void
+XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceScore.Ndcg.get -> double?
+XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceScore.Ndcg.init -> void
+XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceScore.Query.get -> string!
+XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceScore.Query.init -> void
+XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceScore.SuiteRelevanceScore(string! Query, double? Ndcg, int GradedResults) -> void
+const XperienceCommunity.Lucene.Suite.Relevance.RelevanceGradeInfo.CLASS_NAME = "LuceneSuite.RelevanceGrade" -> string!
+const XperienceCommunity.Lucene.Suite.Relevance.RelevanceGradeInfo.MaxGrade = 3 -> int
+const XperienceCommunity.Lucene.Suite.Relevance.RelevanceGradeInfo.MinGrade = 0 -> int
+const XperienceCommunity.Lucene.Suite.Relevance.RelevanceGradeInfo.OBJECT_TYPE = "lucenesuite.relevancegrade" -> string!
+const XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevance.Depth = 10 -> int
+override XperienceCommunity.Lucene.Suite.Relevance.RelevanceGradeInfo.DeleteObject() -> void
+override XperienceCommunity.Lucene.Suite.Relevance.RelevanceGradeInfo.SetObject() -> void
+override XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceMeasure.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceMeasure.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceMeasure.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceScore.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceScore.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceScore.ToString() -> string!
+static XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevance.Ndcg(int k, System.Collections.Generic.IReadOnlyList<int>! rankedGrades, System.Collections.Generic.IReadOnlyList<int>! allGrades) -> double
+static XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceMeasure.operator !=(XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceMeasure? left, XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceMeasure? right) -> bool
+static XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceMeasure.operator ==(XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceMeasure? left, XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceMeasure? right) -> bool
+static XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceScore.operator !=(XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceScore? left, XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceScore? right) -> bool
+static XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceScore.operator ==(XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceScore? left, XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceScore? right) -> bool
+static readonly XperienceCommunity.Lucene.Suite.Relevance.RelevanceGradeInfo.TYPEINFO -> CMS.DataEngine.ObjectTypeInfo!
+virtual XperienceCommunity.Lucene.Suite.Relevance.RelevanceGradeInfo.Grade.get -> int
+virtual XperienceCommunity.Lucene.Suite.Relevance.RelevanceGradeInfo.Grade.set -> void
+virtual XperienceCommunity.Lucene.Suite.Relevance.RelevanceGradeInfo.IndexName.get -> string!
+virtual XperienceCommunity.Lucene.Suite.Relevance.RelevanceGradeInfo.IndexName.set -> void
+virtual XperienceCommunity.Lucene.Suite.Relevance.RelevanceGradeInfo.IsDraft.get -> bool
+virtual XperienceCommunity.Lucene.Suite.Relevance.RelevanceGradeInfo.IsDraft.set -> void
+virtual XperienceCommunity.Lucene.Suite.Relevance.RelevanceGradeInfo.ItemGuid.get -> System.Guid?
+virtual XperienceCommunity.Lucene.Suite.Relevance.RelevanceGradeInfo.ItemGuid.set -> void
+virtual XperienceCommunity.Lucene.Suite.Relevance.RelevanceGradeInfo.LanguageName.get -> string?
+virtual XperienceCommunity.Lucene.Suite.Relevance.RelevanceGradeInfo.LanguageName.set -> void
+virtual XperienceCommunity.Lucene.Suite.Relevance.RelevanceGradeInfo.LastModified.get -> System.DateTime
+virtual XperienceCommunity.Lucene.Suite.Relevance.RelevanceGradeInfo.LastModified.set -> void
+virtual XperienceCommunity.Lucene.Suite.Relevance.RelevanceGradeInfo.QueryText.get -> string!
+virtual XperienceCommunity.Lucene.Suite.Relevance.RelevanceGradeInfo.QueryText.set -> void
+virtual XperienceCommunity.Lucene.Suite.Relevance.RelevanceGradeInfo.RelevanceGradeGuid.get -> System.Guid
+virtual XperienceCommunity.Lucene.Suite.Relevance.RelevanceGradeInfo.RelevanceGradeGuid.set -> void
+virtual XperienceCommunity.Lucene.Suite.Relevance.RelevanceGradeInfo.RelevanceGradeID.get -> int
+virtual XperienceCommunity.Lucene.Suite.Relevance.RelevanceGradeInfo.RelevanceGradeID.set -> void
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiFunctions.RelevanceBaselineAsync(string! index, string? method = null, string? language = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceMeasure!>!
