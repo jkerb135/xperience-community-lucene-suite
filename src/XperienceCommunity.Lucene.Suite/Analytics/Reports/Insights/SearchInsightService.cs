@@ -99,7 +99,8 @@ internal sealed class SearchInsightService(
             .WhereNotEmpty(nameof(SearchDailyInfo.QueryText))
             .WhereIn(nameof(SearchDailyInfo.QueryText), Surfacing.Query(daily, range.IndexName, options.Value.Analytics.Surfacing)))
             .GroupBy(nameof(SearchDailyInfo.QueryText))
-            .Having(string.Create(CultureInfo.InvariantCulture, $"SUM(CASE WHEN [Day] >= {FromParameter} THEN [{searches}] ELSE 0 END) >= {settings.MinSearches}"))
+            // A segment's query also needs the segment minimum, so a finding never names a query too few of the segment's searches share.
+            .Having(string.Create(CultureInfo.InvariantCulture, $"SUM(CASE WHEN [Day] >= {FromParameter} THEN [{searches}] ELSE 0 END) >= {Math.Max(settings.MinSearches, range.MinRowSearches)}"))
             .OrderByDescending(searches)
             .OrderByAscending(nameof(SearchDailyInfo.QueryText));
         query.EnsureParameters().Add(FromParameter, RollupScheduler.Midnight(range.From));

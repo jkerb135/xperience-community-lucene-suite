@@ -131,8 +131,12 @@ internal sealed class SearchReportService(
         ArgumentOutOfRangeException.ThrowIfGreaterThan(take, MaxTake);
 
         // Surfaced membership is decided by SQL on both sides, so the database collation alone defines text equality.
-        var namedRows = Summed(range, nameof(SearchDailyInfo.QueryText))
-            .WhereIn(nameof(SearchDailyInfo.QueryText), Surfacing.Query(daily, range.IndexName, options.Value.Analytics.Surfacing))
+        var namedQuery = Summed(range, nameof(SearchDailyInfo.QueryText))
+            .WhereIn(nameof(SearchDailyInfo.QueryText), Surfacing.Query(daily, range.IndexName, options.Value.Analytics.Surfacing));
+        // A segment's query with fewer searches than the minimum is not named, so it counts in "(other)" below.
+        var namedRows = (range.MinRowSearches > 0
+                ? namedQuery.Having(string.Create(CultureInfo.InvariantCulture, $"SUM([{nameof(SearchDailyInfo.Searches)}]) >= {range.MinRowSearches}"))
+                : namedQuery)
             .GetEnumerableTypedResult()
             .ToList();
         var named = namedRows.Select(row => ToRow(row.QueryText, ToTotals([row])));
@@ -246,10 +250,12 @@ internal sealed class SearchReportService(
             { "@To", RollupScheduler.Midnight(range.To) },
             { "@Skip", skip },
             { "@Take", take },
+            { "@MinRow", range.MinRowSearches },
         };
         string sourceFilter = FilterSql(range, string.Empty, parameters);
 
-        // The totals row always comes back, so the count and sums are known even for a page past the end.
+        // The totals row always comes back, so the count and sums are known even for a page past the end. A segment's item with fewer clicked
+        // searches than the minimum is left out of the list and its count, but its clicks and conversions stay in the sums.
         string sql = $"""
             WITH Items AS (
                 SELECT ItemGuid,
@@ -261,8 +267,8 @@ internal sealed class SearchReportService(
                 GROUP BY ItemGuid
                 HAVING SUM(CAST(ClickedSearches AS bigint)) + SUM(CAST(Conversions AS bigint)) > 0)
             SELECT Totals.TotalCount, Totals.TotalClickedSearches, Totals.TotalConversions, Page.ItemGuid, Page.ClickedSearches, Page.Conversions, Page.AvgPosition
-            FROM (SELECT COUNT(*) AS TotalCount, ISNULL(SUM(ClickedSearches), 0) AS TotalClickedSearches, ISNULL(SUM(Conversions), 0) AS TotalConversions FROM Items) AS Totals
-            OUTER APPLY (SELECT ItemGuid, ClickedSearches, Conversions, AvgPosition FROM Items ORDER BY {orderBy} OFFSET @Skip ROWS FETCH NEXT @Take ROWS ONLY) AS Page
+            FROM (SELECT COUNT(CASE WHEN ClickedSearches >= @MinRow THEN 1 END) AS TotalCount, ISNULL(SUM(ClickedSearches), 0) AS TotalClickedSearches, ISNULL(SUM(Conversions), 0) AS TotalConversions FROM Items) AS Totals
+            OUTER APPLY (SELECT ItemGuid, ClickedSearches, Conversions, AvgPosition FROM Items WHERE ClickedSearches >= @MinRow ORDER BY {orderBy} OFFSET @Skip ROWS FETCH NEXT @Take ROWS ONLY) AS Page
             ORDER BY {orderBy}
             """;
 
@@ -398,7 +404,11 @@ internal sealed class SearchReportService(
             throw new ArgumentException($"Segment {segmentId} does not exist.", nameof(segmentId));
         }
 
-        var range = new ReportRange(indexName, from, to, source, languageName, withoutLanguage) { SegmentId = segmentId };
+        var range = new ReportRange(indexName, from, to, source, languageName, withoutLanguage)
+        {
+            SegmentId = segmentId,
+            MinRowSearches = segmentId > 0 ? options.Value.Analytics.MinSegmentRowSearches : 0,
+        };
         int maxDays = (int)options.Value.Analytics.Retention.DailyRetention.TotalDays;
         if (range.Days > maxDays)
         {

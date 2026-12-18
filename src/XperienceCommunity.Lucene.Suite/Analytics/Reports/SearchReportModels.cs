@@ -11,6 +11,12 @@ internal sealed record ReportRange(string IndexName, DateOnly From, DateOnly To,
     /// <summary>The report segment counted: 0 (the default) counts all searches, another ID only the searches of that segment.</summary>
     public int SegmentId { get; init; }
 
+    /// <summary>
+    /// Fewest searches a query row, or clicked searches an item row, needs over the range to be shown by its text or GUID; 0 shows every row.
+    /// Set for a report segment, whose rows could otherwise show the searches of a single visitor.
+    /// </summary>
+    public int MinRowSearches { get; init; }
+
     /// <summary>Number of days in the range.</summary>
     public int Days => To.DayNumber - From.DayNumber + 1;
 

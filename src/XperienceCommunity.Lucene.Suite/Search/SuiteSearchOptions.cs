@@ -162,6 +162,12 @@ public sealed class SuiteAnalyticsOptions
     /// </summary>
     public TimeSpan SegmentBudget { get; set; } = TimeSpan.FromMilliseconds(30);
 
+    /// <summary>
+    /// Fewest searches a query, or clicked searches an item, needs in a report segment's range before reports and insights show it by text or
+    /// GUID; smaller rows count in "(other)" and the totals only, so a narrow segment can't reveal one visitor's searches. At least 1. Default 5.
+    /// </summary>
+    public int MinSegmentRowSearches { get; set; } = 5;
+
     /// <summary>How requests merge into logical searches; clients must use the same values.</summary>
     public SuiteMergeOptions Merge { get; } = new();
 

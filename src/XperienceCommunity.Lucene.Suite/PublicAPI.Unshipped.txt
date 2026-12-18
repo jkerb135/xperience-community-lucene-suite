@@ -1954,3 +1954,5 @@ virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.SegmentID.get 
 virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.SegmentID.set -> void
 override XperienceCommunity.Lucene.Suite.Analytics.ItemDailyInfo.LoadDefaultData() -> void
 override XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.LoadDefaultData() -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteAnalyticsOptions.MinSegmentRowSearches.get -> int
+XperienceCommunity.Lucene.Suite.Search.SuiteAnalyticsOptions.MinSegmentRowSearches.set -> void

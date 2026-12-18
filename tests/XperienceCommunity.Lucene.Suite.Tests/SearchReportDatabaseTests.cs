@@ -88,6 +88,45 @@ public sealed class SearchReportDatabaseTests(ITestOutputHelper output)
         }
     }
 
+    // Bug: a report segment names a query, a finding or an item that one or two of its searches had, so a narrow segment shows what a single
+    // visitor searched for or clicked; or the hidden rows drop out of the totals, or the view of all searches hides small rows too.
+    [DatabaseFact]
+    public void SegmentReports_NameOnlyRowsWithTheSegmentMinimum_AndKeepTheRestInOtherAndTheTotals()
+    {
+        var segments = KenticoServices.Value.GetRequiredService<IInfoProvider<SegmentInfo>>();
+        var segment = new SegmentInfo { DisplayName = "Narrow", Conditions = """{"conditions":[]}""", Enabled = false };
+        segments.Set(segment);
+        try
+        {
+            var service = Service();
+            var insights = SearchInsightDatabaseTests.Service(settings => settings.Analytics.Insights.MinSearches = 1);
+            var day = new DateOnly(2030, 1, 22);
+            Seed();
+            RollupDb.CopyAsSegment(segment.SegmentID);
+
+            // "surfaced" has 2 searches on the day and 5 over the range, in the segment as in all searches.
+            var narrow = service.Queries(Index, day, day, QuerySort.Searches, 0, 200, segmentId: segment.SegmentID);
+            Assert.DoesNotContain("surfaced", Texts(narrow));
+            Assert.Equal(service.Overview(Index, day, day, segmentId: segment.SegmentID).Current.Searches, narrow.Other!.Searches);
+            Assert.Equal(0, insights.Insights(Index, day, day, segmentId: segment.SegmentID).Considered);
+            Assert.Contains("surfaced", Texts(service.Queries(Index, From, To, QuerySort.Searches, 0, 200, segmentId: segment.SegmentID)));
+            Assert.Contains("surfaced", Texts(service.Queries(Index, day, day, QuerySort.Searches, 0, 200)));
+            Assert.Equal(1, insights.Insights(Index, day, day).Considered);
+
+            SeedItems();
+            RollupDb.CopyAsSegment(segment.SegmentID);
+            // A and B have 5 clicked searches each; C, D and E fewer.
+            var items = service.TopItems(Index, From, To, ItemSort.ClickedSearches, 0, 50, segmentId: segment.SegmentID);
+            Assert.Equal([ItemA, ItemB], items.Rows.Select(row => row.ItemGuid).Order());
+            Assert.Equal((2, 13L, 7L), (items.TotalCount, items.ClickedSearches, items.Conversions));
+            Assert.Equal(5, service.TopItems(Index, From, To, ItemSort.ClickedSearches, 0, 50).TotalCount);
+        }
+        finally
+        {
+            segments.Delete(segment);
+        }
+    }
+
     [DatabaseFact]
     public void Trend_HasEveryDay_WithZeroDaysAndCompletenessFromTheWatermark()
     {

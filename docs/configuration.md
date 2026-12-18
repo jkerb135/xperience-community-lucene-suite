@@ -212,6 +212,7 @@ The client-facing settings (`Merge`, `Attribution`) must match what your search 
 | `LuceneSuite:Analytics:QueueCapacity` | 10 000 | ≥ 1 | Most events buffered in memory. Further events are dropped until the writer catches up. Read once at startup. |
 | `LuceneSuite:Analytics:FlushInterval` | `00:00:02` | > 0 | Longest time an event waits in the buffer before it is written |
 | `LuceneSuite:Analytics:BatchSize` | 500 | ≥ 1 | Most events per bulk insert |
+| `LuceneSuite:Analytics:MinSegmentRowSearches` | 5 | ≥ 1 | Fewest searches a search term or finding, or clicked searches an item, needs in a [report segment](segments#read-a-segments-numbers)'s period to be named in its reports; smaller ones count in *(other)* and the totals only |
 | `LuceneSuite:Analytics:SegmentBudget` | `00:00:00.030` | > 0 | Total time developers' conditions of the [report segments](segments) may take per recorded search; a segment still undecided then counts as unmatched |
 | `LuceneSuite:Analytics:Merge:TextChangeWindow` | `00:00:30` | > 0 | A text change after a longer gap starts a new logical search |
 | `LuceneSuite:Analytics:Merge:TypoOneEditMinLength` | 4 | ≥ 1 | Shortest query that tolerates a one-edit typo |

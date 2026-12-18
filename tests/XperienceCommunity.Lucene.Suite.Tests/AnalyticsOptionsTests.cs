@@ -93,6 +93,7 @@ public sealed class AnalyticsOptionsTests
     [InlineData("BatchSize", "-1")]
     [InlineData("FlushInterval", "00:00:00")]
     [InlineData("SegmentBudget", "00:00:00")]
+    [InlineData("MinSegmentRowSearches", "0")]
     [InlineData("Merge:TextChangeWindow", "-00:00:01")]
     [InlineData("Merge:TypoOneEditMinLength", "0")]
     [InlineData("Merge:TypoTwoEditMinLength", "4")]

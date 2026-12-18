@@ -186,6 +186,8 @@ Every recorded search keeps the name of the search that answered it, and **Sourc
 | **All searches** (the default) | Every search |
 | A segment, by its name | Only the searches the segment matched. A disabled segment is listed as *Name (off)* and still shows the searches from while it was enabled. |
 
+A segment's search terms, findings and top items list only rows with at least 5 of its searches (`MinSegmentRowSearches`); smaller search terms count in *(other)*. See [Segments › Read a segment's numbers](segments#read-a-segments-numbers).
+
 - **When it shows:** only when the site has at least one segment. Segments are listed by name, after **All searches**.
 - **Recorded since:** under the choice, *Recorded since {date} (UTC)* says when the segment started counting; a segment that was never enabled says *Not recorded yet: this segment has never been enabled.*
 - **Before that date:** when the period starts before **Recorded since**, a note says *Days before {date} have no data for this segment: it started counting searches that day.* The days before are zero for the segment, not missing searches.

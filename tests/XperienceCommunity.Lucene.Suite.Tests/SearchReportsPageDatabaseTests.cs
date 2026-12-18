@@ -369,8 +369,8 @@ public sealed class SearchReportsPageDatabaseTests
 
             Assert.Equal(((string?)null, 6L, 6L, 4L), Measure(null));
             Assert.Equal(((string?)null, 6L, 6L, 4L), Measure("0"));
-            // A disabled segment is still reported, for its history.
-            Assert.Equal(((string?)null, 3L, 3L, 1L), Measure(segment.SegmentID.ToString(CultureInfo.InvariantCulture)));
+            // A disabled segment is still reported, for its history; its 3 "oil" searches are too few to name, so they count in "(other)".
+            Assert.Equal(((string?)null, 3L, 0L, 1L), Measure(segment.SegmentID.ToString(CultureInfo.InvariantCulture)));
             Assert.Equal(
                 SearchInsightDatabaseTests.Service().Insights(index, new DateOnly(2030, 1, 21), new DateOnly(2030, 1, 30), languageName: "en").Considered,
                 SearchReportsPage.BuildInsights(insights, id => "", id => "", index, new SearchReportsArguments { From = "2030-01-21", To = "2030-01-30", Segment = segment.SegmentID.ToString(CultureInfo.InvariantCulture) }).Considered);

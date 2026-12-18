@@ -62,6 +62,8 @@ Every recorded search is matched against the enabled segments once it is answere
 2. Choose the segment in **Segment**, after **Source**. A disabled segment is listed as *Name (off)*.
 3. The tiles, chart, funnel, response times, search terms, top clicked items and **Fix these first** now count only the segment's searches.
 
+A narrow segment can be a handful of visitors, so its lists name only rows enough of its searches share: a search term (with its *Did you mean* text) or a **Fix these first** finding needs at least 5 of the segment's searches in the period, and a top clicked item at least 5 of its clicked searches. Smaller search terms count in *(other)*, smaller items are left out of the list, and the tiles and totals still count everything. Set the minimum with `LuceneSuite:Analytics:MinSegmentRowSearches` (see [Configuration](configuration)). The view of all searches is not affected.
+
 Under **Segment**, *Recorded since {date} (UTC)* says when the segment started counting. When the period starts before that day, a note says the days before have no data for the segment: choose a later start to compare like with like. See [Search reports › Segment](search-reports#segment).
 
 To see which rules fire for one segment's visitors, assume its conditions in the [query tester](rules-and-synonyms#assume-visitor).
@@ -70,6 +72,6 @@ To see which rules fire for one segment's visitors, assume its conditions in the
 
 Each save and delete writes one line to the event log (source `LuceneSuite`, codes `SEGMENT_SAVE` and `SEGMENT_DELETE`) with the segment's name, clipped to 100 characters, and its ID. Conditions are not logged.
 
-A segment stores only its name, its conditions and its dates, a recorded search stores only the IDs of the segments it matched, and a segment's daily rows hold only counts, under its ID. Deleting a segment deletes its daily rows; a deleted segment's ID on searches not yet rolled up is ignored. Nothing about the visitors it matches, such as a member's name, email, roles or contact groups, is stored.
+A segment stores only its name, its conditions and its dates, and a recorded search stores only the IDs of the segments it matched. A segment's daily rows, under its ID, hold the same columns as the rows of all searches: counts per search term, with the search term and the *Did you mean* text shown for it, and counts per clicked item. The reports show those texts and items only past the minimum above. Deleting a segment deletes its daily rows; a deleted segment's ID on searches not yet rolled up is ignored. Nothing about the visitors it matches, such as a member's name, email, roles or contact groups, is stored.
 
 Segments are part of the CI/CD repository, like rules, so they deploy with the site's other admin objects.
