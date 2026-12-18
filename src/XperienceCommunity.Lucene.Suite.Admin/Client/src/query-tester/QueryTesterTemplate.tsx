@@ -38,7 +38,9 @@ import {
   type FacetSelection,
   type FiredRule,
 } from "./state";
-import { defaultSides, searchArguments, type Hit, type SearchResult, type SearchSteps, type ViewedVariant } from "./compare";
+import { defaultSides, searchArguments, type AssumedCondition, type Hit, type SearchResult, type SearchSteps, type ViewedVariant } from "./compare";
+import type { AssumeChoices } from "./AssumePanel";
+import { AssumedRow } from "./AssumedRow";
 import { COMPARE_DEFAULT_ROWS, CompareView } from "./CompareView";
 import type { ContactGroupsState, GroupChoices } from "./ContactGroupsPanel";
 import { ViewToggle, type View } from "./ViewToggle";
@@ -62,6 +64,7 @@ import { ItemActions } from "../reports/ItemActions";
 import { openerOrFallback, returnFocus } from "./focus";
 import { pageStyle } from "../layout";
 import { usePageCommand } from "../rules/shared";
+import type { RuleType } from "../rules/ruleTypes";
 import { CONTROL, keyLabel } from "../tests/variants.ts";
 import { formatCount, text } from "../text.ts";
 
@@ -82,6 +85,10 @@ interface QueryTesterProps {
   readonly fieldsReadable: boolean;
   /** Most developer filter rows per search (server limit). */
   readonly maxFilters: number;
+  /** Most conditions the visitor can be assumed to meet (server limit). */
+  readonly maxAssumedConditions: number;
+  /** Most member roles of an assumed Member is in role condition. */
+  readonly maxMemberRoles: number;
   readonly canManageRules: boolean;
   readonly canManageSynonyms: boolean;
   readonly ruleCreatePath: string;
@@ -174,6 +181,8 @@ export const QueryTesterTemplate = ({
   indexFields,
   fieldsReadable,
   maxFilters,
+  maxAssumedConditions,
+  maxMemberRoles,
   canManageRules,
   canManageSynonyms,
   ruleCreatePath,
@@ -229,6 +238,10 @@ export const QueryTesterTemplate = ({
   // Contact groups of the visitor both views search as; a Compare column can set its own.
   const [contactGroups, setContactGroups] = useState<readonly string[]>([]);
   const contactGroupsRef = useRef(contactGroups);
+  // Conditions the visitor both views search as is assumed to meet; a Compare column can set its own.
+  const [assumed, setAssumed] = useState<readonly AssumedCondition[]>([]);
+  const assumedRef = useRef(assumed);
+  const [ruleTypes, setRuleTypes] = useState<readonly RuleType[] | null>();
   // Compare's column settings live here, so they survive a switch to Results and back.
   // A handed-over draft starts on for Tuned, unless the host's query factory would ignore it.
   // A handed variant compares like a draft: both columns search as a visitor does, so the variant's changes are the only difference.
@@ -263,6 +276,7 @@ export const QueryTesterTemplate = ({
             developerRef.current,
             languageRef.current,
             variantRef.current,
+            assumedRef.current,
           ),
           undefined,
           abort,
@@ -398,6 +412,13 @@ export const QueryTesterTemplate = ({
     void search(submittedQuery, 1, selection, pageSize);
   };
 
+  /** Sets the conditions the visitor both views search as is assumed to meet and searches again from page 1, since other rules can apply. */
+  const changeAssumed = (next: readonly AssumedCondition[]) => {
+    assumedRef.current = next;
+    setAssumed(next);
+    void search(submittedQuery, 1, selection, pageSize);
+  };
+
   /** Sets the language both views search and searches again from page 1, since the hits, facet counts and pins change with it. */
   const changeLanguage = (value: string | undefined) => {
     if (!value) {
@@ -423,6 +444,18 @@ export const QueryTesterTemplate = ({
         setGroups((await executeCommand<ContactGroupsState, void>("ContactGroups")) ?? null);
       } catch {
         setGroups(null);
+      }
+    })();
+  };
+
+  /** Loads the condition types the Assume visitor panels offer; a failure leaves null, which the panel reports with Retry. */
+  const loadRuleTypes = () => {
+    void (async () => {
+      setRuleTypes(undefined);
+      try {
+        setRuleTypes((await executeCommand<{ types: RuleType[] }, void>("RuleTypes"))?.types ?? null);
+      } catch {
+        setRuleTypes(null);
       }
     })();
   };
@@ -474,6 +507,7 @@ export const QueryTesterTemplate = ({
   const applied = Object.entries(selection).flatMap(([dimension, labels]) => labels.map((label) => ({ dimension, label })));
   const anyFilters = applied.length > 0 || hasDeveloperFilters(developer);
   const groupChoices: GroupChoices = { groups, onLoadGroups: loadGroups };
+  const assumeChoices: AssumeChoices = { types: ruleTypes, onLoadTypes: loadRuleTypes, max: maxAssumedConditions, maxMemberRoles };
 
   return (
     <div style={pageStyle}>
@@ -534,6 +568,14 @@ export const QueryTesterTemplate = ({
             contactGroups={contactGroups}
             choices={groupChoices}
             onChange={changeContactGroups}
+          />
+          <AssumedRow
+            id="visitor"
+            caption={text("lucenesuite.client.assume.caption")}
+            changeLabel={text("lucenesuite.client.assume.change.label")}
+            assumed={assumed}
+            choices={assumeChoices}
+            onChange={changeAssumed}
           />
           {languages.length > 1 && (
             <div style={{ minWidth: "14rem" }}>
@@ -644,6 +686,7 @@ export const QueryTesterTemplate = ({
             developer={developer}
             titleField={firstField}
             groupChoices={groupChoices}
+            assumeChoices={assumeChoices}
             onOpenHit={openHit}
             onRunSuggestion={runSuggestion}
             draft={handedDraft}
@@ -652,6 +695,7 @@ export const QueryTesterTemplate = ({
             sides={sides}
             onSidesChange={setSides}
             sharedGroups={contactGroups}
+            sharedAssumed={assumed}
             language={language}
             rows={compareRows}
             onRowsChange={setCompareRows}

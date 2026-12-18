@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 
 using CMS.Core;
@@ -204,6 +205,39 @@ public sealed class RuleEditModelTests
             RuleTypes.List(registry).Types.Where(type => type.Kind == "condition" && type.Identifier != "LuceneSuite.QueryMatchesField").Select(type => type.Identifier),
             SegmentEditPageBase.SegmentTypes(registry).Types.Select(type => type.Identifier));
         Assert.Contains(SegmentEditPageBase.SegmentTypes(registry).Types, type => type.Identifier == "LuceneSuite.MemberRole");
+    }
+
+    // Bug: the visitor can be assumed to meet a condition bound to the query or to contact groups (which the tester sets in its own controls),
+    // or an action.
+    [Fact]
+    public void AssumableTypes_AreTheConditionsNotBoundToTheQueryOrContactGroups()
+    {
+        var registry = new RuleTypeRegistry([typeof(RuleTypeTests).Assembly, typeof(RuleTypeRegistry).Assembly]);
+        string[] bound = ["LuceneSuite.QueryText", "LuceneSuite.Facet", "LuceneSuite.QueryMatchesField", "LuceneSuite.ContactGroup"];
+
+        Assert.Equal(
+            RuleTypes.List(registry).Types.Where(type => type.Kind == "condition" && !bound.Contains(type.Identifier)).Select(type => type.Identifier),
+            QueryTesterPage.AssumableTypes(registry).Types.Select(type => type.Identifier));
+        Assert.Contains(QueryTesterPage.AssumableTypes(registry).Types, type => type.Identifier == "LuceneSuite.SignedInMember");
+    }
+
+    // Bug: the search takes more than 10 assumed conditions, a query-bound one (an assumed field-value condition would skip the index lookup),
+    // or settings that are not an object; or drops a valid one.
+    [Fact]
+    public void AssumedConditions_AreRefusedPastTenOrWhenQueryBound_AndKeptOtherwise()
+    {
+        static QueryTesterAssumedCondition Condition(string type, string? properties = null) =>
+            new() { Type = type, Properties = properties is null ? null : JsonDocument.Parse(properties).RootElement.Clone() };
+
+        var kept = QueryTesterPage.Request(new QueryTesterArguments { AssumedConditions = [Condition("LuceneSuite.MemberRole", """{"memberRoles":["editors"]}"""), Condition("Tests.Flag")] }, "index");
+        Assert.Equal(["LuceneSuite.MemberRole", "Tests.Flag"], kept.AssumedConditions!.Select(condition => condition.Type));
+        Assert.True(kept.IsAdminSearch);
+
+        Assert.Throws<ArgumentException>(() => QueryTesterPage.Request(new QueryTesterArguments { AssumedConditions = [.. Enumerable.Repeat(Condition("LuceneSuite.SignedInMember"), 11)] }, "index"));
+        Assert.Throws<ArgumentException>(() => QueryTesterPage.Request(new QueryTesterArguments { AssumedConditions = [Condition("luceneSuite.queryMatchesField", """{"field":"Brand"}""")] }, "index"));
+        Assert.Throws<ArgumentException>(() => QueryTesterPage.Request(new QueryTesterArguments { AssumedConditions = [Condition("Tests.Flag", "[1]")] }, "index"));
+        Assert.Throws<ArgumentException>(() => QueryTesterPage.Request(new QueryTesterArguments { AssumedConditions = [Condition(" ")] }, "index"));
+        Assert.Empty(QueryTesterPage.Request(new QueryTesterArguments(), "index").AssumedConditions!);
     }
 
     // Bug: a condition reads in the listing as something else than it matches (wrong subject, preset, developer type or count), or an unknown type is hidden.

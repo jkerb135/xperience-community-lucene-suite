@@ -63,10 +63,20 @@ export interface SearchSteps {
   readonly applyTypoTolerance: boolean;
 }
 
+/** A condition the simulated visitor is assumed to meet: a rule condition of the same type with equal settings counts as met. */
+export interface AssumedCondition {
+  /** The condition type's identifier. */
+  readonly type: string;
+  /** The condition's settings as rules store them; null for a type without settings. */
+  readonly properties: Readonly<Record<string, unknown>> | null;
+}
+
 /** One column's search settings. */
 export interface SideSettings extends SearchSteps {
   /** Contact groups of this column's simulated visitor only; null searches as the visitor both views share. */
   readonly contactGroups: readonly string[] | null;
+  /** Conditions this column's simulated visitor is assumed to meet; null assumes what both views share. */
+  readonly assumed: readonly AssumedCondition[] | null;
   /** Search with the draft field weights handed over from Index settings instead of the saved ones (Tuned only). */
   readonly draftWeights: boolean;
 }
@@ -99,7 +109,7 @@ export interface Sides {
  * @param typoTolerance Whether typo tolerance is on for the index as saved.
  */
 export const defaultSides = (draft: boolean, draftSupported: boolean, typoTolerance: boolean): Sides => {
-  const visitor: SideSettings = { applyRules: true, applySynonyms: true, applyStopwords: true, applyTypoTolerance: typoTolerance, contactGroups: null, draftWeights: false };
+  const visitor: SideSettings = { applyRules: true, applySynonyms: true, applyStopwords: true, applyTypoTolerance: typoTolerance, contactGroups: null, assumed: null, draftWeights: false };
   return {
     baseline: draft ? visitor : { ...visitor, applyRules: false, applySynonyms: false, applyStopwords: false, applyTypoTolerance: false },
     tuned: { ...visitor, draftWeights: draft && draftSupported },
@@ -114,6 +124,7 @@ export const defaultSides = (draft: boolean, draftSupported: boolean, typoTolera
  * @param developer The shared developer filters and sort.
  * @param language The code name of the content language searched, as a visitor's page in it searches; null for every language.
  * @param variant The test variant searched as; null searches the index as it is.
+ * @param assumed The conditions the simulated visitor is assumed to meet; empty for none.
  * @returns The arguments object sent to the server.
  */
 export const searchArguments = (
@@ -123,6 +134,7 @@ export const searchArguments = (
   developer: DeveloperFilters = noDeveloperFilters,
   language: string | null = null,
   variant: ViewedVariant | null = null,
+  assumed: readonly AssumedCondition[] = [],
 ) => ({
   query: search.query,
   page: search.page,
@@ -138,6 +150,8 @@ export const searchArguments = (
   // Sent only when chosen, like the developer filters; absent searches every language.
   ...(language !== null ? { languageName: language } : {}),
   ...(variant !== null ? { testId: variant.testId, variantKey: variant.key } : {}),
+  // Sent only when chosen, so a search without them sends exactly what it did before.
+  ...(assumed.length > 0 ? { assumedConditions: assumed } : {}),
 });
 
 /**
@@ -151,6 +165,7 @@ export const searchArguments = (
  * @param developer The shared developer filters and sort; both columns send them.
  * @param language The shared content language; both columns search it, null for every language.
  * @param variant The test variant this column searches as; null for the index as it is.
+ * @param sharedAssumed The shared visitor's assumed conditions, sent unless the column has its own.
  * @returns The arguments object sent to the server.
  */
 export const columnArguments = (
@@ -163,8 +178,17 @@ export const columnArguments = (
   developer: DeveloperFilters = noDeveloperFilters,
   language: string | null = null,
   variant: ViewedVariant | null = null,
+  sharedAssumed: readonly AssumedCondition[] = [],
 ) => ({
-  ...searchArguments({ query, page: 1, pageSize, facets: selection }, settings, settings.contactGroups ?? sharedGroups, developer, language, variant),
+  ...searchArguments(
+    { query, page: 1, pageSize, facets: selection },
+    settings,
+    settings.contactGroups ?? sharedGroups,
+    developer,
+    language,
+    variant,
+    settings.assumed ?? sharedAssumed,
+  ),
   ...draftArgument(settings, draft),
 });
 
@@ -270,6 +294,27 @@ export const compareSummary = (
  */
 export const toggleGroup = (chosen: readonly string[], name: string, checked: boolean): string[] =>
   checked ? (chosen.includes(name) ? [...chosen] : [...chosen, name]) : chosen.filter((group) => group !== name);
+
+/**
+ * The assumed conditions with one more at the end, unless `max` are assumed already.
+ * @param assumed The assumed conditions.
+ * @param condition The condition to add.
+ * @param max The most the server accepts.
+ * @returns The new list, or the same list when it is full.
+ */
+export const addAssumed = (assumed: readonly AssumedCondition[], condition: AssumedCondition, max: number): readonly AssumedCondition[] =>
+  assumed.length >= max ? assumed : [...assumed, condition];
+
+/**
+ * The tag label of an assumed condition: its type's name, followed by the member roles of a Member is in role condition.
+ * @param condition The assumed condition.
+ * @param types The condition types with their names; a type no longer listed shows its identifier.
+ */
+export const assumedLabel = (condition: AssumedCondition, types: readonly { readonly identifier: string; readonly displayName: string }[]) => {
+  const name = types.find((type) => type.identifier.toLowerCase() === condition.type.toLowerCase())?.displayName ?? condition.type;
+  const roles = condition.properties?.memberRoles;
+  return Array.isArray(roles) && roles.length > 0 ? `${name}: ${roles.join(", ")}` : name;
+};
 
 /** The chip label: a contact group's display name, else its code name (a group that is no longer listed). */
 export const groupLabel = (name: string, groups: readonly ContactGroup[]) => groups.find((group) => group.name === name)?.displayName ?? name;

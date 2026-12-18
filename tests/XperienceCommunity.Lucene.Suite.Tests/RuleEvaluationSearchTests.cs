@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 using Kentico.Xperience.Lucene.Core;
 
 using Lucene.Net.Analysis;
@@ -370,6 +372,58 @@ public sealed class RuleEvaluationSearchTests
             "maple");
 
         Assert.Equal([2], response.FiredRuleIds);
+    }
+
+    // Bug: an assumed condition is ignored, matches a condition of another type or other settings, depends on member order or whitespace in
+    // the settings, still runs the developer's code, or applies to a visitor's search.
+    [Theory]
+    [InlineData("""{"type":"LuceneSuite.MemberRole","properties":{"memberRoles":["editors"]}}""", """{"memberRoles":["editors"]}""", "LuceneSuite.MemberRole", true)]
+    [InlineData("""{"type":"LuceneSuite.MemberRole","properties":{"memberRoles":["editors"]}}""", """{"memberRoles":["authors"]}""", "LuceneSuite.MemberRole", false)]
+    [InlineData("""{"type":"LuceneSuite.MemberRole","properties":{"memberRoles":["editors"]}}""", null, "LuceneSuite.SignedInMember", false)]
+    [InlineData("""{"type":"LuceneSuite.SignedInMember"}""", null, "LuceneSuite.SignedInMember", true)]
+    [InlineData("""{"type":"LuceneSuite.SignedInMember"}""", """{}""", "luceneSuite.signedInMember", true)]
+    [InlineData("""{"type":"Tests.Eval.Flag","properties":{"matches":false}}""", """ { "matches" : false } """, "Tests.Eval.Flag", true)]
+    [InlineData("""{"type":"Tests.Eval.Flag","properties":{"matches":false}}""", """{"matches":true}""", "Tests.Eval.Flag", false)]
+    [InlineData("""{"type":"Tests.Eval.Throws"}""", null, "Tests.Eval.Throws", true)]
+    public void AssumedCondition_CountsAsMet_OnlyForTheSameTypeAndSettings_InAnAdminSearch(string condition, string? settings, string type, bool fires)
+    {
+        RuleTypedEntry[] assumed = [new(type, settings is null ? null : JsonDocument.Parse(settings).RootElement.Clone())];
+        var rule = Rule(1, Group(condition), Pin(Grinder, 1));
+
+        var admin = Search(new Setup(), [rule], "espresso", configure: request => request with { IsAdminSearch = true, AssumedConditions = assumed });
+        var visitor = Search(new Setup(), [rule], "espresso", configure: request => request with { AssumedConditions = assumed });
+
+        Assert.Equal(fires ? [1] : [], admin.FiredRuleIds);
+        Assert.Empty(admin.SkippedRules);
+        Assert.Empty(visitor.FiredRuleIds);
+    }
+
+    // Bug: settings stored with another member order, nesting order or whitespace stop matching an assumed condition, or a different array
+    // order or value still matches.
+    [Theory]
+    [InlineData("""{"b":1,"a":{"y":[2,1],"x":"s"}}""", """ { "a" : { "x" : "s", "y" : [2, 1] }, "b" : 1 } """, true)]
+    [InlineData("""{"b":1,"a":{"y":[2,1],"x":"s"}}""", """{"a":{"x":"s","y":[1,2]},"b":1}""", false)]
+    [InlineData("""{"b":1}""", """{"b":2}""", false)]
+    [InlineData("""{}""", null, true)]
+    [InlineData("""null""", null, true)]
+    public void Canonical_IsEqual_OnlyForTheSameSettings(string left, string? right, bool equal)
+    {
+        static JsonElement? Parse(string? json) => json is null ? null : JsonDocument.Parse(json).RootElement.Clone();
+
+        Assert.Equal(equal, RuleSerializer.Canonical(Parse(left)) == RuleSerializer.Canonical(Parse(right)));
+    }
+
+    // Bug: an assumed developer condition still runs its code (a slow or failing condition then skips the rule the admin asked about).
+    [Fact]
+    public void AssumedDeveloperCondition_IsNotEvaluated()
+    {
+        var setup = new Setup();
+        var rule = Rule(1, Group("""{"type":"Tests.Eval.Counts"}"""), Pin(Grinder, 1));
+
+        var response = Search(setup, [rule], "espresso", configure: request => request with { IsAdminSearch = true, AssumedConditions = [new("Tests.Eval.Counts", null)] });
+
+        Assert.Equal([1], response.FiredRuleIds);
+        Assert.Equal(0, setup.Services.GetRequiredService<CallLog>().Count);
     }
 
     private static SuiteSearchResponse Search(Setup setup, params RuleDefinition[] rules) => Search(setup, rules, "espresso");

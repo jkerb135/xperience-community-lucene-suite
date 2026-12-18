@@ -1395,6 +1395,51 @@
   <data name="lucenesuite.client.filters.sort.highlow" xml:space="preserve">
     <value>Sort: {{field}}, high to low</value>
   </data>
+  <data name="lucenesuite.client.assume.caption" xml:space="preserve">
+    <value>Assumed conditions:</value>
+  </data>
+  <data name="lucenesuite.client.assume.caption.shared" xml:space="preserve">
+    <value>Shared assumed conditions:</value>
+  </data>
+  <data name="lucenesuite.client.assume.caption.baseline" xml:space="preserve">
+    <value>Baseline's own assumed conditions:</value>
+  </data>
+  <data name="lucenesuite.client.assume.caption.tuned" xml:space="preserve">
+    <value>Tuned's own assumed conditions:</value>
+  </data>
+  <data name="lucenesuite.client.assume.none" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="lucenesuite.client.assume.change" xml:space="preserve">
+    <value>Change</value>
+  </data>
+  <data name="lucenesuite.client.assume.change.label" xml:space="preserve">
+    <value>Change the assumed conditions</value>
+  </data>
+  <data name="lucenesuite.client.assume.change.baseline" xml:space="preserve">
+    <value>Change the assumed conditions for Baseline</value>
+  </data>
+  <data name="lucenesuite.client.assume.change.tuned" xml:space="preserve">
+    <value>Change the assumed conditions for Tuned</value>
+  </data>
+  <data name="lucenesuite.client.assume.useshared" xml:space="preserve">
+    <value>Use the shared conditions</value>
+  </data>
+  <data name="lucenesuite.client.assume.intro" xml:space="preserve">
+    <value>Rules treat these conditions as met without evaluating them. A rule's condition counts as met when it has the same type and the same settings. Only the query tester uses them; visitors' searches never do.</value>
+  </data>
+  <data name="lucenesuite.client.assume.empty" xml:space="preserve">
+    <value>No conditions assumed: rules evaluate every condition.</value>
+  </data>
+  <data name="lucenesuite.client.assume.add" xml:space="preserve">
+    <value>Assume a condition</value>
+  </data>
+  <data name="lucenesuite.client.assume.limit" xml:space="preserve">
+    <value>Up to {{max}} conditions can be assumed.</value>
+  </data>
+  <data name="lucenesuite.client.assume.roles.failed" xml:space="preserve">
+    <value>Member roles could not be loaded. Close the panel and try again.</value>
+  </data>
   <data name="lucenesuite.client.contactgroups.intro" xml:space="preserve">
     <value>Choose the contact groups the simulated visitor is in. Contact group rules see these groups, never your own contact.</value>
   </data>

@@ -370,9 +370,11 @@ internal sealed class RuleEvaluator(
         // The built-in field lookup needs no custom code and no budget, so it decides before custom conditions run.
         foreach (var condition in typed.OrderBy(condition => condition.Registration is not null))
         {
-            bool matches = condition.Properties is QueryMatchesFieldConditionProperties field && condition.Registration is null
-                ? HoldsQuery(condition.Entry.Type, field.Field)
-                : await RunAsync(condition.Entry.Type, token => ((RuleConditionBase)Instance(condition.Registration!)).EvaluateCore(condition.Properties, context, token));
+            // An assumed condition counts as met without running its code.
+            bool matches = input.Assumes(condition.Entry.Type, condition.Entry.Properties)
+                || (condition.Properties is QueryMatchesFieldConditionProperties field && condition.Registration is null
+                    ? HoldsQuery(condition.Entry.Type, field.Field)
+                    : await RunAsync(condition.Entry.Type, token => ((RuleConditionBase)Instance(condition.Registration!)).EvaluateCore(condition.Properties, context, token)));
             if (matches == any)
             {
                 return any;

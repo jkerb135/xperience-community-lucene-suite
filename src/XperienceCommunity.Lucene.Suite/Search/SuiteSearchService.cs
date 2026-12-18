@@ -144,13 +144,14 @@ public class SuiteSearchService : ISuiteSearchService
             throw new InvalidOperationException("OnSearching must not change IndexName.");
         }
 
-        // The caller's show-only restriction, viewed variant, admin origin, contact groups and preview state survive a hook that returns a new request.
+        // The caller's show-only restriction, viewed variant, admin origin, contact groups, assumed conditions and preview state survive a hook that returns a new request.
         request = searched with
         {
             ShowOnly = request.ShowOnly,
             ViewAsVariant = request.ViewAsVariant,
             IsAdminSearch = request.IsAdminSearch,
             ContactGroups = request.ContactGroups,
+            AssumedConditions = request.AssumedConditions,
             IsPreview = request.IsPreview,
         };
         SearchExecutor.Validate(request);

@@ -91,6 +91,8 @@ public sealed class QueryTesterPage(
         properties.IndexFields = fields.Fields;
         properties.FieldsReadable = fields.Readable;
         properties.MaxFilters = SearchExecutor.MaxFilters;
+        properties.MaxAssumedConditions = MaxAssumed;
+        properties.MaxMemberRoles = RuleLimits.MemberRoles;
         var section = new PageParameterValues { { typeof(SearchTuningSectionPage), IndexIdentifier } };
         properties.IndexSettingsPath = pageLinkGenerator.GetPath<IndexSettingsEditPage>(section);
         properties.CanManageRules = (await permissionEvaluator.Evaluate(SiteSearchPermissions.MANAGE_RULES)).Succeeded;
@@ -239,6 +241,72 @@ public sealed class QueryTesterPage(
     private bool DraftSupported() =>
         serviceProvider.GetService<ISearchQueryFactory>() is DefaultSearchQueryFactory { ReadsIndexSettings: true };
 
+    /// <summary>The condition types the visitor can be assumed to meet, with their names, descriptions and icons.</summary>
+    [PageCommand(Permission = SystemPermissions.VIEW)]
+    public Task<ICommandResponse<RuleTypeListResult>> RuleTypes() =>
+        Task.FromResult(ResponseFrom(AssumableTypes(serviceProvider.GetRequiredService<RuleTypeRegistry>())));
+
+    /// <summary>The settings form of one assumed condition holding its values.</summary>
+    /// <param name="arguments">The condition's kind, type and settings.</param>
+    /// <param name="cancellationToken">Cancels the form engine's work.</param>
+    [PageCommand(Permission = SystemPermissions.VIEW)]
+    public async Task<ICommandResponse<RuleEntryFormResult>> RuleEntryForm(RuleEntryFormArguments arguments, CancellationToken cancellationToken) =>
+        ResponseFrom(await Rules.RuleTypes.Form(serviceProvider.GetRequiredService<RuleTypeRegistry>(), PropertiesForm, arguments, cancellationToken));
+
+    /// <summary>Checks one assumed condition's edited settings with its type's rules and returns them as stored, or each field's error; changes nothing.</summary>
+    /// <param name="arguments">The condition's kind, type and field values.</param>
+    /// <param name="cancellationToken">Cancels the form engine's work.</param>
+    [PageCommand(Permission = SystemPermissions.VIEW)]
+    public async Task<ICommandResponse<RuleEntryValidationResult>> RuleEntryValidate(RuleEntryValidateArguments arguments, CancellationToken cancellationToken) =>
+        ResponseFrom(await Rules.RuleTypes.Validate(serviceProvider.GetRequiredService<RuleTypeRegistry>(), PropertiesForm, arguments, cancellationToken));
+
+    /// <summary>Member roles the Member is in role condition can be assumed with; none unless the user may view Kentico's Members application.</summary>
+    [PageCommand(Permission = SystemPermissions.VIEW)]
+    public async Task<ICommandResponse<RuleMemberRoleChoices>> MemberRoles() =>
+        ResponseFrom(await MemberRoleAccess.Get(userAccessor, applicationPermissionEvaluator, serviceProvider.GetRequiredService<IInfoProvider<MemberRoleInfo>>()));
+
+    /// <summary>Kentico's form engine over a condition type's settings class.</summary>
+    private RulePropertiesForm PropertiesForm => ActivatorUtilities.CreateInstance<RulePropertiesForm>(serviceProvider);
+
+    /// <summary>
+    /// The registered condition types without the ones bound to the query or the visitor's contact groups, which the tester sets in its own
+    /// controls.
+    /// </summary>
+    /// <param name="registry">The registered types.</param>
+    /// <returns>The types in the rule editor's order.</returns>
+    internal static RuleTypeListResult AssumableTypes(RuleTypeRegistry registry) => new([.. Rules.RuleTypes.List(registry).Types
+        .Where(type => type.Kind == Rules.RuleTypes.ConditionKind && !QueryBoundTypes.Contains(type.Identifier, StringComparer.OrdinalIgnoreCase))]);
+
+    /// <summary>Condition types that cannot be assumed: the query text, facet and field-value conditions, and the contact group conditions.</summary>
+    internal static readonly string[] QueryBoundTypes =
+        [RulePresets.QueryText, RulePresets.Facet, RulePresets.QueryMatchesField, RulePresets.ContactGroup, RulePresets.LegacyVisitorContext];
+
+    /// <summary>Most conditions the visitor can be assumed to meet.</summary>
+    internal const int MaxAssumed = 10;
+
+    /// <summary>Checks the conditions the visitor is assumed to meet.</summary>
+    /// <param name="assumed">The conditions as the client sends them; null for none.</param>
+    /// <returns>The conditions as the rules see them.</returns>
+    /// <exception cref="ArgumentException">More than <see cref="MaxAssumed"/>, a blank or query-bound type, or settings that are not an object.</exception>
+    internal static IReadOnlyList<RuleTypedEntry> AssumedConditions(List<QueryTesterAssumedCondition?>? assumed)
+    {
+        if (assumed is null or { Count: 0 })
+        {
+            return [];
+        }
+
+        if (assumed.Count > MaxAssumed)
+        {
+            throw new ArgumentException(LuceneSuiteAdminResources.Format("lucenesuite.admin.querytester.assumed.toomany", MaxAssumed), nameof(assumed));
+        }
+
+        return [.. assumed.Select(condition =>
+            condition is { Type: { } type } && !string.IsNullOrWhiteSpace(type) && !QueryBoundTypes.Contains(type, StringComparer.OrdinalIgnoreCase)
+                && condition.Properties is null or { ValueKind: JsonValueKind.Object or JsonValueKind.Null }
+                ? new RuleTypedEntry(type, condition.Properties)
+                : throw new ArgumentException(LuceneSuiteAdminResources.Get("lucenesuite.admin.querytester.assumed.invalid"), nameof(assumed)))];
+    }
+
     /// <summary>Contact groups the compare mode can simulate; empty unless the user may view Kentico's Contact groups application, and empty under the customer data platform.</summary>
     [PageCommand(Permission = SystemPermissions.VIEW)]
     public async Task<ICommandResponse<QueryTesterContactGroups>> ContactGroups() =>
@@ -246,7 +314,7 @@ public sealed class QueryTesterPage(
 
     /// <summary>Builds the suite request; the tester never records analytics. Developer filter rows marked Access form the access filter.</summary>
     /// <exception cref="ArgumentOutOfRangeException">PageSize is outside 1–<see cref="MaxPageSize"/>.</exception>
-    /// <exception cref="ArgumentException">A filter row or the sort is invalid; the message names the field.</exception>
+    /// <exception cref="ArgumentException">A filter row, the sort or an assumed condition is invalid; the message names the field.</exception>
     internal static SuiteSearchRequest Request(QueryTesterArguments arguments, string indexName)
     {
         if (arguments.PageSize is < 1 or > MaxPageSize)
@@ -274,6 +342,8 @@ public sealed class QueryTesterPage(
             // The simulated visitor's groups, never the admin's own; the client offers only the site's contact groups.
             ContactGroups = (arguments.ContactGroups ?? []).Where(group => !string.IsNullOrWhiteSpace(group)).Take(ContactGroupAccess.MaxGroups)
                 .ToHashSet(StringComparer.Ordinal),
+            // Conditions the simulated visitor is treated as meeting; the request is an admin search, the only kind that applies them.
+            AssumedConditions = AssumedConditions(arguments.AssumedConditions),
         };
     }
 
@@ -479,6 +549,12 @@ public sealed class QueryTesterClientProperties : TemplateClientProperties
     /// <summary>Most developer filter rows per search (server limit).</summary>
     public int MaxFilters { get; set; }
 
+    /// <summary>Most conditions the visitor can be assumed to meet per search (server limit).</summary>
+    public int MaxAssumedConditions { get; set; }
+
+    /// <summary>Most member roles of an assumed Member is in role condition, as a rule's condition holds.</summary>
+    public int MaxMemberRoles { get; set; }
+
     /// <summary>The index's languages with their display names when it lists several; empty otherwise, which hides the language choice.</summary>
     public IReadOnlyList<SearchLanguageChoice> Languages { get; set; } = [];
 
@@ -544,6 +620,9 @@ public sealed class QueryTesterArguments
     /// <summary>Code names of the simulated visitor's contact groups; null or empty is a visitor in none.</summary>
     public List<string>? ContactGroups { get; set; }
 
+    /// <summary>Conditions the simulated visitor is assumed to meet, at most 10; null or empty assumes none.</summary>
+    public List<QueryTesterAssumedCondition?>? AssumedConditions { get; set; }
+
     /// <summary>Hits per page, 1–50.</summary>
     public int PageSize { get; set; } = 10;
 
@@ -570,6 +649,16 @@ public sealed class QueryTesterArguments
 
     /// <summary>The variant of <see cref="TestId"/> to search as.</summary>
     public string? VariantKey { get; set; }
+}
+
+/// <summary>A condition the query tester's visitor is assumed to meet: a rule condition of the same type with equal settings counts as met.</summary>
+public sealed class QueryTesterAssumedCondition
+{
+    /// <summary>The condition type's identifier; not one bound to the query or to contact groups.</summary>
+    public string? Type { get; set; }
+
+    /// <summary>The condition's settings as stored in rules; null for a type without settings.</summary>
+    public JsonElement? Properties { get; set; }
 }
 
 /// <summary>Contact groups for the compare mode's context picker.</summary>

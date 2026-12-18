@@ -2,6 +2,8 @@ import "../test-english.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  addAssumed,
+  assumedLabel,
   columnArguments,
   compareSummary,
   defaultSides,
@@ -13,14 +15,15 @@ import {
   searchArguments,
   toggleGroup,
   unavailableGroups,
+  type AssumedCondition,
 } from "./compare.ts";
 
 const hits = (...guids: Array<string | null>) => guids.map((itemGuid) => ({ itemGuid }));
 
 test("without a draft, defaults compare an untuned baseline with a tuned column, both as the shared visitor", () => {
   assert.deepEqual(defaultSides(false, true, false), {
-    baseline: { applyRules: false, applySynonyms: false, applyStopwords: false, applyTypoTolerance: false, contactGroups: null, draftWeights: false },
-    tuned: { applyRules: true, applySynonyms: true, applyStopwords: true, applyTypoTolerance: false, contactGroups: null, draftWeights: false },
+    baseline: { applyRules: false, applySynonyms: false, applyStopwords: false, applyTypoTolerance: false, contactGroups: null, assumed: null, draftWeights: false },
+    tuned: { applyRules: true, applySynonyms: true, applyStopwords: true, applyTypoTolerance: false, contactGroups: null, assumed: null, draftWeights: false },
   });
 });
 
@@ -33,7 +36,7 @@ test("without a draft, typo tolerance starts off for Baseline and at the index's
 
 test("with a draft, both columns search as a visitor does and only the draft weights differ", () => {
   for (const typoTolerance of [true, false]) {
-    const visitor = { applyRules: true, applySynonyms: true, applyStopwords: true, applyTypoTolerance: typoTolerance, contactGroups: null };
+    const visitor = { applyRules: true, applySynonyms: true, applyStopwords: true, applyTypoTolerance: typoTolerance, contactGroups: null, assumed: null };
     assert.deepEqual(defaultSides(true, true, typoTolerance), {
       baseline: { ...visitor, draftWeights: false },
       tuned: { ...visitor, draftWeights: true },
@@ -128,6 +131,31 @@ test("a column without its own contact groups follows the shared ones; a column 
     // Its own contact groups can also be none: that column stays a visitor in no group.
     assert.deepEqual(columnArguments("mug", {}, 20, none, shared, null).contactGroups, []);
   }
+});
+
+// Bug: a column's own assumed conditions leak into the other column, the shared ones stop applying to a column without its own, or more
+// than the server's limit can be added.
+test("assumed conditions apply per column like contact groups, are sent only when chosen, and stop at the limit", () => {
+  const { baseline, tuned } = defaultSides(false, true, false);
+  const editors = { type: "LuceneSuite.MemberRole", properties: { memberRoles: ["editors"] } };
+  const signedIn = { type: "LuceneSuite.SignedInMember", properties: null };
+  const own = { ...tuned, assumed: addAssumed([], editors, 10) };
+
+  assert.deepEqual(columnArguments("mug", {}, 20, baseline, [], null, undefined, null, null, [signedIn]).assumedConditions, [signedIn]);
+  assert.deepEqual(columnArguments("mug", {}, 20, own, [], null, undefined, null, null, [signedIn]).assumedConditions, [editors]);
+  assert.equal("assumedConditions" in columnArguments("mug", {}, 20, { ...own, assumed: own.assumed.filter((condition) => condition !== editors) }, [], null, undefined, null, null, [signedIn]), false);
+  assert.equal("assumedConditions" in columnArguments("mug", {}, 20, baseline, [], null), false);
+
+  const full = Array.from({ length: 10 }, () => signedIn).reduce<readonly AssumedCondition[]>((list, condition) => addAssumed(list, condition, 10), []);
+  assert.equal(full.length, 10);
+  assert.equal(addAssumed(full, editors, 10), full);
+});
+
+// Bug: two assumed Member is in role conditions read the same, or a type the site no longer registers shows nothing.
+test("an assumed condition's label names its type and member roles, else its identifier", () => {
+  const types = [{ identifier: "LuceneSuite.MemberRole", displayName: "Member is in role" }];
+  assert.equal(assumedLabel({ type: "luceneSuite.memberRole", properties: { memberRoles: ["editors", "authors"] } }, types), "Member is in role: editors, authors");
+  assert.equal(assumedLabel({ type: "Gone.Type", properties: null }, types), "Gone.Type");
 });
 
 test("a Results search carries the shared contact groups with its page and switches", () => {

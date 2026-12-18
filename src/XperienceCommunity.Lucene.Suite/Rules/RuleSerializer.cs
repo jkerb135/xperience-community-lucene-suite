@@ -42,6 +42,57 @@ internal static partial class RuleSerializer
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false) },
     };
 
+    /// <summary>Settings as one canonical JSON text: object members sorted by name (ordinal), no whitespace; arrays keep their order.</summary>
+    /// <param name="properties">The settings; null and JSON null are an empty object, as a type without settings stores either.</param>
+    /// <returns>The canonical text, equal for two settings that differ only in member order or whitespace.</returns>
+    internal static string Canonical(JsonElement? properties)
+    {
+        if (properties is not { ValueKind: not (JsonValueKind.Null or JsonValueKind.Undefined) } element)
+        {
+            return "{}";
+        }
+
+        using var buffer = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(buffer))
+        {
+            WriteCanonical(element, writer);
+        }
+
+        return System.Text.Encoding.UTF8.GetString(buffer.ToArray());
+    }
+
+    /// <summary>Writes <paramref name="element"/> with its object members sorted by name, recursively.</summary>
+    /// <param name="element">The value to write.</param>
+    /// <param name="writer">Receives the value.</param>
+    private static void WriteCanonical(JsonElement element, Utf8JsonWriter writer)
+    {
+        switch (element.ValueKind)
+        {
+            case JsonValueKind.Object:
+                writer.WriteStartObject();
+                foreach (var member in element.EnumerateObject().OrderBy(member => member.Name, StringComparer.Ordinal))
+                {
+                    writer.WritePropertyName(member.Name);
+                    WriteCanonical(member.Value, writer);
+                }
+
+                writer.WriteEndObject();
+                break;
+            case JsonValueKind.Array:
+                writer.WriteStartArray();
+                foreach (var item in element.EnumerateArray())
+                {
+                    WriteCanonical(item, writer);
+                }
+
+                writer.WriteEndArray();
+                break;
+            default:
+                element.WriteTo(writer);
+                break;
+        }
+    }
+
     /// <summary>
     /// Parses and validates a stored or edited rule. Conditions are either an object with groups or an array of which any must match; actions are
     /// either an array of typed entries or an object of pins, hides, boosts and user data. Null or blank JSON is no conditions / no actions.

@@ -2092,3 +2092,19 @@ XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsSegmentChoice.Recorde
 XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsSegmentChoice.SearchReportsSegmentChoice() -> void
 XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTopItemsArguments.Segment.get -> string?
 XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsTopItemsArguments.Segment.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.AssumedConditions.get -> System.Collections.Generic.List<XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAssumedCondition?>?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.AssumedConditions.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAssumedCondition
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAssumedCondition.Properties.get -> System.Text.Json.JsonElement?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAssumedCondition.Properties.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAssumedCondition.QueryTesterAssumedCondition() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAssumedCondition.Type.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAssumedCondition.Type.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterPage.MemberRoles() -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRoleChoices!>!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterPage.RuleEntryForm(XperienceCommunity.Lucene.Suite.Admin.Rules.RuleEntryFormArguments! arguments, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.Rules.RuleEntryFormResult!>!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterPage.RuleEntryValidate(XperienceCommunity.Lucene.Suite.Admin.Rules.RuleEntryValidateArguments! arguments, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.Rules.RuleEntryValidationResult!>!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterPage.RuleTypes() -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeListResult!>!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.MaxAssumedConditions.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.MaxAssumedConditions.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.MaxMemberRoles.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.MaxMemberRoles.set -> void

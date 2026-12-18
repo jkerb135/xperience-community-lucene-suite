@@ -32,6 +32,8 @@ import {
 import { compareStatus, type DeveloperFilters } from "./filters";
 import type { GroupChoices } from "./ContactGroupsPanel";
 import { VisitorRow } from "./VisitorRow";
+import type { AssumeChoices } from "./AssumePanel";
+import { AssumedRow } from "./AssumedRow";
 import {
   columnArguments,
   compareSummary,
@@ -44,6 +46,7 @@ import {
   type SideSettings,
   type Sides,
   type ViewedVariant,
+  type AssumedCondition,
 } from "./compare";
 import { didYouMeanLine, formatElapsed, formatScore, latestRequest, pinningRuleName, scoreRatio, stepFailed, traceSteps, type FacetSelection, type FiredRule } from "./state";
 import { CorrectionTags, DidYouMeanLine, RuleChips, StopwordTags, SynonymTags, TitleCell, cell, column as tableColumn, componentCell, positionColumn, scoreColumn, titleButtonId, type OpenHit } from "./ResultParts";
@@ -72,6 +75,7 @@ interface CompareViewProps {
   readonly developer: DeveloperFilters;
   readonly titleField: string | undefined;
   readonly groupChoices: GroupChoices;
+  readonly assumeChoices: AssumeChoices;
   readonly onOpenHit: OpenHit;
   /** Runs a column's "Did you mean" suggestion as the shared query. */
   readonly onRunSuggestion: (text: string) => void;
@@ -86,6 +90,8 @@ interface CompareViewProps {
   readonly onSidesChange: (change: (current: Sides) => Sides) => void;
   /** Contact groups of the visitor both views share; a column without its own searches with them. */
   readonly sharedGroups: readonly string[];
+  /** Conditions the visitor both views share is assumed to meet; a column without its own searches with them. */
+  readonly sharedAssumed: readonly AssumedCondition[];
   /** The content language both columns search, as the page's Language choice sets it; null for every language. */
   readonly language: string | null;
   /** Results per column, one of {@link COMPARE_ROWS}; held by the page like the column settings. */
@@ -162,9 +168,11 @@ const useColumnSearch = (
   rows: number,
   language: string | null,
   variant: ViewedVariant | null,
+  sharedAssumed: readonly AssumedCondition[],
 ) => {
-  // Resolved here, so a change of the shared contact groups does not search a column with its own again.
+  // Resolved here, so a change of the shared visitor does not search a column with its own again.
   const contactGroups = settings.contactGroups ?? sharedGroups;
+  const assumed = settings.assumed ?? sharedAssumed;
   const { executeCommand } = usePageCommandProvider();
   const [request] = useState(latestRequest);
   const [result, setResult] = useState<SearchResult>();
@@ -178,7 +186,7 @@ const useColumnSearch = (
       const { latest, value } = await request((abort) =>
         executeCommand<SearchResult, object>(
           "Search",
-          columnArguments(query, selection, rows, settings, contactGroups, draft, developer, language, variant),
+          columnArguments(query, selection, rows, settings, contactGroups, draft, developer, language, variant, assumed),
           undefined,
           abort,
         ),
@@ -192,7 +200,7 @@ const useColumnSearch = (
         }
       }
     })();
-  }, [executeCommand, request, query, selection, settings, contactGroups, draft, developer, rows, language, variant]);
+  }, [executeCommand, request, query, selection, settings, contactGroups, draft, developer, rows, language, variant, assumed]);
 
   return { result, lastGood, loading, failed };
 };
@@ -222,6 +230,7 @@ export const CompareView = ({
   developer,
   titleField,
   groupChoices,
+  assumeChoices,
   onOpenHit,
   onRunSuggestion,
   draft,
@@ -230,6 +239,7 @@ export const CompareView = ({
   sides,
   onSidesChange,
   sharedGroups,
+  sharedAssumed,
   language,
   rows,
   onRowsChange,
@@ -241,8 +251,8 @@ export const CompareView = ({
   const variantKey = variant?.key;
   const baselineVariant = useMemo(() => (testId === undefined ? null : { testId, key: CONTROL }), [testId]);
   const tunedVariant = useMemo(() => (testId === undefined || variantKey === undefined ? null : { testId, key: variantKey }), [testId, variantKey]);
-  const baselineSearch = useColumnSearch(query, selection, sides.baseline, sharedGroups, draft, developer, rows, language, baselineVariant);
-  const tunedSearch = useColumnSearch(query, selection, sides.tuned, sharedGroups, draft, developer, rows, language, tunedVariant);
+  const baselineSearch = useColumnSearch(query, selection, sides.baseline, sharedGroups, draft, developer, rows, language, baselineVariant, sharedAssumed);
+  const tunedSearch = useColumnSearch(query, selection, sides.tuned, sharedGroups, draft, developer, rows, language, tunedVariant, sharedAssumed);
   // What each column shows; a rejection is reported from the latest result while these stay visible.
   const baseline = { result: shownResult(baselineSearch) };
   const tuned = { result: shownResult(tunedSearch) };
@@ -370,6 +380,22 @@ export const CompareView = ({
               choices={groupChoices}
               onChange={(contactGroups) => update({ contactGroups })}
               onUseShared={settings.contactGroups === null ? undefined : () => update({ contactGroups: null })}
+            />
+            <AssumedRow
+              id={`compare-${key}`}
+              caption={
+                settings.assumed === null
+                  ? text("lucenesuite.client.assume.caption.shared")
+                  : baselineSide
+                    ? text("lucenesuite.client.assume.caption.baseline")
+                    : text("lucenesuite.client.assume.caption.tuned")
+              }
+              changeLabel={baselineSide ? text("lucenesuite.client.assume.change.baseline") : text("lucenesuite.client.assume.change.tuned")}
+              assumed={settings.assumed ?? sharedAssumed}
+              removable={settings.assumed !== null}
+              choices={assumeChoices}
+              onChange={(assumed) => update({ assumed })}
+              onUseShared={settings.assumed === null ? undefined : () => update({ assumed: null })}
             />
             {failedSteps.map((step) => (
               <NotificationBarWarning key={step.id}>{stepFailed(step.id)}</NotificationBarWarning>

@@ -1,5 +1,7 @@
 using Lucene.Net.Search;
 
+using XperienceCommunity.Lucene.Suite.Rules;
+
 namespace XperienceCommunity.Lucene.Suite.Search;
 
 /// <summary>A search request against one Kentico Lucene index.</summary>
@@ -114,6 +116,12 @@ public sealed record SuiteSearchRequest
     /// have none. The request <c>OnSearching</c> returns keeps the caller's.
     /// </summary>
     internal IReadOnlySet<string>? ContactGroups { get; init; }
+
+    /// <summary>
+    /// Conditions rules treat as met without evaluating them: the query tester's assumed visitor. Applied only to an admin search
+    /// (<see cref="IsAdminSearch"/>); the request <c>OnSearching</c> returns keeps the caller's.
+    /// </summary>
+    internal IReadOnlyList<RuleTypedEntry>? AssumedConditions { get; init; }
 
     /// <summary>
     /// Whether the search is an editor's preview, so rules see no contact groups and no signed-in member. The request <c>OnSearching</c>

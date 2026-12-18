@@ -582,6 +582,12 @@
   <data name="lucenesuite.admin.settings.saved" xml:space="preserve">
     <value>Index settings saved.</value>
   </data>
+  <data name="lucenesuite.admin.querytester.assumed.invalid" xml:space="preserve">
+    <value>An assumed condition needs a condition type other than the query text, facet, field value and contact group conditions, and settings as an object.</value>
+  </data>
+  <data name="lucenesuite.admin.querytester.assumed.toomany" xml:space="preserve">
+    <value>At most {0} conditions can be assumed.</value>
+  </data>
   <data name="lucenesuite.admin.querytester.drafttoolong" xml:space="preserve">
     <value>The draft field weights are too long.</value>
   </data>
