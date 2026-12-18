@@ -76,7 +76,7 @@ Register each method with an assembly attribute, as at the top of the sample:
 | Argument | Meaning |
 |---|---|
 | `TMethod` | A concrete class derived from `RankingMethod` |
-| `identifier` | Stored in every test variant and index setting that uses the method, at most 200 characters. Unique ignoring case. Prefix it with your company or site, such as `Heartwood.TitleFirst`; `LuceneSuite.Standard` is the standard ranking. Never change it once tests or index settings use it: they keep the old identifier ([Methods that are no longer registered](#methods-that-are-no-longer-registered)). |
+| `identifier` | Stored in every test variant and index setting that uses the method, at most 200 characters. Unique ignoring case. Prefix it with your company or site, such as `Heartwood.TitleFirst`; `LuceneSuite.Standard` is the standard ranking and `LuceneSuite.Hybrid` the built-in [Hybrid](semantic-search) method. Never change it once tests or index settings use it: they keep the old identifier ([Methods that are no longer registered](#methods-that-are-no-longer-registered)). |
 | `displayName` | The name marketers see in the **Ranking method** lists: plain text or a localization expression such as `{$heartwood.ranking.titlefirst.name$}`, set up as for rule types ([Rules in code › Name the types in the admin's language](rules-in-code#name-the-types-in-the-admins-language)) |
 | `Description` | Optional. The line under the name in the list; plain text or a localization expression |
 | `IconName` | Optional. An admin icon, such as a `Kentico.Xperience.Admin.Base.Icons` constant (`Icons.ArrowUp`) |
@@ -104,8 +104,9 @@ The admin pages that list the methods fail with that exception; searches catch i
 | `FieldWeights` | The searched fields and their weights for this search (the variant's when it changes them), highest priority first |
 | `Analyzer` | The index's analyzer, to analyze text the way the index was |
 | `Reader` | Reader of the searched index, for term statistics. Do not dispose it. |
+| `QueryEmbedding` | The search text's embedding, scaled to unit length, when the method overrides `UsesQueryEmbedding` to return `true` and the search could embed it; otherwise null ([Semantic search](semantic-search#how-hybrid-ranks)) |
 
-- **Privacy.** `Query` is what the visitor typed, so it may hold personal data. Don't log it, store it or send it off the site (for example to an external embedding or AI service) unless your site's consent basis covers that.
+- **Privacy.** `Query` is what the visitor typed, so it may hold personal data. Don't log it, store it or send it off the site (for example to an external embedding or AI service) unless your site's consent basis covers that. To rank by meaning, override `UsesQueryEmbedding` to return `true` and read `QueryEmbedding`: the Suite then embeds the text with the site's registered generator, with email addresses and long numbers masked ([Semantic search › Privacy](semantic-search#privacy)).
 - **What still applies.** Pins, hidden items, filters and the access filter ([Custom search code](custom-search-code)) are applied to the query you return, so a method changes scores but can't show what they exclude, and pinned items keep their positions.
 - **Lifetime.** An instance is created through dependency injection, in its own scope, for each search that uses the method, so constructor dependencies are injected. A dependency that is not registered makes the search fall back to the standard ranking.
 - **Speed.** `Rank` runs synchronously on every search of the variant or index, with no time budget. Keep it read-only and fast. `cancellationToken` is canceled when the visitor's request is aborted.
@@ -136,4 +137,5 @@ Registering the method again under the same identifier brings them back.
 - [Index settings › Ranking](index-settings#ranking)
 - [Rules in code](rules-in-code)
 - [Custom search code](custom-search-code)
+- [Semantic search](semantic-search)
 - [Search endpoint › The A/B test variant cookie](search-endpoint#the-ab-test-variant-cookie)

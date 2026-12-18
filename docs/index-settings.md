@@ -116,8 +116,14 @@ The two lengths also limit the spellings [Did you mean](suggestions#where-sugges
 
 When the chosen method is no longer registered on the site, the list shows it as *(identifier) (not registered)* with *(identifier) is not registered with RegisterRankingMethod.* under it, searches use the standard ranking meanwhile, and the page can't be saved until you choose another method.
 
+**Hybrid (keywords and meaning)** also finds results by what they mean, not only by their words, so a search can find a page that shares no word with it. Until the site is set up for it, it ranks exactly like **Standard ranking**.
+
 Adding a ranking method to the list needs code.
 [Ask a developer to register a ranking method](ranking-methods#register-the-method)
+{: .developer }
+
+Searching by meaning needs an embedding model set up in the site's code and a rebuilt index.
+[Ask a developer to set up semantic search](semantic-search#register-an-embedding-generator)
 {: .developer }
 
 ## Suggestions and Did you mean

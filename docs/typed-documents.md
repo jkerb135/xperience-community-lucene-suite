@@ -110,7 +110,7 @@ To choose the kind yourself, put one kind attribute on the property. Each takes 
 
 | Attribute | Kind | Options | Use it for |
 |---|---|---|---|
-| `[SuiteTextField]` | `Text` | `Stored`, `Display` | Full-text search, word by word. A text field cannot be sorted on, and cannot be a list-of-values or show-only field, because an exact value never matches analyzed text. |
+| `[SuiteTextField]` | `Text` | `Stored`, `Display`, `Semantic` | Full-text search, word by word. A text field cannot be sorted on, and cannot be a list-of-values or show-only field, because an exact value never matches analyzed text. |
 | `[SuiteKeywordField]` | `Keyword` | `Stored`, `Facet`, `Display` | Exact values (strings, string collections, `bool`, `Guid`): exact filters, sorting on single values and, with `Facet`, a list of values. |
 | `[SuiteNumberField]` | `Number` | `Stored` | Numbers and `DateTime`: ranges and sorting. |
 | `[SuiteStoredField]` | `StoredOnly` | `Display` | A value read back from hits only; not searchable, filterable or sortable. |
@@ -118,6 +118,7 @@ To choose the kind yourself, put one kind attribute on the property. Each takes 
 - `Stored` (default `true`) says whether search hits can read the value back. Set it to `false` for large bodies you only search.
 - `Facet` (default `false`) also writes each value as a facet value of the dimension named like the field. Strings and string collections only; a string collection becomes a multi-valued dimension.
 - `Display` (default `false`) lets searches created in the admin show the stored value to visitors as a result's title, link or summary ([Fields in the search editor](#fields-in-the-search-editor)). Stored strings and string collections only. It changes nothing in the index, so it needs a restart but no rebuild. Your own code reads every stored field whatever this flag says.
+- `Semantic` (default `false`, text fields only) makes the value part of the text the document's embedding is generated from, for searching by meaning ([Semantic search › Mark the fields to embed](semantic-search#mark-the-fields-to-embed)). It takes effect only with `WriteAsync` and a rebuilt index.
 - `[SuiteIgnore]` leaves the property out.
 
 Things to know:

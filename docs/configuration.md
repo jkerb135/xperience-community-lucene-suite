@@ -141,6 +141,10 @@ Limits on reading the text of asset files, such as PDFs, for indexing ([Searchin
 | `LuceneSuite:AssetText:MaxDecodedBytes` | 3 145 728 | at least 1 | Most bytes one file's compressed parts may decompress to. A file that needs more is indexed without its text. Reading a PDF holds about 80 times this in memory ([Limits](documents-index#limits)). |
 | `LuceneSuite:AssetText:Timeout` | 00:00:30 | above zero | Longest time reading one file may take. A slower file is indexed without its text. |
 
+## Semantic search
+
+The `LuceneSuite:Semantic` settings of the Hybrid ranking method (query embedding timeout, candidate counts, similarity floor and fusion constant) are listed with their defaults in [Semantic search › Settings](semantic-search#settings).
+
 ## Typo tolerance
 
 Typo tolerance is **off until an index turns it on**: the appsettings default is `Enabled = false`, and an index opts in by setting Typo tolerance to On in its Index settings (or a site turns it on for every index with `LuceneSuite:Typos:Enabled`). How corrections are made and ranked is described in [Rules and synonyms](rules-and-synonyms#typo-tolerance).
