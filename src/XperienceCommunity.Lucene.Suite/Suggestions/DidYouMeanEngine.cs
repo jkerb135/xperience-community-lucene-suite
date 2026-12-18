@@ -8,6 +8,7 @@ using Lucene.Net.Index;
 using Lucene.Net.Util;
 
 using XperienceCommunity.Lucene.Suite.IndexSettings;
+using XperienceCommunity.Lucene.Suite.Search;
 using XperienceCommunity.Lucene.Suite.Synonyms;
 using XperienceCommunity.Lucene.Suite.Typos;
 
@@ -44,10 +45,12 @@ internal static class DidYouMeanEngine
     /// <param name="reader">Reader of the index; its terms are only read when no candidate is shown.</param>
     /// <param name="analyzer">The index analyzer.</param>
     /// <param name="findsMore">Whether a suggestion finds more results than the visitor's text; a suggestion that does not is never proposed.</param>
+    /// <param name="visible">The documents whose terms the correction may use, or null for every document.</param>
     /// <returns>The correction, or null when neither source has one.</returns>
     /// <exception cref="Exception">Index read, analysis and <paramref name="findsMore"/> failures propagate; the caller decides how to fail open.</exception>
-    public static SuiteDidYouMean? Suggest(string? text, string searchText, SuggestionLists lists, EffectiveIndexSettings settings, IndexReader reader, Analyzer analyzer, Func<string, bool> findsMore) =>
-        Pick(text, lists, settings.Typos, typed => FromIndexTerms(typed, searchText, settings, reader, analyzer), findsMore);
+    public static SuiteDidYouMean? Suggest(string? text, string searchText, SuggestionLists lists, EffectiveIndexSettings settings, IndexReader reader, Analyzer analyzer,
+        Func<string, bool> findsMore, VisibleDocuments? visible = null) =>
+        Pick(text, lists, settings.Typos, typed => FromIndexTerms(typed, searchText, settings, reader, analyzer, visible), findsMore);
 
     /// <summary>
     /// Corrects the words of <paramref name="searchText"/> from the terms of the searched fields whose analyzer keeps words as typed, and applies
@@ -60,9 +63,11 @@ internal static class DidYouMeanEngine
     /// <param name="settings">Effective settings of the index: its searched fields and typo lengths (used whether or not typo tolerance is on).</param>
     /// <param name="reader">Reader of the index; only exact term seeks are added to the typo engine's lookups.</param>
     /// <param name="analyzer">The index analyzer.</param>
+    /// <param name="visible">The documents the visitor may see, or null for all; a term only hidden documents hold is treated as no index term.</param>
     /// <returns>The typed text with the changed words replaced, or null when nothing changed or no searched field is eligible.</returns>
     /// <exception cref="Exception">Index read or analysis failures propagate.</exception>
-    public static string? FromIndexTerms(string typed, string searchText, EffectiveIndexSettings settings, IndexReader reader, Analyzer analyzer)
+    public static string? FromIndexTerms(string typed, string searchText, EffectiveIndexSettings settings, IndexReader reader, Analyzer analyzer,
+        VisibleDocuments? visible = null)
     {
         var fields = LiteralFields(analyzer, settings.FieldWeights.Select(field => field.Key));
         if (fields.Count == 0)
@@ -71,7 +76,7 @@ internal static class DidYouMeanEngine
         }
 
         var typos = settings.Typos;
-        var lexicon = new Lexicon(fields, reader, analyzer);
+        var lexicon = new Lexicon(fields, reader, analyzer, visible);
         var words = Locate(typed, searchText);
 
         // Joins and splits look at no more words than the typo engine corrects.
@@ -86,7 +91,7 @@ internal static class DidYouMeanEngine
             texts.RemoveAt(joined.Index + 1);
         }
 
-        var corrections = TypoEngine.Correct(string.Join(' ', texts), typos, fields, reader, analyzer).Corrections;
+        var corrections = TypoEngine.Correct(string.Join(' ', texts), typos, fields, reader, analyzer, visible).Corrections;
         var changes = new List<WordChange>();
         var corrected = new bool[words.Count];
         int next = 0;
@@ -486,7 +491,8 @@ internal static class DidYouMeanEngine
     /// <param name="fields">Eligible field names.</param>
     /// <param name="reader">Reader of the index.</param>
     /// <param name="analyzer">The index analyzer, giving each word's indexed form per field.</param>
-    private sealed class Lexicon(IReadOnlyList<string> fields, IndexReader reader, Analyzer analyzer)
+    /// <param name="visible">The documents the visitor may see, or null for all; a field holding the word only in hidden documents does not count.</param>
+    private sealed class Lexicon(IReadOnlyList<string> fields, IndexReader reader, Analyzer analyzer, VisibleDocuments? visible)
     {
         private readonly Terms?[] terms = [.. fields.Select(field => MultiFields.GetTerms(reader, field))];
 
@@ -508,7 +514,8 @@ internal static class DidYouMeanEngine
                 }
 
                 var termsEnum = fieldTerms.GetEnumerator();
-                if (termsEnum.SeekExact(new BytesRef(token)))
+                var bytes = new BytesRef(token);
+                if (termsEnum.SeekExact(bytes) && (visible is null || visible.Contains(fields[i], bytes)))
                 {
                     found ??= token;
                     docFreq += termsEnum.DocFreq;

@@ -6,6 +6,9 @@ using CMS.Helpers;
 
 using Kentico.Xperience.Lucene.Core.Indexing;
 
+using Lucene.Net.Search;
+
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 
 using XperienceCommunity.Lucene.Suite.Admin.Suggestions;
@@ -196,13 +199,15 @@ public sealed class BlockedSuggestionAdminDatabaseTests
             services.GetRequiredService<IInfoProvider<BlockedSuggestionInfo>>(),
             services.GetRequiredService<IInfoProvider<CuratedSuggestionInfo>>(),
             new AnyIndex(),
-            null!,
+            new CountingSearch(new IndexSearcher(TestIndexes.Titles())),
             null!,
             services.GetRequiredService<IProgressiveCache>(),
             Microsoft.Extensions.Options.Options.Create(options),
             new FixedIndexSettings(options),
             FixedStopwords.None,
-            new ManualClock(DateTimeOffset.Parse("2030-04-01T12:00:00Z", CultureInfo.InvariantCulture)));
+            new ManualClock(DateTimeOffset.Parse("2030-04-01T12:00:00Z", CultureInfo.InvariantCulture)),
+            services,
+            new HttpContextAccessor());
     }
 
     /// <summary>Surfaced (5+ searches on 2+ days) inside the default window of 2030-04-01.</summary>

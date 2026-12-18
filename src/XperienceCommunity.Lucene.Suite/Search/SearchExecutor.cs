@@ -76,6 +76,9 @@ internal sealed class SearchExecutor(
     private Query? restrict;
     private Query? access;
 
+    // The documents whose words corrections and Did you mean may use; null for every document.
+    private VisibleDocuments? visible;
+
     /// <summary>The rules this search applies, finished against the searched index once a search ran; null when it searches without rules.</summary>
     public RuleOutcome? Outcome => outcome;
 
@@ -250,7 +253,13 @@ internal sealed class SearchExecutor(
 
         // The visitor's access, the show-only restriction and the language bind like the access filter: every pin, the total, facet counts and
         // Did you mean's result check.
-        access = AllOf(request.AccessFilter, VisitorFilter(request.VisitorAccess, fields), request.ShowOnly, LanguageFilter(request.LanguageName));
+        var visitorFilter = request.VisitorAccess?.Filter(fields);
+        MissingAccessField = request.VisitorAccess?.MissesField(fields) == true;
+        access = AllOf(request.AccessFilter, visitorFilter, request.ShowOnly, LanguageFilter(request.LanguageName));
+
+        // Corrections and Did you mean use only words the visitor's documents contain; an index without the access field (and a preview)
+        // has no visitor filter, so they use every word as before.
+        visible = visitorFilter is null ? null : new VisibleDocuments(reader, AllOf(request.AccessFilter, visitorFilter)!);
 
         // Custom rule code runs once, after the request is known to be valid, against the reader this search uses; rules that look up index
         // values see only the documents the search may return.
@@ -283,36 +292,6 @@ internal sealed class SearchExecutor(
         }
 
         restrict = typed;
-    }
-
-    /// <summary>
-    /// The documents whose access field holds one of the visitor's tokens. An index without the field holds no secured document while secured
-    /// items are not indexed, so it is not filtered then; otherwise nothing matches and <see cref="MissingAccessField"/> is set.
-    /// </summary>
-    /// <param name="visitor">The visitor's access; null for no filter.</param>
-    /// <param name="fields">The searched index's fields.</param>
-    /// <returns>The filter, or null for none.</returns>
-    private Query? VisitorFilter(SuiteVisitorAccess? visitor, FieldInfos fields)
-    {
-        if (visitor is null)
-        {
-            return null;
-        }
-
-        if (fields.FieldInfo(SuiteAccess.FieldName) is not { IsIndexed: true })
-        {
-            MissingAccessField = visitor.SecuredItemsIndexed;
-            // An empty Boolean query matches no document.
-            return visitor.SecuredItemsIndexed ? new BooleanQuery() : null;
-        }
-
-        var any = new BooleanQuery();
-        foreach (string token in visitor.Tokens.Value)
-        {
-            any.Add(new TermQuery(new Term(SuiteAccess.FieldName, token)), Occur.SHOULD);
-        }
-
-        return any;
     }
 
     /// <summary>The documents of one content language, matched exactly against the language Kentico indexes on each document.</summary>
@@ -373,7 +352,7 @@ internal sealed class SearchExecutor(
         try
         {
             // Corrected from the stopword-free text the query is built from; synonym variants get no corrected variants.
-            corrections = TypoEngine.Correct(searchText ?? request.Query, settings.Typos, [.. settings.FieldWeights.Select(field => field.Key)], reader, analyzer);
+            corrections = TypoEngine.Correct(searchText ?? request.Query, settings.Typos, [.. settings.FieldWeights.Select(field => field.Key)], reader, analyzer, visible);
         }
         catch (Exception exception)
         {
@@ -414,8 +393,9 @@ internal sealed class SearchExecutor(
             // Only words the search used (stopwords removed) are corrected; the proposal is the visitor's text with those words replaced.
             // The result check compares plain counts, never TotalHits, which facet filters, variants and rules change.
             string text = searchText ?? request.Query;
-            var findsMore = FindsMore(queryFactory, request.IndexName, analyzer, searcher, stopwords ?? StopwordSet.Empty, text, access);
-            return response with { DidYouMean = DidYouMeanEngine.Suggest(request.Query, text, didYouMeanLists(), settings, searcher.IndexReader, analyzer, findsMore) };
+            var findsMore = FindsMore(queryFactory, request.IndexName, analyzer, searcher, stopwords ?? StopwordSet.Empty, text, access,
+                visible, [.. settings.FieldWeights.Select(field => field.Key)]);
+            return response with { DidYouMean = DidYouMeanEngine.Suggest(request.Query, text, didYouMeanLists(), settings, searcher.IndexReader, analyzer, findsMore, visible) };
         }
         catch (Exception exception)
         {
@@ -425,7 +405,8 @@ internal sealed class SearchExecutor(
     }
 
     /// <summary>
-    /// The Did-you-mean result check: whether a suggestion finds more documents than the search text. Both are counted the way a search for
+    /// The Did-you-mean result check: whether every word a suggestion changes occurs in a document the visitor may see, and the suggestion finds
+    /// more documents than the search text. Both are counted the way a search for
     /// them alone would match: the query factory's query of the text with the index's stopwords removed, without synonyms, typo variants,
     /// rules or facet filters.
     /// </summary>
@@ -436,13 +417,23 @@ internal sealed class SearchExecutor(
     /// <param name="stopwords">The stopwords a search for the suggestion would remove.</param>
     /// <param name="searchText">The visitor's text as searched (its stopwords already removed).</param>
     /// <param name="access">The request's access filter, so documents the visitor may not see are never counted; null for none.</param>
+    /// <param name="visible">The documents whose words a suggestion may bring in, checked word by word; null for every document.</param>
+    /// <param name="fields">The searched fields the changed words are looked up in; used only with <paramref name="visible"/>.</param>
     /// <returns>
     /// The check; each call runs one count-only query, and the first call one more for the search text, which is then reused. Index read
     /// failures propagate.
     /// </returns>
-    internal static Func<string, bool> FindsMore(ISearchQueryFactory queryFactory, string indexName, Analyzer analyzer, IndexSearcher searcher, StopwordSet stopwords, string searchText, Query? access = null)
+    internal static Func<string, bool> FindsMore(ISearchQueryFactory queryFactory, string indexName, Analyzer analyzer, IndexSearcher searcher, StopwordSet stopwords, string searchText, Query? access = null,
+        VisibleDocuments? visible = null, IReadOnlyList<string>? fields = null)
     {
         int? typed = null;
+        var searched = searchText.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Select(SynonymEngine.TrimWord).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        // A word the visitor typed reveals nothing; every other word of the suggestion must be in a document they may see, so a hidden word
+        // never rides along with one that makes the suggestion find more.
+        bool Visible(string text) => visible is null || text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
+            .Where(word => !searched.Contains(SynonymEngine.TrimWord(word)))
+            .All(word => visible.ContainsWord(word, fields ?? [], analyzer));
 
         int Count(string text)
         {
@@ -452,7 +443,11 @@ internal sealed class SearchExecutor(
         }
 
         // The suggestion is counted first, so the search text is counted only once a suggestion was picked.
-        return suggestion => Count(StopwordEngine.Remove(stopwords, suggestion).Text) > (typed ??= Count(searchText));
+        return suggestion =>
+        {
+            string text = StopwordEngine.Remove(stopwords, suggestion).Text;
+            return Visible(text) && Count(text) > (typed ??= Count(searchText));
+        };
     }
 
     private static DrillDownQuery DrillDown(FacetsConfig facetsConfig, Query baseQuery, SuiteSearchRequest request)

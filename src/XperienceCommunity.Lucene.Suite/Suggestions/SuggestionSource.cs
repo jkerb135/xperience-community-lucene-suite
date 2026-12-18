@@ -6,6 +6,10 @@ using CMS.Helpers;
 using Kentico.Xperience.Lucene.Core.Indexing;
 using Kentico.Xperience.Lucene.Core.Search;
 
+using Lucene.Net.Index;
+using Lucene.Net.Search;
+
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Lucene.Suite.Analytics;
@@ -32,6 +36,8 @@ namespace XperienceCommunity.Lucene.Suite.Suggestions;
 /// <param name="indexSettings">Supplies each index's effective max results, min input length, searched fields and typo lengths.</param>
 /// <param name="stopwords">Supplies each index's stopwords, removed before Did you mean corrects index terms, as search removes them.</param>
 /// <param name="clock">Clock of the suggestion window.</param>
+/// <param name="services">Resolves the visitor's member reader and Kentico Lucene's secured items setting, as search does.</param>
+/// <param name="httpContextAccessor">The current request, whose visitor decides which documents suggestions and corrections may reveal.</param>
 internal class SuggestionSource(
     IInfoProvider<SearchDailyInfo> daily,
     IInfoProvider<BlockedSuggestionInfo> blocklist,
@@ -43,7 +49,9 @@ internal class SuggestionSource(
     IOptions<SuiteSearchOptions> options,
     IndexSettingsProvider indexSettings,
     StopwordProvider stopwords,
-    TimeProvider clock) : ISuiteSuggestions
+    TimeProvider clock,
+    IServiceProvider services,
+    IHttpContextAccessor httpContextAccessor) : ISuiteSuggestions
 {
     /// <inheritdoc />
     public async Task<IReadOnlyList<string>> SuggestAsync(string indexName, string? input, int? maxResults = null, string? languageName = null, CancellationToken cancellationToken = default)
@@ -69,6 +77,12 @@ internal class SuggestionSource(
         return SuggestionEngine.Match(first, lists.Candidates, lists.Blocks, input, effective.SuggestionMinInputLength, max);
     }
 
+    /// <summary>The current visitor's access, built as for a search of <paramref name="indexName"/>.</summary>
+    /// <param name="indexName">The index.</param>
+    /// <returns>The access, or null in Kentico's preview.</returns>
+    private SuiteVisitorAccess? VisitorAccess(string indexName) =>
+        SuiteVisitorAccess.Of(new SuiteSearchRequest { IndexName = indexName }, services, httpContextAccessor, clock.GetUtcNow().UtcDateTime);
+
     /// <inheritdoc />
     public async Task<SuiteDidYouMean?> DidYouMeanAsync(string indexName, string? queryText, string? languageName = null, CancellationToken cancellationToken = default)
     {
@@ -92,15 +106,27 @@ internal class SuggestionSource(
         // Corrected and counted from the text a search would run with: the index's stopwords removed exactly as search removes them.
         string searchText = StopwordEngine.Remove(stopwordSet, queryText).Text;
 
+        var visitor = VisitorAccess(indexName);
+
         // The searcher is borrowed once, for the corrections and the result check of either source; Lucene's read takes no token, so
         // cancellation is checked just before it.
         cancellationToken.ThrowIfCancellationRequested();
-        return searchService.UseSearcher(index, searcher => DidYouMeanEngine.Pick(
-            queryText,
-            lists,
-            settings.Typos,
-            typed => DidYouMeanEngine.FromIndexTerms(typed, searchText, settings, searcher.IndexReader, index.LuceneAnalyzer),
-            SearchExecutor.FindsMore(queryFactory, indexName, index.LuceneAnalyzer, searcher, stopwordSet, searchText, SearchExecutor.LanguageFilter(language))));
+        return searchService.UseSearcher(index, searcher =>
+        {
+            // As in a search: words and counts come only from documents the visitor may see, when the index records who may see them.
+            var filter = visitor?.Filter(MultiFields.GetMergedFieldInfos(searcher.IndexReader));
+            var visible = filter is null ? null : new VisibleDocuments(searcher.IndexReader, filter);
+            Query? counted = SearchExecutor.LanguageFilter(language) is { } languageFilter
+                ? (filter is null ? languageFilter : new BooleanQuery { { languageFilter, Occur.MUST }, { filter, Occur.MUST } })
+                : filter;
+            return DidYouMeanEngine.Pick(
+                queryText,
+                lists,
+                settings.Typos,
+                typed => DidYouMeanEngine.FromIndexTerms(typed, searchText, settings, searcher.IndexReader, index.LuceneAnalyzer, visible),
+                SearchExecutor.FindsMore(queryFactory, indexName, index.LuceneAnalyzer, searcher, stopwordSet, searchText, counted,
+                    visible, [.. settings.FieldWeights.Select(field => field.Key)]));
+        });
     }
 
     /// <summary>Returns the index's suggestion candidates in a language and its blocklist from Kentico's cache, loading them on a miss.</summary>

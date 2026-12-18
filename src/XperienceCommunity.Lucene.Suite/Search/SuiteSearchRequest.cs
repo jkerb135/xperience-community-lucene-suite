@@ -136,11 +136,3 @@ public sealed record SuiteSearchRequest
     /// </summary>
     internal SuiteVisitorAccess? VisitorAccess { get; init; }
 }
-
-/// <summary>The access tokens a visitor holds, and whether the index may hold secured documents.</summary>
-/// <param name="Tokens">The values of the access field the visitor may see; read only when the searched index has the field.</param>
-/// <param name="SecuredItemsIndexed">
-/// Whether Kentico indexes secured items; an index without the access field then returns nothing, since it may hold secured documents
-/// without their access.
-/// </param>
-internal sealed record SuiteVisitorAccess(Lazy<IReadOnlyList<string>> Tokens, bool SecuredItemsIndexed);

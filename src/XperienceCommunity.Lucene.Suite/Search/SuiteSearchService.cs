@@ -1,8 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 
-using CMS.Websites.Routing;
-
 using Lucene.Net.Analysis;
 using Lucene.Net.Index;
 using Lucene.Net.Search;
@@ -11,14 +9,12 @@ using Kentico.Xperience.Lucene.Core.Indexing;
 using Kentico.Xperience.Lucene.Core.Search;
 
 using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Lucene.Suite.AbTesting;
 using XperienceCommunity.Lucene.Suite.Analytics;
-using XperienceCommunity.Lucene.Suite.Documents;
 using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Ranking;
 using XperienceCommunity.Lucene.Suite.Rules;
@@ -162,7 +158,7 @@ public class SuiteSearchService : ISuiteSearchService
             IsPreview = request.IsPreview,
         };
         // Set after the hook, so a host can narrow what the visitor sees with its own AccessFilter but never widen it.
-        request = request with { VisitorAccess = VisitorAccess(request) };
+        request = request with { VisitorAccess = SuiteVisitorAccess.Of(request, serviceProvider, httpContextAccessor, timeProvider.GetUtcNow().UtcDateTime) };
         SearchExecutor.Validate(request);
 
         var index = indexManager.GetIndex(request.IndexName)
@@ -182,48 +178,6 @@ public class SuiteSearchService : ISuiteSearchService
         var mapped = OnSearched(request, response)
             ?? throw new InvalidOperationException("OnSearched returned null; return the response.");
         return mapped with { Elapsed = stopwatch.Elapsed, LanguageName = request.LanguageName, TestVariant = response.TestVariant };
-    }
-
-    /// <summary>
-    /// What the visitor of <paramref name="request"/> may see, as Kentico's page check decides: an editor in Kentico's preview sees everything; an
-    /// admin search sees public documents, or what the query tester's assumed member would see; any other search sees what the signed-in member
-    /// may see.
-    /// </summary>
-    /// <param name="request">The search, after <see cref="OnSearching"/>.</param>
-    /// <returns>The visitor's access, or null for Kentico's preview.</returns>
-    private SuiteVisitorAccess? VisitorAccess(SuiteSearchRequest request)
-    {
-        if (!request.IsAdminSearch && InKenticoPreview())
-        {
-            return null;
-        }
-
-        // The same visitor rules see: no member for an admin search or a preview unless the query tester assumes one. The member is read only
-        // when the searched index has the access field.
-        var visitor = RuleInput.Of(request, timeProvider.GetUtcNow().UtcDateTime, serviceProvider);
-        // Kentico Lucene indexes secured items when the setting is on: its rebuild reads the bound options, its publish events read the app
-        // setting itself, so either one turning it on counts. Off by default, as in Kentico Lucene.
-        bool securedIndexed = serviceProvider.GetService<IOptions<LuceneSearchOptions>>()?.Value.IncludeSecuredItems == true
-            || bool.TryParse(serviceProvider.GetService<IConfiguration>()?["CMSLuceneSearch:IncludeSecuredItems"], out bool configured) && configured;
-        return new SuiteVisitorAccess(
-            new Lazy<IReadOnlyList<string>>(() => visitor.SignedInMember.Value
-                ? SuiteAccess.VisitorTokens(true, visitor.MemberRoles.Value)
-                : SuiteAccess.VisitorTokens(false, [])),
-            securedIndexed);
-    }
-
-    /// <summary>Whether the current request is in Kentico's preview, where editors see secured pages.</summary>
-    /// <returns>True only when Kentico says so; false outside a request or when the state cannot be read.</returns>
-    private bool InKenticoPreview()
-    {
-        try
-        {
-            return httpContextAccessor.HttpContext?.RequestServices?.GetService<IWebsiteChannelContext>()?.IsPreview == true;
-        }
-        catch (Exception exception) when (exception is not OperationCanceledException)
-        {
-            return false;
-        }
     }
 
     /// <summary>

@@ -20,32 +20,32 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Lucene.Suite.Documents;
 using XperienceCommunity.Lucene.Suite.Rules;
 using XperienceCommunity.Lucene.Suite.Search;
+using XperienceCommunity.Lucene.Suite.Suggestions;
 
 namespace XperienceCommunity.Lucene.Suite.Tests;
 
 /// <summary>Searches show each visitor only the documents Kentico's page check lets them see.</summary>
 public sealed class MemberAccessSearchTests
 {
-    private const string Index = "access-test";
-    private static readonly Analyzer Analyzer = new StandardAnalyzer(LuceneVersion.LUCENE_48);
+    internal const string Index = "access-test";
+    internal static readonly Analyzer Analyzer = new StandardAnalyzer(LuceneVersion.LUCENE_48);
 
     // One document per kind of access, named after it; every title is "report".
-    private static readonly (string Name, SuiteAccess Access, Guid Guid)[] Documents =
+    private static readonly AccessEntry[] Documents =
     [
-        ("public", SuiteAccess.Public, Guid.NewGuid()),
-        ("members", SuiteAccess.Members, Guid.NewGuid()),
-        ("hr", SuiteAccess.Roles(["HR"]), Guid.NewGuid()),
-        ("billing", SuiteAccess.Roles(["Billing"]), Guid.NewGuid()),
-        ("none", SuiteAccess.Nobody, Guid.NewGuid()),
+        new("public", SuiteAccess.Public, "report"),
+        new("members", SuiteAccess.Members, "report"),
+        new("hr", SuiteAccess.Roles(["HR"]), "report"),
+        new("billing", SuiteAccess.Roles(["Billing"]), "report"),
+        new("none", SuiteAccess.Nobody, "report"),
     ];
 
-    private static readonly IndexParts WithAccess = Build(writeAccess: true);
-    private static readonly IndexParts WithoutAccess = Build(writeAccess: false);
+    private static readonly IndexParts WithAccess = Build(Documents, writeAccess: true);
+    private static readonly IndexParts WithoutAccess = Build(Documents, writeAccess: false);
 
     public static TheoryData<string?, string[], string[]> Visitors => new()
     {
@@ -80,7 +80,7 @@ public sealed class MemberAccessSearchTests
     [Fact]
     public void PinsTotalsAndFacetCounts_LeaveOutWhatTheVisitorMayNotSee()
     {
-        var billing = Documents.Single(document => document.Name == "billing").Guid;
+        var billing = Documents.Single(document => document.Name == "billing").ItemGuid;
         var pin = new RuleDefinition(1, Index, 1, true, null, null, [new RuleQueryCondition(RuleAnchoring.Is, "report", [], null)],
             new RuleActions([new RulePin(billing, 1)], [], [], null, false));
 
@@ -144,7 +144,7 @@ public sealed class MemberAccessSearchTests
     private static string[] Names(SuiteSearchResponse response) => [.. response.Hits.Select(hit => hit.Fields["Name"][0]).Order(StringComparer.Ordinal)];
 
     /// <summary>The search service over <paramref name="index"/>, for a visitor signed in as <paramref name="member"/> (null: anonymous).</summary>
-    private static HookedSearch Service(
+    internal static SuiteSearchService Service(
         string? member,
         string[] roles,
         Func<SuiteSearchRequest, SuiteSearchRequest>? searching = null,
@@ -153,40 +153,73 @@ public sealed class MemberAccessSearchTests
         bool securedItems = true,
         bool preview = false,
         ILogger<SuiteSearchService>? logger = null,
-        IConfiguration? configuration = null)
+        IConfiguration? configuration = null,
+        SuiteSearchOptions? options = null,
+        SuggestionLists? lists = null)
     {
-        var context = RuleSearchTests.PreviewContext(preview);
-        context.User = member is null
-            ? new ClaimsPrincipal(new ClaimsIdentity())
-            : new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, member)], "Identity.Application"));
-        var options = new SuiteSearchOptions();
-        options.SearchFields[Index] = new() { ["Title"] = 1f };
-        var provider = new ServiceCollection()
-            .AddSingleton<AccessStrategy>()
-            .AddSingleton<MemberRoleReader>(new StubMember(roles, context))
-            .AddSingleton(Options.Create(new LuceneSearchOptions { IncludeSecuredItems = securedItems }))
-            .AddSingleton(configuration ?? new ConfigurationBuilder().Build())
-            .BuildServiceProvider();
-        var parts = index ?? WithAccess;
+        var (context, provider) = Visitor(member, roles, preview, securedItems, configuration);
+        options ??= Options();
         return new HookedSearch(
             new SuiteSearchServiceDependencies(
                 new SingleIndex(TestIndexes.Named(Index, typeof(AccessStrategy), Analyzer)),
-                new FacetedSearch(parts),
+                new FacetedSearch(index ?? WithAccess),
                 provider,
-                new DefaultSearchQueryFactory(Options.Create(options)),
+                new DefaultSearchQueryFactory(Microsoft.Extensions.Options.Options.Create(options)),
                 new FixedIndexSettings(options),
                 new FixedRules(rules ?? []),
                 FixedSynonyms.None,
                 FixedStopwords.None,
-                FixedSuggestionLists.None,
+                new FixedSuggestionLists(lists ?? SuggestionLists.Empty),
                 new FixedHttpContext(context),
                 TimeProvider.System,
                 logger ?? NullLogger<SuiteSearchService>.Instance),
             searching);
     }
 
+    /// <summary>The suggestion source over <paramref name="index"/>, for a visitor signed in as <paramref name="member"/> (null: anonymous).</summary>
+    internal static FixedSuggestionLists SuggestionsFor(
+        string? member, string[] roles, IndexParts index, SuggestionLists lists, IReadOnlyList<CuratedSuggestion>? curated = null, bool securedItems = true)
+    {
+        var (context, provider) = Visitor(member, roles, securedItems: securedItems);
+        var options = Options();
+        return new FixedSuggestionLists(
+            lists,
+            indexManager: new SingleIndex(TestIndexes.Named(Index, typeof(AccessStrategy), Analyzer)),
+            searchService: new FacetedSearch(index),
+            indexSettings: new FixedIndexSettings(options),
+            queryFactory: new DefaultSearchQueryFactory(Microsoft.Extensions.Options.Options.Create(options)),
+            services: provider,
+            httpContextAccessor: new FixedHttpContext(context),
+            curated: curated);
+    }
+
+    /// <summary>Settings searching the Title field of the index.</summary>
+    internal static SuiteSearchOptions Options()
+    {
+        var options = new SuiteSearchOptions();
+        options.SearchFields[Index] = new() { ["Title"] = 1f };
+        return options;
+    }
+
+    /// <summary>A request as Kentico signs in members, and the services that read its member and Kentico Lucene's secured items setting.</summary>
+    private static (HttpContext Context, IServiceProvider Services) Visitor(
+        string? member, string[] roles, bool preview = false, bool securedItems = true, IConfiguration? configuration = null)
+    {
+        var context = RuleSearchTests.PreviewContext(preview);
+        context.User = member is null
+            ? new ClaimsPrincipal(new ClaimsIdentity())
+            : new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, member)], "Identity.Application"));
+        var provider = new ServiceCollection()
+            .AddSingleton<AccessStrategy>()
+            .AddSingleton<MemberRoleReader>(new StubMember(roles, context))
+            .AddSingleton(Microsoft.Extensions.Options.Options.Create(new LuceneSearchOptions { IncludeSecuredItems = securedItems }))
+            .AddSingleton(configuration ?? new ConfigurationBuilder().Build())
+            .BuildServiceProvider();
+        return (context, provider);
+    }
+
     /// <summary>Indexes the documents as Kentico does: writer output, base fields, facets; without the access field when <paramref name="writeAccess"/> is false.</summary>
-    private static IndexParts Build(bool writeAccess)
+    internal static IndexParts Build(IEnumerable<AccessEntry> documents, bool writeAccess = true)
     {
         var writer = new SuiteDocumentWriter<AccessDocument>();
         var config = writer.CreateFacetsConfig();
@@ -195,10 +228,10 @@ public sealed class MemberAccessSearchTests
         using (var index = new IndexWriter(directory, new IndexWriterConfig(LuceneVersion.LUCENE_48, Analyzer)))
         using (var taxonomyWriter = new DirectoryTaxonomyWriter(taxonomy))
         {
-            foreach (var (name, access, guid) in Documents)
+            foreach (var (name, access, title, guid) in documents)
             {
                 var item = new IndexEventReusableItemModel(1, guid, "en", "Test.Report", name, access != SuiteAccess.Public, 1, 1);
-                var document = writer.Write(new AccessDocument { Title = "report", Name = name, Kind = "report", Access = access }, item);
+                var document = writer.Write(new AccessDocument { Title = title, Name = name, Kind = "report", Access = access }, item);
                 if (!writeAccess)
                 {
                     document.RemoveFields(SuiteAccess.FieldName);
@@ -214,7 +247,16 @@ public sealed class MemberAccessSearchTests
     }
 
     /// <summary>A searcher with its drill-sideways counter.</summary>
-    private sealed record IndexParts(IndexSearcher Searcher, DrillSideways DrillSideways);
+    internal sealed record IndexParts(IndexSearcher Searcher, DrillSideways DrillSideways);
+
+    /// <summary>A document to index: its name, who may see it and its title.</summary>
+    internal sealed record AccessEntry(string Name, SuiteAccess Access, string Title)
+    {
+        public Guid ItemGuid { get; } = Guid.NewGuid();
+
+        public void Deconstruct(out string name, out SuiteAccess access, out string title, out Guid itemGuid) =>
+            (name, access, title, itemGuid) = (Name, Access, Title, ItemGuid);
+    }
 
     /// <summary>A report: its title, its name (the access it has) and a facet every report shares.</summary>
     public sealed class AccessDocument : SuiteDocument

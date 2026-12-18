@@ -10,6 +10,7 @@ using Lucene.Net.Analysis.Standard;
 using Lucene.Net.Search;
 using Lucene.Net.Util;
 
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 
 using XperienceCommunity.Lucene.Suite.Analytics;
@@ -532,7 +533,9 @@ public sealed class SuggestionSourceDatabaseTests
             Microsoft.Extensions.Options.Options.Create(options),
             indexSettings ?? new FixedIndexSettings(options),
             FixedStopwords.None,
-            new ManualClock(Now));
+            new ManualClock(Now),
+            services,
+            new HttpContextAccessor());
     }
 
     /// <summary>Window 2030-01-01..2030-03-31 (today 2030-04-01); the surfacing threshold is 5 searches on 2 days over all rows.</summary>

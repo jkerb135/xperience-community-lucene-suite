@@ -1,0 +1,88 @@
+using XperienceCommunity.Lucene.Suite.Documents;
+using XperienceCommunity.Lucene.Suite.Search;
+using XperienceCommunity.Lucene.Suite.Suggestions;
+using XperienceCommunity.Lucene.Suite.Synonyms;
+
+using static XperienceCommunity.Lucene.Suite.Tests.MemberAccessSearchTests;
+
+namespace XperienceCommunity.Lucene.Suite.Tests;
+
+/// <summary>Typo corrections, Did you mean and suggestions reveal no word or search that only documents hidden from the visitor answer.</summary>
+public sealed class AccessLeakTests
+{
+    private const string IndexName = MemberAccessSearchTests.Index;
+
+    // "quarterly", "lodger" and "invoice" are only in the Billing document; "ledger" and "annual" are public.
+    private static readonly AccessEntry[] Documents =
+    [
+        new("public", SuiteAccess.Public, "annual report ledger"),
+        new("members", SuiteAccess.Members, "annual report"),
+        new("hr", SuiteAccess.Roles(["HR"]), "salary review"),
+        new("billing", SuiteAccess.Roles(["Billing"]), "invoice lodger quarterly"),
+    ];
+
+    private static readonly IndexParts Indexed = Build(Documents);
+    private static readonly IndexParts WithoutAccess = Build(Documents, writeAccess: false);
+
+    public static TheoryData<string?, string[], bool> Visitors => new()
+    {
+        { null, [], false },
+        { "jane", ["HR"], false },
+        { "jane", ["Billing"], true },
+    };
+
+    // Bug: a typo is corrected to a word only a role's documents contain, telling anyone that word exists.
+    [Theory]
+    [MemberData(nameof(Visitors))]
+    public void TypoCorrection_UsesOnlyWordsOfDocumentsTheVisitorMaySee(string? member, string[] roles, bool seesBilling)
+    {
+        var response = Typos(member, roles).Search(Request("quartrly"));
+
+        Assert.Equal(seesBilling ? [new SuiteAppliedCorrection("quartrly", "quarterly")] : [], response.AppliedCorrections);
+    }
+
+    // Bug: a word only hidden documents contain counts as spelled right, so the visitor's typo is left alone and the word's existence shows.
+    [Fact]
+    public void AWordOnlyHiddenDocumentsContain_IsCorrectedLikeAnyMisspelling()
+    {
+        Assert.Equal([new SuiteAppliedCorrection("lodger", "ledger")], Typos(null, []).Search(Request("lodger")).AppliedCorrections);
+        Assert.Empty(Typos("jane", ["Billing"]).Search(Request("lodger")).AppliedCorrections);
+    }
+
+    // Bug: Did you mean asked on its own (the did-you-mean endpoint) proposes a word only hidden documents contain, riding along with a visible one.
+    [Fact]
+    public async Task StandaloneDidYouMean_ProposesOnlyWordsTheVisitorMaySee()
+    {
+        var anonymous = await SuggestionsFor(null, [], Indexed, SuggestionLists.Empty).DidYouMeanAsync(IndexName, "anual quartrly");
+        var billing = await SuggestionsFor("jane", ["Billing"], Indexed, SuggestionLists.Empty).DidYouMeanAsync(IndexName, "anual quartrly");
+
+        Assert.Equal("annual quartrly", anonymous?.Text);
+        Assert.Equal("annual quarterly", billing?.Text);
+    }
+
+    // Bug: a past search changing two words is offered because its visible word finds more, though its other word is only in hidden documents.
+    [Fact]
+    public void InSearchDidYouMean_DropsAPastSearchWhoseChangedWordIsHidden()
+    {
+        var lists = new SuggestionLists([Candidate("annual quarterly", 10)], []);
+        var request = Request("anual quartrly") with { ApplyTypoTolerance = false };
+
+        var anonymous = Service(null, [], index: Indexed, lists: lists).Search(request).DidYouMean;
+        var billing = Service("jane", ["Billing"], index: Indexed, lists: lists).Search(request).DidYouMean;
+
+        Assert.Equal(new SuiteDidYouMean("annual quartrly", SuiteDidYouMeanSource.IndexTerms), anonymous);
+        Assert.Equal(new SuiteDidYouMean("annual quarterly", SuiteDidYouMeanSource.PopularSearch), billing);
+    }
+
+    /// <summary>The search service with typo tolerance on, for a visitor signed in as <paramref name="member"/> (null: anonymous).</summary>
+    private static SuiteSearchService Typos(string? member, string[] roles)
+    {
+        var options = Options();
+        options.Typos.Enabled = true;
+        return Service(member, roles, index: Indexed, options: options);
+    }
+
+    private static SuiteSearchRequest Request(string query) => new() { IndexName = IndexName, Query = query, TrackAnalytics = false };
+
+    private static SuggestionCandidate Candidate(string text, long searches) => new(text, SynonymEngine.MatchKey(text), searches);
+}

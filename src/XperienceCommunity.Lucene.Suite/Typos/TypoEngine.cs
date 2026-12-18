@@ -5,6 +5,7 @@ using Lucene.Net.Search;
 using Lucene.Net.Util;
 
 using XperienceCommunity.Lucene.Suite.IndexSettings;
+using XperienceCommunity.Lucene.Suite.Search;
 using XperienceCommunity.Lucene.Suite.Synonyms;
 
 namespace XperienceCommunity.Lucene.Suite.Typos;
@@ -21,7 +22,8 @@ internal sealed record TypoCorrection(string? VariantText, IReadOnlyList<(string
 
 /// <summary>
 /// Replaces misspelled query words with the closest term the index holds in its searched fields.
-/// A word is corrected only when it is long enough, has no digit, analyzes to exactly one token and that token is in no searched field.
+/// A word is corrected only when it is long enough, has no digit, analyzes to exactly one token and that token is in no searched field (of a
+/// document the visitor may see, when that is limited).
 /// Candidates come from Lucene's <see cref="FuzzyTermsEnum"/>: 1 edit first, then 2 edits for a long word with no 1-edit candidate.
 /// The best candidate is the term in the most documents, then the smaller edit distance, then ordinal order.
 /// </summary>
@@ -47,9 +49,14 @@ internal static class TypoEngine
     /// <param name="fields">Searched field names whose terms are both the exact-match test and the candidates.</param>
     /// <param name="reader">Reader of the index; each field's term dictionary is opened at most once per call. Nothing is modified.</param>
     /// <param name="analyzer">The index analyzer, giving each word's indexed form per field (so comparison is case-insensitive when the analyzer lowercases).</param>
+    /// <param name="visible">
+    /// The documents the visitor may see, or null for all: a word only hidden documents contain counts as misspelled, and only terms of visible
+    /// documents are candidates.
+    /// </param>
     /// <returns>The variant and its corrections; <see cref="TypoCorrection.None"/> for blank text or no fields.</returns>
     /// <exception cref="Exception">Index read or analysis failures propagate; the caller decides how to fail open.</exception>
-    public static TypoCorrection Correct(string? text, TypoSettings settings, IReadOnlyList<string> fields, IndexReader reader, Analyzer analyzer)
+    public static TypoCorrection Correct(string? text, TypoSettings settings, IReadOnlyList<string> fields, IndexReader reader, Analyzer analyzer,
+        VisibleDocuments? visible = null)
     {
         if (string.IsNullOrWhiteSpace(text) || fields.Count == 0)
         {
@@ -70,7 +77,7 @@ internal static class TypoEngine
             }
 
             terms ??= [.. fields.Select(field => MultiFields.GetTerms(reader, field))];
-            string?[] tokens = Tokens(word, fields, terms, analyzer, out bool exact);
+            string?[] tokens = Tokens(word, fields, terms, analyzer, visible, out bool exact);
             if (exact || tokens.All(token => token is null))
             {
                 continue;
@@ -78,10 +85,10 @@ internal static class TypoEngine
 
             lookedUp++;
             int[] perField = new int[fields.Count];
-            var best = Lookup(1, fields, terms, tokens, settings.MaxCandidatesPerWord, perField, ref examined);
+            var best = Lookup(1, fields, terms, tokens, settings.MaxCandidatesPerWord, perField, visible, ref examined);
             if (best is null && word.Length >= settings.TwoEditMinLength)
             {
-                best = Lookup(2, fields, terms, tokens, settings.MaxCandidatesPerWord, perField, ref examined);
+                best = Lookup(2, fields, terms, tokens, settings.MaxCandidatesPerWord, perField, visible, ref examined);
             }
 
             if (best is not null)
@@ -104,9 +111,10 @@ internal static class TypoEngine
     /// <param name="fields">Searched field names.</param>
     /// <param name="terms">Term dictionary of each field, null where the field has none.</param>
     /// <param name="analyzer">The index analyzer.</param>
+    /// <param name="visible">The documents the visitor may see, or null for all; a token only hidden documents hold is not exact.</param>
     /// <param name="exact">True when the word's token exists in any field; the returned tokens are then incomplete.</param>
     /// <returns>Per field, the word's single token, or null when the field has no terms or the word analyzes to zero or several tokens there.</returns>
-    private static string?[] Tokens(string word, IReadOnlyList<string> fields, Terms?[] terms, Analyzer analyzer, out bool exact)
+    private static string?[] Tokens(string word, IReadOnlyList<string> fields, Terms?[] terms, Analyzer analyzer, VisibleDocuments? visible, out bool exact)
     {
         string?[] tokens = new string?[fields.Count];
         exact = false;
@@ -117,7 +125,8 @@ internal static class TypoEngine
                 continue;
             }
 
-            if (fieldTerms.GetEnumerator().SeekExact(new BytesRef(token)))
+            var bytes = new BytesRef(token);
+            if (fieldTerms.GetEnumerator().SeekExact(bytes) && (visible is null || visible.Contains(fields[i], bytes)))
             {
                 exact = true;
                 return tokens;
@@ -136,9 +145,10 @@ internal static class TypoEngine
     /// <param name="tokens">The word's token per field; fields with null are skipped.</param>
     /// <param name="cap">Most terms examined per field for this word, across passes.</param>
     /// <param name="perField">Terms already examined per field for this word; updated.</param>
+    /// <param name="visible">The documents the visitor may see, or null for all; a term only hidden documents hold is no candidate.</param>
     /// <param name="examined">Terms examined in the whole query; updated, and the pass stops at <see cref="MaxTermsPerQuery"/>.</param>
     /// <returns>The best candidate without a digit, or null when the pass found none.</returns>
-    private static Candidate? Lookup(int maxEdits, IReadOnlyList<string> fields, Terms?[] terms, string?[] tokens, int cap, int[] perField, ref int examined)
+    private static Candidate? Lookup(int maxEdits, IReadOnlyList<string> fields, Terms?[] terms, string?[] tokens, int cap, int[] perField, VisibleDocuments? visible, ref int examined)
     {
         Candidate? best = null;
         for (int i = 0; i < fields.Count && examined < MaxTermsPerQuery; i++)
@@ -156,7 +166,7 @@ internal static class TypoEngine
                 string text = fuzzy.Term.Utf8ToString();
 
                 // Terms with digits are SKUs, codes or GUID fragments, never a correction of a digit-free word.
-                if (text.Any(char.IsDigit))
+                if (text.Any(char.IsDigit) || (visible is not null && !visible.Contains(fields[i], fuzzy.Term)))
                 {
                     continue;
                 }
