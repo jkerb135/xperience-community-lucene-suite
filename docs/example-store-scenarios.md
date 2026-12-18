@@ -558,7 +558,7 @@ Nothing is created in other environments. An existing segment, role or rule is n
 | Try | What you see |
 |---|---|
 | **Site search → Segments** | *Heartwood searchers* and *Signed-in members*, enabled, with **Recorded since (UTC)** 28 days back |
-| **Search reports** → **Segment** *Signed-in members*, period **7 days** | The tiles, chart and search terms at no more than a fifth of **All searches**; *Recorded since …* under the choice and no gap note ([Search reports › Segment](search-reports#segment)) |
+| **Search reports** → **Segment** *Signed-in members*, period **7 days** | The tiles, chart and search terms at no more than a fifth of **All searches**; search terms with fewer than 5 searches in the period count under *(other)* ([Segments](segments#read-a-segments-numbers)); *Recorded since …* under the choice and no gap note ([Search reports › Segment](search-reports#segment)) |
 | The same, period **30 days** (it starts before the 28 seeded days) | The note *Days before … have no data for this segment: it started counting searches that day.* |
 | **Search reports** → **Segment** *Heartwood searchers* → **Fix these first** | Findings counted from that segment's searches only; fewer queries reach the 20 searches a finding needs ([Insights](insights)) |
 | **Query tester**, query `bowl` | The **Rules** step does not list *Members who turn wood see the turning tools banner*: the admin's own search is never a member |
