@@ -46,7 +46,8 @@ public static class HeartwoodSearchRegistration
 
     /// <summary>
     /// Adds search services, <see cref="HeartwoodSearchService"/>, the declared store search, the startup index seeder, the winter sale rule
-    /// created in code and the demo A/B test; with <c>Heartwood:Ollama:Enabled</c> on, also the <see cref="OllamaEmbeddingGenerator"/>.
+    /// created in code and the demo A/B test; with <c>Heartwood:Ollama:Enabled</c> on, also the <see cref="OllamaEmbeddingGenerator"/> and the
+    /// <see cref="OllamaChatClient"/>.
     /// </summary>
     /// <param name="services">The application's services.</param>
     /// <param name="configuration">Configuration holding the <c>CMSLuceneSearch</c>, <c>LuceneSuite</c> and <c>Heartwood:Ollama</c> sections.</param>
@@ -81,9 +82,20 @@ public static class HeartwoodSearchRegistration
         // index (or A/B test variant) set to the Hybrid ranking method embed the query. Off by default; the site works the same without it.
         if (configuration.GetValue<bool>("Heartwood:Ollama:Enabled"))
         {
+            var baseUrl = new Uri(configuration["Heartwood:Ollama:BaseUrl"] ?? "http://localhost:11434/");
             string model = configuration["Heartwood:Ollama:Model"] ?? "nomic-embed-text";
-            services.AddHttpClient("Ollama", client => client.BaseAddress = new Uri(configuration["Heartwood:Ollama:BaseUrl"] ?? "http://localhost:11434/"))
+            services.AddHttpClient("Ollama", client => client.BaseAddress = baseUrl)
                 .AddTypedClient<IEmbeddingGenerator<string, Embedding<float>>>(client => new OllamaEmbeddingGenerator(client, model));
+
+            // The chat model for natural-language filters, AI review and relevance drafts; each index turns those on in its settings. The Suite's
+            // LuceneSuite:Chat timeouts cancel a call, so the HTTP client sets none of its own.
+            string chatModel = configuration["Heartwood:Ollama:ChatModel"] ?? "llama3.2";
+            services.AddHttpClient("OllamaChat", client =>
+                {
+                    client.BaseAddress = baseUrl;
+                    client.Timeout = Timeout.InfiniteTimeSpan;
+                })
+                .AddTypedClient<IChatClient>(client => new OllamaChatClient(client, chatModel));
         }
 
         // AddLuceneSuiteWidgets requires AddLuceneSuite first.
