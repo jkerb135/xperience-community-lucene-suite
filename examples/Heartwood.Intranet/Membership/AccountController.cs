@@ -2,8 +2,10 @@ using System.ComponentModel.DataAnnotations;
 
 using Kentico.Membership;
 
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Heartwood.Intranet.Membership;
 
@@ -19,11 +21,13 @@ public sealed class AccountController(SignInManager<ApplicationUser> signIn) : C
 
     /// <summary>
     /// Signs the member in with a session cookie and redirects to the return address when it is local, otherwise to the home page. Shows the
-    /// form again with one message for a wrong user name, a wrong password or a disabled member, so the answer does not tell which.
+    /// form again with one message for a wrong user name, a wrong password or a disabled member, so the answer does not tell which. The
+    /// sixth post from one IP address within a minute gets 429 instead.
     /// </summary>
     /// <param name="model">The posted user name, password and return address.</param>
     [HttpPost("sign-in")]
     [ValidateAntiForgeryToken]
+    [EnableRateLimiting(IntranetMembership.SignInPolicy)]
     public async Task<IActionResult> SignIn(SignInModel model)
     {
         if (!ModelState.IsValid)
@@ -31,7 +35,7 @@ public sealed class AccountController(SignInManager<ApplicationUser> signIn) : C
             return View(model);
         }
 
-        // Kentico's member store keeps no lockout data, so failed attempts lock nobody out.
+        // Kentico's member store keeps no lockout data, so failed attempts lock nobody out; the rate limit above slows guessing instead.
         var result = await signIn.PasswordSignInAsync(model.UserName!, model.Password!, isPersistent: false, lockoutOnFailure: true);
         if (!result.Succeeded)
         {

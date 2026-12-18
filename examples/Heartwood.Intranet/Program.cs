@@ -48,6 +48,9 @@ app.UseCookiePolicy();
 
 // The member's cookie is read before Kentico's router checks a secured page's access.
 app.UseAuthentication();
+
+// Applies the sign-in post's limit; WebApplication routes first, so the action's policy is known here.
+app.UseRateLimiter();
 app.UseKentico();
 app.UseAuthorization();
 
