@@ -5,7 +5,6 @@ using System.Text.Json;
 using Kentico.Xperience.Lucene.Core.Indexing;
 using Kentico.Xperience.Lucene.Core.Search;
 
-using Lucene.Net.Facet;
 using Lucene.Net.Search;
 
 using Microsoft.AspNetCore.Http;
@@ -177,8 +176,8 @@ public sealed class FederatedSearchTests
                 var options = new SuiteSearchOptions();
                 options.SearchFields[StoreIndex] = new() { ["Title"] = 1f };
                 options.SearchFields[JournalIndex] = new() { ["Title"] = 1f };
-                services.AddSingleton<ILuceneIndexManager>(new TwoIndexes());
-                services.AddSingleton<ILuceneSearchService>(new PerIndexSearch());
+                services.AddSingleton<ILuceneIndexManager>(new NamedIndexes((StoreIndex, typeof(DefaultLuceneIndexingStrategy)), (JournalIndex, typeof(DefaultLuceneIndexingStrategy))));
+                services.AddSingleton<ILuceneSearchService>(new PerIndexSearch(Searchers));
                 services.AddSingleton<IndexSettingsProvider>(new FixedIndexSettings(options));
                 services.AddSingleton<ISearchQueryFactory>(new DefaultSearchQueryFactory(Options.Create(options)));
                 services.AddSingleton(Options.Create(new LuceneSearchOptions { IncludeSecuredItems = true }));
@@ -204,35 +203,6 @@ public sealed class FederatedSearchTests
                     app.MapLuceneSuiteSearch(Api, name);
                 }
             });
-
-    /// <summary>Resolves the store and journal indexes only.</summary>
-    private sealed class TwoIndexes : ILuceneIndexManager
-    {
-        private readonly Dictionary<string, LuceneIndex> indexes = new[] { StoreIndex, JournalIndex }
-            .ToDictionary(name => name, name => TestIndexes.Named(name, typeof(DefaultLuceneIndexingStrategy), Analyzer), StringComparer.OrdinalIgnoreCase);
-
-        public LuceneIndex? GetIndex(string indexName) => indexes.GetValueOrDefault(indexName);
-
-        public LuceneIndex? GetIndex(int identifier) => throw new NotSupportedException();
-
-        public IEnumerable<LuceneIndex> GetAllIndices() => indexes.Values;
-
-        public LuceneIndex GetRequiredIndex(string indexName) => throw new NotSupportedException();
-
-        public void AddIndex(LuceneIndexModel indexConfiguration) => throw new NotSupportedException();
-    }
-
-    /// <summary>Lends each index its own in-memory searcher.</summary>
-    private sealed class PerIndexSearch : ILuceneSearchService
-    {
-        public TResult UseSearcher<TResult>(LuceneIndex index, Func<IndexSearcher, TResult> useIndexSearcher) => useIndexSearcher(Searchers[index.IndexName]);
-
-        public TResult UseSearcherWithFacets<TResult>(LuceneIndex index, Query query, int n, Func<IndexSearcher, MultiFacets, TResult> useIndexSearcher) =>
-            throw new NotSupportedException();
-
-        public TResult UseSearcherWithDrillSideways<TResult>(LuceneIndex index, Func<IndexSearcher, DrillSideways, TResult> useIndexSearcher) =>
-            throw new NotSupportedException();
-    }
 
     /// <summary>A search service whose every search fails, as a host hook that throws would.</summary>
     private sealed class ThrowingSearch(SuiteSearchServiceDependencies dependencies) : SuiteSearchService(dependencies)

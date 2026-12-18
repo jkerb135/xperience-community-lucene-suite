@@ -4,6 +4,12 @@ using System.Resources;
 using CMS.Helpers;
 using CMS.Websites;
 
+using Kentico.Xperience.Lucene.Core.Indexing;
+using Kentico.Xperience.Lucene.Core.Search;
+
+using Lucene.Net.Facet;
+using Lucene.Net.Search;
+
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -211,4 +217,35 @@ internal sealed class EnglishEditorStrings : ISuiteEditorStrings
 internal sealed class UnreadablePreview : ISuitePreviewState
 {
     public SuitePreview Get(Microsoft.AspNetCore.Http.HttpContext context) => throw new InvalidOperationException("no Kentico context");
+}
+
+/// <summary>Resolves the named indexes only, each built with its indexing strategy type and the tests' analyzer, as Kentico Lucene does.</summary>
+/// <param name="indexes">Each index's name and strategy type.</param>
+internal sealed class NamedIndexes(params (string Name, Type Strategy)[] indexes) : ILuceneIndexManager
+{
+    private readonly Dictionary<string, LuceneIndex> byName = indexes.ToDictionary(
+        index => index.Name, index => TestIndexes.Named(index.Name, index.Strategy, SuiteDocumentWriterTests.Analyzer), StringComparer.OrdinalIgnoreCase);
+
+    public LuceneIndex? GetIndex(string indexName) => byName.GetValueOrDefault(indexName);
+
+    public LuceneIndex? GetIndex(int identifier) => throw new NotSupportedException();
+
+    public IEnumerable<LuceneIndex> GetAllIndices() => byName.Values;
+
+    public LuceneIndex GetRequiredIndex(string indexName) => throw new NotSupportedException();
+
+    public void AddIndex(LuceneIndexModel indexConfiguration) => throw new NotSupportedException();
+}
+
+/// <summary>Lends each index its own in-memory searcher.</summary>
+/// <param name="searchers">The searcher of each index, by index name.</param>
+internal sealed class PerIndexSearch(IReadOnlyDictionary<string, IndexSearcher> searchers) : ILuceneSearchService
+{
+    public TResult UseSearcher<TResult>(LuceneIndex index, Func<IndexSearcher, TResult> useIndexSearcher) => useIndexSearcher(searchers[index.IndexName]);
+
+    public TResult UseSearcherWithFacets<TResult>(LuceneIndex index, Query query, int n, Func<IndexSearcher, MultiFacets, TResult> useIndexSearcher) =>
+        throw new NotSupportedException();
+
+    public TResult UseSearcherWithDrillSideways<TResult>(LuceneIndex index, Func<IndexSearcher, DrillSideways, TResult> useIndexSearcher) =>
+        throw new NotSupportedException();
 }

@@ -1,10 +1,15 @@
-"""Seeds the intranet example: its website channel, the Heartwood.IntranetPage type and the pages, secured by member role.
+"""Seeds the intranet example: its website channel, the Heartwood.IntranetPage type and the pages, secured by member role, and the
+Heartwood.StaffDocument type with two PDF documents in the Content hub, one for the HR team and one for every member.
 
-Idempotent: the channel, type, fields and pages (matched by name and URL slug) that exist are left as they are, and the
-channel's allowed types and home page are written only when they differ. Run through Heartwood's Management API, after the
-intranet has started once: its member seeder creates the HRAdmin and BillingAdmin roles the pages require.
+Idempotent: the channel, types, fields, pages (matched by name and URL slug) and documents (matched by code name) that exist are
+left as they are, and the channel's allowed types and home page are written only when they differ. Run through Heartwood's
+Management API, after the intranet has started once: its member seeder creates the HRAdmin and BillingAdmin roles the pages and
+documents require. Run it while the intranet is running, so Kentico's web farm copies the PDF files to the intranet, which reads
+their text when it indexes them. The PDFs are written here, with text only; nothing is downloaded.
 """
+import pathlib
 import sys
+import tempfile
 
 from api import all_items, by_name, call
 from model import ensure_type, field, text
@@ -38,6 +43,33 @@ PAGES = [
 ]
 
 HOME_SLUG = "home"
+
+DOCUMENT_TYPE = "Heartwood.StaffDocument"
+PDF_ASSET = {"name": "Kentico.Administration.ContentItemAssetUploader",
+             "properties": {"isFormatConversionEnabled": False, "allowedExtensions": "pdf"}}
+
+# (code name, title, summary, access, pages): access is [] for any signed-in member, or the member roles that open the document.
+# Each page is a list of lines. The HR document's phrase "confidential mediation panel" appears in no title, summary or page, so
+# finding it shows that the PDF's own text was indexed, and only for the HR team.
+DOCUMENTS = [
+    ("GrievanceProcedure", "Grievance procedure", "How HR handles a formal grievance, from the first meeting to the appeal.", ["HRAdmin"], [
+        ["Grievance procedure", "",
+         "1. Raise the grievance in writing with your line manager within ten working days.",
+         "2. HR arranges a meeting within five working days of receiving it."],
+        ["3. If the meeting does not settle it, the case goes to a confidential mediation panel.",
+         "4. The panel writes its decision within ten working days.",
+         "5. You may appeal the decision once, to the managing director."],
+    ]),
+    ("WorkshopSafetyChecklist", "Workshop safety checklist", "The checks every member of staff makes before using the workshop machines.", [], [
+        ["Workshop safety checklist", "",
+         "Before starting a machine:",
+         "- Check the guard is fitted and the spindle lock is released.",
+         "- Start the dust extraction and wear eye protection."],
+        ["After finishing:",
+         "- Stop the machine and wait for the spindle to come to rest.",
+         "- Sweep the bench and empty the extractor bag on Fridays."],
+    ]),
+]
 
 
 def member_roles():
@@ -105,8 +137,61 @@ def set_home_page(channel_id, home_id):
     return tree_path
 
 
+def pdf(pages):
+    """Returns a PDF file, as bytes, with one A4 page per list of text lines, set in Helvetica 12 pt.
+
+    Uses no library: the file holds a catalog, a page tree, the standard Helvetica font, and one page with one content stream per
+    page, followed by the cross-reference table. Lines must be Latin-1 text.
+    """
+    def escape(line):
+        return line.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+
+    objects = ["<< /Type /Catalog /Pages 2 0 R >>", None, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"]
+    kids = []
+    for lines in pages:
+        text = "BT /F1 12 Tf 16 TL 72 770 Td " + " ".join(f"({escape(line)}) Tj T*" for line in lines) + " ET"
+        objects.append(f"<< /Length {len(text.encode('latin-1'))} >>\nstream\n{text}\nendstream")
+        objects.append(f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> "
+                       f"/Contents {len(objects)} 0 R >>")
+        kids.append(f"{len(objects)} 0 R")
+    objects[1] = f"<< /Type /Pages /Kids [{' '.join(kids)}] /Count {len(kids)} >>"
+
+    out = bytearray(b"%PDF-1.4\n")
+    offsets = []
+    for number, body in enumerate(objects, start=1):
+        offsets.append(len(out))
+        out += f"{number} 0 obj\n{body}\nendobj\n".encode("latin-1")
+    xref = len(out)
+    out += f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n".encode("ascii")
+    out += "".join(f"{offset:010d} 00000 n \n" for offset in offsets).encode("ascii")
+    out += f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode("ascii")
+    return bytes(out)
+
+
+def document(type_id, language_id, workspace_id, existing, name, title, summary, access_roles, pages):
+    """Creates a staff document with its PDF unless an item with the code name exists; returns its id.
+
+    The PDF is written to a temporary folder, uploaded from there, and deleted once the item exists. `access_roles` are the role
+    ids that open the document; empty for any signed-in member.
+    """
+    if name in existing:
+        return existing[name]
+    with tempfile.TemporaryDirectory() as folder:
+        path = pathlib.Path(folder) / f"{name}.pdf"
+        path.write_bytes(pdf(pages))
+        up = call("POST", "/assets/upload", {"filePath": str(path.resolve()), "contentTypeId": type_id, "fieldName": "File"})
+        # The asset name must carry the extension; the API derives the file type from it.
+        file = {"Identifier": up["id"], "Name": up["fileName"], "Extension": up["extension"], "Size": up["size"],
+                "LastModified": up["lastModified"]}
+        return call("POST", "/content-items", {
+            "contentTypeId": type_id, "languageId": language_id, "workspaceId": workspace_id, "displayName": title, "name": name,
+            "fields": {"Title": title, "Summary": summary, "File": file},
+            "accessSettings": {"isSecured": True, "roles": access_roles}})["id"]
+
+
 def main():
-    """Creates the channel, the page type with its fields, the page tree rules and the pages, and sets the home page."""
+    """Creates the channel, the page type with its fields, the page tree rules and the pages, sets the home page, and creates the
+    document type with its fields and the documents."""
     roles = member_roles()
     language_id = next(language["id"] for language in all_items("/languages") if language.get("name") == "en")
     channel_id = ensure_channel(language_id)
@@ -122,7 +207,18 @@ def main():
         ids[slug] = page(channel_id, type_id, language_id, ids[parent] if parent else None, display, slug, summary, body,
                          None if access is None else [roles[name] for name in access])
 
-    print("intranet ready; home page", set_home_page(channel_id, ids[HOME_SLUG]))
+    home = set_home_page(channel_id, ids[HOME_SLUG])
+
+    document_type = ensure_type(DOCUMENT_TYPE, "Staff document", "ReusableContent", "xp-doc-inverted")
+    field(document_type, "Title", "text", "Title", text(), required=True, dataTypeSize=200)
+    field(document_type, "Summary", "text", "Summary", text(rows=2), dataTypeSize=500)
+    field(document_type, "File", "contentitemasset", "File", PDF_ASSET, required=True)
+    workspace_id = call("GET", "/workspaces")["items"][0]["id"]
+    existing = {item["name"]: item["id"] for item in all_items("/content-items")}
+    for name, title, summary, access, pages in DOCUMENTS:
+        document(document_type, language_id, workspace_id, existing, name, title, summary, [roles[role] for role in access], pages)
+
+    print("intranet ready; home page", home, "and", len(DOCUMENTS), "documents")
 
 
 if __name__ == "__main__":

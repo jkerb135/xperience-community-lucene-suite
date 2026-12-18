@@ -32,8 +32,9 @@ public static class HeartwoodSearchRegistration
                 .RegisterStrategy<HeartwoodIndexingStrategy>(HeartwoodIndexingStrategy.StrategyName)
                 // The UK market's index: the same pages, priced in pounds.
                 .RegisterStrategy<HeartwoodUkIndexingStrategy>(HeartwoodUkIndexingStrategy.StrategyName)
-                // The intranet example's index: pages published in this admin are indexed here as well as in the intranet's own copy.
+                // The intranet example's indexes: pages and documents published in this admin are indexed here as well as in the intranet's own copies.
                 .RegisterStrategy<IntranetIndexingStrategy>(IntranetIndexingStrategy.StrategyName)
+                .RegisterStrategy<DocumentsIndexingStrategy>(DocumentsIndexingStrategy.StrategyName)
                 .SetAnalyzerLuceneVersion(LuceneVersion.LUCENE_48),
             configuration);
 

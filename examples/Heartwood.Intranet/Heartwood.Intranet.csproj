@@ -8,6 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\XperienceCommunity.Lucene.Suite\XperienceCommunity.Lucene.Suite.csproj" />
+    <ProjectReference Include="..\..\src\XperienceCommunity.Lucene.Suite.Pdf\XperienceCommunity.Lucene.Suite.Pdf.csproj" />
     <ProjectReference Include="..\..\src\XperienceCommunity.Lucene.Suite.Widgets\XperienceCommunity.Lucene.Suite.Widgets.csproj" />
   </ItemGroup>
   <ItemGroup>

@@ -6,13 +6,14 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\XperienceCommunity.Lucene.Suite\XperienceCommunity.Lucene.Suite.csproj" />
+    <ProjectReference Include="..\..\src\XperienceCommunity.Lucene.Suite.Pdf\XperienceCommunity.Lucene.Suite.Pdf.csproj" />
     <ProjectReference Include="..\..\src\XperienceCommunity.Lucene.Suite.Admin\XperienceCommunity.Lucene.Suite.Admin.csproj" />
     <ProjectReference Include="..\..\src\XperienceCommunity.Lucene.Suite.Widgets\XperienceCommunity.Lucene.Suite.Widgets.csproj" />
   </ItemGroup>
   <!-- The intranet's strategy, document and page type: intranet pages published in this site's admin are indexed here too, so its copy of
        the intranet index has the same documents. -->
   <ItemGroup>
-    <Compile Include="..\Heartwood.Intranet\Search\IntranetIndexingStrategy.cs;..\Heartwood.Intranet\Search\IntranetDocument.cs;..\Heartwood.Intranet\Pages\IntranetPage.generated.cs" Link="Intranet\%(Filename)%(Extension)" />
+    <Compile Include="..\Heartwood.Intranet\Search\IntranetIndexingStrategy.cs;..\Heartwood.Intranet\Search\IntranetDocument.cs;..\Heartwood.Intranet\Pages\IntranetPage.generated.cs;..\Heartwood.Intranet\Search\DocumentsIndexingStrategy.cs;..\Heartwood.Intranet\Search\StaffFileDocument.cs;..\Heartwood.Intranet\Documents\StaffDocument.generated.cs" Link="Intranet\%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="kentico.xperience.admin" />

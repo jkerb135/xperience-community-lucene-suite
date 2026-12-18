@@ -6,27 +6,51 @@ using XperienceCommunity.Lucene.Suite.Widgets;
 
 namespace Heartwood.Intranet.Search;
 
-/// <summary>Registers the intranet's declared search over its index.</summary>
+/// <summary>Registers the intranet's declared searches: one over its pages, one over its documents, and one request that runs both.</summary>
 public static class IntranetSearch
 {
-    /// <summary>Name of the declared intranet search, which is also its source in Search reports.</summary>
+    /// <summary>Name of the declared search over the intranet's pages, which is also its source in Search reports.</summary>
     public const string SearchName = "Intranet";
 
+    /// <summary>Name of the declared search over the intranet's documents.</summary>
+    public const string DocumentsSearchName = "Documents";
+
+    /// <summary>Name of the federated search that runs <see cref="SearchName"/> and <see cref="DocumentsSearchName"/> with one request.</summary>
+    public const string EverythingSearchName = "Everything";
+
+    /// <summary>Path the federated search answers on; the search page calls it.</summary>
+    public const string EverythingApiPath = "/api/search";
+
     /// <summary>
-    /// Declares the <see cref="SearchName"/> search over the <see cref="IntranetIndexingStrategy.IndexName"/> index, with no filters and the
-    /// page summary under each hit, and sets the index's searched fields: the title, weighted highest, and the body. Field weights saved in the
-    /// admin's Index settings replace them. Call after <c>AddKenticoLucene</c>, <c>AddLuceneSuite</c> and <c>AddLuceneSuiteWidgets</c>.
+    /// Declares the <see cref="SearchName"/> search over the <see cref="IntranetIndexingStrategy.IndexName"/> index and the
+    /// <see cref="DocumentsSearchName"/> search over the <see cref="DocumentsIndexingStrategy.IndexName"/> index, both with no filters and the
+    /// summary under each hit, then the <see cref="EverythingSearchName"/> federated search over the two, pages first. Sets each index's
+    /// searched fields: the title, weighted highest, and the body (for documents also the summary). Field weights saved in the admin's Index
+    /// settings replace them. Call after <c>AddKenticoLucene</c>, <c>AddLuceneSuite</c> and <c>AddLuceneSuiteWidgets</c>.
     /// </summary>
     /// <param name="services">The application's services.</param>
     /// <returns>The same service collection.</returns>
     public static IServiceCollection AddIntranetSearch(this IServiceCollection services) =>
         services
-            .Configure<SuiteSearchOptions>(options => options.SearchFields[IntranetIndexingStrategy.IndexName] = new()
+            .Configure<SuiteSearchOptions>(options =>
             {
-                [nameof(IntranetDocument.Title)] = 3f,
-                [nameof(IntranetDocument.Body)] = 1f
+                options.SearchFields[IntranetIndexingStrategy.IndexName] = new()
+                {
+                    [nameof(IntranetDocument.Title)] = 3f,
+                    [nameof(IntranetDocument.Body)] = 1f
+                };
+                options.SearchFields[DocumentsIndexingStrategy.IndexName] = new()
+                {
+                    [nameof(StaffFileDocument.Title)] = 3f,
+                    [nameof(StaffFileDocument.Summary)] = 2f,
+                    [nameof(StaffFileDocument.Body)] = 1f
+                };
             })
             .AddLuceneSuiteSearch(SearchName,
                 SuiteSearchDefinition<IntranetDocument>.Create(IntranetIndexingStrategy.IndexName, _ => { }),
-                o => o.SummaryField = nameof(IntranetDocument.Summary));
+                o => o.SummaryField = nameof(IntranetDocument.Summary))
+            .AddLuceneSuiteSearch(DocumentsSearchName,
+                SuiteSearchDefinition<StaffFileDocument>.Create(DocumentsIndexingStrategy.IndexName, _ => { }),
+                o => o.SummaryField = nameof(StaffFileDocument.Summary))
+            .AddLuceneSuiteFederatedSearch(EverythingSearchName, SearchName, DocumentsSearchName);
 }

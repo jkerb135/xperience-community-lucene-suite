@@ -37,11 +37,11 @@
     <Compile Include="..\..\examples\LuceneSuite\HeartwoodConstants.cs" Link="Heartwood\%(Filename)%(Extension)" />
     <Compile Include="..\..\examples\LuceneSuite\Models\PageContentTypes\ProductPage\*.cs;..\..\examples\LuceneSuite\Models\PageContentTypes\ArticlePage\*.cs;..\..\examples\LuceneSuite\Models\ReusableContentTypes\Product\*.cs;..\..\examples\LuceneSuite\Models\ReusableContentTypes\Image\*.cs;..\..\examples\LuceneSuite\Models\ReusableFieldSchemas\ListingCard\*.cs" Link="Heartwood\Models\%(Filename)%(Extension)" />
   </ItemGroup>
-  <!-- The intranet example's member registration, sign-in controller, demo member seeder and indexing strategy, so the tests sign in its members and map its pages
+  <!-- The intranet example's member registration, sign-in controller, demo member seeder, indexing strategies and searches, so the tests sign in its members and map its pages and documents
        the way the site does. -->
   <ItemGroup>
     <Compile Include="..\..\examples\Heartwood.Intranet\Membership\IntranetMembership.cs;..\..\examples\Heartwood.Intranet\Membership\IntranetMemberSeeder.cs;..\..\examples\Heartwood.Intranet\Membership\AccountController.cs" Link="Intranet\Membership\%(Filename)%(Extension)" />
-    <Compile Include="..\..\examples\Heartwood.Intranet\Search\IntranetIndexingStrategy.cs;..\..\examples\Heartwood.Intranet\Search\IntranetDocument.cs;..\..\examples\Heartwood.Intranet\Search\IntranetSearch.cs;..\..\examples\Heartwood.Intranet\Pages\IntranetPage.generated.cs" Link="Intranet\%(Filename)%(Extension)" />
+    <Compile Include="..\..\examples\Heartwood.Intranet\Search\IntranetIndexingStrategy.cs;..\..\examples\Heartwood.Intranet\Search\IntranetDocument.cs;..\..\examples\Heartwood.Intranet\Search\IntranetSearch.cs;..\..\examples\Heartwood.Intranet\Pages\IntranetPage.generated.cs;..\..\examples\Heartwood.Intranet\Search\DocumentsIndexingStrategy.cs;..\..\examples\Heartwood.Intranet\Search\StaffFileDocument.cs;..\..\examples\Heartwood.Intranet\Documents\StaffDocument.generated.cs" Link="Intranet\%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\XperienceCommunity.Lucene.Suite\XperienceCommunity.Lucene.Suite.csproj" />
