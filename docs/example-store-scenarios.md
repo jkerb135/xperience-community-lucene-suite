@@ -119,7 +119,7 @@ On startup, `WinterSaleRuleSeeder` creates the rule **Winter workshop sale: feat
 |---|---|---|
 | Admin › **Site search** › **Heartwood** › **Rules** | Find *Winter workshop sale: feature Ironbark* | Conditions *Query contains 'chisel' +1*, actions *Feature a brand* |
 | The rule | Open it | Under **Conditions**, one group that needs all of them: a *Query text* card with *contains* `chisel`, then a *Seasonal sale* card with **From month** 12, **To month** 2 and **Sale name** *Winter workshop sale* (a group stores the built-in conditions first); under **Actions**, a *Feature a brand* card with **Brand** *Ironbark Tool Co.* and **Strength** 40. A month of 13 or an empty sale name is refused at its field on **Save** |
-| **Query tester** | `chisel`, from December to February | **Rules: 1**, with the chip *Winter workshop sale: feature Ironbark* · *Feature a brand*. Turn off the rules under **Search steps** to see the Ironbark 1" Oval Skew's score fall back |
+| **Query tester** | `chisel`, from December to February | **Rules: 1**, with the chip *Winter workshop sale: feature Ironbark* · *Feature a brand*. Turn off **Apply rules** under **Search settings** → **Search steps** and select **Apply** to see the Ironbark 1" Oval Skew's score fall back |
 | `/search?q=chisel` | Search, from December to February | The Ironbark 1" Oval Skew ranks higher than without the rule; nothing on the page says a rule moved it. From March to November the rule does not fire |
 
 ## An A/B test of a ranking method
@@ -149,7 +149,7 @@ In Development, `DemoTestSeeder` (`Features/Search/AbTesting/`) creates the stop
 | Step | Do | What you see |
 |---|---|---|
 | 1. Create | **A/B tests** › **New test**: name *Titles first*, control 50%, variant B 50% with **Ranking method** *Titles first*. **Save** | "Test created." The test is a Draft |
-| 2. View as variant | On variant B, **View as variant B**, then search `skew sharpening` | The query tester opens in **Compare**, with **Test variant** set to the test's variant B. The control lists the Ironbark 1" Oval Skew first; variant B lists "Sharpening a bowl gouge on a jig" first. `pen blank` shows a second change: the Pen Mandrel Kit first for the control, the Maple Bowl Blank 10" first for variant B |
+| 2. View as variant | On variant B, **View as variant B**, then search `skew sharpening` | The query tester opens in **Compare**, searching as the test's variant B: **Applied filters:** shows *Variant: B (Titles first)*. The control lists the Ironbark 1" Oval Skew first; variant B lists "Sharpening a bowl gouge on a jig" first. `pen blank` shows a second change: the Pen Mandrel Kit first for the control, the Maple Bowl Blank 10" first for variant B |
 | 3. Start | **Start test**, and confirm | "Test started." Only one test runs on an index at a time; the stopped demo test does not count |
 | 4. Search as two visitors | Open `/search?q=skew+sharpening` in two private browser windows, and click a result in each | Each window gets a variant at random, kept in the `lucenesuite.test` cookie (its value ends in `.control` or `.b`); open new windows until each variant has one. A visitor gets a variant only after allowing cookies at the **Visitor** level or higher (the Suite's default, `LuceneSuite:Tests:CookieLevel`) |
 | 5. Read the results | The next day, after the daily counts run (02:05 to 02:20 UTC by default), open **Results** | The searches and clicks of both windows. Each rate reads *Not enough data yet* until the control and the variant have 1,000 searches each and the test has run 7 full days |
@@ -526,7 +526,7 @@ The rule is stored in the repository as written before condition groups (`"conte
 |---|---|
 | `/search/mvc?q=gouge` as a visitor outside the group | The *Free sharpening with every gouge* banner |
 | `/search/mvc?q=gouge` after searching once in this browser, once the group is recalculated | The *Back again? Our sharpening guide keeps your gouges keen.* banner |
-| **Query tester** → **Compare**, query `gouge`, **Apply rules** on in both columns; in Tuned, **Change** → tick *Heartwood searchers* → **Apply** | Tuned's **Fired rules** adds *Returning searchers: sharpening guide · 1 pin, data*; Baseline's does not |
+| **Query tester** → **Compare**, query `gouge`; **Search settings** → **Left column** → turn on **Apply rules**; **Right column** → **Select contact groups** → tick *Heartwood searchers* → **Apply** (in **Change the visitor for Tuned**) → **Apply** (in **Search settings**) | Tuned's **Fired rules** adds *Returning searchers: sharpening guide · 1 pin, data*; Baseline's does not |
 
 The jig article is the first result for `gouge` either way, so the banner is what tells a member from a visitor.
 
@@ -562,9 +562,9 @@ Nothing is created in other environments. An existing segment, role or rule is n
 | The same, period **30 days** (it starts before the 28 seeded days) | The note *Days before … have no data for this segment: it started counting searches that day.* |
 | **Search reports** → **Segment** *Heartwood searchers* → **Fix these first** | Findings counted from that segment's searches only; fewer queries reach the 20 searches a finding needs ([Insights](insights)) |
 | **Query tester**, query `bowl` | The **Rules** step does not list *Members who turn wood see the turning tools banner*: the admin's own search is never a member |
-| **Query tester** → **Assumed conditions** → **Change** → **Assume a condition** → *Member is in role* → *Woodturners* → **Apply** | The **Rules** step lists *Members who turn wood see the turning tools banner* among the fired rules |
+| **Query tester** → **Search settings** → **Assumed conditions** → **Select conditions** → **Assume a condition** → *Member is in role* → *Woodturners* → **Apply** (in **Change the assumed conditions**) → **Apply** (in **Search settings**) | The **Rules** step lists *Members who turn wood see the turning tools banner* among the fired rules |
 | The same with *Signed-in member* assumed instead | The rule does not fire: a signed-in member without the role |
-| **Query tester** → **Compare**, **Apply rules** on in both columns, then Tuned's **Change the assumed conditions for Tuned** → *Member is in role* *Woodturners* | Only Tuned's fired rules list the Woodturners rule |
+| **Query tester** → **Compare** → **Search settings**: under **Left column**, turn on **Apply rules**; under **Right column**, **Select conditions** → **Assume a condition** → *Member is in role* → *Woodturners* → **Apply** (in **Change the assumed conditions for Tuned**) → **Apply** (in **Search settings**) | Only Tuned's fired rules list the Woodturners rule |
 
 ## Search editor role
 
@@ -592,7 +592,7 @@ Sign in to `/admin` and open **Site search** → **Heartwood**. Each row is one 
 | **Search reports** → **Fix these first** | Read the card, then **Show all insights** | Findings grouped as *No results*, *Results not clicked* and *Got worse*, from the example's search history; `steay`, `stedy`, `stady` and `seady` are misspellings of `steady` ([Insights](insights)) |
 | **Search reports** → any finding or query row | **Create rule for "…"** | A new rule with a *Query text* condition *Is* and the query, not saved until **Save** |
 | **Search reports** → **Top clicked items** | **Pin "Steady Rest" in a new rule** | A new rule with *Steady Rest* on the **Pin** card at position 1 and no conditions, not saved until **Save** |
-| **Query tester** | `gogue bowel`, then turn on **Apply typo tolerance** | Off: 0 results and *Did you mean gouge bowl?*. On: 11 results, and the **Corrections: 2** step lists `gogue → gouge`, `bowel → bowl`, and a note that typo tolerance is off for this index ([Typo tolerance](rules-and-synonyms#typo-tolerance)) |
+| **Query tester** | `gogue bowel`, then **Search settings** → **Search steps** → turn on **Apply typo tolerance** → **Apply** | Off: 0 results and *Did you mean gouge bowl?*. On: 11 results, and the **Corrections: 2** step lists `gogue → gouge`, `bowel → bowl`, and a note that typo tolerance is off for this index ([Typo tolerance](rules-and-synonyms#typo-tolerance)) |
 | **Query tester** → **Developer filters** | `bowl`; **Add filter**: field `Price`, condition *between*, type *Double*, from `0` to `50`; **Apply** | 11 results become 1: *Maple Bowl Blank 10"* |
 | **Query tester** → **Compare** | See [Returning searchers](#returning-searchers) | The simulated visitor's contact groups change which rules fire |
 
@@ -605,8 +605,8 @@ The Heartwood index holds English (*English*) and German (*Deutsch*) documents, 
 | Where | Do | What you see |
 |---|---|---|
 | **Search reports** | **Language** → *Deutsch* | The tiles, the trend, **Fix these first**, **Search terms** and **Top clicked items** count only the searches made on German pages; **All languages** counts every search again ([Search reports › Language](search-reports#language)) |
-| **Search reports**, with **Language** *Deutsch* → any query row | **Open "…" in the query tester** | The query tester searches the query with **Language** *Deutsch*, as a visitor of `/de/search` does |
-| **Query tester** | `rohling`, then **Language** → *English* | *All languages* finds the German *Schwarznuss-Rohling*; *English* finds nothing, as on `/search` ([Rules and synonyms › Test in one language](rules-and-synonyms#test-in-one-language)) |
+| **Search reports**, with **Language** *Deutsch* → any query row | **Open "…" in the query tester** | The query tester searches the query in German, as a visitor of `/de/search` does: **Applied filters:** shows *Language: Deutsch* |
+| **Query tester** | `rohling`, then **Search settings** → **Language** → *English* → **Apply** | *All languages* finds the German *Schwarznuss-Rohling*; *English* finds nothing, as on `/search` ([Rules and synonyms › Test in one language](rules-and-synonyms#test-in-one-language)) |
 | **Searches** → *Journal finder* → **Preview** | **Language** → *Deutsch* | Only the German journal articles, as `/de/journal` lists them |
 
 History seeded or recorded before searches kept their language has none. **Search reports** then lists it as **No language recorded**, and shows no **Language** choice while it is the only choice.

@@ -335,7 +335,7 @@ Open **Site search → Indexes → (index) → Query tester** and search for a m
 
 ![Query tester Compare for "turnning": the Baseline and Tuned columns both show Total hits 0 and "Did you mean turning? from popular searches"]({{ "/assets/images/did-you-mean/query-tester-compare.png" | relative_url }})
 
-The tester uses the index's saved **Offer Did you mean below (results)** value, so a search with at least that many results shows no line. The **Apply typo tolerance** switch changes the result count, and with it whether a suggestion appears.
+The tester uses the index's saved **Offer Did you mean below (results)** value, so a search with at least that many results shows no line. The **Apply typo tolerance** switch, in the tester's **Search settings**, changes the result count, and with it whether a suggestion appears.
 
 ### What suggestions can reveal
 

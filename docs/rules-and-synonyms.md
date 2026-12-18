@@ -187,7 +187,7 @@ What the visitor's contact groups are:
 
 - Only contacts that already exist count. The Suite never creates a contact to read its groups, so a visitor without a contact (for example before consenting to tracking) is in no group.
 - Membership is read when a rule with a *Contact group* condition is checked, and cached per contact for 5 minutes or until a contact group or its members change. A search whose enabled rules have no such condition reads no groups.
-- Page preview, Page Builder and the admin's own searches (rule and search previews, the query tester) never use the editor's contact: there the visitor is in no group, except for the groups you choose in the [query tester](#testing-in-the-admin).
+- Page preview, Page Builder and the admin's own searches (rule and search previews, the query tester) never use the editor's contact: there the visitor is in no group, except for the groups you choose in the [query tester](#search-as-a-visitor).
 - When the groups can't be read, the search still runs: *Contact group* conditions don't match, and a warning is logged at most once a minute, without the visitor's data.
 
 #### Members
@@ -457,7 +457,7 @@ If someone else saved the set after you opened it, your save is refused with **T
 
 ### Removed words
 
-The query tester lists the words removed from the visitor's text in its **Stopwords** step, as typed. Words removed only from synonym variants are not listed. To see the full text searched, turn **Apply stopwords** off in the query tester.
+The query tester lists the words removed from the visitor's text in its **Stopwords** step, as typed. Words removed only from synonym variants are not listed. To see the full text searched, turn **Apply stopwords** off in the query tester's **Search settings** ([Results](#results)).
 
 ## Typo tolerance
 
@@ -474,7 +474,7 @@ When it is on, every search with text also searches **one corrected variant**: e
 - **What is not changed:** rule conditions, analytics, activities and suggestions all see the text as typed. The browse (empty) query is never corrected.
 - **Effect on analytics:** typo matches count in the hit total and in facet counts. With typo tolerance on, fewer searches find nothing, so fewer are recorded as "no results" in the search reports and insights; keep this in mind when comparing periods before and after turning it on.
 
-The query tester's **Corrections** step lists each correction as "typed → corrected", and its **Apply typo tolerance** switch previews the search with typo tolerance on or off without saving anything. While the index has it off, turning the switch on shows *Previewing typo tolerance. It is off for this index; turn it on in Index settings.*, and the preview uses the index's saved lengths and weight.
+The query tester's **Corrections** step lists each correction as "typed → corrected", and its **Apply typo tolerance** switch, under **Search steps** in **Search settings** ([Results](#results)), previews the search with typo tolerance on or off without saving anything. While the index has it off, turning the switch on shows *Previewing typo tolerance. It is off for this index; turn it on in Index settings.*, and the preview uses the index's saved lengths and weight.
 
 ## Caching and failures
 
@@ -486,19 +486,51 @@ The query tester's **Corrections** step lists each correction as "typed → corr
 
 **Site search → Indexes → (index) → Query tester** runs searches the way the site does, without recording analytics. Type a query and press Enter; an empty query lists all documents. On a faceted index, **Filter** applies facet values.
 
-**Visitor** shows who the search runs as: *In no contact group*, or the contact groups you chose. To search as a visitor in other groups, select **Change**, then tick groups under **Contact groups**; **Filter contact groups** narrows the list by name. Picking needs Contact groups → View; under the customer data platform no groups are offered.
+**Results** and **Compare** switch between the two views. Switching keeps the query, the filters and the search settings.
 
-Select **Apply**, and the search runs again as a visitor in those groups, in both the **Results** and the **Compare** view. *Contact group* conditions see the chosen groups, never your own contact. Remove one with its ×.
+### Search settings
 
-**Results** and **Compare** switch between the two views. Switching keeps the query, the filters, the visitor, the assumed conditions, the language and every setting.
+Who the search runs as and which steps it runs are set in the **Search settings** panel. To open it, select the gear button at the right end of the row with **Results** and **Compare** (screen readers announce it as *Search settings*). The panel holds, from top to bottom:
+
+- **Visitor**: who the search runs as ([Search as a visitor](#search-as-a-visitor)).
+- **Assumed conditions**: conditions the search treats as met ([Assume visitor](#assume-visitor)).
+- **Language**, on an index with several languages ([Test in one language](#test-in-one-language)).
+- **Test variant**, while an A/B test of the index runs ([A/B tests › Check a variant in the query tester](ab-tests#check-a-variant-in-the-query-tester)).
+- In the **Results** view, **Search steps**: the switches **Apply rules**, **Apply synonyms**, **Apply stopwords** and **Apply typo tolerance** ([Results](#results)).
+- In the **Compare** view, **Left column** and **Right column**: each column's own switches, visitor and assumed conditions ([Compare](#compare)).
+
+Nothing changes until you select **Apply** at the bottom of the panel; the search then runs again from page 1. **Cancel** or the × closes the panel and discards the changes.
+
+The query tester starts with the settings of a visitor's search: an *Anonymous* visitor in no contact group, no assumed conditions, **All languages**, no test variant, **Apply rules**, **Apply synonyms** and **Apply stopwords** on, and **Apply typo tolerance** as the index has it set. Each setting that differs shows as a chip in the **Applied filters:** row, next to the facet and developer filter chips:
+
+| Setting | Chip |
+|---|---|
+| Language | *Language:* and the language's name, such as *Language: Deutsch* |
+| Test variant | *Variant:* and the variant, such as *Variant: B (Titles first)* or *Variant: Control* |
+| Contact group | One chip per group, such as *Contact group: Heartwood searchers* |
+| Assumed condition | One chip per condition: its type, with the roles of a *Member is in role* condition, such as *Member is in role: Woodturners* |
+| Search step (**Results** view only) | *Rules off*, *Synonyms off*, *Stopwords off*, and *Typo tolerance on* or *Typo tolerance off* when it differs from the index's setting |
+
+Select a chip to open **Search settings**. Its × puts that one setting back and searches again from page 1. **Clear all** removes every facet value, developer filter and sort, and puts every search setting back. While any of these chips shows, the gear button carries a dot.
+
+#### Search as a visitor
+
+**Visitor** shows, in a dashed box, who the search runs as: *Anonymous*, *Signed-in member* or *Member in roles:* with the roles ([Assume visitor](#assume-visitor)), then the chosen contact groups as tags, or *In no contact group*. To search as a visitor in contact groups:
+
+1. Open **Search settings** and, under **Visitor**, select **Select contact groups**. The **Change the visitor** panel opens.
+2. Tick groups under **Contact groups**; **Filter contact groups** narrows the list by name.
+3. Select **Apply** in **Change the visitor**, then **Apply** in **Search settings**.
+
+The search runs again as a visitor in those groups, in both the **Results** and the **Compare** view, and each group shows as a chip. *Contact group* conditions see the chosen groups, never your own contact. Remove a group with the × on its tag in **Search settings**, or on its chip. Picking needs Contact groups → View; under the customer data platform no groups are offered.
 
 ### Assume visitor
 
-**Assumed conditions**, under **Visitor**, lists conditions the search treats as met, so you can see what a member, a member with a role, or a visitor your developers' conditions describe gets, without signing in as one. Select **Change** to open the panel:
+**Assumed conditions**, under **Visitor** in **Search settings**, lists conditions the search treats as met, so you can see what a member, a member with a role, or a visitor your developers' conditions describe gets, without signing in as one. It shows the conditions as tags, or *None*. To assume a condition:
 
-1. **Assume a condition** opens the same list of condition types as a rule's conditions, without *Query text*, *Facet value*, *Query matches a field value* and *Contact group* (contact groups have **Visitor**; the query and facets are the search's own).
-2. Fill in the card as in a rule: member roles for *Member is in role*, the settings form for a developer's condition. *Signed-in member* has no settings.
-3. Select **Apply**. The search runs again in both views. **Cancel** or closing the panel changes nothing. Remove a condition with its × or the card's remove button.
+1. Open **Search settings** and, under **Assumed conditions**, select **Select conditions**. The **Change the assumed conditions** panel opens.
+2. **Assume a condition** opens the same list of condition types as a rule's conditions, without *Query text*, *Facet value*, *Query matches a field value* and *Contact group* (contact groups have **Visitor**; the query and facets are the search's own).
+3. Fill in the card as in a rule: member roles for *Member is in role*, the settings form for a developer's condition. *Signed-in member* has no settings.
+4. Select **Apply** in **Change the assumed conditions**, then **Apply** in **Search settings**. The search runs again in both views, and each condition shows as a chip. **Cancel** or closing a panel changes nothing. Remove a condition with the × on its tag or chip, or the card's remove button.
 
 How a rule's condition counts as met:
 
@@ -508,11 +540,11 @@ How a rule's condition counts as met:
 - **Limits:** up to 10 conditions; a *Member is in role* card holds up to 20 roles, and blank role rows are dropped on **Apply**. The search refuses more roles, or a condition whose settings are over 4 KB, with a message.
 - **Only here:** assumed conditions apply to the query tester's searches only. A visitor's search, a widget or a search address can't set them.
 
-In **Compare**, each column can assume its own conditions: **Change the assumed conditions for Baseline** (or Tuned) sets that column only, and **Use the shared conditions** goes back to the ones under **Visitor**.
+In **Compare**, each column can assume its own conditions ([Compare](#compare)).
 
 ### Test in one language
 
-On an index with several languages, **Language**, next to **Visitor**, chooses the language the search runs in. It starts at **All languages**, which searches every language at once; a visitor never does that, because a page searches in its own language only ([Localization › Indexes with several languages](localization#indexes-with-several-languages)). Choose a language, by its name in **Languages**, to see the results a visitor of a page in that language gets:
+On an index with several languages, **Language** in **Search settings** chooses the language the search runs in. It starts at **All languages**, which searches every language at once; a visitor never does that, because a page searches in its own language only ([Localization › Indexes with several languages](localization#indexes-with-several-languages)). To see the results a visitor of a page in one language gets, open **Search settings**, choose the language under **Language** by its name in **Languages**, and select **Apply**. The chip *Language:* with its name shows in **Applied filters:**; its × goes back to **All languages**.
 
 - **What it limits:** the results and their total, the facet counts under **Filter**, and pinned items: a pin in another language is not shown, as on the site. Rules, synonyms and stopwords still apply as they do for every language, because they belong to the index.
 - **Both views:** the search runs again in the chosen language in **Results** and in both **Compare** columns.
@@ -551,7 +583,7 @@ Why a developer's condition or action failed is in the site's log.
 Each step shows one of three things:
 
 - **a number**: the step ran. **0** means it changed nothing in this search;
-- **off**: its switch under **Search steps** is off, so the search ran without it;
+- **off**: its switch under **Search steps** in **Search settings** is off, so the search ran without it;
 - **failed**: the step could not be applied, so the search ran without it. A warning below the steps says what was searched instead.
 
 When the search has a correction, the **Did you mean** line follows the steps ([Did you mean in the query tester](suggestions#did-you-mean-in-the-query-tester)).
@@ -562,11 +594,11 @@ When nothing matches, the **No documents match** box offers the next steps: the 
 
 If a search fails, **Search failed** offers **Try again**, which repeats the same search; the previous results stay on screen.
 
-Use the **Search steps** switches, **Apply rules**, **Apply synonyms**, **Apply stopwords** and **Apply typo tolerance**, to see the results without each of them. **Apply typo tolerance** starts as the index has it set; the other three start on.
+To see the results without a step, open **Search settings**, turn off its switch under **Search steps** (**Apply rules**, **Apply synonyms**, **Apply stopwords** or **Apply typo tolerance**) and select **Apply**. **Apply typo tolerance** starts as the index has it set; the other three start on. Each changed step shows as a chip, such as *Rules off*; its × turns the step back.
 
 If your site's code narrows or orders its searches, for example to show only in-stock products or only what members may see, results here can differ from the site's. **Developer filters** adds those filters and that order to the tester's searches, in both Results and Compare.
 
-With **Language** at **All languages**, the tester searches every language of the index, so its total can be higher than a page's; choose the page's language to match it ([Test in one language](#test-in-one-language)).
+With **Language** at **All languages**, the tester searches every language of the index, so its total can be higher than a page's; choose the page's language in **Search settings** to match it ([Test in one language](#test-in-one-language)).
 
 Filling in **Developer filters** needs the index's field names and types.
 [Ask a developer to reproduce the site's filters](custom-search-code#reproduce-in-the-query-tester).
@@ -591,16 +623,21 @@ A shortcut you cannot use is disabled, and the reason is in its tooltip and read
 
 ### Compare
 
-The **Compare** view shows a **Baseline** and a **Tuned** column side by side. It is also where **Try in query tester** of the Index settings page compares unsaved field weights with the saved ones ([Change the field weights](index-settings#change-the-field-weights)). Both run the same query and filters and show the same number of results: 20, or 10 or 50 with **Rows per column**. Each column keeps its own settings:
+The **Compare** view shows a **Baseline** and a **Tuned** column side by side. It is also where **Try in query tester** of the Index settings page compares unsaved field weights with the saved ones ([Change the field weights](index-settings#change-the-field-weights)). Both run the same query and filters and show the same number of results: 20, or 10 or 50 with **Rows per column**.
 
-- **Draft field weights** (Tuned, only after **Try in query tester**): searches with the unsaved field weights. All other settings then start the same in both columns, as a visitor's search uses them, so the weights are the only difference.
-- **Apply rules**, **Apply synonyms** and **Apply stopwords**: off in Baseline and on in Tuned when you open Compare without unsaved field weights. A column that removed stopwords lists them under **Stopwords removed (n)**, linked to their sets.
-- **Apply typo tolerance**: off in Baseline when you open Compare without unsaved field weights; in Tuned it starts as the index has it set. A column that corrected words lists them under **Corrections (n)**.
-- **The visitor**: both columns search as the **Visitor** chosen at the top, shown as **Shared visitor**. To give one column its own, select **Change** in that column; its row then reads *Baseline's own visitor* or *Tuned's own visitor*, and later changes at the top no longer affect it. **Use the shared visitor** goes back.
+Each column keeps its own settings, set in **Search settings** under **Left column** (Baseline) and **Right column** (Tuned). The **Visitor**, **Assumed conditions**, **Language** and **Test variant** at the top of the panel apply to both columns. A line under each column's heading sums up how it differs from a visitor's search, such as *Rules off · Synonyms off · Stopwords off* or *Draft field weights · Own visitor*, or reads *As a visitor searches* when nothing differs. Each column section holds:
+
+- **Apply rules**, **Apply synonyms** and **Apply stopwords**. When you open the query tester directly, they start off in Baseline and on in Tuned. A column that removed stopwords lists them under **Stopwords removed (n)**, linked to their sets.
+- **Apply typo tolerance**. When you open the query tester directly, it starts off in Baseline and, in Tuned, as the index has it set. A column that corrected words lists them under **Corrections (n)**.
+- **Draft field weights** (**Right column** only, and only after **Try in query tester**): Tuned searches with the unsaved field weights. All other settings then start the same in both columns, as a visitor's search uses them, so the weights are the only difference.
+- The column's visitor, in a box captioned **Shared visitor**: the column searches as the **Visitor** at the top of the panel. To give the column its own, select **Select contact groups** in the column's section, tick the groups in **Change the visitor for Baseline** (or Tuned) and select **Apply**. The box is then captioned *Baseline's own visitor* or *Tuned's own visitor*, and later changes to the shared **Visitor** no longer affect the column. **Use the shared visitor** goes back.
+- The column's assumed conditions, in a box captioned **Shared assumed conditions**, set the same way: **Select conditions** opens **Change the assumed conditions for Baseline** (or Tuned), the box is then captioned *Baseline's own assumed conditions* or *Tuned's own assumed conditions*, and **Use the shared conditions** goes back.
+
+Changes take effect when you select **Apply** in **Search settings**. Switching from **Results** to **Compare** gives Tuned the four switches of the **Results** view, so Tuned searches as you set up the Results view; Baseline keeps its own. In **Compare**, the **Applied filters:** row shows chips for the shared settings only, not for the columns' switches; read those in the line under each column's heading.
 
 Each column shows its **Total hits** and **Elapsed** time. When both columns have their results, a line above them sums up the difference per item, for example *Tuned changed 7 of the top 20 · 2 new · 1 dropped · top 3 unchanged*: the items that moved or are new, the items Baseline did not return, the Baseline items Tuned did not return, and whether the first three are in the same order. An item with several language documents counts once. When the lists match, the line reads *No changes in the top 20*.
 
-Tuned has a **Moved** column: an arrow and the number of places a document moved up or down compared with Baseline, **—** when unchanged, or **New** when Baseline did not return it. **Not in this column (n)** lists the Baseline documents Tuned did not return. If a column's search fails, change one of its settings to try again.
+Tuned has a **Moved** column: an arrow and the number of places a document moved up or down compared with Baseline, **—** when unchanged, or **New** when Baseline did not return it. **Not in this column (n)** lists the Baseline documents Tuned did not return. If a column's search fails, change one of its settings in **Search settings** and select **Apply** to try again.
 
 With an A/B test variant chosen in **Test variant**, the columns are named **Control** and after the variant, such as *Variant B: Titles first*, and the summary line names the variant instead of Tuned ([A/B tests › Check a variant in the query tester](ab-tests#check-a-variant-in-the-query-tester)).
 
