@@ -175,7 +175,7 @@ public sealed class AnalyticsOptionsTests
             ["LuceneSuite:AssetText:Timeout"] = "00:00:00.001",
         }).AssetText;
 
-        Assert.Equal((20L * 1024 * 1024, 200_000, 8L * 1024 * 1024, TimeSpan.FromSeconds(30)), (defaults.MaxBytes, defaults.MaxCharacters, defaults.MaxDecodedBytes, defaults.Timeout));
+        Assert.Equal((20L * 1024 * 1024, 200_000, 3L * 1024 * 1024, TimeSpan.FromSeconds(30)), (defaults.MaxBytes, defaults.MaxCharacters, defaults.MaxDecodedBytes, defaults.Timeout));
         Assert.Equal((1L, 1, 1L, TimeSpan.FromMilliseconds(1)), (bound.MaxBytes, bound.MaxCharacters, bound.MaxDecodedBytes, bound.Timeout));
     }
 

@@ -97,20 +97,35 @@ public sealed class SuiteAssetTextTests
         Assert.Empty(withinLogger.Entries);
     }
 
-    // Bug: a stream far past the decoded limit is inflated in full and only then refused, so the memory spike the limit exists to prevent
-    // still happens.
-    [Fact]
-    public void APdfFarPastTheDecodedLimit_IsRefusedWithoutInflatingIt()
+    // Bug: a stream far past the decoded limit is decoded in full and only then refused, so the memory spike the limit exists to prevent still
+    // happens: a Flate stream, or an 8 KB Flate stream that inflates to 8 MB, within the limit, whose RunLength stage then expands to 512 MB.
+    [Theory]
+    [InlineData("flate", 100_000)]
+    [InlineData("flate+runlength", 9 * 1024 * 1024)]
+    public void APdfFarPastTheDecodedLimit_IsRefusedWithoutDecodingIt(string kind, long maxDecodedBytes)
     {
-        byte[] file = InflatingPdf(500_000);
-        var limits = new SuiteAssetTextOptions { MaxDecodedBytes = 100_000 };
+        byte[] file = kind == "flate" ? InflatingPdf(500_000) : ChainedPdf(4_000_000);
+        var limits = new SuiteAssetTextOptions { MaxDecodedBytes = maxDecodedBytes };
 
-        // Extracted on this thread, so the allocation count is this extraction's alone.
+        // PdfPig's one-time setup (its standard font metrics) is done first; then the extraction runs on this thread, so the allocation count
+        // is its own.
+        new PdfAssetTextExtractor().Extract(new MemoryStream(InflatingPdf(10)), new SuiteAssetTextOptions(), CancellationToken.None);
         long before = GC.GetAllocatedBytesForCurrentThread();
         Assert.ThrowsAny<Exception>(() => new PdfAssetTextExtractor().Extract(new MemoryStream(file), limits, CancellationToken.None));
         long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
 
-        Assert.True(allocated < 8 * 1024 * 1024, $"{allocated} bytes allocated for a stream that inflates to {500_000L * 39} bytes");
+        Assert.True(file.Length < 64 * 1024, $"{file.Length} bytes");
+        Assert.True(allocated < 2 * 1024 * 1024, $"{allocated} bytes allocated");
+    }
+
+    // Bug: at the default settings a 23 KB PDF that inflates to 7.8 MB of text operators is read, holding over 600 MB of heap.
+    [Fact]
+    public async Task ThePublishedReproduction_IsRefusedAtTheDefaultSettings()
+    {
+        var (text, logger) = await Read(InflatingPdf(200_000));
+
+        Assert.Null(text);
+        Assert.Contains("could not be read", Assert.Single(logger.Entries).Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -206,25 +221,50 @@ public sealed class SuiteAssetTextTests
     /// </summary>
     private static byte[] InflatingPdf(int repeats, string filter = "FlateDecode")
     {
+        var operations = new MemoryStream();
         byte[] operation = Encoding.ASCII.GetBytes("BT /F1 12 Tf 10 10 Td (AAAAAAAA) Tj ET\n");
-        var content = new MemoryStream();
-        if (filter == "ASCIIHexDecode")
+        for (int i = 0; i < repeats; i++)
         {
-            byte[] hex = Encoding.ASCII.GetBytes(Convert.ToHexString(operation));
-            for (int i = 0; i < repeats; i++)
-            {
-                content.Write(hex);
-            }
-        }
-        else
-        {
-            using var zlib = new System.IO.Compression.ZLibStream(content, System.IO.Compression.CompressionLevel.SmallestSize, leaveOpen: true);
-            for (int i = 0; i < repeats; i++)
-            {
-                zlib.Write(operation);
-            }
+            operations.Write(operation);
         }
 
+        byte[] content = filter == "ASCIIHexDecode" ? Encoding.ASCII.GetBytes(Convert.ToHexString(operations.ToArray())) : Zlib(operations.ToArray());
+        return OnePage(content, "/" + filter);
+    }
+
+    /// <summary>
+    /// A one-page PDF of about 8 KB whose content stream is RunLength data, Flate-compressed: <paramref name="runs"/> runs of 128 spaces, so its
+    /// first filter inflates to 2 × <paramref name="runs"/> bytes and its second expands those to 128 × <paramref name="runs"/>.
+    /// </summary>
+    private static byte[] ChainedPdf(int runs)
+    {
+        byte[] runLength = new byte[(runs * 2) + 1];
+        for (int i = 0; i < runs; i++)
+        {
+            // 257 - 129 = 128 copies of a space.
+            runLength[i * 2] = 129;
+            runLength[(i * 2) + 1] = (byte)' ';
+        }
+
+        runLength[^1] = 128;
+        return OnePage(Zlib(runLength), "[/FlateDecode /RunLengthDecode]");
+    }
+
+    /// <summary>Zlib-compresses data at the smallest size.</summary>
+    private static byte[] Zlib(byte[] data)
+    {
+        var compressed = new MemoryStream();
+        using (var zlib = new System.IO.Compression.ZLibStream(compressed, System.IO.Compression.CompressionLevel.SmallestSize, leaveOpen: true))
+        {
+            zlib.Write(data);
+        }
+
+        return compressed.ToArray();
+    }
+
+    /// <summary>A one-page PDF with Helvetica as F1 whose content stream is <paramref name="content"/>, encoded with <paramref name="filter"/>.</summary>
+    private static byte[] OnePage(byte[] content, string filter)
+    {
         var pdf = new MemoryStream();
         var offsets = new List<long>();
         void Write(string text) => pdf.Write(Encoding.ASCII.GetBytes(text));
@@ -236,9 +276,8 @@ public sealed class SuiteAssetTextTests
         offsets.Add(pdf.Length);
         Write("3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >> endobj\n");
         offsets.Add(pdf.Length);
-        Write($"4 0 obj << /Length {content.Length} /Filter /{filter} >> stream\n");
-        content.Position = 0;
-        content.CopyTo(pdf);
+        Write($"4 0 obj << /Length {content.Length} /Filter {filter} >> stream\n");
+        pdf.Write(content);
         Write("\nendstream endobj\n");
         offsets.Add(pdf.Length);
         Write("5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n");

@@ -52,10 +52,11 @@ public sealed class SuiteAssetTextOptions
     public int MaxCharacters { get; set; } = 200_000;
 
     /// <summary>
-    /// Most bytes an extractor may decompress from one file, all its compressed parts together; a file that needs more is indexed without its
-    /// text. Bounds the memory and time a small file that inflates hugely can take. Default 8 MB (8 388 608 bytes), at least 1.
+    /// Most bytes an extractor may decompress from one file, every stage of every compressed part together; a file that needs more is indexed
+    /// without its text. Reading a PDF page holds about 80 times its decompressed size in memory, so this bounds the memory one file can take
+    /// (about 250 MB at the default). Default 3 MB (3 145 728 bytes), at least 1.
     /// </summary>
-    public long MaxDecodedBytes { get; set; } = 8 * 1024 * 1024;
+    public long MaxDecodedBytes { get; set; } = 3 * 1024 * 1024;
 
     /// <summary>Longest time reading one file's text may take; a slower one is indexed without its text. Default 30 seconds, must be positive.</summary>
     public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(30);

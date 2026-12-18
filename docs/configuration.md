@@ -138,7 +138,7 @@ Limits on reading the text of asset files, such as PDFs, for indexing ([Searchin
 |---|---|---|---|
 | `LuceneSuite:AssetText:MaxBytes` | 20 971 520 | at least 1 | Largest file read, in bytes. A larger file is indexed without its text. |
 | `LuceneSuite:AssetText:MaxCharacters` | 200 000 | at least 1 | Most characters of a file's text kept; longer text is cut. |
-| `LuceneSuite:AssetText:MaxDecodedBytes` | 8 388 608 | at least 1 | Most bytes one file's compressed parts may decompress to. A file that needs more is indexed without its text. |
+| `LuceneSuite:AssetText:MaxDecodedBytes` | 3 145 728 | at least 1 | Most bytes one file's compressed parts may decompress to. A file that needs more is indexed without its text. Reading a PDF holds about 80 times this in memory ([Limits](documents-index#limits)). |
 | `LuceneSuite:AssetText:Timeout` | 00:00:30 | above zero | Longest time reading one file may take. A slower file is indexed without its text. |
 
 ## Typo tolerance
