@@ -43,6 +43,25 @@ public sealed class SuiteSearchOptions
 
     /// <summary>Search by meaning with the Hybrid ranking method (<c>LuceneSuite:Semantic</c>); one set for every index.</summary>
     public SuiteSemanticOptions Semantic { get; } = new();
+
+    /// <summary>Features that ask the site's chat client (<c>LuceneSuite:Chat</c>), such as natural-language filters; one set for every index.</summary>
+    public SuiteChatOptions Chat { get; } = new();
+}
+
+/// <summary>
+/// Limits of the features that ask the site's registered <c>IChatClient</c> (<c>LuceneSuite:Chat</c>). Each feature is turned on per index in the
+/// Index settings; these values apply wherever it is on.
+/// </summary>
+public sealed class SuiteChatOptions
+{
+    /// <summary>Longest wait for the chat client's answer; after it the search runs as typed. Default 2 seconds, greater than zero.</summary>
+    public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(2);
+
+    /// <summary>Fewest words a submitted search needs before it is turned into filters. Default 5, at least 2.</summary>
+    public int NaturalLanguageMinWords { get; set; } = 5;
+
+    /// <summary>Most known values of one filter offered to the chat client. Default 50, at least 1.</summary>
+    public int MaxFilterValues { get; set; } = 50;
 }
 
 /// <summary>

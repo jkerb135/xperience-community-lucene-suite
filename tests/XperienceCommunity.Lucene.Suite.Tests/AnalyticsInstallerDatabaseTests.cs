@@ -451,7 +451,7 @@ public sealed class AnalyticsInstallerDatabaseTests
                 WHERE c.object_id = OBJECT_ID('LuceneSuite_IndexSettings') AND c.is_nullable = 0 ORDER BY c.name
                 """)));
         Assert.Equal(
-            "FacetValuesPerDimension:int,FieldWeights:nvarchar,RankingMethod:nvarchar,RuleMaxBoostFactor:float,SuggestionDidYouMeanBelow:int,SuggestionMaxResults:int,SuggestionMinInputLength:int,SynonymMaxExpansions:int,SynonymWeight:float,TypoEnabled:bit,TypoMinWordLength:int,TypoTwoEditMinLength:int,TypoWeight:float",
+            "FacetValuesPerDimension:int,FieldWeights:nvarchar,NaturalLanguageFilters:bit,RankingMethod:nvarchar,RuleMaxBoostFactor:float,SuggestionDidYouMeanBelow:int,SuggestionMaxResults:int,SuggestionMinInputLength:int,SynonymMaxExpansions:int,SynonymWeight:float,TypoEnabled:bit,TypoMinWordLength:int,TypoTwoEditMinLength:int,TypoWeight:float",
             string.Join(',', Strings(
                 """
                 SELECT c.name + ':' + t.name FROM sys.columns c JOIN sys.types t ON t.user_type_id = c.user_type_id
@@ -1372,6 +1372,30 @@ public sealed class AnalyticsInstallerDatabaseTests
         Assert.Contains("RankingMethod:nvarchar:1", Columns("LuceneSuite_IndexSettings"));
         Assert.Contains("AppliedVariantKey:nvarchar:1", Columns("LuceneSuite_Test"));
         Assert.Equal(1, Scalar("SELECT COUNT(*) FROM LuceneSuite_IndexSettings WHERE IndexName = 'upgrade-test' AND SynonymWeight = 0.5 AND RankingMethod IS NULL"));
+        Execute("DELETE FROM LuceneSuite_IndexSettings WHERE IndexName = 'upgrade-test'");
+    }
+
+    // Bug: a version 25 database gets no natural-language filters column (saving index settings fails), or an existing row is turned on.
+    [DatabaseFact]
+    public void Version25Database_UpgradesToVersion26_AddingTheNullableNaturalLanguageFilters()
+    {
+        var services = KenticoServices.Value;
+        CreateInstaller(services).Install();
+        Assert.True(AnalyticsModuleInstaller.Version >= 26);
+        DropColumns(IndexSettingsInfo.CLASS_NAME, nameof(IndexSettingsInfo.NaturalLanguageFilters));
+        SetInstalledVersion(25);
+        Execute(
+            """
+            DELETE FROM LuceneSuite_IndexSettings WHERE IndexName = 'upgrade-test';
+            INSERT INTO LuceneSuite_IndexSettings (IndexSettingsGuid, IndexName, SynonymWeight, LastModified) VALUES (NEWID(), 'upgrade-test', 0.5, SYSUTCDATETIME());
+            """);
+
+        CreateInstaller(services).Install();
+        CreateInstaller(services).Install();
+
+        AssertInstalledOnce();
+        Assert.Contains("NaturalLanguageFilters:bit:1", Columns("LuceneSuite_IndexSettings"));
+        Assert.Equal(1, Scalar("SELECT COUNT(*) FROM LuceneSuite_IndexSettings WHERE IndexName = 'upgrade-test' AND SynonymWeight = 0.5 AND NaturalLanguageFilters IS NULL"));
         Execute("DELETE FROM LuceneSuite_IndexSettings WHERE IndexName = 'upgrade-test'");
     }
 

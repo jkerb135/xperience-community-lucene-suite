@@ -44,7 +44,7 @@ internal sealed class AnalyticsModuleInstaller(
     internal const string WatermarkKeyName = "LuceneSuiteRollupWatermark";
 
     /// <summary>Schema version this build installs; bump it and add a migration step when the schema changes.</summary>
-    internal const int Version = 25;
+    internal const int Version = 26;
 
     internal const string ReceivedIndexName = "IX_LuceneSuite_SearchEvent_ReceivedUtc_SearchId";
 
@@ -273,6 +273,8 @@ internal sealed class AnalyticsModuleInstaller(
         // Version 25: the nullable SegmentIds column, added to an older SearchEvent class by its step above, and the SegmentID columns (0 for
         // existing rows) and unique keys of SearchDaily and ItemDaily, added and replaced by their steps above.
 
+        // Version 26: the nullable NaturalLanguageFilters column (NULL = off), added to an older IndexSettings class by its step above.
+
         if (installed < Version)
         {
             versionKey.KeyValue = Version.ToString(CultureInfo.InvariantCulture);
@@ -443,6 +445,7 @@ internal sealed class AnalyticsModuleInstaller(
         Add(form, nameof(IndexSettingsInfo.TypoTwoEditMinLength), FieldDataType.Integer, allowEmpty: true);
         Add(form, nameof(IndexSettingsInfo.TypoWeight), FieldDataType.Double, allowEmpty: true);
         Add(form, nameof(IndexSettingsInfo.RankingMethod), FieldDataType.Text, TestVariantChanges.RankingMethodMaxLength, allowEmpty: true);
+        Add(form, nameof(IndexSettingsInfo.NaturalLanguageFilters), FieldDataType.Boolean, allowEmpty: true);
         Add(form, nameof(IndexSettingsInfo.LastModified), FieldDataType.DateTime);
         return form;
     }

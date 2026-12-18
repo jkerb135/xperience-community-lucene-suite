@@ -26,6 +26,9 @@ internal sealed record EffectiveIndexSettings(
     /// <summary>Identifier of the ranking method every search of the index uses; null for the standard ranking.</summary>
     public string? RankingMethod { get; init; }
 
+    /// <summary>Whether sentence-like searches of the index are turned into filter values by the site's chat client; off unless the index's row turns it on.</summary>
+    public bool NaturalLanguageFilters { get; init; }
+
     /// <summary>Builds the settings of an index from appsettings alone.</summary>
     /// <param name="options">Suite options.</param>
     /// <param name="indexName">Index whose <see cref="SuiteSearchOptions.SearchFields"/> entry supplies the field weights (case-insensitive).</param>

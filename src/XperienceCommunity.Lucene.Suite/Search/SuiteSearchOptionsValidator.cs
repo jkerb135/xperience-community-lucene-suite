@@ -180,6 +180,22 @@ internal sealed class SuiteSearchOptionsValidator : IValidateOptions<SuiteSearch
             failures.Add($"{semantic}{nameof(semanticOptions.RrfK)} must be greater than zero (was {semanticOptions.RrfK}).");
         }
 
+        const string chat = SuiteSearchOptions.SectionName + ":Chat:";
+        if (options.Chat.Timeout <= TimeSpan.Zero)
+        {
+            failures.Add($"{chat}{nameof(options.Chat.Timeout)} must be greater than zero (was {options.Chat.Timeout}).");
+        }
+
+        if (options.Chat.NaturalLanguageMinWords < 2)
+        {
+            failures.Add($"{chat}{nameof(options.Chat.NaturalLanguageMinWords)} must be at least 2 (was {options.Chat.NaturalLanguageMinWords}).");
+        }
+
+        if (options.Chat.MaxFilterValues < 1)
+        {
+            failures.Add($"{chat}{nameof(options.Chat.MaxFilterValues)} must be at least 1 (was {options.Chat.MaxFilterValues}).");
+        }
+
         const string synonyms = SuiteSearchOptions.SectionName + ":Synonyms:";
         if (!(options.Synonyms.Weight > 0 && options.Synonyms.Weight <= 1))
         {

@@ -326,6 +326,37 @@ public sealed class IndexSettingsEditDatabaseTests
         }
     }
 
+    // Bug: the checkbox does not save, does not reopen checked, leaves searches off, or unchecking leaves the feature on.
+    [DatabaseFact]
+    public async Task NaturalLanguageFilters_SaveForThisIndexOnly_Reopen_AndUncheckBackToOff()
+    {
+        var (rows, links) = Install();
+        var provider = new IndexSettingsProvider(rows, KenticoServices.Value.GetRequiredService<IProgressiveCache>(), Options.Create(AppsettingsOptions()), TimeProvider.System, NullLogger<IndexSettingsProvider>.Instance);
+        Cleanup();
+        try
+        {
+            var opened = LoadedModel(Page(rows, links, Fields()));
+            Assert.False(opened.NaturalLanguageFilters);
+
+            Assert.IsType<NavigateResponse>(await Save(Page(rows, links, Fields()), new IndexSettingsEditModel { NaturalLanguageFilters = true, LoadedVersion = opened.LoadedVersion }));
+
+            Assert.True(Assert.Single(Rows(rows)).NaturalLanguageFilters);
+            Assert.True(provider.Get(Index).NaturalLanguageFilters);
+            Assert.False(provider.Get("indexsettings-edit-other").NaturalLanguageFilters);
+            var reopened = LoadedModel(Page(rows, links, Fields()));
+            Assert.True(reopened.NaturalLanguageFilters);
+
+            Assert.IsType<NavigateResponse>(await Save(Page(rows, links, Fields()), new IndexSettingsEditModel { LoadedVersion = reopened.LoadedVersion }));
+
+            Assert.Null(Assert.Single(Rows(rows)).NaturalLanguageFilters);
+            Assert.False(provider.Get(Index).NaturalLanguageFilters);
+        }
+        finally
+        {
+            Cleanup();
+        }
+    }
+
     [DatabaseFact]
     public async Task InvalidTypoValues_AreRefusedUnderTheirField_AndWriteNothing()
     {

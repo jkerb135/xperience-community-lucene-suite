@@ -216,6 +216,14 @@ public class IndexSettingsInfo : AbstractInfo<IndexSettingsInfo, IInfoProvider<I
         set => SetValue(nameof(RankingMethod), value);
     }
 
+    /// <summary>Whether sentence-like searches are turned into filter values by the site's chat client; null or false leaves them as text.</summary>
+    [DatabaseField]
+    public virtual bool? NaturalLanguageFilters
+    {
+        get => GetValue(nameof(NaturalLanguageFilters)) is bool value ? value : null;
+        set => SetValue(nameof(NaturalLanguageFilters), value);
+    }
+
     /// <summary>Last change, maintained by Kentico.</summary>
     [DatabaseField]
     public virtual DateTime LastModified

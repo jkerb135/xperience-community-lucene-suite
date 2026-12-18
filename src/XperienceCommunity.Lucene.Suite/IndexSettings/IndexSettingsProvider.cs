@@ -110,8 +110,13 @@ internal class IndexSettingsProvider(
     /// <param name="options">Suite options supplying the defaults.</param>
     /// <param name="indexName">Index the settings belong to.</param>
     /// <returns>The effective settings and the error paths of the saved values that were invalid and replaced by their default.</returns>
-    internal static (EffectiveIndexSettings Settings, IReadOnlyList<string> Invalid) Merge(IndexSettingsInfo? row, SuiteSearchOptions options, string indexName) =>
-        Merge(row is null ? null : IndexSettingsValues.From(row), EffectiveIndexSettings.Defaults(options, indexName));
+    internal static (EffectiveIndexSettings Settings, IReadOnlyList<string> Invalid) Merge(IndexSettingsInfo? row, SuiteSearchOptions options, string indexName)
+    {
+        var (settings, invalid) = Merge(row is null ? null : IndexSettingsValues.From(row), EffectiveIndexSettings.Defaults(options, indexName));
+
+        // Natural-language filters have no appsettings default: only the index's own row turns them on.
+        return (settings with { NaturalLanguageFilters = row?.NaturalLanguageFilters == true }, invalid);
+    }
 
     /// <summary>Merges override values over underlying settings, one setting at a time.</summary>
     /// <param name="row">The values that override, or null for none.</param>
@@ -171,6 +176,7 @@ internal class IndexSettingsProvider(
             MergeTypos(row, defaults.Typos, invalid))
         {
             RankingMethod = defaults.RankingMethod,
+            NaturalLanguageFilters = defaults.NaturalLanguageFilters,
         };
 
         // Whether the method is registered is checked when a search ranks with it, which then falls back to the standard ranking.

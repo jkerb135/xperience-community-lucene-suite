@@ -2483,3 +2483,14 @@ override XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.ToString() -> string!
 static XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.operator !=(XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule? left, XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule? right) -> bool
 static XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.operator ==(XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule? left, XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule? right) -> bool
 XperienceCommunity.Lucene.Suite.Ai.SuiteAiFunctions.ValidateSynonym(string! index, string! kind, System.Collections.Generic.IReadOnlyList<string!>! terms, string? input = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymValidation!
+XperienceCommunity.Lucene.Suite.Search.SuiteChatOptions
+XperienceCommunity.Lucene.Suite.Search.SuiteChatOptions.MaxFilterValues.get -> int
+XperienceCommunity.Lucene.Suite.Search.SuiteChatOptions.MaxFilterValues.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteChatOptions.NaturalLanguageMinWords.get -> int
+XperienceCommunity.Lucene.Suite.Search.SuiteChatOptions.NaturalLanguageMinWords.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteChatOptions.SuiteChatOptions() -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteChatOptions.Timeout.get -> System.TimeSpan
+XperienceCommunity.Lucene.Suite.Search.SuiteChatOptions.Timeout.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchOptions.Chat.get -> XperienceCommunity.Lucene.Suite.Search.SuiteChatOptions!
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.NaturalLanguageFilters.get -> bool?
+virtual XperienceCommunity.Lucene.Suite.IndexSettings.IndexSettingsInfo.NaturalLanguageFilters.set -> void

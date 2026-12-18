@@ -1485,6 +1485,12 @@
   <data name="lucenesuite.admin.settings.field.rankingmethod" xml:space="preserve">
     <value>Ranking method</value>
   </data>
+  <data name="lucenesuite.admin.settings.field.naturallanguagefilters" xml:space="preserve">
+    <value>Turn sentence-like searches into filters</value>
+  </data>
+  <data name="lucenesuite.admin.settings.field.naturallanguagefilters.explanation" xml:space="preserve">
+    <value>A submitted search of several words is sent to the site's AI chat service, which picks filter values from it; the search then runs with those filters and the remaining words. Emails and long numbers are masked before sending. Needs a chat client registered in the site's code.</value>
+  </data>
   <data name="lucenesuite.admin.settings.field.rankingmethod.explanation" xml:space="preserve">
     <value>How this index ranks results. Applying an A/B test variant can also set it.</value>
   </data>
