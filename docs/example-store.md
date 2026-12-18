@@ -48,6 +48,7 @@ nav_order: 20
 | A declared search rendered on the server by the Suite's search box, filters, Did you mean line, result count, hits and pagination, with a hit template for products, and mapped as the JavaScript page's endpoint; inside a search root whose data a plugin renders, with a sort that submits on change | `Features/Search/Setup/HeartwoodSearchRegistration.cs` (`AddLuceneSuiteSearch`, `SortSubmitsOnChange`), `Views/Search/TagHelpers.cshtml`, `Views/Shared/LuceneSuite/Hits/ProductCard.cshtml`, `wwwroot/js/heartwood-tag-helpers-page.js`; see [The tag helpers interface](#the-tag-helpers-interface) |
 | A second index for another market: the same pages priced in pounds, searched at `/search/uk` | `Indexing/HeartwoodMarket.cs`, `Indexing/HeartwoodUkIndexingStrategy.cs`; see [One index or several › Example: a market index](multiple-indexes#example-a-market-index) |
 | Member sign-in and members-only pages, with a search that shows each member only the pages their member roles open | `examples/Heartwood.Intranet`; see [Intranet example](#intranet-example) |
+| PDF documents in the Content hub searched by their text, and one request that searches pages and documents | `examples/Heartwood.Intranet`; see [Searching PDF documents](documents-index) and [Intranet example](#intranet-example) |
 
 ## One search page, five interfaces
 
@@ -311,7 +312,7 @@ Run `-SeedHistory` once per database: the seed runner writes the 60 days before 
 
 ## Intranet example
 
-`examples/Heartwood.Intranet` is a second site on the same database: Heartwood's staff intranet, on its own website channel. Members sign in with Kentico's member accounts, pages require member roles, and the search page shows each member only the pages they may open.
+`examples/Heartwood.Intranet` is a second site on the same database: Heartwood's staff intranet, on its own website channel. Members sign in with Kentico's member accounts, pages and documents require member roles, and the search page shows each member only the pages and documents they may open.
 
 | What | Where to look |
 |---|---|
@@ -320,9 +321,11 @@ Run `-SeedHistory` once per database: the seed runner writes the 60 days before 
 | Demo roles and members, created in Development | `Membership/IntranetMemberSeeder.cs` |
 | Pages that Kentico's router secures, and the page controller's own access check | `Pages/IntranetPageController.cs` |
 | An indexing strategy that writes each page's access | `Search/IntranetIndexingStrategy.cs`, `Search/IntranetDocument.cs` |
-| The search page on a declared search | `Program.cs` (`AddLuceneSuiteSearch`), `Views/Search/Index.cshtml` |
+| An indexing strategy that writes each Content hub document's PDF text and access ([Searching PDF documents](documents-index)) | `Search/DocumentsIndexingStrategy.cs`, `Search/StaffFileDocument.cs`, `Documents/StaffDocument.generated.cs` |
+| The indexes, created on start | `Search/IntranetIndexSeeder.cs` |
+| The search page on a federated search over the pages and documents searches | `Search/IntranetSearch.cs` (`AddLuceneSuiteSearch`, `AddLuceneSuiteFederatedSearch`), `Program.cs` (`MapLuceneSuiteSearch`), `Views/Search/Index.cshtml`, `wwwroot/js/intranet-search.js` |
 
-The intranet runs on a website channel named `HeartwoodIntranet` (domain `localhost:41435`) with pages of the content type `Heartwood.IntranetPage` (text fields `Title` and `Summary`, rich text field `Body`). The script `examples/LuceneSuite/seed/intranet.py` creates them through Heartwood's Management API: the channel, the content type and its fields, the type's place at the channel root and under itself, eight pages secured by member role, and the channel's **Home page** setting (**Channel management → Channel settings → Content tree-based routing**), which Kentico serves at `/`. The script skips what already exists, so running it again changes nothing.
+The intranet runs on a website channel named `HeartwoodIntranet` (domain `localhost:41435`) with pages of the content type `Heartwood.IntranetPage` (text fields `Title` and `Summary`, rich text field `Body`). The script `examples/LuceneSuite/seed/intranet.py` creates them through Heartwood's Management API: the channel, the content type and its fields, the type's place at the channel root and under itself, eight pages secured by member role, and the channel's **Home page** setting (**Channel management → Channel settings → Content tree-based routing**), which Kentico serves at `/`. It also creates the reusable content type `Heartwood.StaffDocument` (text fields `Title` and `Summary`, asset field `File` for PDFs) and two documents in the Content hub, each with a PDF the script writes itself: the grievance procedure for `HRAdmin` and the workshop safety checklist for any signed-in member. The script skips what already exists, so running it again changes nothing.
 
 1. Give the demo members a password. It must have at least six characters, with an uppercase letter, a lowercase letter, a digit and a symbol (Identity's default rules). The password is kept in your user secrets, outside the repository:
 
@@ -346,20 +349,20 @@ The intranet runs on a website channel named `HeartwoodIntranet` (domain `localh
    python intranet.py
    ```
 
-   It stops before writing anything, and says to start the intranet first, when the member roles do not exist yet.
-5. Restart the intranet. Now that the channel exists, its start creates the `HeartwoodIntranet` index and builds it in the background, and rebuilds it on any later start while it is empty.
-6. Restart Heartwood. Heartwood reads the list of indexes when it starts, so until it restarts it ignores intranet pages published in its admin.
+   It stops before writing anything, and says to start the intranet first, when the member roles do not exist yet. Keep the intranet running while the script runs, so Kentico's web farm copies the PDF files to it; the intranet reads their text from its own copy.
+5. Restart the intranet. Now that the channel exists, its start creates the `HeartwoodIntranet` and `HeartwoodDocuments` indexes and builds them in the background, and rebuilds each on any later start while it is empty.
+6. Restart Heartwood. Heartwood reads the list of indexes when it starts, so until it restarts it ignores intranet pages and documents published in its admin.
 7. Open `http://localhost:41435` and sign in at `/account/sign-in`.
 
 | Member | Member role | Opens |
 |---|---|---|
-| `hr.admin` | `HRAdmin` | Public pages, pages for any signed-in member, and pages for `HRAdmin` |
-| `billing.admin` | `BillingAdmin` | Public pages, pages for any signed-in member, and pages for `BillingAdmin` |
-| `staff` | none | Public pages and pages for any signed-in member |
+| `hr.admin` | `HRAdmin` | Public pages, pages and documents for any signed-in member, and pages and documents for `HRAdmin` |
+| `billing.admin` | `BillingAdmin` | Public pages, pages and documents for any signed-in member, and pages for `BillingAdmin` |
+| `staff` | none | Public pages, and pages and documents for any signed-in member |
 
-A visitor who is not signed in and opens a secured page is sent to sign in; a member whose roles do not open it gets the access denied page (status 403). The search page, `/search`, finds the same pages: each member's hits, result count, corrections and Did you mean come only from the pages that member may open ([Secured content](secured-content)).
+A visitor who is not signed in and opens a secured page is sent to sign in; a member whose roles do not open it gets the access denied page (status 403). The search page, `/search`, sends the text to the federated search `Everything` at `/api/search`, which runs the `Intranet` search over the pages and the `Documents` search over the documents with one request, and shows each answer in its own section. Each member's hits and result counts come only from the pages and documents that member may open ([Secured content](secured-content)). A document's hit links to its PDF, which Kentico serves only to members the document lets in. `hr.admin` finds the grievance procedure by "mediation panel", words that are only inside its PDF; `staff` does not.
 
-Heartwood registers the intranet's indexing strategy too, because pages are published in its admin. Each site keeps its own copy of the `HeartwoodIntranet` index under its `App_Data` folder. The intranet builds its copy on the first start after the channel exists and rebuilds it while it is empty. After that, a page published in Heartwood's admin reaches the intranet's copy only through Kentico's web farm tasks, so both sites must be running and must register as different web farm servers. Kentico names a server after the machine, so two sites on one machine share a name; the intranet's `appsettings.json` sets `CMSInstanceNameSuffix` to `Intranet`, which makes its server `<machine>_Intranet`. To rebuild the intranet's copy, stop the intranet, delete `examples/Heartwood.Intranet/App_Data/LuceneSearch/HeartwoodIntranet` and start it again.
+Heartwood registers the intranet's indexing strategies too, because pages and documents are published in its admin. Each site keeps its own copy of the `HeartwoodIntranet` and `HeartwoodDocuments` indexes under its `App_Data` folder. The intranet builds its copy on the first start after the channel exists and rebuilds it while it is empty. After that, a page published in Heartwood's admin reaches the intranet's copy only through Kentico's web farm tasks, so both sites must be running and must register as different web farm servers. Kentico names a server after the machine, so two sites on one machine share a name; the intranet's `appsettings.json` sets `CMSInstanceNameSuffix` to `Intranet`, which makes its server `<machine>_Intranet`. To rebuild one of the intranet's copies, stop the intranet, delete `examples/Heartwood.Intranet/App_Data/LuceneSearch/HeartwoodIntranet` (or `HeartwoodDocuments`) and start it again.
 
 ### Related pages
 

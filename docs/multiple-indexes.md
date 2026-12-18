@@ -110,7 +110,7 @@ The request takes `q` and `lang` only. `lang` is resolved for each index as on a
 | Analytics | Each group's search is recorded in its own index's reports, under its own search ID, with the federated name as its source. Each hit's `sr` refers to its group's search, so a click counts for the index that holds the hit |
 | Startup | A federated search that names a search not declared in code, or an invalid one, stops startup with an `OptionsValidationException` naming both. Its name must differ from every other search's |
 
-Heartwood keeps products and journal articles in one index, so it has no federated search; its sections page shows two sections of one index ([Example store › The sections page](example-store#the-sections-page)).
+Heartwood keeps products and journal articles in one index, so it has no federated search; its sections page shows two sections of one index ([Example store › The sections page](example-store#the-sections-page)). The [intranet example](example-store#intranet-example) keeps its pages and its PDF documents in two indexes, because their fields differ, and its search page shows both through the federated search `Everything` at `/api/search` ([Searching PDF documents](documents-index)).
 
 ### Related pages
 

@@ -130,6 +130,16 @@ How stopwords are applied is described in [Rules and synonyms](rules-and-synonym
 - **Presets.** A stopword set created with **Start from: Language preset** copies the default stop sets of Lucene.Net.Analysis.Common's language analyzers. Comment lines and blank entries in those lists are skipped, and words that differ only in edge punctuation are kept once (Hungarian has both "ill" and "ill."). A list whose words do not make a valid set after a Lucene.Net upgrade is not offered. Hindi is left out because the comparison drops trailing vowel signs, so its words would match unrelated query words.
 - **Damaged sets.** A set whose `Words` column is not a list of words, for example after it was written by SQL, is skipped by searches and shows *Invalid words: fix or delete this set* in the admin.
 
+## Asset text
+
+Limits on reading the text of asset files, such as PDFs, for indexing ([Searching PDF documents](documents-index)).
+
+| Key | Default | Range | Meaning |
+|---|---|---|---|
+| `LuceneSuite:AssetText:MaxBytes` | 20 971 520 | at least 1 | Largest file read, in bytes. A larger file is indexed without its text. |
+| `LuceneSuite:AssetText:MaxCharacters` | 200 000 | at least 1 | Most characters of a file's text kept; longer text is cut. |
+| `LuceneSuite:AssetText:Timeout` | 00:00:30 | above zero | Longest time reading one file may take. A slower file is indexed without its text. |
+
 ## Typo tolerance
 
 Typo tolerance is **off until an index turns it on**: the appsettings default is `Enabled = false`, and an index opts in by setting Typo tolerance to On in its Index settings (or a site turns it on for every index with `LuceneSuite:Typos:Enabled`). How corrections are made and ranked is described in [Rules and synonyms](rules-and-synonyms#typo-tolerance).

@@ -109,6 +109,10 @@ var product = page.ProductPageProduct?.FirstOrDefault(product => !SuiteAccess.Is
 
 A member who may see such an item does not find the page by the item's text; they find it by the page's own text.
 
+## Secured documents and their files
+
+A reusable item's access is its own, so a strategy that indexes reusable items sets `Access = SuiteAccess.Of(item)` as it does for pages. When the item holds a file, a hit may link to the file's asset URL: Kentico checks the item's membership access before it serves the asset, so a visitor who is not signed in gets 401 and a member without a required role gets 403. [Searching PDF documents](documents-index) indexes such files with their text.
+
 ## Subpages when access changes
 
 When an editor changes a page's membership access and applies it to the page's subpages too, Kentico saves the access of each subpage on its own and raises an access change for each one. Kentico Lucene re-indexes every page whose access changed, or removes it from the index when it became secured and `IncludeSecuredItems` is off. Your strategy needs no code for this. Subpages whose access did not change keep their documents, since a page's access is its own.

@@ -10,7 +10,7 @@
 
 ## Description
 
-Search tuning, analytics and ready-made widgets for Xperience by Kentico sites that already use [Kentico.Xperience.Lucene](https://github.com/Kentico/xperience-by-kentico-lucene). The Suite searches the Kentico Lucene indexes you already have; it does not index anything itself.
+Search tuning, analytics and ready-made widgets for Xperience by Kentico sites that already use [Kentico.Xperience.Lucene](https://github.com/Kentico/xperience-by-kentico-lucene). The Suite searches the Kentico Lucene indexes you already have; it does not index anything itself, but gives your indexing strategies typed documents and, with the PDF package, the text of PDF files.
 
 - **Search tuning**: rules (pin, boost, bury, hide), synonyms, stopwords, per-index field weights and typo tolerance.
 - **Analytics**: search and click capture, daily rollups, search reports and insights in the administration.
@@ -42,11 +42,14 @@ dotnet add package XperienceCommunity.Lucene.Suite.Widgets --prerelease
 dotnet add package XperienceCommunity.Lucene.Suite.Admin --prerelease
 ```
 
+To search the text of PDF files in the Content hub, also add `XperienceCommunity.Lucene.Suite.Pdf`.
+
 | Package | Install into |
 | ------- | ------------ |
 | `XperienceCommunity.Lucene.Suite` | the live site |
 | `XperienceCommunity.Lucene.Suite.Widgets` | the live site |
 | `XperienceCommunity.Lucene.Suite.Admin` | the project that hosts the administration |
+| `XperienceCommunity.Lucene.Suite.Pdf` | every project that indexes PDF files, optional ([Searching PDF documents](https://jkerb135.github.io/xperience-community-lucene-suite/documents-index)) |
 
 ## Quick Start
 
