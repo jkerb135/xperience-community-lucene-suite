@@ -165,6 +165,26 @@ public sealed partial class AiReviewServiceTests
         Assert.Equal((AiReviewStatus.Failed, 0), (outcome.Status, outcome.Rows.Count));
     }
 
+    // Bug: the command runs a review the index has off (the button only hides it), reports a failing service with its details, or sends kinds
+    // and reasons the panel cannot read.
+    [Theory]
+    [InlineData(false, "answer", "AI review is off for this index. Turn it on in Index settings.", false, "")]
+    [InlineData(true, "throw", null, true, "")]
+    [InlineData(true, "answer", null, false, "bowl:personalData")]
+    [InlineData(true, "unknown kind", "Unknown review \"sideways\". Choose No-result searches, Synonym ideas or Suggestions to block.", false, "")]
+    public async Task Command_RefusesWhenOff_FlagsFailures_AndMapsRows(bool on, string behavior, string? error, bool failed, string rows)
+    {
+        var chat = new FakeChat(_ => behavior == "throw" ? throw new HttpRequestException("secret detail") : """{"flagged": [{"suggestion": "bowl", "reason": "personal_data"}]}""");
+        var service = Service(chat, on, new SuggestionLists([new("bowl", "bowl", 5)], []));
+
+        var result = await XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsPage.BuildAiReview(service, null!, Index,
+            new() { Kind = behavior == "unknown kind" ? "sideways" : "suggestions" }, default);
+
+        Assert.Equal((error, failed), (result.Error, result.Failed));
+        Assert.Equal(rows, string.Join(',', result.Suggestions.Select(row => $"{row.Suggestion}:{row.Reason}")));
+        Assert.Equal(on && behavior != "unknown kind" ? 1 : 0, chat.Calls.Count);
+    }
+
     // Bug: a word only restricted documents hold goes to the model, or numbers and fragments crowd out the site's words.
     [Fact]
     public void PublicTerms_ComeOnlyFromPublicDocuments_MostFrequentFirst()

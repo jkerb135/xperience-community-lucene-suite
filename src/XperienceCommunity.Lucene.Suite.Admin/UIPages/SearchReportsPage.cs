@@ -18,6 +18,7 @@ using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.Analytics.Reports;
 using XperienceCommunity.Lucene.Suite.Analytics.Reports.Insights;
 using XperienceCommunity.Lucene.Suite.Analytics.Rollup;
+using XperienceCommunity.Lucene.Suite.Chat;
 using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Search;
 using XperienceCommunity.Lucene.Suite.Segments;
@@ -55,6 +56,11 @@ public sealed class SearchReportsPage(
 
     private const string DayFormat = "yyyy-MM-dd";
 
+    // The AI review kinds the client sends.
+    private const string AiReviewNoResults = "noResults";
+    private const string AiReviewSynonyms = "synonyms";
+    private const string AiReviewSuggestions = "suggestions";
+
     /// <summary>Identifier of the reported Lucene index, bound from the parent section.</summary>
     [PageParameter(typeof(IntPageModelBinder), typeof(SearchTuningSectionPage))]
     public int IndexIdentifier { get; set; }
@@ -87,6 +93,7 @@ public sealed class SearchReportsPage(
         properties.Languages = SearchLanguageChoice.Describe(serviceProvider.GetRequiredService<IInfoProvider<ContentLanguageInfo>>(), languages.LanguageNames);
         properties.HasSearchesWithoutLanguage = languages.HasUnlimitedSearches;
         properties.Segments = SegmentChoices(serviceProvider.GetRequiredService<IInfoProvider<SegmentInfo>>());
+        properties.AiReview = serviceProvider.GetRequiredService<AiReviewService>().IsAvailable(indexName);
         return properties;
     }
 
@@ -233,6 +240,98 @@ public sealed class SearchReportsPage(
             id => QueryTesterPage.SynonymEditUrl(pageLinkGenerator, IndexIdentifier, id),
             indexName,
             arguments)));
+    }
+
+    /// <summary>
+    /// Reviews the page's index with the site's AI service: no-result searches, synonym ideas or suggestions to block. Refused when the index has
+    /// AI review off or no chat client is registered, whatever the client shows; nothing is saved.
+    /// </summary>
+    [PageCommand(Permission = SystemPermissions.VIEW)]
+    public async Task<ICommandResponse<SearchReportsAiReviewResult>> AiReview(SearchReportsAiReviewArguments arguments, CancellationToken cancellationToken)
+    {
+        string indexName = (indexManager.GetIndex(IndexIdentifier) ?? throw new InvalidOperationException($"Lucene index {IndexIdentifier} does not exist.")).IndexName;
+        return ResponseFrom(await BuildAiReview(serviceProvider.GetRequiredService<AiReviewService>(), serviceProvider.GetRequiredService<SearchReportService>(), indexName,
+            arguments, cancellationToken));
+    }
+
+    /// <summary>Runs the requested AI review and maps it to the client shape.</summary>
+    /// <param name="review">The review service.</param>
+    /// <param name="reports">Validates the language choice.</param>
+    /// <param name="indexName">The page's index.</param>
+    /// <param name="arguments">The kind, range, language and segment; the range and segment are not used for suggestions.</param>
+    /// <param name="cancellationToken">The request's cancellation, which the client's Cancel triggers.</param>
+    /// <returns>The kind's rows; <see cref="SearchReportsAiReviewResult.Error"/> for invalid input or when AI review is not available;
+    /// <see cref="SearchReportsAiReviewResult.Failed"/> when the AI service failed or did not answer in time.</returns>
+    internal static async Task<SearchReportsAiReviewResult> BuildAiReview(AiReviewService review, SearchReportService reports, string indexName,
+        SearchReportsAiReviewArguments arguments, CancellationToken cancellationToken)
+    {
+        if (arguments.Kind is not (AiReviewNoResults or AiReviewSynonyms or AiReviewSuggestions))
+        {
+            return new SearchReportsAiReviewResult { Error = LuceneSuiteAdminResources.Format("lucenesuite.admin.reports.aireview.unknownkind", arguments.Kind) };
+        }
+
+        if (!review.IsAvailable(indexName))
+        {
+            return new SearchReportsAiReviewResult { Error = LuceneSuiteAdminResources.Get("lucenesuite.admin.reports.aireview.off") };
+        }
+
+        if (TryLanguage(arguments.Language, reports, indexName, out string? languageName, out bool withoutLanguage) is { } languageError)
+        {
+            return new SearchReportsAiReviewResult { Error = languageError };
+        }
+
+        if (arguments.Kind == AiReviewSuggestions)
+        {
+            return Mapped(await review.ScreenSuggestionsAsync(indexName, languageName, cancellationToken), rows => new SearchReportsAiReviewResult
+            {
+                Suggestions = [.. rows.Select(row => new SearchReportsAiFlaggedSuggestion { Suggestion = row.Suggestion, Searches = row.Searches, Reason = Camel(row.Reason.ToString()) })],
+            });
+        }
+
+        if (!TryDay(arguments.From, out var from) || !TryDay(arguments.To, out var to))
+        {
+            return new SearchReportsAiReviewResult { Error = LuceneSuiteAdminResources.Get("lucenesuite.admin.reports.dates") };
+        }
+
+        if (TrySegment(arguments.Segment, out int segmentId) is { } segmentError)
+        {
+            return new SearchReportsAiReviewResult { Error = segmentError };
+        }
+
+        try
+        {
+            return arguments.Kind == AiReviewNoResults
+                ? Mapped(await review.TriageAsync(indexName, from, to, languageName, withoutLanguage, segmentId, cancellationToken), rows => new SearchReportsAiReviewResult
+                {
+                    NoResults = [.. rows.Select(row => new SearchReportsAiTriageRow
+                    {
+                        QueryText = row.Query,
+                        HasPlaceholder = HasPlaceholder(row.Query),
+                        Searches = row.Searches,
+                        Kind = Camel(row.Kind.ToString()),
+                        Suggestion = row.Suggestion,
+                    })],
+                })
+                : Mapped(await review.ProposeSynonymsAsync(indexName, from, to, languageName, withoutLanguage, segmentId, cancellationToken), rows => new SearchReportsAiReviewResult
+                {
+                    Synonyms = [.. rows.Select(row => new SearchReportsAiSynonymIdea { Kind = row.Kind, Input = row.Input, Terms = row.Terms, Fixes = row.Fixes, Searches = row.Searches })],
+                });
+        }
+        catch (ArgumentException exception)
+        {
+            return new SearchReportsAiReviewResult { Error = QueryTesterPage.ValidationMessage(exception) };
+        }
+
+        // A refusal between the check above and the run (the setting just turned off) reads like the check; a failure is only flagged.
+        static SearchReportsAiReviewResult Mapped<T>(AiReviewOutcome<T> outcome, Func<IReadOnlyList<T>, SearchReportsAiReviewResult> map) => outcome.Status switch
+        {
+            AiReviewStatus.Done => map(outcome.Rows),
+            AiReviewStatus.Off => new SearchReportsAiReviewResult { Error = LuceneSuiteAdminResources.Get("lucenesuite.admin.reports.aireview.off") },
+            _ => new SearchReportsAiReviewResult { Failed = true },
+        };
+
+        // The client compares kinds and reasons as camel-case names.
+        static string Camel(string name) => char.ToLowerInvariant(name[0]) + name[1..];
     }
 
     /// <summary>Keeps a reported query out of this index's suggestions (exact match); the text is re-validated, the index never comes from the client.</summary>
@@ -680,6 +779,98 @@ public sealed class SearchReportsClientProperties : TemplateClientProperties
 
     /// <summary>Every report segment, enabled or not, ordered by name; empty hides the segment choice.</summary>
     public IReadOnlyList<SearchReportsSegmentChoice> Segments { get; set; } = [];
+
+    /// <summary>Whether Review with AI is offered: the index has AI review on and a chat client is registered. Only shows the button; the command checks again.</summary>
+    public bool AiReview { get; set; }
+}
+
+/// <summary>Requested AI review.</summary>
+public sealed class SearchReportsAiReviewArguments
+{
+    /// <summary>noResults, synonyms or suggestions.</summary>
+    public string? Kind { get; set; }
+
+    /// <summary>First day (yyyy-MM-dd, UTC); not used for suggestions.</summary>
+    public string? From { get; set; }
+
+    /// <summary>Last day (yyyy-MM-dd, UTC), inclusive; not used for suggestions.</summary>
+    public string? To { get; set; }
+
+    /// <summary>The content language reviewed; null reviews every language.</summary>
+    public SearchReportsLanguage? Language { get; set; }
+
+    /// <summary>The ID of the report segment reviewed, as text; null, empty or "0" reviews all searches. Not used for suggestions.</summary>
+    public string? Segment { get; set; }
+}
+
+/// <summary>An AI review's rows; only <see cref="Error"/> or <see cref="Failed"/> is set when it did not run.</summary>
+public sealed class SearchReportsAiReviewResult
+{
+    /// <summary>Message for invalid input or when AI review is not available; nothing else is set.</summary>
+    public string? Error { get; set; }
+
+    /// <summary>The AI service failed or did not answer in time; the client shows a generic message.</summary>
+    public bool Failed { get; set; }
+
+    /// <summary>The no-result searches with what they lack, most no-result searches first.</summary>
+    public IReadOnlyList<SearchReportsAiTriageRow> NoResults { get; set; } = [];
+
+    /// <summary>The synonym ideas.</summary>
+    public IReadOnlyList<SearchReportsAiSynonymIdea> Synonyms { get; set; } = [];
+
+    /// <summary>The suggestions to block, most searches first.</summary>
+    public IReadOnlyList<SearchReportsAiFlaggedSuggestion> Suggestions { get; set; } = [];
+}
+
+/// <summary>A no-result search with what it lacks.</summary>
+public sealed class SearchReportsAiTriageRow
+{
+    /// <summary>The query text as the reports show it.</summary>
+    public string QueryText { get; set; } = string.Empty;
+
+    /// <summary>The text contains an analytics placeholder ({email}, {number}); a rule or synonym from it would never match.</summary>
+    public bool HasPlaceholder { get; set; }
+
+    /// <summary>No-result searches in the range.</summary>
+    public long Searches { get; set; }
+
+    /// <summary>typo, missingSynonym, missingContent or outOfScope.</summary>
+    public string Kind { get; set; } = string.Empty;
+
+    /// <summary>The corrected spelling, the synonym or the topic; null when the AI service gave none.</summary>
+    public string? Suggestion { get; set; }
+}
+
+/// <summary>A synonym idea, valid by the synonym editor's rules and not one the index already has.</summary>
+public sealed class SearchReportsAiSynonymIdea
+{
+    /// <summary>twoWay or oneWay.</summary>
+    public string Kind { get; set; } = string.Empty;
+
+    /// <summary>The words a one-way synonym expands; null for two-way.</summary>
+    public string? Input { get; set; }
+
+    /// <summary>The synonym's terms.</summary>
+    public IReadOnlyList<string> Terms { get; set; } = [];
+
+    /// <summary>The reported searches it would help.</summary>
+    public IReadOnlyList<string> Fixes { get; set; } = [];
+
+    /// <summary>The searches of those queries in the range.</summary>
+    public long Searches { get; set; }
+}
+
+/// <summary>A suggestion the AI service would block.</summary>
+public sealed class SearchReportsAiFlaggedSuggestion
+{
+    /// <summary>The suggestion's text.</summary>
+    public string Suggestion { get; set; } = string.Empty;
+
+    /// <summary>Its searches in the suggestion window.</summary>
+    public long Searches { get; set; }
+
+    /// <summary>offensive, personalData or sensitiveTopic.</summary>
+    public string Reason { get; set; } = string.Empty;
 }
 
 /// <summary>A report segment the reports page offers as a choice: its name and dates only.</summary>

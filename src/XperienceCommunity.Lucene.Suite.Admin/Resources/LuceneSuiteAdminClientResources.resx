@@ -2934,4 +2934,118 @@
   <data name="lucenesuite.client.tests.rules.find" xml:space="preserve">
     <value>Find a rule</value>
   </data>
+  <data name="lucenesuite.client.aireview.open" xml:space="preserve">
+    <value>Review with AI</value>
+  </data>
+  <data name="lucenesuite.client.aireview.title" xml:space="preserve">
+    <value>AI review</value>
+  </data>
+  <data name="lucenesuite.client.aireview.privacy" xml:space="preserve">
+    <value>Running a review sends the search text to the site's AI service, with email addresses and long numbers removed. Nothing is saved until you act on a row.</value>
+  </data>
+  <data name="lucenesuite.client.aireview.kind" xml:space="preserve">
+    <value>Review</value>
+  </data>
+  <data name="lucenesuite.client.aireview.kind.noresults" xml:space="preserve">
+    <value>No-result searches</value>
+  </data>
+  <data name="lucenesuite.client.aireview.kind.synonyms" xml:space="preserve">
+    <value>Synonym ideas</value>
+  </data>
+  <data name="lucenesuite.client.aireview.kind.suggestions" xml:space="preserve">
+    <value>Suggestions to block</value>
+  </data>
+  <data name="lucenesuite.client.aireview.range" xml:space="preserve">
+    <value>Date range</value>
+  </data>
+  <data name="lucenesuite.client.aireview.run" xml:space="preserve">
+    <value>Run</value>
+  </data>
+  <data name="lucenesuite.client.aireview.running" xml:space="preserve">
+    <value>Reviewing with AI…</value>
+  </data>
+  <data name="lucenesuite.client.aireview.failed" xml:space="preserve">
+    <value>The AI service did not answer. Try again.</value>
+  </data>
+  <data name="lucenesuite.client.aireview.nothing" xml:space="preserve">
+    <value>The AI service found nothing to change.</value>
+  </data>
+  <data name="lucenesuite.client.aireview.column.kind" xml:space="preserve">
+    <value>Kind</value>
+  </data>
+  <data name="lucenesuite.client.aireview.column.suggestion" xml:space="preserve">
+    <value>Suggestion</value>
+  </data>
+  <data name="lucenesuite.client.aireview.column.terms" xml:space="preserve">
+    <value>Terms</value>
+  </data>
+  <data name="lucenesuite.client.aireview.column.fixes" xml:space="preserve">
+    <value>Searches it would fix</value>
+  </data>
+  <data name="lucenesuite.client.aireview.column.reason" xml:space="preserve">
+    <value>Reason</value>
+  </data>
+  <data name="lucenesuite.client.aireview.triage.typo" xml:space="preserve">
+    <value>Typo</value>
+  </data>
+  <data name="lucenesuite.client.aireview.triage.missingsynonym" xml:space="preserve">
+    <value>Missing synonym</value>
+  </data>
+  <data name="lucenesuite.client.aireview.triage.missingcontent" xml:space="preserve">
+    <value>Missing content</value>
+  </data>
+  <data name="lucenesuite.client.aireview.triage.outofscope" xml:space="preserve">
+    <value>Out of scope</value>
+  </data>
+  <data name="lucenesuite.client.aireview.reason.offensive" xml:space="preserve">
+    <value>Offensive</value>
+  </data>
+  <data name="lucenesuite.client.aireview.reason.personaldata" xml:space="preserve">
+    <value>Personal data</value>
+  </data>
+  <data name="lucenesuite.client.aireview.reason.sensitivetopic" xml:space="preserve">
+    <value>Sensitive topic</value>
+  </data>
+  <data name="lucenesuite.client.aireview.gaps" xml:space="preserve">
+    <value>Content gaps</value>
+  </data>
+  <data name="lucenesuite.client.aireview.gaps.row" xml:space="preserve">
+    <value>{{query}} ({{topic}})</value>
+  </data>
+  <data name="lucenesuite.client.aireview.gaps.copy" xml:space="preserve">
+    <value>Copy as text</value>
+  </data>
+  <data name="lucenesuite.client.aireview.gaps.copied" xml:space="preserve">
+    <value>Copied.</value>
+  </data>
+  <data name="lucenesuite.client.aireview.gaps.copyfailed" xml:space="preserve">
+    <value>Could not copy. Select the list and copy it.</value>
+  </data>
+  <data name="lucenesuite.client.aireview.oneway" xml:space="preserve">
+    <value>One-way</value>
+  </data>
+  <data name="lucenesuite.client.aireview.twoway" xml:space="preserve">
+    <value>Two-way</value>
+  </data>
+  <data name="lucenesuite.client.aireview.oneway.terms" xml:space="preserve">
+    <value>{{input}} → {{terms}}</value>
+  </data>
+  <data name="lucenesuite.client.aireview.fixes.row_one" xml:space="preserve">
+    <value>{{queries}} ({{searches}} search)</value>
+  </data>
+  <data name="lucenesuite.client.aireview.fixes.row_other" xml:space="preserve">
+    <value>{{queries}} ({{searches}} searches)</value>
+  </data>
+  <data name="lucenesuite.client.aireview.addsynonym.name" xml:space="preserve">
+    <value>Add synonym {{terms}}</value>
+  </data>
+  <data name="lucenesuite.client.aireview.blocked" xml:space="preserve">
+    <value>{{reason}}, blocked</value>
+  </data>
+  <data name="lucenesuite.client.aireview.block.headline" xml:space="preserve">
+    <value>Block suggestion?</value>
+  </data>
+  <data name="lucenesuite.client.aireview.block.text" xml:space="preserve">
+    <value>Visitors will no longer see "{{suggestion}}" as a suggestion. You can remove it from Blocked suggestions later.</value>
+  </data>
 </root>

@@ -636,6 +636,12 @@
   <data name="lucenesuite.admin.reports.block.done" xml:space="preserve">
     <value>Suggestions for this index no longer include "{0}".</value>
   </data>
+  <data name="lucenesuite.admin.reports.aireview.off" xml:space="preserve">
+    <value>AI review is off for this index. Turn it on in Index settings.</value>
+  </data>
+  <data name="lucenesuite.admin.reports.aireview.unknownkind" xml:space="preserve">
+    <value>Unknown review "{0}". Choose No-result searches, Synonym ideas or Suggestions to block.</value>
+  </data>
   <data name="lucenesuite.admin.reports.dates" xml:space="preserve">
     <value>From and To must be dates in the yyyy-MM-dd format.</value>
   </data>

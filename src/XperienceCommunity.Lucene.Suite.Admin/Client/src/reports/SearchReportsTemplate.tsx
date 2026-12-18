@@ -102,6 +102,7 @@ import { BarChart } from "./TrendChart.tsx";
 import { LoadFailed, Loading, PageBusy, Sparkline, Stale } from "./patterns.tsx";
 import { indexFromPath, loadReportState, saveReportState } from "./handoff.ts";
 import { AllInsights, NeedsAttention, type ActionProps } from "./NeedsAttention.tsx";
+import { AiReviewPanel } from "./AiReviewPanel.tsx";
 import type { InsightsResult } from "./insights.ts";
 import { QueryTable, SORTS } from "./QueryTable.tsx";
 import { TopItems } from "./TopItems.tsx";
@@ -135,6 +136,8 @@ interface SearchReportsProps {
   readonly hasSearchesWithoutLanguage: boolean;
   /** Every report segment, enabled or not, ordered by name; empty hides the segment choice. */
   readonly segments: readonly SegmentChoice[];
+  /** Whether Review with AI is offered (AI review on and an AI service registered); the command checks again. */
+  readonly aiReview: boolean;
 }
 
 interface BlockSuggestionResult {
@@ -334,7 +337,7 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
   const [trendTable, setTrendTable] = useState(false);
   const [trendPage, setTrendPage] = useState(1);
   const [latencyTable, setLatencyTable] = useState(false);
-  const [panel, setPanel] = useState<"breakdown" | "latency" | "insights">();
+  const [panel, setPanel] = useState<"breakdown" | "latency" | "insights" | "aiReview">();
   const [insightResult, setInsightResult] = useState<InsightsResult>();
   // A ref, not state: re-rendering the table while a request runs would remount the pressed button and drop focus.
   const blocking = useRef(false);
@@ -344,6 +347,7 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
   const breakdownButton = useRef<HTMLButtonElement>(null);
   const latencyButton = useRef<HTMLButtonElement>(null);
   const insightsButton = useRef<HTMLButtonElement>(null);
+  const aiReviewButton = useRef<HTMLButtonElement>(null);
 
   const load = useCallback(
     async (target: ReportScope) => {
@@ -364,10 +368,11 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
   );
 
   // The outcome is shown in the page's alert region: a confirmation with Undo, or the error. Focus stays on the row's button.
+  // Resolves to null when the text is blocked (now or already), or the error, for the AI review's confirmation dialog.
   const block = useCallback(
-    async (query: string) => {
+    async (query: string): Promise<string | null> => {
       if (blocking.current) {
-        return;
+        return text("lucenesuite.client.reports.block.failed", { query });
       }
       blocking.current = true;
       setBlockError(undefined);
@@ -378,11 +383,13 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
         value = undefined;
       }
       blocking.current = false;
-      setBlockError(value === undefined ? text("lucenesuite.client.reports.block.failed", { query }) : (value.error ?? undefined));
+      const failure = value === undefined ? text("lucenesuite.client.reports.block.failed", { query }) : (value.error ?? null);
+      setBlockError(failure ?? undefined);
       if (value !== undefined && !value.error && value.message) {
         // Undo is offered only for an entry this block created, never for one that already existed.
         setBlockNotice({ text: value.message, undoId: value.blocked ? value.id : null });
       }
+      return failure;
     },
     [executeCommand],
   );
@@ -485,7 +492,7 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
   };
 
   const closePanel = () => {
-    const opener = panel === "latency" ? latencyButton : panel === "insights" ? insightsButton : breakdownButton;
+    const opener = panel === "latency" ? latencyButton : panel === "insights" ? insightsButton : panel === "aiReview" ? aiReviewButton : breakdownButton;
     setPanel(undefined);
     returnFocus(() => opener.current);
   };
@@ -620,6 +627,15 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
             )}
           </div>
           {inProgress && result !== undefined && <Loading label={text("lucenesuite.client.reports.loading")} />}
+          {props.aiReview && (
+            <Button
+              label={text("lucenesuite.client.aireview.open")}
+              icon="xp-magic-edit"
+              color={ButtonColor.Secondary}
+              buttonRef={aiReviewButton}
+              onClick={() => setPanel("aiReview")}
+            />
+          )}
         </div>
         {preset === CUSTOM && (
           <FormItemWrapper label={text("lucenesuite.client.reports.customrange")}>
@@ -982,6 +998,17 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
             )}
           </Stale.Provider>
           </PageBusy.Provider>
+        )}
+        {props.aiReview && (
+          <AiReviewPanel
+            isVisible={panel === "aiReview"}
+            onClose={closePanel}
+            scope={scope}
+            rangeText={rangeLabel(range, locale)}
+            segmentText={chosenSegment ? segmentLabel(chosenSegment) : null}
+            actions={actions}
+            onBlock={block}
+          />
         )}
       </Stack>
     </div>

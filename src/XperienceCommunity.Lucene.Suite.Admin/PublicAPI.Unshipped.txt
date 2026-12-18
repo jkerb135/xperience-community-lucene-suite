@@ -2112,3 +2112,62 @@ XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.Natur
 XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.NaturalLanguageFilters.set -> void
 XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.AiReview.get -> bool
 XperienceCommunity.Lucene.Suite.Admin.IndexSettings.IndexSettingsEditModel.AiReview.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiFlaggedSuggestion
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiFlaggedSuggestion.Reason.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiFlaggedSuggestion.Reason.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiFlaggedSuggestion.SearchReportsAiFlaggedSuggestion() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiFlaggedSuggestion.Searches.get -> long
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiFlaggedSuggestion.Searches.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiFlaggedSuggestion.Suggestion.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiFlaggedSuggestion.Suggestion.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiReviewArguments
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiReviewArguments.From.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiReviewArguments.From.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiReviewArguments.Kind.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiReviewArguments.Kind.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiReviewArguments.Language.get -> XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsLanguage?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiReviewArguments.Language.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiReviewArguments.SearchReportsAiReviewArguments() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiReviewArguments.Segment.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiReviewArguments.Segment.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiReviewArguments.To.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiReviewArguments.To.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiReviewResult
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiReviewResult.Error.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiReviewResult.Error.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiReviewResult.Failed.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiReviewResult.Failed.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiReviewResult.NoResults.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiTriageRow!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiReviewResult.NoResults.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiReviewResult.SearchReportsAiReviewResult() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiReviewResult.Suggestions.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiFlaggedSuggestion!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiReviewResult.Suggestions.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiReviewResult.Synonyms.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiSynonymIdea!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiReviewResult.Synonyms.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiSynonymIdea
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiSynonymIdea.Fixes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiSynonymIdea.Fixes.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiSynonymIdea.Input.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiSynonymIdea.Input.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiSynonymIdea.Kind.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiSynonymIdea.Kind.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiSynonymIdea.SearchReportsAiSynonymIdea() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiSynonymIdea.Searches.get -> long
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiSynonymIdea.Searches.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiSynonymIdea.Terms.get -> System.Collections.Generic.IReadOnlyList<string!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiSynonymIdea.Terms.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiTriageRow
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiTriageRow.HasPlaceholder.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiTriageRow.HasPlaceholder.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiTriageRow.Kind.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiTriageRow.Kind.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiTriageRow.QueryText.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiTriageRow.QueryText.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiTriageRow.SearchReportsAiTriageRow() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiTriageRow.Searches.get -> long
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiTriageRow.Searches.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiTriageRow.Suggestion.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiTriageRow.Suggestion.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsClientProperties.AiReview.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsClientProperties.AiReview.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsPage.AiReview(XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiReviewArguments! arguments, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.UIPages.SearchReportsAiReviewResult!>!>!

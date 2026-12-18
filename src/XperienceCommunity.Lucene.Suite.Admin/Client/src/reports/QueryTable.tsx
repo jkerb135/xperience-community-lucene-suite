@@ -145,7 +145,8 @@ export interface QueryTableProps {
   readonly language?: string;
 }
 
-const column = (name: string, caption: string, maxWidth = 16, minWidth = 8, tooltip?: string): TableColumn => ({
+/** A plain, unsortable text column of a report table; widths in rem. */
+export const column = (name: string, caption: string, maxWidth = 16, minWidth = 8, tooltip?: string): TableColumn => ({
   name,
   caption,
   tooltip,
@@ -157,7 +158,8 @@ const column = (name: string, caption: string, maxWidth = 16, minWidth = 8, tool
   searchable: false,
 });
 
-const cell = (value: string, columnName: string): StringCell => ({ type: CellType.String, value, columnName });
+/** A text cell of a report table. */
+export const cell = (value: string, columnName: string): StringCell => ({ type: CellType.String, value, columnName });
 
 // Data-bar columns: the bar track shrinks with the column, the number never does.
 // No click-position column: it fits no 1280 px screen beside the others, and Fix these first reports it where it matters.
