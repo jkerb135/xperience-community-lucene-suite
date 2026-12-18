@@ -13,6 +13,7 @@ using Heartwood.Features.Pages;
 using Heartwood.Features.Search;
 using Heartwood.Features.Search.Setup;
 using Heartwood.Indexing;
+using Heartwood.Intranet.Search;
 using Heartwood.Resources;
 
 using XperienceCommunity.Lucene.Suite;
@@ -47,8 +48,10 @@ builder.Services.AddHeartwoodSearch(builder.Configuration);
 // The store's own wording of the Suite's visitor strings: a German set (Resources/HeartwoodSearchStrings.de.resx). Keys it leaves out stay English.
 builder.Services.AddLuceneSuiteStrings<HeartwoodSearchStrings>();
 
-// Every index built with the Heartwood strategy holds HeartwoodDocument, so searches set up in the admin know its fields.
+// Every index built with the Heartwood strategy holds HeartwoodDocument, and the intranet's index IntranetDocument, so searches set up in the
+// admin know their fields.
 builder.Services.AddLuceneSuiteStrategyDocument<HeartwoodIndexingStrategy, HeartwoodDocument>();
+builder.Services.AddLuceneSuiteStrategyDocument<IntranetIndexingStrategy, IntranetDocument>();
 
 // Hits of the store's search endpoints: product pages carry a product card (image, price, brand, stock), and every other type with the
 // Listing card schema (journal articles) carries a listing card. A content type's own projector wins over its schema's, so products keep theirs.

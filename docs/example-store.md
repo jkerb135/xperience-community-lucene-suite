@@ -46,6 +46,7 @@ nav_order: 20
 | A role for search editors with the Suite's permissions | `App_Data/CIRepository/@global/cms.role/heartwoodsearcheditor.xml`, `cms.applicationpermission/heartwoodsearcheditor@…`; see [Search editor role](example-store-scenarios#search-editor-role) |
 | Overriding a Suite component view: the rule output with the site's banner, and a hit template for journal articles | `Views/Shared/LuceneSuite/RuleOutput.cshtml`, `Views/Shared/LuceneSuite/Hits/ListingCard.cshtml` |
 | A declared search rendered on the server by the Suite's search box, filters, Did you mean line, result count, hits and pagination, with a hit template for products, and mapped as the JavaScript page's endpoint; inside a search root whose data a plugin renders, with a sort that submits on change | `Features/Search/Setup/HeartwoodSearchRegistration.cs` (`AddLuceneSuiteSearch`, `SortSubmitsOnChange`), `Views/Search/TagHelpers.cshtml`, `Views/Shared/LuceneSuite/Hits/ProductCard.cshtml`, `wwwroot/js/heartwood-tag-helpers-page.js`; see [The tag helpers interface](#the-tag-helpers-interface) |
+| Member sign-in and members-only pages, with a search that shows each member only the pages their member roles open | `examples/Heartwood.Intranet`; see [Intranet example](#intranet-example) |
 
 ## One search page, five interfaces
 
@@ -305,6 +306,47 @@ Running `dotnet run --no-build -- --kxp-ci-store` later writes every object of t
 Search history is not in the repository. `-SeedHistory` runs the [seed runner](demo-data) for the Heartwood index, with the titles of that index as search texts. It stops with the steps to follow, and writes nothing, when the index or the Suite's tables do not exist yet; the site creates both when it first runs.
 
 Run `-SeedHistory` once per database: the seed runner writes the 60 days before the earliest day the database already has, so each run adds 60 older days. The last line of its output names the `LUCENESUITE_SEED_CLEAR` range that removes them again (see [Demo search history](demo-data)).
+
+## Intranet example
+
+`examples/Heartwood.Intranet` is a second site on the same database: Heartwood's staff intranet, on its own website channel. Members sign in with Kentico's member accounts, pages require member roles, and the search page shows each member only the pages they may open.
+
+| What | Where to look |
+|---|---|
+| Identity on Kentico members and member roles, the sign-in cookie's paths | `Membership/IntranetMembership.cs`, `Program.cs` |
+| Sign-in, sign-out and the access denied page | `Membership/AccountController.cs`, `Views/Account/` |
+| Demo roles and members, created in Development | `Membership/IntranetMemberSeeder.cs` |
+| Pages that Kentico's router secures, and the page controller's own access check | `Pages/IntranetPageController.cs` |
+| An indexing strategy that writes each page's access | `Search/IntranetIndexingStrategy.cs`, `Search/IntranetDocument.cs` |
+| The search page on a declared search | `Program.cs` (`AddLuceneSuiteSearch`), `Views/Search/Index.cshtml` |
+
+The intranet needs a website channel named `HeartwoodIntranet`, with the domain `localhost:41435`, and the page content type `Heartwood.IntranetPage` with the text fields `Title` and `Summary` and the rich text field `Body`. The example database does not have them yet.
+
+1. Give the demo members a password. It must have at least six characters, with an uppercase letter, a lowercase letter, a digit and a symbol (Identity's default rules). The password is kept in your user secrets, outside the repository:
+
+   ```powershell
+   dotnet user-secrets set "Heartwood:DemoMemberPassword" "<password>" --project examples/Heartwood.Intranet
+   ```
+
+   Or set the environment variable `Heartwood__DemoMemberPassword`. Without a password the intranet starts, logs a warning saying how to set it, and creates no members.
+2. Run the intranet next to Heartwood, which hosts the admin:
+
+   ```powershell
+   dotnet run --project examples/Heartwood.Intranet
+   ```
+
+   In the Development environment the first start creates the member roles `HRAdmin` and `BillingAdmin` and the members below, and builds the intranet's index in the background. `Heartwood:SeedIntranetMembers` set to `false` turns the members off. An existing member keeps the password it was created with.
+3. Open `http://localhost:41435` and sign in at `/account/sign-in`.
+
+| Member | Member role | Opens |
+|---|---|---|
+| `hr.admin` | `HRAdmin` | Public pages, pages for any signed-in member, and pages for `HRAdmin` |
+| `billing.admin` | `BillingAdmin` | Public pages, pages for any signed-in member, and pages for `BillingAdmin` |
+| `staff` | none | Public pages and pages for any signed-in member |
+
+A visitor who is not signed in and opens a secured page is sent to sign in; a member whose roles do not open it gets the access denied page (status 403). The search page, `/search`, finds the same pages: each member's hits, result count, corrections and Did you mean come only from the pages that member may open ([Secured content](secured-content)).
+
+Heartwood registers the intranet's indexing strategy too, because pages are published in its admin. Each site keeps its own copy of the `HeartwoodIntranet` index under its `App_Data` folder. The intranet builds its copy on its first start and rebuilds it while it is empty; to rebuild it later, stop the intranet, delete `examples/Heartwood.Intranet/App_Data/LuceneSearch/HeartwoodIntranet` and start it again.
 
 ### Related pages
 

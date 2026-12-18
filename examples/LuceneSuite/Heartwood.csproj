@@ -9,6 +9,11 @@
     <ProjectReference Include="..\..\src\XperienceCommunity.Lucene.Suite.Admin\XperienceCommunity.Lucene.Suite.Admin.csproj" />
     <ProjectReference Include="..\..\src\XperienceCommunity.Lucene.Suite.Widgets\XperienceCommunity.Lucene.Suite.Widgets.csproj" />
   </ItemGroup>
+  <!-- The intranet's strategy, document and page type: intranet pages published in this site's admin are indexed here too, so its copy of
+       the intranet index has the same documents. -->
+  <ItemGroup>
+    <Compile Include="..\Heartwood.Intranet\Search\IntranetIndexingStrategy.cs;..\Heartwood.Intranet\Search\IntranetDocument.cs;..\Heartwood.Intranet\Pages\IntranetPage.generated.cs" Link="Intranet\%(Filename)%(Extension)" />
+  </ItemGroup>
   <ItemGroup>
     <PackageReference Include="kentico.xperience.admin" />
     <PackageReference Include="kentico.xperience.azurestorage" />

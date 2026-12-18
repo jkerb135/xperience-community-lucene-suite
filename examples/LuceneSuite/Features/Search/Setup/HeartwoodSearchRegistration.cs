@@ -4,6 +4,7 @@ using Heartwood.Features.Search.AbTesting;
 using Heartwood.Features.Search.Rules;
 using Heartwood.Features.Search.Segments;
 using Heartwood.Indexing;
+using Heartwood.Intranet.Search;
 
 using Lucene.Net.Util;
 
@@ -26,6 +27,8 @@ public static class HeartwoodSearchRegistration
     {
         services.AddKenticoLucene(builder => builder
                 .RegisterStrategy<HeartwoodIndexingStrategy>(HeartwoodIndexingStrategy.StrategyName)
+                // The intranet example's index: pages published in this admin are indexed here as well as in the intranet's own copy.
+                .RegisterStrategy<IntranetIndexingStrategy>(IntranetIndexingStrategy.StrategyName)
                 .SetAnalyzerLuceneVersion(LuceneVersion.LUCENE_48),
             configuration);
 

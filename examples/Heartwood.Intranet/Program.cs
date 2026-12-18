@@ -4,6 +4,15 @@ using Kentico.Content.Web.Mvc.Routing;
 using Kentico.Web.Mvc;
 
 using Heartwood.Intranet.Membership;
+using Heartwood.Intranet.Search;
+
+using Kentico.Xperience.Lucene.Core;
+
+using Lucene.Net.Util;
+
+using XperienceCommunity.Lucene.Suite;
+using XperienceCommunity.Lucene.Suite.Filters;
+using XperienceCommunity.Lucene.Suite.Widgets;
 
 // Kentico discovers the page route and the content type mapping declared in this assembly.
 [assembly: AssemblyDiscoverable]
@@ -16,6 +25,20 @@ builder.Services.AddControllersWithViews();
 
 // Development only: the demo member roles and members, with the password from Heartwood:DemoMemberPassword.
 builder.Services.AddHostedService<IntranetMemberSeeder>();
+
+// The intranet's index. Heartwood registers the same strategy, because pages published in its admin are indexed there too.
+builder.Services.AddKenticoLucene(lucene => lucene
+        .RegisterStrategy<IntranetIndexingStrategy>(IntranetIndexingStrategy.StrategyName)
+        .SetAnalyzerLuceneVersion(LuceneVersion.LUCENE_48),
+    builder.Configuration);
+builder.Services.AddLuceneSuite();
+
+// AddLuceneSuiteWidgets requires AddLuceneSuite first. The search page's components render the declared intranet search, with no filters.
+builder.Services.AddLuceneSuiteWidgets();
+builder.Services.AddLuceneSuiteSearch(SearchController.SearchName,
+    SuiteSearchDefinition<IntranetDocument>.Create(IntranetIndexingStrategy.IndexName, _ => { }),
+    o => o.SummaryField = nameof(IntranetDocument.Summary));
+builder.Services.AddHostedService<IntranetIndexSeeder>();
 
 var app = builder.Build();
 app.InitKentico();

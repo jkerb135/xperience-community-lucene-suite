@@ -116,3 +116,5 @@ When an editor changes a page's membership access and applies it to the page's s
 ## In the example store
 
 Heartwood turns `CMSLuceneSearch:IncludeSecuredItems` on in `appsettings.json`. Its "Popular searches" list (`Features/Search/PopularSearchesViewComponent.cs`) keeps only searches the Suite would suggest to the visitor, so it caches the anonymous list for an hour and reads a signed-in visitor's list for them. `Indexing/HeartwoodIndexingStrategy.cs` retrieves pages with secured items included, sets each document's access from its page, and leaves a secured product and secured images out of the page's document (a product page whose product is secured is indexed with its listing card text only, and skipped when the card has no title). While `CMSLuceneSearch:IncludeSecuredItems` is off, it writes no document for a secured page.
+
+The [intranet example](example-store#intranet-example) signs members in and shows how one search answers differently for members with different member roles.
