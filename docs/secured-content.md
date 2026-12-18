@@ -79,24 +79,10 @@ var product = page.ProductPageProduct?.FirstOrDefault(product => !SuiteAccess.Is
 
 A member who may see such an item does not find the page by the item's text; they find it by the page's own text.
 
-## Re-index subpages when access changes
+## Subpages when access changes
 
-When an editor changes a page's membership access, Kentico re-indexes only that page, even when the editor applies the access to its subpages too. Return the subpages from your strategy's `FindItemsToReindex` for pages:
-
-```csharp
-public sealed class StoreIndexingStrategy(IContentQueryExecutor executor, IOptions<LuceneSearchOptions> searchOptions)
-    : DefaultLuceneIndexingStrategy
-{
-    public override async Task<IEnumerable<IIndexEventItemModel>> FindItemsToReindex(IndexEventWebPageItemModel changedItem) =>
-        await SuiteAccessReindex.Descendants(executor, changedItem, searchOptions.Value);
-}
-```
-
-`SuiteAccessReindex.Descendants` returns the changed page, then every published page under it in the same website channel and language, secured pages included.
-- When the page became secured and `IncludeSecuredItems` is off, Kentico removes every returned page from the index. Only the secured subpages are returned then, so subpages that are still public stay searchable.
-- A page that is no longer published (unpublished or deleted) returns just itself, so its published subpages stay in the index.
-- Kentico calls `FindItemsToReindex` on every publish, not only on access changes, so publishing a page re-indexes all pages under it. Each returned page goes through your `MapToLuceneDocumentOrNull`: return null for pages your index does not hold.
+When an editor changes a page's membership access and applies it to the page's subpages too, Kentico saves the access of each subpage on its own and raises an access change for each one. Kentico Lucene re-indexes every page whose access changed, or removes it from the index when it became secured and `IncludeSecuredItems` is off. Your strategy needs no code for this. Subpages whose access did not change keep their documents, since a page's access is its own.
 
 ## In the example store
 
-`Indexing/HeartwoodIndexingStrategy.cs` retrieves pages with secured items included, sets each document's access from its page, leaves a secured product and secured images out of the page's document (a product page whose product is secured is indexed with its listing card text only, and skipped when the card has no title), and re-indexes subpages with `SuiteAccessReindex.Descendants`. While `CMSLuceneSearch:IncludeSecuredItems` is off, it writes no document for a secured page.
+`Indexing/HeartwoodIndexingStrategy.cs` retrieves pages with secured items included, sets each document's access from its page, and leaves a secured product and secured images out of the page's document (a product page whose product is secured is indexed with its listing card text only, and skipped when the card has no title). While `CMSLuceneSearch:IncludeSecuredItems` is off, it writes no document for a secured page.

@@ -1133,8 +1133,6 @@ static XperienceCommunity.Lucene.Suite.Documents.SuiteAccess.Public.get -> Xperi
 static XperienceCommunity.Lucene.Suite.Documents.SuiteAccess.Roles(System.Collections.Generic.IEnumerable<string!>! roleNames) -> XperienceCommunity.Lucene.Suite.Documents.SuiteAccess!
 XperienceCommunity.Lucene.Suite.Documents.SuiteAccess
 XperienceCommunity.Lucene.Suite.Documents.SuiteAccess.Tokens.get -> System.Collections.Generic.IReadOnlyList<string!>!
-XperienceCommunity.Lucene.Suite.Documents.SuiteAccessReindex
-static XperienceCommunity.Lucene.Suite.Documents.SuiteAccessReindex.Descendants(CMS.ContentEngine.IContentQueryExecutor! executor, Kentico.Xperience.Lucene.Core.Indexing.IndexEventWebPageItemModel! page, Kentico.Xperience.Lucene.Core.Indexing.LuceneSearchOptions! searchOptions, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Kentico.Xperience.Lucene.Core.Indexing.IndexEventWebPageItemModel!>!>!
 XperienceCommunity.Lucene.Suite.Documents.SuiteDocument.Access.get -> XperienceCommunity.Lucene.Suite.Documents.SuiteAccess?
 XperienceCommunity.Lucene.Suite.Documents.SuiteDocument.Access.init -> void
 XperienceCommunity.Lucene.Suite.Documents.SuiteDocumentWriter<T>.Logger.get -> Microsoft.Extensions.Logging.ILogger?

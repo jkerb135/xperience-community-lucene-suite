@@ -25,7 +25,7 @@ namespace Heartwood.Indexing;
 /// of the page's document. Secured pages are indexed only when <c>CMSLuceneSearch:IncludeSecuredItems</c> is on.
 /// </summary>
 /// <param name="contentRetriever">Retrieves the indexed pages with their linked items.</param>
-/// <param name="executor">Runs the reverse lookup from a changed product to the pages that link it, and finds a changed page's subpages.</param>
+/// <param name="executor">Runs the reverse lookup from a changed product to the pages that link it.</param>
 /// <param name="taxonomy">Resolves tag identifiers to display names for facet values.</param>
 /// <param name="searchOptions">Kentico Lucene's options; they say whether secured pages are indexed.</param>
 /// <param name="logger">Receives the writer's warning about a secured page written without access.</param>
@@ -142,13 +142,6 @@ public sealed class HeartwoodIndexingStrategy(
             page.WebPageItemTreePath,
             page.WebPageItemOrder)).ToList();
     }
-
-    /// <summary>
-    /// When a page changes, returns it and its subpages, so documents follow membership access an editor applies to a whole section; without
-    /// this override Kentico reindexes only the changed page.
-    /// </summary>
-    public override async Task<IEnumerable<IIndexEventItemModel>> FindItemsToReindex(IndexEventWebPageItemModel changedItem) =>
-        await SuiteAccessReindex.Descendants(executor, changedItem, searchOptions.Value);
 
     /// <summary>
     /// Builds the document of a product page from its linked product, with the page's listing card overrides; without a product (none
