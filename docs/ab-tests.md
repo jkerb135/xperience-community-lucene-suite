@@ -89,7 +89,7 @@ A setting value outside the range of the [Index settings](index-settings) page s
 
 ## Check a variant in the query tester
 
-![The query tester searching "skew sharpening" in the Compare view with Test variant "Titles first: B "Titles first"": the line "Variant B: Titles first changed 3 of the top 20 · top 3 changed" and the Control column listing Ironbark 1" Oval Skew, Taming the skew chisel and Sharpening a bowl gouge on a jig first](assets/images/admin/query-tester-test-variant.png)
+![The query tester searching "skew sharpening" in the Compare view with the applied filter chip "Variant: B (Titles first)": the line "Variant B: Titles first changed 3 of the top 20 · top 3 changed" and the Control column listing Ironbark 1" Oval Skew, Taming the skew chisel and Sharpening a bowl gouge on a jig first](assets/images/admin/query-tester-test-variant.png)
 
 See what a variant does to a search before visitors get it:
 

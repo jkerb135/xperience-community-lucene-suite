@@ -464,6 +464,79 @@
     "scale": 0.75
   },
   {
+    "name": "query-tester-test-variant",
+    "url": "http://heartwood.localhost:41413/admin/site-search/indexes/2/ab-tests/2/settings",
+    "path": "docs/assets/images/admin/query-tester-test-variant.png",
+    "viewport": {
+      "width": 1440,
+      "height": 1600
+    },
+    "steps": [
+      {
+        "waitFor": "button:has([data-testid=\"xp-magnifier\"])"
+      },
+      {
+        "click": "button:has([data-testid=\"xp-magnifier\"])"
+      },
+      {
+        "waitFor": "form[role=\"search\"] input"
+      },
+      {
+        "type": "form[role=\"search\"] input",
+        "text": "skew sharpening"
+      },
+      {
+        "submit": "form[role=\"search\"]"
+      },
+      {
+        "waitFor": "[aria-busy=\"false\"]"
+      }
+    ],
+    "clip": {
+      "selector": ":has(> div > form[role=\"search\"])",
+      "padding": 8
+    },
+    "redact": [
+      "[data-testid=\"account-panel\"]"
+    ],
+    "scale": 0.75
+  },
+  {
+    "name": "query-tester-developer-rule",
+    "url": "http://heartwood.localhost:41413/admin/site-search/indexes/2/query-tester",
+    "path": "docs/assets/images/admin/query-tester-developer-rule.png",
+    "viewport": "desktop",
+    "steps": [
+      {
+        "waitFor": "button[id*=\"-title-\"]"
+      },
+      {
+        "type": "form[role=\"search\"] input",
+        "text": "chisel"
+      },
+      {
+        "submit": "form[role=\"search\"]"
+      },
+      {
+        "waitFor": "[aria-busy=\"false\"]"
+      },
+      {
+        "click": "ol[aria-label=\"What the search did\"] li:nth-child(3) button"
+      },
+      {
+        "waitFor": "#search-step-detail"
+      }
+    ],
+    "clip": {
+      "selector": "[aria-busy=\"false\"]",
+      "padding": 8
+    },
+    "redact": [
+      "[data-testid=\"account-panel\"]"
+    ],
+    "scale": 0.75
+  },
+  {
     "name": "query-tester-developer-filters",
     "url": "http://heartwood.localhost:41413/admin/site-search/indexes/2/query-tester",
     "path": "docs/assets/images/admin/query-tester-developer-filters.png",
