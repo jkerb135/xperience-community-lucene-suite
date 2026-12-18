@@ -354,9 +354,9 @@ public class SuiteSearchService : ISuiteSearchService
                 : null;
 
         // A related-items request ranks by its source item, on the reader and with the cancellation of the search, like a ranking method.
-        var semantic = serviceProvider.GetRequiredService<IOptions<SuiteSearchOptions>>().Value.Semantic;
         Func<Guid, Query?, Analyzer, IndexReader, Query>? related = request.RelatedTo is null ? null : (source, sourceFilter, analyzer, reader) =>
-            RelatedItems.Query(reader, source, sourceFilter, settings.FieldWeights, analyzer, semantic, requestAborted);
+            RelatedItems.Query(reader, source, sourceFilter, settings.FieldWeights, analyzer,
+                serviceProvider.GetRequiredService<IOptions<SuiteSearchOptions>>().Value.Semantic, requestAborted);
 
         var executor = new SearchExecutor(queryFactory, settings, outcome, expansion, stopwordsApplied ? searchText : null, DidYouMeanLists, stopwordsFailed ? null : stopwords, BuildQuery, finishRules, rank, related);
         var rewriting = executor;
