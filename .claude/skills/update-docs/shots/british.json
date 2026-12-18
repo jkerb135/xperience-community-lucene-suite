@@ -1,0 +1,78 @@
+[
+  {
+    "name": "search-lathe-en-gb",
+    "url": "http://localhost:41433/en-GB/search?q=lathe",
+    "path": "docs/assets/images/british/search-lathe-en-gb.png",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "steps": [
+      {
+        "waitFor": ".lucene-suite-results"
+      }
+    ],
+    "scale": 0.75,
+    "clip": {
+      "selector": "main",
+      "padding": 8
+    }
+  },
+  {
+    "name": "search-centers-en-gb",
+    "url": "http://localhost:41433/en-GB/search?q=centers",
+    "path": "docs/assets/images/british/search-centers-en-gb.png",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "steps": [
+      {
+        "waitFor": ".lucene-suite-results"
+      }
+    ],
+    "scale": 0.75,
+    "clip": {
+      "selector": "main",
+      "padding": 8
+    }
+  },
+  {
+    "name": "category-pound-prices",
+    "url": "http://localhost:41433/en-GB/shop/lathes-accessories",
+    "path": "docs/assets/images/british/category-pound-prices.png",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "steps": [
+      {
+        "waitFor": "main"
+      }
+    ],
+    "scale": 0.75,
+    "clip": {
+      "selector": "main",
+      "padding": 8
+    }
+  },
+  {
+    "name": "language-switch",
+    "url": "http://localhost:41433/en-GB/search?q=lathe",
+    "path": "docs/assets/images/british/language-switch.png",
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "steps": [
+      {
+        "waitFor": "a[hreflang='en-GB']"
+      }
+    ],
+    "scale": 0.75,
+    "clip": {
+      "selector": "footer",
+      "padding": 8
+    }
+  }
+]

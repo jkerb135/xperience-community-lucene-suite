@@ -681,6 +681,8 @@ British English (`en-GB`) is a language of its own, with its own index, `Heartwo
 1. Open `http://heartwood.localhost:41413/search?q=lathe`, the widgets search page in US English, in dollars.
 2. Select **English (UK)** in the footer's language switch. The page becomes `/en-GB/search?q=lathe`: the same page searching `HeartwoodUK` with the declared search `Store en-GB`. The search text stays; filters and paging start over.
 
+![The footer's language switch on an en-GB page, English (UK) selected](assets/images/british/language-switch.png)
+
 | Page | Results for "lathe" | Prices |
 |---|---|---|
 | `/search?q=lathe` | 8 | Dollars; the *Stillwater 12x18 Midi Lathe* at $899 |
@@ -688,12 +690,18 @@ British English (`en-GB`) is a language of its own, with its own index, `Heartwo
 
 The British page has one product fewer: the *Stillwater 20" Floor Lathe* (SKU `HW-LA-302`) has no GBP price, so `HeartwoodUK` does not hold it.
 
+![The en-GB search page for lathe: seven results priced in pounds, the Stillwater 12x18 Midi Lathe at £729](assets/images/british/search-lathe-en-gb.png)
+
 | Try | What you see |
 |---|---|
 | `/en-GB/search?q=centers` | The *Stillwater 12x18 Midi Lathe* and *Choosing a first lathe*, whose British text says "centres": the two-way synonym centres ↔ centers |
 | `/en-GB/shop/lathes-accessories` | The category's products from `HeartwoodUK`, with the price choices Under £40, £40 – £120, £120 – £240 and £240 and up |
 | Type `lat` in the header on an `/en-GB/` page | Item suggestions from `HeartwoodUK` (`/api/autocomplete/en-gb`) |
 | **Search reports** → index **HeartwoodUK** | The British searches, under the source `Store en-GB` |
+
+![The en-GB search for centers finds pages whose British text says centres](assets/images/british/search-centers-en-gb.png)
+
+![The en-GB Lathes and accessories category with the pound price choices](assets/images/british/category-pound-prices.png)
 
 ## Secured content and the intranet
 
