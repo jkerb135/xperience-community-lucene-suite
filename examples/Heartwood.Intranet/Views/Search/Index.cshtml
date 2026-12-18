@@ -5,8 +5,8 @@
 <h1>Search the intranet</h1>
 @* The declared intranet search: the box submits back here, and the components run the search in the URL. Each member finds only the pages
    their Kentico member roles open; corrections and Did you mean use only words from those pages. *@
-<lucene-suite-search-box search="@SearchController.SearchName" action="/search" placeholder="Payroll, invoices, holidays" />
-<lucene-suite-did-you-mean search="@SearchController.SearchName" />
-<lucene-suite-stats search="@SearchController.SearchName" />
-<lucene-suite-hits search="@SearchController.SearchName" />
-<lucene-suite-pagination search="@SearchController.SearchName" />
+<lucene-suite-search-box search="@IntranetSearch.SearchName" action="/search" placeholder="Payroll, invoices, holidays" />
+<lucene-suite-did-you-mean search="@IntranetSearch.SearchName" />
+<lucene-suite-stats search="@IntranetSearch.SearchName" />
+<lucene-suite-hits search="@IntranetSearch.SearchName" />
+<lucene-suite-pagination search="@IntranetSearch.SearchName" />

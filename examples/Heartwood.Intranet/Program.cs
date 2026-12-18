@@ -11,7 +11,6 @@ using Kentico.Xperience.Lucene.Core;
 using Lucene.Net.Util;
 
 using XperienceCommunity.Lucene.Suite;
-using XperienceCommunity.Lucene.Suite.Filters;
 using XperienceCommunity.Lucene.Suite.Widgets;
 
 // Kentico discovers the page route and the content type mapping declared in this assembly.
@@ -35,9 +34,7 @@ builder.Services.AddLuceneSuite();
 
 // AddLuceneSuiteWidgets requires AddLuceneSuite first. The search page's components render the declared intranet search, with no filters.
 builder.Services.AddLuceneSuiteWidgets();
-builder.Services.AddLuceneSuiteSearch(SearchController.SearchName,
-    SuiteSearchDefinition<IntranetDocument>.Create(IntranetIndexingStrategy.IndexName, _ => { }),
-    o => o.SummaryField = nameof(IntranetDocument.Summary));
+builder.Services.AddIntranetSearch();
 builder.Services.AddHostedService<IntranetIndexSeeder>();
 
 var app = builder.Build();
