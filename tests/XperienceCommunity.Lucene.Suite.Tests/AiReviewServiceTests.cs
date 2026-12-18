@@ -1,6 +1,8 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
+using Kentico.Xperience.Lucene.Core.Indexing;
+
 using Lucene.Net.Analysis.Standard;
 using Lucene.Net.Documents;
 using Lucene.Net.Index;
@@ -279,7 +281,8 @@ public sealed partial class AiReviewServiceTests
         Assert.Equal([new AiGradeInput(lathe, "Lathe", "A wood lathe."), new AiGradeInput(chisel, "Chisel", "Sharp.")], inputs);
     }
 
-    // Bug: a word only restricted documents hold goes to the model, or numbers and fragments crowd out the site's words.
+    // Bug: a word only restricted documents (or documents written without access in an index that has it) hold goes to the model, or numbers
+    // and fragments crowd out the site's words.
     [Fact]
     public void PublicTerms_ComeOnlyFromPublicDocuments_MostFrequentFirst()
     {
@@ -310,9 +313,33 @@ public sealed partial class AiReviewServiceTests
 
         using var reader = DirectoryReader.Open(directory);
 
-        Assert.Equal(["lathe", "maple", "walnut"], AiReviewService.PublicTerms(reader, ["Title"], 200));
-        Assert.Equal(["lathe"], AiReviewService.PublicTerms(reader, ["Title"], 1));
+        Assert.Equal(["lathe", "maple"], AiReviewService.PublicTerms(reader, Public(securedIndexed: true), ["Title"], 200));
+        Assert.Equal(["lathe"], AiReviewService.PublicTerms(reader, Public(securedIndexed: true), ["Title"], 1));
     }
+
+    // Bug: an index written without the access field while secured items are indexed sends the words of every document, secured ones included;
+    // or one without secured items sends none.
+    [Theory]
+    [InlineData(true, new string[0])]
+    [InlineData(false, new[] { "lathe", "payroll" })]
+    public void PublicTerms_OfAnIndexWithoutTheAccessField_FailClosed_WhenSecuredItemsAreIndexed(bool securedIndexed, string[] expected)
+    {
+        using var directory = new RAMDirectory();
+        using (var writer = new IndexWriter(directory, new IndexWriterConfig(LuceneVersion.LUCENE_48, new StandardAnalyzer(LuceneVersion.LUCENE_48))))
+        {
+            writer.AddDocument(new Document { new TextField("Title", "lathe lathe", Field.Store.NO) });
+            writer.AddDocument(new Document { new TextField("Title", "lathe payroll", Field.Store.NO) });
+        }
+
+        using var reader = DirectoryReader.Open(directory);
+
+        Assert.Equal(expected, AiReviewService.PublicTerms(reader, Public(securedIndexed), ["Title"], 200));
+    }
+
+    /// <summary>The access of a visitor who is not signed in, on a site that indexes secured items or not.</summary>
+    private static SuiteVisitorAccess Public(bool securedIndexed) => SuiteVisitorAccess.Public(new ServiceCollection()
+        .AddSingleton(Options.Create(new LuceneSearchOptions { IncludeSecuredItems = securedIndexed }))
+        .BuildServiceProvider());
 
     /// <summary>A review service whose chat client, setting, suggestion lists and options the test chooses; reads no database.</summary>
     private static AiReviewService Service(IChatClient? chat, bool on = true, SuggestionLists? lists = null, SuiteSearchOptions? options = null)

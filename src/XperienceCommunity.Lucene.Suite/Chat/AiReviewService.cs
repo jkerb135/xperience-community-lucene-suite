@@ -6,6 +6,7 @@ using Kentico.Xperience.Lucene.Core.Indexing;
 using Kentico.Xperience.Lucene.Core.Search;
 
 using Lucene.Net.Index;
+using Lucene.Net.Search;
 using Lucene.Net.Util;
 
 using Microsoft.Extensions.AI;
@@ -301,22 +302,26 @@ internal sealed class AiReviewService(IServiceProvider services, SearchReportSer
         }
 
         IReadOnlyList<string> fields = [.. indexSettings.GetOrDefaults(indexName).FieldWeights.Select(field => field.Key)];
-        return searchService.UseSearcher(index, searcher => PublicTerms(searcher.IndexReader, fields, MaxTerms));
+        var access = SuiteVisitorAccess.Public(services);
+        return searchService.UseSearcher(index, searcher => PublicTerms(searcher.IndexReader, access, fields, MaxTerms));
     }
 
     /// <summary>
     /// The most frequent terms of <paramref name="fields"/> counted over public documents only, so a word only restricted documents hold never
-    /// leaves the site. Each field's <c>1000</c> terms with the highest document frequency are counted again over public documents; terms with
+    /// leaves the site. Public is what a visitor who is not signed in may search, failing closed: a document without the access field is not
+    /// public in an index that has the field, and nothing is when the index lacks the field while secured items are indexed. Each field's <c>1000</c> terms with the highest document frequency are counted again over public documents; terms with
     /// fewer than three characters, without a letter, or that masking would change (such as long numbers) are skipped.
     /// </summary>
     /// <param name="reader">The index reader; nothing is modified.</param>
+    /// <param name="access">The access of a visitor who is not signed in (<see cref="SuiteVisitorAccess.Public"/>).</param>
     /// <param name="fields">The searched fields.</param>
     /// <param name="max">Most terms returned.</param>
     /// <returns>The terms by public document count, highest first, then ordinally.</returns>
     /// <exception cref="Exception">Index read failures propagate.</exception>
-    internal static IReadOnlyList<string> PublicTerms(IndexReader reader, IReadOnlyList<string> fields, int max)
+    internal static IReadOnlyList<string> PublicTerms(IndexReader reader, SuiteVisitorAccess access, IReadOnlyList<string> fields, int max)
     {
-        var visible = new VisibleDocuments(reader, NaturalLanguageFilters.PublicDocuments());
+        // No filter: the index holds no secured document, so every document is public.
+        var visible = new VisibleDocuments(reader, access.Filter(reader) ?? new MatchAllDocsQuery());
         var counts = new Dictionary<string, int>(StringComparer.Ordinal);
         foreach (string field in fields)
         {
