@@ -2040,3 +2040,37 @@ static XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRole.operator !=(Xp
 static XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRole.operator ==(XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRole? left, XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRole? right) -> bool
 static XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRoleChoices.operator !=(XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRoleChoices? left, XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRoleChoices? right) -> bool
 static XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRoleChoices.operator ==(XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRoleChoices? left, XperienceCommunity.Lucene.Suite.Admin.Rules.RuleMemberRoleChoices? right) -> bool
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonSection.SegmentConditions = 2 -> XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonSection
+XperienceCommunity.Lucene.Suite.Admin.Segments.SegmentEditModel
+XperienceCommunity.Lucene.Suite.Admin.Segments.SegmentEditModel.Conditions.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.Segments.SegmentEditModel.Conditions.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Segments.SegmentEditModel.DisplayName.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.Segments.SegmentEditModel.DisplayName.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Segments.SegmentEditModel.Enabled.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.Segments.SegmentEditModel.Enabled.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Segments.SegmentEditModel.SegmentEditModel() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SegmentCreatePage
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SegmentCreatePage.SegmentCreatePage(Kentico.Xperience.Admin.Base.Forms.Internal.IFormItemCollectionProvider! formItemCollectionProvider, Kentico.Xperience.Admin.Base.Forms.IFormDataBinder! formDataBinder, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Segments.SegmentInfo!>! segments, Kentico.Xperience.Admin.Base.IUIPermissionEvaluator! permissionEvaluator, Kentico.Xperience.Admin.Base.IPageLinkGenerator! pageLinkGenerator, CMS.Core.IEventLogService! eventLog, System.IServiceProvider! serviceProvider) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SegmentEditPage
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SegmentEditPage.SegmentEditPage(Kentico.Xperience.Admin.Base.Forms.Internal.IFormItemCollectionProvider! formItemCollectionProvider, Kentico.Xperience.Admin.Base.Forms.IFormDataBinder! formDataBinder, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Segments.SegmentInfo!>! segments, Kentico.Xperience.Admin.Base.IUIPermissionEvaluator! permissionEvaluator, Kentico.Xperience.Admin.Base.IPageLinkGenerator! pageLinkGenerator, CMS.Core.IEventLogService! eventLog, System.IServiceProvider! serviceProvider) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SegmentEditPage.SegmentId.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SegmentEditPage.SegmentId.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SegmentEditPageBase
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SegmentEditPageBase.RuleEntryForm(XperienceCommunity.Lucene.Suite.Admin.Rules.RuleEntryFormArguments! arguments, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.Rules.RuleEntryFormResult!>!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SegmentEditPageBase.RuleEntryValidate(XperienceCommunity.Lucene.Suite.Admin.Rules.RuleEntryValidateArguments! arguments, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.Rules.RuleEntryValidationResult!>!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SegmentEditPageBase.RuleTypes() -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.Rules.RuleTypeListResult!>!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SegmentEditPageBase.SegmentEditPageBase(Kentico.Xperience.Admin.Base.Forms.Internal.IFormItemCollectionProvider! formItemCollectionProvider, Kentico.Xperience.Admin.Base.Forms.IFormDataBinder! formDataBinder, CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Segments.SegmentInfo!>! segments, Kentico.Xperience.Admin.Base.IUIPermissionEvaluator! permissionEvaluator, Kentico.Xperience.Admin.Base.IPageLinkGenerator! pageLinkGenerator, CMS.Core.IEventLogService! eventLog, System.IServiceProvider! serviceProvider) -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SegmentEditPageBase.ValidateSection(XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationArguments! arguments, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonValidationResult!>!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SegmentListingPage
+XperienceCommunity.Lucene.Suite.Admin.UIPages.SegmentListingPage.SegmentListingPage(CMS.DataEngine.IInfoProvider<XperienceCommunity.Lucene.Suite.Segments.SegmentInfo!>! segments, Kentico.Xperience.Admin.Base.IUIPermissionEvaluator! permissionEvaluator, CMS.Core.IEventLogService! eventLog, System.IServiceProvider! serviceProvider) -> void
+abstract XperienceCommunity.Lucene.Suite.Admin.UIPages.SegmentEditPageBase.EditedSegmentId.get -> int?
+const XperienceCommunity.Lucene.Suite.Admin.SiteSearchPermissions.MANAGE_SEGMENTS = "LuceneSuite.ManageSegments" -> string!
+const XperienceCommunity.Lucene.Suite.Admin.SiteSearchPermissions.MANAGE_SEGMENTS_DISPLAY_NAME = "{$lucenesuite.admin.permission.managesegments$}" -> string!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.SegmentEditPageBase.Change(Kentico.Xperience.Admin.Base.FormChangeCommandArguments! args) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<Kentico.Xperience.Admin.Base.FormChangeResult!>!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.SegmentEditPageBase.ConfigurePage() -> System.Threading.Tasks.Task!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.SegmentEditPageBase.Model.get -> XperienceCommunity.Lucene.Suite.Admin.Segments.SegmentEditModel!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.SegmentEditPageBase.ProcessFormData(XperienceCommunity.Lucene.Suite.Admin.Segments.SegmentEditModel! model, System.Collections.Generic.ICollection<Kentico.Xperience.Admin.Base.Forms.IFormItem!>! formItems) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.SegmentEditPageBase.Submit(Kentico.Xperience.Admin.Base.FormSubmissionCommandArguments! args) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.SegmentEditPageBase.ValidatePage() -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.PageValidationResult!>!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.SegmentListingPage.ConfigurePage() -> System.Threading.Tasks.Task!
+override XperienceCommunity.Lucene.Suite.Admin.UIPages.SegmentListingPage.Delete(int id) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<Kentico.Xperience.Admin.Base.RowActionResult!>!>!

@@ -17,11 +17,13 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using XperienceCommunity.Lucene.Suite.Activities;
 using XperienceCommunity.Lucene.Suite.Admin.Rules;
+using XperienceCommunity.Lucene.Suite.Admin.Segments;
 using XperienceCommunity.Lucene.Suite.Admin.Synonyms;
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
 using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Rules;
+using XperienceCommunity.Lucene.Suite.Segments;
 using XperienceCommunity.Lucene.Suite.Synonyms;
 
 using static XperienceCommunity.Lucene.Suite.Tests.DatabaseTestHost;
@@ -260,6 +262,65 @@ public sealed class EditPageSaveDatabaseTests
         finally
         {
             Cleanup();
+        }
+    }
+
+    // Bug: a segment saves with a condition that needs the searched index or with broken conditions, a 21st segment is enabled, or turning a
+    // segment off and on again moves the time its searches are counted from.
+    [DatabaseFact]
+    public async Task Segment_SaveRefusesIndexConditionsAndA21stEnabled_AndKeepsTheFirstEnabledTime()
+    {
+        var services = Install();
+        var segments = services.GetRequiredService<IInfoProvider<SegmentInfo>>();
+        var links = services.GetRequiredService<IPageLinkGenerator>();
+        var log = services.GetRequiredService<CMS.Core.IEventLogService>();
+        Execute("DELETE FROM LuceneSuite_Segment");
+        try
+        {
+            var create = new SegmentCreatePage(null!, null!, segments, null!, links, log, new WithRuleTypes(services));
+            const string member = """{"match":"any","groups":[{"match":"all","conditions":[{"type":"LuceneSuite.SignedInMember"}]}]}""";
+            const string byField = """{"match":"any","groups":[{"match":"all","conditions":[{"type":"LuceneSuite.QueryMatchesField","properties":{"field":"Brand"}}]}]}""";
+            const string broken = """{"match":"any","groups":[{"match":"all","conditions":[{"type":"LuceneSuite.QueryText","properties":{"anchoring":"is"}}]}]}""";
+
+            foreach (string conditions in new[] { byField, broken })
+            {
+                var refused = (ICommandResponse<FormSubmissionResult>)await Process(create, new SegmentEditModel { DisplayName = "Refused", Conditions = conditions }, []);
+                Assert.Equal(FormSubmissionStatus.ValidationFailure, refused.Result.Status);
+            }
+
+            Assert.Equal(0, Scalar("SELECT COUNT(*) FROM LuceneSuite_Segment"));
+
+            // Saved disabled: not counted yet. Enabled later: counted from then on, also after it is turned off and on again.
+            Assert.IsType<NavigateResponse>(await Process(create, new SegmentEditModel { DisplayName = "Members", Enabled = false, Conditions = member }, []));
+            var saved = segments.Get().Single();
+            Assert.Null(saved.RecordedSinceUtc);
+            var edit = new SegmentEditPage(null!, null!, segments, null!, links, log, new WithRuleTypes(services)) { SegmentId = saved.SegmentID };
+            var since = new List<DateTime?>();
+            foreach (bool enabled in new[] { true, false, true })
+            {
+                Assert.IsType<NavigateResponse>(await Process(edit, new SegmentEditModel { DisplayName = "Members", Enabled = enabled, Conditions = member }, []));
+                since.Add(segments.Get().Single().RecordedSinceUtc);
+            }
+
+            Assert.NotNull(since[0]);
+            Assert.Equal([since[0], since[0]], since.Skip(1));
+
+            // With the most segments enabled, another one saves only disabled.
+            for (int i = 1; i < SegmentInfo.MaxEnabled; i++)
+            {
+                segments.Set(new SegmentInfo { DisplayName = $"Filler {i}", Conditions = member, Enabled = true });
+            }
+
+            var tooMany = (ICommandResponse<FormSubmissionResult>)await Process(create, new SegmentEditModel { DisplayName = "One more", Enabled = true, Conditions = member }, []);
+            Assert.Equal((FormSubmissionStatus.ValidationFailure, SegmentEditPageBase.TooManyEnabledMessage), (tooMany.Result.Status, Messages(tooMany)));
+            Assert.IsType<NavigateResponse>(await Process(create, new SegmentEditModel { DisplayName = "One more", Enabled = false, Conditions = member }, []));
+            // An enabled segment can still be saved enabled.
+            Assert.IsType<NavigateResponse>(await Process(edit, new SegmentEditModel { DisplayName = "Members 2", Enabled = true, Conditions = member }, []));
+            Assert.Equal(SegmentInfo.MaxEnabled, Scalar("SELECT COUNT(*) FROM LuceneSuite_Segment WHERE Enabled = 1"));
+        }
+        finally
+        {
+            Execute("DELETE FROM LuceneSuite_Segment");
         }
     }
 

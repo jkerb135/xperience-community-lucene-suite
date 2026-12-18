@@ -1704,4 +1704,88 @@
   <data name="lucenesuite.admin.tests.error.unknownrule" xml:space="preserve">
     <value>This rule was deleted. Remove it from this list.</value>
   </data>
+  <data name="lucenesuite.admin.permission.managesegments" xml:space="preserve">
+    <value>Manage report segments</value>
+  </data>
+  <data name="lucenesuite.admin.validation.segments.condition" xml:space="preserve">
+    <value>Segments can't use this condition.</value>
+  </data>
+  <data name="lucenesuite.admin.segments.name" xml:space="preserve">
+    <value>Segments</value>
+  </data>
+  <data name="lucenesuite.admin.segments.create.name" xml:space="preserve">
+    <value>New segment</value>
+  </data>
+  <data name="lucenesuite.admin.segments.edit.name" xml:space="preserve">
+    <value>Edit segment</value>
+  </data>
+  <data name="lucenesuite.admin.segments.field.name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="lucenesuite.admin.segments.field.name.required" xml:space="preserve">
+    <value>Enter a name.</value>
+  </data>
+  <data name="lucenesuite.admin.segments.field.enabled" xml:space="preserve">
+    <value>Enabled</value>
+  </data>
+  <data name="lucenesuite.admin.segments.field.enabled.explanation" xml:space="preserve">
+    <value>Searches are counted for an enabled segment from the first time it is enabled.</value>
+  </data>
+  <data name="lucenesuite.admin.segments.field.conditions" xml:space="preserve">
+    <value>Conditions</value>
+  </data>
+  <data name="lucenesuite.admin.segments.field.conditions.explanation" xml:space="preserve">
+    <value>A search belongs to the segment when these conditions match, as they would for a rule.</value>
+  </data>
+  <data name="lucenesuite.admin.segments.column.conditions" xml:space="preserve">
+    <value>Conditions</value>
+  </data>
+  <data name="lucenesuite.admin.segments.column.recordedsince" xml:space="preserve">
+    <value>Recorded since (UTC)</value>
+  </data>
+  <data name="lucenesuite.admin.segments.status.enabled" xml:space="preserve">
+    <value>Enabled</value>
+  </data>
+  <data name="lucenesuite.admin.segments.status.disabled" xml:space="preserve">
+    <value>Disabled</value>
+  </data>
+  <data name="lucenesuite.admin.segments.notyet" xml:space="preserve">
+    <value>Not yet</value>
+  </data>
+  <data name="lucenesuite.admin.segments.empty.title" xml:space="preserve">
+    <value>No segments yet</value>
+  </data>
+  <data name="lucenesuite.admin.segments.empty" xml:space="preserve">
+    <value>Segments split search reports by who searched, such as signed-in members or a contact group.</value>
+  </data>
+  <data name="lucenesuite.admin.segments.delete.title" xml:space="preserve">
+    <value>Delete segment "{0}"?</value>
+  </data>
+  <data name="lucenesuite.admin.segments.delete.detail" xml:space="preserve">
+    <value>Its report data is deleted with it. Rules and searches are not affected.</value>
+  </data>
+  <data name="lucenesuite.admin.segments.delete.button" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="lucenesuite.admin.segments.deleted" xml:space="preserve">
+    <value>Segment deleted.</value>
+  </data>
+  <data name="lucenesuite.admin.segments.created" xml:space="preserve">
+    <value>Segment created.</value>
+  </data>
+  <data name="lucenesuite.admin.segments.saved" xml:space="preserve">
+    <value>Segment saved.</value>
+  </data>
+  <data name="lucenesuite.admin.segments.missing" xml:space="preserve">
+    <value>This segment no longer exists. Reload the page.</value>
+  </data>
+  <data name="lucenesuite.admin.segments.toomanyenabled" xml:space="preserve">
+    <value>At most {0} segments can be enabled. Disable another segment first.</value>
+  </data>
+  <data name="lucenesuite.admin.segments.log.saved" xml:space="preserve">
+    <value>Segment "{0}" (ID {1}) saved.</value>
+  </data>
+  <data name="lucenesuite.admin.segments.log.deleted" xml:space="preserve">
+    <value>Segment "{0}" (ID {1}) deleted.</value>
+  </data>
 </root>

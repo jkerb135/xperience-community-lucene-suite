@@ -18,6 +18,7 @@ using XperienceCommunity.Lucene.Suite.Activities;
 using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Rules;
 using XperienceCommunity.Lucene.Suite.Searches;
+using XperienceCommunity.Lucene.Suite.Segments;
 using XperienceCommunity.Lucene.Suite.Stopwords;
 using XperienceCommunity.Lucene.Suite.Suggestions;
 using XperienceCommunity.Lucene.Suite.Synonyms;
@@ -43,7 +44,7 @@ internal sealed class AnalyticsModuleInstaller(
     internal const string WatermarkKeyName = "LuceneSuiteRollupWatermark";
 
     /// <summary>Schema version this build installs; bump it and add a migration step when the schema changes.</summary>
-    internal const int Version = 23;
+    internal const int Version = 24;
 
     internal const string ReceivedIndexName = "IX_LuceneSuite_SearchEvent_ReceivedUtc_SearchId";
 
@@ -255,6 +256,9 @@ internal sealed class AnalyticsModuleInstaller(
         // start, so a rule restored from an older CI/CD repository is rewritten too.
         RenameVisitorContextConditions();
 
+        // Version 24: report segments.
+        EnsureClass(resource, SegmentInfo.TYPEINFO, "Lucene Suite report segment", SegmentForm());
+
         if (installed < Version)
         {
             versionKey.KeyValue = Version.ToString(CultureInfo.InvariantCulture);
@@ -464,6 +468,20 @@ internal sealed class AnalyticsModuleInstaller(
         Add(form, nameof(RuleInfo.Conditions), FieldDataType.LongText);
         Add(form, nameof(RuleInfo.Actions), FieldDataType.LongText);
         Add(form, nameof(RuleInfo.LastModified), FieldDataType.DateTime);
+        return form;
+    }
+
+    /// <summary>Declared columns of the report segment class; only the first-enabled time allows NULL, meaning never enabled.</summary>
+    /// <returns>A form definition with every column; only missing columns are added to an existing class.</returns>
+    internal static FormInfo SegmentForm()
+    {
+        var form = FormHelper.GetBasicFormDefinition(nameof(SegmentInfo.SegmentID));
+        Add(form, nameof(SegmentInfo.SegmentGuid), FieldDataType.Guid);
+        Add(form, nameof(SegmentInfo.DisplayName), FieldDataType.Text, SegmentInfo.DisplayNameMaxLength);
+        Add(form, nameof(SegmentInfo.Conditions), FieldDataType.LongText);
+        Add(form, nameof(SegmentInfo.Enabled), FieldDataType.Boolean);
+        Add(form, nameof(SegmentInfo.RecordedSinceUtc), FieldDataType.DateTime, allowEmpty: true);
+        Add(form, nameof(SegmentInfo.LastModified), FieldDataType.DateTime);
         return form;
     }
 

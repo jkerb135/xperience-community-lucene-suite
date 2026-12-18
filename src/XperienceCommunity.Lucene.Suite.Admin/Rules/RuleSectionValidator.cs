@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 using Microsoft.Extensions.DependencyInjection;
 
 using XperienceCommunity.Lucene.Suite.Rules;
@@ -12,6 +14,9 @@ public enum RuleJsonSection
 
     /// <summary>The actions list of typed entries.</summary>
     Actions,
+
+    /// <summary>The conditions of a report segment: rule conditions without the ones that need the searched index.</summary>
+    SegmentConditions,
 }
 
 /// <summary>Validates one field's JSON with <see cref="RuleSerializer"/>, so the editor and the engine share one set of rules.</summary>
@@ -32,6 +37,11 @@ internal static class RuleSectionValidator
                 // A placeholder action keeps the "no actions" rule from firing for a conditions-only check; grouped conditions report at their
                 // own root paths (match, groups), so everything not under actions is the conditions'.
                 return [.. RuleSerializer.Parse(Placeholder, json, """{"userData":{}}""", names).Errors.Where(error => !Under(error.Path, "actions"))];
+
+            case RuleJsonSection.SegmentConditions:
+                // Readable conditions only: the index check reads the JSON the rule checks accepted.
+                var errors = Validate(RuleJsonSection.Conditions, json, names);
+                return errors.Count > 0 ? errors : [.. IndexConditions(json)];
 
             case RuleJsonSection.Actions:
                 // Without conditions a rule is valid, so every error is the actions'.
@@ -60,10 +70,21 @@ internal static class RuleSectionValidator
         }
 
         // The other section's JSON is empty, so only this section's entries are checked.
-        var (conditions, actions) = section == RuleJsonSection.Conditions ? (json, "[]") : ("[]", json);
+        var (conditions, actions) = section == RuleJsonSection.Actions ? ("[]", json) : (json, "[]");
         return await RuleEditMapping.CheckSettings(
             conditions, actions, services.GetRequiredService<RuleTypeRegistry>(), ActivatorUtilities.CreateInstance<RulePropertiesForm>(services), cancellationToken);
     }
+
+    /// <summary>An error at the type of every condition that needs the searched index (query matches a field value), which segments do not have.</summary>
+    /// <param name="json">Conditions that passed the rule checks; only the grouped shape can hold such a condition.</param>
+    /// <returns>The errors, such as at <c>groups[0].conditions[1].type</c>.</returns>
+    private static IEnumerable<RuleError> IndexConditions(string? json) =>
+        json?.TrimStart().StartsWith('{') != true
+            ? []
+            : (JsonSerializer.Deserialize<RuleSerializer.StoredConditions>(json, RuleSerializer.Options)?.Groups ?? [])
+                .SelectMany((group, g) => (group?.Conditions ?? []).Select((entry, c) => (Entry: entry, Path: $"groups[{g}].conditions[{c}].type")))
+                .Where(item => string.Equals(item.Entry?.Type, RulePresets.QueryMatchesField, StringComparison.OrdinalIgnoreCase))
+                .Select(item => ValidationTexts.NotInSegments.At(item.Path));
 
     /// <summary>Whether an error path is <paramref name="root"/> or below it.</summary>
     private static bool Under(string path, string root) =>

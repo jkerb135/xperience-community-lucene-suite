@@ -349,10 +349,11 @@ Permissions, assignable per role in **Roles**:
 | Manage index settings | `LuceneSuite.ManageIndexSettings` | Save an index's Index settings (field weights and tuning values) |
 | Manage searches | `LuceneSuite.ManageSearches` | Create, edit and delete [searches](searches) |
 | Manage A/B tests | `LuceneSuite.ManageTests` | Create, edit, start, stop and delete [A/B tests](ab-tests), and apply a variant |
+| Manage report segments | `LuceneSuite.ManageSegments` | Create, edit, enable, disable and delete [report segments](segments) |
 
 The example store's [Search editor role](example-store-scenarios#search-editor-role) grants **View**, **Manage rules** and **Manage synonyms, stopwords and suggestions**.
 
-A role holds only the permissions granted to it: **Manage rules** or **Manage synonyms, stopwords and suggestions** do not include **Manage index settings**, **Manage searches** or **Manage A/B tests**. Grant those in **Roles** to the roles that should change index settings, searches or tests. Applying an A/B test variant can need more than **Manage A/B tests**: [A/B tests › Open the tests](ab-tests#open-the-tests).
+A role holds only the permissions granted to it: **Manage rules** or **Manage synonyms, stopwords and suggestions** do not include **Manage index settings**, **Manage searches**, **Manage A/B tests** or **Manage report segments**. Grant those in **Roles** to the roles that should change index settings, searches, tests or segments. Applying an A/B test variant can need more than **Manage A/B tests**: [A/B tests › Open the tests](ab-tests#open-the-tests).
 
 ## Next steps
 

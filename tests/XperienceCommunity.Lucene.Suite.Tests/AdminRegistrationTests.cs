@@ -41,19 +41,49 @@ public class AdminRegistrationTests
 
     // Bug: a role cannot be granted A/B test management, or it is granted under the old ManageExperiments code name that old grants may still hold.
     [Fact]
-    public void Application_DeclaresViewAndTheFiveCustomPermissions()
+    public void Application_DeclaresViewAndTheSixCustomPermissions()
     {
         var permissions = typeof(SiteSearchApplication).GetCustomAttributes<UIPermissionAttribute>()
             .ToDictionary(p => p.Name, p => p.DisplayName);
 
         Assert.Equal(
-            new HashSet<string> { SystemPermissions.VIEW, "LuceneSuite.ManageRules", "LuceneSuite.ManageSynonyms", "LuceneSuite.ManageIndexSettings", "LuceneSuite.ManageSearches", "LuceneSuite.ManageTests" },
+            new HashSet<string> { SystemPermissions.VIEW, "LuceneSuite.ManageRules", "LuceneSuite.ManageSynonyms", "LuceneSuite.ManageIndexSettings", "LuceneSuite.ManageSearches", "LuceneSuite.ManageTests", "LuceneSuite.ManageSegments" },
             permissions.Keys.ToHashSet());
         Assert.Equal("Manage rules", AdminText.Resolve(permissions[SiteSearchPermissions.MANAGE_RULES]));
         Assert.Equal("Manage synonyms, stopwords and suggestions", AdminText.Resolve(permissions[SiteSearchPermissions.MANAGE_SYNONYMS]));
         Assert.Equal("Manage index settings", AdminText.Resolve(permissions[SiteSearchPermissions.MANAGE_INDEX_SETTINGS]));
         Assert.Equal("Manage searches", AdminText.Resolve(permissions[SiteSearchPermissions.MANAGE_SEARCHES]));
         Assert.Equal("Manage A/B tests", AdminText.Resolve(permissions[SiteSearchPermissions.MANAGE_TESTS]));
+        Assert.Equal("Manage report segments", AdminText.Resolve(permissions[SiteSearchPermissions.MANAGE_SEGMENTS]));
+    }
+
+    // Bug: a user without Manage segments can change segments by calling the commands directly, or a viewer cannot open the list and the
+    // read-only edit page (the condition types and settings forms they show); or the segments list is not next to Indexes.
+    [Fact]
+    public void SegmentPages_SitNextToIndexes_AndEveryWriteCommandNeedsManageSegments()
+    {
+        const string manageSegments = "LuceneSuite.ManageSegments";
+        var listing = Assert.Single(Pages, p => p.Type == typeof(SegmentListingPage));
+        Assert.Equal((typeof(SiteSearchApplication), "segments", "Segments", TemplateNames.LISTING), (listing.ParentType, listing.Slug, AdminText.Resolve(listing.Name), listing.TemplateName));
+        Assert.Equal((typeof(SegmentListingPage), TemplateNames.EDIT), Assert.Single(Pages, p => p.Type == typeof(SegmentCreatePage)) is var create ? (create.ParentType, create.TemplateName) : default);
+        Assert.Equal((typeof(SegmentListingPage), TemplateNames.EDIT), Assert.Single(Pages, p => p.Type == typeof(SegmentEditPage)) is var edit ? (edit.ParentType, edit.TemplateName) : default);
+
+        Assert.Equal(SystemPermissions.VIEW, typeof(SegmentListingPage).GetCustomAttribute<UIEvaluatePermissionAttribute>()?.Permission);
+        Assert.Equal(manageSegments, typeof(SegmentCreatePage).GetCustomAttribute<UIEvaluatePermissionAttribute>()?.Permission);
+        Assert.Equal(SystemPermissions.VIEW, typeof(SegmentEditPage).GetCustomAttribute<UIEvaluatePermissionAttribute>()?.Permission);
+        Assert.Equal(manageSegments, Command(typeof(SegmentListingPage), nameof(SegmentListingPage.Delete)));
+        foreach (var page in new[] { typeof(SegmentCreatePage), typeof(SegmentEditPage) })
+        {
+            Assert.Equal(manageSegments, Command(page, nameof(SegmentEditPageBase.Submit)));
+            Assert.Equal(manageSegments, Command(page, nameof(SegmentEditPageBase.Change)));
+            Assert.Equal(manageSegments, Command(page, nameof(SegmentEditPageBase.ValidateSection)));
+            Assert.Equal(manageSegments, Command(page, nameof(SegmentEditPageBase.RuleEntryValidate)));
+            Assert.Equal(SystemPermissions.VIEW, Command(page, nameof(SegmentEditPageBase.RuleTypes)));
+            Assert.Equal(SystemPermissions.VIEW, Command(page, nameof(SegmentEditPageBase.RuleEntryForm)));
+        }
+
+        static string? Command(Type page, string method) =>
+            page.GetMethods().Single(m => m.Name == method && m.GetCustomAttribute<PageCommandAttribute>() is not null).GetCustomAttribute<PageCommandAttribute>()!.Permission;
     }
 
     [Fact]
@@ -88,7 +118,10 @@ public class AdminRegistrationTests
         Assert.Equal(typeof(TestListingPage), parents[typeof(TestSectionPage)]);
         Assert.Equal(typeof(TestSectionPage), parents[typeof(TestResultsPage)]);
         Assert.Equal(typeof(TestSectionPage), parents[typeof(TestSettingsPage)]);
-        Assert.Equal(27, parents.Count);
+        Assert.Equal(typeof(SiteSearchApplication), parents[typeof(SegmentListingPage)]);
+        Assert.Equal(typeof(SegmentListingPage), parents[typeof(SegmentCreatePage)]);
+        Assert.Equal(typeof(SegmentListingPage), parents[typeof(SegmentEditPage)]);
+        Assert.Equal(30, parents.Count);
     }
 
     [Fact]
@@ -102,7 +135,7 @@ public class AdminRegistrationTests
     [Fact]
     public void Pages_EvaluateViewAndTheSearchCommandRequiresView()
     {
-        Type[] createPages = [typeof(RuleCreatePage), typeof(SynonymCreatePage), typeof(BlockedSuggestionCreatePage), typeof(CuratedSuggestionCreatePage), typeof(StopwordSetCreatePage), typeof(SearchCreatePage), typeof(TestCreatePage)];
+        Type[] createPages = [typeof(RuleCreatePage), typeof(SynonymCreatePage), typeof(BlockedSuggestionCreatePage), typeof(CuratedSuggestionCreatePage), typeof(StopwordSetCreatePage), typeof(SearchCreatePage), typeof(TestCreatePage), typeof(SegmentCreatePage)];
         Assert.All(Pages.Where(p => !createPages.Contains(p.Type)), p => Assert.Equal(SystemPermissions.VIEW, p.Type.GetCustomAttribute<UIEvaluatePermissionAttribute>()?.Permission));
         Assert.Equal(SystemPermissions.VIEW, typeof(QueryTesterPage).GetMethod(nameof(QueryTesterPage.Search))!.GetCustomAttribute<PageCommandAttribute>()!.Permission);
         Assert.Equal(SystemPermissions.VIEW, typeof(SearchReportsPage).GetMethod(nameof(SearchReportsPage.Report))!.GetCustomAttribute<PageCommandAttribute>()!.Permission);
@@ -471,8 +504,8 @@ public class AdminRegistrationTests
     [Fact]
     public void EveryRoutedSuitePage_ValidatesItsIndex()
     {
-        // Kentico validates only the requested node, so each page below the section must repeat the index check.
-        var routed = Pages.Where(p => p.Type != typeof(SiteSearchIndexListingPage)).Select(p => p.Type);
+        // Kentico validates only the requested node, so each page below the section must repeat the index check. The segments listing has no index.
+        var routed = Pages.Where(p => p.Type != typeof(SiteSearchIndexListingPage) && p.Type != typeof(SegmentListingPage)).Select(p => p.Type);
 
         Assert.All(routed, page => Assert.Equal(AdminAssembly, page.GetMethod("ValidatePage")!.DeclaringType!.Assembly));
     }

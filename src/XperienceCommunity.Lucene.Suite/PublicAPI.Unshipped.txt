@@ -1920,3 +1920,26 @@ XperienceCommunity.Lucene.Suite.Rules.MemberRoleConditionProperties.MemberRoles.
 XperienceCommunity.Lucene.Suite.Rules.MemberRoleConditionProperties.MemberRoles.set -> void
 static XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition.MemberRole(params string![]! memberRoles) -> XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition!
 static XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition.SignedInMember() -> XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition!
+XperienceCommunity.Lucene.Suite.Segments.SegmentInfo
+XperienceCommunity.Lucene.Suite.Segments.SegmentInfo.SegmentInfo() -> void
+XperienceCommunity.Lucene.Suite.Segments.SegmentInfo.SegmentInfo(System.Data.DataRow! dr) -> void
+const XperienceCommunity.Lucene.Suite.Segments.SegmentInfo.CLASS_NAME = "LuceneSuite.Segment" -> string!
+const XperienceCommunity.Lucene.Suite.Segments.SegmentInfo.DisplayNameMaxLength = 200 -> int
+const XperienceCommunity.Lucene.Suite.Segments.SegmentInfo.OBJECT_TYPE = "lucenesuite.segment" -> string!
+override XperienceCommunity.Lucene.Suite.Segments.SegmentInfo.DeleteObject() -> void
+override XperienceCommunity.Lucene.Suite.Segments.SegmentInfo.SetObject() -> void
+static readonly XperienceCommunity.Lucene.Suite.Segments.SegmentInfo.TYPEINFO -> CMS.DataEngine.ObjectTypeInfo!
+virtual XperienceCommunity.Lucene.Suite.Segments.SegmentInfo.Conditions.get -> string!
+virtual XperienceCommunity.Lucene.Suite.Segments.SegmentInfo.Conditions.set -> void
+virtual XperienceCommunity.Lucene.Suite.Segments.SegmentInfo.DisplayName.get -> string!
+virtual XperienceCommunity.Lucene.Suite.Segments.SegmentInfo.DisplayName.set -> void
+virtual XperienceCommunity.Lucene.Suite.Segments.SegmentInfo.Enabled.get -> bool
+virtual XperienceCommunity.Lucene.Suite.Segments.SegmentInfo.Enabled.set -> void
+virtual XperienceCommunity.Lucene.Suite.Segments.SegmentInfo.LastModified.get -> System.DateTime
+virtual XperienceCommunity.Lucene.Suite.Segments.SegmentInfo.LastModified.set -> void
+virtual XperienceCommunity.Lucene.Suite.Segments.SegmentInfo.RecordedSinceUtc.get -> System.DateTime?
+virtual XperienceCommunity.Lucene.Suite.Segments.SegmentInfo.RecordedSinceUtc.set -> void
+virtual XperienceCommunity.Lucene.Suite.Segments.SegmentInfo.SegmentGuid.get -> System.Guid
+virtual XperienceCommunity.Lucene.Suite.Segments.SegmentInfo.SegmentGuid.set -> void
+virtual XperienceCommunity.Lucene.Suite.Segments.SegmentInfo.SegmentID.get -> int
+virtual XperienceCommunity.Lucene.Suite.Segments.SegmentInfo.SegmentID.set -> void

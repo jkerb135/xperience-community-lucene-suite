@@ -32,4 +32,10 @@ public static class SiteSearchPermissions
 
     /// <summary>Display name of <see cref="MANAGE_TESTS"/>: a localization expression Kentico resolves in the editor's admin language.</summary>
     public const string MANAGE_TESTS_DISPLAY_NAME = "{$lucenesuite.admin.permission.managetests$}";
+
+    /// <summary>Create, edit, enable and delete report segments.</summary>
+    public const string MANAGE_SEGMENTS = "LuceneSuite.ManageSegments";
+
+    /// <summary>Display name of <see cref="MANAGE_SEGMENTS"/>: a localization expression Kentico resolves in the editor's admin language.</summary>
+    public const string MANAGE_SEGMENTS_DISPLAY_NAME = "{$lucenesuite.admin.permission.managesegments$}";
 }

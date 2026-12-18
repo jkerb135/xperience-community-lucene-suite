@@ -341,4 +341,7 @@ internal static class ValidationTexts
 
     /// <summary>A variant lists one rule both on and off.</summary>
     public static readonly ValidationText TestRuleOnAndOff = new("tests.rules.both", "A rule cannot be both turned on and turned off.");
+
+    /// <summary>A report segment uses a condition that needs the searched index, which segments do not have.</summary>
+    public static readonly ValidationText NotInSegments = new("segments.condition", "Segments can't use this condition.");
 }

@@ -33,6 +33,7 @@ Search tuning, analytics and ready-made search widgets for Xperience by Kentico 
 3. [Search activities](activities)<span>Searches and clicks in a contact's activity log.</span>
 4. [Search reports](search-reports)<span>What every number on the Search reports page means.</span>
 5. [Search insights](insights)<span>Which searches to fix first, and why.</span>
+6. [Report segments](segments)<span>Name the visitor groups reports split searches by.</span>
 
 </section>
 </div>

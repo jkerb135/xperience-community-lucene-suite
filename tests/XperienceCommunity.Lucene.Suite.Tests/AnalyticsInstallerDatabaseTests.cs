@@ -22,6 +22,7 @@ using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Rules;
 using XperienceCommunity.Lucene.Suite.Searches;
+using XperienceCommunity.Lucene.Suite.Segments;
 using XperienceCommunity.Lucene.Suite.Suggestions;
 using XperienceCommunity.Lucene.Suite.Stopwords;
 using XperienceCommunity.Lucene.Suite.Synonyms;
@@ -1374,6 +1375,27 @@ public sealed class AnalyticsInstallerDatabaseTests
         Execute("DELETE FROM LuceneSuite_IndexSettings WHERE IndexName = 'upgrade-test'");
     }
 
+    // Bug: a version 23 database gets no segment table (saving a segment fails), gets it twice, or with a column that refuses a segment never enabled.
+    [DatabaseFact]
+    public void Version23Database_UpgradesToVersion24_CreatingTheSegmentClass()
+    {
+        var services = KenticoServices.Value;
+        CreateInstaller(services).Install();
+        Assert.True(AnalyticsModuleInstaller.Version >= 24);
+        string[] kept = [SearchEventInfo.CLASS_NAME, SearchInteractionInfo.CLASS_NAME, SearchDailyInfo.CLASS_NAME, RuleInfo.CLASS_NAME, SynonymInfo.CLASS_NAME, BlockedSuggestionInfo.CLASS_NAME, ItemDailyInfo.CLASS_NAME, StopwordSetInfo.CLASS_NAME, IndexSettingsInfo.CLASS_NAME, SearchDefinitionInfo.CLASS_NAME, CuratedSuggestionInfo.CLASS_NAME, TestInfo.CLASS_NAME, TestVariantInfo.CLASS_NAME, TestDailyInfo.CLASS_NAME];
+        RemoveSuiteObjects(keep: kept);
+        SetInstalledVersion(23);
+
+        CreateInstaller(services).Install();
+        CreateInstaller(services).Install();
+
+        AssertInstalledOnce();
+        Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_Class WHERE ClassName = '{SegmentInfo.CLASS_NAME}'"));
+        Assert.Equal(
+            "Conditions:nvarchar:0,DisplayName:nvarchar:0,Enabled:bit:0,LastModified:datetime2:0,RecordedSinceUtc:datetime2:1,SegmentGuid:uniqueidentifier:0,SegmentID:int:0",
+            string.Join(',', Columns("LuceneSuite_Segment")));
+    }
+
     /// <summary>Puts a class back in an older shape: the columns gone from both its table and its class definition.</summary>
     private static void DropColumns(string className, params string[] columns)
     {
@@ -1447,7 +1469,7 @@ public sealed class AnalyticsInstallerDatabaseTests
     // Raw SQL because Kentico refuses to delete a class whose Info type is compiled in; the caches are cleared afterwards.
     private static void RemoveSuiteObjects(string[] keep)
     {
-        string[] all = [TestDailyInfo.CLASS_NAME, TestVariantInfo.CLASS_NAME, TestInfo.CLASS_NAME, CuratedSuggestionInfo.CLASS_NAME, SearchDefinitionInfo.CLASS_NAME, IndexSettingsInfo.CLASS_NAME, StopwordSetInfo.CLASS_NAME, ItemDailyInfo.CLASS_NAME, BlockedSuggestionInfo.CLASS_NAME, SynonymInfo.CLASS_NAME, RuleInfo.CLASS_NAME, SearchDailyInfo.CLASS_NAME, SearchInteractionInfo.CLASS_NAME, SearchEventInfo.CLASS_NAME];
+        string[] all = [SegmentInfo.CLASS_NAME, TestDailyInfo.CLASS_NAME, TestVariantInfo.CLASS_NAME, TestInfo.CLASS_NAME, CuratedSuggestionInfo.CLASS_NAME, SearchDefinitionInfo.CLASS_NAME, IndexSettingsInfo.CLASS_NAME, StopwordSetInfo.CLASS_NAME, ItemDailyInfo.CLASS_NAME, BlockedSuggestionInfo.CLASS_NAME, SynonymInfo.CLASS_NAME, RuleInfo.CLASS_NAME, SearchDailyInfo.CLASS_NAME, SearchInteractionInfo.CLASS_NAME, SearchEventInfo.CLASS_NAME];
         foreach (string className in all.Except(keep))
         {
             Execute($"DROP TABLE IF EXISTS [{className.Replace('.', '_')}]; DELETE FROM CMS_Class WHERE ClassName = '{className}';");

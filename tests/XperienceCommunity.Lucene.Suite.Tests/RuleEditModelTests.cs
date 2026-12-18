@@ -188,8 +188,23 @@ public sealed class RuleEditModelTests
     [InlineData(RuleJsonSection.Actions, """[{"type":"Acme.Gone","properties":{"any":1}}]""", "")]
     [InlineData(RuleJsonSection.Actions, "[{", "actions")]
     [InlineData(RuleJsonSection.Actions, "[]", "actions")]
+    [InlineData(RuleJsonSection.SegmentConditions, """{"groups":[{"conditions":[{"type":"LuceneSuite.SignedInMember"},{"type":"LuceneSuite.QueryMatchesField","properties":{"field":"Brand"}}]}]}""", "groups[0].conditions[1].type")]
+    [InlineData(RuleJsonSection.SegmentConditions, """{"groups":[{"conditions":[{"type":"LuceneSuite.QueryText","properties":{"anchoring":"is"}}]}]}""", "groups[0].conditions[0].properties.pattern")]
+    [InlineData(RuleJsonSection.SegmentConditions, """{"groups":[{"conditions":[{"type":"LuceneSuite.SignedInMember"}]}]}""", "")]
     public void SectionValidator_ReportsOnlyItsOwnPaths(RuleJsonSection section, string json, string expected) =>
         Assert.Equal(expected, string.Join(",", RuleSectionValidator.Validate(section, json).Select(error => error.Path).Order(StringComparer.Ordinal)));
+
+    // Bug: a segment offers actions, or the condition that needs the searched index, which a segment does not have.
+    [Fact]
+    public void SegmentTypes_AreTheConditionsWithoutQueryMatchesField()
+    {
+        var registry = new RuleTypeRegistry([typeof(RuleTypeTests).Assembly, typeof(RuleTypeRegistry).Assembly]);
+
+        Assert.Equal(
+            RuleTypes.List(registry).Types.Where(type => type.Kind == "condition" && type.Identifier != "LuceneSuite.QueryMatchesField").Select(type => type.Identifier),
+            SegmentEditPageBase.SegmentTypes(registry).Types.Select(type => type.Identifier));
+        Assert.Contains(SegmentEditPageBase.SegmentTypes(registry).Types, type => type.Identifier == "LuceneSuite.MemberRole");
+    }
 
     // Bug: a condition reads in the listing as something else than it matches (wrong subject, preset, developer type or count), or an unknown type is hidden.
     [Theory]
