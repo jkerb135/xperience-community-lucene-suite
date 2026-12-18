@@ -212,7 +212,7 @@ Under `LuceneSuite:Semantic`, one set for every index:
 | `LuceneSuite:Semantic:QueryTimeout` | 00:00:01.500 | above zero | Longest wait for the embedding of the search text. After it the search ranks by keywords only. |
 | `LuceneSuite:Semantic:LexicalCandidates` | 1000 | at least 1 | Most keyword matches fused, best first. |
 | `LuceneSuite:Semantic:VectorCandidates` | 50 | at least 1 | Most documents fused for their meaning, closest first. |
-| `LuceneSuite:Semantic:MinSimilarity` | 0.5 | 0 – 1 | Lowest cosine similarity for a document to be fused for its meaning. Raise it when Hybrid returns unrelated documents; lower it when it misses related ones. |
+| `LuceneSuite:Semantic:MinSimilarity` | 0.55 | 0 – 1 | Lowest cosine similarity for a document to be fused for its meaning. Raise it when Hybrid returns unrelated documents; lower it when it misses related ones. |
 | `LuceneSuite:Semantic:RrfK` | 60 | above zero | The k of Reciprocal Rank Fusion. A larger k flattens the difference between top and lower ranks. |
 
 A value outside its range stops the application at startup with an `OptionsValidationException` naming the key.

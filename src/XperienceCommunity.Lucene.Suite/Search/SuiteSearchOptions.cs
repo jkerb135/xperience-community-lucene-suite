@@ -88,9 +88,9 @@ public sealed class SuiteSemanticOptions
     public int VectorCandidates { get; set; } = 50;
 
     /// <summary>
-    /// Lowest cosine similarity between the search text and a document for the document to be fused for its meaning. Default 0.5, from 0 to 1.
+    /// Lowest cosine similarity between the search text and a document for the document to be fused for its meaning. Default 0.55, from 0 to 1.
     /// </summary>
-    public double MinSimilarity { get; set; } = 0.5;
+    public double MinSimilarity { get; set; } = 0.55;
 
     /// <summary>
     /// The constant k of Reciprocal Rank Fusion: a document scores 1 / (k + rank) for each ranking it is in, so a larger k weighs lower ranks

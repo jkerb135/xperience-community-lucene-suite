@@ -56,7 +56,7 @@ Both find a page by its web page item GUID, the `ItemGuid` Kentico Lucene indexe
 
 ## How related items are picked
 
-- **With embeddings.** When the item has a stored embedding ([Semantic search](semantic-search)), its related items are the documents whose embeddings are closest to it by cosine similarity: at most `LuceneSuite:Semantic:VectorCandidates` (default 50) at a similarity of at least `MinSimilarity` (default 0.5) ([Semantic search › Settings](semantic-search#settings)). Each scores its similarity. No embedding generator is called: the item's own stored embedding is compared.
+- **With embeddings.** When the item has a stored embedding ([Semantic search](semantic-search)), its related items are the documents whose embeddings are closest to it by cosine similarity: at most `LuceneSuite:Semantic:VectorCandidates` (default 50) at a similarity of at least `MinSimilarity` (default 0.55) ([Semantic search › Settings](semantic-search#settings)). Each scores its similarity. No embedding generator is called: the item's own stored embedding is compared.
 - **Without an embedding.** Its related items are the documents that share its most distinctive words (Lucene's MoreLikeThis): for each of the index's searched fields (`LuceneSuite:SearchFields`, [Configuration](configuration)), up to 25 words of the item's stored value of that field, scored by how rare they are in the index and multiplied by the field's weight. A word counts even when it occurs once. A field that is not stored, such as a body with `Stored = false`, adds no words.
 - **The item itself.** It is never among its related items, in any language.
 
