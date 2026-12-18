@@ -14,5 +14,3 @@ project-sidecar/
 .paul/
 .claude/launch.json
 
-# Each example site keeps its own copy of its Lucene indexes
-examples/Heartwood.Intranet/App_Data/

@@ -1,0 +1,3 @@
+# Built at runtime: the intranet's own copy of its Lucene index and the index locks.
+App_Data/
+$LuceneLocks/
