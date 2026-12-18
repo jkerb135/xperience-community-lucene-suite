@@ -59,6 +59,10 @@ A search the site also renders on its pages is declared once by name ([Server co
 
 The endpoint has the declaration's [options](#endpoint-options); the mapping takes none. The name is matched ignoring case; a name that is not declared throws `InvalidOperationException` naming it at mapping. One declared search can be mapped at several patterns. Its searches are recorded under the declared name, from its endpoints and its pages alike, whatever `WithName` the endpoint carries ([Tracking](#tracking)).
 
+### Map a federated search
+
+`MapLuceneSuiteSearch(pattern, name)` also maps a federated search, declared with `AddLuceneSuiteFederatedSearch(name, searchNames)`: one request runs each named search with the same `q` and answers one group per search, each with this page's response. See [One index or several › Federated search](multiple-indexes#federated-search).
+
 ## Query string
 
 The endpoint reads two kinds of keys, matched ignoring case:
