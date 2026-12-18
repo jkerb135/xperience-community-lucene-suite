@@ -3,7 +3,8 @@ using CMS.ContentEngine;
 namespace XperienceCommunity.Lucene.Suite.Documents;
 
 /// <summary>
-/// Who may see an indexed document: everyone, any signed-in member, members of at least one of some member roles, or nobody.
+/// Who may see an indexed document, as Kentico's page permission check decides: everyone, any signed-in member, members of at least one of
+/// some member roles, or nobody.
 /// <see cref="SuiteDocumentWriter{T}"/> writes it to every document as the <see cref="FieldName"/> keyword field (one value per
 /// <see cref="Tokens"/> entry, not stored). Instances are immutable.
 /// </summary>
@@ -15,26 +16,18 @@ public sealed class SuiteAccess
     /// <summary>The token prefix of a member role code name.</summary>
     private const string RolePrefix = "role:";
 
-    /// <summary>The allowed role code names, or null when access is not restricted to roles.</summary>
-    private readonly string[]? roles;
-
     /// <summary>Creates an access value.</summary>
-    /// <param name="token">The single token of a value that is not restricted to roles.</param>
-    /// <param name="roles">The allowed role code names (not empty), or null.</param>
-    private SuiteAccess(string token, string[]? roles)
-    {
-        this.roles = roles;
-        Tokens = roles is null ? [token] : [.. roles.Select(role => RolePrefix + role)];
-    }
+    /// <param name="tokens">Its field values.</param>
+    private SuiteAccess(string[] tokens) => Tokens = tokens;
 
     /// <summary>Everyone may see the document (token <c>public</c>).</summary>
-    public static SuiteAccess Public { get; } = new("public", null);
+    public static SuiteAccess Public { get; } = new(["public"]);
 
     /// <summary>Any signed-in member may see the document (token <c>members</c>).</summary>
-    public static SuiteAccess Members { get; } = new("members", null);
+    public static SuiteAccess Members { get; } = new(["members"]);
 
     /// <summary>Nobody may see the document (token <c>none</c>).</summary>
-    public static SuiteAccess Nobody { get; } = new("none", null);
+    public static SuiteAccess Nobody { get; } = new(["none"]);
 
     /// <summary>
     /// The values of the <see cref="FieldName"/> field: <c>public</c>, <c>members</c>, <c>none</c>, or one <c>role:&lt;code name&gt;</c>
@@ -42,7 +35,7 @@ public sealed class SuiteAccess
     /// </summary>
     public IReadOnlyList<string> Tokens { get; }
 
-    /// <summary>Signed-in members who hold at least one of <paramref name="roleNames"/> may see the document.</summary>
+    /// <summary>Signed-in members who hold at least one of <paramref name="roleNames"/> may see the document; other signed-in members may not.</summary>
     /// <param name="roleNames">Member role code names, compared ordinally; blank names and repeats are skipped.</param>
     /// <returns>The role-restricted access, or <see cref="Nobody"/> when no role name is left.</returns>
     /// <exception cref="ArgumentNullException">When <paramref name="roleNames"/> is null.</exception>
@@ -51,7 +44,7 @@ public sealed class SuiteAccess
         ArgumentNullException.ThrowIfNull(roleNames);
 
         string[] names = [.. roleNames.Where(name => !string.IsNullOrWhiteSpace(name)).Distinct(StringComparer.Ordinal)];
-        return names.Length == 0 ? Nobody : new SuiteAccess(string.Empty, names);
+        return names.Length == 0 ? Nobody : new SuiteAccess([.. names.Select(name => RolePrefix + name)]);
     }
 
     /// <summary>The access of an item with Kentico's membership access settings.</summary>
@@ -82,36 +75,17 @@ public sealed class SuiteAccess
     }
 
     /// <summary>
-    /// The strictest of <paramref name="accesses"/>, for a document that shows text of several items: any member or role requirement makes it
-    /// non-public, role sets intersect, and an empty intersection or any <see cref="Nobody"/> gives <see cref="Nobody"/>.
+    /// Whether a linked item's text must be left out of the document of the page that links it. Kentico checks a secured linked item
+    /// separately from its page, so a visitor who may see the page but not the item sees the page without it; a page document holds only the
+    /// page's own <see cref="SuiteDocument.Access"/>, so it must not hold the text of a secured linked item either.
     /// </summary>
-    /// <param name="accesses">The access of each item whose text the document includes.</param>
-    /// <returns>The combined access; <see cref="Public"/> when there are none.</returns>
-    /// <exception cref="ArgumentNullException">When <paramref name="accesses"/> or one of its entries is null.</exception>
-    public static SuiteAccess Combine(params SuiteAccess[] accesses)
+    /// <param name="item">The linked item; it must have been retrieved with secured items included for its secured state to be known.</param>
+    /// <returns>True when the item requires sign-in, or when its system fields were not loaded and its access is unknown.</returns>
+    /// <exception cref="ArgumentNullException">When <paramref name="item"/> is null.</exception>
+    public static bool IsSecured(IContentItemFieldsSource item)
     {
-        ArgumentNullException.ThrowIfNull(accesses);
+        ArgumentNullException.ThrowIfNull(item);
 
-        var result = Public;
-        IEnumerable<string>? roles = null;
-        foreach (var access in accesses)
-        {
-            ArgumentNullException.ThrowIfNull(access, nameof(accesses));
-            if (access == Nobody)
-            {
-                return Nobody;
-            }
-
-            if (access.roles is { } allowed)
-            {
-                roles = roles is null ? allowed : [.. roles.Where(allowed.Contains)];
-            }
-            else if (access == Members)
-            {
-                result = Members;
-            }
-        }
-
-        return roles is null ? result : Roles(roles);
+        return item.SystemFields?.ContentItemIsSecured ?? true;
     }
 }

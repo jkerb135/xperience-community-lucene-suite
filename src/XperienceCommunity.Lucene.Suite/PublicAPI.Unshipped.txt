@@ -1124,7 +1124,7 @@ static XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals.operator ==(
 static XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTrend.operator !=(XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTrend? left, XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTrend? right) -> bool
 static XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTrend.operator ==(XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTrend? left, XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTrend? right) -> bool
 const XperienceCommunity.Lucene.Suite.Documents.SuiteAccess.FieldName = "LuceneSuiteAccess" -> string!
-static XperienceCommunity.Lucene.Suite.Documents.SuiteAccess.Combine(params XperienceCommunity.Lucene.Suite.Documents.SuiteAccess![]! accesses) -> XperienceCommunity.Lucene.Suite.Documents.SuiteAccess!
+static XperienceCommunity.Lucene.Suite.Documents.SuiteAccess.IsSecured(CMS.ContentEngine.IContentItemFieldsSource! item) -> bool
 static XperienceCommunity.Lucene.Suite.Documents.SuiteAccess.Members.get -> XperienceCommunity.Lucene.Suite.Documents.SuiteAccess!
 static XperienceCommunity.Lucene.Suite.Documents.SuiteAccess.Nobody.get -> XperienceCommunity.Lucene.Suite.Documents.SuiteAccess!
 static XperienceCommunity.Lucene.Suite.Documents.SuiteAccess.Of(bool isSecured, System.Collections.Generic.IEnumerable<string!>? roleNames) -> XperienceCommunity.Lucene.Suite.Documents.SuiteAccess!

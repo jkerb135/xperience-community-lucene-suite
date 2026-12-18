@@ -27,8 +27,9 @@ public abstract class SuiteDocument
     public string? Url { get; init; }
 
     /// <summary>
-    /// Who may see the document, written as the <see cref="SuiteAccess.FieldName"/> field and never read back from hits. Set it from the item
-    /// and every secured item whose text the document includes (<see cref="SuiteAccess.Combine"/>). When null, an unsecured item is
+    /// Who may see the document, written as the <see cref="SuiteAccess.FieldName"/> field and never read back from hits. Set it from the indexed
+    /// item's own membership access (<see cref="SuiteAccess.Of(CMS.ContentEngine.IContentItemFieldsSource)"/>), as Kentico's page check does, and
+    /// leave secured linked items out of the document's text (<see cref="SuiteAccess.IsSecured"/>). When null, an unsecured item is
     /// <see cref="SuiteAccess.Public"/> and a secured one <see cref="SuiteAccess.Nobody"/>; a secured item is never written as public.
     /// </summary>
     public SuiteAccess? Access { get; init; }

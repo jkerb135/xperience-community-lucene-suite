@@ -20,17 +20,7 @@ public sealed class SuiteAccessTests
         { true, [], ["members"] },
     };
 
-    public static TheoryData<SuiteAccess[], string[]> Combinations => new()
-    {
-        { [SuiteAccess.Public, SuiteAccess.Members], ["members"] },
-        { [SuiteAccess.Roles(["HR", "Billing"]), SuiteAccess.Roles(["HR"])], ["role:HR"] },
-        { [SuiteAccess.Roles(["HR"]), SuiteAccess.Roles(["Billing"])], ["none"] },
-        { [SuiteAccess.Members, SuiteAccess.Roles(["HR"])], ["role:HR"] },
-        { [SuiteAccess.Roles(["HR"]), SuiteAccess.Members], ["role:HR"] },
-        { [SuiteAccess.Roles(["HR"]), SuiteAccess.Nobody, SuiteAccess.Public], ["none"] },
-    };
-
-    // Bug: a secured page is indexed as public, or a role-restricted page as open to any member.
+    // Bug: a secured page is indexed as public, or a role-restricted page as open to any member (Kentico admits only members in a listed role).
     [Theory]
     [MemberData(nameof(ItemAccess))]
     public void Write_RecordsTheItemsAccess(bool secured, string[] roles, string[] tokens)
@@ -41,12 +31,6 @@ public sealed class SuiteAccessTests
 
         Assert.Equal(tokens, written.GetValues(SuiteAccess.FieldName));
     }
-
-    // Bug: a document showing a secured linked item's text is visible to more people than one of its items allows.
-    [Theory]
-    [MemberData(nameof(Combinations))]
-    public void Combine_GivesTheStrictestAccess(SuiteAccess[] accesses, string[] tokens) =>
-        Assert.Equal(tokens, SuiteAccess.Combine(accesses).Tokens);
 
     // Bug: a strategy that never sets Access makes secured items searchable by everyone, or floods the log with item titles.
     [Fact]
@@ -69,6 +53,15 @@ public sealed class SuiteAccessTests
         Assert.DoesNotContain("Salary", entry.Message);
     }
 
+    // Bug: a linked item whose system fields were not loaded counts as public, so its text is indexed into a page anyone may find.
+    [Fact]
+    public void IsSecured_IsTrueForSecuredLinkedItemsAndItemsOfUnknownAccess()
+    {
+        Assert.True(SuiteAccess.IsSecured(new Page(true, [])));
+        Assert.False(SuiteAccess.IsSecured(new Page(false, [])));
+        Assert.True(SuiteAccess.IsSecured(new Unloaded()));
+    }
+
     /// <summary>A reusable item Kentico passes to the strategy, secured or not.</summary>
     private static IndexEventReusableItemModel Item(bool secured) =>
         new(1, Guid.NewGuid(), "en", SuiteDocumentWriterTests.ArticleType, "item", secured, 1, 1);
@@ -77,6 +70,12 @@ public sealed class SuiteAccessTests
     private sealed class Page(bool secured, string[] roles) : IContentItemFieldsSource
     {
         public ContentItemFields SystemFields { get; } = new() { ContentItemIsSecured = secured, ContentItemRequiredMemberRoleNames = roles };
+    }
+
+    /// <summary>A retrieved item whose system fields were not loaded.</summary>
+    private sealed class Unloaded : IContentItemFieldsSource
+    {
+        public ContentItemFields SystemFields => null!;
     }
 
     /// <summary>A document type of its own: the writer warns once per document type per process.</summary>
