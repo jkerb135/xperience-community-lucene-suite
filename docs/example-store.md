@@ -329,14 +329,15 @@ The intranet needs a website channel named `HeartwoodIntranet`, with the domain 
    ```
 
    Or set the environment variable `Heartwood__DemoMemberPassword`. Without a password the intranet starts, logs a warning saying how to set it, and creates no members.
-2. Run the intranet next to Heartwood, which hosts the admin:
+2. Start the intranet:
 
    ```powershell
    dotnet run --project examples/Heartwood.Intranet
    ```
 
-   In the Development environment the first start creates the member roles `HRAdmin` and `BillingAdmin` and the members below, and builds the intranet's index in the background. `Heartwood:SeedIntranetMembers` set to `false` turns the members off. An existing member keeps the password it was created with.
-3. Open `http://localhost:41435` and sign in at `/account/sign-in`.
+   Its first start creates the `HeartwoodIntranet` index and builds it in the background. In the Development environment it also creates the member roles `HRAdmin` and `BillingAdmin` and the members below. `Heartwood:SeedIntranetMembers` set to `false` turns the members off. An existing member keeps the password it was created with.
+3. Start Heartwood, which hosts the admin, or restart it if it was already running. Heartwood reads the list of indexes when it starts, so a Heartwood started before the intranet created its index ignores intranet pages published in its admin until it restarts.
+4. Open `http://localhost:41435` and sign in at `/account/sign-in`.
 
 | Member | Member role | Opens |
 |---|---|---|
@@ -346,7 +347,7 @@ The intranet needs a website channel named `HeartwoodIntranet`, with the domain 
 
 A visitor who is not signed in and opens a secured page is sent to sign in; a member whose roles do not open it gets the access denied page (status 403). The search page, `/search`, finds the same pages: each member's hits, result count, corrections and Did you mean come only from the pages that member may open ([Secured content](secured-content)).
 
-Heartwood registers the intranet's indexing strategy too, because pages are published in its admin. Each site keeps its own copy of the `HeartwoodIntranet` index under its `App_Data` folder. The intranet builds its copy on its first start and rebuilds it while it is empty; to rebuild it later, stop the intranet, delete `examples/Heartwood.Intranet/App_Data/LuceneSearch/HeartwoodIntranet` and start it again.
+Heartwood registers the intranet's indexing strategy too, because pages are published in its admin. Each site keeps its own copy of the `HeartwoodIntranet` index under its `App_Data` folder. The intranet builds its copy on its first start and rebuilds it while it is empty. After that, a page published in Heartwood's admin reaches the intranet's copy only through Kentico's web farm tasks, so both sites must be running and must register as different web farm servers. Kentico names a server after the machine, so two sites on one machine share a name; the intranet's `appsettings.json` sets `CMSInstanceNameSuffix` to `Intranet`, which makes its server `<machine>_Intranet`. To rebuild the intranet's copy, stop the intranet, delete `examples/Heartwood.Intranet/App_Data/LuceneSearch/HeartwoodIntranet` and start it again.
 
 ### Related pages
 
