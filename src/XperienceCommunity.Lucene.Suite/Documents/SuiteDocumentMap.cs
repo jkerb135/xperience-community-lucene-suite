@@ -78,13 +78,17 @@ internal static class SuiteDocumentMap<T>
 /// <summary>Builds and validates the field plan of a document type.</summary>
 internal static class SuiteDocumentMapBuilder
 {
-    /// <summary>Field names Kentico adds to every document; <c>Url</c> is allowed only on <see cref="SuiteDocument.Url"/>.</summary>
+    /// <summary>
+    /// Field names every document gets from Kentico or the writer; <c>Url</c> is allowed only on <see cref="SuiteDocument.Url"/>, and the access
+    /// field only from <see cref="SuiteDocument.Access"/>.
+    /// </summary>
     private static readonly HashSet<string> ReservedNames =
     [
         BaseDocumentProperties.ITEM_GUID,
         BaseDocumentProperties.LANGUAGE_NAME,
         BaseDocumentProperties.CONTENT_TYPE_NAME,
         BaseDocumentProperties.URL,
+        SuiteAccess.FieldName,
     ];
 
     private static readonly Dictionary<Type, SuiteValueType> ScalarTypes = new()
@@ -175,7 +179,7 @@ internal static class SuiteDocumentMapBuilder
 
         if (ReservedNames.Contains(name))
         {
-            return $"'{name}' is a field Kentico adds to every document; use another name.";
+            return $"'{name}' is a field every document gets; use another name.";
         }
 
         if (!TryGetValueType(property.PropertyType, out var valueType, out var multiValued))

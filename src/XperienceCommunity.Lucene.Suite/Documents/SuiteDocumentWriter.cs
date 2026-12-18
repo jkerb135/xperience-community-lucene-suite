@@ -6,18 +6,24 @@ using Kentico.Xperience.Lucene.Core.Indexing;
 using Lucene.Net.Documents;
 using Lucene.Net.Facet;
 
+using Microsoft.Extensions.Logging;
+
 namespace XperienceCommunity.Lucene.Suite.Documents;
 
 /// <summary>
 /// Turns <typeparamref name="T"/> instances into Lucene documents inside a Kentico indexing strategy: return
 /// <see cref="Write"/> from <c>MapToLuceneDocumentOrNull</c> and <see cref="CreateFacetsConfig"/> from
 /// <c>FacetsConfigFactory</c>. Kentico then adds its own fields (<c>ItemGuid</c>, <c>LanguageName</c>,
-/// <c>ContentTypeName</c>, <c>Url</c>) and builds the facets.
+/// <c>ContentTypeName</c>, <c>Url</c>) and builds the facets. Every document also gets the <see cref="SuiteAccess.FieldName"/> field
+/// from <see cref="SuiteDocument.Access"/>.
 /// </summary>
 /// <typeparam name="T">The document type.</typeparam>
 public sealed class SuiteDocumentWriter<T>
     where T : SuiteDocument, new()
 {
+    // One warning per document type per process: a strategy that never sets Access would otherwise log once per secured item.
+    private static int securedWithoutAccessReported;
+
     private readonly IReadOnlyList<SuiteDocumentField> fields;
 
     /// <summary>Creates a writer for <typeparamref name="T"/>; the type is validated once per process.</summary>
@@ -30,10 +36,20 @@ public sealed class SuiteDocumentWriter<T>
     /// </summary>
     public bool IncludeContentTypeFacet { get; init; }
 
+    /// <summary>
+    /// Receives the warning, once per document type per process, that a secured item was written as visible to nobody because its document
+    /// had no access that requires sign-in. The warning names the document type and item GUID only. Without a logger it is not reported.
+    /// </summary>
+    public ILogger? Logger { get; init; }
+
     /// <summary>Builds the Lucene document of <paramref name="document"/>.</summary>
     /// <param name="document">The values to index. Null values and empty collections add no field.</param>
     /// <param name="item">The item Kentico is indexing; its content type feeds the optional content type facet.</param>
     /// <returns>A new document; add raw fields to it for anything the writer does not cover.</returns>
+    /// <remarks>
+    /// A secured item (<see cref="IIndexEventItemModel.IsSecured"/>) whose document has no <see cref="SuiteDocument.Access"/>, or
+    /// <see cref="SuiteAccess.Public"/>, is written as <see cref="SuiteAccess.Nobody"/> and reported to <see cref="Logger"/>.
+    /// </remarks>
     public Document Write(T document, IIndexEventItemModel item)
     {
         ArgumentNullException.ThrowIfNull(document);
@@ -70,6 +86,11 @@ public sealed class SuiteDocumentWriter<T>
             result.Add(new FacetField(BaseDocumentProperties.CONTENT_TYPE_NAME, item.ContentTypeName));
         }
 
+        foreach (var token in Access(document, item).Tokens)
+        {
+            result.Add(new StringField(SuiteAccess.FieldName, token, Field.Store.NO));
+        }
+
         return result;
     }
 
@@ -84,6 +105,32 @@ public sealed class SuiteDocumentWriter<T>
         }
 
         return config;
+    }
+
+    /// <summary>
+    /// The access written for <paramref name="document"/>: its own, else public for an unsecured item. A secured item without access that
+    /// requires sign-in fails closed to <see cref="SuiteAccess.Nobody"/> and logs the first such item of the document type.
+    /// </summary>
+    /// <param name="document">The document being written.</param>
+    /// <param name="item">The item Kentico is indexing.</param>
+    /// <returns>The access to write.</returns>
+    private SuiteAccess Access(T document, IIndexEventItemModel item)
+    {
+        var access = document.Access ?? SuiteAccess.Public;
+        if (!item.IsSecured || access != SuiteAccess.Public)
+        {
+            return access;
+        }
+
+        if (Logger is not null && Interlocked.Exchange(ref securedWithoutAccessReported, 1) == 0)
+        {
+            // Type and GUID only: titles and text of secured items must not reach the logs.
+            Logger.LogWarning(
+                "Lucene Suite indexed secured item {ItemGuid} as visible to nobody: its {DocumentType} document has no access that requires sign-in. Set SuiteDocument.Access in the indexing strategy, for example SuiteAccess.Of(page). Further items of this document type are not reported.",
+                item.ItemGuid, typeof(T).Name);
+        }
+
+        return SuiteAccess.Nobody;
     }
 
     /// <summary>Adds one non-null scalar value.</summary>

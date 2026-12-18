@@ -6,8 +6,8 @@ namespace XperienceCommunity.Lucene.Suite.Documents;
 /// <see cref="SuiteDocumentWriter{T}"/> inside a Kentico indexing strategy.
 /// </summary>
 /// <remarks>
-/// The properties declared here hold the fields Kentico adds to every document itself, after the strategy maps it.
-/// The writer never writes them, except <see cref="Url"/> when it is set.
+/// The other properties declared here hold the fields Kentico adds to every document itself, after the strategy maps it.
+/// The writer never writes them, except <see cref="Url"/> when it is set; it always writes <see cref="Access"/>.
 /// </remarks>
 public abstract class SuiteDocument
 {
@@ -25,4 +25,11 @@ public abstract class SuiteDocument
     /// Kentico keeps it instead of resolving the page URL itself.
     /// </summary>
     public string? Url { get; init; }
+
+    /// <summary>
+    /// Who may see the document, written as the <see cref="SuiteAccess.FieldName"/> field and never read back from hits. Set it from the item
+    /// and every secured item whose text the document includes (<see cref="SuiteAccess.Combine"/>). When null, an unsecured item is
+    /// <see cref="SuiteAccess.Public"/> and a secured one <see cref="SuiteAccess.Nobody"/>; a secured item is never written as public.
+    /// </summary>
+    public SuiteAccess? Access { get; init; }
 }

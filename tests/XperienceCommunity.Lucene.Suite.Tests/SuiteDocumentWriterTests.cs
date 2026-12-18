@@ -67,8 +67,9 @@ public sealed class SuiteDocumentWriterTests
     [InlineData(typeof(DisplayOnBool), "Size: Display needs a stored string")]
     [InlineData(typeof(DisplayUnstored), "Body: Display needs a stored string")]
     [InlineData(typeof(DuplicateName), "Second: field name 'Same' is already used by First")]
-    [InlineData(typeof(ReservedItemGuid), "Key: 'ItemGuid' is a field Kentico adds")]
-    [InlineData(typeof(ReservedUrl), "Link: 'Url' is a field Kentico adds")]
+    [InlineData(typeof(ReservedItemGuid), "Key: 'ItemGuid' is a field every document gets")]
+    [InlineData(typeof(ReservedUrl), "Link: 'Url' is a field every document gets")]
+    [InlineData(typeof(ReservedAccess), "Gate: 'LuceneSuiteAccess' is a field every document gets")]
     [InlineData(typeof(EmptyName), "Blank: the field name is empty")]
     [InlineData(typeof(TwoKinds), "Note: give it one kind attribute")]
     [InlineData(typeof(SetCollection), "Labels: type HashSet`1 is not supported")]
@@ -425,6 +426,12 @@ public sealed class SuiteDocumentWriterTests
     {
         [SuiteTextField("Url")]
         public string? Link { get; set; }
+    }
+
+    public sealed class ReservedAccess : SuiteDocument
+    {
+        [SuiteKeywordField("LuceneSuiteAccess")]
+        public string? Gate { get; set; }
     }
 
     public sealed class EmptyName : SuiteDocument

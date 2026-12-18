@@ -1123,6 +1123,20 @@ static XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals.operator !=(
 static XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals.operator ==(XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals? left, XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTotals? right) -> bool
 static XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTrend.operator !=(XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTrend? left, XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTrend? right) -> bool
 static XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTrend.operator ==(XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTrend? left, XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsTrend? right) -> bool
+const XperienceCommunity.Lucene.Suite.Documents.SuiteAccess.FieldName = "LuceneSuiteAccess" -> string!
+static XperienceCommunity.Lucene.Suite.Documents.SuiteAccess.Combine(params XperienceCommunity.Lucene.Suite.Documents.SuiteAccess![]! accesses) -> XperienceCommunity.Lucene.Suite.Documents.SuiteAccess!
+static XperienceCommunity.Lucene.Suite.Documents.SuiteAccess.Members.get -> XperienceCommunity.Lucene.Suite.Documents.SuiteAccess!
+static XperienceCommunity.Lucene.Suite.Documents.SuiteAccess.Nobody.get -> XperienceCommunity.Lucene.Suite.Documents.SuiteAccess!
+static XperienceCommunity.Lucene.Suite.Documents.SuiteAccess.Of(bool isSecured, System.Collections.Generic.IEnumerable<string!>? roleNames) -> XperienceCommunity.Lucene.Suite.Documents.SuiteAccess!
+static XperienceCommunity.Lucene.Suite.Documents.SuiteAccess.Of(CMS.ContentEngine.IContentItemFieldsSource! item) -> XperienceCommunity.Lucene.Suite.Documents.SuiteAccess!
+static XperienceCommunity.Lucene.Suite.Documents.SuiteAccess.Public.get -> XperienceCommunity.Lucene.Suite.Documents.SuiteAccess!
+static XperienceCommunity.Lucene.Suite.Documents.SuiteAccess.Roles(System.Collections.Generic.IEnumerable<string!>! roleNames) -> XperienceCommunity.Lucene.Suite.Documents.SuiteAccess!
+XperienceCommunity.Lucene.Suite.Documents.SuiteAccess
+XperienceCommunity.Lucene.Suite.Documents.SuiteAccess.Tokens.get -> System.Collections.Generic.IReadOnlyList<string!>!
+XperienceCommunity.Lucene.Suite.Documents.SuiteDocument.Access.get -> XperienceCommunity.Lucene.Suite.Documents.SuiteAccess?
+XperienceCommunity.Lucene.Suite.Documents.SuiteDocument.Access.init -> void
+XperienceCommunity.Lucene.Suite.Documents.SuiteDocumentWriter<T>.Logger.get -> Microsoft.Extensions.Logging.ILogger?
+XperienceCommunity.Lucene.Suite.Documents.SuiteDocumentWriter<T>.Logger.init -> void
 XperienceCommunity.Lucene.Suite.Documents.SuiteDocument
 XperienceCommunity.Lucene.Suite.Documents.SuiteDocument.ContentTypeName.get -> string?
 XperienceCommunity.Lucene.Suite.Documents.SuiteDocument.ContentTypeName.init -> void
