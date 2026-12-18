@@ -1,10 +1,24 @@
 @model SuiteSearchPage
 @using Microsoft.AspNetCore.Html
-@* What natural-language filters did to the visitor's sentence: the applied filters' labels and the words searched, with a link that searches the
-   sentence as typed. Rendered only when the search was turned into filters; every value is encoded as text. *@
+@* What natural-language filters did to the visitor's sentence: each applied filter's label with its values, and the words searched, with a link
+   that searches the sentence as typed. Rendered only when the search was turned into filters; every value is encoded as text. *@
 @{
     var interpretation = Model.Interpretation!;
-    string filters = string.Join(", ", interpretation.Filters.Select(filter => filter.Label));
+    // "Brand: Ironbark Tool Co.; Sort: Price, low to high": a value shows as its option's label when the filter lists that option.
+    string filters = string.Join("; ", interpretation.Filters.Select(filter =>
+    {
+        var options = Model.Filters.FirstOrDefault(entry => string.Equals(entry.Name, filter.Name, StringComparison.OrdinalIgnoreCase))?.Options;
+        return $"{filter.Label}: {string.Join(", ", filter.Values.Select(value => options?.FirstOrDefault(option => option.Value == value)?.Label ?? Shown(value)))}";
+    }));
+
+    // A range value "min..max" as "min–max", or "≥ min" and "≤ max" when one side is open; other values as bound.
+    static string Shown(string value) => value.Split("..") switch
+    {
+        [var min, var max] when min.Length > 0 && max.Length > 0 => $"{min}–{max}",
+        [var min, ""] when min.Length > 0 => $"≥ {min}",
+        ["", var max] when max.Length > 0 => $"≤ {max}",
+        _ => value,
+    };
 }
 <p class="lucene-suite-interpretation">
     @(interpretation.Text.Length > 0

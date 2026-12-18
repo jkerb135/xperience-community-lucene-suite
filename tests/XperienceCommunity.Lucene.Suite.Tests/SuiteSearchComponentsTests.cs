@@ -60,7 +60,7 @@ public sealed partial class SuiteSearchComponentsTests
 
     private static readonly SuiteSearchDefinition<ProductDocument> Definition = SuiteSearchDefinition<ProductDocument>.Create(Index, b => b
         .Filter<RangeFilter>("price", d => d.Price)
-        .Filter<SortFilter>("sort", new SortFilterProperties().Option("price", nameof(ProductDocument.Price))));
+        .Filter<SortFilter>("sort", new SortFilterProperties().Option("price", nameof(ProductDocument.Price), label: "Price, low to high")));
 
     private const string All = "?price=..1000&sort=price";
 
@@ -250,6 +250,19 @@ public sealed partial class SuiteSearchComponentsTests
         string page = await Get(host, InterpretedQuery + part, path: region == "results" ? "/test/widget/results/Store/all" : Page);
 
         Assert.Equal(shown, Region(page, region).Contains("lucene-suite-interpretation", StringComparison.Ordinal));
+    }
+
+    // Bug: an open range reads as a raw "..25" or as a negative number, instead of naming the bound that applies.
+    [Theory]
+    [InlineData("..25", "Showing price: &#x2264; 25 for")]
+    [InlineData("10..", "Showing price: &#x2265; 10 for")]
+    public async Task TheNotice_NamesAnOpenRangesBound(string range, string expected)
+    {
+        await using var host = await StartInterpreting(new FakeChat(_ => $$"""{"filters":{"price":["{{range}}"]},"text":"mallet"}"""));
+
+        string page = await Get(host, InterpretedQuery + "&part=interpretation");
+
+        Assert.Contains(expected, Region(page, "interpretation"), StringComparison.Ordinal);
     }
 
     // Bug: after an interpretation, page 2 or a removed filter runs the visitor's sentence again, so it is not the same search page 1 showed.

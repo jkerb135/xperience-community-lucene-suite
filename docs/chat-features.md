@@ -83,7 +83,7 @@ Only the submitted search is interpreted. From then on it is an ordinary filtere
 
 ## The notice
 
-The Results widget and the `<lucene-suite-interpretation search="…" />` tag helper show *Showing Brand, Price for “mallet”* (or *Showing Brand, Price* when no words are left) with a link labeled *Search the words instead*. The link searches the sentence as typed with `nl=off`. Nothing renders when the search ran as typed. In code, `LuceneSuiteHtmlHelper.InterpretationAsync(search)` renders the same.
+The Results widget and the `<lucene-suite-interpretation search="…" />` tag helper show each applied filter's label with its values, as in *Showing Brand: Hart; Price: ≤ 50 for “mallet”* (or without *for “…”* when no words are left) with a link labeled *Search the words instead*. The link searches the sentence as typed with `nl=off`. A facet or sort value shows as its option's label when the filter lists that option, else as bound; a range shows as *10–50*, *≥ 10* or *≤ 50*. Nothing renders when the search ran as typed. In code, `LuceneSuiteHtmlHelper.InterpretationAsync(search)` renders the same.
 
 The view is `~/Views/Shared/LuceneSuite/Interpretation.cshtml`, with the `SuiteSearchPage` as its model; a site overrides it by placing a view at the same path. The strings are `Interpretation.Showing`, `Interpretation.ShowingFilters` and `Interpretation.SearchWords` ([Localization](localization)).
 
