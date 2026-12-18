@@ -159,6 +159,11 @@ internal sealed class SuiteSearchOptionsValidator : IValidateOptions<SuiteSearch
             failures.Add($"{semantic}{nameof(semanticOptions.QueryTimeout)} must be greater than zero (was {semanticOptions.QueryTimeout}).");
         }
 
+        if (semanticOptions.DocumentTimeout <= TimeSpan.Zero)
+        {
+            failures.Add($"{semantic}{nameof(semanticOptions.DocumentTimeout)} must be greater than zero (was {semanticOptions.DocumentTimeout}).");
+        }
+
         if (semanticOptions.LexicalCandidates < 1)
         {
             failures.Add($"{semantic}{nameof(semanticOptions.LexicalCandidates)} must be at least 1 (was {semanticOptions.LexicalCandidates}).");

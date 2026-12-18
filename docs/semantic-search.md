@@ -139,7 +139,7 @@ public sealed class StoreDocument : SuiteDocument
 
 ## Write documents with `WriteAsync`
 
-Give the writer the generator, and return `WriteAsync` instead of `Write` from `MapToLuceneDocumentOrNull` ([Typed documents › Write documents in your indexing strategy](typed-documents#write-documents-in-your-indexing-strategy)). Pass the Suite's semantic settings too, so the writer applies `EmbedSecuredDocuments` ([below](#secured-documents)). Kentico creates indexing strategies through dependency injection, so the strategy receives both in its constructor:
+Give the writer the generator, and return `WriteAsync` instead of `Write` from `MapToLuceneDocumentOrNull` ([Typed documents › Write documents in your indexing strategy](typed-documents#write-documents-in-your-indexing-strategy)). Pass the Suite's semantic settings too, so the writer applies `EmbedSecuredDocuments` ([below](#secured-documents)) and `DocumentTimeout` ([Settings](#settings)); without them it applies their defaults. Kentico creates indexing strategies through dependency injection, so the strategy receives both in its constructor:
 
 ```csharp
 using Kentico.Xperience.Lucene.Core.Indexing;
@@ -178,7 +178,7 @@ public sealed class ProductIndexingStrategy(
 
 `WriteAsync` builds the document exactly as `Write` does, calls the generator once with the semantic text, and adds the embedding, scaled to unit length, as the stored binary field `SuiteEmbedding.FieldName` (`LuceneSuiteEmbedding`, 4 bytes per dimension: about 3 KB per document at 768 dimensions), with the generator's model id in `SuiteEmbedding.ModelFieldName` (`LuceneSuiteEmbeddingModel`) when it reports one. No document may declare a field of either name.
 
-**When the generator fails** (the provider is down, the call times out, the vector is empty), the document is still written, without an embedding: it is found by its words only. The writer's `Logger` gets one warning per document type per process: *Lucene Suite indexed item … without an embedding: generating the embedding of its … document failed (exception type). It is still found by its words.* It names the item's GUID, the document type and the exception's type, never the text. A canceled rebuild throws `OperationCanceledException` instead.
+**When the generator fails** (the provider is down, the call takes longer than `DocumentTimeout`, the vector is empty), the document is still written, without an embedding: it is found by its words only. The writer's `Logger` gets one warning per document type per process: *Lucene Suite indexed item … without an embedding: generating the embedding of its … document failed (exception type). It is still found by its words.* It names the item's GUID, the document type and the exception's type, never the text. A canceled rebuild throws `OperationCanceledException` instead.
 
 ### Secured documents
 
@@ -223,6 +223,7 @@ Under `LuceneSuite:Semantic`, one set for every index:
 | `LuceneSuite:Semantic:VectorCandidates` | 50 | at least 1 | Most documents fused for their meaning, closest first. |
 | `LuceneSuite:Semantic:MinSimilarity` | 0.55 | 0 – 1 | Lowest cosine similarity for a document to be fused for its meaning. Raise it when Hybrid returns unrelated documents; lower it when it misses related ones. |
 | `LuceneSuite:Semantic:RrfK` | 60 | above zero | The k of Reciprocal Rank Fusion. A larger k flattens the difference between top and lower ranks. |
+| `LuceneSuite:Semantic:DocumentTimeout` | 00:00:10 | above zero | Longest wait for the embedding of one document at index time. After it the document is indexed without an embedding and is found by its words only. Applied by writers given `Semantic`. |
 | `LuceneSuite:Semantic:EmbedSecuredDocuments` | false | true or false | Whether members-only and role-restricted documents are embedded at index time ([Secured documents](#secured-documents)). Applied by writers given `Semantic`. |
 
 A value outside its range stops the application at startup with an `OptionsValidationException` naming the key.

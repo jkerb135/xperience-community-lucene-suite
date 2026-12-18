@@ -1,3 +1,5 @@
+using System.Diagnostics;
+
 using Kentico.Xperience.Lucene.Core.Indexing;
 
 using Lucene.Net.Documents;
@@ -92,6 +94,26 @@ public sealed class SemanticIndexingTests
         Assert.Empty(logger.Exceptions);
     }
 
+    // Bug: a provider that hangs stalls the rebuild on each document, or the timed-out document is not written.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task WriteAsync_WhenTheGeneratorTakesLongerThanTheTimeout_WritesTheDocumentWithoutAVector(bool ignoresCancellation)
+    {
+        var writer = new SuiteDocumentWriter<GuideDocument>
+        {
+            Embeddings = new FakeEmbeddings(_ => [1f, 0f], delay: TimeSpan.FromSeconds(30), ignoreCancellation: ignoresCancellation),
+            Semantic = new SuiteSemanticOptions { DocumentTimeout = TimeSpan.FromMilliseconds(100) },
+        };
+        var stopwatch = Stopwatch.StartNew();
+
+        var document = await writer.WriteAsync(new GuideDocument { Title = "Sharpening" }, Item());
+
+        Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(10), $"The writer waited {stopwatch.Elapsed} for the provider.");
+        Assert.Equal("Sharpening", document.Get(nameof(GuideDocument.Title)));
+        Assert.Null(document.GetField(SuiteEmbedding.FieldName));
+    }
+
     // Bug: a canceled rebuild is swallowed as a provider failure and the document is written without its vector.
     [Fact]
     public async Task WriteAsync_WithACanceledToken_Throws()
@@ -184,7 +206,9 @@ public sealed class SemanticIndexingTests
 /// <param name="vectors">The vector of a text; may throw to fail the call.</param>
 /// <param name="delay">How long each call takes, honoring cancellation.</param>
 /// <param name="model">The model id the generator reports in its metadata; null reports no metadata.</param>
-internal sealed class FakeEmbeddings(Func<string, float[]> vectors, TimeSpan delay = default, string? model = null) : IEmbeddingGenerator<string, Embedding<float>>
+/// <param name="ignoreCancellation">Whether the delay ignores cancellation, like a provider client without a timeout.</param>
+internal sealed class FakeEmbeddings(Func<string, float[]> vectors, TimeSpan delay = default, string? model = null, bool ignoreCancellation = false)
+    : IEmbeddingGenerator<string, Embedding<float>>
 {
     private readonly Lock gate = new();
 
@@ -202,7 +226,7 @@ internal sealed class FakeEmbeddings(Func<string, float[]> vectors, TimeSpan del
 
         if (delay > TimeSpan.Zero)
         {
-            await Task.Delay(delay, cancellationToken);
+            await Task.Delay(delay, ignoreCancellation ? CancellationToken.None : cancellationToken);
         }
 
         return [.. texts.Select(text => new Embedding<float>(vectors(text)))];

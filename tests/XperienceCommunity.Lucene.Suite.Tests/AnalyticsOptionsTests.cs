@@ -195,6 +195,7 @@ public sealed class AnalyticsOptionsTests
     // Bug: a setting that makes Hybrid search fuse nothing, divide by zero or never wait for the embedding starts the site instead of failing it.
     [Theory]
     [InlineData("QueryTimeout", "00:00:00")]
+    [InlineData("DocumentTimeout", "-00:00:01")]
     [InlineData("LexicalCandidates", "0")]
     [InlineData("VectorCandidates", "-1")]
     [InlineData("MinSimilarity", "-0.1")]

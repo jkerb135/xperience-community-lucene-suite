@@ -104,6 +104,12 @@ public sealed class SuiteSemanticOptions
     /// keeps the text on your servers, or one you may share secured content with.
     /// </summary>
     public bool EmbedSecuredDocuments { get; set; }
+
+    /// <summary>
+    /// Longest wait for the embedding of one document at index time; after it the document is indexed without an embedding and is found by its
+    /// words only. Default 10 seconds, greater than zero.
+    /// </summary>
+    public TimeSpan DocumentTimeout { get; set; } = TimeSpan.FromSeconds(10);
 }
 
 /// <summary>Limits on reading the text of asset files for indexing (<c>LuceneSuite:AssetText</c>), applied by <see cref="Documents.SuiteAssetText"/>.</summary>

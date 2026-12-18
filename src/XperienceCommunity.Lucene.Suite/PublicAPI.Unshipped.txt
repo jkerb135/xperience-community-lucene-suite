@@ -2602,3 +2602,5 @@ XperienceCommunity.Lucene.Suite.Documents.SuiteDocumentWriter<T>.Semantic.init -
 XperienceCommunity.Lucene.Suite.Search.SuiteSemanticOptions.EmbedSecuredDocuments.get -> bool
 XperienceCommunity.Lucene.Suite.Search.SuiteSemanticOptions.EmbedSecuredDocuments.set -> void
 const XperienceCommunity.Lucene.Suite.Semantic.SuiteEmbedding.ModelFieldName = "LuceneSuiteEmbeddingModel" -> string!
+XperienceCommunity.Lucene.Suite.Search.SuiteSemanticOptions.DocumentTimeout.get -> System.TimeSpan
+XperienceCommunity.Lucene.Suite.Search.SuiteSemanticOptions.DocumentTimeout.set -> void

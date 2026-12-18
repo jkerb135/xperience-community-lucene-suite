@@ -65,7 +65,7 @@ public sealed class SuiteDocumentWriter<T>
 
     /// <summary>
     /// The site's <c>LuceneSuite:Semantic</c> settings <see cref="WriteAsync"/> applies: whether secured documents are
-    /// embedded. Null, the default, applies their defaults. Pass <c>IOptions&lt;SuiteSearchOptions&gt;.Value.Semantic</c>.
+    /// embedded and how long one embedding may take. Null, the default, applies their defaults. Pass <c>IOptions&lt;SuiteSearchOptions&gt;.Value.Semantic</c>.
     /// </summary>
     public SuiteSemanticOptions? Semantic { get; init; }
 
@@ -150,7 +150,10 @@ public sealed class SuiteDocumentWriter<T>
     /// <param name="document">The values to index.</param>
     /// <param name="item">The item Kentico is indexing.</param>
     /// <param name="cancellationToken">Cancels the embedding call.</param>
-    /// <returns>A new document; without an embedding when the generator fails, which is reported to <see cref="Logger"/> once per document type.</returns>
+    /// <returns>
+    /// A new document; without an embedding when the generator fails or takes longer than <see cref="SuiteSemanticOptions.DocumentTimeout"/>, which
+    /// is reported to <see cref="Logger"/> once per document type.
+    /// </returns>
     /// <exception cref="OperationCanceledException">When <paramref name="cancellationToken"/> is canceled.</exception>
     /// <remarks>Calls the generator once per document, with <see cref="SuiteEmbeddingPurpose.Document"/> as the purpose.</remarks>
     public async Task<Document> WriteAsync(T document, IIndexEventItemModel item, CancellationToken cancellationToken = default)
@@ -166,7 +169,11 @@ public sealed class SuiteDocumentWriter<T>
 
         try
         {
-            var vector = await Embeddings.GenerateVectorAsync(input, SuiteEmbeddingPurpose.Options(SuiteEmbeddingPurpose.Document), cancellationToken);
+            // The generator gets the timeout through its token; WaitAsync stops waiting for one that ignores it.
+            using var timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeoutSource.CancelAfter(semantic.DocumentTimeout);
+            var vector = await Embeddings.GenerateVectorAsync(input, SuiteEmbeddingPurpose.Options(SuiteEmbeddingPurpose.Document), timeoutSource.Token)
+                .WaitAsync(semantic.DocumentTimeout, cancellationToken);
             result.Add(new StoredField(SuiteEmbedding.FieldName, SuiteEmbedding.Encode(vector.Span)
                 ?? throw new InvalidOperationException("The embedding generator returned an empty, zero or non-finite vector.")));
             // The model is stored with the vector, so searches never compare it with another model's embeddings.
