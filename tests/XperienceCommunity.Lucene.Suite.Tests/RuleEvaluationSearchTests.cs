@@ -374,14 +374,9 @@ public sealed class RuleEvaluationSearchTests
         Assert.Equal([2], response.FiredRuleIds);
     }
 
-    // Bug: an assumed condition is ignored, matches a condition of another type or other settings, depends on member order or whitespace in
-    // the settings, still runs the developer's code, or applies to a visitor's search.
+    // Bug: an assumed developer condition is ignored, matches a condition of another type or other settings, depends on whitespace in the
+    // settings, still runs the developer's code, or applies to a visitor's search.
     [Theory]
-    [InlineData("""{"type":"LuceneSuite.MemberRole","properties":{"memberRoles":["editors"]}}""", """{"memberRoles":["editors"]}""", "LuceneSuite.MemberRole", true)]
-    [InlineData("""{"type":"LuceneSuite.MemberRole","properties":{"memberRoles":["editors"]}}""", """{"memberRoles":["authors"]}""", "LuceneSuite.MemberRole", false)]
-    [InlineData("""{"type":"LuceneSuite.MemberRole","properties":{"memberRoles":["editors"]}}""", null, "LuceneSuite.SignedInMember", false)]
-    [InlineData("""{"type":"LuceneSuite.SignedInMember"}""", null, "LuceneSuite.SignedInMember", true)]
-    [InlineData("""{"type":"LuceneSuite.SignedInMember"}""", """{}""", "luceneSuite.signedInMember", true)]
     [InlineData("""{"type":"Tests.Eval.Flag","properties":{"matches":false}}""", """ { "matches" : false } """, "Tests.Eval.Flag", true)]
     [InlineData("""{"type":"Tests.Eval.Flag","properties":{"matches":false}}""", """{"matches":true}""", "Tests.Eval.Flag", false)]
     [InlineData("""{"type":"Tests.Eval.Throws"}""", null, "Tests.Eval.Throws", true)]
@@ -411,6 +406,32 @@ public sealed class RuleEvaluationSearchTests
         static JsonElement? Parse(string? json) => json is null ? null : JsonDocument.Parse(json).RootElement.Clone();
 
         Assert.Equal(equal, RuleSerializer.Canonical(Parse(left)) == RuleSerializer.Canonical(Parse(right)));
+    }
+
+    // Bug: an assumed member condition only matches a rule condition with exactly its settings, so a rule for "Editors or Authors" ignores an
+    // assumed editor; Signed-in member alone fires a role rule; the roles of several assumed conditions don't add up; or a visitor's search
+    // can assume a member.
+    [Theory]
+    [InlineData("""["editors"]""", """{"type":"LuceneSuite.MemberRole","properties":{"memberRoles":["editors","authors"]}}""", true)]
+    [InlineData("""["editors"]""", """{"type":"LuceneSuite.MemberRole","properties":{"memberRoles":["authors","editors"]}}""", true)]
+    [InlineData("""["editors"]""", """{"type":"LuceneSuite.MemberRole","properties":{"memberRoles":["authors"]}}""", false)]
+    [InlineData("""["editors"]""", """{"type":"LuceneSuite.SignedInMember"}""", true)]
+    [InlineData(null, """{"type":"LuceneSuite.SignedInMember"}""", true)]
+    [InlineData(null, """{"type":"LuceneSuite.MemberRole","properties":{"memberRoles":["editors"]}}""", false)]
+    [InlineData("""["authors"]|["editors"]""", """{"type":"LuceneSuite.MemberRole","properties":{"memberRoles":["editors"]}}""", true)]
+    public void AssumedMemberConditions_SimulateASignedInMemberWithTheirRoles(string? roles, string condition, bool fires)
+    {
+        // Each "|"-separated list is one assumed Member is in role condition; null assumes Signed-in member.
+        RuleTypedEntry[] assumed = roles is null
+            ? [new("luceneSuite.signedInMember", null)]
+            : [.. roles.Split('|').Select(list => new RuleTypedEntry("LuceneSuite.MemberRole", JsonDocument.Parse($$"""{"memberRoles":{{list}}}""").RootElement.Clone()))];
+        var rule = Rule(1, Group(condition), Pin(Grinder, 1));
+
+        var admin = Search(new Setup(), [rule], "espresso", configure: request => request with { IsAdminSearch = true, AssumedConditions = assumed });
+        var visitor = Search(new Setup(), [rule], "espresso", configure: request => request with { AssumedConditions = assumed });
+
+        Assert.Equal(fires ? [1] : [], admin.FiredRuleIds);
+        Assert.Empty(visitor.FiredRuleIds);
     }
 
     // Bug: an assumed developer condition still runs its code (a slow or failing condition then skips the rule the admin asked about).

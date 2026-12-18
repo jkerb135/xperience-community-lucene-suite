@@ -26,7 +26,10 @@ internal sealed record RuleInput(
     Lazy<bool> SignedInMember,
     Lazy<IReadOnlySet<string>> MemberRoles)
 {
-    /// <summary>Conditions treated as met without being evaluated: a rule condition of the same type with equal settings matches.</summary>
+    /// <summary>
+    /// Developers' conditions treated as met without being evaluated: a rule condition of the same type with equal settings matches. Built-in
+    /// member conditions are not listed here; they set the simulated member instead.
+    /// </summary>
     public IReadOnlyList<RuleTypedEntry> Assumed { get; init; } = [];
 
     /// <summary>Whether a condition of <paramref name="type"/> with <paramref name="properties"/> is assumed met.</summary>
@@ -44,23 +47,22 @@ internal sealed record RuleInput(
         return Assumed.Any(assumed => string.Equals(assumed.Type, type, StringComparison.OrdinalIgnoreCase) && RuleSerializer.Canonical(assumed.Properties) == settings);
     }
 
-    /// <summary>Whether a built-in member condition is assumed met: Signed-in member, or Member is in role with the same roles in the same order.</summary>
-    /// <param name="member">The condition.</param>
-    /// <returns>True when assumed.</returns>
-    public bool Assumes(RuleMember member) =>
-        Assumed.Count > 0
-        && (member.Roles is not { } roles
-            ? Assumes(RulePresets.SignedInMember, null)
-            : Assumes(RulePresets.MemberRole, JsonSerializer.SerializeToElement(new MemberRoleConditionProperties { MemberRoles = roles }, RuleSerializer.Options)));
-
     /// <summary>The input of a search, with the visitor's contact groups and membership read on first use.</summary>
     /// <param name="request">The search; an admin search or a preview is never the visitor's, so it has no contact groups and no member.</param>
     /// <param name="nowUtc">Evaluation time for validity windows.</param>
     /// <param name="services">Resolves <see cref="ContactGroupReader"/> and <see cref="MemberRoleReader"/> on first use.</param>
-    /// <returns>The input; the request's own contact groups, when set, replace the visitor's, and an admin search's assumed conditions are kept.</returns>
+    /// <returns>
+    /// The input; the request's own contact groups, when set, replace the visitor's. An admin search's assumed member conditions make the
+    /// visitor a signed-in member with the union of their roles; its other assumed conditions are kept in <see cref="Assumed"/>.
+    /// </returns>
     public static RuleInput Of(SuiteSearchRequest request, DateTime nowUtc, IServiceProvider services)
     {
         bool noVisitor = request.IsAdminSearch || request.IsPreview;
+        // Only the admin's own searches may assume conditions; a visitor's search never does, whatever its request holds.
+        var assumed = request.IsAdminSearch ? request.AssumedConditions ?? [] : [];
+        var members = assumed.Where(IsMember).ToList();
+        // The query tester's simulated member: signed in, in every role an assumed Member is in role condition names.
+        IReadOnlySet<string>? assumedRoles = members.Count > 0 ? members.SelectMany(Roles).ToHashSet(StringComparer.Ordinal) : null;
         return new(
             request.IndexName,
             request.Query,
@@ -68,13 +70,29 @@ internal sealed record RuleInput(
             new Lazy<IReadOnlySet<string>>(() => request.ContactGroups
                 ?? (noVisitor ? new HashSet<string>(StringComparer.Ordinal) : services.GetRequiredService<ContactGroupReader>().Get())),
             nowUtc,
-            new Lazy<bool>(() => !noVisitor && services.GetRequiredService<MemberRoleReader>().SignedIn()),
-            new Lazy<IReadOnlySet<string>>(() => noVisitor ? new HashSet<string>(StringComparer.Ordinal) : services.GetRequiredService<MemberRoleReader>().Roles()))
+            new Lazy<bool>(() => assumedRoles is not null || (!noVisitor && services.GetRequiredService<MemberRoleReader>().SignedIn())),
+            new Lazy<IReadOnlySet<string>>(() => assumedRoles
+                ?? (noVisitor ? new HashSet<string>(StringComparer.Ordinal) : services.GetRequiredService<MemberRoleReader>().Roles())))
         {
-            // Only the admin's own searches may assume conditions; a visitor's search never does, whatever its request holds.
-            Assumed = request.IsAdminSearch ? request.AssumedConditions ?? [] : [],
+            Assumed = [.. assumed.Where(entry => !IsMember(entry))],
         };
     }
+
+    /// <summary>Whether an assumed condition is a built-in member condition (Signed-in member or Member is in role).</summary>
+    /// <param name="entry">The assumed condition.</param>
+    /// <returns>True for a member condition.</returns>
+    private static bool IsMember(RuleTypedEntry entry) =>
+        string.Equals(entry.Type, RulePresets.SignedInMember, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(entry.Type, RulePresets.MemberRole, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The role code names an assumed Member is in role condition names; none for Signed-in member or unreadable settings.</summary>
+    /// <param name="entry">The assumed member condition.</param>
+    /// <returns>The non-blank role names.</returns>
+    private static IEnumerable<string> Roles(RuleTypedEntry entry) =>
+        entry.Properties is { ValueKind: JsonValueKind.Object } properties
+        && properties.TryGetProperty("memberRoles", out var roles) && roles.ValueKind == JsonValueKind.Array
+            ? roles.EnumerateArray().Where(role => role.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(role.GetString())).Select(role => role.GetString()!)
+            : [];
 }
 
 /// <summary>A pin after conflict resolution.</summary>
@@ -216,7 +234,6 @@ internal static class RuleEngine
         && (condition.ContactGroups is not { } groups || groups.Any(input.ContactGroups.Value.Contains))
         // Likewise last: the member's roles are read only for a role condition, after the cheaper signed-in check.
         && (condition.Member is not { } member
-            || input.Assumes(member)
             || (input.SignedInMember.Value && (member.Roles is not { } roles || roles.Any(input.MemberRoles.Value.Contains))));
 
     // Query and pattern are both normalized (single spaces, no edges), so whole-word matching is a substring

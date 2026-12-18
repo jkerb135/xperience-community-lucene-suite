@@ -1426,7 +1426,7 @@
     <value>Use the shared conditions</value>
   </data>
   <data name="lucenesuite.client.assume.intro" xml:space="preserve">
-    <value>Rules treat these conditions as met without evaluating them. A rule's condition counts as met when it has the same type and the same settings. Only the query tester uses them; visitors' searches never do.</value>
+    <value>Member conditions make the visitor a signed-in member in the roles they name. A developer's condition counts as met, without running, when a rule's condition has the same type and settings. Only the query tester uses them; visitors' searches never do.</value>
   </data>
   <data name="lucenesuite.client.assume.empty" xml:space="preserve">
     <value>No conditions assumed: rules evaluate every condition.</value>
