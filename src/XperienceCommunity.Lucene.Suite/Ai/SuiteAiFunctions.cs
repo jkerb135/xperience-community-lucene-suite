@@ -38,7 +38,7 @@ public sealed class SuiteAiFunctions
 
     private const string IndexText = "Index name, as list_indexes returns it.";
     private const string FromText = "First UTC day of the range, yyyy-MM-dd.";
-    private const string ToText = "Last UTC day of the range, yyyy-MM-dd; not after today. The range may span at most the report retention (90 days by default).";
+    private const string ToText = "Last UTC day of the range, yyyy-MM-dd; not after today. The range spans at most the daily report retention (762 days by default).";
     private const string LanguageText = "Content language code name, to count only searches in that language; omit for every language.";
     private const string SegmentText = "Segment ID from list_indexes, to count only that segment's searches; omit for all searches.";
     private const string TakeText = "How many rows to return, 1 to 50.";
