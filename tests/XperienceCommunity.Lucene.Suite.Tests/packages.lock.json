@@ -914,6 +914,12 @@
           "XperienceCommunity.Lucene.Suite": "[0.5.0-preview, )"
         }
       },
+      "xperiencecommunity.lucene.suite.seeder": {
+        "type": "Project",
+        "dependencies": {
+          "XperienceCommunity.Lucene.Suite": "[0.5.0-preview, )"
+        }
+      },
       "xperiencecommunity.lucene.suite.widgets": {
         "type": "Project",
         "dependencies": {

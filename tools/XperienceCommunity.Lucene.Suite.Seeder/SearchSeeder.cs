@@ -7,7 +7,7 @@ using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.Analytics.Rollup;
 using XperienceCommunity.Lucene.Suite.Search;
 
-namespace XperienceCommunity.Lucene.Suite.Tests.Seeding;
+namespace XperienceCommunity.Lucene.Suite.Seeder;
 
 /// <summary>Raw rows generated for a range, with the number of logical searches started per day.</summary>
 internal sealed record SeedTraffic(List<RawSearchRow> Searches, List<RawInteractionRow> Interactions, IReadOnlyDictionary<DateOnly, int> LogicalSearches);
@@ -195,7 +195,8 @@ internal static class SearchSeeder
     }
 
     /// <summary>
-    /// Seeds the range under the rollup lock in one serializable transaction; returns the range and the SearchDaily and ItemDaily rows written.
+    /// Seeds the range under the rollup lock in one serializable transaction, and, when there is no rollup watermark, sets it to the day before the job's first day (the earliest raw search day, or today);
+    /// returns the range and the SearchDaily and ItemDaily rows written.
     /// <paramref name="rollup"/> gets the range and the index's languages (<see cref="Languages"/>); a row outside the range or index, or with a
     /// language the site would not record for the index, writes nothing and throws.
     /// </summary>
@@ -225,13 +226,22 @@ internal static class SearchSeeder
         }
 
         // An index with several languages records each search's language; one with a single language records none.
-        if (kpis.Any(kpi => languages.Count > 1 ? !languages.Contains(kpi.LanguageName ?? "", StringComparer.Ordinal) : kpi.LanguageName is not null))
+        bool Foreign(string? language) => languages.Count > 1 ? !languages.Contains(language ?? "", StringComparer.Ordinal) : language is not null;
+        if (kpis.Any(kpi => Foreign(kpi.LanguageName)) || items.Any(item => Foreign(item.LanguageName)))
         {
             throw new InvalidOperationException($"Generated rows of '{indexName}' must carry one of its languages ({string.Join(", ", languages)}) when it lists several, and none otherwise.");
         }
 
         BulkCopy(connection, transaction, "LuceneSuite_SearchDaily", ToTable(kpis));
         BulkCopy(connection, transaction, "LuceneSuite_ItemDaily", ToTable(items));
+        // Reports call every day after the watermark not final, and with no watermark and no raw searches the job never sets one.
+        // With no watermark the job has rolled nothing, so every daily row is seeded and its first day will be the earliest raw day (or today):
+        // the days before that are final, and the job still rolls every live day.
+        var firstLive = Scalar(connection, transaction, "SELECT MIN(ReceivedUtc) FROM LuceneSuite_SearchEvent") is DateTime earliestRaw && DateOnly.FromDateTime(earliestRaw) < today
+            ? DateOnly.FromDateTime(earliestRaw)
+            : today;
+        Scalar(connection, transaction, "UPDATE CMS_SettingsKey SET KeyValue = @day WHERE KeyName = @key AND TRY_CONVERT(date, NULLIF(KeyValue, ''), 23) IS NULL",
+            ("@day", firstLive.AddDays(-1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)), ("@key", AnalyticsModuleInstaller.WatermarkKeyName));
         transaction.Commit();
         return (from, to, kpis.Count, items.Count);
     }
@@ -392,9 +402,10 @@ internal static class SearchSeeder
         table.Columns.Add(nameof(ItemDailyInfo.ClickedSearches), typeof(int));
         table.Columns.Add(nameof(ItemDailyInfo.ClickPositionSum), typeof(long));
         table.Columns.Add(nameof(ItemDailyInfo.Conversions), typeof(int));
+        table.Columns.Add(nameof(ItemDailyInfo.LanguageName), typeof(string));
         foreach (var item in items)
         {
-            table.Rows.Add(RollupScheduler.Midnight(item.Day), item.IndexName, item.ItemGuid, item.ClickedSearches, item.ClickPositionSum, item.Conversions);
+            table.Rows.Add(RollupScheduler.Midnight(item.Day), item.IndexName, item.ItemGuid, item.ClickedSearches, item.ClickPositionSum, item.Conversions, (object?)item.LanguageName ?? DBNull.Value);
         }
 
         return table;

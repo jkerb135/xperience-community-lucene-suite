@@ -12,8 +12,8 @@ using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Rules;
 using XperienceCommunity.Lucene.Suite.Search;
 using XperienceCommunity.Lucene.Suite.Segments;
+using XperienceCommunity.Lucene.Suite.Seeder;
 using XperienceCommunity.Lucene.Suite.Synonyms;
-using XperienceCommunity.Lucene.Suite.Tests.Seeding;
 
 using static XperienceCommunity.Lucene.Suite.Tests.DatabaseTestHost;
 
@@ -42,13 +42,13 @@ public sealed class SearchReportsPageDatabaseTests
         Assert.Equal(0, result.Previous!.Searches);
         Assert.True(result.PreviousIsPartial);
         Assert.Equal("2030-01-30", result.FirstDataDay);
-        Assert.Null(result.CompleteThrough);
+        Assert.Equal("2030-02-28", result.CompleteThrough);
         Assert.Equal(30, result.Days.Count);
         Assert.Equal(overview.Current.Searches, result.Days.Sum(day => day.Searches));
         Assert.Equal(
             (overview.Current.ConvertedSearches, overview.Current.Clicks, overview.Current.ClickPositionSum, overview.Current.SessionDays),
             (result.Days.Sum(day => day.ConvertedSearches), result.Days.Sum(day => day.Clicks), result.Days.Sum(day => day.ClickPositionSum), result.Days.Sum(day => day.SessionDays)));
-        Assert.DoesNotContain(result.Days, day => day.IsComplete);
+        Assert.All(result.Days, day => Assert.True(day.IsComplete));
         Assert.Equal(overview.Current.Searches, result.Latency!.Buckets.Sum());
         Assert.Equal(9, result.Latency.BucketUpperBoundsMs.Count);
         Assert.NotNull(result.Latency.P50);

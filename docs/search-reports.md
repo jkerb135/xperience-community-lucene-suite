@@ -274,8 +274,8 @@ The site can show these numbers outside the admin, for example on an internal da
 
 A new site has no searches to report. For a development or demo database, the reports, insights and suggestions can be filled with plausible generated history; this can't be done in the admin, and it must never be done on a production database.
 
-A developer runs the seed runner from the repository's test project against the demo database.
-[Seed demo search history](demo-data#run-the-seed-runner)
+A developer runs the seeder from the repository against the demo database.
+[Seed demo search history](demo-data#run-the-seeder)
 {: .developer }
 
 ### Related pages

@@ -12,4 +12,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/XperienceCommunity.Lucene.Suite.Tests/XperienceCommunity.Lucene.Suite.Tests.csproj" />
   </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/XperienceCommunity.Lucene.Suite.Seeder/XperienceCommunity.Lucene.Suite.Seeder.csproj" />
+  </Folder>
 </Solution>
