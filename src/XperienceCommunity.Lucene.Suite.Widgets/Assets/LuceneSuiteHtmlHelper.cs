@@ -43,6 +43,9 @@ public sealed class LuceneSuiteHtmlHelper
     /// <summary>The Did you mean view; a site overrides it by placing a view at the same path.</summary>
     private const string DidYouMeanView = "~/Views/Shared/LuceneSuite/DidYouMean.cshtml";
 
+    /// <summary>The natural-language notice view; a site overrides it by placing a view at the same path.</summary>
+    private const string InterpretationView = "~/Views/Shared/LuceneSuite/Interpretation.cshtml";
+
     /// <summary>The pagination view; a site overrides it by placing a view at the same path.</summary>
     private const string PaginationView = "~/Views/Shared/LuceneSuite/Pagination.cshtml";
 
@@ -187,6 +190,17 @@ public sealed class LuceneSuiteHtmlHelper
     /// <remarks>Runs the search through <see cref="SuiteSearchPages.GetAsync"/>, once per request for all components.</remarks>
     /// <exception cref="InvalidOperationException">When no search is declared as <paramref name="search"/>.</exception>
     public Task<IHtmlContent> DidYouMeanAsync(string search) => PartAsync(search, DidYouMeanView, page => page.DidYouMean is null ? null : page);
+
+    /// <summary>
+    /// The natural-language notice of the declared search <paramref name="search"/>, rendered by <c>~/Views/Shared/LuceneSuite/Interpretation.cshtml</c>
+    /// with the <see cref="SuiteSearchPage"/> as the model: "Showing {filters} for “{text}”" with a link to <see cref="SuiteSearchPage.SearchWordsLink"/>.
+    /// Renders nothing when the search ran as typed, and nothing in Page Builder edit mode.
+    /// </summary>
+    /// <param name="search">The declared search's name, matched ignoring case.</param>
+    /// <returns>The notice, or empty content.</returns>
+    /// <remarks>Runs the search through <see cref="SuiteSearchPages.GetAsync"/>, once per request for all components.</remarks>
+    /// <exception cref="InvalidOperationException">When no search is declared as <paramref name="search"/>.</exception>
+    public Task<IHtmlContent> InterpretationAsync(string search) => PartAsync(search, InterpretationView, page => page.Interpretation is null ? null : page);
 
     /// <summary>
     /// The pagination of the declared search <paramref name="search"/>, rendered by <c>~/Views/Shared/LuceneSuite/Pagination.cshtml</c> with a

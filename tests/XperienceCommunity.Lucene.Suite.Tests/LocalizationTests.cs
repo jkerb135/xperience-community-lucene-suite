@@ -195,7 +195,7 @@ public sealed class LocalizationTests
 
         var (english, _) = Build("en-US", null, HostPath);
         Assert.All(LuceneSuiteStrings.ShippedKeys.Where(key => !key.StartsWith("Results.Count", StringComparison.Ordinal)),
-            key => Assert.Equal(Expected(LuceneSuiteStrings.ShippedString(key)!), Html(english.Text(key, ("label", "x"), ("suggestion", "x"), ("words", "x"), ("count", 7)))));
+            key => Assert.Equal(Expected(LuceneSuiteStrings.ShippedString(key)!), Html(english.Text(key, ("label", "x"), ("suggestion", "x"), ("words", "x"), ("filters", "x"), ("text", "x"), ("count", 7)))));
     }
 
     [Theory]
@@ -361,7 +361,7 @@ public sealed class LocalizationTests
 
     /// <summary>A shipped string with its placeholders filled with "x", HTML-encoded as the views write it.</summary>
     private static string Expected(string template) =>
-        HtmlEncoder.Create(System.Text.Unicode.UnicodeRanges.All).Encode(template.Replace("{label}", "x").Replace("{suggestion}", "x").Replace("{words}", "x").Replace("{count}", "7"));
+        HtmlEncoder.Create(System.Text.Unicode.UnicodeRanges.All).Encode(template.Replace("{label}", "x").Replace("{suggestion}", "x").Replace("{words}", "x").Replace("{filters}", "x").Replace("{text}", "x").Replace("{count}", "7"));
 
     /// <summary>Fixed cultures of every request, as Kentico's language lookup would report them; counts its reads.</summary>
     private sealed class FixedCultures(string request, string? siteDefault) : ISuiteLanguageCultures

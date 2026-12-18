@@ -1,6 +1,7 @@
 using System.Globalization;
 
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Extensions;
 
 using XperienceCommunity.Lucene.Suite.Filters;
 using XperienceCommunity.Lucene.Suite.Search;
@@ -189,6 +190,15 @@ public sealed class SuiteSearchPage
     /// </summary>
     /// <returns>The encoded query string, starting with <c>?</c>; null when there is no suggestion.</returns>
     public string? DidYouMeanLink() => DidYouMean is { } suggestion ? SuiteSearchUrl.NewSearchLink(suggestion.Text, SearchId) : null;
+
+    /// <summary>
+    /// The link that searches the visitor's text as typed when it was turned into filters: <c>q</c> with the text and <c>nl=off</c>, no filters,
+    /// page or continuation.
+    /// </summary>
+    /// <returns>The encoded query string, starting with <c>?</c>; null when the search ran as typed.</returns>
+    public string? SearchWordsLink() => Interpretation is null
+        ? null
+        : new QueryBuilder { { SuiteSearchUrl.QueryParameter, RawQuery }, { SuiteSearchUrl.NaturalLanguageParameter, SuiteSearchUrl.NaturalLanguageOff } }.ToString();
 
     /// <summary>Every applied filter value as a pair, in declaration order.</summary>
     /// <returns>The filter pairs.</returns>

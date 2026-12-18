@@ -45,6 +45,15 @@
   <data name="DidYouMean" xml:space="preserve">
     <value>de DidYouMean</value>
   </data>
+  <data name="Interpretation.Showing" xml:space="preserve">
+    <value>de Interpretation.Showing</value>
+  </data>
+  <data name="Interpretation.ShowingFilters" xml:space="preserve">
+    <value>de Interpretation.ShowingFilters</value>
+  </data>
+  <data name="Interpretation.SearchWords" xml:space="preserve">
+    <value>de Interpretation.SearchWords</value>
+  </data>
   <data name="Filters.AriaLabel" xml:space="preserve">
     <value>de Filters.AriaLabel</value>
   </data>

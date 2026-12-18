@@ -329,34 +329,6 @@ public sealed class NaturalLanguageFiltersTests
             useIndexSearcher(Parts.Searcher, Parts.DrillSideways);
     }
 
-    /// <summary>A chat client that answers each call with fixed text, records the messages it was sent, and waits for cancellation on a null answer.</summary>
-    /// <param name="answer">The answer text for the sent messages; null waits until the call is canceled.</param>
-    private sealed class FakeChat(Func<IList<ChatMessage>, string?> answer) : IChatClient
-    {
-        public List<List<ChatMessage>> Calls { get; } = [];
-
-        public async Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)
-        {
-            var sent = messages.ToList();
-            Calls.Add(sent);
-            if (answer(sent) is not { } text)
-            {
-                await Task.Delay(Timeout.Infinite, cancellationToken);
-            }
-
-            return new ChatResponse(new ChatMessage(ChatRole.Assistant, answer(sent)));
-        }
-
-        public IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
-
-        public object? GetService(Type serviceType, object? serviceKey = null) => null;
-
-        public void Dispose()
-        {
-        }
-    }
-
     /// <summary>Compares interpretations by value: the record compares its lists by reference.</summary>
     private sealed class InterpretationComparer : IEqualityComparer<SuiteInterpretation>
     {
@@ -367,5 +339,34 @@ public sealed class NaturalLanguageFiltersTests
             && x.Filters.Select(filter => (filter.Name, filter.Label, string.Join('|', filter.Values))).SequenceEqual(y.Filters.Select(filter => (filter.Name, filter.Label, string.Join('|', filter.Values))));
 
         public int GetHashCode(SuiteInterpretation obj) => obj.Text.GetHashCode(StringComparison.Ordinal);
+    }
+}
+
+/// <summary>A chat client that answers each call with fixed text, records the messages it was sent, and waits for cancellation on a null answer.</summary>
+/// <param name="answer">The answer text for the sent messages; null waits until the call is canceled.</param>
+internal sealed class FakeChat(Func<IList<ChatMessage>, string?> answer) : IChatClient
+{
+    public List<List<ChatMessage>> Calls { get; } = [];
+
+    public async Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        var sent = messages.ToList();
+        Calls.Add(sent);
+        string? text = answer(sent);
+        if (text is null)
+        {
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+        }
+
+        return new ChatResponse(new ChatMessage(ChatRole.Assistant, text));
+    }
+
+    public IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException();
+
+    public object? GetService(Type serviceType, object? serviceKey = null) => null;
+
+    public void Dispose()
+    {
     }
 }

@@ -109,6 +109,9 @@ The contract: these keys, their English text and their placeholders. Use the con
 | `Results.CountFor.One` | {count} result for “{query}” | `{count}`, `{query}` | Result count and hits with query text |
 | `Results.CountFor.Other` | {count} results for “{query}” | `{count}`, `{query}` | Result count and hits with query text |
 | `DidYouMean` | Did you mean {suggestion}? | `{suggestion}` (the link; in the autocomplete, the highlighted correction) | Did you mean, and the autocomplete's Did you mean option |
+| `Interpretation.Showing` | Showing {filters} for “{text}” | `{filters}` (the applied filters' labels, comma-separated), `{text}` | [Natural-language filters](chat-features#the-notice) notice |
+| `Interpretation.ShowingFilters` | Showing {filters} | `{filters}` | The notice when no words were left |
+| `Interpretation.SearchWords` | Search the words instead | | The notice's link that searches the text as typed |
 | `Filters.AriaLabel` | Filters | | Accessible name of the filters |
 | `Filters.ClearAll` | Clear all filters | | Filters, once one is applied |
 | `Filter.Clear` | Clear {label} | `{label}` | Option lists and ranges with a value |

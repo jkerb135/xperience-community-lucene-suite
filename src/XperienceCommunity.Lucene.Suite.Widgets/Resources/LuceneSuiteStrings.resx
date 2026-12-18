@@ -48,6 +48,15 @@
   <data name="DidYouMean" xml:space="preserve">
     <value>Did you mean {suggestion}?</value>
   </data>
+  <data name="Interpretation.Showing" xml:space="preserve">
+    <value>Showing {filters} for “{text}”</value>
+  </data>
+  <data name="Interpretation.ShowingFilters" xml:space="preserve">
+    <value>Showing {filters}</value>
+  </data>
+  <data name="Interpretation.SearchWords" xml:space="preserve">
+    <value>Search the words instead</value>
+  </data>
   <data name="Filters.AriaLabel" xml:space="preserve">
     <value>Filters</value>
   </data>

@@ -4,7 +4,7 @@
 @inject SuiteSearchPages SearchPages
 @{
     // A search page for SuiteSearchComponentsTests: the box and the hits of the declared search "Store", with the tag helpers or the HTML
-    // helper (?helper=html); ?part=box or ?part=hits renders only one of them. ?part=stats, did-you-mean or pagination adds that component and
+    // helper (?helper=html); ?part=box or ?part=hits renders only one of them. ?part=stats, did-you-mean, interpretation or pagination adds that component and
     // the page model's LinkToPage(n) for every page; ?part=all adds all three and the filters. ?part=rules adds the rule output and the page
     // model's Synonyms, Stopwords and RuleData as the endpoint's "rules" JSON. ?part=list adds a custom list with the results attribute helper.
     // ?label=default renders the box without a label, so it takes the visitor string.
@@ -65,6 +65,19 @@
     }
 }
 <!--/did-you-mean-->
+<!--interpretation-->
+@if (Shows("interpretation"))
+{
+    if (html)
+    {
+        @await Html.LuceneSuite().InterpretationAsync("Store")
+    }
+    else
+    {
+        <lucene-suite-interpretation search="Store" />
+    }
+}
+<!--/interpretation-->
 <!--pagination-->
 @if (Shows("pagination"))
 {

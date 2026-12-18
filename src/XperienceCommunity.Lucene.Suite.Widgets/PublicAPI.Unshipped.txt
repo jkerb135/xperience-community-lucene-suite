@@ -456,3 +456,15 @@ XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.RelatedItems.LuceneSuiteRela
 XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPage.Interpretation.get -> XperienceCommunity.Lucene.Suite.Search.SuiteInterpretation?
 const XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchUrl.NaturalLanguageOff = "off" -> string!
 const XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchUrl.NaturalLanguageParameter = "nl" -> string!
+XperienceCommunity.Lucene.Suite.Widgets.Assets.LuceneSuiteHtmlHelper.InterpretationAsync(string! search) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Html.IHtmlContent!>!
+XperienceCommunity.Lucene.Suite.Widgets.Components.Interpretation.LuceneSuiteInterpretationTagHelper
+XperienceCommunity.Lucene.Suite.Widgets.Components.Interpretation.LuceneSuiteInterpretationTagHelper.LuceneSuiteInterpretationTagHelper(Microsoft.AspNetCore.Mvc.Rendering.IHtmlHelper! html) -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.Interpretation.LuceneSuiteInterpretationTagHelper.Search.get -> string!
+XperienceCommunity.Lucene.Suite.Widgets.Components.Interpretation.LuceneSuiteInterpretationTagHelper.Search.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.Interpretation.LuceneSuiteInterpretationTagHelper.ViewContext.get -> Microsoft.AspNetCore.Mvc.Rendering.ViewContext!
+XperienceCommunity.Lucene.Suite.Widgets.Components.Interpretation.LuceneSuiteInterpretationTagHelper.ViewContext.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPage.SearchWordsLink() -> string?
+const XperienceCommunity.Lucene.Suite.Widgets.Localization.LuceneSuiteStringKeys.InterpretationSearchWords = "Interpretation.SearchWords" -> string!
+const XperienceCommunity.Lucene.Suite.Widgets.Localization.LuceneSuiteStringKeys.InterpretationShowing = "Interpretation.Showing" -> string!
+const XperienceCommunity.Lucene.Suite.Widgets.Localization.LuceneSuiteStringKeys.InterpretationShowingFilters = "Interpretation.ShowingFilters" -> string!
+override XperienceCommunity.Lucene.Suite.Widgets.Components.Interpretation.LuceneSuiteInterpretationTagHelper.ProcessAsync(Microsoft.AspNetCore.Razor.TagHelpers.TagHelperContext! context, Microsoft.AspNetCore.Razor.TagHelpers.TagHelperOutput! output) -> System.Threading.Tasks.Task!

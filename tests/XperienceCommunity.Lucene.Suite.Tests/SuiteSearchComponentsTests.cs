@@ -13,9 +13,11 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.AspNetCore.Razor.TagHelpers;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
 using XperienceCommunity.Lucene.Suite.Filters;
+using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Search;
 using XperienceCommunity.Lucene.Suite.Suggestions;
 using XperienceCommunity.Lucene.Suite.Widgets;
@@ -234,6 +236,19 @@ public sealed partial class SuiteSearchComponentsTests
         Guid searchId = Guid.Parse(SearchIdOf().Match(Region(page, "hits")).Groups[1].Value);
         Assert.Equal($"<p class=\"lucene-suite-did-you-mean\">Did you mean <a href=\"?q=%3Cb%3Eoak%3C%2Fb%3E%20chisel&amp;dym={searchId:D}\" rel=\"nofollow\">&lt;b&gt;oak&lt;/b&gt; chisel</a>?</p>",
             Region(page, "did-you-mean"));
+    }
+
+    // Bug: the notice shows although the chat client applied nothing, or the results widget leaves a visitor without the notice and its link.
+    [Theory]
+    [InlineData("""{"filters":{},"text":"tools"}""", "&part=interpretation", "interpretation", false)]
+    [InlineData("""{"filters":{"price":["..25"]},"text":"tools"}""", "", "results", true)]
+    public async Task TheNotice_ShowsOnlyWhenFiltersWereApplied_AlsoInTheResultsWidget(string answer, string part, string region, bool shown)
+    {
+        await using var host = await StartInterpreting(new FakeChat(_ => answer));
+
+        string page = await Get(host, InterpretedQuery + part, path: region == "results" ? "/test/widget/results/Store/all" : Page);
+
+        Assert.Equal(shown, Region(page, region).Contains("lucene-suite-interpretation", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -959,6 +974,19 @@ public sealed partial class SuiteSearchComponentsTests
             // Last, so a test's services replace the doubles above.
             services?.Invoke(collection);
         });
+
+    /// <summary>A sentence of six words whose first word is markup, as natural-language filters receive it.</summary>
+    private const string InterpretedQuery = "?q=%3Cscript%3Ealert(1)%3C%2Fscript%3E%20tools%20under%2025%20dollars%20please";
+
+    /// <summary>A host from <see cref="Start"/> whose index has natural-language filters on, with <paramref name="chat"/> as the site's chat client.</summary>
+    /// <param name="chat">The chat client.</param>
+    private static Task<Host> StartInterpreting(FakeChat chat) => Start(services: collection =>
+    {
+        var options = new SuiteSearchOptions();
+        options.SearchFields[Index] = new() { ["Title"] = 1f };
+        collection.AddSingleton<IndexSettingsProvider>(new FixedIndexSettings(options, EffectiveIndexSettings.Defaults(options, Index) with { NaturalLanguageFilters = true }))
+            .AddSingleton<IChatClient>(chat);
+    });
 
     /// <summary>A host from <see cref="Start"/> that also declares the search <c>Other</c>, over the same index.</summary>
     private static Task<Host> StartWithOther() => Start(services: collection => collection.AddLuceneSuiteSearch("Other", Definition));

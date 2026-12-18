@@ -9,6 +9,14 @@ public sealed partial class SuiteSearchComponentsTests
     /// <summary>The typed query of the box goldens: surrounding spaces and markup, which the box trims and encodes.</summary>
     private static readonly string BoxQuery = "?q=" + Uri.EscapeDataString("  <b>Oak</b> Chisel ");
 
+    private const string GoldenInterpretation =
+        """
+        <p class="lucene-suite-interpretation">
+            Showing price for “&lt;script&gt;alert(1)&lt;/script&gt;”
+            <a href="?q=%3Cscript%3Ealert(1)%3C%2Fscript%3E%20tools%20under%2025%20dollars%20please&amp;nl=off" rel="nofollow">Search the words instead</a>
+        </p>
+        """;
+
     private const string GoldenSuggestBox =
         """
         <form class="lucene-suite-search-box" role="search" method="get" action="/search" data-lucene-suite-suggest="/lucenesuite/suggest" data-lucene-suite-index="components-test" data-lucene-suite-min-length="2" lang="en-US" data-lucene-suite-strings="{&quot;Suggestions.Available&quot;:{&quot;one&quot;:&quot;{count} suggestion available&quot;,&quot;other&quot;:&quot;{count} suggestions available&quot;},&quot;Autocomplete.Suggestions&quot;:&quot;Suggested searches&quot;,&quot;Autocomplete.Results&quot;:&quot;Results&quot;,&quot;Autocomplete.DidYouMeanLabel&quot;:&quot;Did you mean&quot;,&quot;Autocomplete.Recent&quot;:&quot;Recent searches&quot;,&quot;Autocomplete.RecentCleared&quot;:&quot;Recent searches cleared&quot;,&quot;DidYouMean&quot;:&quot;Did you mean {suggestion}?&quot;}">
@@ -237,6 +245,19 @@ public sealed partial class SuiteSearchComponentsTests
         string related = Region(await Get(host, $"?item={Chisel}&count=2{kind}", path: RelatedPage), "related");
 
         Assert.Equal(Golden(GoldenRelated), related);
+    }
+
+    // The chat client keeps the visitor's markup word as the text: it must be encoded, and the link searches the sentence as typed.
+    [Theory]
+    [InlineData("tag")]
+    [InlineData("html")]
+    public async Task Interpretation_IsTheGoldenMarkup_WithTheTextEncoded(string helper)
+    {
+        await using var host = await StartInterpreting(new FakeChat(_ => """{"filters":{"price":["..25"]},"text":"<script>alert(1)</script>"}"""));
+
+        string notice = Region(await Get(host, $"{InterpretedQuery}&part=interpretation&helper={helper}"), "interpretation");
+
+        Assert.Equal(Golden(GoldenInterpretation), notice);
     }
 
     /// <summary>A golden with LF line endings, whatever the checkout wrote.</summary>

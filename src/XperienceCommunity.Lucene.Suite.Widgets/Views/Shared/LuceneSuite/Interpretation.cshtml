@@ -1,0 +1,14 @@
+@model SuiteSearchPage
+@using Microsoft.AspNetCore.Html
+@* What natural-language filters did to the visitor's sentence: the applied filters' labels and the words searched, with a link that searches the
+   sentence as typed. Rendered only when the search was turned into filters; every value is encoded as text. *@
+@{
+    var interpretation = Model.Interpretation!;
+    string filters = string.Join(", ", interpretation.Filters.Select(filter => filter.Label));
+}
+<p class="lucene-suite-interpretation">
+    @(interpretation.Text.Length > 0
+        ? Strings.Text(LuceneSuiteStringKeys.InterpretationShowing, ("filters", filters), ("text", interpretation.Text))
+        : Strings.Text(LuceneSuiteStringKeys.InterpretationShowingFilters, ("filters", filters)))
+    <a href="@Model.SearchWordsLink()" rel="nofollow">@Strings.Text(LuceneSuiteStringKeys.InterpretationSearchWords)</a>
+</p>

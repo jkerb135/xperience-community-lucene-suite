@@ -36,6 +36,15 @@ public static class LuceneSuiteStringKeys
     /// <summary>The suggested correction, with <c>{suggestion}</c> as the link: "Did you mean {suggestion}?".</summary>
     public const string DidYouMean = "DidYouMean";
 
+    /// <summary>The natural-language notice, with <c>{filters}</c> (the applied filters' labels) and <c>{text}</c>: "Showing {filters} for “{text}”".</summary>
+    public const string InterpretationShowing = "Interpretation.Showing";
+
+    /// <summary>The natural-language notice when no words were left, with <c>{filters}</c>: "Showing {filters}".</summary>
+    public const string InterpretationShowingFilters = "Interpretation.ShowingFilters";
+
+    /// <summary>The natural-language notice's link that searches the text as typed: "Search the words instead".</summary>
+    public const string InterpretationSearchWords = "Interpretation.SearchWords";
+
     /// <summary>The filters' accessible name: "Filters".</summary>
     public const string FiltersAriaLabel = "Filters.AriaLabel";
 

@@ -173,6 +173,9 @@ public sealed class LuceneSuiteResultsWidget(SuiteSearchPages pages, IHtmlHelper
             content.AppendHtml(await helper.DidYouMeanAsync(search));
         }
 
+        // Shown whenever natural-language filters changed the search, so a visitor always sees why and can search the words instead.
+        content.AppendHtml(await helper.InterpretationAsync(search));
+
         if (p.ShowCount)
         {
             content.AppendHtml(await helper.StatsAsync(search));
