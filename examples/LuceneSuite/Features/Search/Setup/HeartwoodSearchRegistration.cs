@@ -2,6 +2,7 @@ using Kentico.Xperience.Lucene.Core;
 
 using Heartwood.Features.Search.AbTesting;
 using Heartwood.Features.Search.Rules;
+using Heartwood.Features.Search.Segments;
 using Heartwood.Indexing;
 
 using Lucene.Net.Util;
@@ -67,6 +68,10 @@ public static class HeartwoodSearchRegistration
 
         // Development only: a stopped A/B test with sample results, so its Results page has data to show.
         services.AddHostedService<DemoTestSeeder>();
+
+        // Development only: report segments with sample history, and a member role with a rule for the query tester's Assume visitor.
+        services.AddHostedService<DemoSegmentSeeder>();
+        services.AddHostedService<WoodturnersRuleSeeder>();
 
         return services;
     }
