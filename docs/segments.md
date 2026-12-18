@@ -54,7 +54,17 @@ Every recorded search is matched against the enabled segments once it is answere
 - Developers' conditions share one time budget per search, `LuceneSuite:Analytics:SegmentBudget` (30 ms by default; see [Configuration](configuration)). A condition that throws, isn't registered, or is still running when the budget ends leaves its segment unmatched for that search, and a warning is logged at most once a minute, naming only the segment ID and the condition type. The search is recorded either way.
 - Matching starts when a segment is enabled; searches before **Recorded since** are not matched again.
 - A logical search (the requests merged while a visitor types and pages) counts toward the segments its first request matched, and its clicks and conversions count with it.
-- The daily rollup keeps each segment's counts beside the counts of all searches, so a segment's numbers outlive the raw searches, which are deleted after 48 hours. Reports, insights, suggestions and A/B test results count all searches.
+- The daily rollup keeps each segment's counts beside the counts of all searches, so a segment's numbers outlive the raw searches, which are deleted after 48 hours. Suggestions and A/B test results count all searches.
+
+## Read a segment's numbers
+
+1. Open **Site search → Indexes → (index) → Search reports**.
+2. Choose the segment in **Segment**, after **Source**. A disabled segment is listed as *Name (off)*.
+3. The tiles, chart, funnel, response times, search terms, top clicked items and **Fix these first** now count only the segment's searches.
+
+Under **Segment**, *Recorded since {date} (UTC)* says when the segment started counting. When the period starts before that day, a note says the days before have no data for the segment: choose a later start to compare like with like. See [Search reports › Segment](search-reports#segment).
+
+To see which rules fire for one segment's visitors, assume its conditions in the [query tester](rules-and-synonyms#assume-visitor).
 
 ## What is logged and stored
 

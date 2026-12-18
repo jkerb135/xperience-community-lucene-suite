@@ -200,7 +200,7 @@ What the visitor's membership is:
 
 - A visitor is a member while signed in to the site. Anonymous visitors match neither condition.
 - A member's roles are read only when a rule with a *Member is in role* condition is checked for a signed-in visitor, and cached for 5 minutes or until a member, role or role assignment changes. A search whose enabled rules have no member condition reads nothing.
-- Page preview, Page Builder and the admin's own searches (rule and search previews, the query tester) never treat the editor as a member: neither condition matches there.
+- Page preview, Page Builder and the admin's own searches (rule and search previews, the query tester) never treat the editor as a member: neither condition matches there, unless the query tester [assumes](#assume-visitor) it.
 - When the roles can't be read, the search still runs: *Member is in role* conditions don't match, and a warning is logged at most once a minute, without the member's data. Nothing about the member is stored.
 
 #### Query matches a field value
@@ -490,7 +490,25 @@ The query tester's **Corrections** step lists each correction as "typed → corr
 
 Select **Apply**, and the search runs again as a visitor in those groups, in both the **Results** and the **Compare** view. *Contact group* conditions see the chosen groups, never your own contact. Remove one with its ×.
 
-**Results** and **Compare** switch between the two views. Switching keeps the query, the filters, the visitor, the language and every setting.
+**Results** and **Compare** switch between the two views. Switching keeps the query, the filters, the visitor, the assumed conditions, the language and every setting.
+
+### Assume visitor
+
+**Assumed conditions**, under **Visitor**, lists conditions the search treats as met, so you can see what a member, a member with a role, or a visitor your developers' conditions describe gets, without signing in as one. Select **Change** to open the panel:
+
+1. **Assume a condition** opens the same list of condition types as a rule's conditions, without *Query text*, *Facet value*, *Query matches a field value* and *Contact group* (contact groups have **Visitor**; the query and facets are the search's own).
+2. Fill in the card as in a rule: member roles for *Member is in role*, the settings form for a developer's condition. *Signed-in member* has no settings.
+3. Select **Apply**. The search runs again in both views. **Cancel** or closing the panel changes nothing. Remove a condition with its × or the card's remove button.
+
+How a rule's condition counts as met:
+
+- **Same type, same settings:** a rule's condition is met when an assumed condition has its type and the same settings: the same roles in the same order, the same field values. Settings that differ only in the order of their fields or in spacing count as the same. *Member is in role: Editors* is met by assuming *Member is in role: Editors*, not *Member is in role: Authors*.
+- **Not run:** an assumed developer's condition is not run, so its time budget and failures don't apply to it.
+- **Everything else as usual:** conditions that aren't assumed are checked as for any admin search, where no one is a member ([Members](#members)).
+- **Limits:** up to 10 conditions; a *Member is in role* card holds up to 20 roles, and blank role rows are dropped on **Apply**.
+- **Only here:** assumed conditions apply to the query tester's searches only. A visitor's search, a widget or a search address can't set them.
+
+In **Compare**, each column can assume its own conditions: **Change the assumed conditions for Baseline** (or Tuned) sets that column only, and **Use the shared conditions** goes back to the ones under **Visitor**.
 
 ### Test in one language
 

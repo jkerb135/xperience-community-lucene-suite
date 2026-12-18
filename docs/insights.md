@@ -31,6 +31,8 @@ Open **Site search → Indexes → (index) → Search reports**. The **Fix these
 
 The buttons work like the ones in the query table. *Add synonym* and *Create rule* open the editor with the query already filled in; nothing is saved until you save it there. A button you lack the permission for is shown disabled, with the reason.
 
+Findings follow the page's **Source**, **Segment** and **Language** choices: with a [segment](search-reports#segment) chosen, they look only at that segment's searches.
+
 When there are more than five findings, **Show all insights** opens the **All insights** side panel with every finding, grouped by kind.
 
 When there is no finding, for example on a small site or a short date range, the card says *No findings at your thresholds. Top queries without results:* and lists up to 5 queries. When no query went without results either, it says *Nothing needs attention in this period.*

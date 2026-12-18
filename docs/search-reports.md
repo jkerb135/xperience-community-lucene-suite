@@ -123,8 +123,9 @@ The **Response time** card shows how long searches took:
 - **Search terms:** the query table. **Top**, **No results**, **Lowest CTR**, **Slowest** and **Did you mean** choose the [sort order](#queries-and-other). **Did you mean** also changes the columns; see [The Did you mean view](#the-did-you-mean-view). The Searches, No results and CTR columns show a data bar next to the number: Searches is relative to the largest count on the page; No results and CTR are rates from 0 to 100 %.
 - **Search funnel:** how many searches reach each step; see [Search funnel](#search-funnel).
 - **Source:** counts only the searches of one search or search box; see [Source](#source).
+- **Segment:** counts only the searches of one [report segment](segments); see [Segment](#segment).
 - **Language:** counts only the searches made in one content language; see [Language](#language).
-- **Table size:** 10, 25 (the default) or 50 queries per page. The choice is kept per index, with the period, source, language, sort and page, for the browser tab's session.
+- **Table size:** 10, 25 (the default) or 50 queries per page. The choice is kept per index, with the period, source, segment, language, sort and page, for the browser tab's session.
 - **Add as suggestion:** the light bulb on a query's row opens the index's **Add suggestion** page with the query filled in; see [Query suggestions › Managing suggestions in the admin](suggestions#managing-suggestions-in-the-admin).
 - **No searches:** when the period has no searches, the page shows **No searches in this period** with an **Open query tester** button. Searches made in the query tester are not tracked, so they never fill a report.
 - **Load failures:** when the report cannot be loaded, the last loaded report stays on screen, with its charts and bars faded and a **Retry** button. When only the search terms fail, the last loaded table stays, with its own **Retry** button.
@@ -175,6 +176,23 @@ Every recorded search keeps the name of the search that answered it, and **Sourc
 - **When it shows:** only when the index has searches with a name within the days the reports keep (25 months by default; a developer sets this as the [daily retention](configuration#analytics)). A search that was renamed, deleted or used only for a test stays in the list until its last day is that old. When a chosen name has no searches left in those days, the page goes back to **All searches**.
 - **Counted once:** a search the visitor starts in one place and finishes in another, such as typing in a search box and then pressing Enter, counts under the place where it started.
 - **What follows the choice:** the tiles, chart, funnel, response times, search terms, top clicked items and **Fix these first**. Which queries are named in the search terms does not change: a query is named when it meets the threshold over all sources ([Queries and "(other)"](#queries-and-other)), and the source's other searches are its **(other)** row.
+
+### Segment
+
+**Segment**, after **Source**, reads the searches of one [report segment](segments) at a time:
+
+| Choice | Searches counted |
+|---|---|
+| **All searches** (the default) | Every search |
+| A segment, by its name | Only the searches the segment matched. A disabled segment is listed as *Name (off)* and still shows the searches from while it was enabled. |
+
+- **When it shows:** only when the site has at least one segment. Segments are listed by name, after **All searches**.
+- **Recorded since:** under the choice, *Recorded since {date} (UTC)* says when the segment started counting; a segment that was never enabled says *Not recorded yet: this segment has never been enabled.*
+- **Before that date:** when the period starts before **Recorded since**, a note says *Days before {date} have no data for this segment: it started counting searches that day.* The days before are zero for the segment, not missing searches.
+- **What follows the choice:** everything **Source** changes, as listed under [Source](#source), and **Fix these first** ([Search insights](insights)). Which queries are named in the search terms does not change: a query is named when it meets the threshold over all searches, and the segment's other searches are its **(other)** row.
+- **Combined with the others:** **Source** and **Language** narrow the segment's searches further.
+- **Deleted segments:** a segment deleted while chosen is gone from the list on the next load, and the page goes back to **All searches**.
+- **What it shows:** only the segment's name and counts, never the visitors it matched. Viewing needs Site search → **View**, like the rest of the page.
 
 ### Language
 
