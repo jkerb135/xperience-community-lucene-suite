@@ -264,8 +264,7 @@ public sealed class SuiteAiFunctions
                 described[row.ItemGuid].ContentType,
                 row.ClickedSearches,
                 row.Conversions,
-                row.AvgClickPosition))],
-            page.TotalCount);
+                row.AvgClickPosition))]);
     }
 
     /// <summary>Finds an index's queries worth acting on over a range, as the admin's insights do.</summary>

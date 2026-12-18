@@ -2125,13 +2125,9 @@ XperienceCommunity.Lucene.Suite.Ai.SuiteAiItem.Title.get -> string?
 XperienceCommunity.Lucene.Suite.Ai.SuiteAiItem.Title.init -> void
 XperienceCommunity.Lucene.Suite.Ai.SuiteAiItemPage
 XperienceCommunity.Lucene.Suite.Ai.SuiteAiItemPage.<Clone>$() -> XperienceCommunity.Lucene.Suite.Ai.SuiteAiItemPage!
-XperienceCommunity.Lucene.Suite.Ai.SuiteAiItemPage.Deconstruct(out System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Ai.SuiteAiItem!>! Items, out int TotalItems) -> void
 XperienceCommunity.Lucene.Suite.Ai.SuiteAiItemPage.Equals(XperienceCommunity.Lucene.Suite.Ai.SuiteAiItemPage? other) -> bool
 XperienceCommunity.Lucene.Suite.Ai.SuiteAiItemPage.Items.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Ai.SuiteAiItem!>!
 XperienceCommunity.Lucene.Suite.Ai.SuiteAiItemPage.Items.init -> void
-XperienceCommunity.Lucene.Suite.Ai.SuiteAiItemPage.SuiteAiItemPage(System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Ai.SuiteAiItem!>! Items, int TotalItems) -> void
-XperienceCommunity.Lucene.Suite.Ai.SuiteAiItemPage.TotalItems.get -> int
-XperienceCommunity.Lucene.Suite.Ai.SuiteAiItemPage.TotalItems.init -> void
 XperienceCommunity.Lucene.Suite.Ai.SuiteAiOverview
 XperienceCommunity.Lucene.Suite.Ai.SuiteAiOverview.<Clone>$() -> XperienceCommunity.Lucene.Suite.Ai.SuiteAiOverview!
 XperienceCommunity.Lucene.Suite.Ai.SuiteAiOverview.AverageClickPosition.get -> double?
@@ -2606,3 +2602,5 @@ XperienceCommunity.Lucene.Suite.Search.SuiteSemanticOptions.DocumentTimeout.get 
 XperienceCommunity.Lucene.Suite.Search.SuiteSemanticOptions.DocumentTimeout.set -> void
 XperienceCommunity.Lucene.Suite.Search.SuiteChatOptions.MaxSynonymTerms.get -> int
 XperienceCommunity.Lucene.Suite.Search.SuiteChatOptions.MaxSynonymTerms.set -> void
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiItemPage.Deconstruct(out System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Ai.SuiteAiItem!>! Items) -> void
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiItemPage.SuiteAiItemPage(System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Ai.SuiteAiItem!>! Items) -> void

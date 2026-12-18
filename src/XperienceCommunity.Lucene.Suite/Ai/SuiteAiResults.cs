@@ -86,8 +86,11 @@ public sealed record SuiteAiQuery(
 
 /// <summary>The items clicked from searches in a range.</summary>
 /// <param name="Items">The items, in the requested order.</param>
-/// <param name="TotalItems">How many items the order holds.</param>
-public sealed record SuiteAiItemPage(IReadOnlyList<SuiteAiItem> Items, int TotalItems);
+/// <remarks>
+/// It has no total: counting only the items every visitor may see would mean resolving every clicked item in the index, and a count of all of
+/// them would tell how many secured items were clicked.
+/// </remarks>
+public sealed record SuiteAiItemPage(IReadOnlyList<SuiteAiItem> Items);
 
 /// <summary>One clicked item.</summary>
 /// <param name="ItemGuid">The item's GUID in the index (a page's web page item GUID).</param>

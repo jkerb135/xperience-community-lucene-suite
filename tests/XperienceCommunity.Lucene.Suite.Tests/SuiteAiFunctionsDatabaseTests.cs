@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 using CMS.DataEngine;
 
 using Kentico.Xperience.Lucene.Core;
@@ -5,6 +7,7 @@ using Kentico.Xperience.Lucene.Core.Indexing;
 
 using Lucene.Net.Documents;
 
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
@@ -112,9 +115,10 @@ public sealed class SuiteAiFunctionsDatabaseTests
         }
     }
 
-    // Bug: titles of members-only items members clicked reach the AI caller's model provider, or public items are dropped with them.
+    // Bug: titles of members-only items members clicked reach the AI caller's model provider, public items are dropped with them, or a total
+    // tells the caller how many hidden items were clicked.
     [DatabaseFact]
-    public void TopItems_ListsOnlyItemsEveryVisitorMaySee()
+    public async Task TopItems_ListsOnlyItemsEveryVisitorMaySee_WithoutATotal()
     {
         SearchReportDatabaseTests.SeedItems();
         var searcher = SuiteItemLookupTests.BuildIndex(
@@ -125,9 +129,13 @@ public sealed class SuiteAiFunctionsDatabaseTests
         var items = new SuiteItemLookup(
             new NamedIndexes((Index, typeof(DefaultLuceneIndexingStrategy))), new FakeLuceneSearch(searcher), new FixedIndexSettings(new SuiteSearchOptions()), services);
 
-        var page = SuiteAiFunctionsTests.Functions(SearchReportDatabaseTests.Service(), items: items).TopItems(Index, From, To);
+        var function = SuiteAiFunctionsTests.Functions(SearchReportDatabaseTests.Service(), items: items).Functions.Single(function => function.Name == "top_items");
 
-        Assert.Equal([SearchReportDatabaseTests.ItemA], page.Items.Select(item => item.ItemGuid));
+        var page = Assert.IsType<JsonElement>(await function.InvokeAsync(new AIFunctionArguments(
+            new Dictionary<string, object?> { ["index"] = Index, ["from"] = From.ToString("O"), ["to"] = To.ToString("O") })));
+
+        Assert.Equal(["items"], page.EnumerateObject().Select(property => property.Name));
+        Assert.Equal([SearchReportDatabaseTests.ItemA.ToString()], page.GetProperty("items").EnumerateArray().Select(item => item.GetProperty("itemGuid").GetString()));
     }
 
     /// <summary>Adds <paramref name="access"/> to <paramref name="document"/> as the writer does.</summary>
