@@ -91,6 +91,21 @@ public sealed class SemanticIndexingTests
         Assert.Equal(expected, Assert.Single(embeddings.Calls).Text);
     }
 
+    // Bug: rich text reaches the model with its tags, script content or entities, a markup-only value adds an empty paragraph, or the length
+    // limit counts the markup, so less of the text is embedded.
+    [Theory]
+    [InlineData(2000, "Bowl gouge & handle\n\nSharp")]
+    [InlineData(19, "Bowl gouge & handle")]
+    public async Task EmbeddingInput_IsPlainText_CutOnItsOwnLength(int max, string expected)
+    {
+        var embeddings = new FakeEmbeddings(_ => [1f]);
+        var writer = new SuiteDocumentWriter<GuideDocument> { Embeddings = embeddings, MaxEmbeddingCharacters = max };
+
+        await writer.WriteAsync(new GuideDocument { Body = "<p>Bowl <strong>gouge</strong></p><script>x()</script> &amp; handle", Title = "Sharp", Tags = ["<br/>"] }, Item());
+
+        Assert.Equal(expected, Assert.Single(embeddings.Calls).Text);
+    }
+
     // Bug: a document declares the embedding field itself and its text overwrites or corrupts the stored vector.
     [Fact]
     public void EmbeddingFieldName_IsReserved() =>

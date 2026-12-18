@@ -132,7 +132,8 @@ public sealed class StoreDocument : SuiteDocument
 ```
 
 - **What is embedded.** The non-blank values of the semantic fields, in the order the class declares them, each trimmed and joined with a blank line. A string collection adds each of its values.
-- **Length.** At most `SuiteDocumentWriter<T>.MaxEmbeddingCharacters` characters (default 2000, at least 1) are sent; longer text is cut at the last whitespace before the limit. Put the most telling field first.
+- **Plain text.** HTML in a value, such as a rich text field's, is sent as plain text: `<script>` and `<style>` elements are dropped with their content, every other tag becomes a space, entities such as `&amp;` are decoded and runs of whitespace become one space.
+- **Length.** At most `SuiteDocumentWriter<T>.MaxEmbeddingCharacters` characters of that plain text (default 2000, at least 1) are sent; longer text is cut at the last whitespace before the limit. Put the most telling field first.
 - **Stored or not.** The value doesn't need to be stored: the writer reads it from your document object.
 - **No semantic field.** A document type without one never gets an embedding, and the writer never calls the generator for it.
 

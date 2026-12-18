@@ -1,9 +1,11 @@
 using System.Buffers.Binary;
+using System.Net;
+using System.Text.RegularExpressions;
 
 namespace XperienceCommunity.Lucene.Suite.Semantic;
 
 /// <summary>The stored embedding of a document, written by the document writer when it has an embedding generator.</summary>
-public static class SuiteEmbedding
+public static partial class SuiteEmbedding
 {
     /// <summary>
     /// Name of the stored binary field holding a document's embedding, normalized to unit length, as little-endian 32-bit floats. Documents
@@ -74,4 +76,24 @@ public static class SuiteEmbedding
 
         return unit;
     }
+
+    /// <summary>
+    /// The plain text of a semantic field's value, as it is embedded: script and style elements are dropped with their content, every other tag
+    /// becomes a space, entities are decoded and whitespace runs become one space.
+    /// </summary>
+    /// <param name="value">The field's value, plain text or HTML such as a rich text field.</param>
+    /// <returns>The text, trimmed; empty when it holds only markup.</returns>
+    internal static string PlainText(string value) =>
+        Whitespace().Replace(WebUtility.HtmlDecode(Tag().Replace(ScriptOrStyle().Replace(value, " "), " ")), " ").Trim();
+
+    // Non-backtracking: the time is linear in the text, so a large or unclosed element cannot stall indexing.
+    [GeneratedRegex(@"<script\b.*?</script\s*>|<style\b.*?</style\s*>", RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
+    private static partial Regex ScriptOrStyle();
+
+    // A tag starts with a letter, "/", "!" or "?" after "<", so a lone "<" in text ("a < b") is kept.
+    [GeneratedRegex(@"<[a-zA-Z/!?][^>]*>", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
+    private static partial Regex Tag();
+
+    [GeneratedRegex(@"\s+", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
+    private static partial Regex Whitespace();
 }

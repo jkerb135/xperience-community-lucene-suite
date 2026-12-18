@@ -62,8 +62,8 @@ public sealed class SuiteDocumentWriter<T>
     public IEmbeddingGenerator<string, Embedding<float>>? Embeddings { get; init; }
 
     /// <summary>
-    /// Most characters of a document's semantic text sent to <see cref="Embeddings"/>; longer text is cut at the last whitespace before the
-    /// limit. Default 2000.
+    /// Most characters of a document's semantic text sent to <see cref="Embeddings"/>, counted on the plain text after markup is removed; longer
+    /// text is cut at the last whitespace before the limit. Default 2000.
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException">When set below 1.</exception>
     public int MaxEmbeddingCharacters
@@ -126,7 +126,8 @@ public sealed class SuiteDocumentWriter<T>
 
     /// <summary>
     /// Builds the Lucene document of <paramref name="document"/> like <see cref="Write"/> and, when <see cref="Embeddings"/> is set and the document
-    /// has semantic text, adds its embedding as the <see cref="SuiteEmbedding.FieldName"/> field.
+    /// has semantic text, adds its embedding as the <see cref="SuiteEmbedding.FieldName"/> field. The generator receives plain text: HTML in the
+    /// semantic fields (rich text) is sent without its tags, scripts and styles, with entities decoded.
     /// </summary>
     /// <param name="document">The values to index.</param>
     /// <param name="item">The item Kentico is indexing.</param>
@@ -163,8 +164,8 @@ public sealed class SuiteDocumentWriter<T>
     }
 
     /// <summary>
-    /// The text the embedding of <paramref name="document"/> is generated from: the non-blank values of its semantic fields in declaration order,
-    /// joined with a blank line and cut to <see cref="MaxEmbeddingCharacters"/>.
+    /// The text the embedding of <paramref name="document"/> is generated from: the plain text (<see cref="SuiteEmbedding.PlainText"/>) of the
+    /// non-blank values of its semantic fields in declaration order, joined with a blank line and cut to <see cref="MaxEmbeddingCharacters"/>.
     /// </summary>
     /// <param name="document">The document.</param>
     /// <returns>The text; empty when the type has no semantic field or they hold no text.</returns>
@@ -181,12 +182,12 @@ public sealed class SuiteDocumentWriter<T>
             };
             foreach (string? value in values)
             {
-                if (string.IsNullOrWhiteSpace(value) || text.Length > maxEmbeddingCharacters)
+                if (string.IsNullOrWhiteSpace(value) || text.Length > maxEmbeddingCharacters || SuiteEmbedding.PlainText(value) is not { Length: > 0 } plain)
                 {
                     continue;
                 }
 
-                text.Append(text.Length > 0 ? "\n\n" : string.Empty).Append(value.Trim());
+                text.Append(text.Length > 0 ? "\n\n" : string.Empty).Append(plain);
             }
         }
 
