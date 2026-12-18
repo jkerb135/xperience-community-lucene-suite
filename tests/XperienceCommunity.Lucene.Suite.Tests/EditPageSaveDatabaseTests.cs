@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
 
+using CMS.ContactManagement;
 using CMS.DataEngine;
 using CMS.Modules;
 
@@ -319,12 +320,18 @@ public sealed class EditPageSaveDatabaseTests
     private static void Cleanup() =>
         Execute($"DELETE FROM LuceneSuite_Rule WHERE IndexName = '{Index}'; DELETE FROM LuceneSuite_Synonym WHERE IndexName = '{Index}'");
 
-    /// <summary>Kentico's services plus the rule types of this test assembly, which the tests' Kentico host does not register.</summary>
+    /// <summary>
+    /// Kentico's services plus the rule types of this test assembly and the contact group check over Kentico's contact groups, which the tests'
+    /// Kentico host does not register.
+    /// </summary>
     private sealed class WithRuleTypes(IServiceProvider services) : IServiceProvider
     {
         private static readonly RuleTypeRegistry Registry = new([typeof(RulePropertiesSample).Assembly, typeof(RuleTypeRegistry).Assembly]);
 
-        public object? GetService(Type serviceType) => serviceType == typeof(RuleTypeRegistry) ? Registry : services.GetService(serviceType);
+        private readonly ContactGroupNames contactGroups = new(services.GetRequiredService<IInfoProvider<ContactGroupInfo>>(), new CustomerDataPlatformGuard(false));
+
+        public object? GetService(Type serviceType) =>
+            serviceType == typeof(RuleTypeRegistry) ? Registry : serviceType == typeof(ContactGroupNames) ? contactGroups : services.GetService(serviceType);
     }
 
     private sealed class OneIndex : ILuceneIndexManager
