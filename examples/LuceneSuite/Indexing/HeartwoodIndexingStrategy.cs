@@ -9,6 +9,9 @@ using Heartwood.Models;
 using Lucene.Net.Documents;
 using Lucene.Net.Facet;
 
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+
 using XperienceCommunity.Lucene.Suite.Documents;
 
 namespace Heartwood.Indexing;
@@ -17,15 +20,21 @@ namespace Heartwood.Indexing;
 /// Indexes product pages (with their linked product flattened in) and journal articles into one
 /// <see cref="IndexName"/> index as <see cref="HeartwoodDocument"/>s, with the stored fields and facets the storefront and header search read.
 /// Both page types use the Listing card reusable field schema (<see cref="IListingCard"/>): a card title, summary or image set on the page
-/// replaces the stored title, summary or image of its document.
+/// replaces the stored title, summary or image of its document. Each document records who may see it: the page's own membership access, as
+/// Kentico's page check uses it. Secured linked items (a product, an image) are checked separately by Kentico, so their content is left out
+/// of the page's document. Secured pages are indexed only when <c>CMSLuceneSearch:IncludeSecuredItems</c> is on.
 /// </summary>
 /// <param name="contentRetriever">Retrieves the indexed pages with their linked items.</param>
-/// <param name="executor">Runs the reverse lookup from a changed product to the pages that link it.</param>
+/// <param name="executor">Runs the reverse lookup from a changed product to the pages that link it, and finds a changed page's subpages.</param>
 /// <param name="taxonomy">Resolves tag identifiers to display names for facet values.</param>
+/// <param name="searchOptions">Kentico Lucene's options; they say whether secured pages are indexed.</param>
+/// <param name="logger">Receives the writer's warning about a secured page written without access.</param>
 public sealed class HeartwoodIndexingStrategy(
     IContentRetriever contentRetriever,
     IContentQueryExecutor executor,
-    ITaxonomyRetriever taxonomy) : DefaultLuceneIndexingStrategy
+    ITaxonomyRetriever taxonomy,
+    IOptions<LuceneSearchOptions> searchOptions,
+    ILogger<HeartwoodIndexingStrategy> logger) : DefaultLuceneIndexingStrategy
 {
     /// <summary>Name of the sample's single index.</summary>
     public const string IndexName = "Heartwood";
@@ -56,7 +65,7 @@ public sealed class HeartwoodIndexingStrategy(
 
     // An instance field: an invalid document class then fails each index run with a clear error instead of breaking the strategy type.
     // The content type facet lets the filter search show product-only filters only when products are in the results.
-    private readonly SuiteDocumentWriter<HeartwoodDocument> writer = new() { IncludeContentTypeFacet = true };
+    private readonly SuiteDocumentWriter<HeartwoodDocument> writer = new() { IncludeContentTypeFacet = true, Logger = logger };
 
     /// <summary>Returns the facet configuration of <see cref="HeartwoodDocument"/>, with Category and Project multi-valued.</summary>
     public override FacetsConfig FacetsConfigFactory() => writer.CreateFacetsConfig();
@@ -72,17 +81,37 @@ public sealed class HeartwoodIndexingStrategy(
             return null;
         }
 
-        return page.ContentTypeName switch
+        IWebPageFieldsSource? retrieved = page.ContentTypeName switch
         {
-            ProductPage.CONTENT_TYPE_NAME => await GetPage<ProductPage>(page) is { } productPage
-                && productPage.ProductPageProduct?.FirstOrDefault() is { } product
-                    ? writer.Write(await MapProduct(productPage, product, page.LanguageName), item)
-                    : null,
-            ArticlePage.CONTENT_TYPE_NAME => await GetPage<ArticlePage>(page) is { } article
-                ? writer.Write(await MapArticle(article, page.LanguageName), item)
-                : null,
+            ProductPage.CONTENT_TYPE_NAME => await GetPage<ProductPage>(page),
+            ArticlePage.CONTENT_TYPE_NAME => await GetPage<ArticlePage>(page),
             _ => null
         };
+
+        return await Map(retrieved, item);
+    }
+
+    /// <summary>
+    /// Writes the document of a retrieved product page (with its first linked product that is not secured) or article page. Returns null for
+    /// any other page, a product page with neither such a product nor a listing card title, and, while secured items are not indexed, a
+    /// secured page.
+    /// </summary>
+    /// <param name="page">The retrieved page, or null when it was not found.</param>
+    /// <param name="item">The item Kentico is indexing.</param>
+    internal async Task<Document?> Map(IWebPageFieldsSource? page, IIndexEventItemModel item)
+    {
+        HeartwoodDocument? document = page switch
+        {
+            ProductPage productPage => await MapProduct(
+                productPage, productPage.ProductPageProduct?.FirstOrDefault(product => !SuiteAccess.IsSecured(product)), item.LanguageName),
+            ArticlePage article => await MapArticle(article, item.LanguageName),
+            _ => null
+        };
+
+        // Until secured items are indexed there is no access filter on searches, so secured pages stay out.
+        return document is null || (document.Access != SuiteAccess.Public && !searchOptions.Value.IncludeSecuredItems)
+            ? null
+            : writer.Write(document, item);
     }
 
     /// <summary>
@@ -97,7 +126,8 @@ public sealed class HeartwoodIndexingStrategy(
                 .Linking(nameof(ProductPage.ProductPageProduct), [changedItem.ItemID]))
             .InLanguage(changedItem.LanguageName);
 
-        var pages = await executor.GetWebPageResult(query, row => row, new ContentQueryExecutionOptions { ForPreview = false });
+        // Secured pages too: one that may not be indexed then maps to no document, which removes it.
+        var pages = await executor.GetWebPageResult(query, row => row, new ContentQueryExecutionOptions { ForPreview = false, IncludeSecuredItems = true });
 
         return pages.Select(page => new IndexEventWebPageItemModel(
             page.WebPageItemID,
@@ -113,32 +143,45 @@ public sealed class HeartwoodIndexingStrategy(
             page.WebPageItemOrder)).ToList();
     }
 
-    /// <summary>Builds the document of a product page from its linked product, with the page's listing card overrides.</summary>
-    private async Task<HeartwoodDocument> MapProduct(ProductPage page, Product product, string languageName) => new()
-    {
-        Title = CardText(page.ListingCardTitle, product.ProductName),
-        Body = $"{product.ProductBrand} {product.ProductSummary} {product.ProductDescription}",
-        Summary = CardText(page.ListingCardSummary, product.ProductSummary) ?? string.Empty,
-        Image = CardImage(page) ?? ImageUrl(product.ProductImage),
-        Price = product.ProductPrice,
-        Sku = product.ProductSku,
-        InStock = product.ProductInStock,
-        // The date field holds a calendar day; it is indexed as midnight UTC so day boundaries match the filter's UTC cutoff.
-        AddedOn = DateTime.SpecifyKind(product.ProductAddedOn.Date, DateTimeKind.Utc),
-        Type = ProductType,
-        Brand = product.ProductBrand,
-        PriceRange = PriceBucket(product.ProductPrice),
-        Category = await TagTitles(product.ProductCategory, languageName),
-        Projects = await TagTitles(product.ProductProjects, languageName),
-    };
+    /// <summary>
+    /// When a page changes, returns it and its subpages, so documents follow membership access an editor applies to a whole section; without
+    /// this override Kentico reindexes only the changed page.
+    /// </summary>
+    public override async Task<IEnumerable<IIndexEventItemModel>> FindItemsToReindex(IndexEventWebPageItemModel changedItem) =>
+        await SuiteAccessReindex.Descendants(executor, changedItem, searchOptions.Value);
+
+    /// <summary>
+    /// Builds the document of a product page from its linked product, with the page's listing card overrides; without a product (none
+    /// linked, or only secured ones) it holds the listing card text alone, and is null when the card has no title.
+    /// </summary>
+    private async Task<HeartwoodDocument?> MapProduct(ProductPage page, Product? product, string languageName) =>
+        product is null && string.IsNullOrWhiteSpace(page.ListingCardTitle) ? null : new()
+        {
+            Access = SuiteAccess.Of(page),
+            Title = CardText(page.ListingCardTitle, product?.ProductName),
+            Body = product is null ? null : $"{product.ProductBrand} {product.ProductSummary} {product.ProductDescription}",
+            Summary = CardText(page.ListingCardSummary, product?.ProductSummary) ?? string.Empty,
+            Image = CardImage(page) ?? ImageUrl(product?.ProductImage),
+            Price = product?.ProductPrice,
+            Sku = product?.ProductSku,
+            InStock = product?.ProductInStock,
+            // The date field holds a calendar day; it is indexed as midnight UTC so day boundaries match the filter's UTC cutoff.
+            AddedOn = product is null ? null : DateTime.SpecifyKind(product.ProductAddedOn.Date, DateTimeKind.Utc),
+            Type = ProductType,
+            Brand = product?.ProductBrand,
+            PriceRange = product is null ? null : PriceBucket(product.ProductPrice),
+            Category = await TagTitles(product?.ProductCategory, languageName),
+            Projects = await TagTitles(product?.ProductProjects, languageName),
+        };
 
     /// <summary>Builds the document of a journal article, with its listing card overrides.</summary>
     private async Task<HeartwoodDocument> MapArticle(ArticlePage article, string languageName) => new()
     {
+        Access = SuiteAccess.Of(article),
         Title = CardText(article.ListingCardTitle, article.ArticleTitle),
         Body = $"{article.ArticleSummary} {article.ArticleBody}",
         Summary = CardText(article.ListingCardSummary, article.ArticleSummary) ?? string.Empty,
-        Image = CardImage(article) ?? ImageUrl(article.ArticleImage?.FirstOrDefault()?.ImageFile),
+        Image = CardImage(article) ?? ImageUrl(Unsecured(article.ArticleImage)?.ImageFile),
         Published = article.ArticleDate,
         Type = ArticleType,
         Projects = await TagTitles(article.ArticleProjects, languageName),
@@ -151,10 +194,13 @@ public sealed class HeartwoodIndexingStrategy(
 
     /// <summary>
     /// The relative URL of the file of the page's listing card image (a linked reusable <see cref="Image"/>), or null when the page sets none
-    /// or the file has no URL. The image is loaded with the page, as a linked item.
+    /// or the file has no URL. The image is loaded with the page, as a linked item; a secured image is left out.
     /// </summary>
     /// <param name="card">The page, through its listing card fields.</param>
-    private static string? CardImage(IListingCard card) => ImageUrl(card.ListingCardImage?.FirstOrDefault()?.ImageFile);
+    private static string? CardImage(IListingCard card) => ImageUrl(Unsecured(card.ListingCardImage)?.ImageFile);
+
+    /// <summary>The first of <paramref name="images"/> that is not secured, or null when there is none.</summary>
+    private static Image? Unsecured(IEnumerable<Image>? images) => images?.FirstOrDefault(image => !SuiteAccess.IsSecured(image));
 
     /// <summary>The relative URL of <paramref name="asset"/>, or null when the asset or its URL is missing.</summary>
     private static string? ImageUrl(ContentItemAsset? asset) => asset?.Url is { Length: > 0 } path ? path : null;
@@ -177,7 +223,7 @@ public sealed class HeartwoodIndexingStrategy(
 
     /// <summary>
     /// Retrieves one live page without caching, with its linked items up to two levels deep: a product page's product, an article's image
-    /// and the listing card image.
+    /// and the listing card image. Secured pages and linked items are included, so their access is known; <see cref="Map"/> decides what is indexed.
     /// </summary>
     private async Task<T?> GetPage<T>(IndexEventWebPageItemModel page)
         where T : IWebPageFieldsSource, new()
@@ -189,7 +235,8 @@ public sealed class HeartwoodIndexingStrategy(
                 LanguageName = page.LanguageName,
                 LinkedItemsMaxLevel = 2,
                 ChannelName = page.WebsiteChannelName,
-                IsForPreview = false
+                IsForPreview = false,
+                IncludeSecuredItems = true
             },
             RetrievePagesQueryParameters.Default,
             RetrievalCacheSettings.CacheDisabled);
