@@ -17,7 +17,8 @@ public interface ISuiteSuggestions
     /// <summary>
     /// Returns suggestions for <paramref name="input"/>: matching curated suggestions first, in their order, then past queries starting with it,
     /// then past queries with a later word starting with it, each by searches. A past query with a curated suggestion's text is left out, and
-    /// blocked texts are never returned.
+    /// blocked texts are never returned. On an index that records who may see each document, a suggestion is returned only when its plain text
+    /// query finds a document the current visitor may see, as their search would.
     /// </summary>
     /// <param name="indexName">Kentico Lucene index name. An unknown index yields an empty list.</param>
     /// <param name="input">What the visitor typed. Null, longer than <see cref="MaxInputLength"/> or shorter than the index's minimum input length (its Index settings value, else <c>LuceneSuite:Suggestions:MinInputLength</c>; after normalization) yields an empty list.</param>
@@ -38,7 +39,8 @@ public interface ISuiteSuggestions
     /// misspelled words replaced, or one missing or extra space fixed, by terms of the index's searched fields whose analyzer keeps words as typed (words
     /// in the index's stopword sets are never changed). Blocked texts are never proposed, and neither is a text that finds no more documents than
     /// <paramref name="queryText"/>, both counted with their plain text query (stopwords removed; no synonyms, typo variants, rules or facet filters).
-    /// The index's "Did you mean below" hit threshold is not checked: call it after a search that found too few results.
+    /// The index's "Did you mean below" hit threshold is not checked: call it after a search that found too few results. On an index that records
+    /// who may see each document, only documents the current visitor may see are counted, and every word a proposal changes must be in one of them.
     /// </summary>
     /// <param name="indexName">Kentico Lucene index name. An unknown index yields null.</param>
     /// <param name="queryText">What the visitor searched. Null, blank, punctuation only or longer than <see cref="MaxInputLength"/> yields null.</param>

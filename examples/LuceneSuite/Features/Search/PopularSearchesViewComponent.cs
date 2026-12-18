@@ -1,3 +1,5 @@
+using CMS.Websites.Routing;
+
 using Heartwood.Indexing;
 
 using Microsoft.AspNetCore.Mvc;
@@ -11,15 +13,17 @@ namespace Heartwood.Features.Search;
 /// <summary>
 /// "Popular searches" for an empty search page: the most searched queries of the last 30 complete UTC days from the Suite's
 /// search reports, kept only when the Suite would also suggest them, so blocked suggestions and the suggestion floor apply.
-/// The list is cached for an hour; when it cannot be read the component renders nothing.
+/// Suggestions show only searches that find something the visitor may see, so the anonymous list is cached for an hour and shared, while a
+/// signed-in visitor or a preview gets a list read for them each time. When it cannot be read the component renders nothing.
 /// </summary>
 /// <param name="metrics">Reads the daily search report rows.</param>
 /// <param name="suggestions">Confirms each query is one the Suite would suggest.</param>
-/// <param name="cache">Holds the list for an hour.</param>
+/// <param name="cache">Holds the anonymous list for an hour.</param>
+/// <param name="channel">Tells whether the page is shown in Kentico's preview, where secured pages are visible.</param>
 /// <param name="clock">Gives today's UTC date.</param>
 /// <param name="logger">Logs a failed read, without query text.</param>
 public sealed class PopularSearchesViewComponent(ISuiteSearchMetrics metrics, ISuiteSuggestions suggestions, IMemoryCache cache, TimeProvider clock,
-    ILogger<PopularSearchesViewComponent> logger) : ViewComponent
+    IWebsiteChannelContext channel, ILogger<PopularSearchesViewComponent> logger) : ViewComponent
 {
     /// <summary>Most queries shown.</summary>
     private const int MaxShown = 6;
@@ -34,12 +38,17 @@ public sealed class PopularSearchesViewComponent(ISuiteSearchMetrics metrics, IS
     public async Task<IViewComponentResult> InvokeAsync()
     {
         string key = $"heartwood:popular:{HeartwoodIndexingStrategy.IndexName}";
-        if (!cache.TryGetValue(key, out IReadOnlyList<string>? queries))
+        // Only the anonymous list is the same for everyone who gets it.
+        bool shared = User.Identity?.IsAuthenticated != true && !channel.IsPreview;
+        if (!shared || !cache.TryGetValue(key, out IReadOnlyList<string>? queries))
         {
             try
             {
                 queries = await Load(HttpContext.RequestAborted);
-                cache.Set(key, queries, TimeSpan.FromHours(1));
+                if (shared)
+                {
+                    cache.Set(key, queries, TimeSpan.FromHours(1));
+                }
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {

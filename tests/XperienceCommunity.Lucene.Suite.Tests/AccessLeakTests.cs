@@ -74,6 +74,22 @@ public sealed class AccessLeakTests
         Assert.Equal(new SuiteDidYouMean("annual quarterly", SuiteDidYouMeanSource.PopularSearch), billing);
     }
 
+    // Bug: suggestions offer a search (logged or curated) that only a role's documents answer to visitors outside the role, or an index built
+    // before the access field loses its suggestions while secured items are off.
+    [Fact]
+    public async Task Suggestions_OfferOnlySearchesThatFindSomethingTheVisitorMaySee()
+    {
+        var lists = new SuggestionLists([Candidate("quarterly invoice", 10), Candidate("annual report", 5)], []);
+        CuratedSuggestion[] curated = [new("invoice lodger", SynonymEngine.MatchKey("invoice lodger")), new("salary review", SynonymEngine.MatchKey("salary review"))];
+
+        Assert.Empty(await SuggestionsFor(null, [], Indexed, lists).SuggestAsync(IndexName, "quar"));
+        Assert.Equal(["quarterly invoice"], await SuggestionsFor("jane", ["Billing"], Indexed, lists).SuggestAsync(IndexName, "quar"));
+        Assert.Empty(await SuggestionsFor("jane", ["HR"], Indexed, lists, curated).SuggestAsync(IndexName, "invo"));
+        Assert.Equal(["salary review"], await SuggestionsFor("jane", ["HR"], Indexed, lists, curated).SuggestAsync(IndexName, "sal"));
+        Assert.Equal(["annual report"], await SuggestionsFor(null, [], Indexed, lists).SuggestAsync(IndexName, "annu"));
+        Assert.Equal(["quarterly invoice"], await SuggestionsFor(null, [], WithoutAccess, lists, securedItems: false).SuggestAsync(IndexName, "quar"));
+    }
+
     /// <summary>The search service with typo tolerance on, for a visitor signed in as <paramref name="member"/> (null: anonymous).</summary>
     private static SuiteSearchService Typos(string? member, string[] roles)
     {

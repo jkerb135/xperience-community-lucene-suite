@@ -1,4 +1,5 @@
 using System.Net;
+using System.Security.Claims;
 using System.Text.Json;
 
 using Kentico.Xperience.Lucene.Core.Indexing;
@@ -10,6 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Lucene.Suite.Analytics;
+using XperienceCommunity.Lucene.Suite.Documents;
 using XperienceCommunity.Lucene.Suite.Suggestions;
 using XperienceCommunity.Lucene.Suite.Widgets;
 using XperienceCommunity.Lucene.Suite.Widgets.Search;
@@ -260,6 +262,42 @@ public sealed class SuiteSuggestEndpointTests
         Assert.Equal([null, null], host.Suggestions.Languages);
     }
 
+    // Bug: a signed-in member's suggestions or correction, which may hold words only their roles' documents contain, are kept by a shared cache
+    // and served to other visitors.
+    [Fact]
+    public async Task ASignedInVisitorsAnswers_AreNeverStored_AnAnonymousVisitorsArePublic()
+    {
+        await using var anonymous = await Host.Start();
+        await using var signedIn = await Host.Start(signedIn: true);
+
+        foreach (string path in new[] { Url, Url + "/did-you-mean" })
+        {
+            var shared = await anonymous.Client.GetAsync(path + "?index=DancingGoatSample&q=coff");
+            var own = await signedIn.Client.GetAsync(path + "?index=DancingGoatSample&q=coff");
+
+            Assert.Equal((HttpStatusCode.OK, "public, max-age=60"), (shared.StatusCode, shared.Headers.CacheControl?.ToString()));
+            Assert.Equal((HttpStatusCode.OK, "no-store, private"), (own.StatusCode, own.Headers.CacheControl?.ToString()));
+        }
+    }
+
+    // Bug: the did-you-mean endpoint answers from every document, so it proposes a word only a role's documents contain.
+    [Fact]
+    public async Task DidYouMean_ProposesOnlyWordsTheVisitorMaySee()
+    {
+        var index = MemberAccessSearchTests.Build([
+            new("public", SuiteAccess.Public, "annual report"),
+            new("billing", SuiteAccess.Roles(["Billing"]), "quarterly invoice"),
+        ]);
+        await using var anonymous = await Host.Start(index: MemberAccessSearchTests.Index,
+            source: MemberAccessSearchTests.SuggestionsFor(null, [], index, SuggestionLists.Empty));
+        await using var billing = await Host.Start(index: MemberAccessSearchTests.Index,
+            source: MemberAccessSearchTests.SuggestionsFor("jane", ["Billing"], index, SuggestionLists.Empty));
+
+        string query = $"/did-you-mean?index={MemberAccessSearchTests.Index}&q=anual+quartrly";
+        Assert.Equal(["annual quartrly"], JsonSerializer.Deserialize<string[]>(await anonymous.Client.GetStringAsync(Url + query))!);
+        Assert.Equal(["annual quarterly"], JsonSerializer.Deserialize<string[]>(await billing.Client.GetStringAsync(Url + query))!);
+    }
+
     [Fact]
     public void SuggestionDefaults_MatchTheDocumentedValues()
     {
@@ -288,9 +326,10 @@ public sealed class SuiteSuggestEndpointTests
 
         /// <summary>
         /// Starts the endpoint over <paramref name="index"/> listing <paramref name="languages"/> (none when null), answering from
-        /// <paramref name="source"/> when given, else from <see cref="Suggestions"/>.
+        /// <paramref name="source"/> when given, else from <see cref="Suggestions"/>; every request is signed in when <paramref name="signedIn"/>.
         /// </summary>
-        public static async Task<Host> Start(Action<SuiteWidgetsOptions>? configure = null, string[]? languages = null, ISuiteSuggestions? source = null, string index = "DancingGoatSample")
+        public static async Task<Host> Start(Action<SuiteWidgetsOptions>? configure = null, string[]? languages = null, ISuiteSuggestions? source = null, string index = "DancingGoatSample",
+            bool signedIn = false)
         {
             var builder = WebApplication.CreateSlimBuilder();
             builder.WebHost.UseTestServer();
@@ -307,6 +346,15 @@ public sealed class SuiteSuggestEndpointTests
                 configure?.Invoke(o);
             });
             var app = builder.Build();
+            if (signedIn)
+            {
+                app.Use((context, next) =>
+                {
+                    context.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "jane")], "Identity.Application"));
+                    return next(context);
+                });
+            }
+
             app.MapLuceneSuiteSuggestions();
             try
             {

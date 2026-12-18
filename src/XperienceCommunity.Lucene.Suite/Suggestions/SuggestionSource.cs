@@ -74,7 +74,44 @@ internal class SuggestionSource(
 
         var lists = await LoadListsAsync(indexName, languageName, cancellationToken);
         var first = await LoadCuratedAsync(indexName, languageName, cancellationToken);
-        return SuggestionEngine.Match(first, lists.Candidates, lists.Blocks, input, effective.SuggestionMinInputLength, max);
+        var matched = SuggestionEngine.Match(first, lists.Candidates, lists.Blocks, input, effective.SuggestionMinInputLength, max);
+        return matched.Count == 0 ? matched : FindingVisible(indexName, matched, cancellationToken);
+    }
+
+    /// <summary>
+    /// The suggestions that find at least one document the current visitor may see, counted with the query a search for each would run
+    /// (stopwords removed; no synonyms, typo variants, rules or filters), so a search only hidden documents answer is never offered. An index
+    /// without the access field, and Kentico's preview, keep every suggestion.
+    /// </summary>
+    /// <param name="indexName">The index.</param>
+    /// <param name="suggestions">The suggestions to check, at most <see cref="ISuiteSuggestions.MaxResultsLimit"/>, so each request runs at most that many counts.</param>
+    /// <param name="cancellationToken">Checked before the index is read.</param>
+    /// <returns>The suggestions kept, in order.</returns>
+    /// <exception cref="Exception">Index read failures propagate.</exception>
+    private IReadOnlyList<string> FindingVisible(string indexName, IReadOnlyList<string> suggestions, CancellationToken cancellationToken)
+    {
+        if (VisitorAccess(indexName) is not { } visitor || indexManager.GetIndex(indexName) is not { } index)
+        {
+            return suggestions;
+        }
+
+        var stopwordSet = stopwords.GetStopwords(indexName);
+        cancellationToken.ThrowIfCancellationRequested();
+        return searchService.UseSearcher(index, searcher =>
+        {
+            if (visitor.Filter(MultiFields.GetMergedFieldInfos(searcher.IndexReader)) is not { } filter)
+            {
+                return suggestions;
+            }
+
+            return (IReadOnlyList<string>)[.. suggestions.Where(suggestion =>
+            {
+                var collector = new TotalHitCountCollector();
+                var query = queryFactory.Create(indexName, StopwordEngine.Remove(stopwordSet, suggestion).Text, index.LuceneAnalyzer);
+                searcher.Search(SearchExecutor.Restricted(query, filter), collector);
+                return collector.TotalHits > 0;
+            })];
+        });
     }
 
     /// <summary>The current visitor's access, built as for a search of <paramref name="indexName"/>.</summary>

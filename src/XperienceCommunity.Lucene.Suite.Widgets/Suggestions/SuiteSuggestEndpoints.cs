@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Primitives;
 
+using XperienceCommunity.Lucene.Suite.Search;
 using XperienceCommunity.Lucene.Suite.Suggestions;
 using XperienceCommunity.Lucene.Suite.Widgets.Search;
 using XperienceCommunity.Lucene.Suite.Widgets.Suggestions;
@@ -27,7 +28,8 @@ public static class SuiteSuggestEndpoints
     /// <c>lang</c> (<see cref="SuiteSearchUrl.LanguageParameter"/>), else of Kentico's preferred language of the request.
     /// Also maps <c>GET {pattern}/did-you-mean?index=&amp;q=&amp;lang=</c> on the same endpoint, returning a JSON array with zero or one corrected query text
     /// (<see cref="ISuiteSuggestions.DidYouMeanAsync"/>) under the same index opt-in, input limit, language, rate limit and caching.
-    /// Records no analytics. Requires AddLuceneSuiteWidgets.
+    /// Both show only what the visitor may see, so only an anonymous visitor's response is publicly cacheable; a signed-in user's or a Kentico
+    /// preview's is <c>private, no-store</c>. Records no analytics. Requires AddLuceneSuiteWidgets.
     /// </summary>
     /// <returns>The endpoint serving both routes, for host-specific conventions.</returns>
     public static RouteHandlerBuilder MapLuceneSuiteSuggestions(this IEndpointRouteBuilder endpoints, string pattern = "/lucenesuite/suggest")
@@ -100,8 +102,11 @@ public static class SuiteSuggestEndpoints
         {
             result = await suggestions.SuggestAsync(index, q, languageName: languageName, cancellationToken: context.RequestAborted);
         }
-        context.Response.Headers.CacheControl = widgets.SuggestionsMaxAgeSeconds == 0
-            ? "no-store"
+        // Suggestions and corrections show only what the visitor may see, so only an anonymous visitor's answer, the same for every anonymous
+        // visitor, may be kept by a shared cache. A signed-in user's or a Kentico preview's answer is never stored.
+        bool anonymous = context.User.Identity?.IsAuthenticated != true && !SuiteVisitorAccess.InKenticoPreview(context);
+        context.Response.Headers.CacheControl = !anonymous ? "private, no-store"
+            : widgets.SuggestionsMaxAgeSeconds == 0 ? "no-store"
             : string.Create(CultureInfo.InvariantCulture, $"public, max-age={widgets.SuggestionsMaxAgeSeconds}");
         return Results.Json(result);
     }
