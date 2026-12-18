@@ -1,3 +1,6 @@
+using Lucene.Net.Index;
+using Lucene.Net.Search;
+
 using XperienceCommunity.Lucene.Suite.Documents;
 using XperienceCommunity.Lucene.Suite.Search;
 using XperienceCommunity.Lucene.Suite.Suggestions;
@@ -47,6 +50,20 @@ public sealed class AccessLeakTests
     {
         Assert.Equal([new SuiteAppliedCorrection("lodger", "ledger")], Typos(null, []).Search(Request("lodger")).AppliedCorrections);
         Assert.Empty(Typos("jane", ["Billing"]).Search(Request("lodger")).AppliedCorrections);
+    }
+
+    // Bug: on an index without the access field, a host's AccessFilter hides documents from the results, but typo correction still treats
+    // their words as spelled right and corrects to them.
+    [Fact]
+    public void HostAccessFilterAlone_LimitsCorrections_OnAnIndexWithoutTheAccessField()
+    {
+        var options = Options();
+        options.Typos.Enabled = true;
+        var service = Service(null, [], searching: request => request with { AccessFilter = new TermQuery(new Term("Name", "public")) },
+            index: WithoutAccess, securedItems: false, options: options);
+
+        Assert.Empty(service.Search(Request("quartrly")).AppliedCorrections);
+        Assert.Equal([new SuiteAppliedCorrection("lodger", "ledger")], service.Search(Request("lodger")).AppliedCorrections);
     }
 
     // Bug: Did you mean asked on its own (the did-you-mean endpoint) proposes a word only hidden documents contain, riding along with a visible one.

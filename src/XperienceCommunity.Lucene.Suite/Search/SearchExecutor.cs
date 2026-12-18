@@ -257,9 +257,10 @@ internal sealed class SearchExecutor(
         MissingAccessField = request.VisitorAccess?.MissesField(fields) == true;
         access = AllOf(request.AccessFilter, visitorFilter, request.ShowOnly, LanguageFilter(request.LanguageName));
 
-        // Corrections and Did you mean use only words the visitor's documents contain; an index without the access field while secured
-        // items are not indexed has no visitor filter, so they use every word as before.
-        visible = visitorFilter is null ? null : new VisibleDocuments(reader, AllOf(request.AccessFilter, visitorFilter)!);
+        // Corrections and Did you mean use only words of documents the visitor may see: those both the host's access filter and the visitor
+        // filter let through. Without either (an index without the access field while secured items are not indexed, and no host filter)
+        // they use every word.
+        visible = AllOf(request.AccessFilter, visitorFilter) is { } shown ? new VisibleDocuments(reader, shown) : null;
 
         // Custom rule code runs once, after the request is known to be valid, against the reader this search uses; rules that look up index
         // values see only the documents the search may return.
