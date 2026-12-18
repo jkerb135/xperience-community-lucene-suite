@@ -37,7 +37,7 @@ Every search through the Suite's search service (the search endpoints, widgets, 
 No visitor finds `none`. The filter binds everything the search returns: hits, the total, facet counts, pinned items (a pin to a document the visitor may not see is left out) and the Did you mean check.
 
 - **Your access filter narrows it.** An `AccessFilter` set in `OnSearching` applies together with the Suite's filter, so it can hide more but never show a document the Suite's filter hides ([Custom search code › Filters, access filter and sort](custom-search-code#filters-access-filter-and-sort)).
-- **Page preview.** An editor viewing a page in Kentico's preview sees every document, secured or not, as Kentico's preview shows them every page.
+- **Page preview.** Kentico's preview, including a [shareable preview link](https://docs.kentico.com/documentation/developers-and-admins/configuration/shareable-preview-urls), sees public documents only. Kentico skips its own role checks for the previewed page, but a shareable link needs no sign-in, and Kentico offers no supported way for the site to tell an editor from anyone holding the link, so the search does not widen what it shows. To check what a member finds, sign in as that member on the live site, or use the query tester's [Assume visitor](rules-and-synonyms#assume-visitor).
 - **The admin's searches** (the query tester, the search editor's preview, the pin and facet pickers' searches) see public documents only, since no member is signed in there. The query tester can [assume a member](rules-and-synonyms#assume-visitor) to see what that member would.
 - **An index built before the access field** has no access to filter by. While `IncludeSecuredItems` is off it holds no secured items, so its searches are not filtered. While the setting is on, its searches return nothing until it is rebuilt, and the first such search of each index logs a warning that names the index.
 
@@ -52,7 +52,7 @@ Words and past searches can reveal what a secured page says, so every surface th
 - **Suggestions** (`SuggestAsync` and the [suggest endpoint](endpoints#suggestions-maplucenesuitesuggestionspattern--lucenesuitesuggest)) offer a past or curated search only when every one of its words is in a document the visitor may see and it finds such a document. A curated suggestion for a members-only page shows to its members only.
 - **Caching.** The suggest and did-you-mean endpoint answers a signed-in user or Kentico's preview with `Cache-Control: private, no-store`. Anonymous answers are the same for every anonymous visitor and keep the public `max-age`.
 
-Corrections are ranked by the documents the visitor may see: of two visible corrections, the one in more of those documents wins. An index without the access field, and Kentico's preview, use every word and search as before.
+Corrections are ranked by the documents the visitor may see: of two visible corrections, the one in more of those documents wins. An index without the access field, while secured items are not indexed, uses every word and search as before.
 
 ## The access field
 

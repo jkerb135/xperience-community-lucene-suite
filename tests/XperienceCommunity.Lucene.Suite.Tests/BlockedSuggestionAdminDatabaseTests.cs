@@ -206,8 +206,7 @@ public sealed class BlockedSuggestionAdminDatabaseTests
             new FixedIndexSettings(options),
             FixedStopwords.None,
             new ManualClock(DateTimeOffset.Parse("2030-04-01T12:00:00Z", CultureInfo.InvariantCulture)),
-            services,
-            new HttpContextAccessor());
+            services);
     }
 
     /// <summary>Surfaced (5+ searches on 2+ days) inside the default window of 2030-04-01.</summary>

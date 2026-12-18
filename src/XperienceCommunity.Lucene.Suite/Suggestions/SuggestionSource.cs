@@ -36,8 +36,10 @@ namespace XperienceCommunity.Lucene.Suite.Suggestions;
 /// <param name="indexSettings">Supplies each index's effective max results, min input length, searched fields and typo lengths.</param>
 /// <param name="stopwords">Supplies each index's stopwords, removed before Did you mean corrects index terms, as search removes them.</param>
 /// <param name="clock">Clock of the suggestion window.</param>
-/// <param name="services">Resolves the visitor's member reader and Kentico Lucene's secured items setting, as search does.</param>
-/// <param name="httpContextAccessor">The current request, whose visitor decides which documents suggestions and corrections may reveal.</param>
+/// <param name="services">
+/// Resolves the visitor's member reader, which reads the current request's member, and Kentico Lucene's secured items setting, as search does;
+/// the visitor decides which documents suggestions and corrections may reveal.
+/// </param>
 internal class SuggestionSource(
     IInfoProvider<SearchDailyInfo> daily,
     IInfoProvider<BlockedSuggestionInfo> blocklist,
@@ -50,8 +52,7 @@ internal class SuggestionSource(
     IndexSettingsProvider indexSettings,
     StopwordProvider stopwords,
     TimeProvider clock,
-    IServiceProvider services,
-    IHttpContextAccessor httpContextAccessor) : ISuiteSuggestions
+    IServiceProvider services) : ISuiteSuggestions
 {
     /// <inheritdoc />
     public async Task<IReadOnlyList<string>> SuggestAsync(string indexName, string? input, int? maxResults = null, string? languageName = null, CancellationToken cancellationToken = default)
@@ -81,8 +82,8 @@ internal class SuggestionSource(
     /// <summary>
     /// The suggestions whose every word occurs in a document the current visitor may see and that find at least one such document, counted with
     /// the query a search for each would run (stopwords removed; no synonyms, typo variants, rules or filters), so neither a search only hidden
-    /// documents answer nor a hidden word riding along with a visible one is offered. An index without the access field, and Kentico's preview,
-    /// keep every suggestion.
+    /// documents answer nor a hidden word riding along with a visible one is offered. An index without the access field while
+    /// secured items are not indexed keeps every suggestion.
     /// </summary>
     /// <param name="indexName">The index.</param>
     /// <param name="suggestions">The suggestions to check, at most <see cref="ISuiteSuggestions.MaxResultsLimit"/>, so each request runs at most that many counts.</param>
@@ -91,7 +92,7 @@ internal class SuggestionSource(
     /// <exception cref="Exception">Index read failures propagate.</exception>
     private IReadOnlyList<string> FindingVisible(string indexName, IReadOnlyList<string> suggestions, CancellationToken cancellationToken)
     {
-        if (VisitorAccess(indexName) is not { } visitor || indexManager.GetIndex(indexName) is not { } index)
+        if (indexManager.GetIndex(indexName) is not { } index)
         {
             return suggestions;
         }
@@ -100,7 +101,7 @@ internal class SuggestionSource(
         cancellationToken.ThrowIfCancellationRequested();
         return searchService.UseSearcher(index, searcher =>
         {
-            if (visitor.Filter(MultiFields.GetMergedFieldInfos(searcher.IndexReader)) is not { } filter)
+            if (VisitorAccess(indexName).Filter(MultiFields.GetMergedFieldInfos(searcher.IndexReader)) is not { } filter)
             {
                 return suggestions;
             }
@@ -127,9 +128,9 @@ internal class SuggestionSource(
 
     /// <summary>The current visitor's access, built as for a search of <paramref name="indexName"/>.</summary>
     /// <param name="indexName">The index.</param>
-    /// <returns>The access, or null in Kentico's preview.</returns>
-    private SuiteVisitorAccess? VisitorAccess(string indexName) =>
-        SuiteVisitorAccess.Of(new SuiteSearchRequest { IndexName = indexName }, services, httpContextAccessor, clock.GetUtcNow().UtcDateTime);
+    /// <returns>The access.</returns>
+    private SuiteVisitorAccess VisitorAccess(string indexName) =>
+        SuiteVisitorAccess.Of(new SuiteSearchRequest { IndexName = indexName }, services, clock.GetUtcNow().UtcDateTime);
 
     /// <inheritdoc />
     public async Task<SuiteDidYouMean?> DidYouMeanAsync(string indexName, string? queryText, string? languageName = null, CancellationToken cancellationToken = default)
@@ -162,7 +163,7 @@ internal class SuggestionSource(
         return searchService.UseSearcher(index, searcher =>
         {
             // As in a search: words and counts come only from documents the visitor may see, when the index records who may see them.
-            var filter = visitor?.Filter(MultiFields.GetMergedFieldInfos(searcher.IndexReader));
+            var filter = visitor.Filter(MultiFields.GetMergedFieldInfos(searcher.IndexReader));
             var visible = filter is null ? null : new VisibleDocuments(searcher.IndexReader, filter);
             Query? counted = SearchExecutor.LanguageFilter(language) is { } languageFilter
                 ? (filter is null ? languageFilter : new BooleanQuery { { languageFilter, Occur.MUST }, { filter, Occur.MUST } })

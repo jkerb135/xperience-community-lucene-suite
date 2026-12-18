@@ -534,8 +534,7 @@ public sealed class SuggestionSourceDatabaseTests
             indexSettings ?? new FixedIndexSettings(options),
             FixedStopwords.None,
             new ManualClock(Now),
-            services,
-            new HttpContextAccessor());
+            services);
     }
 
     /// <summary>Window 2030-01-01..2030-03-31 (today 2030-04-01); the surfacing threshold is 5 searches on 2 days over all rows.</summary>

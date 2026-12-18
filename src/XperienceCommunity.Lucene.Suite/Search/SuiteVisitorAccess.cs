@@ -24,24 +24,22 @@ namespace XperienceCommunity.Lucene.Suite.Search;
 internal sealed record SuiteVisitorAccess(Lazy<IReadOnlyList<string>> Tokens, bool SecuredItemsIndexed)
 {
     /// <summary>
-    /// What the visitor of <paramref name="request"/> may see, as Kentico's page check decides: an editor in Kentico's preview sees everything; an
-    /// admin search sees public documents, or what the query tester's assumed member would see; any other request sees what the signed-in member
-    /// may see. Searches, suggestions and Did you mean all build it here.
+    /// What the visitor of <paramref name="request"/> may see, as Kentico's page check decides: Kentico's preview sees public documents only, since
+    /// a shareable preview link opens it to anyone; an admin search sees public documents, or what the query tester's assumed member would see;
+    /// any other request sees what the signed-in member may see. Searches, suggestions and Did you mean all build it here.
     /// </summary>
     /// <param name="request">The search, after <c>OnSearching</c>; a suggestion or Did you mean request passes one with its index alone.</param>
-    /// <param name="services">Resolves the member reader (only when the tokens are read) and Kentico Lucene's options and configuration.</param>
-    /// <param name="httpContextAccessor">The current request, whose Kentico preview state shows every document.</param>
+    /// <param name="services">
+    /// Resolves the member reader (only when the tokens are read; it reads the request's signed-in member, none in Kentico's preview) and Kentico
+    /// Lucene's options and configuration.
+    /// </param>
     /// <param name="nowUtc">The current time, for the visitor input of rules.</param>
-    /// <returns>The visitor's access, or null for Kentico's preview.</returns>
-    public static SuiteVisitorAccess? Of(SuiteSearchRequest request, IServiceProvider services, IHttpContextAccessor httpContextAccessor, DateTime nowUtc)
+    /// <returns>The visitor's access.</returns>
+    public static SuiteVisitorAccess Of(SuiteSearchRequest request, IServiceProvider services, DateTime nowUtc)
     {
-        if (!request.IsAdminSearch && InKenticoPreview(httpContextAccessor.HttpContext))
-        {
-            return null;
-        }
-
         // The same visitor rules see: no member for an admin search or a preview unless the query tester assumes one. The member is read only
-        // when the searched index has the access field.
+        // when the searched index has the access field. Kentico's preview skips its own role checks, but a shareable preview link needs no
+        // sign-in and no supported API tells an editor from anyone holding the link, so a preview is never shown more than public documents.
         var visitor = RuleInput.Of(request, nowUtc, services);
         // Kentico Lucene indexes secured items when the setting is on: its rebuild reads the bound options, its publish events read the app
         // setting itself, so either one turning it on counts. Off by default, as in Kentico Lucene.

@@ -126,16 +126,14 @@ public sealed class MemberAccessSearchTests
         Assert.Equal(["public"], Names(Service(null, []).Search(Request() with { AssumedConditions = assumed })));
     }
 
-    // Bug: an editor in Kentico's preview misses secured pages, or a request merely marked as preview (the endpoint's fail-closed state) or an
-    // admin search in preview shows them.
+    // Bug: Kentico's preview, which a shareable preview link opens for anyone without signing in, shows every secured document the page's
+    // search returns.
     [Fact]
-    public void KenticoPreview_ShowsEveryDocument_OnlyWhenKenticoSaysSo()
+    public void KenticoPreview_ShowsPublicDocumentsOnly_WhoeverIsSignedIn()
     {
-        var preview = Service(null, [], preview: true);
-
-        Assert.Equal(["billing", "hr", "members", "none", "public"], Names(preview.Search(Request())));
-        Assert.Equal(["public"], Names(preview.Search(Request() with { IsAdminSearch = true })));
-        Assert.Equal(["public"], Names(Service(null, []).Search(Request() with { IsPreview = true })));
+        Assert.Equal(["public"], Names(Service(null, [], preview: true).Search(Request())));
+        Assert.Equal(["public"], Names(Service("jane", ["Billing"], preview: true).Search(Request())));
+        Assert.Equal(["public"], Names(Service(null, [], preview: true).Search(Request() with { IsAdminSearch = true })));
     }
 
     private static SuiteSearchRequest Request() => new() { IndexName = Index, Query = "report", TrackAnalytics = false, PageSize = 20 };
@@ -189,7 +187,6 @@ public sealed class MemberAccessSearchTests
             indexSettings: new FixedIndexSettings(options),
             queryFactory: new DefaultSearchQueryFactory(Microsoft.Extensions.Options.Options.Create(options)),
             services: provider,
-            httpContextAccessor: new FixedHttpContext(context),
             curated: curated);
     }
 

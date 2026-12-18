@@ -158,7 +158,7 @@ public class SuiteSearchService : ISuiteSearchService
             IsPreview = request.IsPreview,
         };
         // Set after the hook, so a host can narrow what the visitor sees with its own AccessFilter but never widen it.
-        request = request with { VisitorAccess = SuiteVisitorAccess.Of(request, serviceProvider, httpContextAccessor, timeProvider.GetUtcNow().UtcDateTime) };
+        request = request with { VisitorAccess = SuiteVisitorAccess.Of(request, serviceProvider, timeProvider.GetUtcNow().UtcDateTime) };
         SearchExecutor.Validate(request);
 
         var index = indexManager.GetIndex(request.IndexName)

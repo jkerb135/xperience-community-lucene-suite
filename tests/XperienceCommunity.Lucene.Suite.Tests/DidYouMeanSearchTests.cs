@@ -672,7 +672,6 @@ internal sealed class CountingSearch(IndexSearcher searcher) : ILuceneSearchServ
 /// <param name="queryFactory">Builds the count queries of DidYouMeanAsync.</param>
 /// <param name="languages">What each load returns instead of <paramref name="lists"/>, by language (the empty key for every language); a language missing from it gets no lists.</param>
 /// <param name="services">Resolves the visitor's member reader; none when null, so no member is signed in.</param>
-/// <param name="httpContextAccessor">The current request; none when null.</param>
 /// <param name="curated">The curated suggestions every load returns; none when null.</param>
 internal sealed class FixedSuggestionLists(
     SuggestionLists lists,
@@ -684,10 +683,9 @@ internal sealed class FixedSuggestionLists(
     ISearchQueryFactory? queryFactory = null,
     IReadOnlyDictionary<string, SuggestionLists>? languages = null,
     IServiceProvider? services = null,
-    IHttpContextAccessor? httpContextAccessor = null,
     IReadOnlyList<CuratedSuggestion>? curated = null)
     : SuggestionSource(null!, null!, null!, indexManager!, searchService!, queryFactory!, null!, Options.Create(new SuiteSearchOptions()), indexSettings!, stopwords ?? FixedStopwords.None, TimeProvider.System,
-        services ?? new ServiceCollection().AddSingleton<MemberRoleReader>(new StubMember([], null)).BuildServiceProvider(), httpContextAccessor ?? new HttpContextAccessor())
+        services ?? new ServiceCollection().AddSingleton<MemberRoleReader>(new StubMember([], null)).BuildServiceProvider())
 {
     /// <summary>No candidates and no blocks.</summary>
     public static FixedSuggestionLists None => new(SuggestionLists.Empty);
