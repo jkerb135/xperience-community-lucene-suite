@@ -43,6 +43,17 @@ No visitor finds `none`. The filter binds everything the search returns: hits, t
 
 Logs never hold the member's name or roles.
 
+## Suggestions and corrections
+
+Words and past searches can reveal what a secured page says, so every surface that shows them follows the same access, on an index with the access field:
+
+- **Typo tolerance** treats a word as spelled right only when a document the visitor may see contains it, and corrects only to such words. A visitor who types a word only hidden documents contain gets it corrected like any misspelling.
+- **Did you mean**, on a search and on its own (`ISuiteSuggestions.DidYouMeanAsync` and the [did-you-mean endpoint](endpoints#did-you-mean-endpoint)), proposes a past search or corrected text only when every word it changes is in a document the visitor may see, and it finds more of those documents than the visitor's text.
+- **Suggestions** (`SuggestAsync` and the [suggest endpoint](endpoints#suggestions-maplucenesuitesuggestionspattern--lucenesuitesuggest)) offer a past or curated search only when it finds a document the visitor may see. A curated suggestion for a members-only page shows to its members only.
+- **Caching.** The suggest and did-you-mean endpoint answers a signed-in user or Kentico's preview with `Cache-Control: private, no-store`. Anonymous answers are the same for every anonymous visitor and keep the public `max-age`.
+
+Ranking still uses every document: of two visible corrections, the one in more documents wins, hidden ones counted. An index without the access field, and Kentico's preview, use every word and search as before.
+
 ## The access field
 
 `SuiteDocumentWriter<T>` adds the keyword field `LuceneSuiteAccess` (`SuiteAccess.FieldName`) to every document. It is not stored, so hits never show it. Its values:
@@ -104,4 +115,4 @@ When an editor changes a page's membership access and applies it to the page's s
 
 ## In the example store
 
-Heartwood turns `CMSLuceneSearch:IncludeSecuredItems` on in `appsettings.json`. `Indexing/HeartwoodIndexingStrategy.cs` retrieves pages with secured items included, sets each document's access from its page, and leaves a secured product and secured images out of the page's document (a product page whose product is secured is indexed with its listing card text only, and skipped when the card has no title). While `CMSLuceneSearch:IncludeSecuredItems` is off, it writes no document for a secured page.
+Heartwood turns `CMSLuceneSearch:IncludeSecuredItems` on in `appsettings.json`. Its "Popular searches" list (`Features/Search/PopularSearchesViewComponent.cs`) keeps only searches the Suite would suggest to the visitor, so it caches the anonymous list for an hour and reads a signed-in visitor's list for them. `Indexing/HeartwoodIndexingStrategy.cs` retrieves pages with secured items included, sets each document's access from its page, and leaves a secured product and secured images out of the page's document (a product page whose product is secured is indexed with its listing card text only, and skipped when the card has no title). While `CMSLuceneSearch:IncludeSecuredItems` is off, it writes no document for a secured page.

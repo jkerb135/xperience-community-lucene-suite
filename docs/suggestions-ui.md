@@ -311,7 +311,7 @@ Suggestions come from what visitors searched successfully, so a new site returns
 
 ### Your own endpoint
 
-`ISuiteSuggestions` (namespace `XperienceCommunity.Lucene.Suite.Suggestions`) is registered by `AddLuceneSuite` and serves every Kentico Lucene index, with no allow-list or rate limit. It records no analytics and runs no Lucene search: suggestions come from the daily rollup table `LuceneSuite_SearchDaily`.
+`ISuiteSuggestions` (namespace `XperienceCommunity.Lucene.Suite.Suggestions`) is registered by `AddLuceneSuite` and serves every Kentico Lucene index, with no allow-list or rate limit. It records no analytics: suggestions come from the daily rollup table `LuceneSuite_SearchDaily` and the curated suggestions. On an index that records who may see each document, each suggestion returned is counted against the index first and kept only when it finds a document the current visitor may see ([Secured content › Suggestions and corrections](secured-content#suggestions-and-corrections)); cache a signed-in visitor's suggestions for that visitor only.
 
 ```csharp
 Task<IReadOnlyList<string>> SuggestAsync(string indexName, string? input, int? maxResults = null, string? languageName = null, CancellationToken cancellationToken = default);

@@ -66,12 +66,14 @@ Cache-Control: public, max-age=60
 
 | Case | Status | Body | Cache-Control |
 |---|---|---|---|
-| Suggestions (possibly none) | 200 | JSON array of strings | `public, max-age={SuggestionsMaxAgeSeconds}` (`no-store` when 0) |
+| Suggestions (possibly none) | 200 | JSON array of strings | `public, max-age={SuggestionsMaxAgeSeconds}` (`no-store` when 0); `private, no-store` for a signed-in user or in Kentico's preview |
 | `q` missing or empty | 200 | `[]` | as above |
 | `index` not in `SuggestionIndexes` | 404 | | `no-store` |
 | `q` longer than 100 characters | 400 | | `no-store` |
 | On an index with several languages, `lang` given more than once, empty, longer than 35 characters, with characters other than letters, digits and hyphens, or naming several languages none of which is Kentico's preferred language | 400 | Problem details whose `errors` name `lang`; the value sent is not repeated | `no-store` |
 | Over `SuggestionsPerMinute` for the client IP; with `Retry-After` and `Lucene-Suite-Limit: suggestions` | 429 | | `no-store` |
+
+Suggestions and corrections show only searches and words the visitor may see on an index that records access ([Secured content › Suggestions and corrections](secured-content#suggestions-and-corrections)), so a signed-in user's answer is never stored by a shared cache.
 
 The endpoint never changes the host's rate limiter configuration, logs nothing per request (a rejected request logs a warning at most once a minute), and writes no analytics rows.
 
