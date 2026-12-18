@@ -674,23 +674,26 @@ The widget page's line uses the shipped `lucene-suite-did-you-mean` class, and t
 
 ![The widgets page after searching "gogue": "Did you mean gouge?" above "0 results for “gogue”"](assets/images/example-store/search-dym-desktop.png)
 
-## UK store prices
+## British English store
 
-Heartwood's UK market has its own index, `HeartwoodUK`, with the same English pages priced in pounds; a product without a GBP price is left out of it ([One index or several › Example: a market index](multiple-indexes#example-a-market-index), which also has the setup steps).
+British English (`en-GB`) is a language of its own, with its own index, `HeartwoodUK`: the product and journal pages in British spellings, priced in pounds; a product without a GBP price is left out of it ([One index or several › Example: a language index](multiple-indexes#example-a-language-index), which also has the setup steps).
 
-1. Open `http://heartwood.localhost:41413/search/mvc?q=lathe`, the MVC search page in US dollars (**US prices** is selected above the search box).
-2. Select **UK prices**. The page becomes `/search/uk?q=lathe`, the same search over `HeartwoodUK`.
+1. Open `http://heartwood.localhost:41413/search?q=lathe`, the widgets search page in US English, in dollars.
+2. Select **English (UK)** in the footer's language switch. The page becomes `/en-GB/search?q=lathe`: the same page searching `HeartwoodUK` with the declared search `Store en-GB`. The search text stays; filters and paging start over.
 
-| Page | Results for "lathe" | Section | Price choices |
-|---|---|---|---|
-| `/search/mvc?q=lathe` | 8 | Product (6), Journal (2) | Under $50, $50 – $150, $150 – $300, $300 and up |
-| `/search/uk?q=lathe` | 7 | Product (5), Journal (2) | Under £40, £40 – £120, £120 – £240, £240 and up |
+| Page | Results for "lathe" | Prices |
+|---|---|---|
+| `/search?q=lathe` | 8 | Dollars; the *Stillwater 12x18 Midi Lathe* at $899 |
+| `/en-GB/search?q=lathe` | 7 | Pounds; the *Stillwater 12x18 Midi Lathe* at £729 |
 
-The UK page has one product fewer: the *Stillwater 20" Floor Lathe* (SKU `HW-LA-302`) has no GBP price, so the UK index does not hold it. Every UK price shows £ (the *Stillwater 12x18 Midi Lathe* is £729 in the UK and $899 in the US).
+The British page has one product fewer: the *Stillwater 20" Floor Lathe* (SKU `HW-LA-302`) has no GBP price, so `HeartwoodUK` does not hold it.
 
-![The MVC search page with UK prices selected: 7 results for "lathe", the Price filter from Under £40 to £240 and up, and the Stillwater 12x18 Midi Lathe at £729](assets/images/intranet/store-uk-lathe-desktop.png)
-
-![The MVC search page with US prices selected: 8 results for "lathe", the Price filter from Under $50 to $300 and up, and the Stillwater 20" Floor Lathe at $3,899 in the first row](assets/images/intranet/store-us-lathe-desktop.png)
+| Try | What you see |
+|---|---|
+| `/en-GB/search?q=centers` | The *Stillwater 12x18 Midi Lathe* and *Choosing a first lathe*, whose British text says "centres": the two-way synonym centres ↔ centers |
+| `/en-GB/shop/lathes-accessories` | The category's products from `HeartwoodUK`, with the price choices Under £40, £40 – £120, £120 – £240 and £240 and up |
+| Type `lat` in the header on an `/en-GB/` page | Item suggestions from `HeartwoodUK` (`/api/autocomplete/en-gb`) |
+| **Search reports** → index **HeartwoodUK** | The British searches, under the source `Store en-GB` |
 
 ## Secured content and the intranet
 

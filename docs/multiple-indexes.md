@@ -12,7 +12,7 @@ Every Suite search runs on one index, with that index's rules, synonyms, stopwor
 
 Keep documents in one index when they share their fields and are searched together:
 
-- **Languages.** One index holds every language variant of a page. The Suite limits each search to the page's language ([Localization](localization)), so a German visitor sees German pages without a second index.
+- **Languages.** One index can hold every language variant of a page. The Suite limits each search to the page's language ([Localization](localization)), so a German visitor sees German pages without a second index.
 - **Content kinds that are searched together.** Heartwood's products and journal articles are in one index. A `Type` facet separates them, and filters that apply to only one kind are declared with `ForContentTypes` ([Registered filters](registered-filters)).
 - **Access.** Secured and public pages can share an index. Each document records who may see it, and every search filters by the visitor's access ([Secured content](secured-content)).
 
@@ -20,53 +20,51 @@ Keep documents in one index when they share their fields and are searched togeth
 
 Add an index when the documents differ in the data a search reads:
 
-- **Markets.** The same page has a different price, currency or availability in another market. Language variants hold translated text; they are not made for prices that differ while the text stays the same.
+- **A language with its own market or tuning.** A language whose pages carry another price, currency or availability, or that needs its own synonyms, stopwords and reports (British spellings next to American ones), gets its own index. The index holds that language only, and every other index leaves it out.
 - **Different documents.** Content with other fields, such as PDF documents next to web pages, gets its own document class and index.
 - **Rebuild cost.** Each index rebuilds on its own. Content that is slow to index, or that changes often, does not hold up the rebuild of the rest when it has its own index.
 
 Each index needs its searched fields (in the admin's **Index settings**, or `LuceneSuite:SearchFields`). It also has its own tuning: rules, synonyms and stopwords made for one index do not apply to another. Search reports are per index too.
 
-## Example: a market index
+## Example: a language index
 
-Heartwood sells to the United States in dollars and to the United Kingdom in pounds. The UK market has its own index, `HeartwoodUK`, over the same English product and journal pages:
+Heartwood sells in US English (`en`) and German (`de`) in dollars, and in British English (`en-GB`) in pounds. `en-GB` is a content language of its own, falling back to English, and has its own index, `HeartwoodUK`. The main `Heartwood` index keeps `en` and `de`.
 
 | Part | Where |
 |---|---|
-| The market: its index, currency symbol, price and price buckets | `Indexing/HeartwoodMarket.cs` |
-| The UK strategy: the Heartwood strategy with the UK market's prices | `Indexing/HeartwoodUkIndexingStrategy.cs`, `Indexing/HeartwoodIndexingStrategy.cs` (`Market`) |
-| The index, created at startup in English only | `Indexing/HeartwoodIndexSeeder.cs` |
-| The searched fields, the declared search `Store UK`, the projectors | `Features/Search/Setup/HeartwoodSearchRegistration.cs`, `Program.cs` |
-| The page `/search/uk` | `Features/Search/SearchController.cs`, `Views/Search/Mvc.cshtml` |
-| The GBP price of each product | `seed/model.py` (the `ProductPriceGBP` field), `seed/data.py` (`GBP_PRICES`), `seed/content.py` |
+| The market of each language: its index, currency symbol, price, price buckets and languages | `Indexing/HeartwoodMarket.cs` |
+| The strategy, which prices each page in its language's market | `Indexing/HeartwoodIndexingStrategy.cs` |
+| The indexes, created at startup with their markets' languages | `Indexing/HeartwoodIndexSeeder.cs` |
+| The searched fields, the declared search `Store en-GB`, the suggestion indexes, the projectors | `Features/Search/Setup/HeartwoodSearchRegistration.cs`, `Program.cs` |
+| The header's type-ahead endpoint for `en-GB` pages | `Program.cs`, `Features/Search/Setup/HeartwoodSearches.cs` (`HeaderApiPathFor`) |
+| The British spelling synonyms of `HeartwoodUK` | `Features/Search/Synonyms/BritishSpellingSynonymSeeder.cs` |
+| The language switch, which keeps the search text | `Features/Pages/LanguageSwitch/` |
+| The language, the `en-GB` variants with British spellings and GBP prices, the `en-GB` search page | `seed/british.py`, `seed/data.py` (`BRITISH_SPELLINGS`, `GBP_PRICES`), `seed/pagebuilder.py` |
 
-1. The UK strategy derives from the Heartwood strategy and changes only the market. It writes each product's `ProductPriceGBP` as the price and buckets the price in pounds (the store page offers Under £40, £40 – £120, £120 – £240 and £240 and up). A product without a GBP price is not sold in the UK, so the UK index leaves it out; the US index keeps it. Prices are never converted.
+1. One strategy writes both indexes. Each page's language picks its market: an `en-GB` product page is written with its product's `ProductPriceGBP` as the price, bucketed in pounds (Under £40, £40 – £119, £120 – £239, £240 and up); every other language is priced in dollars. A product without a GBP price is not sold in the UK, so `HeartwoodUK` leaves it out. Prices are never converted.
 
    ```csharp
-   public sealed class HeartwoodUkIndexingStrategy(…) : HeartwoodIndexingStrategy(…)
-   {
-       public new const string IndexName = "HeartwoodUK";
-
-       protected override HeartwoodMarket Market => HeartwoodMarket.UnitedKingdom;
-   }
+   public static HeartwoodMarket For(string? languageName) =>
+       string.Equals(languageName, BritishEnglish, StringComparison.OrdinalIgnoreCase) ? UnitedKingdom : UnitedStates;
    ```
 
-2. Each document stores the currency symbol of its price (`CurrencySymbol`). The product projector formats the price with that symbol, so a UK hit shows pounds whatever the visitor's browser or language.
-3. The store search is declared twice, over each market's index, with the same filters and settings. Pages, endpoints and reports keep the two apart: the UK searches are recorded under `Store UK`, in the `HeartwoodUK` index's reports.
-4. `/search/uk` renders the MVC interface over `Store UK`. The market is in the path, not in a query parameter: the search's own links and forms keep the path, but they carry only the search's own parameters. **US prices** and **UK prices** links switch between `/search/mvc` and `/search/uk` with the same search text; the switch starts a new search, since each market's search is recorded separately.
+2. Each index holds its market's languages only. The index seeder gives `Heartwood` every site language but `en-GB`, and `HeartwoodUK` only `en-GB`, so an English page never reaches the British index, and the other way round.
+3. Each document stores the currency symbol of its price (`CurrencySymbol`). The product projector formats the price with that symbol in the document's culture, so an `en-GB` hit shows pounds whatever the visitor's browser.
+4. The store search is declared twice, over each index, with the same filters and settings: `Store` and `Store en-GB`. The `en-GB` variant of the search page is on the Search page template with **Search** set to `Store en-GB`, so `/en-GB/search` is the same page searching the British index; its searches are recorded under `Store en-GB`, in the `HeartwoodUK` index's reports. The header and the search box suggest from the page language's index (`SuggestionIndexes` lists both).
+5. Synonyms, stopwords, Did you mean and typo tolerance are per index. `HeartwoodUK` gets two-way synonyms between British and US spellings (colour and color, grey and gray, centre and center, centres and centers, centring and centering, stabilise and stabilize), created on startup once, so a visitor who types either spelling finds the other.
+6. The footer's language switch links to the same page under each language's prefix with the search text (`q`) alone. Filters, paging and the search's continuation stay behind: the other language may search another index, so the switch starts a new search.
 
 To try it:
 
-1. Start Heartwood. Its first start creates `HeartwoodUK` and builds it; until the products have GBP prices, it holds only the journal articles.
-2. With Heartwood running and `XBYK_MANAGEMENT_SECRET` set (see the example's README), run the seed scripts that add the field and the prices:
+1. With Heartwood running and `XBYK_MANAGEMENT_SECRET` set (see the example's README), run the seed script that adds the language and the `en-GB` variants:
 
    ```powershell
    cd examples/LuceneSuite/seed
-   python model.py
-   python content.py
+   python british.py
    ```
 
-   Saving a product's GBP price reindexes the pages that link it, so the products appear in `HeartwoodUK`. If Heartwood was not running, open Kentico's **Lucene Search** application and select **Rebuild** on the `HeartwoodUK` row instead.
-3. Open `/search/uk?q=gouge`.
+2. Restart Heartwood. Its start creates `HeartwoodUK` over `en-GB`, builds it, and adds the British spelling synonyms.
+3. Open `/search?q=gouge` and select **English (UK)** in the footer. The page becomes `/en-GB/search?q=gouge`, with prices and price choices in pounds.
 
 ## Federated search
 

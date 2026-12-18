@@ -46,7 +46,7 @@ nav_order: 20
 | A role for search editors with the Suite's permissions | `App_Data/CIRepository/@global/cms.role/heartwoodsearcheditor.xml`, `cms.applicationpermission/heartwoodsearcheditor@…`; see [Search editor role](example-store-scenarios#search-editor-role) |
 | Overriding a Suite component view: the rule output with the site's banner, and a hit template for journal articles | `Views/Shared/LuceneSuite/RuleOutput.cshtml`, `Views/Shared/LuceneSuite/Hits/ListingCard.cshtml` |
 | A declared search rendered on the server by the Suite's search box, filters, Did you mean line, result count, hits and pagination, with a hit template for products, and mapped as the JavaScript page's endpoint; inside a search root whose data a plugin renders, with a sort that submits on change | `Features/Search/Setup/HeartwoodSearchRegistration.cs` (`AddLuceneSuiteSearch`, `SortSubmitsOnChange`), `Views/Search/TagHelpers.cshtml`, `Views/Shared/LuceneSuite/Hits/ProductCard.cshtml`, `wwwroot/js/heartwood-tag-helpers-page.js`; see [The tag helpers interface](#the-tag-helpers-interface) |
-| A second index for another market: the same pages priced in pounds, searched at `/search/uk` | `Indexing/HeartwoodMarket.cs`, `Indexing/HeartwoodUkIndexingStrategy.cs`; see [One index or several › Example: a market index](multiple-indexes#example-a-market-index) |
+| A language with its own index: British English pages priced in pounds, with British spelling synonyms, searched at `/en-GB/search`, and a language switch that keeps the search text | `Indexing/HeartwoodMarket.cs`, `Indexing/HeartwoodIndexingStrategy.cs`, `Features/Search/Synonyms/`, `Features/Pages/LanguageSwitch/`, `seed/british.py`; see [One index or several › Example: a language index](multiple-indexes#example-a-language-index) and [British English store](example-store-scenarios#british-english-store) |
 | Member sign-in and members-only pages, with a search that shows each member only the pages their member roles open | `examples/Heartwood.Intranet`; see [Intranet example](#intranet-example) |
 | PDF documents in the Content hub searched by their text, and one request that searches pages and documents | `examples/Heartwood.Intranet`; see [Searching PDF documents](documents-index) and [Intranet example](#intranet-example) |
 
@@ -180,7 +180,6 @@ The page writes no tracking attribute itself: `lucene-suite-results` and `lucene
 | `/search/mvc?q=lathe`, then **Stillwater Lathe** under Brand | Only Stillwater Lathe products; the URL gains `brand=Stillwater%20Lathe` and the same `sid` with the next `seq` |
 | `/search/mvc?q=gouge`, then click a product | One `POST /lucenesuite/events` in the network tab; the product opens with `sr=<searchId>.<sequence>.<position>` in its URL |
 | `/search/mvc?q=lathe&brand=Stillwater%20Lathe`, then search `bowl` | `bowl` with the brand still selected, recorded as a new search |
-| `/search/mvc?q=gouge`, then **UK prices** | `/search/uk?q=gouge`: the same page over the UK market's index, with prices and price choices in pounds, recorded under **Store UK** ([One index or several › Example: a market index](multiple-indexes#example-a-market-index)) |
 
 ### The htmx interface
 
