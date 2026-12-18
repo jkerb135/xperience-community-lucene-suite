@@ -1,4 +1,7 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
+
+using CMS.Websites.Routing;
 
 using Lucene.Net.Analysis;
 using Lucene.Net.Index;
@@ -14,6 +17,7 @@ using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Lucene.Suite.AbTesting;
 using XperienceCommunity.Lucene.Suite.Analytics;
+using XperienceCommunity.Lucene.Suite.Documents;
 using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Ranking;
 using XperienceCommunity.Lucene.Suite.Rules;
@@ -56,6 +60,8 @@ public class SuiteSearchService : ISuiteSearchService
     private readonly LogThrottle abandonedLogThrottle;
     private readonly LogThrottle testLogThrottle;
     private readonly LogThrottle rankingLogThrottle;
+    // Indexes already reported as missing the access field; one warning each per process.
+    private readonly ConcurrentDictionary<string, byte> accessWarnings = new(StringComparer.Ordinal);
 
     /// <summary>Creates the service from the Suite's registered services; a subclass passes on the instance it receives.</summary>
     /// <param name="dependencies">The Suite's services, resolved from dependency injection.</param>
@@ -154,6 +160,8 @@ public class SuiteSearchService : ISuiteSearchService
             AssumedConditions = request.AssumedConditions,
             IsPreview = request.IsPreview,
         };
+        // Set after the hook, so a host can narrow what the visitor sees with its own AccessFilter but never widen it.
+        request = request with { VisitorAccess = VisitorAccess(request) };
         SearchExecutor.Validate(request);
 
         var index = indexManager.GetIndex(request.IndexName)
@@ -173,6 +181,46 @@ public class SuiteSearchService : ISuiteSearchService
         var mapped = OnSearched(request, response)
             ?? throw new InvalidOperationException("OnSearched returned null; return the response.");
         return mapped with { Elapsed = stopwatch.Elapsed, LanguageName = request.LanguageName, TestVariant = response.TestVariant };
+    }
+
+    /// <summary>
+    /// What the visitor of <paramref name="request"/> may see, as Kentico's page check decides: an editor in Kentico's preview sees everything; an
+    /// admin search sees public documents, or what the query tester's assumed member would see; any other search sees what the signed-in member
+    /// may see.
+    /// </summary>
+    /// <param name="request">The search, after <see cref="OnSearching"/>.</param>
+    /// <returns>The visitor's access, or null for Kentico's preview.</returns>
+    private SuiteVisitorAccess? VisitorAccess(SuiteSearchRequest request)
+    {
+        if (!request.IsAdminSearch && InKenticoPreview())
+        {
+            return null;
+        }
+
+        // The same visitor rules see: no member for an admin search or a preview unless the query tester assumes one. The member is read only
+        // when the searched index has the access field.
+        var visitor = RuleInput.Of(request, timeProvider.GetUtcNow().UtcDateTime, serviceProvider);
+        // Kentico Lucene's own default: secured items are not indexed unless the setting turns them on.
+        bool securedIndexed = serviceProvider.GetService<IOptions<LuceneSearchOptions>>()?.Value.IncludeSecuredItems ?? false;
+        return new SuiteVisitorAccess(
+            new Lazy<IReadOnlyList<string>>(() => visitor.SignedInMember.Value
+                ? SuiteAccess.VisitorTokens(true, visitor.MemberRoles.Value)
+                : SuiteAccess.VisitorTokens(false, [])),
+            securedIndexed);
+    }
+
+    /// <summary>Whether the current request is in Kentico's preview, where editors see secured pages.</summary>
+    /// <returns>True only when Kentico says so; false outside a request or when the state cannot be read.</returns>
+    private bool InKenticoPreview()
+    {
+        try
+        {
+            return httpContextAccessor.HttpContext?.RequestServices?.GetService<IWebsiteChannelContext>()?.IsPreview == true;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            return false;
+        }
     }
 
     /// <summary>
@@ -385,6 +433,13 @@ public class SuiteSearchService : ISuiteSearchService
         if (executor.TypeAheadFailure is { } typeAheadFailure && typeAheadLogThrottle.ShouldLog())
         {
             logger.LogWithoutText(LogLevel.Warning, typeAheadFailure, "Lucene Suite could not analyze the last word for a type-ahead prefix on index {Index}; searching without the prefix (further failures suppressed for a minute).", request.IndexName);
+        }
+
+        if ((executor.MissingAccessField || rewriting.MissingAccessField) && accessWarnings.TryAdd(request.IndexName, 0))
+        {
+            logger.LogWarning(
+                "Lucene Suite: index {Index} has no access field while CMSLuceneSearch:IncludeSecuredItems is on, so its searches return nothing. Rebuild the index (further searches of this index are not reported).",
+                request.IndexName);
         }
 
         if (executor.BoostsTruncated)

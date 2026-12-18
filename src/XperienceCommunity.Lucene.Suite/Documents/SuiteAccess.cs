@@ -35,6 +35,21 @@ public sealed class SuiteAccess
     /// </summary>
     public IReadOnlyList<string> Tokens { get; }
 
+    /// <summary>The field values a visitor may see: <c>public</c>, plus <c>members</c> and their roles' tokens for a signed-in member.</summary>
+    /// <param name="signedIn">Whether the visitor is a signed-in member.</param>
+    /// <param name="roleNames">The member's role code names; ignored when not signed in.</param>
+    /// <returns>The tokens, never <c>none</c>.</returns>
+    internal static IReadOnlyList<string> VisitorTokens(bool signedIn, IEnumerable<string> roleNames)
+    {
+        if (!signedIn)
+        {
+            return Public.Tokens;
+        }
+
+        var roles = Roles(roleNames);
+        return [.. Public.Tokens, .. Members.Tokens, .. roles == Nobody ? [] : roles.Tokens];
+    }
+
     /// <summary>Signed-in members who hold at least one of <paramref name="roleNames"/> may see the document; other signed-in members may not.</summary>
     /// <param name="roleNames">Member role code names, compared ordinally; blank names and repeats are skipped.</param>
     /// <returns>The role-restricted access, or <see cref="Nobody"/> when no role name is left.</returns>

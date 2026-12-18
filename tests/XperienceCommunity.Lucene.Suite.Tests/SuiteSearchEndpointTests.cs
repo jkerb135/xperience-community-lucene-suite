@@ -617,6 +617,8 @@ public sealed class SuiteSearchEndpointTests
             collection.AddSingleton<IndexSettingsProvider>(new FixedIndexSettings(options));
             collection.AddSingleton<RuleProvider>(new FixedRules([]));
             collection.AddSingleton<SegmentEvaluator>(StubSegments.None);
+            // No member is signed in unless a test registers its own reader.
+            collection.AddSingleton<MemberRoleReader>(new StubMember([], null));
             collection.AddSingleton<SynonymProvider>(FixedSynonyms.None);
             collection.AddSingleton<StopwordProvider>(FixedStopwords.None);
             collection.AddSingleton<SuggestionSource>(FixedSuggestionLists.None);

@@ -1,0 +1,264 @@
+using System.Security.Claims;
+using System.Text.Json;
+
+using Kentico.Xperience.Lucene.Core;
+using Kentico.Xperience.Lucene.Core.Indexing;
+using Kentico.Xperience.Lucene.Core.Search;
+
+using Lucene.Net.Analysis;
+using Lucene.Net.Analysis.Standard;
+using Lucene.Net.Documents;
+using Lucene.Net.Facet;
+using Lucene.Net.Facet.Taxonomy.Directory;
+using Lucene.Net.Index;
+using Lucene.Net.Search;
+using Lucene.Net.Store;
+using Lucene.Net.Util;
+
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+
+using XperienceCommunity.Lucene.Suite.Documents;
+using XperienceCommunity.Lucene.Suite.Rules;
+using XperienceCommunity.Lucene.Suite.Search;
+
+namespace XperienceCommunity.Lucene.Suite.Tests;
+
+/// <summary>Searches show each visitor only the documents Kentico's page check lets them see.</summary>
+public sealed class MemberAccessSearchTests
+{
+    private const string Index = "access-test";
+    private static readonly Analyzer Analyzer = new StandardAnalyzer(LuceneVersion.LUCENE_48);
+
+    // One document per kind of access, named after it; every title is "report".
+    private static readonly (string Name, SuiteAccess Access, Guid Guid)[] Documents =
+    [
+        ("public", SuiteAccess.Public, Guid.NewGuid()),
+        ("members", SuiteAccess.Members, Guid.NewGuid()),
+        ("hr", SuiteAccess.Roles(["HR"]), Guid.NewGuid()),
+        ("billing", SuiteAccess.Roles(["Billing"]), Guid.NewGuid()),
+        ("none", SuiteAccess.Nobody, Guid.NewGuid()),
+    ];
+
+    private static readonly IndexParts WithAccess = Build(writeAccess: true);
+    private static readonly IndexParts WithoutAccess = Build(writeAccess: false);
+
+    public static TheoryData<string?, string[], string[]> Visitors => new()
+    {
+        { null, [], ["public"] },
+        { "jane", [], ["members", "public"] },
+        { "jane", ["HR"], ["hr", "members", "public"] },
+    };
+
+    // Bug: a visitor finds secured documents Kentico would not show them: members-only documents anonymously, another role's documents, or none.
+    [Theory]
+    [MemberData(nameof(Visitors))]
+    public void Visitor_SeesOnlyTheDocumentsTheirMembershipAllows(string? member, string[] roles, string[] expected)
+    {
+        var response = Service(member, roles).Search(Request());
+
+        Assert.Equal(expected, Names(response));
+        Assert.Equal(expected.Length, response.TotalHits);
+    }
+
+    // Bug: a host's OnSearching widens access (a match-all AccessFilter) or replaces the member filter instead of narrowing it.
+    [Fact]
+    public void HostAccessFilter_NarrowsButCannotWiden()
+    {
+        var widening = Service("jane", ["HR"], searching: request => request with { AccessFilter = new MatchAllDocsQuery() });
+        var narrowing = Service("jane", ["HR"], searching: request => request with { AccessFilter = new TermQuery(new Term("Name", "members")) });
+
+        Assert.Equal(["hr", "members", "public"], Names(widening.Search(Request())));
+        Assert.Equal(["members"], Names(narrowing.Search(Request())));
+    }
+
+    // Bug: a pin, the total or a facet count reveals a document the visitor may not see.
+    [Fact]
+    public void PinsTotalsAndFacetCounts_LeaveOutWhatTheVisitorMayNotSee()
+    {
+        var billing = Documents.Single(document => document.Name == "billing").Guid;
+        var pin = new RuleDefinition(1, Index, 1, true, null, null, [new RuleQueryCondition(RuleAnchoring.Is, "report", [], null)],
+            new RuleActions([new RulePin(billing, 1)], [], [], null, false));
+
+        var response = Service("jane", ["HR"], rules: [pin]).Search(Request());
+
+        Assert.DoesNotContain(response.Hits, hit => hit.ItemGuid == billing);
+        Assert.Equal(3, response.TotalHits);
+        Assert.Equal(3, response.Facets.Single(facet => facet.Dimension == "Kind").Values.Single().Count);
+    }
+
+    // Bug: an index built before the access field shows secured documents once secured items are indexed, or hides everything while they are not.
+    [Fact]
+    public void IndexWithoutTheAccessField_IsUnfilteredWhileSecuredItemsAreOff_AndEmptyWithOneWarningWhileOn()
+    {
+        var logger = new RecordingLogger<SuiteSearchService>();
+        var off = Service(null, [], index: WithoutAccess, securedItems: false);
+        var on = Service(null, [], index: WithoutAccess, securedItems: true, logger: logger);
+
+        Assert.Equal(5, off.Search(Request()).TotalHits);
+        Assert.Equal(0, on.Search(Request()).TotalHits);
+        Assert.Equal(0, on.Search(Request()).TotalHits);
+        var (level, message) = Assert.Single(logger.Entries);
+        Assert.Equal(LogLevel.Warning, level);
+        Assert.Contains(Index, message);
+    }
+
+    // Bug: the admin's searches show secured documents, the query tester's assumed member does not see what that member would, or a visitor's
+    // request carrying assumed conditions gets their access.
+    [Fact]
+    public void AdminSearch_IsPublicOnly_UnlessTheQueryTesterAssumesAMember()
+    {
+        using var settings = JsonDocument.Parse("""{"memberRoles":["HR"]}""");
+        RuleTypedEntry[] assumed = [new(RulePresets.MemberRole, settings.RootElement.Clone())];
+        var service = Service("jane", ["Billing"]);
+
+        Assert.Equal(["public"], Names(service.Search(Request() with { IsAdminSearch = true })));
+        Assert.Equal(["hr", "members", "public"], Names(service.Search(Request() with { IsAdminSearch = true, AssumedConditions = assumed })));
+        Assert.Equal(["public"], Names(Service(null, []).Search(Request() with { AssumedConditions = assumed })));
+    }
+
+    // Bug: an editor in Kentico's preview misses secured pages, or a request merely marked as preview (the endpoint's fail-closed state) or an
+    // admin search in preview shows them.
+    [Fact]
+    public void KenticoPreview_ShowsEveryDocument_OnlyWhenKenticoSaysSo()
+    {
+        var preview = Service(null, [], preview: true);
+
+        Assert.Equal(["billing", "hr", "members", "none", "public"], Names(preview.Search(Request())));
+        Assert.Equal(["public"], Names(preview.Search(Request() with { IsAdminSearch = true })));
+        Assert.Equal(["public"], Names(Service(null, []).Search(Request() with { IsPreview = true })));
+    }
+
+    private static SuiteSearchRequest Request() => new() { IndexName = Index, Query = "report", TrackAnalytics = false, PageSize = 20 };
+
+    /// <summary>The names of the hits, sorted.</summary>
+    private static string[] Names(SuiteSearchResponse response) => [.. response.Hits.Select(hit => hit.Fields["Name"][0]).Order(StringComparer.Ordinal)];
+
+    /// <summary>The search service over <paramref name="index"/>, for a visitor signed in as <paramref name="member"/> (null: anonymous).</summary>
+    private static HookedSearch Service(
+        string? member,
+        string[] roles,
+        Func<SuiteSearchRequest, SuiteSearchRequest>? searching = null,
+        RuleDefinition[]? rules = null,
+        IndexParts? index = null,
+        bool securedItems = true,
+        bool preview = false,
+        ILogger<SuiteSearchService>? logger = null)
+    {
+        var context = RuleSearchTests.PreviewContext(preview);
+        context.User = member is null
+            ? new ClaimsPrincipal(new ClaimsIdentity())
+            : new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, member)], "Identity.Application"));
+        var options = new SuiteSearchOptions();
+        options.SearchFields[Index] = new() { ["Title"] = 1f };
+        var provider = new ServiceCollection()
+            .AddSingleton<AccessStrategy>()
+            .AddSingleton<MemberRoleReader>(new StubMember(roles, context))
+            .AddSingleton(Options.Create(new LuceneSearchOptions { IncludeSecuredItems = securedItems }))
+            .BuildServiceProvider();
+        var parts = index ?? WithAccess;
+        return new HookedSearch(
+            new SuiteSearchServiceDependencies(
+                new SingleIndex(TestIndexes.Named(Index, typeof(AccessStrategy), Analyzer)),
+                new FacetedSearch(parts),
+                provider,
+                new DefaultSearchQueryFactory(Options.Create(options)),
+                new FixedIndexSettings(options),
+                new FixedRules(rules ?? []),
+                FixedSynonyms.None,
+                FixedStopwords.None,
+                FixedSuggestionLists.None,
+                new FixedHttpContext(context),
+                TimeProvider.System,
+                logger ?? NullLogger<SuiteSearchService>.Instance),
+            searching);
+    }
+
+    /// <summary>Indexes the documents as Kentico does: writer output, base fields, facets; without the access field when <paramref name="writeAccess"/> is false.</summary>
+    private static IndexParts Build(bool writeAccess)
+    {
+        var writer = new SuiteDocumentWriter<AccessDocument>();
+        var config = writer.CreateFacetsConfig();
+        var directory = new RAMDirectory();
+        var taxonomy = new RAMDirectory();
+        using (var index = new IndexWriter(directory, new IndexWriterConfig(LuceneVersion.LUCENE_48, Analyzer)))
+        using (var taxonomyWriter = new DirectoryTaxonomyWriter(taxonomy))
+        {
+            foreach (var (name, access, guid) in Documents)
+            {
+                var item = new IndexEventReusableItemModel(1, guid, "en", "Test.Report", name, access != SuiteAccess.Public, 1, 1);
+                var document = writer.Write(new AccessDocument { Title = "report", Name = name, Kind = "report", Access = access }, item);
+                if (!writeAccess)
+                {
+                    document.RemoveFields(SuiteAccess.FieldName);
+                }
+
+                document.Add(new StringField(BaseDocumentProperties.ITEM_GUID, guid.ToString(), Field.Store.YES));
+                index.AddDocument(config.Build(taxonomyWriter, document));
+            }
+        }
+
+        var searcher = new IndexSearcher(DirectoryReader.Open(directory));
+        return new IndexParts(searcher, new DrillSideways(searcher, config, new DirectoryTaxonomyReader(taxonomy)));
+    }
+
+    /// <summary>A searcher with its drill-sideways counter.</summary>
+    private sealed record IndexParts(IndexSearcher Searcher, DrillSideways DrillSideways);
+
+    /// <summary>A report: its title, its name (the access it has) and a facet every report shares.</summary>
+    public sealed class AccessDocument : SuiteDocument
+    {
+        [SuiteTextField]
+        public string? Title { get; init; }
+
+        [SuiteKeywordField]
+        public string? Name { get; init; }
+
+        [SuiteKeywordField(Facet = true)]
+        public string? Kind { get; init; }
+    }
+
+    /// <summary>The index's strategy, which gives the facet configuration.</summary>
+    private sealed class AccessStrategy : DefaultLuceneIndexingStrategy
+    {
+        /// <inheritdoc/>
+        public override FacetsConfig FacetsConfigFactory() => new SuiteDocumentWriter<AccessDocument>().CreateFacetsConfig();
+    }
+
+    /// <summary>Lends the fixed searcher and its drill-sideways counter.</summary>
+    private sealed class FacetedSearch(IndexParts parts) : ILuceneSearchService
+    {
+        public TResult UseSearcher<TResult>(LuceneIndex index, Func<IndexSearcher, TResult> useIndexSearcher) => useIndexSearcher(parts.Searcher);
+
+        public TResult UseSearcherWithFacets<TResult>(LuceneIndex index, Query query, int n, Func<IndexSearcher, MultiFacets, TResult> useIndexSearcher) =>
+            throw new NotSupportedException();
+
+        public TResult UseSearcherWithDrillSideways<TResult>(LuceneIndex index, Func<IndexSearcher, DrillSideways, TResult> useIndexSearcher) =>
+            useIndexSearcher(parts.Searcher, parts.DrillSideways);
+    }
+
+    /// <summary>Resolves the one index by name.</summary>
+    private sealed class SingleIndex(LuceneIndex index) : ILuceneIndexManager
+    {
+        public LuceneIndex? GetIndex(string indexName) => string.Equals(indexName, index.IndexName, StringComparison.OrdinalIgnoreCase) ? index : null;
+
+        public LuceneIndex? GetIndex(int identifier) => throw new NotSupportedException();
+
+        public IEnumerable<LuceneIndex> GetAllIndices() => throw new NotSupportedException();
+
+        public LuceneIndex GetRequiredIndex(string indexName) => throw new NotSupportedException();
+
+        public void AddIndex(LuceneIndexModel indexConfiguration) => throw new NotSupportedException();
+    }
+
+    /// <summary>A search service whose OnSearching runs the given hook.</summary>
+    private sealed class HookedSearch(SuiteSearchServiceDependencies dependencies, Func<SuiteSearchRequest, SuiteSearchRequest>? searching)
+        : SuiteSearchService(dependencies)
+    {
+        /// <inheritdoc/>
+        protected override SuiteSearchRequest OnSearching(SuiteSearchRequest request) => searching?.Invoke(request) ?? request;
+    }
+}

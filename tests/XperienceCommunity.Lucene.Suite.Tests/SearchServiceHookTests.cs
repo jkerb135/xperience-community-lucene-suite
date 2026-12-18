@@ -377,7 +377,8 @@ public sealed class SearchServiceHookTests
     private static HookedSearch Service(RuleDefinition[] rules, ISearchQueryFactory? factory = null, ILogger<SuiteSearchService>? logger = null, Action<IServiceCollection>? register = null)
     {
         var options = Options();
-        var services = new ServiceCollection().AddSingleton<DefaultLuceneIndexingStrategy>();
+        // No member is signed in unless the test registers its own reader.
+        var services = new ServiceCollection().AddSingleton<DefaultLuceneIndexingStrategy>().AddSingleton<MemberRoleReader>(new StubMember([], null));
         register?.Invoke(services);
         var provider = services.BuildServiceProvider();
         return new HookedSearch(new SuiteSearchServiceDependencies(

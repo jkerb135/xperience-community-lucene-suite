@@ -30,7 +30,8 @@ public sealed record SuiteSearchRequest
 
     /// <summary>
     /// A permission filter, for example the content a member may see: AND'd with everything else and always applied to pins, whatever the
-    /// rule's "Pinned items must match the applied filters" option says, so an excluded item is never shown or counted. Null for none.
+    /// rule's "Pinned items must match the applied filters" option says, so an excluded item is never shown or counted. Null for none. The
+    /// Suite's own member access filter (what Kentico's page check lets the visitor see) always applies as well; this one can only narrow it.
     /// </summary>
     public Query? AccessFilter { get; init; }
 
@@ -128,4 +129,18 @@ public sealed record SuiteSearchRequest
     /// returns keeps the caller's.
     /// </summary>
     internal bool IsPreview { get; init; }
+
+    /// <summary>
+    /// What the visitor may see, AND-ed with <see cref="AccessFilter"/>; null shows every document. Set only by the search service after
+    /// <c>OnSearching</c>, from the signed-in member (or the query tester's simulated one), so a host cannot widen it.
+    /// </summary>
+    internal SuiteVisitorAccess? VisitorAccess { get; init; }
 }
+
+/// <summary>The access tokens a visitor holds, and whether the index may hold secured documents.</summary>
+/// <param name="Tokens">The values of the access field the visitor may see; read only when the searched index has the field.</param>
+/// <param name="SecuredItemsIndexed">
+/// Whether Kentico indexes secured items; an index without the access field then returns nothing, since it may hold secured documents
+/// without their access.
+/// </param>
+internal sealed record SuiteVisitorAccess(Lazy<IReadOnlyList<string>> Tokens, bool SecuredItemsIndexed);

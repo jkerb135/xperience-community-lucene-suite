@@ -11,6 +11,7 @@ using Lucene.Net.Queries;
 using Lucene.Net.Search;
 using Lucene.Net.Util;
 
+using XperienceCommunity.Lucene.Suite.Documents;
 using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Rules;
 using XperienceCommunity.Lucene.Suite.Stopwords;
@@ -95,6 +96,11 @@ internal sealed class SearchExecutor(
 
     /// <summary>Why analyzing the last word for the type-ahead prefix failed during the last search, or null; that search ran without the prefix.</summary>
     public Exception? TypeAheadFailure { get; private set; }
+
+    /// <summary>
+    /// True when the last search's index has no access field while secured items are indexed, so it returned nothing until the index is rebuilt.
+    /// </summary>
+    public bool MissingAccessField { get; private set; }
 
     public static void Validate(SuiteSearchRequest request)
     {
@@ -242,8 +248,9 @@ internal sealed class SearchExecutor(
             }
         }
 
-        // The show-only restriction and the language bind like the access filter: every pin, the total, facet counts and Did you mean's result check.
-        access = AllOf(request.AccessFilter, request.ShowOnly, LanguageFilter(request.LanguageName));
+        // The visitor's access, the show-only restriction and the language bind like the access filter: every pin, the total, facet counts and
+        // Did you mean's result check.
+        access = AllOf(request.AccessFilter, VisitorFilter(request.VisitorAccess, fields), request.ShowOnly, LanguageFilter(request.LanguageName));
 
         // Custom rule code runs once, after the request is known to be valid, against the reader this search uses; rules that look up index
         // values see only the documents the search may return.
@@ -276,6 +283,36 @@ internal sealed class SearchExecutor(
         }
 
         restrict = typed;
+    }
+
+    /// <summary>
+    /// The documents whose access field holds one of the visitor's tokens. An index without the field holds no secured document while secured
+    /// items are not indexed, so it is not filtered then; otherwise nothing matches and <see cref="MissingAccessField"/> is set.
+    /// </summary>
+    /// <param name="visitor">The visitor's access; null for no filter.</param>
+    /// <param name="fields">The searched index's fields.</param>
+    /// <returns>The filter, or null for none.</returns>
+    private Query? VisitorFilter(SuiteVisitorAccess? visitor, FieldInfos fields)
+    {
+        if (visitor is null)
+        {
+            return null;
+        }
+
+        if (fields.FieldInfo(SuiteAccess.FieldName) is not { IsIndexed: true })
+        {
+            MissingAccessField = visitor.SecuredItemsIndexed;
+            // An empty Boolean query matches no document.
+            return visitor.SecuredItemsIndexed ? new BooleanQuery() : null;
+        }
+
+        var any = new BooleanQuery();
+        foreach (string token in visitor.Tokens.Value)
+        {
+            any.Add(new TermQuery(new Term(SuiteAccess.FieldName, token)), Occur.SHOULD);
+        }
+
+        return any;
     }
 
     /// <summary>The documents of one content language, matched exactly against the language Kentico indexes on each document.</summary>
