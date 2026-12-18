@@ -633,6 +633,16 @@ They are not in the repository. To add them, open **Site search** → **Heartwoo
 | **Search reports** → **Search terms** → any query row | **Add as suggestion** | **Add suggestion** with the query in **Text**, not saved until **Save** |
 | **Add suggestion** | **Text** `tanzanya`, **Save** | The suggestion is saved with the warning *"tanzanya" finds no results today, so visitors who pick it see none. Check the spelling, or add content or a synonym.* Delete it afterwards |
 
+## Related tools
+
+Every product page ends with **Related tools**: up to four other products like it, from `<lucene-suite-related>` in `Views/ProductPage/Index.cshtml` ([Server components › Related items](components#related-items)). The tag names the declared search *Related tools* (*Related tools en-GB* on British English pages): the store search with `ShowOnly("ContentTypeName", "Heartwood.ProductPage")`, so a journal article is never offered as a tool. It finds the product by the page's own GUID.
+
+| Try | What you see |
+|---|---|
+| Open a product, such as the Ironbark 1" Oval Skew | Under the product, **Related tools** with up to four product cards, not the skew itself. Without Ollama they share the skew's distinctive title and summary words; with `Heartwood:Ollama:Enabled` they are the products closest in meaning ([Related items › How related items are picked](related-items#how-related-items-are-picked)) |
+| Click a related tool, then open **Search reports** | Nothing new: related items are never recorded |
+| Home page, after the seed's Page Builder step (`seed/pagebuilder.py`) | The band **Tools for your first bowl**: the **Lucene Suite related items** widget with **Related to** the article *Your first bowl* and **Search** *Related tools* ([Widgets › Page Builder widgets](widgets#page-builder-widgets)) |
+
 ## Popular searches
 
 An empty search page (`/search`, `/search/mvc`, `/search/htmx`, `/search/tag-helpers`) lists up to 6 **Popular searches**: the most searched queries of the last 30 complete UTC days, from `ISuiteSearchMetrics.Queries` ([Read search metrics](analytics-from-code#read-search-metrics)). `Features/Search/PopularSearchesViewComponent.cs` keeps a query only when:

@@ -52,7 +52,7 @@ The DOM events `lucene-suite:hit-click` and `lucene-suite:suggestion` ([JavaScri
 
 ### Page Builder widgets
 
-The three widgets ([Widgets › Page Builder widgets](widgets#page-builder-widgets)) render the [server components](components) of the search they name, so they read the URL and record searches as a [search endpoint](search-endpoint#tracking) does, under the search's name.
+The search box, filters and results widgets ([Widgets › Page Builder widgets](widgets#page-builder-widgets)) render the [server components](components) of the search they name, so they read the URL and record searches as a [search endpoint](search-endpoint#tracking) does, under the search's name.
 
 - **Preview and Page Builder edit mode are never tracked.** Searches there send `TrackAnalytics = false`, *Contact group* rule conditions see no contact groups, and result links carry no `sr=` or beacon data. If the preview state cannot be read, the search is treated as preview: it is not tracked. Projectors still get `IsPreview` `false` then, and the search box widget resolves its results page as published, so no draft content reaches visitors.
 - **Do not cache pages that contain these widgets.** That means no `<cache>` tag helper around them, no Kentico page output caching and no CDN caching of search URLs. Cached HTML replays one visitor's `sid`/`seq` links and context-specific results to everyone, and skips analytics.

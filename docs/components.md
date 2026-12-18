@@ -112,6 +112,35 @@ The template is found by class name only, without the namespace: two projected c
 - **Tracked links:** same-site links of hits with an `ItemGuid` get `sr=<searchId>.<sequence>.<position>` (for [conversions on a later page](analytics-client-contract#conversions-on-a-later-page)) and click-beacon attributes.
 - **Title:** the title falls back to the URL, then the item GUID.
 
+## Related items
+
+Show the items related to one item under it, such as "Related tools" on a product page ([Related items](related-items)):
+
+```cshtml
+<lucene-suite-related search="Related tools" count="4">
+    <h2 class="lucene-suite-related__heading">Related tools</h2>
+</lucene-suite-related>
+```
+
+| Attribute | Value |
+|---|---|
+| `search` | **Required.** The declared or stored search's name, matched ignoring case. Its show-only conditions, access, projectors and hit templates apply, so a search that shows only products relates products only |
+| `item` | The `ItemGuid` of the item whose related items are shown. Default: the current page's web page item GUID, from Kentico's page data context (`IWebPageDataContextRetriever`). Kentico Lucene indexes a page under that GUID, so on a product page the tag finds the product's related items without an attribute |
+| `count` | How many related items to show at most, 1 to 20; default 4. A value outside is moved to the nearest end |
+
+The element's content is the heading. It renders only together with the list.
+
+**What you see when it worked:** under the heading, a list of up to `count` items like the page's item, never the item itself, each rendered by its [hit template](#hit-templates) as in the results.
+
+- **Markup:** `<section class="lucene-suite-related">`, the heading, then `<ul class="lucene-suite-related__list">` with one `<li class="lucene-suite-related__item">` per item.
+- **Nothing to show:** the tag renders nothing, heading included, when there is no item (no `item` and no Kentico page, as on a custom route), when nothing is related, and when the search fails or the visitor's IP address is over [`SearchesPerMinute`](configuration#widgets-suitewidgetsoptions).
+- **Its own search:** it runs the search in the page's language with `RelatedTo` and a page size of `count`. The page's query string (`q`, filters, `page`) never reaches it, and it is a separate search from the page's hits.
+- **Never tracked:** it adds nothing to [Search reports](search-reports), and its links have no `sr` reference and no click attributes.
+- **Not cached:** like the hits, it marks the response `no-store`, because related items depend on the visitor's access and contact group. A page with related items is not output-cached.
+- **Unknown name:** a name that is neither declared nor stored throws `InvalidOperationException` naming it when the tag renders.
+
+The [Page Builder widget](widgets#page-builder-widgets) **Lucene Suite related items** renders the same markup. There is no HTML helper form.
+
 ## Result count, Did you mean and pagination
 
 1. With the tag helpers available (step 1 of [Search box and hits](#search-box-and-hits)), place the components around the hits:
@@ -361,8 +390,9 @@ A view in the site at the same path replaces the package's:
 | `Views/Shared/LuceneSuite/Stats.cshtml` (`<lucene-suite-stats>`) and `DidYouMean.cshtml` (`<lucene-suite-did-you-mean>`) | `SuiteSearchPage` |
 | `Views/Shared/LuceneSuite/Pagination.cshtml` (`<lucene-suite-pagination>`) | `LuceneSuitePaginationModel` |
 | `Views/Shared/LuceneSuite/RuleOutput.cshtml` (`<lucene-suite-rule-output>`) | `SuiteSearchPage` ([Rule output](#rule-output)) |
+| `Views/Shared/LuceneSuite/Related.cshtml` (`<lucene-suite-related>` and the related items widget) | `LuceneSuiteRelatedModel` ([Related items](#related-items)) |
 
-To override one, follow the steps in [Overriding the markup](#overriding-the-markup). In a copy of `Hits.cshtml`, render each hit with `@await Html.PartialAsync(Model.TemplateFor(hit), hit)` to keep the hit templates, and keep the [list attributes](#attributes-to-keep), filled from `Model.Search` and `Model.EventsUrl`. In a copy of `Filters.cshtml` or `Filter.cshtml`, write each of `Model.Rendered`, the rendered filter templates in declaration order; `Model.IsEditMode` is true in Page Builder edit mode, where `Rendered` is empty, and `Model.Search` is the search. The result count, Did you mean and pagination views render only when their component has something to show ([Result count, Did you mean and pagination](#result-count-did-you-mean-and-pagination)), so a copy needs no status checks: write the count from `Model.TotalHits` and `Model.RawQuery`, the correction from `Model.DidYouMean!.Text` and `Model.DidYouMeanLink()`, and the page links from `Model.Previous`, `Model.Pages` and `Model.Next`.
+To override one, follow the steps in [Overriding the markup](#overriding-the-markup). In a copy of `Hits.cshtml`, render each hit with `@await Html.PartialAsync(Model.TemplateFor(hit), hit)` to keep the hit templates, and keep the [list attributes](#attributes-to-keep), filled from `Model.Search` and `Model.EventsUrl`. In a copy of `Filters.cshtml` or `Filter.cshtml`, write each of `Model.Rendered`, the rendered filter templates in declaration order; `Model.IsEditMode` is true in Page Builder edit mode, where `Rendered` is empty, and `Model.Search` is the search. The result count, Did you mean and pagination views render only when their component has something to show ([Result count, Did you mean and pagination](#result-count-did-you-mean-and-pagination)), so a copy needs no status checks: write the count from `Model.TotalHits` and `Model.RawQuery`, the correction from `Model.DidYouMean!.Text` and `Model.DidYouMeanLink()`, and the page links from `Model.Previous`, `Model.Pages` and `Model.Next`. A copy of `Related.cshtml` renders only when there are related items: write `Model.Heading` (the heading markup, or null), then each of `Model.Hits` with `@await Html.PartialAsync(Model.TemplateFor(hit), hit)`.
 
 ## Search root
 
@@ -606,6 +636,7 @@ The results and filters ship **without CSS** (except the Did you mean line, see 
 | Filters | `lucene-suite-facets`, `__group`, `__title`, `__list`, `__item`, `__link`, `__link--selected`, `__label`, `__count`, `__state`, `__placeholder`; the [filter components](#filters) also `__clear` and `__clear-all` |
 | Range filter | `lucene-suite-range`, `__form`, `__fields`, `__legend`, `__label`, `__input`, `__submit`, `__clear` |
 | Sort filter | `lucene-suite-sort`, `__label`, `__select`, `__submit` |
+| Related items | `lucene-suite-related`, `__heading` (the widget's heading), `__list`, `__item`, `__placeholder` (the widget's editor notice) |
 
 Suggestions ship with `lucene-suite-suggest.css`; their classes and CSS custom properties are listed in [Suggestion classes and theming](suggestions-ui#suggestion-classes-and-theming).
 

@@ -25,7 +25,7 @@ You need at least one Kentico Lucene index with an indexing strategy; this page 
 | Package | Install into | Adds |
 |---|---|---|
 | `XperienceCommunity.Lucene.Suite` | the live site | `ISuiteSearchService`, rules, synonyms, analytics capture and rollup, `ISearchInteractionLogger`, `ISearchEventRecorder`, `ISuiteSuggestions`, contact activities |
-| `XperienceCommunity.Lucene.Suite.Widgets` | the live site | Search box, results and filters as tag helpers and Page Builder widgets over a declared search; the search, events and suggest endpoints; JS/CSS assets |
+| `XperienceCommunity.Lucene.Suite.Widgets` | the live site | Search box, results, filters and related items as tag helpers and Page Builder widgets over a declared search; the search, events and suggest endpoints; JS/CSS assets |
 | `XperienceCommunity.Lucene.Suite.Admin` | the project that hosts the administration | The **Site search** application: search reports, query tester, rules, synonyms, stopwords, blocked suggestions, index settings and searches |
 
 Widgets and Admin both depend on the core package. The packages are in preview, so `dotnet add package` finds them only with `--prerelease`.

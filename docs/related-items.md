@@ -47,6 +47,13 @@ A [search endpoint](search-endpoint) takes `relatedTo` instead of `q`: `GET /api
 
 In the browser, `endpointUrl(endpoint, state, names, { relatedTo })` from the [JavaScript core](javascript) builds the URL; give it a state with an empty `q`.
 
+## Show them on a page
+
+- **In a view:** `<lucene-suite-related search="…">` renders the related items of the current page, or of the item in its `item` attribute, through the hit templates ([Server components › Related items](components#related-items)).
+- **In the Page Builder:** the **Lucene Suite related items** widget renders the same list for the page it is on, or for the page chosen in its **Related to** ([Widgets › Page Builder widgets](widgets#page-builder-widgets)).
+
+Both find a page by its web page item GUID, the `ItemGuid` Kentico Lucene indexes a page under, and neither is ever recorded. A search that shows only one content type ([Search endpoint › Show only](search-endpoint#show-only)) keeps the list to that type, for example products under a product.
+
 ## How related items are picked
 
 - **With embeddings.** When the item has a stored embedding ([Semantic search](semantic-search)), its related items are the documents whose embeddings are closest to it by cosine similarity: at most `LuceneSuite:Semantic:VectorCandidates` (default 50) at a similarity of at least `MinSimilarity` (default 0.5) ([Semantic search › Settings](semantic-search#settings)). Each scores its similarity. No embedding generator is called: the item's own stored embedding is compared.
@@ -70,6 +77,8 @@ A related-items request is never recorded: it adds no search to [Search reports]
 
 ### Related pages
 
+- [Server components › Related items](components#related-items)
+- [Widgets](widgets)
 - [Semantic search](semantic-search)
 - [Search endpoint](search-endpoint)
 - [Custom search code](custom-search-code)

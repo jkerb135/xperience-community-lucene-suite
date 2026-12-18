@@ -6,7 +6,7 @@ nav_order: 40
 
 # Searches
 
-Set up a search page's search yourself, without a deployment: which documents it covers, what each result shows, which filters and sort options visitors get, and how many results fit on a page. You build the search in the **Site search** admin application, then pick it by name in the three Page Builder search widgets (search box, filters and results), next to the searches the site's code declares.
+Set up a search page's search yourself, without a deployment: which documents it covers, what each result shows, which filters and sort options visitors get, and how many results fit on a page. You build the search in the **Site search** admin application, then pick it by name in the Page Builder search widgets (search box, filters, results and related items), next to the searches the site's code declares.
 
 For example, the example store's *Journal finder* search covers only journal articles, offers a Project filter, a Published date range and two sort options, and shows 6 articles per page on its own page ([Example store scenarios › Admin-defined search](example-store-scenarios#admin-defined-search)).
 
