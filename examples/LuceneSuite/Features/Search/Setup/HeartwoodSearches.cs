@@ -94,7 +94,15 @@ public static class HeartwoodSearches
     /// The filter search over products and articles, and the store endpoints behind the wishlist, the header and the JavaScript search page:
     /// product-only and article-only filters in content type groups, and a price sort.
     /// </summary>
-    public static readonly SuiteSearchDefinition<HeartwoodDocument> Store = SuiteSearchDefinition<HeartwoodDocument>.Create(HeartwoodIndexingStrategy.IndexName, b => b
+    public static readonly SuiteSearchDefinition<HeartwoodDocument> Store = StoreOver(HeartwoodIndexingStrategy.IndexName);
+
+    /// <summary>The store search over the UK market's index, with prices in pounds: the same filters as <see cref="Store"/>.</summary>
+    public static readonly SuiteSearchDefinition<HeartwoodDocument> StoreUk = StoreOver(HeartwoodUkIndexingStrategy.IndexName);
+
+    /// <summary>The store search's filters over one market's index.</summary>
+    /// <param name="indexName">The market's index.</param>
+    /// <returns>The definition.</returns>
+    private static SuiteSearchDefinition<HeartwoodDocument> StoreOver(string indexName) => SuiteSearchDefinition<HeartwoodDocument>.Create(indexName, b => b
         .Filter<FacetFilter>("section", d => d.Type)
         .ForContentTypes([ProductPage.CONTENT_TYPE_NAME], products => products
             .Filter<RangeFilter>("price", d => d.Price, new RangeFilterProperties { Min = 0, Max = 5000 })
@@ -115,22 +123,24 @@ public static class HeartwoodSearches
     /// <summary>
     /// Choices the panel offers as links, by filter name: (label, request value). They take the place of the filter's own options, so the
     /// stock filter reads "In stock only" rather than its heading. Each label is the store's resource string whose key is the English text, in
-    /// the current UI culture, with prices in the current culture's format; the English text as written when the resource has none. The request
-    /// values are the same in every language.
+    /// the current UI culture, with prices in the current culture's format and the market's currency and buckets; the English text as written
+    /// when the resource has none. The request values are the same in every language.
     /// </summary>
     /// <param name="localizer">The store's strings.</param>
+    /// <param name="market">The market whose prices the search holds; null for the United States.</param>
     /// <returns>The choices of each filter that has them, keyed case-insensitively.</returns>
-    public static IReadOnlyDictionary<string, IReadOnlyList<(string Label, string Value)>> Presets(IStringLocalizer<HeartwoodSearchStrings> localizer)
+    public static IReadOnlyDictionary<string, IReadOnlyList<(string Label, string Value)>> Presets(IStringLocalizer<HeartwoodSearchStrings> localizer, HeartwoodMarket? market = null)
     {
-        string Price(decimal price) => HeartwoodFormat.FormatPrice(price, CultureInfo.CurrentCulture);
+        market ??= HeartwoodMarket.UnitedStates;
+        string Price(decimal price) => HeartwoodFormat.FormatPrice(price, CultureInfo.CurrentCulture, market.Symbol);
+        int[] bounds = market.Buckets;
         return new Dictionary<string, IReadOnlyList<(string Label, string Value)>>(StringComparer.OrdinalIgnoreCase)
         {
             ["price"] =
             [
-                (localizer["Under {0}", Price(50)].Value, "..50"),
-                (localizer["{0} – {1}", Price(50), Price(150)].Value, "50..150"),
-                (localizer["{0} – {1}", Price(150), Price(300)].Value, "150..300"),
-                (localizer["{0} and up", Price(300)].Value, "300.."),
+                (localizer["Under {0}", Price(bounds[0])].Value, $"..{bounds[0]}"),
+                .. bounds.Zip(bounds.Skip(1), (low, high) => (localizer["{0} – {1}", Price(low), Price(high)].Value, $"{low}..{high}")),
+                (localizer["{0} and up", Price(bounds[^1])].Value, $"{bounds[^1]}.."),
             ],
             ["published"] = [(localizer["Summer 2026"].Value, "2026-06-01..2026-08-31"), (localizer["Autumn 2026"].Value, "2026-09-01..2026-11-30")],
             ["year"] = [("2026", "2026"), ("2025", "2025")],

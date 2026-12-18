@@ -83,6 +83,8 @@ def main():
     field(product, "ProductSku", "text", "SKU", text(), required=True, dataTypeSize=50)
     field(product, "ProductBrand", "text", "Brand", text(), required=True, dataTypeSize=100)
     field(product, "ProductPrice", "decimal", "Price (USD)", {"name": "Kentico.Administration.DecimalNumberInput", "properties": {}}, required=True, dataTypeSize=19, dataTypePrecision=2)
+    # Optional: a product without a GBP price is not sold in the UK and stays out of the UK market's index.
+    field(product, "ProductPriceGBP", "decimal", "Price (GBP)", {"name": "Kentico.Administration.DecimalNumberInput", "properties": {}}, dataTypeSize=19, dataTypePrecision=2)
     field(product, "ProductSummary", "longtext", "Summary", text(rows=2), required=True)
     field(product, "ProductDescription", "richtexthtml", "Description", RICH)
     field(product, "ProductImage", "contentitemasset", "Image", ASSET, required=True)

@@ -51,13 +51,17 @@ builder.Services.AddLuceneSuiteStrings<HeartwoodSearchStrings>();
 // Every index built with the Heartwood strategy holds HeartwoodDocument, and the intranet's index IntranetDocument, so searches set up in the
 // admin know their fields.
 builder.Services.AddLuceneSuiteStrategyDocument<HeartwoodIndexingStrategy, HeartwoodDocument>();
+builder.Services.AddLuceneSuiteStrategyDocument<HeartwoodUkIndexingStrategy, HeartwoodDocument>();
 builder.Services.AddLuceneSuiteStrategyDocument<IntranetIndexingStrategy, IntranetDocument>();
 
 // Hits of the store's search endpoints: product pages carry a product card (image, price, brand, stock), and every other type with the
 // Listing card schema (journal articles) carries a listing card. A content type's own projector wins over its schema's, so products keep theirs.
-builder.Services.AddLuceneSuiteProjector<ProductProjector, Heartwood.Models.ProductPage>(HeartwoodIndexingStrategy.IndexName);
-builder.Services.AddLuceneSuiteSchemaProjector<ListingCardProjector>(HeartwoodIndexingStrategy.IndexName,
-    Heartwood.Models.IListingCard.REUSABLE_FIELD_SCHEMA_NAME);
+// The UK market's index holds the same pages, so its hits project the same way.
+foreach (string index in new[] { HeartwoodIndexingStrategy.IndexName, HeartwoodUkIndexingStrategy.IndexName })
+{
+    builder.Services.AddLuceneSuiteProjector<ProductProjector, Heartwood.Models.ProductPage>(index);
+    builder.Services.AddLuceneSuiteSchemaProjector<ListingCardProjector>(index, Heartwood.Models.IListingCard.REUSABLE_FIELD_SCHEMA_NAME);
+}
 builder.AddSampleManagementApi();
 
 var app = builder.Build();

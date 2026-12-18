@@ -22,14 +22,16 @@ namespace Heartwood.Indexing;
 /// Both page types use the Listing card reusable field schema (<see cref="IListingCard"/>): a card title, summary or image set on the page
 /// replaces the stored title, summary or image of its document. Each document records who may see it: the page's own membership access, as
 /// Kentico's page check uses it. Secured linked items (a product, an image) are checked separately by Kentico, so their content is left out
-/// of the page's document. Secured pages are indexed only when <c>CMSLuceneSearch:IncludeSecuredItems</c> is on.
+/// of the page's document. Secured pages are indexed only when <c>CMSLuceneSearch:IncludeSecuredItems</c> is on. Prices are the
+/// <see cref="Market"/>'s: a subclass for another market writes the same documents with that market's prices, and leaves out the products the
+/// market does not sell.
 /// </summary>
 /// <param name="contentRetriever">Retrieves the indexed pages with their linked items.</param>
 /// <param name="executor">Runs the reverse lookup from a changed product to the pages that link it.</param>
 /// <param name="taxonomy">Resolves tag identifiers to display names for facet values.</param>
 /// <param name="searchOptions">Kentico Lucene's options; they say whether secured pages are indexed.</param>
 /// <param name="logger">Receives the writer's warning about a secured page written without access.</param>
-public sealed class HeartwoodIndexingStrategy(
+public class HeartwoodIndexingStrategy(
     IContentRetriever contentRetriever,
     IContentQueryExecutor executor,
     ITaxonomyRetriever taxonomy,
@@ -67,6 +69,9 @@ public sealed class HeartwoodIndexingStrategy(
     // The content type facet lets the filter search show product-only filters only when products are in the results.
     private readonly SuiteDocumentWriter<HeartwoodDocument> writer = new() { IncludeContentTypeFacet = true, Logger = logger };
 
+    /// <summary>The market whose prices the documents hold: the United States, in US dollars.</summary>
+    protected virtual HeartwoodMarket Market => HeartwoodMarket.UnitedStates;
+
     /// <summary>Returns the facet configuration of <see cref="HeartwoodDocument"/>, with Category and Project multi-valued.</summary>
     public override FacetsConfig FacetsConfigFactory() => writer.CreateFacetsConfig();
 
@@ -93,8 +98,8 @@ public sealed class HeartwoodIndexingStrategy(
 
     /// <summary>
     /// Writes the document of a retrieved product page (with its first linked product that is not secured) or article page. Returns null for
-    /// any other page, a product page with neither such a product nor a listing card title, and, while secured items are not indexed, a
-    /// secured page.
+    /// any other page, a product page with neither such a product nor a listing card title, a product page whose product has no price in the
+    /// <see cref="Market"/>, and, while secured items are not indexed, a secured page.
     /// </summary>
     /// <param name="page">The retrieved page, or null when it was not found.</param>
     /// <param name="item">The item Kentico is indexing.</param>
@@ -144,28 +149,33 @@ public sealed class HeartwoodIndexingStrategy(
     }
 
     /// <summary>
-    /// Builds the document of a product page from its linked product, with the page's listing card overrides; without a product (none
-    /// linked, or only secured ones) it holds the listing card text alone, and is null when the card has no title.
+    /// Builds the document of a product page from its linked product, with the page's listing card overrides and the <see cref="Market"/>'s
+    /// price; without a product (none linked, or only secured ones) it holds the listing card text alone, and is null when the card has no
+    /// title. Null too when the product has no price in the market, which does not sell it.
     /// </summary>
-    private async Task<HeartwoodDocument?> MapProduct(ProductPage page, Product? product, string languageName) =>
-        product is null && string.IsNullOrWhiteSpace(page.ListingCardTitle) ? null : new()
+    private async Task<HeartwoodDocument?> MapProduct(ProductPage page, Product? product, string languageName)
+    {
+        decimal? price = product is null ? null : Market.Price(product);
+        return (product is null && string.IsNullOrWhiteSpace(page.ListingCardTitle)) || (product is not null && price is null) ? null : new()
         {
             Access = SuiteAccess.Of(page),
             Title = CardText(page.ListingCardTitle, product?.ProductName),
             Body = product is null ? null : $"{product.ProductBrand} {product.ProductSummary} {product.ProductDescription}",
             Summary = CardText(page.ListingCardSummary, product?.ProductSummary) ?? string.Empty,
             Image = CardImage(page) ?? ImageUrl(product?.ProductImage),
-            Price = product?.ProductPrice,
+            Price = price,
+            CurrencySymbol = price is null ? null : Market.Symbol,
             Sku = product?.ProductSku,
             InStock = product?.ProductInStock,
             // The date field holds a calendar day; it is indexed as midnight UTC so day boundaries match the filter's UTC cutoff.
             AddedOn = product is null ? null : DateTime.SpecifyKind(product.ProductAddedOn.Date, DateTimeKind.Utc),
             Type = ProductType,
             Brand = product?.ProductBrand,
-            PriceRange = product is null ? null : PriceBucket(product.ProductPrice),
+            PriceRange = price is { } value ? Market.PriceBucket(value) : null,
             Category = await TagTitles(product?.ProductCategory, languageName),
             Projects = await TagTitles(product?.ProductProjects, languageName),
         };
+    }
 
     /// <summary>Builds the document of a journal article, with its listing card overrides.</summary>
     private async Task<HeartwoodDocument> MapArticle(ArticlePage article, string languageName) => new()
@@ -204,15 +214,6 @@ public sealed class HeartwoodIndexingStrategy(
         var identifiers = tags?.Select(tag => tag.Identifier).ToList() ?? [];
         return identifiers.Count == 0 ? [] : [.. (await taxonomy.RetrieveTags(identifiers, languageName)).Select(tag => tag.Title)];
     }
-
-    /// <summary>Price facet buckets, as display strings so they facet like any other value.</summary>
-    private static string PriceBucket(decimal price) => price switch
-    {
-        < 50 => "Under $50",
-        < 150 => "$50 – $149",
-        < 300 => "$150 – $299",
-        _ => "$300 and up"
-    };
 
     /// <summary>
     /// Retrieves one live page without caching, with its linked items up to two levels deep: a product page's product, an article's image

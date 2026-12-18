@@ -45,6 +45,17 @@ public sealed class SearchController(SuiteSearchPages pages) : Controller
     [HttpGet("mvc")]
     public async Task<IActionResult> Mvc() => View(await pages.GetAsync(HttpContext, HeartwoodSearchRegistration.StoreSearchName));
 
+    /// <summary>
+    /// The MVC page in the UK market: the declared store search over the UK index, so prices, price filters and the price sort are in pounds.
+    /// A path rather than a query parameter, because the search's own links and forms keep the path but carry only the search's parameters.
+    /// </summary>
+    [HttpGet("uk")]
+    public async Task<IActionResult> Uk()
+    {
+        ViewData[nameof(HeartwoodMarket)] = HeartwoodMarket.UnitedKingdom;
+        return View(nameof(Mvc), await pages.GetAsync(HttpContext, HeartwoodSearchRegistration.StoreUkSearchName));
+    }
+
     /// <summary>Tag helpers: the view places the Suite's search box and hits for the declared store search; the controller passes nothing.</summary>
     [HttpGet("tag-helpers")]
     public IActionResult TagHelpers() => View();

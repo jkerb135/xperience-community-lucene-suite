@@ -98,5 +98,11 @@ namespace Heartwood.Models
 		/// ProductAddedOn.
 		/// </summary>
 		public DateTime ProductAddedOn { get; set; }
+
+
+		/// <summary>
+		/// ProductPriceGBP.
+		/// </summary>
+		public decimal ProductPriceGBP { get; set; }
 	}
 }

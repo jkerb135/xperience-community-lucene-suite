@@ -92,6 +92,17 @@ PRODUCTS = [
      "<p>Buff on with a soft cloth or a buffing wheel over oil or shellac.</p>"),
 ]
 
+# The UK market's prices in pounds, by SKU: fixed shop prices, not a live conversion. The floor lathe (HW-LA-302) is not sold in the UK,
+# so it has none and stays out of the UK index.
+GBP_PRICES = {
+    "HW-TT-101": 105, "HW-TT-102": 72, "HW-TT-103": 119, "HW-TT-104": 48,
+    "HW-CF-201": 195, "HW-CF-202": 96, "HW-CF-203": 36, "HW-CF-204": 32,
+    "HW-LA-301": 729, "HW-LA-303": 139, "HW-LA-304": 79,
+    "HW-TB-401": 28, "HW-TB-402": 34, "HW-TB-403": 19, "HW-TB-404": 105,
+    "HW-SH-501": 155, "HW-SH-502": 64, "HW-SH-503": 40, "HW-SH-504": 89,
+    "HW-FA-601": 48, "HW-FA-602": 18, "HW-FA-603": 15, "HW-FA-604": 21,
+}
+
 ARTICLES = [
     # (title, slug, date, project types, photo key, summary, body html, product names)
     ("Your first bowl, start to finish", "your-first-bowl", "2026-11-20", ["Bowls"], "art-first-bowl",

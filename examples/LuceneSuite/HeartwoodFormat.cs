@@ -6,17 +6,18 @@ namespace Heartwood;
 public static class HeartwoodFormat
 {
     /// <summary>
-    /// Formats a price in whole US dollars with the number style of <paramref name="culture"/>: "$1,234" in en-US, "1.234 $" in de-DE.
-    /// Prices are never converted; only the separators and the symbol's position follow the culture.
+    /// Formats a whole price with the number style of <paramref name="culture"/>: "$1,234" in en-US, "1.234 $" in de-DE. Prices are never
+    /// converted; only the separators and the symbol's position follow the culture.
     /// </summary>
-    /// <param name="price">The price in US dollars.</param>
+    /// <param name="price">The price in the currency of <paramref name="symbol"/>.</param>
     /// <param name="culture">The culture whose number format is used, usually the page's.</param>
+    /// <param name="symbol">The price's currency symbol, from the market that priced it; US dollars by default.</param>
     /// <returns>The display text.</returns>
-    public static string FormatPrice(decimal price, CultureInfo culture)
+    public static string FormatPrice(decimal price, CultureInfo culture, string symbol = "$")
     {
-        // The culture's currency is replaced by the dollar sign, so a German page shows dollars in German number style, never euros.
+        // The culture's currency is replaced by the price's own, so a German page shows dollars in German number style, never euros.
         var format = (NumberFormatInfo)culture.NumberFormat.Clone();
-        format.CurrencySymbol = "$";
+        format.CurrencySymbol = symbol;
         return price.ToString("C0", format);
     }
 

@@ -19,6 +19,9 @@ public static class HeartwoodSearchRegistration
     /// <summary>Name of the declared store search, which is also its source in Search reports.</summary>
     public const string StoreSearchName = "Store";
 
+    /// <summary>Name of the declared store search over the UK market's index, with prices in pounds.</summary>
+    public const string StoreUkSearchName = "Store UK";
+
     /// <summary>Adds search services, <see cref="HeartwoodSearchService"/>, the declared store search, the startup index seeder, the winter sale rule created in code and the demo A/B test.</summary>
     /// <param name="services">The application's services.</param>
     /// <param name="configuration">Configuration holding the <c>CMSLuceneSearch</c> and <c>LuceneSuite</c> sections.</param>
@@ -27,15 +30,24 @@ public static class HeartwoodSearchRegistration
     {
         services.AddKenticoLucene(builder => builder
                 .RegisterStrategy<HeartwoodIndexingStrategy>(HeartwoodIndexingStrategy.StrategyName)
+                // The UK market's index: the same pages, priced in pounds.
+                .RegisterStrategy<HeartwoodUkIndexingStrategy>(HeartwoodUkIndexingStrategy.StrategyName)
                 // The intranet example's index: pages published in this admin are indexed here as well as in the intranet's own copy.
                 .RegisterStrategy<IntranetIndexingStrategy>(IntranetIndexingStrategy.StrategyName)
                 .SetAnalyzerLuceneVersion(LuceneVersion.LUCENE_48),
             configuration);
 
-        services.AddLuceneSuite(options => options.SearchFields[HeartwoodIndexingStrategy.IndexName] = new()
+        // Both markets' indexes hold the same text, so they search the same fields.
+        services.AddLuceneSuite(options =>
         {
-            [HeartwoodIndexingStrategy.TitleField] = 3f,
-            [HeartwoodIndexingStrategy.BodyField] = 1f
+            foreach (string index in new[] { HeartwoodIndexingStrategy.IndexName, HeartwoodUkIndexingStrategy.IndexName })
+            {
+                options.SearchFields[index] = new()
+                {
+                    [HeartwoodIndexingStrategy.TitleField] = 3f,
+                    [HeartwoodIndexingStrategy.BodyField] = 1f
+                };
+            }
         });
 
         services.AddLuceneSuiteSearchService<HeartwoodSearchService>();
@@ -57,12 +69,10 @@ public static class HeartwoodSearchRegistration
         // server, and Search reports record all of them under "Store". Rule custom data (the banner) is sent to browsers because Heartwood's rules
         // hold only visitor-facing text. Product and journal hits render with Heartwood's hit templates; the summary field is what a hit of any
         // other type, without a projector, shows in the shipped template.
-        services.AddLuceneSuiteSearch(StoreSearchName, HeartwoodSearches.Store, o =>
-        {
-            o.PageSize = 12;
-            o.IncludeRuleData = true;
-            o.SummaryField = nameof(HeartwoodDocument.Summary);
-        });
+        services.AddLuceneSuiteSearch(StoreSearchName, HeartwoodSearches.Store, StoreOptions);
+
+        // The UK market's store search (/search/uk), recorded under "Store UK" in the HeartwoodUK index's reports.
+        services.AddLuceneSuiteSearch(StoreUkSearchName, HeartwoodSearches.StoreUk, StoreOptions);
 
         services.AddHostedService<HeartwoodIndexSeeder>();
 
@@ -77,5 +87,14 @@ public static class HeartwoodSearchRegistration
         services.AddHostedService<WoodturnersRuleSeeder>();
 
         return services;
+    }
+
+    /// <summary>The settings both markets' store searches share.</summary>
+    /// <param name="o">The search's settings.</param>
+    private static void StoreOptions(SuiteSearchEndpointOptions o)
+    {
+        o.PageSize = 12;
+        o.IncludeRuleData = true;
+        o.SummaryField = nameof(HeartwoodDocument.Summary);
     }
 }

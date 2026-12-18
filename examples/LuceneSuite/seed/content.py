@@ -8,7 +8,7 @@ import pathlib
 import re
 
 from api import all_items, by_name, call
-from data import ARTICLES, CATEGORIES, PRODUCTS
+from data import ARTICLES, CATEGORIES, GBP_PRICES, PRODUCTS
 from photos import PHOTOS
 
 IMAGES = pathlib.Path(__file__).parent / "images"
@@ -61,6 +61,19 @@ class Seeder:
             text = {k: v for k, v in variant["fields"].items() if isinstance(v, str)}
             call("PATCH", f"/content-items/{item_id}/language/{self.lang}", {"fields": text})
 
+    def price_gbp(self, item_id, sku):
+        """Sets an existing product's GBP price from GBP_PRICES when its variant holds another value; a product without one is left as it is.
+
+        Saving the variant publishes it, so a product whose price already matches is not saved again.
+        """
+        if sku not in GBP_PRICES:
+            return
+        variant = call("GET", f"/content-items/{item_id}/language/{self.lang}")
+        current = variant["fields"].get("ProductPriceGBP")
+        # The API may answer the decimal as a number or a string; compare the amounts.
+        if current is None or float(current) != GBP_PRICES[sku]:
+            call("PATCH", f"/content-items/{item_id}/language/{self.lang}", {"fields": {"ProductPriceGBP": GBP_PRICES[sku]}})
+
     def image(self, key):
         """Image item for a photo key; returns its id."""
         name = "Image" + code(key)
@@ -95,7 +108,12 @@ def main():
                       "ProductSummary": summary, "ProductDescription": description,
                       "ProductImage": s.upload(photo, "Heartwood.Product", "ProductImage"),
                       "ProductCategory": s.tag_refs([category]), "ProductProjects": s.tag_refs(projects)}
+            if sku in GBP_PRICES:
+                fields["ProductPriceGBP"] = GBP_PRICES[sku]
             s.item("Heartwood.Product", product_code, name, fields)
+        else:
+            # Products created before the UK market get their GBP price here.
+            s.price_gbp(s.items[product_code], sku)
         products[name] = s.items[product_code]
     print("products", len(products))
 

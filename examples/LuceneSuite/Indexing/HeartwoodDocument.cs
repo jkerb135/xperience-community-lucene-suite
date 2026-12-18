@@ -25,8 +25,12 @@ public sealed class HeartwoodDocument : SuiteDocument
     [SuiteStoredField]
     public string? Image { get; init; }
 
-    /// <summary>Price in US dollars; null for articles.</summary>
+    /// <summary>Price in the index's market currency; null for articles and product pages without a product.</summary>
     public decimal? Price { get; init; }
+
+    /// <summary>The currency symbol <see cref="Price"/> is shown with ("$" or "£"); null when there is no price.</summary>
+    [SuiteStoredField]
+    public string? CurrencySymbol { get; init; }
 
     /// <summary>Publication date of a journal article; null for products. Filtered and sorted on the journal page, and filtered by year in the store search.</summary>
     public DateTime? Published { get; init; }
@@ -49,7 +53,7 @@ public sealed class HeartwoodDocument : SuiteDocument
     [SuiteKeywordField(Facet = true)]
     public string? Brand { get; init; }
 
-    /// <summary>Price bucket facet ("Under $50" …); null for articles.</summary>
+    /// <summary>Price bucket facet in the market's currency ("Under $50", "Under £40" …); null when there is no price.</summary>
     [SuiteKeywordField(HeartwoodIndexingStrategy.PriceRangeFacet, Facet = true, Stored = false)]
     public string? PriceRange { get; init; }
 

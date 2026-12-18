@@ -9,9 +9,9 @@ using Heartwood.Models;
 namespace Heartwood.Indexing;
 
 /// <summary>
-/// Creates the <see cref="HeartwoodIndexingStrategy.IndexName"/> index on startup when it does not exist and
-/// queues a rebuild while it is empty, so a database restored from the CI repository searches without admin setup.
-/// Never stops the site from starting: failures are logged.
+/// Creates the store's indexes on startup when they do not exist and queues a rebuild of each while it is empty, so a database restored from
+/// the CI repository searches without admin setup: <see cref="HeartwoodIndexingStrategy.IndexName"/> in every language, and the UK market's
+/// <see cref="HeartwoodUkIndexingStrategy.IndexName"/> in English. Never stops the site from starting: failures are logged, per index.
 /// </summary>
 /// <param name="indexManager">Adds the index configuration.</param>
 /// <param name="storage">Reads the stored index configuration.</param>
@@ -27,7 +27,7 @@ internal sealed class HeartwoodIndexSeeder(
     IInfoProvider<ContentLanguageInfo> languages,
     ILogger<HeartwoodIndexSeeder> logger) : IHostedService
 {
-    /// <summary>Creates the index if missing and queues a rebuild when it has no documents.</summary>
+    /// <summary>Creates each index if missing and queues a rebuild of each that has no documents.</summary>
     public async Task StartAsync(CancellationToken cancellationToken)
     {
         try
@@ -37,24 +37,44 @@ internal sealed class HeartwoodIndexSeeder(
             {
                 return;
             }
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(exception, "Failed to read the Heartwood channel; the Lucene indexes were not initialized.");
+            return;
+        }
 
-            if (await storage.GetIndexDataOrNullAsync(HeartwoodIndexingStrategy.IndexName) is null)
+        await Seed(HeartwoodIndexingStrategy.IndexName, HeartwoodIndexingStrategy.StrategyName, null, cancellationToken);
+        // The UK market sells from the English pages only.
+        await Seed(HeartwoodUkIndexingStrategy.IndexName, HeartwoodUkIndexingStrategy.StrategyName, "en", cancellationToken);
+    }
+
+    /// <summary>Creates one index if missing and queues its rebuild when it has no documents; logs a failure instead of throwing.</summary>
+    /// <param name="indexName">The index.</param>
+    /// <param name="strategyName">The strategy that writes it.</param>
+    /// <param name="languageName">The one language it indexes; null for every language.</param>
+    /// <param name="cancellationToken">Stops reading the statistics or queuing the rebuild.</param>
+    private async Task Seed(string indexName, string strategyName, string? languageName, CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (await storage.GetIndexDataOrNullAsync(indexName) is null)
             {
-                indexManager.AddIndex(BuildIndexConfiguration());
-                logger.LogInformation("Created Lucene index {IndexName}.", HeartwoodIndexingStrategy.IndexName);
+                indexManager.AddIndex(BuildIndexConfiguration(indexName, strategyName, languageName));
+                logger.LogInformation("Created Lucene index {IndexName}.", indexName);
             }
 
             var statistics = await luceneClient.GetStatistics(cancellationToken);
-            if (statistics.FirstOrDefault(s => s.Name == HeartwoodIndexingStrategy.IndexName)?.Entries is null or 0)
+            if (statistics.FirstOrDefault(s => s.Name == indexName)?.Entries is null or 0)
             {
                 // Rebuild only queues the items; the Lucene queue worker writes them in the background.
-                await luceneClient.Rebuild(HeartwoodIndexingStrategy.IndexName, cancellationToken);
-                logger.LogInformation("Queued a rebuild of the empty Lucene index {IndexName}.", HeartwoodIndexingStrategy.IndexName);
+                await luceneClient.Rebuild(indexName, cancellationToken);
+                logger.LogInformation("Queued a rebuild of the empty Lucene index {IndexName}.", indexName);
             }
         }
         catch (Exception exception)
         {
-            logger.LogError(exception, "Failed to initialize the Lucene index {IndexName}.", HeartwoodIndexingStrategy.IndexName);
+            logger.LogError(exception, "Failed to initialize the Lucene index {IndexName}.", indexName);
         }
     }
 
@@ -65,7 +85,10 @@ internal sealed class HeartwoodIndexSeeder(
     /// Index over the whole Heartwood channel for product and article pages. The product type is listed as a
     /// reusable type so a product edit raises the event that reindexes the pages linking it.
     /// </summary>
-    private LuceneIndexModel BuildIndexConfiguration()
+    /// <param name="indexName">The index.</param>
+    /// <param name="strategyName">The strategy that writes it.</param>
+    /// <param name="languageName">The one language it indexes; null for every language.</param>
+    private LuceneIndexModel BuildIndexConfiguration(string indexName, string strategyName, string? languageName)
     {
         // Unsaved path infos have ID 0, which is the path ID the content types below refer to.
         var path = new LuceneIncludedPathItemInfo
@@ -82,10 +105,10 @@ internal sealed class HeartwoodIndexSeeder(
 
         return new LuceneIndexModel
         {
-            IndexName = HeartwoodIndexingStrategy.IndexName,
-            StrategyName = HeartwoodIndexingStrategy.StrategyName,
+            IndexName = indexName,
+            StrategyName = strategyName,
             AnalyzerName = "Standard",
-            LanguageNames = [.. languages.Get().Select(language => language.ContentLanguageName)],
+            LanguageNames = languageName is null ? [.. languages.Get().Select(language => language.ContentLanguageName)] : [languageName],
             Channels = [new LuceneIndexChannelConfiguration([path], contentTypes, [.. channels.Get()])],
             ReusableContentTypeNames = [Product.CONTENT_TYPE_NAME]
         };

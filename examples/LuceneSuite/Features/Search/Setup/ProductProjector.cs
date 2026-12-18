@@ -14,7 +14,7 @@ namespace Heartwood.Features.Search.Setup;
 /// <param name="Title">Product name.</param>
 /// <param name="Url">Product page path; null when the stored URL is missing or unsafe.</param>
 /// <param name="Image">Product image path; null when the product has none or it is unsafe.</param>
-/// <param name="Price">Price as the store shows it in the product's language, for example "$130" or "130 $"; null when the product has none.</param>
+/// <param name="Price">Price as the store shows it in the product's language and its market's currency, for example "$130", "130 $" or "£105"; null when the product has none.</param>
 /// <param name="Brand">Brand name; null when the product has none.</param>
 /// <param name="InStock">Whether the product can ship now.</param>
 /// <param name="Category">The product's first category, as the header search shows it; null when the product has none.</param>
@@ -44,7 +44,8 @@ public sealed class ProductProjector(IInfoProvider<ContentLanguageInfo> language
         document.Title,
         context.Link(document.Url),
         context.Link(document.Image),
-        document.Price is { } price ? HeartwoodFormat.FormatPrice(price, Culture(document)) : null,
+        // The symbol comes from the indexed document, so each market's index shows its own currency whatever the visitor's locale.
+        document.Price is { } price ? HeartwoodFormat.FormatPrice(price, Culture(document), document.CurrencySymbol ?? HeartwoodMarket.UnitedStates.Symbol) : null,
         document.Brand,
         document.InStock == true,
         document.Category.FirstOrDefault());
