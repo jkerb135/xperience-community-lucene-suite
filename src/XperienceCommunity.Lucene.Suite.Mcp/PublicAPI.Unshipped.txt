@@ -1,0 +1,4 @@
+#nullable enable
+XperienceCommunity.Lucene.Suite.Mcp.LuceneSuiteMcpExtensions
+static XperienceCommunity.Lucene.Suite.Mcp.LuceneSuiteMcpExtensions.AddLuceneSuiteMcp(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static XperienceCommunity.Lucene.Suite.Mcp.LuceneSuiteMcpExtensions.MapLuceneSuiteMcp(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! pattern, string! authorizationPolicy) -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!
