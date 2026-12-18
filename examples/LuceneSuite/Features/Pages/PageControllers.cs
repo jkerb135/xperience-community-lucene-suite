@@ -1,5 +1,7 @@
 using Kentico.Content.Web.Mvc;
 using Kentico.Content.Web.Mvc.Routing;
+using Kentico.PageBuilder.Web.Mvc;
+using Kentico.PageBuilder.Web.Mvc.PageTemplates;
 
 using Heartwood.Features.Pages;
 using Heartwood.Features.Search;
@@ -22,11 +24,23 @@ namespace Heartwood.Features.Pages;
 
 /// <summary>Renders Page Builder landing pages (home and search).</summary>
 /// <param name="content">Retrieves the current page.</param>
-public sealed class LandingPageController(IContentRetriever content) : Controller
+/// <param name="pageBuilder">Tells whether the current page uses a page template.</param>
+public sealed class LandingPageController(IContentRetriever content, IPageBuilderDataContextRetriever pageBuilder) : Controller
 {
-    /// <summary>Returns the landing page view; 404 when the current page cannot be retrieved.</summary>
-    public async Task<IActionResult> Index() =>
-        await content.RetrieveCurrentPage<LandingPage>() is { } page ? View(page) : NotFound();
+    /// <summary>
+    /// Returns the page's template with the page as its model, or the landing page view for a page without a template; 404 when the current page
+    /// cannot be retrieved.
+    /// </summary>
+    public async Task<IActionResult> Index()
+    {
+        if (await content.RetrieveCurrentPage<LandingPage>() is not { } page)
+        {
+            return NotFound();
+        }
+
+        // Pages created before the Search page template existed have none and keep the plain view.
+        return pageBuilder.Retrieve().Configuration.PageTemplate is null ? View(page) : new TemplateResult(page);
+    }
 }
 
 /// <summary>Renders a category page: the products in its category, with brand, price, sort and (for some categories) project filters.</summary>

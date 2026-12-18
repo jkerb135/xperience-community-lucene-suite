@@ -1,4 +1,4 @@
-"""Fills the Page Builder areas of the home, shop and search pages. Skips a page whose area already has sections."""
+"""Fills the Page Builder areas of the home, shop and search pages and puts the search page on its template. Skips a page whose area already has sections."""
 from api import by_name, call
 from data import CATEGORIES
 
@@ -21,6 +21,22 @@ def build(page, lang, sections):
         for zone, widget_type, widget_props in widgets:
             call("POST", f"{base}/widgets", {"zoneId": zones[zone]["id"], "typeName": widget_type, "properties": widget_props})
     print("built", page)
+
+
+def use_template(page, lang, template, properties):
+    """Puts the page on `template` with `properties`, unless it already uses it. Changing the template empties the page's areas."""
+    base = f"/web-pages/{page}/language/{lang}/page-builder/page-template"
+    try:
+        current = call("GET", base)["pageTemplateName"]
+    except RuntimeError as error:
+        # A page without a template answers with this error; any other failure stops the seed before the change empties the page.
+        if "PageTemplateNotAssigned" not in str(error):
+            raise
+        current = None
+    if current == template:
+        return
+    call("PUT", f"{base}/change", {"pageTemplateName": template, "properties": properties})
+    print("template", template, page)
 
 
 def main():
@@ -46,12 +62,14 @@ def main():
         ("Heartwood.Band", {}, [(0, shelf, {"Category": ref(slug), "Count": 4}) for slug in categories]),
     ])
     search = ref("search")
+    # The template sets the search; the widgets leave Search empty ("Use the page's search").
+    use_template(page("search"), lang, "Heartwood.SearchPage", {"Search": "Store"})
     build(page("search"), lang, [
         ("Heartwood.Band", {}, [(0, "Heartwood.SearchSwitcher", {}), (0, "XperienceCommunity.LuceneSuite.SearchBox", {
-            "Search": "Store", "ResultsPage": search, "Label": "Search", "Placeholder": "Gouges, chucks, bowl blanks"})]),
+            "ResultsPage": search, "Label": "Search", "Placeholder": "Gouges, chucks, bowl blanks"})]),
         ("Heartwood.Sidebar", {}, [
-            (0, "XperienceCommunity.LuceneSuite.SearchFilters", {"Search": "Store"}),
-            (1, "XperienceCommunity.LuceneSuite.SearchResults", {"Search": "Store", "ShowRuleOutput": True, "ShowDidYouMean": True,
+            (0, "XperienceCommunity.LuceneSuite.SearchFilters", {}),
+            (1, "XperienceCommunity.LuceneSuite.SearchResults", {"ShowRuleOutput": True, "ShowDidYouMean": True,
                                                                   "ShowCount": True, "ShowPagination": True}),
         ]),
     ])

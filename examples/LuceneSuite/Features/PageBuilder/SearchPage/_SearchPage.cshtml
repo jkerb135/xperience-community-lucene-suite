@@ -1,0 +1,17 @@
+@using Heartwood.Features.PageBuilder.SearchPage
+@using Heartwood.Models
+@using Kentico.Content.Web.Mvc.PageBuilder
+@addTagHelper *, Kentico.Content.Web.Mvc
+@addTagHelper *, XperienceCommunity.Lucene.Suite.Widgets
+@model TemplateViewModel<SearchPageTemplateProperties>
+@{
+    // Outside Views/, so the layout is set here rather than by _ViewStart.
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var landing = Model.GetTemplateModel<LandingPage>();
+    ViewData["Title"] = landing.LandingPageTitle;
+}
+<h1 class="hw-visually-hidden">@landing.LandingPageTitle</h1>
+@* Widgets in the area whose Search is "Use the page's search" use the template's search. *@
+<lucene-suite-page-search search="@Model.Properties.Search">
+    <editable-area area-identifier="main" />
+</lucene-suite-page-search>

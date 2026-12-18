@@ -53,7 +53,7 @@ The switcher under the heading moves the search to another interface. All five s
 
 | Interface | Path | Built with |
 |---|---|---|
-| Widgets | `/search` | The Suite's search box, filters and results widgets on a Page Builder page, each set to the declared `Store` search |
+| Widgets | `/search` | The Suite's search box, filters and results widgets on a Page Builder page whose Search page template sets the declared `Store` search |
 | MVC | `/search/mvc` | A controller and Heartwood's own views over the declared `Store` search's page model, without the Suite's components ([The MVC interface](#the-mvc-interface)) |
 | Tag helpers | `/search/tag-helpers` | The Suite's search box, filters, Did you mean line, result count, hits and pagination for the declared `Store` search; the controller passes nothing |
 | htmx | `/search/htmx` | The Suite's components through the HTML helper, laid out as on the tag helpers page, in a region that htmx swaps on search, filter and page links ([The htmx interface](#the-htmx-interface)) |
@@ -63,7 +63,7 @@ The switcher's last entry, **Sections** (`/search/sections`), is not another bui
 
 ### The widgets interface
 
-`/search` is a Page Builder page with the Suite's three [Page Builder widgets](widgets#page-builder-widgets), each with **Search** set to `Store`, the search [the tag helpers interface](#the-tag-helpers-interface) declares: the search box (results page `/search`, label "Search", placeholder "Gouges, chucks, bowl blanks"), the filters in the sidebar, and the results with rule output, Did you mean, the result count and pagination all on. The widgets read the same URL keys as `/search/tag-helpers` and their searches count under **Store** in Search reports.
+`/search` is a Page Builder page on Heartwood's **Search page** template (`Features/PageBuilder/SearchPage/`), whose **Search** is `Store`, with the Suite's three [Page Builder widgets](widgets#page-builder-widgets), each on *Use the page's search* ([The page's search](widgets#the-pages-search)), so they use `Store`, the search [the tag helpers interface](#the-tag-helpers-interface) declares: the search box (results page `/search`, label "Search", placeholder "Gouges, chucks, bowl blanks"), the filters in the sidebar, and the results with rule output, Did you mean, the result count and pagination all on. The widgets read the same URL keys as `/search/tag-helpers` and their searches count under **Store** in Search reports.
 
 The site sets `SortSubmitsOnChange`, so the Sort form has no **Apply** button here either and reloads when an order is chosen, although the filters widget renders outside the page's [search root](components#search-root) (the results widget holds it) ([Server components › Sort that submits on change](components#sort-that-submits-on-change)).
 
@@ -82,7 +82,7 @@ Two views of the site change what the widgets render, without code in the widget
 | `/search?q=gouge` | The banner "Free sharpening with every gouge" above the result count, from the rule's custom data |
 | `/search?q=the bowl` | "Ignored: the" above the result count |
 | `/search?q=lathe`, then **Price: high to low** under Sort | The page reloads at once with the products from the highest price down, the articles after them; the URL has `sort=price-desc`. The Sort form has no **Apply** button |
-| The page in the admin's Page Builder | The results and filters show their placeholders; a widget with no **Search** shows "Lucene Suite: choose a search in this widget's properties." |
+| The page in the admin's Page Builder | The results and filters show their placeholders; the template's properties hold **Search** (`Store`), and each widget's **Search** is *Use the page's search*. A widget without a search shows "Lucene Suite: choose a search in this widget's properties." |
 
 ### The JavaScript interface
 
