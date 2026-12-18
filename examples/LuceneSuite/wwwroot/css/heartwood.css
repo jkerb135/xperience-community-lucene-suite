@@ -238,8 +238,8 @@ figure.hw-photo:has(.hw-credit) img { border-radius: var(--hw-radius); }
 .hw-shelf__title { font-size: var(--hw-step-1); margin-bottom: 1rem; }
 .hw-shelf__title a { text-decoration: none; }
 .hw-shelf__title a:hover { text-decoration: underline; }
-/* The Suite's hits list (/search/tag-helpers) lays out as the other interfaces' result panels. */
-.hw-panels, .lucene-suite-results__list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: var(--hw-gutter); }
+/* The Suite's hits list (/search/tag-helpers) and related items list lay out as the other interfaces' result panels. */
+.hw-panels, .lucene-suite-results__list, .lucene-suite-related__list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: var(--hw-gutter); }
 .hw-panel__link { display: block; text-decoration: none; }
 .hw-panel__img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--hw-radius); background: var(--hw-photo-bed); }
 .hw-panel__name { display: block; margin-top: 0.75rem; font-family: var(--hw-serif); font-size: var(--hw-step-1); line-height: 1.2; }
@@ -247,6 +247,9 @@ figure.hw-photo:has(.hw-credit) img { border-radius: var(--hw-radius); }
 .hw-panel__meta { display: flex; justify-content: space-between; gap: 1rem; margin: 0.25rem 0 0; font-size: var(--hw-step--1); color: var(--hw-ink-soft); }
 .hw-panel__summary { margin: 0.25rem 0 0; font-size: var(--hw-step--1); color: var(--hw-ink-soft); }
 .hw-price { font-weight: 600; color: var(--hw-ink); }
+/* Related tools under a product (and the related items widget), titled as a shelf. */
+.hw-product + .lucene-suite-related { margin-top: clamp(2.5rem, 5vw, 4rem); }
+.lucene-suite-related__heading { font-size: var(--hw-step-1); margin-bottom: 1rem; }
 
 /* Product detail. */
 .hw-product__price { font-family: var(--hw-serif); font-size: var(--hw-step-2); margin: 0 0 1rem; }

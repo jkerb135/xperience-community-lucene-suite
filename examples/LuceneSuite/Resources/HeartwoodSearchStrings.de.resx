@@ -293,4 +293,7 @@
   <data name="Search the whole store" xml:space="preserve">
     <value>Den ganzen Shop durchsuchen</value>
   </data>
+  <data name="Related tools" xml:space="preserve">
+    <value>Ähnliche Werkzeuge</value>
+  </data>
 </root>

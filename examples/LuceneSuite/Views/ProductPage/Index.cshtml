@@ -38,3 +38,7 @@
         <div class="hw-prose">@Html.Raw(product.ProductDescription)</div>
     </div>
 </article>
+@* Up to four other products like this one. The tag helper finds this page by its own GUID, and renders nothing when there is none. *@
+<lucene-suite-related search="@Heartwood.Features.Search.Setup.HeartwoodSearchRegistration.RelatedToolsSearchNameFor(Language.Name)" count="4">
+    <h2 class="lucene-suite-related__heading">@StoreStrings["Related tools"]</h2>
+</lucene-suite-related>

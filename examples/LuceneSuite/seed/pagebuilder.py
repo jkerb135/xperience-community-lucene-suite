@@ -79,6 +79,9 @@ def main():
         ("Heartwood.Band", {}, [(0, "Heartwood.Hero", {"Article": ref("your-first-bowl")})]),
         ("Heartwood.Band", {"Heading": "On the bench"}, [(0, shelf, {"Category": ref("turning-tools"), "Count": 4}),
                                                            (0, shelf, {"Category": ref("turning-blanks"), "Count": 4})]),
+        # The products most like the hero's article, from the products-only related tools search.
+        ("Heartwood.Band", {"Heading": "Tools for your first bowl"}, [(0, "XperienceCommunity.LuceneSuite.RelatedItems", {
+            "Search": "Related tools", "RelatedTo": ref("your-first-bowl"), "Count": 4})]),
     ])
     build(page("shop"), lang, [
         ("Heartwood.Band", {}, [(0, shelf, {"Category": ref(slug), "Count": 4}) for slug in categories]),

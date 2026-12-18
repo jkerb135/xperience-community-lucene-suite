@@ -6,6 +6,7 @@ using Heartwood.Features.Search.Segments;
 using Heartwood.Features.Search.Synonyms;
 using Heartwood.Indexing;
 using Heartwood.Intranet.Search;
+using Heartwood.Models;
 
 using Lucene.Net.Util;
 
@@ -30,6 +31,18 @@ public static class HeartwoodSearchRegistration
     /// <returns>The declared search's name.</returns>
     public static string StoreSearchNameFor(string? languageName) =>
         HeartwoodMarket.For(languageName) == HeartwoodMarket.UnitedKingdom ? BritishStoreSearchName : StoreSearchName;
+
+    /// <summary>Name of the declared search behind the product pages' related tools: the store search, showing only products.</summary>
+    public const string RelatedToolsSearchName = "Related tools";
+
+    /// <summary>Name of the related tools search over the British English pages' index.</summary>
+    public const string BritishRelatedToolsSearchName = "Related tools en-GB";
+
+    /// <summary>The related tools search of a page language: the British one on British English pages, the other on every other.</summary>
+    /// <param name="languageName">The page's language code name.</param>
+    /// <returns>The declared search's name.</returns>
+    public static string RelatedToolsSearchNameFor(string? languageName) =>
+        HeartwoodMarket.For(languageName) == HeartwoodMarket.UnitedKingdom ? BritishRelatedToolsSearchName : RelatedToolsSearchName;
 
     /// <summary>
     /// Adds search services, <see cref="HeartwoodSearchService"/>, the declared store search, the startup index seeder, the winter sale rule
@@ -96,6 +109,10 @@ public static class HeartwoodSearchRegistration
         // The British English store search: the en-GB search page's template names it, and the HeartwoodUK index's reports record it as "Store en-GB".
         services.AddLuceneSuiteSearch(BritishStoreSearchName, HeartwoodSearches.StoreBritish, StoreOptions);
 
+        // Related tools on product pages: each market's store search limited to products, so an article is never offered as a tool.
+        services.AddLuceneSuiteSearch(RelatedToolsSearchName, HeartwoodSearches.Store, RelatedToolsOptions);
+        services.AddLuceneSuiteSearch(BritishRelatedToolsSearchName, HeartwoodSearches.StoreBritish, RelatedToolsOptions);
+
         services.AddHostedService<HeartwoodIndexSeeder>();
 
         // The British English index's spelling synonyms (colour and color, …), created once like the rules below.
@@ -112,6 +129,14 @@ public static class HeartwoodSearchRegistration
         services.AddHostedService<WoodturnersRuleSeeder>();
 
         return services;
+    }
+
+    /// <summary>The related tools searches' settings: the store's, showing only product pages.</summary>
+    /// <param name="o">The search's settings.</param>
+    private static void RelatedToolsOptions(SuiteSearchEndpointOptions o)
+    {
+        StoreOptions(o);
+        o.ShowOnly("ContentTypeName", ProductPage.CONTENT_TYPE_NAME);
     }
 
     /// <summary>The settings both markets' store searches share.</summary>
