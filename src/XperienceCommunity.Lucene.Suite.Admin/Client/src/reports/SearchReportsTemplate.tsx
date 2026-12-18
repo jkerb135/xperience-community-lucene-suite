@@ -567,55 +567,58 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
               onClick={() => step(1)}
             />
           </div>
-          {props.endpoints.length > 0 && (
-            <div style={{ minWidth: "14rem" }}>
-              <Select label={text("lucenesuite.client.reports.source")} value={sourceValue(source)} onChange={chooseSource}>
-                <MenuItem primaryLabel={text("lucenesuite.client.reports.source.all")} value={sourceValue(ALL_SEARCHES)} selected={source.kind === "all"} />
-                <MenuItem primaryLabel={text("lucenesuite.client.reports.source.pages")} value={sourceValue(PAGE_SEARCHES)} selected={source.kind === "pages"} />
-                {props.endpoints.map((endpoint) => (
-                  <MenuItem
-                    key={endpoint}
-                    primaryLabel={endpoint}
-                    value={sourceValue({ kind: "endpoint", endpoint })}
-                    selected={source.kind === "endpoint" && source.endpoint === endpoint}
-                  />
-                ))}
-              </Select>
-            </div>
-          )}
-          {props.segments.length > 0 && (
-            <div style={{ minWidth: "14rem" }}>
-              <Select
-                label={text("lucenesuite.client.reports.segment")}
-                value={segment}
-                onChange={chooseSegment}
-                explanationText={segmentSince(chosenSegment, locale) ?? undefined}
-              >
-                <MenuItem primaryLabel={text("lucenesuite.client.reports.segment.all")} value={ALL_SEGMENTS} selected={segment === ALL_SEGMENTS} />
-                {props.segments.map((choice) => (
-                  <MenuItem key={choice.id} primaryLabel={segmentLabel(choice)} value={String(choice.id)} selected={segment === String(choice.id)} />
-                ))}
-              </Select>
-            </div>
-          )}
-          {offersLanguages(props.languages, props.hasSearchesWithoutLanguage) && (
-            <div style={{ minWidth: "14rem" }}>
-              <Select label={text("lucenesuite.client.common.language")} value={languageValue(language)} onChange={chooseLanguage}>
-                <MenuItem primaryLabel={text("lucenesuite.client.common.language.all")} value={languageValue(ALL_LANGUAGES)} selected={language.kind === "all"} />
-                {props.languages.map((choice) => (
-                  <MenuItem
-                    key={choice.name}
-                    primaryLabel={choice.displayName}
-                    value={languageValue({ kind: "language", name: choice.name })}
-                    selected={language.kind === "language" && language.name === choice.name}
-                  />
-                ))}
-                {props.hasSearchesWithoutLanguage && (
-                  <MenuItem primaryLabel={text("lucenesuite.client.reports.language.none")} value={languageValue(NO_LANGUAGE)} selected={language.kind === "none"} />
-                )}
-              </Select>
-            </div>
-          )}
+          {/* The filters align to the top, so their labels stay on one line when one of them shows explanation text below it. */}
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: Spacing.M }}>
+            {props.endpoints.length > 0 && (
+              <div style={{ minWidth: "14rem" }}>
+                <Select label={text("lucenesuite.client.reports.source")} value={sourceValue(source)} onChange={chooseSource}>
+                  <MenuItem primaryLabel={text("lucenesuite.client.reports.source.all")} value={sourceValue(ALL_SEARCHES)} selected={source.kind === "all"} />
+                  <MenuItem primaryLabel={text("lucenesuite.client.reports.source.pages")} value={sourceValue(PAGE_SEARCHES)} selected={source.kind === "pages"} />
+                  {props.endpoints.map((endpoint) => (
+                    <MenuItem
+                      key={endpoint}
+                      primaryLabel={endpoint}
+                      value={sourceValue({ kind: "endpoint", endpoint })}
+                      selected={source.kind === "endpoint" && source.endpoint === endpoint}
+                    />
+                  ))}
+                </Select>
+              </div>
+            )}
+            {props.segments.length > 0 && (
+              <div style={{ minWidth: "14rem" }}>
+                <Select
+                  label={text("lucenesuite.client.reports.segment")}
+                  value={segment}
+                  onChange={chooseSegment}
+                  explanationText={segmentSince(chosenSegment, locale) ?? undefined}
+                >
+                  <MenuItem primaryLabel={text("lucenesuite.client.reports.segment.all")} value={ALL_SEGMENTS} selected={segment === ALL_SEGMENTS} />
+                  {props.segments.map((choice) => (
+                    <MenuItem key={choice.id} primaryLabel={segmentLabel(choice)} value={String(choice.id)} selected={segment === String(choice.id)} />
+                  ))}
+                </Select>
+              </div>
+            )}
+            {offersLanguages(props.languages, props.hasSearchesWithoutLanguage) && (
+              <div style={{ minWidth: "14rem" }}>
+                <Select label={text("lucenesuite.client.common.language")} value={languageValue(language)} onChange={chooseLanguage}>
+                  <MenuItem primaryLabel={text("lucenesuite.client.common.language.all")} value={languageValue(ALL_LANGUAGES)} selected={language.kind === "all"} />
+                  {props.languages.map((choice) => (
+                    <MenuItem
+                      key={choice.name}
+                      primaryLabel={choice.displayName}
+                      value={languageValue({ kind: "language", name: choice.name })}
+                      selected={language.kind === "language" && language.name === choice.name}
+                    />
+                  ))}
+                  {props.hasSearchesWithoutLanguage && (
+                    <MenuItem primaryLabel={text("lucenesuite.client.reports.language.none")} value={languageValue(NO_LANGUAGE)} selected={language.kind === "none"} />
+                  )}
+                </Select>
+              </div>
+            )}
+          </div>
           {inProgress && result !== undefined && <Loading label={text("lucenesuite.client.reports.loading")} />}
         </div>
         {preset === CUSTOM && (
