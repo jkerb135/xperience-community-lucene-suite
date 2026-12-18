@@ -86,7 +86,15 @@ public sealed class LuceneSuiteMcpTests
     public async Task SuiteEndpoint_WithoutThePolicy_Is401(string? authorization)
     {
         await using var app = await Start();
-        using var request = new HttpRequestMessage(HttpMethod.Post, SuitePath)
+
+        Assert.Equal(HttpStatusCode.Unauthorized, await ListToolsStatus(app, SuitePath, authorization));
+    }
+
+    /// <summary>Sends a raw MCP <c>tools/list</c> request to <paramref name="path"/> with an optional Authorization header.</summary>
+    /// <returns>The response's status code.</returns>
+    internal static async Task<HttpStatusCode> ListToolsStatus(WebApplication app, string path, string? authorization)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, path)
         {
             Content = new StringContent("""{"jsonrpc":"2.0","id":1,"method":"tools/list"}""", Encoding.UTF8, "application/json"),
         };
@@ -97,8 +105,7 @@ public sealed class LuceneSuiteMcpTests
         }
 
         using var response = await app.GetTestClient().SendAsync(request);
-
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        return response.StatusCode;
     }
 
     // Bug: a missing policy name maps an endpoint anyone can call, or a misspelled one fails only on the first call.
@@ -174,7 +181,7 @@ public sealed class LuceneSuiteMcpTests
     }
 
     /// <summary>Connects the SDK's own HTTP client to <paramref name="path"/>, sending <paramref name="key"/> as a bearer token when given.</summary>
-    private static async Task<McpClient> Connect(WebApplication app, string path, string? key)
+    internal static async Task<McpClient> Connect(WebApplication app, string path, string? key)
     {
         var http = app.GetTestClient();
         var options = new HttpClientTransportOptions

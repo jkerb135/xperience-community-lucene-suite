@@ -68,6 +68,9 @@ foreach (string index in new[] { HeartwoodIndexingStrategy.IndexName, HeartwoodM
 }
 builder.AddSampleManagementApi();
 
+// Development only, with Heartwood__Mcp__Key set: the Suite's MCP server for an AI assistant, behind that key as a bearer token.
+builder.AddHeartwoodSuiteMcp();
+
 var app = builder.Build();
 app.InitKentico();
 
@@ -124,5 +127,6 @@ app.MapLuceneSuiteSearch(HeartwoodSearches.JournalApiPath, HeartwoodSearches.Jou
 // Attribute-routed sample controllers.
 app.MapControllers();
 app.MapSampleMcp();
+app.MapHeartwoodSuiteMcp();
 
 app.Run();

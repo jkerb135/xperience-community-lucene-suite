@@ -24,7 +24,7 @@
     <Content Remove="Evaluation\*.json" />
     <None Include="Evaluation\*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
-  <!-- Heartwood's own rule condition, action, startup rules and synonyms, ranking method, demo A/B test, demo segments, page templates (with the landing page type they are for) and language switch, compiled in so the tests run the example's code without loading the site. -->
+  <!-- Heartwood's own rule condition, action, startup rules and synonyms, ranking method, demo A/B test, demo segments, page templates (with the landing page type they are for), language switch and development MCP endpoint, compiled in so the tests run the example's code without loading the site. -->
   <ItemGroup>
     <Compile Include="..\..\examples\LuceneSuite\Features\Search\Rules\*.cs" Link="Heartwood\Rules\%(Filename)%(Extension)" />
     <Compile Include="..\..\examples\LuceneSuite\Features\Search\Ranking\*.cs" Link="Heartwood\Ranking\%(Filename)%(Extension)" />
@@ -35,6 +35,7 @@
     <Compile Include="..\..\examples\LuceneSuite\Features\Pages\PageLanguage.cs;..\..\examples\LuceneSuite\Features\Pages\LanguageSwitch\*.cs" Link="Heartwood\Pages\%(Filename)%(Extension)" />
     <Compile Include="..\..\examples\LuceneSuite\Features\PageBuilder\LandingPageTemplate\*.cs" Link="Heartwood\LandingPageTemplate\%(Filename)%(Extension)" />
     <Compile Include="..\..\examples\LuceneSuite\Models\PageContentTypes\LandingPage\LandingPage.generated.cs" Link="Heartwood\Models\LandingPage.generated.cs" />
+    <Compile Include="..\..\examples\LuceneSuite\Development\SuiteMcpRegistration.cs" Link="Heartwood\Development\%(Filename)%(Extension)" />
   </ItemGroup>
   <!-- Heartwood's indexing strategy with its document and the content types it maps, so the tests map pages the way the site indexes them;
        and its Ollama embedding generator. -->
