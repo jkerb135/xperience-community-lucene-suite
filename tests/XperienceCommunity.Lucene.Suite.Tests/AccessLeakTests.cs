@@ -90,12 +90,31 @@ public sealed class AccessLeakTests
         Assert.Equal(["quarterly invoice"], await SuggestionsFor(null, [], WithoutAccess, lists, securedItems: false).SuggestAsync(IndexName, "quar"));
     }
 
+    // Bug: of two visible corrections (typo or Did you mean), the one common in hidden documents wins, hinting at how often secured content uses it.
+    [Fact]
+    public async Task Corrections_PreferTheWordInMoreDocumentsTheVisitorMaySee()
+    {
+        // "book" is in more documents overall, "boat" in more documents an anonymous visitor may see.
+        var index = Build([
+            new("boat-1", SuiteAccess.Public, "boat"),
+            new("boat-2", SuiteAccess.Public, "boat"),
+            new("book-1", SuiteAccess.Public, "book"),
+            new("book-2", SuiteAccess.Roles(["Billing"]), "book"),
+            new("book-3", SuiteAccess.Roles(["Billing"]), "book"),
+            new("book-4", SuiteAccess.Roles(["Billing"]), "book"),
+        ]);
+
+        Assert.Equal([new SuiteAppliedCorrection("boak", "boat")], Typos(null, [], index).Search(Request("boak")).AppliedCorrections);
+        Assert.Equal([new SuiteAppliedCorrection("boak", "book")], Typos("jane", ["Billing"], index).Search(Request("boak")).AppliedCorrections);
+        Assert.Equal("boat", (await SuggestionsFor(null, [], index, SuggestionLists.Empty).DidYouMeanAsync(IndexName, "boak"))?.Text);
+    }
+
     /// <summary>The search service with typo tolerance on, for a visitor signed in as <paramref name="member"/> (null: anonymous).</summary>
-    private static SuiteSearchService Typos(string? member, string[] roles)
+    private static SuiteSearchService Typos(string? member, string[] roles, IndexParts? index = null)
     {
         var options = Options();
         options.Typos.Enabled = true;
-        return Service(member, roles, index: Indexed, options: options);
+        return Service(member, roles, index: index ?? Indexed, options: options);
     }
 
     private static SuiteSearchRequest Request(string query) => new() { IndexName = IndexName, Query = query, TrackAnalytics = false };

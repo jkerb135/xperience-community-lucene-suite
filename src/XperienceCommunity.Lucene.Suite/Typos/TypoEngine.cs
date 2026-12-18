@@ -25,7 +25,8 @@ internal sealed record TypoCorrection(string? VariantText, IReadOnlyList<(string
 /// A word is corrected only when it is long enough, has no digit, analyzes to exactly one token and that token is in no searched field (of a
 /// document the visitor may see, when that is limited).
 /// Candidates come from Lucene's <see cref="FuzzyTermsEnum"/>: 1 edit first, then 2 edits for a long word with no 1-edit candidate.
-/// The best candidate is the term in the most documents, then the smaller edit distance, then ordinal order.
+/// The best candidate is the term in the most documents (the visitor's visible documents, when that is limited), then the smaller edit
+/// distance, then ordinal order.
 /// </summary>
 /// <remarks>
 /// <see cref="FuzzyTermsEnum"/> yields matches in term order, not best first, and each word examines at most a capped number of terms per field,
@@ -145,7 +146,10 @@ internal static class TypoEngine
     /// <param name="tokens">The word's token per field; fields with null are skipped.</param>
     /// <param name="cap">Most terms examined per field for this word, across passes.</param>
     /// <param name="perField">Terms already examined per field for this word; updated.</param>
-    /// <param name="visible">The documents the visitor may see, or null for all; a term only hidden documents hold is no candidate.</param>
+    /// <param name="visible">
+    /// The documents the visitor may see, or null for all; a term only hidden documents hold is no candidate, and candidates are ranked by
+    /// their visible documents.
+    /// </param>
     /// <param name="examined">Terms examined in the whole query; updated, and the pass stops at <see cref="MaxTermsPerQuery"/>.</param>
     /// <returns>The best candidate without a digit, or null when the pass found none.</returns>
     private static Candidate? Lookup(int maxEdits, IReadOnlyList<string> fields, Terms?[] terms, string?[] tokens, int cap, int[] perField, VisibleDocuments? visible, ref int examined)
@@ -166,12 +170,19 @@ internal static class TypoEngine
                 string text = fuzzy.Term.Utf8ToString();
 
                 // Terms with digits are SKUs, codes or GUID fragments, never a correction of a digit-free word.
-                if (text.Any(char.IsDigit) || (visible is not null && !visible.Contains(fields[i], fuzzy.Term)))
+                if (text.Any(char.IsDigit))
                 {
                     continue;
                 }
 
-                var candidate = new Candidate(text, fuzzy.DocFreq, Distance(token, text));
+                // Hidden documents neither make a term a candidate nor rank it.
+                int docFreq = visible is null ? fuzzy.DocFreq : visible.Count(fields[i], fuzzy.Term);
+                if (docFreq == 0)
+                {
+                    continue;
+                }
+
+                var candidate = new Candidate(text, docFreq, Distance(token, text));
                 if (best is null || IsBetter(candidate, best))
                 {
                     best = candidate;

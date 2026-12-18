@@ -24,9 +24,21 @@ internal sealed class VisibleDocuments(IndexReader reader, Query filter)
     /// <param name="term">The indexed term.</param>
     /// <returns>True at the first visible document holding the term; false when none does.</returns>
     /// <exception cref="Exception">Index read failures propagate.</exception>
-    public bool Contains(string field, BytesRef term)
+    public bool Contains(string field, BytesRef term) => Count(field, term, 1) > 0;
+
+    /// <summary>
+    /// How many visible documents hold <paramref name="term"/> of <paramref name="field"/>: the visitor's document frequency, so ranking by it
+    /// reveals nothing about hidden documents.
+    /// </summary>
+    /// <param name="field">Field name.</param>
+    /// <param name="term">The indexed term.</param>
+    /// <param name="max">Counting stops here.</param>
+    /// <returns>The count, at most <paramref name="max"/>.</returns>
+    /// <exception cref="Exception">Index read failures propagate.</exception>
+    public int Count(string field, BytesRef term, int max = int.MaxValue)
     {
         segments ??= Match();
+        int count = 0;
         foreach (var leaf in reader.Leaves)
         {
             var visible = segments[leaf.Ord];
@@ -37,14 +49,14 @@ internal sealed class VisibleDocuments(IndexReader reader, Query filter)
 
             for (int doc = docs.NextDoc(); doc != DocIdSetIterator.NO_MORE_DOCS; doc = docs.NextDoc())
             {
-                if (visible.Get(doc))
+                if (visible.Get(doc) && ++count >= max)
                 {
-                    return true;
+                    return count;
                 }
             }
         }
 
-        return false;
+        return count;
     }
 
     /// <summary>

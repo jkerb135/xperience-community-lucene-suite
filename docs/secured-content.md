@@ -52,7 +52,7 @@ Words and past searches can reveal what a secured page says, so every surface th
 - **Suggestions** (`SuggestAsync` and the [suggest endpoint](endpoints#suggestions-maplucenesuitesuggestionspattern--lucenesuitesuggest)) offer a past or curated search only when it finds a document the visitor may see. A curated suggestion for a members-only page shows to its members only.
 - **Caching.** The suggest and did-you-mean endpoint answers a signed-in user or Kentico's preview with `Cache-Control: private, no-store`. Anonymous answers are the same for every anonymous visitor and keep the public `max-age`.
 
-Ranking still uses every document: of two visible corrections, the one in more documents wins, hidden ones counted. An index without the access field, and Kentico's preview, use every word and search as before.
+Corrections are ranked by the documents the visitor may see: of two visible corrections, the one in more of those documents wins. An index without the access field, and Kentico's preview, use every word and search as before.
 
 ## The access field
 

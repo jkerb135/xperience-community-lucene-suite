@@ -491,7 +491,10 @@ internal static class DidYouMeanEngine
     /// <param name="fields">Eligible field names.</param>
     /// <param name="reader">Reader of the index.</param>
     /// <param name="analyzer">The index analyzer, giving each word's indexed form per field.</param>
-    /// <param name="visible">The documents the visitor may see, or null for all; a field holding the word only in hidden documents does not count.</param>
+    /// <param name="visible">
+    /// The documents the visitor may see, or null for all; a field holding the word only in hidden documents does not count, and document counts
+    /// are of visible documents.
+    /// </param>
     private sealed class Lexicon(IReadOnlyList<string> fields, IndexReader reader, Analyzer analyzer, VisibleDocuments? visible)
     {
         private readonly Terms?[] terms = [.. fields.Select(field => MultiFields.GetTerms(reader, field))];
@@ -515,10 +518,16 @@ internal static class DidYouMeanEngine
 
                 var termsEnum = fieldTerms.GetEnumerator();
                 var bytes = new BytesRef(token);
-                if (termsEnum.SeekExact(bytes) && (visible is null || visible.Contains(fields[i], bytes)))
+                if (!termsEnum.SeekExact(bytes))
+                {
+                    continue;
+                }
+
+                int count = visible is null ? termsEnum.DocFreq : visible.Count(fields[i], bytes);
+                if (count > 0)
                 {
                     found ??= token;
-                    docFreq += termsEnum.DocFreq;
+                    docFreq += count;
                 }
             }
 
