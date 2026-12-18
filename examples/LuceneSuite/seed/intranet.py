@@ -9,7 +9,6 @@ their text when it indexes them. The PDFs are written here, with text only; noth
 """
 import pathlib
 import sys
-import tempfile
 
 from api import all_items, by_name, call
 from model import ensure_type, field, text
@@ -171,22 +170,27 @@ def pdf(pages):
 def document(type_id, language_id, workspace_id, existing, name, title, summary, access_roles, pages):
     """Creates a staff document with its PDF unless an item with the code name exists; returns its id.
 
-    The PDF is written to a temporary folder, uploaded from there, and deleted once the item exists. `access_roles` are the role
-    ids that open the document; empty for any signed-in member.
+    The PDF is written to `images/generated` (inside the Management API's asset upload directory), uploaded, then deleted.
+    `access_roles` are the role ids that open the document; empty for any signed-in member.
     """
     if name in existing:
         return existing[name]
-    with tempfile.TemporaryDirectory() as folder:
-        path = pathlib.Path(folder) / f"{name}.pdf"
-        path.write_bytes(pdf(pages))
+    # The Management API uploads only from its asset upload directory, ~/seed/images.
+    folder = pathlib.Path(__file__).parent / "images" / "generated"
+    folder.mkdir(exist_ok=True)
+    path = folder / f"{name}.pdf"
+    path.write_bytes(pdf(pages))
+    try:
         up = call("POST", "/assets/upload", {"filePath": str(path.resolve()), "contentTypeId": type_id, "fieldName": "File"})
-        # The asset name must carry the extension; the API derives the file type from it.
-        file = {"Identifier": up["id"], "Name": up["fileName"], "Extension": up["extension"], "Size": up["size"],
-                "LastModified": up["lastModified"]}
-        return call("POST", "/content-items", {
-            "contentTypeId": type_id, "languageId": language_id, "workspaceId": workspace_id, "displayName": title, "name": name,
-            "fields": {"Title": title, "Summary": summary, "File": file},
-            "accessSettings": {"isSecured": True, "roles": access_roles}})["id"]
+    finally:
+        path.unlink(missing_ok=True)
+    # The asset name must carry the extension; the API derives the file type from it.
+    file = {"Identifier": up["id"], "Name": up["fileName"], "Extension": up["extension"], "Size": up["size"],
+            "LastModified": up["lastModified"]}
+    return call("POST", "/content-items", {
+        "contentTypeId": type_id, "languageId": language_id, "workspaceId": workspace_id, "displayName": title, "name": name,
+        "fields": {"Title": title, "Summary": summary, "File": file},
+        "accessSettings": {"isSecured": True, "roles": access_roles}})["id"]
 
 
 def main():
