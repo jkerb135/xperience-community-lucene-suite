@@ -52,6 +52,20 @@ public sealed class AccessLeakTests
         Assert.Empty(Typos("jane", ["Billing"]).Search(Request("lodger")).AppliedCorrections);
     }
 
+    // Bug: with a host query factory and no saved field weights, the per-word check has no fields to look in and lets every word through, so a
+    // hidden word rides along with a visible one again.
+    [Fact]
+    public async Task Suggestions_WithAHostQueryFactoryAndNoFieldWeights_StillDropAHiddenWord()
+    {
+        var lists = new SuggestionLists([Candidate("annual quarterly", 10), Candidate("annual ledger", 5)], []);
+
+        var anonymous = await SuggestionsFor(null, [], Indexed, lists, options: new SuiteSearchOptions(), queryFactory: new TitleQueries()).SuggestAsync(IndexName, "annu");
+        var billing = await SuggestionsFor("jane", ["Billing"], Indexed, lists, options: new SuiteSearchOptions(), queryFactory: new TitleQueries()).SuggestAsync(IndexName, "annu");
+
+        Assert.Equal(["annual ledger"], anonymous);
+        Assert.Equal(["annual quarterly", "annual ledger"], billing);
+    }
+
     // Bug: on an index without the access field, a host's AccessFilter hides documents from the results, but typo correction still treats
     // their words as spelled right and corrects to them.
     [Fact]
@@ -148,4 +162,11 @@ public sealed class AccessLeakTests
     private static SuiteSearchRequest Request(string query) => new() { IndexName = IndexName, Query = query, TrackAnalytics = false };
 
     private static SuggestionCandidate Candidate(string text, long searches) => new(text, SynonymEngine.MatchKey(text), searches);
+
+    /// <summary>A host query factory that searches the Title field on its own, without the Suite's field weights.</summary>
+    private sealed class TitleQueries : ISearchQueryFactory
+    {
+        public Query Create(string indexName, string queryText, global::Lucene.Net.Analysis.Analyzer analyzer) =>
+            new global::Lucene.Net.Util.QueryBuilder(analyzer).CreateBooleanQuery("Title", queryText) ?? new BooleanQuery();
+    }
 }

@@ -176,16 +176,17 @@ public sealed class MemberAccessSearchTests
 
     /// <summary>The suggestion source over <paramref name="index"/>, for a visitor signed in as <paramref name="member"/> (null: anonymous).</summary>
     internal static FixedSuggestionLists SuggestionsFor(
-        string? member, string[] roles, IndexParts index, SuggestionLists lists, IReadOnlyList<CuratedSuggestion>? curated = null, bool securedItems = true)
+        string? member, string[] roles, IndexParts index, SuggestionLists lists, IReadOnlyList<CuratedSuggestion>? curated = null, bool securedItems = true,
+        SuiteSearchOptions? options = null, ISearchQueryFactory? queryFactory = null)
     {
         var (context, provider) = Visitor(member, roles, securedItems: securedItems);
-        var options = Options();
+        options ??= Options();
         return new FixedSuggestionLists(
             lists,
             indexManager: new SingleIndex(TestIndexes.Named(Index, typeof(AccessStrategy), Analyzer)),
             searchService: new FacetedSearch(index),
             indexSettings: new FixedIndexSettings(options),
-            queryFactory: new DefaultSearchQueryFactory(Microsoft.Extensions.Options.Options.Create(options)),
+            queryFactory: queryFactory ?? new DefaultSearchQueryFactory(Microsoft.Extensions.Options.Options.Create(options)),
             services: provider,
             curated: curated);
     }

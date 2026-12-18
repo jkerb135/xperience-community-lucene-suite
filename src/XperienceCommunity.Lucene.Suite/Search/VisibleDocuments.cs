@@ -4,6 +4,7 @@ using Lucene.Net.Index;
 using Lucene.Net.Search;
 using Lucene.Net.Util;
 
+using XperienceCommunity.Lucene.Suite.Documents;
 using XperienceCommunity.Lucene.Suite.Synonyms;
 
 namespace XperienceCommunity.Lucene.Suite.Search;
@@ -18,6 +19,9 @@ internal sealed class VisibleDocuments(IndexReader reader, Query filter)
 {
     // The visible live documents of each segment, matched once on first use.
     private FixedBitSet[]? segments;
+
+    // Every indexed field but the access field, read once when a check names no fields.
+    private IReadOnlyList<string>? indexedFields;
 
     /// <summary>Whether <paramref name="term"/> of <paramref name="field"/> occurs in at least one visible document.</summary>
     /// <param name="field">Field name.</param>
@@ -61,15 +65,21 @@ internal sealed class VisibleDocuments(IndexReader reader, Query filter)
 
     /// <summary>
     /// Whether a typed word, as the analyzer indexes it, occurs in a visible document: in some field every token of the word does. A word that
-    /// analyzes to no token in any field (such as punctuation) reveals no term and counts as visible.
+    /// analyzes to no token in any field (such as punctuation) reveals no term and counts as visible. With no fields named (a host query factory
+    /// chooses its own), every indexed field but the access field is checked; an index with none counts no word as visible.
     /// </summary>
     /// <param name="word">A whitespace-free word; edge punctuation is trimmed.</param>
-    /// <param name="fields">Searched field names.</param>
+    /// <param name="fields">Searched field names; empty for every indexed field.</param>
     /// <param name="analyzer">The index analyzer.</param>
     /// <returns>True when the word is visible.</returns>
     /// <exception cref="Exception">Index read or analysis failures propagate.</exception>
     public bool ContainsWord(string word, IReadOnlyList<string> fields, Analyzer analyzer)
     {
+        if (fields.Count == 0 && (fields = indexedFields ??= [.. MultiFields.GetIndexedFields(reader).Where(field => field != SuiteAccess.FieldName)]).Count == 0)
+        {
+            return false;
+        }
+
         string trimmed = SynonymEngine.TrimWord(word);
         bool tokenized = false;
         foreach (string field in fields)
