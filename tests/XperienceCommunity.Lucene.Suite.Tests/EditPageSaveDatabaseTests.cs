@@ -324,6 +324,37 @@ public sealed class EditPageSaveDatabaseTests
         }
     }
 
+    // Bug: editors enabling segments at the same moment each count 19 others and all save, so more than 20 segments are enabled.
+    [DatabaseFact]
+    public async Task Segment_ConcurrentEnablesOfThe20th_SaveOnlyOne()
+    {
+        var services = Install();
+        var segments = services.GetRequiredService<IInfoProvider<SegmentInfo>>();
+        var links = services.GetRequiredService<IPageLinkGenerator>();
+        var log = services.GetRequiredService<CMS.Core.IEventLogService>();
+        const string member = """{"match":"any","groups":[{"match":"all","conditions":[{"type":"LuceneSuite.SignedInMember"}]}]}""";
+        Execute("DELETE FROM LuceneSuite_Segment");
+        try
+        {
+            for (int i = 1; i < SegmentInfo.MaxEnabled; i++)
+            {
+                segments.Set(new SegmentInfo { DisplayName = $"Filler {i}", Conditions = member, Enabled = true });
+            }
+
+            // Each save on its own thread, so each runs its own transaction on its own connection.
+            var saves = Enumerable.Range(0, 6).Select(n => Task.Run(() =>
+                Process(new SegmentCreatePage(null!, null!, segments, null!, links, log, new WithRuleTypes(services)), new SegmentEditModel { DisplayName = $"Racer {n}", Enabled = true, Conditions = member }, [])));
+            var responses = await Task.WhenAll(saves);
+
+            Assert.Single(responses, response => response is NavigateResponse);
+            Assert.Equal(SegmentInfo.MaxEnabled, Scalar("SELECT COUNT(*) FROM LuceneSuite_Segment WHERE Enabled = 1"));
+        }
+        finally
+        {
+            Execute("DELETE FROM LuceneSuite_Segment");
+        }
+    }
+
     private static Task<ICommandResponse> SaveRule(RuleEditPage page, int ruleId, string name, string? token)
     {
         var model = RuleEditMapping.FromRule(StoredRule.From(Stored(KenticoServices.Value.GetRequiredService<IInfoProvider<RuleInfo>>(), ruleId)));

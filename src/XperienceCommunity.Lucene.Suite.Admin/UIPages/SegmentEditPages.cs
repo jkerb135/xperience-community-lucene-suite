@@ -1,5 +1,6 @@
 using CMS.Core;
 using CMS.DataEngine;
+using CMS.Helpers;
 using CMS.Membership;
 
 using Kentico.Xperience.Admin.Base;
@@ -179,11 +180,6 @@ public abstract class SegmentEditPageBase(
             return await Failure(formItems, string.Join(" ", errors.Select(error => LuceneSuiteAdminResources.Format("lucenesuite.admin.common.patherror", error.Path, LuceneSuiteAdminResources.Message(error)))));
         }
 
-        if (model.Enabled && OtherEnabled(segment.SegmentID) >= SegmentInfo.MaxEnabled)
-        {
-            return await Failure(formItems, TooManyEnabledMessage);
-        }
-
         segment.DisplayName = model.DisplayName;
         segment.Conditions = Readable(model.Conditions);
         segment.Enabled = model.Enabled;
@@ -193,7 +189,11 @@ public abstract class SegmentEditPageBase(
             segment.RecordedSinceUtc = DateTime.UtcNow;
         }
 
-        segments.Set(segment);
+        if (!SaveWithinLimit(segment))
+        {
+            return await Failure(formItems, TooManyEnabledMessage);
+        }
+
         eventLog.LogInformation("LuceneSuite", "SEGMENT_SAVE", SegmentListingPage.LogLine("lucenesuite.admin.segments.log.saved", segment));
 
         string url = pageLinkGenerator.GetPath<SegmentEditPage>(new PageParameterValues { { typeof(SegmentEditPage), segment.SegmentID } });
@@ -216,6 +216,37 @@ public abstract class SegmentEditPageBase(
 
     /// <summary>Kentico's form engine over a condition's settings class.</summary>
     private RulePropertiesForm PropertiesForm => ActivatorUtilities.CreateInstance<RulePropertiesForm>(serviceProvider);
+
+    /// <summary>
+    /// Writes the segment unless it is enabled and the most segments other than it are enabled already. Enabling saves hold one database lock
+    /// from the count to the write, so concurrent saves can't enable more than <see cref="SegmentInfo.MaxEnabled"/>.
+    /// </summary>
+    /// <param name="segment">The segment with its new values.</param>
+    /// <returns>False when the limit refused it; nothing is written then.</returns>
+    private bool SaveWithinLimit(SegmentInfo segment)
+    {
+        using var scope = new CMSTransactionScope();
+        if (segment.Enabled)
+        {
+            // Held until the transaction ends; a negative result means it was not granted within 10 seconds.
+            ConnectionHelper.ExecuteQuery(
+                """
+                DECLARE @result int;
+                EXEC @result = sp_getapplock @Resource = 'LuceneSuite.Segment.Enabled', @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 10000;
+                IF @result < 0 THROW 50000, 'The segment lock was not granted.', 1;
+                """,
+                new QueryDataParameters(),
+                QueryTypeEnum.SQLQuery);
+            if (OtherEnabled(segment.SegmentID) >= SegmentInfo.MaxEnabled)
+            {
+                return false;
+            }
+        }
+
+        segments.Set(segment);
+        scope.Commit();
+        return true;
+    }
 
     /// <summary>How many segments other than <paramref name="segmentId"/> are enabled.</summary>
     private int OtherEnabled(int segmentId) =>
