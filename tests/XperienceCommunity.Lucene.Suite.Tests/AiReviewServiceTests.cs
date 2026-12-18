@@ -48,6 +48,28 @@ public sealed partial class AiReviewServiceTests
             rows);
     }
 
+    // Bug: a model that writes "null" or "None" instead of leaving a value out shows "null" as a suggestion, or loses a two-way synonym
+    // because it gave the placeholder as its input.
+    [Fact]
+    public async Task PlaceholderWords_AreNoSuggestionAndNoInput()
+    {
+        var triage = new FakeChat(_ => """
+            {"queries": [
+              {"query": "parking", "kind": "out_of_scope", "suggestion": "null"},
+              {"query": "tea", "kind": "out_of_scope", "suggestion": " None "},
+              {"query": "blnk", "kind": "typo", "suggestion": "  "},
+              {"query": "nul", "kind": "typo", "suggestion": "nullable"}
+            ]}
+            """);
+        var synonyms = new FakeChat(_ => """{"synonyms": [{"kind": "twoWay", "input": "NULL", "terms": ["gouge", "chisel"], "fixes": ["bowl gouge"]}]}""");
+
+        var rows = await AiReviewService.TriageAsync(triage, [new("parking", 4), new("tea", 3), new("blnk", 2), new("nul", 1)], 50, default);
+        var proposals = await AiReviewService.ProposeSynonymsAsync(synonyms, Index, [new("bowl gouge", 9)], [], [], 50, default);
+
+        Assert.Equal([null, null, null, "nullable"], rows.Select(row => row.Suggestion));
+        Assert.Equal(["gouge", "chisel"], Assert.Single(proposals).Terms);
+    }
+
     // Bug: a proposal the synonym editor would refuse, one the index already has, one fixing no sent search, or a repeat is shown, or the
     // searches it would fix are lost.
     [Fact]

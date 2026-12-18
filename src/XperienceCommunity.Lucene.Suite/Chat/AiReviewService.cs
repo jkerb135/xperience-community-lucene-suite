@@ -450,7 +450,7 @@ internal sealed class AiReviewService(IServiceProvider services, SearchReportSer
             var fixes = Strings(item, "fixes").Distinct(StringComparer.Ordinal).Where(sent.ContainsKey).Select(fix => sent[fix]).ToList();
             string termsJson = JsonSerializer.Serialize(Strings(item, "terms").ToList());
             // The synonym editor's own rules: kind, input, term count, length and words per term.
-            if (fixes.Count == 0 || SynonymSerializer.Parse(0, indexName, Text(item, "kind"), Text(item, "input"), termsJson).Definition is not { } definition
+            if (fixes.Count == 0 || SynonymSerializer.Parse(0, indexName, Text(item, "kind"), Given(Text(item, "input")), termsJson).Definition is not { } definition
                 || !known.Add(Key(definition)))
             {
                 continue;
@@ -643,9 +643,18 @@ internal sealed class AiReviewService(IServiceProvider services, SearchReportSer
     private static string? Capped(string? text) =>
         text?.Trim() is { Length: > 0 } trimmed ? trimmed[..Math.Min(trimmed.Length, MaxSummaryLength)] : null;
 
-    /// <summary>A suggestion trimmed and cut to <see cref="MaxSuggestionLength"/>; null when blank.</summary>
+    /// <summary>A suggestion trimmed and cut to <see cref="MaxSuggestionLength"/>; null when there is none (see <see cref="Given"/>).</summary>
     private static string? Suggestion(string? text) =>
-        text?.Trim() is { Length: > 0 } trimmed ? trimmed[..Math.Min(trimmed.Length, MaxSuggestionLength)] : null;
+        Given(text) is { } trimmed ? trimmed[..Math.Min(trimmed.Length, MaxSuggestionLength)] : null;
+
+    /// <summary>
+    /// A text the model gave, trimmed; null when it gave none: missing, blank, or a placeholder word such as <c>null</c> or <c>none</c>, which
+    /// small models write instead of leaving a value out.
+    /// </summary>
+    private static string? Given(string? text) =>
+        text?.Trim() is { Length: > 0 } trimmed && !trimmed.Equals("null", StringComparison.OrdinalIgnoreCase) && !trimmed.Equals("none", StringComparison.OrdinalIgnoreCase)
+            ? trimmed
+            : null;
 
     /// <summary>The stored name of a synonym kind.</summary>
     private static string KindName(SynonymKind kind) => kind == SynonymKind.OneWay ? SynonymSerializer.OneWay : SynonymSerializer.TwoWay;
