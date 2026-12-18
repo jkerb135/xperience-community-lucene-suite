@@ -105,6 +105,7 @@ The request fields:
 |---|---|---|
 | `IndexName` | required | An unknown index throws `ArgumentException` |
 | `Query` | null | Null, empty or whitespace matches every document (browse). At most 256 characters. |
+| `RelatedTo` | null | An item's `ItemGuid`: searches the items related to it instead of text, with `Query` empty ([Related items](related-items)) |
 | `Facets` | empty | Dimension → values. At most 20 dimensions and 50 values in total. Facet filters on an index without facets throw `ArgumentException`. |
 | `Page`, `PageSize` | 1, 10 | `PageSize` 1–100; `Page × PageSize` ≤ 1 000 |
 | `SearchId`, `Sequence`, `IsSubmit` | null, null, false | Analytics: see [Analytics client contract](analytics-client-contract) §1. Not `Guid.Empty`; `Sequence` ≥ 1. |

@@ -305,6 +305,7 @@ The Suite's tests hold one for the example store, in `tests/XperienceCommunity.L
 
 ### Related pages
 
+- [Related items](related-items): the items closest to one item, from the same embeddings
 - [Ranking methods](ranking-methods)
 - [Index settings › Ranking](index-settings#ranking)
 - [A/B tests](ab-tests)

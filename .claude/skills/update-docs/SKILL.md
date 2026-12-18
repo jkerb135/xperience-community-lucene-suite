@@ -12,7 +12,7 @@ Keeps `docs/` (Jekyll + just-the-docs, deployed by `.github/workflows/docs.yml` 
 1. **Scope the change.** Read the phase's PLAN/SUMMARY under `.paul/phases/` and `git diff --stat <phase-start>..HEAD -- src/`. List user-visible changes: new/changed public API, `LuceneSuite:*` settings, admin UI pages, widgets/endpoints, DB schema version, activity types. Internal-only phases: report "no doc impact" and stop.
 2. **Map to pages.** Edit the page that owns the change; add a new page only for a new feature area (front matter `title`, `parent`, `nav_order`), and add it to this list.
    - Setup and the overview: `getting-started`, `layers` (How the pieces fit: update its snippet when a quoted Heartwood file changes), `example-store`, `example-store-scenarios`.
-   - Indexing and searches in code: `typed-documents`, `registered-filters`, `search-endpoint`, `custom-search-code`.
+   - Indexing and searches in code: `typed-documents`, `registered-filters`, `search-endpoint`, `custom-search-code`. Meaning and recommendations: `semantic-search`, `related-items`.
    - Rules in code and custom rule types: `rules-in-code`. Ranking methods for A/B tests and Index settings: `ranking-methods`.
    - Page Builder widgets: `widgets`. Tag helpers, HTML helper, markup overrides, scripts and styles: `components`. Search box suggestions and Did you mean UI: `suggestions-ui`. Events, suggest and Did you mean endpoints: `endpoints`.
    - Browser: `javascript`, `javascript-server-pages`, `autocomplete`.

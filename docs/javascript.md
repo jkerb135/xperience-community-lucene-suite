@@ -625,7 +625,7 @@ The module also exports the functions the store uses, for tests and for code tha
 | `filterNames(root)` | The names in the root's `data-lucene-suite-filters`; empty when the attribute is missing. |
 | `readState(search, names)` | The state of a query string (with or without `?`): `q` trimmed, `page` (1 when missing or not a whole number above 1), and the values of `names`; empty values are dropped. |
 | `searchParams(state, names)` | New `URLSearchParams` with `q` when not empty, `page` above 1, then each named filter's values in the order of `names`. |
-| `endpointUrl(endpoint, state, names, tracking?)` | The endpoint request URL. `tracking` is `{ sid, seq, submit, dym, lang }`: `sid` and `seq` are added only together, `submit=1` when `submit` is true, `dym` and `lang` when given. |
+| `endpointUrl(endpoint, state, names, tracking?)` | The endpoint request URL. `tracking` is `{ sid, seq, submit, dym, lang, relatedTo }`: `sid` and `seq` are added only together, `submit=1` when `submit` is true, `dym`, `lang` and `relatedTo` when given ([Related items](related-items#search-from-the-endpoint)). |
 | `pageUrl(location, state, names)` | The path and query string of `location` (`{ pathname, search }`) with the search keys replaced and `sid`, `seq`, `submit` and `dym` removed. |
 | `sameState(a, b, names)` | Whether two states would send the same request. |
 | `carriedUrl(href, state, names, keys)` | `href` with the listed keys (`q`, `page`, declared filter names) set to the state's values; its path, other keys and origin stay. |

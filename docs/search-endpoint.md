@@ -79,6 +79,7 @@ The endpoint reads two kinds of keys, matched ignoring case:
 | `submit` | `1` | The visitor submitted this search (Enter or a button) rather than paging or filtering. |
 | `dym` | A GUID other than the empty GUID | The `searchId` of the search whose Did you mean suggestion the visitor followed. |
 | `sr` | Anything | Accepted and ignored: it belongs to the page a result link opens ([Analytics from code › Conversions on a later page](analytics-from-code#conversions-on-a-later-page)). |
+| `relatedTo` | A GUID other than the empty GUID | The `ItemGuid` of an item whose related items are searched instead of text; send it without `q`. Never recorded ([Related items](related-items#search-from-the-endpoint)). Not on a type-ahead endpoint. |
 | `lang` | A BCP 47 tag, such as `de-DE`: at most 35 letters, digits and hyphens | The page's language. On an index with several languages the search shows only the index language it names, and every language when it names none; elsewhere it is ignored ([Localization › Indexes with several languages](localization#indexes-with-several-languages)). |
 
 An empty value of a declared filter (`brand=`, or the sort form's relevance option `sort=`) is ignored, as if the key were absent.
@@ -95,6 +96,7 @@ The endpoint answers `400` with `application/problem+json` when the query string
 - a filter whose values would take the request past 20 typed filters;
 - `q` longer than 256 characters, or a `page`, `sid`, `seq`, `submit` or `dym` value outside the table above;
 - `seq` without `sid`, or `sid` without `seq`;
+- `relatedTo` that is not a GUID, is the empty GUID or is given more than once, or `relatedTo` together with `q`;
 - a reserved key other than `sr` and `lang` given more than once;
 - on an index with several languages, a `lang` given more than once, that is not a tag, or that names several languages of the index none of which is Kentico's preferred language ([Localization › Indexes with several languages](localization#indexes-with-several-languages)).
 
