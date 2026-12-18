@@ -1,0 +1,3 @@
+#nullable enable
+static XperienceCommunity.Lucene.Suite.Pdf.LuceneSuitePdfServiceCollectionExtensions.AddLuceneSuitePdf(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+XperienceCommunity.Lucene.Suite.Pdf.LuceneSuitePdfServiceCollectionExtensions

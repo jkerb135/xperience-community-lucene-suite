@@ -904,13 +904,20 @@
         "dependencies": {
           "Kentico.Xperience.Admin": "[31.11.0, )",
           "Kentico.Xperience.Lucene.Admin": "[15.0.6, )",
-          "XperienceCommunity.Lucene.Suite": "[1.0.0, )"
+          "XperienceCommunity.Lucene.Suite": "[0.5.0-preview, )"
+        }
+      },
+      "xperiencecommunity.lucene.suite.pdf": {
+        "type": "Project",
+        "dependencies": {
+          "PdfPig": "[0.1.16, )",
+          "XperienceCommunity.Lucene.Suite": "[0.5.0-preview, )"
         }
       },
       "xperiencecommunity.lucene.suite.widgets": {
         "type": "Project",
         "dependencies": {
-          "XperienceCommunity.Lucene.Suite": "[1.0.0, )"
+          "XperienceCommunity.Lucene.Suite": "[0.5.0-preview, )"
         }
       },
       "Kentico.Xperience.Admin": {
@@ -985,6 +992,12 @@
           "Kentico.Xperience.Core": "[31.11.0]",
           "Microsoft.Extensions.FileProviders.Embedded": "8.0.34"
         }
+      },
+      "PdfPig": {
+        "type": "CentralTransitive",
+        "requested": "[0.1.16, )",
+        "resolved": "0.1.16",
+        "contentHash": "qQcbsNMYVY+K5ELptax2S8thNMk0+rSQq3H/KdYj3LLcko8yTCz8y5KIvsKxIyAuTN0ZYNnfsZkM+0EvxTwHVA=="
       }
     }
   }

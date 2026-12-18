@@ -9,6 +9,7 @@ Projects:
 - Core `src/XperienceCommunity.Lucene.Suite`
 - Admin `src/XperienceCommunity.Lucene.Suite.Admin` (React client in `Client/`, embedded in non-Debug builds)
 - Widgets `src/XperienceCommunity.Lucene.Suite.Widgets` (Razor class library)
+- Pdf `src/XperienceCommunity.Lucene.Suite.Pdf` (PDF text reading for `SuiteAssetText`, on PdfPig)
 - Tests `tests/XperienceCommunity.Lucene.Suite.Tests` (xUnit, TestServer; `*DatabaseTests` need a local SQL database)
 Resources: widget admin strings use `{$lucenesuite.widget.<name>.<prop>.label|explain$}` keys from `src/XperienceCommunity.Lucene.Suite.Widgets/Resources/LuceneSuiteWidgetResources.resx` (registered for the builder in English); `WidgetConventionTests` checks every key exists and none is unused.
 Foundation: n/a (library mode)

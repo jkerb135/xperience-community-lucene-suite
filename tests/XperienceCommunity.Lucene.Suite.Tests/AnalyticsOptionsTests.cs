@@ -164,6 +164,33 @@ public sealed class AnalyticsOptionsTests
     }
 
     [Fact]
+    public void AssetTextDefaults_AreValid_AndBindFromTheAssetTextSection()
+    {
+        var defaults = Resolve([]).AssetText;
+        var bound = Resolve(new()
+        {
+            ["LuceneSuite:AssetText:MaxBytes"] = "1",
+            ["LuceneSuite:AssetText:MaxCharacters"] = "1",
+            ["LuceneSuite:AssetText:Timeout"] = "00:00:00.001",
+        }).AssetText;
+
+        Assert.Equal((20L * 1024 * 1024, 200_000, TimeSpan.FromSeconds(30)), (defaults.MaxBytes, defaults.MaxCharacters, defaults.Timeout));
+        Assert.Equal((1L, 1, TimeSpan.FromMilliseconds(1)), (bound.MaxBytes, bound.MaxCharacters, bound.Timeout));
+    }
+
+    [Theory]
+    [InlineData("MaxBytes", "0")]
+    [InlineData("MaxCharacters", "0")]
+    [InlineData("Timeout", "00:00:00")]
+    [InlineData("Timeout", "-00:00:01")]
+    public void InvalidAssetTextSetting_FailsNamingTheSetting(string key, string value)
+    {
+        var error = Assert.Throws<OptionsValidationException>(() => Resolve(new() { ["LuceneSuite:AssetText:" + key] = value }));
+
+        Assert.Contains(error.Failures, failure => failure.StartsWith("LuceneSuite:AssetText:" + key + " ", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void StopwordDefaults_AreValid_AndBindFromTheStopwordsSection()
     {
         Assert.Equal(60, Resolve([]).Stopwords.CacheMinutes);

@@ -37,6 +37,22 @@ public sealed class SuiteSearchOptions
 
     /// <summary>A/B test settings (<c>LuceneSuite:Tests</c>).</summary>
     public SuiteTestsOptions Tests { get; } = new();
+
+    /// <summary>Limits on reading the text of asset files for indexing (<c>LuceneSuite:AssetText</c>).</summary>
+    public SuiteAssetTextOptions AssetText { get; } = new();
+}
+
+/// <summary>Limits on reading the text of asset files for indexing (<c>LuceneSuite:AssetText</c>), applied by <see cref="Documents.SuiteAssetText"/>.</summary>
+public sealed class SuiteAssetTextOptions
+{
+    /// <summary>Largest file read; a larger one is indexed without its text. Default 20 MB (20 971 520 bytes), at least 1.</summary>
+    public long MaxBytes { get; set; } = 20 * 1024 * 1024;
+
+    /// <summary>Most characters of a file's text kept; the rest is cut. Default 200 000, at least 1.</summary>
+    public int MaxCharacters { get; set; } = 200_000;
+
+    /// <summary>Longest time reading one file's text may take; a slower one is indexed without its text. Default 30 seconds, must be positive.</summary>
+    public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(30);
 }
 
 /// <summary>A/B test settings (<c>LuceneSuite:Tests</c>).</summary>

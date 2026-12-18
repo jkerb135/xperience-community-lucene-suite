@@ -131,6 +131,22 @@ internal sealed class SuiteSearchOptionsValidator : IValidateOptions<SuiteSearch
             failures.Add($"{rules}{nameof(options.Rules.CustomConditionBudget)} must be greater than zero (was {options.Rules.CustomConditionBudget}).");
         }
 
+        const string assetText = SuiteSearchOptions.SectionName + ":AssetText:";
+        if (options.AssetText.MaxBytes < 1)
+        {
+            failures.Add($"{assetText}{nameof(options.AssetText.MaxBytes)} must be at least 1 (was {options.AssetText.MaxBytes}).");
+        }
+
+        if (options.AssetText.MaxCharacters < 1)
+        {
+            failures.Add($"{assetText}{nameof(options.AssetText.MaxCharacters)} must be at least 1 (was {options.AssetText.MaxCharacters}).");
+        }
+
+        if (options.AssetText.Timeout <= TimeSpan.Zero)
+        {
+            failures.Add($"{assetText}{nameof(options.AssetText.Timeout)} must be greater than zero (was {options.AssetText.Timeout}).");
+        }
+
         const string synonyms = SuiteSearchOptions.SectionName + ":Synonyms:";
         if (!(options.Synonyms.Weight > 0 && options.Synonyms.Weight <= 1))
         {

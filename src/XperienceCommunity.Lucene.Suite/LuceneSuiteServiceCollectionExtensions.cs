@@ -1,3 +1,4 @@
+using CMS.ContentEngine.Internal;
 using CMS.Websites;
 
 using Kentico.Web.Mvc;
@@ -84,7 +85,7 @@ public static class LuceneSuiteServiceCollectionExtensions
         return services;
     }
 
-    /// <summary>Adds suite search, search event capture, <see cref="ISearchInteractionLogger"/>, <see cref="ISearchEventRecorder"/>, <see cref="ISuiteSuggestions"/>, <see cref="ISuiteRuleService"/> and the daily rollup and retention job; options bind from configuration section "LuceneSuite", then <paramref name="configure"/>, and are validated on start. Call after AddKenticoLucene.</summary>
+    /// <summary>Adds suite search, search event capture, <see cref="ISearchInteractionLogger"/>, <see cref="ISearchEventRecorder"/>, <see cref="ISuiteSuggestions"/>, <see cref="ISuiteRuleService"/>, <see cref="SuiteAssetText"/> and the daily rollup and retention job; options bind from configuration section "LuceneSuite", then <paramref name="configure"/>, and are validated on start. Call after AddKenticoLucene.</summary>
     public static IServiceCollection AddLuceneSuite(this IServiceCollection services, Action<SuiteSearchOptions>? configure = null)
     {
         // A host's own ISearchQueryFactory registered before this call wins; it then controls the searched fields itself.
@@ -120,6 +121,13 @@ public static class LuceneSuiteServiceCollectionExtensions
         services.TryAddSingleton<ISuiteSuggestions>(provider => provider.GetRequiredService<SuggestionSource>());
         services.TryAddSingleton<SuiteItemLookup>();
         services.TryAddSingleton<SuiteFieldValues>();
+        // Kentico's asset field and path services locate a file the way its own asset handler does; extractors (such as AddLuceneSuitePdf's) read it.
+        services.TryAddSingleton(provider => new SuiteAssetText(
+            provider.GetRequiredService<IContentItemAssetFieldsProvider>(),
+            provider.GetRequiredService<IContentItemAssetPathProvider>(),
+            provider.GetServices<ISuiteAssetTextExtractor>(),
+            provider.GetRequiredService<IOptions<SuiteSearchOptions>>(),
+            provider.GetRequiredService<ILogger<SuiteAssetText>>()));
         // Filter types registered with [assembly: RegisterSearchFilter] in Kentico's discoverable assemblies, plus the Suite's own.
         services.TryAddSingleton(_ => new SearchFilterRegistry(
             CMS.Core.AssemblyDiscoveryHelper.GetAssemblies(discoverableOnly: true).Append(typeof(SearchFilterRegistry).Assembly)));
