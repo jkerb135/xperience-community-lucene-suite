@@ -88,10 +88,11 @@ In Kentico Lucene's admin, add the content type under the index's **Reusable con
 | Key | Default | Range | Meaning |
 |---|---|---|---|
 | `LuceneSuite:AssetText:MaxBytes` | 20 971 520 (20 MB) | at least 1 | Largest file read. A larger file is indexed without its text. |
-| `LuceneSuite:AssetText:MaxCharacters` | 200 000 | at least 1 | Most characters of a file's text kept. Longer text is cut there. |
+| `LuceneSuite:AssetText:MaxCharacters` | 200 000 | at least 1 | Most characters of a file's text kept. Longer text is cut there, and reading stops at the word that passes it. |
+| `LuceneSuite:AssetText:MaxDecodedBytes` | 8 388 608 (8 MB) | at least 1 | Most bytes one file's compressed parts may decompress to, all together. A file that needs more is indexed without its text. A small PDF can decompress thousands of times over, and reading a page takes memory in proportion to its decompressed size, so this limit, not `MaxBytes`, bounds the memory one file can take. |
 | `LuceneSuite:AssetText:Timeout` | 00:00:30 | above zero | Longest time reading one file may take. A slower file is indexed without its text. |
 
-Each file that is missing, too large, unreadable or too slow, and each text that is cut, logs one warning naming the content item ID, the field and the reason. The warning never holds the file's name or any of its text.
+Each file that is missing, too large, unreadable (including over `MaxDecodedBytes`) or too slow, and each text that is cut, logs one warning naming the content item ID, the field and the reason. The warning never holds the file's name or any of its text.
 
 ## Where the file is read
 
@@ -108,7 +109,7 @@ The hit can link straight to the file's asset URL (`ContentItemAsset.Url`). Kent
 
 ## Other file types
 
-Implement `ISuiteAssetTextExtractor` and register it as a singleton of that interface. `CanExtract` receives the extension with its dot (`.docx`). `Extract` receives the whole file as a seekable stream, the character limit and a token that is canceled when the timeout passes; check the token between pages or parts. Throw when the file cannot be read; the Suite logs the failure without its message. The first registered extractor that accepts an extension reads it.
+Implement `ISuiteAssetTextExtractor` and register it as a singleton of that interface. `CanExtract` receives the extension with its dot (`.docx`). `Extract` receives the whole file as a seekable stream, the `LuceneSuite:AssetText` limits (keep to `MaxCharacters` and `MaxDecodedBytes`) and a token that is canceled when the timeout passes; check the token between pages or parts. Throw when the file cannot be read; the Suite logs the failure without its message. The first registered extractor that accepts an extension reads it.
 
 ## In the example
 

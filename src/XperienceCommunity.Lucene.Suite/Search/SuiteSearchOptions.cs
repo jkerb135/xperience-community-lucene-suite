@@ -51,6 +51,12 @@ public sealed class SuiteAssetTextOptions
     /// <summary>Most characters of a file's text kept; the rest is cut. Default 200 000, at least 1.</summary>
     public int MaxCharacters { get; set; } = 200_000;
 
+    /// <summary>
+    /// Most bytes an extractor may decompress from one file, all its compressed parts together; a file that needs more is indexed without its
+    /// text. Bounds the memory and time a small file that inflates hugely can take. Default 8 MB (8 388 608 bytes), at least 1.
+    /// </summary>
+    public long MaxDecodedBytes { get; set; } = 8 * 1024 * 1024;
+
     /// <summary>Longest time reading one file's text may take; a slower one is indexed without its text. Default 30 seconds, must be positive.</summary>
     public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(30);
 }

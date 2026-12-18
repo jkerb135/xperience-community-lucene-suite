@@ -142,6 +142,11 @@ internal sealed class SuiteSearchOptionsValidator : IValidateOptions<SuiteSearch
             failures.Add($"{assetText}{nameof(options.AssetText.MaxCharacters)} must be at least 1 (was {options.AssetText.MaxCharacters}).");
         }
 
+        if (options.AssetText.MaxDecodedBytes < 1)
+        {
+            failures.Add($"{assetText}{nameof(options.AssetText.MaxDecodedBytes)} must be at least 1 (was {options.AssetText.MaxDecodedBytes}).");
+        }
+
         if (options.AssetText.Timeout <= TimeSpan.Zero)
         {
             failures.Add($"{assetText}{nameof(options.AssetText.Timeout)} must be greater than zero (was {options.AssetText.Timeout}).");

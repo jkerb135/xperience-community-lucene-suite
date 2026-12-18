@@ -171,16 +171,18 @@ public sealed class AnalyticsOptionsTests
         {
             ["LuceneSuite:AssetText:MaxBytes"] = "1",
             ["LuceneSuite:AssetText:MaxCharacters"] = "1",
+            ["LuceneSuite:AssetText:MaxDecodedBytes"] = "1",
             ["LuceneSuite:AssetText:Timeout"] = "00:00:00.001",
         }).AssetText;
 
-        Assert.Equal((20L * 1024 * 1024, 200_000, TimeSpan.FromSeconds(30)), (defaults.MaxBytes, defaults.MaxCharacters, defaults.Timeout));
-        Assert.Equal((1L, 1, TimeSpan.FromMilliseconds(1)), (bound.MaxBytes, bound.MaxCharacters, bound.Timeout));
+        Assert.Equal((20L * 1024 * 1024, 200_000, 8L * 1024 * 1024, TimeSpan.FromSeconds(30)), (defaults.MaxBytes, defaults.MaxCharacters, defaults.MaxDecodedBytes, defaults.Timeout));
+        Assert.Equal((1L, 1, 1L, TimeSpan.FromMilliseconds(1)), (bound.MaxBytes, bound.MaxCharacters, bound.MaxDecodedBytes, bound.Timeout));
     }
 
     [Theory]
     [InlineData("MaxBytes", "0")]
     [InlineData("MaxCharacters", "0")]
+    [InlineData("MaxDecodedBytes", "0")]
     [InlineData("Timeout", "00:00:00")]
     [InlineData("Timeout", "-00:00:01")]
     public void InvalidAssetTextSetting_FailsNamingTheSetting(string key, string value)

@@ -1972,7 +1972,7 @@ XperienceCommunity.Lucene.Suite.Search.SuiteAnalyticsOptions.MinSegmentRowSearch
 XperienceCommunity.Lucene.Suite.Search.SuiteAnalyticsOptions.MinSegmentRowSearches.set -> void
 XperienceCommunity.Lucene.Suite.Documents.ISuiteAssetTextExtractor
 XperienceCommunity.Lucene.Suite.Documents.ISuiteAssetTextExtractor.CanExtract(string! extension) -> bool
-XperienceCommunity.Lucene.Suite.Documents.ISuiteAssetTextExtractor.Extract(System.IO.Stream! content, int maxCharacters, System.Threading.CancellationToken cancellationToken) -> string!
+XperienceCommunity.Lucene.Suite.Documents.ISuiteAssetTextExtractor.Extract(System.IO.Stream! content, XperienceCommunity.Lucene.Suite.Search.SuiteAssetTextOptions! limits, System.Threading.CancellationToken cancellationToken) -> string!
 XperienceCommunity.Lucene.Suite.Documents.SuiteAssetText
 XperienceCommunity.Lucene.Suite.Documents.SuiteAssetText.ReadAsync(CMS.ContentEngine.IContentItemFieldsSource! item, string! fieldName, CMS.ContentEngine.ContentItemAsset? asset, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string?>!
 XperienceCommunity.Lucene.Suite.Search.SuiteSearchOptions.AssetText.get -> XperienceCommunity.Lucene.Suite.Search.SuiteAssetTextOptions!
@@ -1982,5 +1982,7 @@ XperienceCommunity.Lucene.Suite.Search.SuiteAssetTextOptions.MaxBytes.get -> lon
 XperienceCommunity.Lucene.Suite.Search.SuiteAssetTextOptions.MaxBytes.set -> void
 XperienceCommunity.Lucene.Suite.Search.SuiteAssetTextOptions.MaxCharacters.get -> int
 XperienceCommunity.Lucene.Suite.Search.SuiteAssetTextOptions.MaxCharacters.set -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteAssetTextOptions.MaxDecodedBytes.get -> long
+XperienceCommunity.Lucene.Suite.Search.SuiteAssetTextOptions.MaxDecodedBytes.set -> void
 XperienceCommunity.Lucene.Suite.Search.SuiteAssetTextOptions.Timeout.get -> System.TimeSpan
 XperienceCommunity.Lucene.Suite.Search.SuiteAssetTextOptions.Timeout.set -> void

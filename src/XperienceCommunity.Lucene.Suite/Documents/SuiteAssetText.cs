@@ -112,7 +112,7 @@ public sealed class SuiteAssetText
             // The extractor checks the token between pages; WaitAsync stops waiting for one that does not return in time.
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeout.CancelAfter(limits.Timeout);
-            string text = await Task.Run(() => extractor.Extract(content, limits.MaxCharacters, timeout.Token), timeout.Token)
+            string text = await Task.Run(() => extractor.Extract(content, limits, timeout.Token), timeout.Token)
                 .WaitAsync(limits.Timeout, cancellationToken);
             if (text.Length > limits.MaxCharacters)
             {

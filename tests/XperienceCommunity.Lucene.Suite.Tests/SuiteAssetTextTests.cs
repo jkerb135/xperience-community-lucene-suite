@@ -79,6 +79,40 @@ public sealed class SuiteAssetTextTests
         Assert.Empty(keptLogger.Entries);
     }
 
+    // Bug: a few kilobytes of PDF whose content stream inflates hundreds of times over is decoded in full, so a small upload takes the
+    // indexing process's memory and time far beyond the byte limit.
+    [Theory]
+    [InlineData("FlateDecode")]
+    [InlineData("ASCIIHexDecode")]
+    public async Task APdfThatDecompressesPastTheDecodedLimit_YieldsNoText_AndOneWarning_WhileTheSameFileWithinTheLimitIsRead(string filter)
+    {
+        byte[] file = InflatingPdf(20_000, filter);
+
+        var (over, overLogger) = await Read(file, limits => limits.MaxDecodedBytes = 100_000);
+        var (within, withinLogger) = await Read(file);
+
+        Assert.Null(over);
+        Assert.Contains("could not be read", Assert.Single(overLogger.Entries).Message, StringComparison.Ordinal);
+        Assert.Contains("AAAAAAAA", within, StringComparison.Ordinal);
+        Assert.Empty(withinLogger.Entries);
+    }
+
+    // Bug: a stream far past the decoded limit is inflated in full and only then refused, so the memory spike the limit exists to prevent
+    // still happens.
+    [Fact]
+    public void APdfFarPastTheDecodedLimit_IsRefusedWithoutInflatingIt()
+    {
+        byte[] file = InflatingPdf(500_000);
+        var limits = new SuiteAssetTextOptions { MaxDecodedBytes = 100_000 };
+
+        // Extracted on this thread, so the allocation count is this extraction's alone.
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        Assert.ThrowsAny<Exception>(() => new PdfAssetTextExtractor().Extract(new MemoryStream(file), limits, CancellationToken.None));
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        Assert.True(allocated < 8 * 1024 * 1024, $"{allocated} bytes allocated for a stream that inflates to {500_000L * 39} bytes");
+    }
+
     [Fact]
     public async Task AnExtractionSlowerThanTheTimeout_YieldsNoText_AndOneWarning()
     {
@@ -166,6 +200,59 @@ public sealed class SuiteAssetTextTests
         return builder.Build();
     }
 
+    /// <summary>
+    /// A one-page PDF whose content stream repeats one 39-byte text operation <paramref name="repeats"/> times, so it decodes to
+    /// 39 × <paramref name="repeats"/> bytes: Flate-compressed (a file of a few kilobytes) or hex-encoded.
+    /// </summary>
+    private static byte[] InflatingPdf(int repeats, string filter = "FlateDecode")
+    {
+        byte[] operation = Encoding.ASCII.GetBytes("BT /F1 12 Tf 10 10 Td (AAAAAAAA) Tj ET\n");
+        var content = new MemoryStream();
+        if (filter == "ASCIIHexDecode")
+        {
+            byte[] hex = Encoding.ASCII.GetBytes(Convert.ToHexString(operation));
+            for (int i = 0; i < repeats; i++)
+            {
+                content.Write(hex);
+            }
+        }
+        else
+        {
+            using var zlib = new System.IO.Compression.ZLibStream(content, System.IO.Compression.CompressionLevel.SmallestSize, leaveOpen: true);
+            for (int i = 0; i < repeats; i++)
+            {
+                zlib.Write(operation);
+            }
+        }
+
+        var pdf = new MemoryStream();
+        var offsets = new List<long>();
+        void Write(string text) => pdf.Write(Encoding.ASCII.GetBytes(text));
+        Write("%PDF-1.4\n");
+        offsets.Add(pdf.Length);
+        Write("1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n");
+        offsets.Add(pdf.Length);
+        Write("2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n");
+        offsets.Add(pdf.Length);
+        Write("3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >> endobj\n");
+        offsets.Add(pdf.Length);
+        Write($"4 0 obj << /Length {content.Length} /Filter /{filter} >> stream\n");
+        content.Position = 0;
+        content.CopyTo(pdf);
+        Write("\nendstream endobj\n");
+        offsets.Add(pdf.Length);
+        Write("5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n");
+        long xref = pdf.Length;
+        Write($"xref\n0 {offsets.Count + 1}\n0000000000 65535 f \n");
+        foreach (long offset in offsets)
+        {
+            Write($"{offset:D10} 00000 n \n");
+        }
+
+        Write($"trailer << /Size {offsets.Count + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
+        return pdf.ToArray();
+    }
+
     /// <summary>A one-page PDF protected by the standard security handler with a user password, so it cannot be opened without one.</summary>
     private static byte[] EncryptedPdf()
     {
@@ -200,7 +287,7 @@ public sealed class SuiteAssetTextTests
     {
         public bool CanExtract(string extension) => true;
 
-        public string Extract(Stream content, int maxCharacters, CancellationToken cancellationToken)
+        public string Extract(Stream content, SuiteAssetTextOptions limits, CancellationToken cancellationToken)
         {
             Thread.Sleep(TimeSpan.FromSeconds(2));
             return "late";
