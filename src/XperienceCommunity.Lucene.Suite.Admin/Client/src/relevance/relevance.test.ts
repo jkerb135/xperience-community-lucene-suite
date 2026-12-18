@@ -96,3 +96,26 @@ test("an answer arriving after the panel closed is ignored", () => {
 
   assert.deepEqual(panelReducer(closed, { type: "answer", answer: answer(result("a", 3)) }), { status: "idle" });
 });
+
+test("AI drafts fill only ungraded results, each marked Drafted, and ignore items not shown", () => {
+  const state = ready(result("graded", 1), result("Empty", null), result("other", null));
+
+  const drafted = panelReducer(state, {
+    type: "drafts",
+    grades: [
+      { itemGuid: "graded", grade: 3 },
+      { itemGuid: "empty", grade: 2 },
+      { itemGuid: "unknown", grade: 3 },
+    ],
+  });
+
+  assert.deepEqual(
+    results(drafted).map((row) => [row.itemGuid, row.grade, row.isDraft]),
+    [
+      ["graded", 1, false],
+      ["Empty", 2, true],
+      ["other", null, false],
+    ],
+  );
+  assert.deepEqual(gradeChanges(results(drafted)).find((change) => change.itemGuid === "Empty"), { itemGuid: "Empty", grade: 2, isDraft: true });
+});

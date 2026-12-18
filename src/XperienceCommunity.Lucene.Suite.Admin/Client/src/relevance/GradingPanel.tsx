@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import { usePageCommandProvider } from "@kentico/xperience-admin-base";
 import {
   Button,
@@ -23,7 +23,7 @@ import { latestRequest } from "../query-tester/state.ts";
 import { focusOnMount } from "../reports/dashboard.tsx";
 import { Loading } from "../reports/patterns.tsx";
 import { text } from "../text.ts";
-import { GRADES, gradeChanges, gradeLabel, hasChanges, panelReducer, type ChangeResult, type GradedResult, type SearchAnswer } from "./relevance.ts";
+import { GRADES, gradeChanges, gradeLabel, hasChanges, panelReducer, type ChangeResult, type DraftResult, type GradedResult, type SearchAnswer } from "./relevance.ts";
 
 export interface GradingPanelProps {
   readonly isVisible: boolean;
@@ -32,6 +32,8 @@ export interface GradingPanelProps {
   /** The language searched; null for every language. */
   readonly language: string | null;
   readonly canManage: boolean;
+  /** Whether Draft with AI is offered. */
+  readonly canDraft: boolean;
   readonly onClose: () => void;
   /** Called after grades are saved, so the listing reloads. */
   readonly onSaved: () => void;
@@ -41,16 +43,21 @@ export interface GradingPanelProps {
  * The grading side panel: runs a search as the admin preview does, shows its top results with a 0 to 3 grade each, and saves the
  * graded ones. A grade a person did not set or confirm keeps its Drafted tag and is saved as a draft.
  */
-export const GradingPanel = ({ isVisible, query, language, canManage, onClose, onSaved }: GradingPanelProps) => {
+export const GradingPanel = ({ isVisible, query, language, canManage, canDraft, onClose, onSaved }: GradingPanelProps) => {
   const { executeCommand } = usePageCommandProvider();
   const [request] = useState(latestRequest);
   const [state, dispatch] = useReducer(panelReducer, { status: "idle" });
   const [typed, setTyped] = useState(query);
+  const [drafting, setDrafting] = useState(false);
+  const [draftError, setDraftError] = useState<string>();
+  const draftRun = useRef<AbortController | undefined>(undefined);
 
   const search = async (value: string) => {
     if (value.trim() === "") {
       return;
     }
+    draftRun.current?.abort();
+    setDraftError(undefined);
     dispatch({ type: "search", query: value });
     const { latest, value: answer } = await request((abort) => executeCommand<SearchAnswer, object>("Search", { query: value, language }, undefined, abort));
     if (latest) {
@@ -64,6 +71,9 @@ export const GradingPanel = ({ isVisible, query, language, canManage, onClose, o
     if (isVisible && query !== "") {
       void search(query);
     } else if (!isVisible) {
+      // Closing the panel cancels a running draft.
+      draftRun.current?.abort();
+      setDraftError(undefined);
       dispatch({ type: "reset" });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -86,6 +96,31 @@ export const GradingPanel = ({ isVisible, query, language, canManage, onClose, o
     }
   };
 
+  const draft = async () => {
+    if (state.status !== "ready" && state.status !== "saved") {
+      return;
+    }
+    const mine = new AbortController();
+    draftRun.current = mine;
+    setDrafting(true);
+    setDraftError(undefined);
+    let result: DraftResult | undefined;
+    try {
+      result = await executeCommand<DraftResult, object>("DraftGrades", { query: state.query, language }, undefined, mine);
+    } catch {
+      result = undefined;
+    }
+    if (mine.signal.aborted) {
+      return;
+    }
+    setDrafting(false);
+    if (result === undefined || result.failed || result.error) {
+      setDraftError(result?.error ?? text("lucenesuite.client.aireview.failed"));
+      return;
+    }
+    dispatch({ type: "drafts", grades: result.grades });
+  };
+
   const results = state.status === "ready" || state.status === "saving" || state.status === "saved" ? state.results : undefined;
   return (
     <SidePanel
@@ -101,9 +136,19 @@ export const GradingPanel = ({ isVisible, query, language, canManage, onClose, o
               label={text("lucenesuite.client.relevance.save")}
               color={ButtonColor.Primary}
               inProgress={state.status === "saving"}
-              disabled={state.status !== "ready" || !hasChanges(results)}
+              disabled={state.status !== "ready" || drafting || !hasChanges(results)}
               onClick={() => void save()}
             />
+            {canDraft && (
+              <Button
+                label={text("lucenesuite.client.relevance.draft")}
+                icon="xp-magic-edit"
+                color={ButtonColor.Secondary}
+                inProgress={drafting}
+                disabled={drafting || state.status === "saving" || results.every((result) => result.grade !== null)}
+                onClick={() => void draft()}
+              />
+            )}
             <Button label={text("lucenesuite.client.common.close")} color={ButtonColor.Secondary} disabled={state.status === "saving"} onClick={onClose} />
           </div>
         ) : undefined
@@ -133,6 +178,7 @@ export const GradingPanel = ({ isVisible, query, language, canManage, onClose, o
             {state.status === "loading" && <Loading label={text("lucenesuite.client.relevance.loading")} />}
             {state.status === "error" && <NotificationBarAlert>{state.message}</NotificationBarAlert>}
             {results !== undefined && "error" in state && state.error && <NotificationBarAlert>{state.error}</NotificationBarAlert>}
+            {draftError && <NotificationBarAlert onDismiss={() => setDraftError(undefined)}>{draftError}</NotificationBarAlert>}
             {state.status === "saved" && <NotificationBarInfo>{text("lucenesuite.client.relevance.saved")}</NotificationBarInfo>}
             {results !== undefined && results.length === 0 && (
               <Callout type={CalloutType.QuickTip} placement={CalloutPlacementType.OnPaper}>
@@ -146,7 +192,7 @@ export const GradingPanel = ({ isVisible, query, language, canManage, onClose, o
                     key={result.itemGuid}
                     result={result}
                     position={position + 1}
-                    disabled={!canManage || state.status === "saving"}
+                    disabled={!canManage || state.status === "saving" || drafting}
                     onGrade={(grade) => dispatch({ type: "grade", itemGuid: result.itemGuid, grade })}
                     onConfirm={() => dispatch({ type: "confirm", itemGuid: result.itemGuid })}
                   />

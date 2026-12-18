@@ -185,6 +185,78 @@ public sealed partial class AiReviewServiceTests
         Assert.Equal(on && behavior != "unknown kind" ? 1 : 0, chat.Calls.Count);
     }
 
+    // Bug: a draft for a result that was not sent, a grade outside 0 to 3, or a second grade for one result reaches the panel, or drafts lose
+    // the results' order.
+    [Fact]
+    public async Task Drafts_KeepTheFirstInRangeGradeOfEachSentResult_InTheResultsOrder()
+    {
+        var chat = new FakeChat(_ => """
+            {"grades": [
+              {"result": 3, "grade": 0},
+              {"result": 2, "grade": 3},
+              {"result": 1, "grade": 4},
+              {"result": 1, "grade": -1},
+              {"result": 3, "grade": 2},
+              {"result": 4, "grade": 1},
+              {"result": 0, "grade": 1},
+              {"result": "1", "grade": 1}
+            ]}
+            """);
+        Guid[] items = [Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()];
+
+        var drafts = await AiReviewService.DraftGradesAsync(chat, "lathe", [new(items[0], "Lathe", null), new(items[1], "Bowl lathe", null), new(items[2], "Chisel", null)], default);
+
+        Assert.Equal([new AiDraftGrade(items[1], 3), new AiDraftGrade(items[2], 0)], drafts);
+    }
+
+    // Bug: an email or order number in the search leaves the site, or a long summary is sent whole.
+    [Fact]
+    public async Task Drafts_SendTheMaskedSearch_AndCapSummaries()
+    {
+        var chat = new FakeChat(_ => """{"grades": []}""");
+
+        await AiReviewService.DraftGradesAsync(chat, "order 1234567 for jane.doe@example.com", [new(Guid.NewGuid(), "Orders", new string('s', 600))], default);
+
+        var sent = JsonDocument.Parse(chat.Calls.Single()[1].Text).RootElement;
+        Assert.Equal("order {number} for {email}", sent.GetProperty("search").GetString());
+        Assert.Equal(AiReviewService.MaxSummaryLength, sent.GetProperty("results")[0].GetProperty("summary").GetString()!.Length);
+    }
+
+    // Bug: Draft with AI runs although the index has AI review off or no service is registered (the button only hides it), or a failing
+    // service throws out of the command.
+    [Theory]
+    [InlineData(false, true, false, "AI review is off for this index. Turn it on in Index settings.", false, 0)]
+    [InlineData(true, false, false, "AI review is off for this index. Turn it on in Index settings.", false, 0)]
+    [InlineData(true, true, true, null, true, 0)]
+    [InlineData(true, true, false, null, false, 1)]
+    public async Task DraftCommand_IsRefusedWhenOff_AndFlagsAFailure(bool on, bool registered, bool fails, string? error, bool failed, int grades)
+    {
+        var chat = new FakeChat(_ => fails ? throw new HttpRequestException("secret detail") : """{"grades": [{"result": 1, "grade": 2}]}""");
+
+        var result = await XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevancePage.BuildDrafts(Service(registered ? chat : null, on), Index, "lathe",
+            [new(Guid.NewGuid(), "Lathe", null)], default);
+
+        Assert.Equal((error, failed, grades), (result.Error, result.Failed, result.Grades.Count));
+        Assert.Equal(on && registered ? 1 : 0, chat.Calls.Count);
+    }
+
+    // Bug: a draft grades a result by another item's title or summary, or sends no summary although the index stores one.
+    [Fact]
+    public void DraftInputs_TakeTheTitleField_AndTheFirstStoredTextOfTheOtherSearchedFields()
+    {
+        Guid lathe = Guid.NewGuid(), chisel = Guid.NewGuid();
+        IReadOnlyList<SuiteSearchHit> hits =
+        [
+            new(lathe, 1, new Dictionary<string, IReadOnlyList<string>> { ["Title"] = ["Lathe"], ["Body"] = ["A wood lathe."] }),
+            new(chisel, 1, new Dictionary<string, IReadOnlyList<string>> { ["Title"] = ["Chisel"], ["Summary"] = [" "], ["Body"] = ["Sharp."] }),
+            new(lathe, 1, new Dictionary<string, IReadOnlyList<string>> { ["Title"] = ["Other"], ["Summary"] = ["Later hit."] }),
+        ];
+
+        var inputs = XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevancePage.DraftInputs(hits, ["Title", "Summary", "Body"]);
+
+        Assert.Equal([new AiGradeInput(lathe, "Lathe", "A wood lathe."), new AiGradeInput(chisel, "Chisel", "Sharp.")], inputs);
+    }
+
     // Bug: a word only restricted documents hold goes to the model, or numbers and fragments crowd out the site's words.
     [Fact]
     public void PublicTerms_ComeOnlyFromPublicDocuments_MostFrequentFirst()

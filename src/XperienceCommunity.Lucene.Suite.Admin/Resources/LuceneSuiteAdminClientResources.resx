@@ -3093,6 +3093,9 @@
   <data name="lucenesuite.client.relevance.deleted" xml:space="preserve">
     <value>The grades of “{{query}}” were deleted.</value>
   </data>
+  <data name="lucenesuite.client.relevance.draft" xml:space="preserve">
+    <value>Draft with AI</value>
+  </data>
   <data name="lucenesuite.client.relevance.drafted" xml:space="preserve">
     <value>Drafted</value>
   </data>

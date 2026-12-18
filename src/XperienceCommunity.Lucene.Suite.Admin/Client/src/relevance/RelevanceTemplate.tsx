@@ -41,7 +41,7 @@ const ALL = "*";
  * The Relevance page of one index: the searches graded for it, their NDCG@10 under a chosen ranking method and the mean, with
  * grading in a side panel. Viewers see the scores; Manage relevance grades is needed to change grades.
  */
-export const RelevanceTemplate = ({ canManage, languages, rankingMethods, indexRankingMethod }: RelevanceTemplateProps) => {
+export const RelevanceTemplate = ({ canManage, canDraft, languages, rankingMethods, indexRankingMethod }: RelevanceTemplateProps) => {
   const { uiLocale: locale } = useGlobalization();
   const { executeCommand } = usePageCommandProvider();
   const [request] = useState(latestRequest);
@@ -220,6 +220,7 @@ export const RelevanceTemplate = ({ canManage, languages, rankingMethods, indexR
         query={panel?.query ?? ""}
         language={language}
         canManage={canManage}
+        canDraft={canDraft}
         onClose={closePanel}
         onSaved={() => setReload((n) => n + 1)}
       />

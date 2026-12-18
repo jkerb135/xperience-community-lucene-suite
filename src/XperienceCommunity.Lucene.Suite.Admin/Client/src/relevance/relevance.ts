@@ -16,6 +16,8 @@ export interface RankingMethodChoice {
 /** The Relevance page's template properties. */
 export interface RelevanceTemplateProps {
   readonly canManage: boolean;
+  /** Whether Draft with AI is offered. */
+  readonly canDraft: boolean;
   readonly languages: readonly LanguageChoice[];
   readonly rankingMethods: readonly RankingMethodChoice[];
   readonly indexRankingMethod: string;
@@ -68,6 +70,13 @@ export interface TopSearch {
   readonly searches: number;
 }
 
+/** The DraftGrades command's answer. */
+export interface DraftResult {
+  readonly error: string | null;
+  readonly failed: boolean;
+  readonly grades: readonly { readonly itemGuid: string; readonly grade: number }[];
+}
+
 /** The TopSearches command's answer. */
 export interface TopSearchesResult {
   readonly error: string | null;
@@ -115,6 +124,7 @@ export type PanelAction =
   | { readonly type: "answer"; readonly answer: SearchAnswer | undefined }
   | { readonly type: "grade"; readonly itemGuid: string; readonly grade: number | null }
   | { readonly type: "confirm"; readonly itemGuid: string }
+  | { readonly type: "drafts"; readonly grades: DraftResult["grades"] }
   | { readonly type: "save" }
   | { readonly type: "saved"; readonly result: ChangeResult | undefined }
   | { readonly type: "reset" };
@@ -153,6 +163,21 @@ export const panelReducer = (state: PanelState, action: PanelAction): PanelState
           result.itemGuid !== action.itemGuid ? result : { ...result, grade: action.type === "grade" ? action.grade : result.grade, isDraft: false },
         ),
       };
+    case "drafts": {
+      if (state.status !== "ready" && state.status !== "saved") {
+        return state;
+      }
+      // Drafts fill only results nobody graded; a grade a person set or kept stays as it is.
+      const drafted = new Map(action.grades.map((draft) => [draft.itemGuid.toLowerCase(), draft.grade]));
+      return {
+        status: "ready",
+        query: state.query,
+        results: state.results.map((result) => {
+          const grade = drafted.get(result.itemGuid.toLowerCase());
+          return result.grade === null && grade !== undefined ? { ...result, grade, isDraft: true } : result;
+        }),
+      };
+    }
     case "save":
       return state.status === "ready" ? { ...state, status: "saving", error: undefined } : state;
     case "saved":

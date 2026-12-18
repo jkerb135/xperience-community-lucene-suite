@@ -16,6 +16,7 @@ using Microsoft.Extensions.Options;
 using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.Analytics.Reports;
 using XperienceCommunity.Lucene.Suite.IndexSettings;
+using XperienceCommunity.Lucene.Suite.Relevance;
 using XperienceCommunity.Lucene.Suite.Search;
 using XperienceCommunity.Lucene.Suite.Suggestions;
 using XperienceCommunity.Lucene.Suite.Synonyms;
@@ -79,11 +80,22 @@ internal sealed record AiFlaggedSuggestion(string Suggestion, long Searches, AiF
 /// <param name="Rows">The rows; empty unless <see cref="AiReviewStatus.Done"/>.</param>
 internal sealed record AiReviewOutcome<T>(AiReviewStatus Status, IReadOnlyList<T> Rows);
 
+/// <summary>A search result an AI draft grades: what the editor sees of it in the grading panel.</summary>
+/// <param name="ItemGuid">The item.</param>
+/// <param name="Title">Its title.</param>
+/// <param name="Summary">Its stored summary text; null when it has none.</param>
+internal sealed record AiGradeInput(Guid ItemGuid, string Title, string? Summary);
+
+/// <summary>A relevance grade the chat client drafted for a result.</summary>
+/// <param name="ItemGuid">The graded item, one of those sent.</param>
+/// <param name="Grade">0 (not relevant) to 3 (perfect).</param>
+internal sealed record AiDraftGrade(Guid ItemGuid, int Grade);
+
 /// <summary>
 /// Reviews an index's reported searches with the site's registered <see cref="IChatClient"/> for Search reports, when the index has AI review on:
-/// sorts no-result searches by what they lack, proposes synonyms, and flags suggestion candidates for the blocklist. The chat client receives
-/// query texts with emails and long numbers masked, their counts, the index's synonyms and frequent terms of public documents; nothing about
-/// visitors. Its answer is only data: rows about anything that was not sent are dropped, and nothing is saved.
+/// sorts no-result searches by what they lack, proposes synonyms, and flags suggestion candidates for the blocklist; for the Relevance page it
+/// drafts grades of a search's results. The chat client receives query texts with emails and long numbers masked, their counts, the index's
+/// synonyms, frequent terms of public documents, and the titles and summaries of public results; nothing about visitors. Its answer is only data: rows about anything that was not sent are dropped, and nothing is saved.
 /// </summary>
 /// <param name="services">Resolves the optional chat client.</param>
 /// <param name="reports">Reads the reported queries.</param>
@@ -107,6 +119,9 @@ internal sealed class AiReviewService(IServiceProvider services, SearchReportSer
 
     /// <summary>Longest suggestion text kept from an answer.</summary>
     internal const int MaxSuggestionLength = 100;
+
+    /// <summary>Most characters of a result's summary a relevance draft sends.</summary>
+    internal const int MaxSummaryLength = 500;
 
     // Terms read per field by document frequency before each is counted again over public documents only.
     private const int PreselectedTerms = 1000;
@@ -201,6 +216,17 @@ internal sealed class AiReviewService(IServiceProvider services, SearchReportSer
             },
             (chat, candidates, token) => ScreenSuggestionsAsync(chat, candidates, max, token), cancellationToken);
     }
+
+    /// <summary>Drafts relevance grades for a search's results, for a person to confirm; nothing is saved.</summary>
+    /// <param name="indexName">The index.</param>
+    /// <param name="query">The search as graded.</param>
+    /// <param name="results">The results the editor sees, best first.</param>
+    /// <param name="cancellationToken">The caller's cancellation.</param>
+    /// <returns>A grade for each sent result the answer graded within 0 to 3, in the results' order; <see cref="AiReviewStatus.Off"/> or
+    /// <see cref="AiReviewStatus.Failed"/> with none.</returns>
+    /// <exception cref="OperationCanceledException">When <paramref name="cancellationToken"/> is canceled.</exception>
+    public Task<AiReviewOutcome<AiDraftGrade>> DraftGradesAsync(string indexName, string query, IReadOnlyList<AiGradeInput> results, CancellationToken cancellationToken) =>
+        RunAsync(indexName, "relevance drafts", () => results, (chat, input, token) => DraftGradesAsync(chat, query, input, token), cancellationToken);
 
     /// <summary>
     /// Runs one review: refuses when AI review is off or no chat client is registered, reads its input, then asks the chat client within
@@ -484,6 +510,55 @@ internal sealed class AiReviewService(IServiceProvider services, SearchReportSer
         return [.. sent.Keys.Where(flagged.ContainsKey).Select(text => flagged[text])];
     }
 
+    /// <summary>
+    /// Asks the chat client to grade each result of a search. It receives the masked search and each result's number, title and summary (cut to
+    /// <see cref="MaxSummaryLength"/>), and answers by result number.
+    /// </summary>
+    /// <param name="chat">The chat client.</param>
+    /// <param name="query">The search.</param>
+    /// <param name="results">The results, best first.</param>
+    /// <param name="cancellationToken">Cancels the call.</param>
+    /// <returns>The first grade within 0 to 3 for each sent result, in the results' order; none for a blank search or no results.</returns>
+    /// <exception cref="JsonException">When the answer is not JSON.</exception>
+    internal static async Task<IReadOnlyList<AiDraftGrade>> DraftGradesAsync(IChatClient chat, string query, IReadOnlyList<AiGradeInput> results, CancellationToken cancellationToken)
+    {
+        string text = QueryScrubber.Mask(query).Trim();
+        if (text.Length == 0 || results.Count == 0)
+        {
+            return [];
+        }
+
+        using var answer = await AskAsync(chat, """
+            You judge how well each result of a site search answers the search, as a person grading relevance would:
+            0 = not relevant, 1 = somewhat relevant, 2 = relevant, 3 = a perfect answer. {email} and {number} are removed values.
+            Answer with JSON only, one entry per result number: {"grades": [{"result": 1, "grade": 2}]}.
+            """, new
+        {
+            search = text,
+            // Results are numbered from 1, so the answer never has to repeat an identifier.
+            results = results.Select((result, index) => new { result = index + 1, title = result.Title, summary = Capped(result.Summary) }),
+        }, Schema(new Dictionary<string, object>
+        {
+            ["grades"] = Array(new Dictionary<string, object>
+            {
+                ["result"] = new { type = "integer" },
+                ["grade"] = new { type = "integer", minimum = RelevanceGradeInfo.MinGrade, maximum = RelevanceGradeInfo.MaxGrade },
+            }, "result", "grade"),
+        }), "relevance_grades", cancellationToken);
+
+        var grades = new Dictionary<int, int>();
+        foreach (var item in Items(answer.RootElement, "grades"))
+        {
+            if (Number(item, "result") is int number and >= 1 && number <= results.Count && !grades.ContainsKey(number)
+                && Number(item, "grade") is int grade and >= RelevanceGradeInfo.MinGrade and <= RelevanceGradeInfo.MaxGrade)
+            {
+                grades[number] = grade;
+            }
+        }
+
+        return [.. grades.OrderBy(pair => pair.Key).Select(pair => new AiDraftGrade(results[pair.Key - 1].ItemGuid, pair.Value))];
+    }
+
     /// <summary>The texts as sent: masked, blank and repeated masked texts left out, at most <paramref name="max"/>.</summary>
     /// <param name="items">The queries or candidates, in priority order.</param>
     /// <param name="max">Most kept.</param>
@@ -559,6 +634,14 @@ internal sealed class AiReviewService(IServiceProvider services, SearchReportSer
         item.TryGetProperty(name, out var values) && values.ValueKind == JsonValueKind.Array
             ? values.EnumerateArray().Where(value => value.ValueKind == JsonValueKind.String).Select(value => value.GetString()!)
             : [];
+
+    /// <summary>The whole-number property <paramref name="name"/> of <paramref name="item"/>; null when missing or not a 32-bit integer.</summary>
+    private static int? Number(JsonElement item, string name) =>
+        item.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out int number) ? number : null;
+
+    /// <summary>A summary trimmed and cut to <see cref="MaxSummaryLength"/>; null when blank.</summary>
+    private static string? Capped(string? text) =>
+        text?.Trim() is { Length: > 0 } trimmed ? trimmed[..Math.Min(trimmed.Length, MaxSummaryLength)] : null;
 
     /// <summary>A suggestion trimmed and cut to <see cref="MaxSuggestionLength"/>; null when blank.</summary>
     private static string? Suggestion(string? text) =>

@@ -2295,3 +2295,20 @@ override XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevancePage.ConfigureTe
 override XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevancePage.ValidatePage() -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.PageValidationResult!>!
 XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceResult.Url.get -> string?
 XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceResult.Url.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceClientProperties.CanDraft.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceClientProperties.CanDraft.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceDraft
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceDraft.Grade.get -> int
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceDraft.Grade.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceDraft.ItemGuid.get -> System.Guid
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceDraft.ItemGuid.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceDraft.RelevanceDraft() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceDraftResult
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceDraftResult.Error.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceDraftResult.Error.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceDraftResult.Failed.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceDraftResult.Failed.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceDraftResult.Grades.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceDraft!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceDraftResult.Grades.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceDraftResult.RelevanceDraftResult() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevancePage.DraftGrades(XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceQueryArguments! arguments, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceDraftResult!>!>!

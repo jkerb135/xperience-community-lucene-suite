@@ -14,6 +14,7 @@ using XperienceCommunity.Lucene.Suite.Admin.Searches;
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
 using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.Analytics.Reports;
+using XperienceCommunity.Lucene.Suite.Chat;
 using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Ranking;
 using XperienceCommunity.Lucene.Suite.Relevance;
@@ -61,6 +62,7 @@ public sealed class RelevancePage(
         properties.RankingMethods = RankingMethodOption.Of(serviceProvider.GetRequiredService<RankingMethodRegistry>());
         // The options name the standard ranking with an empty identifier, as the index settings do.
         string? saved = serviceProvider.GetRequiredService<IndexSettingsProvider>().GetOrDefaults(index.IndexName).RankingMethod;
+        properties.CanDraft = properties.CanManage && serviceProvider.GetRequiredService<AiReviewService>().IsAvailable(index.IndexName);
         properties.IndexRankingMethod = saved is null || string.Equals(saved, StandardRankingMethod.Identifier, StringComparison.OrdinalIgnoreCase) ? string.Empty : saved;
         return properties;
     }
@@ -81,39 +83,37 @@ public sealed class RelevancePage(
     [PageCommand(Permission = SystemPermissions.VIEW)]
     public async Task<ICommandResponse<RelevanceSearchResult>> Search(RelevanceQueryArguments arguments, CancellationToken cancellationToken)
     {
-        if (IndexName() is not { } indexName)
-        {
-            return ResponseFrom(new RelevanceSearchResult { Error = IndexMissing });
-        }
-
-        if (Language(arguments.Language, out string? languageName) is { } error)
-        {
-            return ResponseFrom(new RelevanceSearchResult { Error = error });
-        }
-
-        string query = QueryScrubber.Normalize(arguments.Query);
-        if (query.Length == 0)
-        {
-            return ResponseFrom(new RelevanceSearchResult { Error = LuceneSuiteAdminResources.Get("lucenesuite.admin.relevance.noquery") });
-        }
-
-        // An admin search reads no member, contact or variant cookie, so it shows public documents only, as the query tester does.
-        var response = await serviceProvider.GetRequiredService<SuiteSearchService>().SearchAsync(
-            new SuiteSearchRequest
+        var (error, indexName, languageName, query, hits) = await RunSearch(arguments, cancellationToken);
+        return ResponseFrom(error is not null
+            ? new RelevanceSearchResult { Error = error }
+            : new RelevanceSearchResult
             {
-                IndexName = indexName,
                 Query = query,
-                LanguageName = languageName,
-                PageSize = SuiteRelevance.Depth,
-                TrackAnalytics = false,
-                IsAdminSearch = true,
-            },
-            cancellationToken);
-        return ResponseFrom(new RelevanceSearchResult
+                Results = Results(hits, serviceProvider.GetRequiredService<SuiteItemLookup>().TitleField(indexName), Rows(Grades(), indexName, languageName, query)),
+            });
+    }
+
+    /// <summary>
+    /// Drafts grades for the top results of a search with the site's AI service, when the index has AI review on. The service gets the masked search
+    /// and the titles and summaries of the results the panel shows (public documents only); the drafts are returned, never saved.
+    /// </summary>
+    [PageCommand(Permission = SiteSearchPermissions.MANAGE_RELEVANCE)]
+    public async Task<ICommandResponse<RelevanceDraftResult>> DraftGrades(RelevanceQueryArguments arguments, CancellationToken cancellationToken)
+    {
+        var review = serviceProvider.GetRequiredService<AiReviewService>();
+        if (IndexName() is { } name && !review.IsAvailable(name))
         {
-            Query = query,
-            Results = Results(response.Hits, serviceProvider.GetRequiredService<SuiteItemLookup>().TitleField(indexName), Rows(Grades(), indexName, languageName, query)),
-        });
+            return ResponseFrom(new RelevanceDraftResult { Error = LuceneSuiteAdminResources.Get("lucenesuite.admin.reports.aireview.off") });
+        }
+
+        var (error, indexName, _, query, hits) = await RunSearch(arguments, cancellationToken);
+        if (error is not null)
+        {
+            return ResponseFrom(new RelevanceDraftResult { Error = error });
+        }
+
+        var fields = serviceProvider.GetRequiredService<IndexSettingsProvider>().GetOrDefaults(indexName).FieldWeights.Select(weight => weight.Key).ToList();
+        return ResponseFrom(await BuildDrafts(review, indexName, query, DraftInputs(hits, fields), cancellationToken));
     }
 
     /// <summary>Saves the grades of one search: sets the given grades, deletes the cleared ones, and keeps the search listed.</summary>
@@ -339,6 +339,40 @@ public sealed class RelevancePage(
         return new RelevanceChangeResult { Count = added };
     }
 
+    /// <summary>The results a draft grades: each item once, with its title and its first stored text of the index's other searched fields as summary.</summary>
+    /// <param name="hits">The hits, best first.</param>
+    /// <param name="fields">The index's searched fields, the title field first.</param>
+    /// <returns>The results in hit order; hits without an ItemGuid are left out.</returns>
+    internal static IReadOnlyList<AiGradeInput> DraftInputs(IReadOnlyList<SuiteSearchHit> hits, IReadOnlyList<string> fields)
+    {
+        var first = hits.Where(hit => hit.ItemGuid is not null).GroupBy(hit => hit.ItemGuid!.Value).ToDictionary(group => group.Key, group => group.First());
+        return [.. SuiteItemLookup.FromHits(hits, fields.FirstOrDefault()).Select(item => new AiGradeInput(
+            item.ItemGuid,
+            item.Title,
+            fields.Skip(1).Select(field => first[item.ItemGuid].Fields.GetValueOrDefault(field)?.FirstOrDefault(text => !string.IsNullOrWhiteSpace(text)))
+                .FirstOrDefault(text => text is not null)))];
+    }
+
+    /// <summary>Drafts grades for <paramref name="results"/> and maps them for the panel.</summary>
+    /// <param name="review">Asks the site's AI service.</param>
+    /// <param name="indexName">The index.</param>
+    /// <param name="query">The search as graded.</param>
+    /// <param name="results">The results the panel shows.</param>
+    /// <param name="cancellationToken">The caller's cancellation.</param>
+    /// <returns>The drafts; <see cref="RelevanceDraftResult.Error"/> when AI review is off or has no service, <see cref="RelevanceDraftResult.Failed"/>
+    /// when the service failed or did not answer in time.</returns>
+    internal static async Task<RelevanceDraftResult> BuildDrafts(AiReviewService review, string indexName, string query, IReadOnlyList<AiGradeInput> results,
+        CancellationToken cancellationToken)
+    {
+        var outcome = await review.DraftGradesAsync(indexName, query, results, cancellationToken);
+        return outcome.Status switch
+        {
+            AiReviewStatus.Off => new RelevanceDraftResult { Error = LuceneSuiteAdminResources.Get("lucenesuite.admin.reports.aireview.off") },
+            AiReviewStatus.Failed => new RelevanceDraftResult { Failed = true },
+            _ => new RelevanceDraftResult { Grades = [.. outcome.Rows.Select(row => new RelevanceDraft { ItemGuid = row.ItemGuid, Grade = row.Grade })] },
+        };
+    }
+
     /// <summary>A search's hits as the grading panel lists them: once per item, with its title, safe link and stored grade.</summary>
     /// <param name="hits">The hits, best first.</param>
     /// <param name="titleField">The index's title field; null shows each item's GUID.</param>
@@ -383,6 +417,44 @@ public sealed class RelevancePage(
     /// <summary>The message for a gone index.</summary>
     private static string IndexMissing => LuceneSuiteAdminResources.Get("lucenesuite.admin.relevance.indexmissing");
 
+    /// <summary>Runs a search of the page's index as the admin preview does: public documents only, nothing recorded.</summary>
+    /// <param name="arguments">The search and language the client sent.</param>
+    /// <param name="cancellationToken">Cancels the search.</param>
+    /// <returns>The index, language, search as graded and the top hits; or why the search was refused (missing index, unknown language, blank search).</returns>
+    private async Task<(string? Error, string IndexName, string? LanguageName, string Query, IReadOnlyList<SuiteSearchHit> Hits)> RunSearch(
+        RelevanceQueryArguments arguments, CancellationToken cancellationToken)
+    {
+        if (IndexName() is not { } indexName)
+        {
+            return (IndexMissing, string.Empty, null, string.Empty, []);
+        }
+
+        if (Language(arguments.Language, out string? languageName) is { } error)
+        {
+            return (error, indexName, null, string.Empty, []);
+        }
+
+        string query = QueryScrubber.Normalize(arguments.Query);
+        if (query.Length == 0)
+        {
+            return (LuceneSuiteAdminResources.Get("lucenesuite.admin.relevance.noquery"), indexName, languageName, query, []);
+        }
+
+        // An admin search reads no member, contact or variant cookie, so it shows public documents only, as the query tester does.
+        var response = await serviceProvider.GetRequiredService<SuiteSearchService>().SearchAsync(
+            new SuiteSearchRequest
+            {
+                IndexName = indexName,
+                Query = query,
+                LanguageName = languageName,
+                PageSize = SuiteRelevance.Depth,
+                TrackAnalytics = false,
+                IsAdminSearch = true,
+            },
+            cancellationToken);
+        return (null, indexName, languageName, query, response.Hits);
+    }
+
     /// <summary>The page's index name; null when the index is gone.</summary>
     private string? IndexName() => indexManager.GetIndex(IndexIdentifier)?.IndexName;
 
@@ -411,6 +483,9 @@ public sealed class RelevanceClientProperties : TemplateClientProperties
 {
     /// <summary>Whether the user may save and delete grades (Site search → Manage relevance grades); the commands check it again.</summary>
     public bool CanManage { get; set; }
+
+    /// <summary>Whether Draft with AI is offered: the user may manage grades, the index has AI review on, and an AI service is registered.</summary>
+    public bool CanDraft { get; set; }
 
     /// <summary>The index's languages; empty (no choice) when it lists one or none.</summary>
     public IReadOnlyList<SearchLanguageChoice> Languages { get; set; } = [];
@@ -510,6 +585,29 @@ public sealed class RelevanceResult
 
     /// <summary>Whether the stored grade is a draft.</summary>
     public bool IsDraft { get; set; }
+}
+
+/// <summary>The drafted grades of a search's results; only <see cref="Error"/> or <see cref="Failed"/> is set when there are none to show.</summary>
+public sealed class RelevanceDraftResult
+{
+    /// <summary>Why drafting was refused.</summary>
+    public string? Error { get; set; }
+
+    /// <summary>Whether the AI service failed or did not answer in time; the panel shows a generic message.</summary>
+    public bool Failed { get; set; }
+
+    /// <summary>The drafts, for results of the search only.</summary>
+    public IReadOnlyList<RelevanceDraft> Grades { get; set; } = [];
+}
+
+/// <summary>A drafted grade.</summary>
+public sealed class RelevanceDraft
+{
+    /// <summary>The result's item.</summary>
+    public Guid ItemGuid { get; set; }
+
+    /// <summary>0 to 3.</summary>
+    public int Grade { get; set; }
 }
 
 /// <summary>The grades of one search to save.</summary>
