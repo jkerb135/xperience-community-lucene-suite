@@ -116,6 +116,18 @@ public sealed partial class SuiteSearchComponentsTests
     }
 
     [Fact]
+    public async Task RelatedWidget_WithRelatedTo_ShowsThatPagesRelatedItems_NotItsOwn()
+    {
+        await using var host = await Start(searcher: RelatedSearcher.Value);
+
+        // On the bowl's page, which has no related items, but set to the chisel.
+        string related = Region(await Get(host, $"?item={Bowl}&relatedto={Chisel}&widget=1", path: RelatedPage), "related");
+
+        Assert.Equal(4, Regex.Count(related, "<li class=\"lucene-suite-related__item\">"));
+        Assert.DoesNotContain("Oak chisel", related);
+    }
+
+    [Fact]
     public async Task RelatedWidget_HeadingIsEncodedText()
     {
         await using var host = await Start(searcher: RelatedSearcher.Value);

@@ -4,8 +4,8 @@
 @addTagHelper *, XperienceCommunity.Lucene.Suite.Widgets
 @{
     // A page for the related items tests in SuiteSearchComponentsTests: the items related to ?item (missing: the tag helper's default, the current
-    // page), at most ?count, with the tag helper, or with the widget on that page when ?widget=1 (its heading from ?heading). Every other key is
-    // the page's own and must not reach the related search.
+    // page), at most ?count, with the tag helper, or with the widget on that page when ?widget=1 (its heading from ?heading, its Related to page
+    // from ?relatedto). Every other key is the page's own and must not reach the related search.
     Guid? item = Guid.TryParse(Context.Request.Query["item"], out var parsed) ? parsed : null;
     int count = int.TryParse(Context.Request.Query["count"], out var number) ? number : 4;
 }
@@ -13,7 +13,8 @@
 @if (Context.Request.Query["widget"] == "1")
 {
     var page = new RoutedWebPage { LanguageName = "en", WebPageItemGUID = item ?? Guid.Empty };
-    var properties = new LuceneSuiteRelatedItemsWidgetProperties { Search = "Store", Heading = Context.Request.Query["heading"], Count = count };
+    var relatedTo = Guid.TryParse(Context.Request.Query["relatedto"], out var chosen) ? new[] { new CMS.Websites.WebPageRelatedItem { WebPageGuid = chosen } } : [];
+    var properties = new LuceneSuiteRelatedItemsWidgetProperties { Search = "Store", RelatedTo = relatedTo, Heading = Context.Request.Query["heading"], Count = count };
     @await Component.InvokeAsync(typeof(LuceneSuiteRelatedItemsWidget), new { widget = ComponentViewModel<LuceneSuiteRelatedItemsWidgetProperties>.Create(page, properties) })
 }
 else

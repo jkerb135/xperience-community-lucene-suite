@@ -109,13 +109,19 @@
     <value>Lucene Suite related items</value>
   </data>
   <data name="lucenesuite.widget.related.description" xml:space="preserve">
-    <value>Items like the page it is on, found by a search.</value>
+    <value>Items like a page, found by a search: the page the widget is on, or one chosen.</value>
   </data>
   <data name="lucenesuite.widget.related.search.label" xml:space="preserve">
     <value>Search</value>
   </data>
   <data name="lucenesuite.widget.related.search.explain" xml:space="preserve">
     <value>Search that finds the related items, which keep to its content and language. "Use the page's search" takes the search the page template sets; or choose one declared in the site's code or created in Site search.</value>
+  </data>
+  <data name="lucenesuite.widget.related.relatedto.label" xml:space="preserve">
+    <value>Related to</value>
+  </data>
+  <data name="lucenesuite.widget.related.relatedto.explain" xml:space="preserve">
+    <value>Page whose related items are shown, for example an article on a landing page. Leave empty for the page the widget is on.</value>
   </data>
   <data name="lucenesuite.widget.related.heading.label" xml:space="preserve">
     <value>Heading</value>

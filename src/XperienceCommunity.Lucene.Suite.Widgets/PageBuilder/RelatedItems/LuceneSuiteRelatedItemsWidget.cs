@@ -18,7 +18,9 @@ using XperienceCommunity.Lucene.Suite.Widgets.Search;
 
 namespace XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.RelatedItems;
 
-/// <summary>Page Builder widget rendering the items related to the page it is on, through <see cref="LuceneSuiteRelatedTagHelper"/>'s view.</summary>
+/// <summary>
+/// Page Builder widget rendering the items related to a chosen page, or to the page it is on, through <see cref="LuceneSuiteRelatedTagHelper"/>'s view.
+/// </summary>
 /// <param name="pages">The declared searches.</param>
 /// <param name="html">An HTML helper, contextualized to the widget's view when it renders.</param>
 /// <param name="logger">Logs a search that is not declared, at most once a minute.</param>
@@ -31,7 +33,7 @@ public sealed class LuceneSuiteRelatedItemsWidget(SuiteSearchPages pages, IHtmlH
     internal const string PlaceholderKey = "lucenesuite.widget.related.placeholder";
 
     /// <summary>
-    /// Renders the items related to the widget's page, under the heading when one is set; with none, the editor notice in edit mode and nothing for
+    /// Renders the items related to the chosen page or else the widget's page, under the heading when one is set; with none, the editor notice in edit mode and nothing for
     /// visitors; without a declared search, the editor message.
     /// </summary>
     /// <param name="widget">The widget's page and properties.</param>
@@ -48,7 +50,9 @@ public sealed class LuceneSuiteRelatedItemsWidget(SuiteSearchPages pages, IHtmlH
 
         ((IViewContextAware)html).Contextualize(ViewContext);
         var heading = string.IsNullOrWhiteSpace(p.Heading) ? null : new HtmlContentBuilder().AppendHtml("<h2 class=\"lucene-suite-related__heading\">").Append(p.Heading).AppendHtml("</h2>");
-        if (await LuceneSuiteRelatedTagHelper.RenderAsync(html, search, widget.Page.WebPageItemGUID, p.Count, heading) is { } list)
+        // A page's web page item GUID is the ItemGuid Kentico Lucene indexes it under.
+        var item = p.RelatedTo?.FirstOrDefault()?.WebPageGuid ?? widget.Page.WebPageItemGUID;
+        if (await LuceneSuiteRelatedTagHelper.RenderAsync(html, search, item, p.Count, heading) is { } list)
         {
             return new HtmlContentViewComponentResult(list);
         }
