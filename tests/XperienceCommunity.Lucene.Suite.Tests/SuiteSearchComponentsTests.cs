@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.AspNetCore.Razor.TagHelpers;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -249,6 +250,26 @@ public sealed partial class SuiteSearchComponentsTests
         string page = await Get(host, InterpretedQuery + part, path: region == "results" ? "/test/widget/results/Store/all" : Page);
 
         Assert.Equal(shown, Region(page, region).Contains("lucene-suite-interpretation", StringComparison.Ordinal));
+    }
+
+    // Bug: after an interpretation, page 2 or a removed filter runs the visitor's sentence again, so it is not the same search page 1 showed.
+    [Fact]
+    public async Task AfterAnInterpretation_LinksContinueTheInterpretedSearch()
+    {
+        var chat = new FakeChat(_ => """{"filters":{"price":["..35"],"sort":["price"]},"text":"chisel mallet"}""");
+        await using var host = await StartInterpreting(chat, o => o.PageSize = 1);
+
+        string page = await Get(host, "?q=" + Uri.EscapeDataString("cheap oak chisel or mallet sorted by price") + "&part=interpretation");
+
+        var second = QueryHelpers.ParseQuery(PageLinks(page)[1]);
+        Assert.Equal(("chisel mallet", "..35", "price", "off", "2"), (second["q"].ToString(), second["price"].ToString(), second["sort"].ToString(), second["nl"].ToString(), second["page"].ToString()));
+        var withoutPrice = QueryHelpers.ParseQuery(Regex.Matches(Region(page, "without"), "href=\"([^\"]+)\"").Select(match => WebUtility.HtmlDecode(match.Groups[1].Value)).First());
+        Assert.Equal(("chisel mallet", "price", "off", false), (withoutPrice["q"].ToString(), withoutPrice["sort"].ToString(), withoutPrice["nl"].ToString(), withoutPrice.ContainsKey("price")));
+        Assert.Contains(">Mallet<", Region(page, "hits"), StringComparison.Ordinal);
+        string next = Region(await Get(host, PageLinks(page)[1] + "&part=hits"), "hits");
+        Assert.Contains(">Oak chisel<", next, StringComparison.Ordinal);
+        Assert.DoesNotContain(">Mallet<", next, StringComparison.Ordinal);
+        Assert.Single(chat.Calls);
     }
 
     [Fact]
@@ -980,7 +1001,8 @@ public sealed partial class SuiteSearchComponentsTests
 
     /// <summary>A host from <see cref="Start"/> whose index has natural-language filters on, with <paramref name="chat"/> as the site's chat client.</summary>
     /// <param name="chat">The chat client.</param>
-    private static Task<Host> StartInterpreting(FakeChat chat) => Start(services: collection =>
+    /// <param name="widgets">Sets the widgets options.</param>
+    private static Task<Host> StartInterpreting(FakeChat chat, Action<SuiteWidgetsOptions>? widgets = null) => Start(widgets, services: collection =>
     {
         var options = new SuiteSearchOptions();
         options.SearchFields[Index] = new() { ["Title"] = 1f };

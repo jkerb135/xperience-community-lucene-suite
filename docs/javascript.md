@@ -155,7 +155,7 @@ A change made before that microtask replaces the load step. With `start(root).re
 
 | Member | What it does |
 |---|---|
-| `state` | The current search: `{ q, page, filters }`. `q` is the trimmed text, `page` the 1-based page, `filters` the values of each declared filter that has any (`{ brand: ["Hart", "Anvil"] }`); a filter without values is absent. |
+| `state` | The current search: `{ q, page, filters }`. `q` is the trimmed text, `page` the 1-based page, `filters` the values of each declared filter that has any (`{ brand: ["Hart", "Anvil"] }`); a filter without values is absent. `nl: "off"` is present when the text is searched as typed: after [natural-language filters](chat-features#what-the-search-returns) turned it into filters (the state is then the interpreted search) or with `nl=off` in the URL. |
 | `refine(name, values)` | Sets a declared filter's values and goes to page 1. `values` is a string, an array of strings, or `null` (clears the filter); empty strings are dropped. Throws `Error` for a name not in `data-lucene-suite-filters`. |
 | `clear(name?)` | Clears one declared filter, or every filter when no name is given, and goes to page 1. The text stays. Throws like `refine` for an undeclared name. |
 | `setPage(page)` | Goes to a 1-based page. Throws `RangeError` for anything but a whole number from 1. A page beyond the endpoint's result window gets status `invalid`. |

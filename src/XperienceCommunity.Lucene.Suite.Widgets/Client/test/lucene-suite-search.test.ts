@@ -102,6 +102,20 @@ test("URL state: text, page and repeated declared keys are read; undeclared keys
   assert.deepEqual(pushes, ["/search?utm_source=mail&f.type=Tool&q=oak&brand=Hart&brand=Anvil&price=..50"]);
 });
 
+test("interpretation: the answer's interpreted search becomes the state, so a removed filter keeps the other filter, the words left and nl=off", async (t) => {
+  const interpretation = { filters: [{ name: "brand", label: "Brand", values: ["Hart"] }, { name: "price", label: "Price", values: ["..50"] }], text: "mallet" };
+  const { win, root, requests, replaces } = page(t, "/search?q=a+hart+mallet+under+50+dollars", {
+    respond: (request) => answer(envelope(request, requests.length === 1 ? { interpretation } : {})),
+  });
+  const store = start(root, win);
+  await settle();
+  await store.refine("brand", null);
+
+  assert.deepEqual(store.state, { q: "mallet", page: 1, filters: { price: ["..50"] }, nl: "off" });
+  assert.deepEqual(replaces, ["/search?q=mallet&brand=Hart&price=..50&nl=off"]);
+  assert.deepEqual([requests[1].get("q"), requests[1].getAll("brand"), requests[1].get("price"), requests[1].get("nl")], ["mallet", [], "..50", "off"]);
+});
+
 test("language: endpoint requests carry the root's nearest lang, else the document's, canonical and only when valid; the address bar never does", async (t) => {
   const { win, root, requests, pushes } = page(t, "/search?q=oak");
   const section = new FakeElement({ lang: "DE-de" }, [root]);

@@ -24,7 +24,7 @@ const FOCUS = "data-lucene-suite-focus";
 
 /**
  * Query-string keys the store owns besides the declared filters; `sid`, `seq`, `submit` and `dym` belong to endpoint requests and never stay
- * in the page URL, and `nl` (`nl=off`, the interpretation notice's link) is dropped by any change, so the next search may be interpreted again.
+ * in the page URL. `nl` is the state's own `nl`.
  */
 const RESERVED = ["q", "page", "sid", "seq", "submit", "dym", "nl"];
 
@@ -70,8 +70,11 @@ const MARKS_KEY = "XperienceCommunity.LuceneSuite.marks";
 /** Most search IDs kept in the high-water marks; the least recently used is dropped first. */
 const MARK_LIMIT = 20;
 
-/** The search keys: text, 1-based page and the values of declared filters (a filter without values is absent). */
-export type SearchState = { q: string, page: number, filters: Record<string, string[]> };
+/**
+ * The search keys: text, 1-based page and the values of declared filters (a filter without values is absent); `nl: "off"` searches the text
+ * as typed, without natural-language filters, as after an interpretation or the notice's link (absent otherwise).
+ */
+export type SearchState = { q: string, page: number, filters: Record<string, string[]>, nl?: "off" };
 
 /**
  * The endpoint answer's `interpretation`: the filters the site's chat client read from a sentence-like search, with their raw values, and the
@@ -151,7 +154,25 @@ export function readState(search: string, names: string[]): SearchState {
     const values = params.getAll(name).filter((value) => value !== "");
     if (values.length > 0) filters[name] = values;
   }
-  return { q: (params.get("q") ?? "").trim(), page: /^\d{1,9}$/.test(page) && +page > 1 ? +page : 1, filters };
+  return { q: (params.get("q") ?? "").trim(), page: /^\d{1,9}$/.test(page) && +page > 1 ? +page : 1, filters, ...(params.get("nl") === "off" && { nl: "off" as const }) };
+}
+
+/**
+ * The state an answer continues: after natural-language filters turned the text into filters (`response.interpretation`), the words left
+ * over, the applied filters and `nl: "off"`, so every later change is an ordinary filtered search; otherwise the state as it is.
+ * @param state The state that was searched.
+ * @param response The endpoint's answer.
+ * @param names The declared filter names; applied filters of other names are ignored.
+ * @returns The interpreted state on the same page, or `state` itself.
+ */
+export function interpretedState(state: SearchState, response: any, names: string[]): SearchState {
+  const interpretation = response?.interpretation;
+  if (typeof interpretation?.text !== "string" || !Array.isArray(interpretation.filters)) return state;
+  const filters: Record<string, string[]> = {};
+  for (const filter of interpretation.filters) {
+    if (names.includes(filter?.name) && Array.isArray(filter.values)) filters[filter.name] = filter.values.map(String);
+  }
+  return { q: interpretation.text, page: state.page, filters, nl: "off" };
 }
 
 /**
@@ -165,6 +186,7 @@ export function searchParams(state: SearchState, names: string[]): URLSearchPara
   if (state.q) params.set("q", state.q);
   if (state.page > 1) params.set("page", String(state.page));
   for (const name of names) for (const value of state.filters[name] ?? []) params.append(name, value);
+  if (state.nl === "off") params.set("nl", "off");
   return params;
 }
 
@@ -199,11 +221,12 @@ export function endpointUrl(endpoint: string, state: SearchState, names: string[
  * @param href The link's current URL, relative or absolute.
  * @param state The state.
  * @param names The declared filter names.
- * @param keys The carried keys: `q`, `page` or declared filter names; other keys are ignored.
+ * @param keys The carried keys: `q` (with `nl`), `page` or declared filter names; other keys are ignored.
  * @returns The URL, relative when `href` was.
  */
 export function carriedUrl(href: string, state: SearchState, names: string[], keys: string[]): string {
-  const owned = keys.filter((key) => key === "q" || key === "page" || names.includes(key));
+  // Carrying the text carries whether it is searched as typed, so a carried interpreted search stays the same search.
+  const owned = keys.flatMap((key) => (key === "q" ? ["q", "nl"] : [key])).filter((key) => key === "q" || key === "nl" || key === "page" || names.includes(key));
   return editQuery(href, (params) => {
     for (const key of owned) params.delete(key);
     for (const [key, value] of searchParams(state, names)) if (owned.includes(key)) params.append(key, value);
@@ -668,10 +691,17 @@ export function start(root: Element, win: any = globalThis): SearchStore {
       // The step comes from the answer, so a step the server minted is kept too. A follower is never recorded.
       const shown = follows ? null : validStep(body?.searchId, body?.sequence);
       if (shown) raiseMark(win, shown);
-      if (shown && syncsHistory && sameState(searched, readState(win.location.search, names), names)) keepStep(shown);
+      const onUrl = syncsHistory && sameState(searched, readState(win.location.search, names), names);
+      // An interpreted answer becomes the state, so later changes continue the search it shows; the entry's URL shows it too.
+      const shownState = interpretedState(searched, body, names);
+      if (shownState !== searched) {
+        state = shownState;
+        if (onUrl) win.history.replaceState(win.history.state ?? null, "", pageUrl(win.location, state, names) + (win.location.hash ?? ""));
+      }
+      if (shown && onUrl) keepStep(shown);
       carry(shown);
       response = body;
-      const next = { status, response: body, state: searched };
+      const next = { status, response: body, state };
       show(next);
       fire("afterSearch", next);
     } finally {
@@ -871,7 +901,8 @@ export function startPage(root: Element, win: any = globalThis): SearchStore {
   }
 
   const names = ((response?.filters ?? []) as any[]).map((entry) => entry?.name).filter((name) => typeof name === "string");
-  const state = readState(win.location.search, names);
+  // After an interpretation the page's state is the interpreted search, as the server's links are.
+  const state = interpretedState(readState(win.location.search, names), response, names);
   const view: SearchView = { status, response, state };
   const { fire, on } = createHooks();
   const bound: WeakMap<Element, { plugin: SearchPlugin, filter: string | null }> = new WeakMap();

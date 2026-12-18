@@ -5,7 +5,7 @@
 @{
     // A search page for SuiteSearchComponentsTests: the box and the hits of the declared search "Store", with the tag helpers or the HTML
     // helper (?helper=html); ?part=box or ?part=hits renders only one of them. ?part=stats, did-you-mean, interpretation or pagination adds that component and
-    // the page model's LinkToPage(n) for every page; ?part=all adds all three and the filters. ?part=rules adds the rule output and the page
+    // the page model's LinkToPage(n) for every page (interpretation also its LinkWith(name, null) for each applied filter); ?part=all adds all three and the filters. ?part=rules adds the rule output and the page
     // model's Synonyms, Stopwords and RuleData as the endpoint's "rules" JSON. ?part=list adds a custom list with the results attribute helper.
     // ?label=default renders the box without a label, so it takes the visitor string.
     bool html = Context.Request.Query["helper"] == "html";
@@ -118,7 +118,7 @@
 }
 <!--/filters-->
 <!--links-->
-@if (part is "stats" or "did-you-mean" or "pagination" or "all")
+@if (part is "stats" or "did-you-mean" or "pagination" or "interpretation" or "all")
 {
     var search = await SearchPages.GetAsync(Context, "Store");
     foreach (int number in Enumerable.Range(1, Math.Max(search.TotalPages, 1)))
@@ -127,6 +127,16 @@
     }
 }
 <!--/links-->
+<!--without-->
+@if (part == "interpretation")
+{
+    var search = await SearchPages.GetAsync(Context, "Store");
+    foreach (string name in search.State.Keys)
+    {
+        <a href="@search.LinkWith(name, null)">@name</a>
+    }
+}
+<!--/without-->
 <!--list-->
 @if (part == "list")
 {

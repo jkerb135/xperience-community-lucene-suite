@@ -75,6 +75,17 @@ test("a page root mounts, then renders each plugin once with the server's answer
   assert.deepEqual([network, assigned], [[], []]);
 });
 
+test("an interpreted page's store holds the interpreted search, so removing one filter keeps the other filter, the words left and nl=off", async (t) => {
+  const interpretation = { filters: [{ name: "brand", label: "Brand", values: ["Hart"] }, { name: "price", label: "Price", values: ["..50"] }], text: "mallet" };
+  const { win, root, assigned } = page(t, "/search?q=a+hart+mallet+under+50+dollars", { data: JSON.stringify(envelope({ interpretation })) });
+  const store = startPage(root, win);
+  await settle();
+  await store.refine("brand", null);
+
+  assert.deepEqual(store.state, { q: "mallet", page: 1, filters: { brand: ["Hart"], price: ["..50"] }, nl: "off" });
+  assert.equal(new URLSearchParams(assigned[0].split("?")[1]).toString(), "q=mallet&price=..50&nl=off&sid=8b7e1f6c2a3d4e5f9a1b0c2d3e4f5a6b&seq=4");
+});
+
 test("afterSearch fires once with the view, also for a hook a plugin adds in mount; starting the root again returns the same store", async (t) => {
   const seen = [];
   const { name } = recorder((store) => store.on("afterSearch", (view) => seen.push(view)));

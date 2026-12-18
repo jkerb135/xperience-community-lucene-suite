@@ -80,7 +80,7 @@ The endpoint reads two kinds of keys, matched ignoring case:
 | `dym` | A GUID other than the empty GUID | The `searchId` of the search whose Did you mean suggestion the visitor followed. |
 | `sr` | Anything | Accepted and ignored: it belongs to the page a result link opens ([Analytics from code › Conversions on a later page](analytics-from-code#conversions-on-a-later-page)). |
 | `relatedTo` | A GUID other than the empty GUID | The `ItemGuid` of an item whose related items are searched instead of text; send it without `q`. Never recorded ([Related items](related-items#search-from-the-endpoint)). Not on a type-ahead endpoint. |
-| `nl` | `off` | Search the text as typed, without [natural-language filters](chat-features). |
+| `nl` | `off` | Search the text as typed, without [natural-language filters](chat-features). Pages and the script store carry it in every link after an interpretation. |
 | `lang` | A BCP 47 tag, such as `de-DE`: at most 35 letters, digits and hyphens | The page's language. On an index with several languages the search shows only the index language it names, and every language when it names none; elsewhere it is ignored ([Localization › Indexes with several languages](localization#indexes-with-several-languages)). |
 
 An empty value of a declared filter (`brand=`, or the sort form's relevance option `sort=`) is ignored, as if the key were absent.

@@ -72,6 +72,9 @@ public sealed class SuiteSearchPage
     /// </summary>
     public SuiteInterpretation? Interpretation { get; internal init; }
 
+    /// <summary>Whether the page's links carry <c>nl=off</c>: the request had it, or the search was turned into filters.</summary>
+    internal bool NaturalLanguageOff { get; init; }
+
     /// <summary>The search ID the search was recorded under; null when it is not tracked (preview, tracking off) or did not run.</summary>
     public Guid? SearchId { get; internal init; }
 
@@ -153,18 +156,19 @@ public sealed class SuiteSearchPage
     /// </summary>
     /// <param name="except">
     /// The fields the form sets itself or must not carry, matched ignoring case: declared filter names, <c>q</c> (a search box's own text),
-    /// and <c>sid</c> and <c>seq</c> (a form that starts a new search instead of continuing this one). None keeps every field.
+    /// <c>sid</c> and <c>seq</c> (a form that starts a new search instead of continuing this one), and <c>nl</c> (a form whose text may be turned
+    /// into filters again). None keeps every field.
     /// </param>
     /// <returns>The name and value pairs, in link order.</returns>
     /// <exception cref="ArgumentException">A name in <paramref name="except"/> is neither a declared filter nor <c>q</c>, <c>sid</c> or <c>seq</c>; the message names it.</exception>
     public IReadOnlyList<KeyValuePair<string, string>> FormFields(params string[] except)
     {
         ArgumentNullException.ThrowIfNull(except);
-        string[] parameters = [SuiteSearchUrl.QueryParameter, SuiteSearchUrl.SearchIdParameter, SuiteSearchUrl.SequenceParameter];
+        string[] parameters = [SuiteSearchUrl.QueryParameter, SuiteSearchUrl.SearchIdParameter, SuiteSearchUrl.SequenceParameter, SuiteSearchUrl.NaturalLanguageParameter];
         foreach (string name in except.Where(name => !parameters.Contains(name, StringComparer.OrdinalIgnoreCase))
             .Where(name => !Bound.Filters.Any(filter => string.Equals(filter.Name, name, StringComparison.OrdinalIgnoreCase))))
         {
-            throw new ArgumentException($"\"{name}\" is not a declared filter of this search, nor q, sid or seq.", nameof(except));
+            throw new ArgumentException($"\"{name}\" is not a declared filter of this search, nor q, sid, seq or nl.", nameof(except));
         }
 
         return [.. Fields(CurrentState()).Where(field => !except.Contains(field.Key, StringComparer.OrdinalIgnoreCase))];
@@ -217,22 +221,30 @@ public sealed class SuiteSearchPage
     }
 
     /// <summary>
-    /// The query text, <paramref name="state"/>, <c>page</c> when <paramref name="page"/> is past 1, and <c>sid</c> with the next <c>seq</c> when
-    /// tracked: the order the search's own page links use.
+    /// The query text, <paramref name="state"/>, <c>nl=off</c> when the search runs without natural-language filters by request or after an
+    /// interpretation, <c>page</c> when <paramref name="page"/> is past 1, and <c>sid</c> with the next <c>seq</c> when tracked: the order the
+    /// search's own page links use.
     /// </summary>
     /// <param name="state">The filter pairs, in declaration order.</param>
     /// <param name="page">The page to carry; 1, the default, carries none, so a filter change lands on page 1.</param>
     /// <returns>The pairs, raw.</returns>
     private IEnumerable<KeyValuePair<string, string>> Fields(IEnumerable<KeyValuePair<string, string?>> state, int page = 1)
     {
-        if (RawQuery.Length > 0)
+        // After an interpretation the links continue the interpreted search: the words left over with the applied filters, never the sentence.
+        string query = Interpretation?.Text ?? RawQuery;
+        if (query.Length > 0)
         {
-            yield return new(SuiteSearchUrl.QueryParameter, RawQuery);
+            yield return new(SuiteSearchUrl.QueryParameter, query);
         }
 
         foreach (var (name, value) in state)
         {
             yield return new(name, value ?? string.Empty);
+        }
+
+        if (NaturalLanguageOff)
+        {
+            yield return new(SuiteSearchUrl.NaturalLanguageParameter, SuiteSearchUrl.NaturalLanguageOff);
         }
 
         if (page > 1)

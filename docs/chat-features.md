@@ -57,7 +57,7 @@ The `query` property stays the visitor's sentence, and the applied filters show 
 
 Analytics record the visitor's sentence, masked as every recorded search is, not the remaining words.
 
-Only the submitted search is interpreted. Its page and filter links carry the sentence with the applied filters, so the next page searches the whole sentence as text within those filters. A script-rendered search keeps its own state, so a filter change there starts from the visitor's choices.
+Only the submitted search is interpreted. From then on it is an ordinary filtered search: every link the page builds (pages, filter options, sorts, the filter forms' fields) carries the remaining words as `q`, the applied filters and `nl=off`, so page 2 is page 2 of the same results and removing one filter keeps the others. The script store does the same: after an interpreted answer its state is the remaining words, the applied filters and `nl: "off"`, and the address bar shows that state. The *Search the words instead* link is the one way back to the sentence.
 
 ## The notice
 

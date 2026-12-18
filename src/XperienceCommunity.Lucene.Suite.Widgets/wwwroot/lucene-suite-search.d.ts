@@ -1,8 +1,12 @@
-/** The search keys: text, 1-based page and the values of declared filters (a filter without values is absent). */
+/**
+ * The search keys: text, 1-based page and the values of declared filters (a filter without values is absent); `nl: "off"` searches the text
+ * as typed, without natural-language filters, as after an interpretation or the notice's link (absent otherwise).
+ */
 export type SearchState = {
     q: string;
     page: number;
     filters: Record<string, string[]>;
+    nl?: "off";
 };
 /**
  * The endpoint answer's `interpretation`: the filters the site's chat client read from a sentence-like search, with their raw values, and the
@@ -72,6 +76,15 @@ export declare const filterNames: (root: Element) => string[];
  */
 export declare function readState(search: string, names: string[]): SearchState;
 /**
+ * The state an answer continues: after natural-language filters turned the text into filters (`response.interpretation`), the words left
+ * over, the applied filters and `nl: "off"`, so every later change is an ordinary filtered search; otherwise the state as it is.
+ * @param state The state that was searched.
+ * @param response The endpoint's answer.
+ * @param names The declared filter names; applied filters of other names are ignored.
+ * @returns The interpreted state on the same page, or `state` itself.
+ */
+export declare function interpretedState(state: SearchState, response: any, names: string[]): SearchState;
+/**
  * The search keys of a state as query parameters: `q` when not empty, `page` above 1, then each declared filter's values in declaration order.
  * @param state The state.
  * @param names The declared filter names; values of other names are not included.
@@ -103,7 +116,7 @@ export declare function endpointUrl(endpoint: string, state: SearchState, names:
  * @param href The link's current URL, relative or absolute.
  * @param state The state.
  * @param names The declared filter names.
- * @param keys The carried keys: `q`, `page` or declared filter names; other keys are ignored.
+ * @param keys The carried keys: `q` (with `nl`), `page` or declared filter names; other keys are ignored.
  * @returns The URL, relative when `href` was.
  */
 export declare function carriedUrl(href: string, state: SearchState, names: string[], keys: string[]): string;

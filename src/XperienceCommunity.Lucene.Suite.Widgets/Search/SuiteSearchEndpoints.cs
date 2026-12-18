@@ -432,6 +432,7 @@ internal sealed class SuiteSearchEndpoint
             TotalHits = run.Status == SuiteSearchPageStatus.Ok ? run.Response!.TotalHits : 0,
             DidYouMean = run.Status == SuiteSearchPageStatus.Ok ? run.Response!.DidYouMean : null,
             Interpretation = run.Status == SuiteSearchPageStatus.Ok ? run.Response!.Interpretation : null,
+            NaturalLanguageOff = run.Input.NaturalLanguageOff || (run.Status == SuiteSearchPageStatus.Ok && run.Response!.Interpretation is not null),
             SearchId = run.SearchId,
             Sequence = run.Sequence,
             Hits = hits,
