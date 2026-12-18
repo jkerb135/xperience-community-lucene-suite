@@ -1,7 +1,6 @@
 @model SuiteSearchPage
 @using Microsoft.AspNetCore.Html
 @using Heartwood.Features.Search.Setup
-@using Heartwood.Indexing
 @using XperienceCommunity.Lucene.Suite.Filters
 @{
     ViewData["Title"] = "Search";
@@ -9,21 +8,12 @@
     // The box starts a new search for its text and keeps the filters; the query text and the continuation (sid, seq) are left out, so a
     // submit is recorded as the visitor's new search.
     var carried = search.FormFields(SuiteSearchUrl.QueryParameter, SuiteSearchUrl.SearchIdParameter, SuiteSearchUrl.SequenceParameter);
-    // The UK page (/search/uk) renders this view over the UK market's search; its price choices are in pounds.
-    var market = ViewData[nameof(HeartwoodMarket)] as HeartwoodMarket ?? HeartwoodMarket.UnitedStates;
-    bool uk = market == HeartwoodMarket.UnitedKingdom;
-    var storeChoices = HeartwoodSearches.Presets(StoreStrings, market);
-    // Switching market starts a new search of the same text: the other market's search has its own search ID.
-    string sameText = search.RawQuery.Length > 0 ? QueryString.Create(SuiteSearchUrl.QueryParameter, search.RawQuery).Value! : string.Empty;
+    var storeChoices = HeartwoodSearches.Presets(StoreStrings);
 }
 <partial name="_Head" />
 @* A fully custom server page over the declared store search: everything below is Heartwood's own markup, read from the page model
    (SuiteSearchPages.GetAsync). Only the click-tracking contract comes from the Suite's attribute helpers: lucene-suite-results on the list and
    lucene-suite-hit on each hit's link. *@
-<nav class="hw-market" aria-label="@StoreStrings["Market"]">
-    <a href="/search/mvc@(sameText)" aria-current="@(uk ? null : "page")">@StoreStrings["US prices"]</a>
-    <a href="/search/uk@(sameText)" aria-current="@(uk ? "page" : null)">@StoreStrings["UK prices"]</a>
-</nav>
 <form class="hw-form" role="search" method="get">
     @foreach (var field in carried)
     {

@@ -1,5 +1,6 @@
 @model ProductViewModel
 @inject SuiteSearchPages SearchPages
+@inject PageLanguage Language
 @{
     var product = Model.Product;
     ViewData["Title"] = product.ProductName;
@@ -10,7 +11,11 @@
     </div>
     <div class="hw-col-5 hw-product__text">
         <h1>@product.ProductName</h1>
-        <p class="hw-product__price">@Heartwood.HeartwoodFormat.FormatPrice(product.ProductPrice, System.Globalization.CultureInfo.CurrentCulture)</p>
+        @* The price of the page language's market: pounds on British English pages; none where the product is not sold. *@
+        @if (Heartwood.HeartwoodFormat.FormatProductPrice(product, Language.Name, System.Globalization.CultureInfo.CurrentCulture) is { } price)
+        {
+            <p class="hw-product__price">@price</p>
+        }
         @if (!product.ProductInStock)
         {
             <p class="hw-product__stock">@StoreStrings["Out of stock"]</p>

@@ -52,7 +52,6 @@ builder.Services.AddLuceneSuiteStrings<HeartwoodSearchStrings>();
 // Every index built with the Heartwood strategy holds HeartwoodDocument, and the intranet's indexes IntranetDocument and StaffFileDocument, so
 // searches set up in the admin know their fields.
 builder.Services.AddLuceneSuiteStrategyDocument<HeartwoodIndexingStrategy, HeartwoodDocument>();
-builder.Services.AddLuceneSuiteStrategyDocument<HeartwoodUkIndexingStrategy, HeartwoodDocument>();
 builder.Services.AddLuceneSuiteStrategyDocument<IntranetIndexingStrategy, IntranetDocument>();
 builder.Services.AddLuceneSuiteStrategyDocument<DocumentsIndexingStrategy, StaffFileDocument>();
 
@@ -61,8 +60,8 @@ builder.Services.AddLuceneSuitePdf();
 
 // Hits of the store's search endpoints: product pages carry a product card (image, price, brand, stock), and every other type with the
 // Listing card schema (journal articles) carries a listing card. A content type's own projector wins over its schema's, so products keep theirs.
-// The UK market's index holds the same pages, so its hits project the same way.
-foreach (string index in new[] { HeartwoodIndexingStrategy.IndexName, HeartwoodUkIndexingStrategy.IndexName })
+// The British English index holds the same kind of pages, so its hits project the same way.
+foreach (string index in new[] { HeartwoodIndexingStrategy.IndexName, HeartwoodMarket.BritishIndexName })
 {
     builder.Services.AddLuceneSuiteProjector<ProductProjector, Heartwood.Models.ProductPage>(index);
     builder.Services.AddLuceneSuiteSchemaProjector<ListingCardProjector>(index, Heartwood.Models.IListingCard.REUSABLE_FIELD_SCHEMA_NAME);
@@ -102,11 +101,14 @@ app.MapLuceneSuiteSearch(HeartwoodSearches.SearchApiPath, HeartwoodSearchRegistr
 
 // The header's item suggestions: the store search again, as a type-ahead endpoint (the last typed word also matches title prefixes).
 // Keystrokes are recorded only as steps of the search the header's tracker started, under the name "Header search" in Search reports.
-app.MapLuceneSuiteSearch(HeartwoodSearches.HeaderApiPath, HeartwoodSearches.Store, o =>
+// British English pages type ahead over their own index, recorded as "Header search en-GB" in the HeartwoodUK index's reports.
+Action<SuiteSearchEndpointOptions> headerOptions = o =>
 {
     o.PageSize = 6;
     o.UseTypeAhead(HeartwoodIndexingStrategy.TitleField);
-}).WithName("Header search");
+};
+app.MapLuceneSuiteSearch(HeartwoodSearches.HeaderApiPath, HeartwoodSearches.Store, headerOptions).WithName("Header search");
+app.MapLuceneSuiteSearch(HeartwoodSearches.BritishHeaderApiPath, HeartwoodSearches.StoreBritish, headerOptions).WithName("Header search en-GB");
 
 // The sections page (/search/sections): products from the shop search, recorded under "Shop sections" in Search reports.
 app.MapLuceneSuiteSearch(HeartwoodSearches.ShopApiPath, HeartwoodSearches.Shop, o => o.UseSearch<ProductSectionSearch>()).WithName("Shop sections");

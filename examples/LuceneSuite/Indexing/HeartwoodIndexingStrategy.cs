@@ -22,23 +22,23 @@ namespace Heartwood.Indexing;
 /// Both page types use the Listing card reusable field schema (<see cref="IListingCard"/>): a card title, summary or image set on the page
 /// replaces the stored title, summary or image of its document. Each document records who may see it: the page's own membership access, as
 /// Kentico's page check uses it. Secured linked items (a product, an image) are checked separately by Kentico, so their content is left out
-/// of the page's document. Secured pages are indexed only when <c>CMSLuceneSearch:IncludeSecuredItems</c> is on. Prices are the
-/// <see cref="Market"/>'s: a subclass for another market writes the same documents with that market's prices, and leaves out the products the
-/// market does not sell.
+/// of the page's document. Secured pages are indexed only when <c>CMSLuceneSearch:IncludeSecuredItems</c> is on. Prices are those of the
+/// page language's <see cref="HeartwoodMarket"/>, so the same strategy writes the UK market's index from the British English pages, in pounds,
+/// and leaves out the products the market does not sell.
 /// </summary>
 /// <param name="contentRetriever">Retrieves the indexed pages with their linked items.</param>
 /// <param name="executor">Runs the reverse lookup from a changed product to the pages that link it.</param>
 /// <param name="taxonomy">Resolves tag identifiers to display names for facet values.</param>
 /// <param name="searchOptions">Kentico Lucene's options; they say whether secured pages are indexed.</param>
 /// <param name="logger">Receives the writer's warning about a secured page written without access.</param>
-public class HeartwoodIndexingStrategy(
+public sealed class HeartwoodIndexingStrategy(
     IContentRetriever contentRetriever,
     IContentQueryExecutor executor,
     ITaxonomyRetriever taxonomy,
     IOptions<LuceneSearchOptions> searchOptions,
     ILogger<HeartwoodIndexingStrategy> logger) : DefaultLuceneIndexingStrategy
 {
-    /// <summary>Name of the sample's single index.</summary>
+    /// <summary>Name of the store's index of English and German pages.</summary>
     public const string IndexName = "Heartwood";
 
     /// <summary>Name the strategy is registered under.</summary>
@@ -69,9 +69,6 @@ public class HeartwoodIndexingStrategy(
     // The content type facet lets the filter search show product-only filters only when products are in the results.
     private readonly SuiteDocumentWriter<HeartwoodDocument> writer = new() { IncludeContentTypeFacet = true, Logger = logger };
 
-    /// <summary>The market whose prices the documents hold: the United States, in US dollars.</summary>
-    protected virtual HeartwoodMarket Market => HeartwoodMarket.UnitedStates;
-
     /// <summary>Returns the facet configuration of <see cref="HeartwoodDocument"/>, with Category and Project multi-valued.</summary>
     public override FacetsConfig FacetsConfigFactory() => writer.CreateFacetsConfig();
 
@@ -99,7 +96,7 @@ public class HeartwoodIndexingStrategy(
     /// <summary>
     /// Writes the document of a retrieved product page (with its first linked product that is not secured) or article page. Returns null for
     /// any other page, a product page with neither such a product nor a listing card title, a product page whose product has no price in the
-    /// <see cref="Market"/>, and, while secured items are not indexed, a secured page.
+    /// page language's market, and, while secured items are not indexed, a secured page.
     /// </summary>
     /// <param name="page">The retrieved page, or null when it was not found.</param>
     /// <param name="item">The item Kentico is indexing.</param>
@@ -149,13 +146,14 @@ public class HeartwoodIndexingStrategy(
     }
 
     /// <summary>
-    /// Builds the document of a product page from its linked product, with the page's listing card overrides and the <see cref="Market"/>'s
-    /// price; without a product (none linked, or only secured ones) it holds the listing card text alone, and is null when the card has no
-    /// title. Null too when the product has no price in the market, which does not sell it.
+    /// Builds the document of a product page from its linked product, with the page's listing card overrides and the price of the market of
+    /// <paramref name="languageName"/>; without a product (none linked, or only secured ones) it holds the listing card text alone, and is null
+    /// when the card has no title. Null too when the product has no price in the market, which does not sell it.
     /// </summary>
     private async Task<HeartwoodDocument?> MapProduct(ProductPage page, Product? product, string languageName)
     {
-        decimal? price = product is null ? null : Market.Price(product);
+        var market = HeartwoodMarket.For(languageName);
+        decimal? price = product is null ? null : market.Price(product);
         return (product is null && string.IsNullOrWhiteSpace(page.ListingCardTitle)) || (product is not null && price is null) ? null : new()
         {
             Access = SuiteAccess.Of(page),
@@ -164,14 +162,14 @@ public class HeartwoodIndexingStrategy(
             Summary = CardText(page.ListingCardSummary, product?.ProductSummary) ?? string.Empty,
             Image = CardImage(page) ?? ImageUrl(product?.ProductImage),
             Price = price,
-            CurrencySymbol = price is null ? null : Market.Symbol,
+            CurrencySymbol = price is null ? null : market.Symbol,
             Sku = product?.ProductSku,
             InStock = product?.ProductInStock,
             // The date field holds a calendar day; it is indexed as midnight UTC so day boundaries match the filter's UTC cutoff.
             AddedOn = product is null ? null : DateTime.SpecifyKind(product.ProductAddedOn.Date, DateTimeKind.Utc),
             Type = ProductType,
             Brand = product?.ProductBrand,
-            PriceRange = price is { } value ? Market.PriceBucket(value) : null,
+            PriceRange = price is { } value ? market.PriceBucket(value) : null,
             Category = await TagTitles(product?.ProductCategory, languageName),
             Projects = await TagTitles(product?.ProductProjects, languageName),
         };

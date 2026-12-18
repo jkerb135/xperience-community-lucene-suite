@@ -1,9 +1,10 @@
 @model CatalogProduct
+@inject PageLanguage Language
 @* One numbered product panel: photo, index key, name, category and price. *@
 <li class="hw-panel">
     <a class="hw-panel__link" href="@Model.Url">
         <img class="hw-panel__img" src="@Model.Product.ProductImage?.Url" alt="" width="600" height="450" loading="lazy" />
         <span class="hw-panel__name">@Model.Product.ProductName</span>
     </a>
-    <p class="hw-panel__meta"><span>@Model.Category</span> <span class="hw-price">@Heartwood.HeartwoodFormat.FormatPrice(Model.Product.ProductPrice, System.Globalization.CultureInfo.CurrentCulture)</span></p>
+    <p class="hw-panel__meta"><span>@Model.Category</span> <span class="hw-price">@Heartwood.HeartwoodFormat.FormatProductPrice(Model.Product, Language.Name, System.Globalization.CultureInfo.CurrentCulture)</span></p>
 </li>

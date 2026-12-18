@@ -3,6 +3,7 @@ using Kentico.Xperience.Lucene.Core;
 using Heartwood.Features.Search.AbTesting;
 using Heartwood.Features.Search.Rules;
 using Heartwood.Features.Search.Segments;
+using Heartwood.Features.Search.Synonyms;
 using Heartwood.Indexing;
 using Heartwood.Intranet.Search;
 
@@ -19,8 +20,14 @@ public static class HeartwoodSearchRegistration
     /// <summary>Name of the declared store search, which is also its source in Search reports.</summary>
     public const string StoreSearchName = "Store";
 
-    /// <summary>Name of the declared store search over the UK market's index, with prices in pounds.</summary>
-    public const string StoreUkSearchName = "Store UK";
+    /// <summary>Name of the declared store search over the British English pages' index, with prices in pounds.</summary>
+    public const string BritishStoreSearchName = "Store en-GB";
+
+    /// <summary>The declared store search of a page language: the British one on British English pages, the store search on every other.</summary>
+    /// <param name="languageName">The page's language code name.</param>
+    /// <returns>The declared search's name.</returns>
+    public static string StoreSearchNameFor(string? languageName) =>
+        HeartwoodMarket.For(languageName) == HeartwoodMarket.UnitedKingdom ? BritishStoreSearchName : StoreSearchName;
 
     /// <summary>Adds search services, <see cref="HeartwoodSearchService"/>, the declared store search, the startup index seeder, the winter sale rule created in code and the demo A/B test.</summary>
     /// <param name="services">The application's services.</param>
@@ -29,19 +36,18 @@ public static class HeartwoodSearchRegistration
     public static IServiceCollection AddHeartwoodSearch(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddKenticoLucene(builder => builder
+                // Writes both store indexes: English and German pages in dollars, British English pages in pounds.
                 .RegisterStrategy<HeartwoodIndexingStrategy>(HeartwoodIndexingStrategy.StrategyName)
-                // The UK market's index: the same pages, priced in pounds.
-                .RegisterStrategy<HeartwoodUkIndexingStrategy>(HeartwoodUkIndexingStrategy.StrategyName)
                 // The intranet example's indexes: pages and documents published in this admin are indexed here as well as in the intranet's own copies.
                 .RegisterStrategy<IntranetIndexingStrategy>(IntranetIndexingStrategy.StrategyName)
                 .RegisterStrategy<DocumentsIndexingStrategy>(DocumentsIndexingStrategy.StrategyName)
                 .SetAnalyzerLuceneVersion(LuceneVersion.LUCENE_48),
             configuration);
 
-        // Both markets' indexes hold the same text, so they search the same fields.
+        // Both markets' indexes hold the same kind of document, so they search the same fields.
         services.AddLuceneSuite(options =>
         {
-            foreach (string index in new[] { HeartwoodIndexingStrategy.IndexName, HeartwoodUkIndexingStrategy.IndexName })
+            foreach (string index in new[] { HeartwoodIndexingStrategy.IndexName, HeartwoodMarket.BritishIndexName })
             {
                 options.SearchFields[index] = new()
                 {
@@ -56,7 +62,8 @@ public static class HeartwoodSearchRegistration
         // AddLuceneSuiteWidgets requires AddLuceneSuite first.
         services.AddLuceneSuiteWidgets(options =>
         {
-            options.SuggestionIndexes = [HeartwoodIndexingStrategy.IndexName];
+            // Each language's search box suggests from its own index's searches.
+            options.SuggestionIndexes = [HeartwoodIndexingStrategy.IndexName, HeartwoodMarket.BritishIndexName];
             // Twelve fills whole rows of the three- and four-column result grids.
             options.PageSize = 12;
             // The layout loads the widgets' scripts and styles once (lucene-suite-styles and lucene-suite-scripts), so the widgets print none.
@@ -72,10 +79,13 @@ public static class HeartwoodSearchRegistration
         // other type, without a projector, shows in the shipped template.
         services.AddLuceneSuiteSearch(StoreSearchName, HeartwoodSearches.Store, StoreOptions);
 
-        // The UK market's store search (/search/uk), recorded under "Store UK" in the HeartwoodUK index's reports.
-        services.AddLuceneSuiteSearch(StoreUkSearchName, HeartwoodSearches.StoreUk, StoreOptions);
+        // The British English store search: the en-GB search page's template names it, and the HeartwoodUK index's reports record it as "Store en-GB".
+        services.AddLuceneSuiteSearch(BritishStoreSearchName, HeartwoodSearches.StoreBritish, StoreOptions);
 
         services.AddHostedService<HeartwoodIndexSeeder>();
+
+        // The British English index's spelling synonyms (colour and color, …), created once like the rules below.
+        services.AddHostedService<BritishSpellingSynonymSeeder>();
 
         // Hosted services start in order, so the index the rule needs exists by the time the rule is created.
         services.AddHostedService<WinterSaleRuleSeeder>();

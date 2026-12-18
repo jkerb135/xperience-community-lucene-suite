@@ -230,6 +230,9 @@
   <data name="Search" xml:space="preserve">
     <value>Suche</value>
   </data>
+  <data name="Language" xml:space="preserve">
+    <value>Sprache</value>
+  </data>
   <data name="Search interface" xml:space="preserve">
     <value>Suchoberfläche</value>
   </data>

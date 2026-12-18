@@ -8,9 +8,11 @@
     // it here records nothing extra. Elsewhere the query string is carried without the request-only keys, and data-lucene-suite-carry keeps
     // browser-side pages on the text, filters and search searched since.
     string current = Context.Request.Path.Value ?? "/search";
-    // The widgets interface is a Kentico page, at /de/search in German; the others are routes with one English page each.
+    // The widgets interface is a Kentico page, at /de/search in German and /en-GB/search in British English; the others are routes with one
+    // English page each. The British English page runs its own store search over its own index, so from there the links start a new search.
     string prefix = Language.PathPrefix();
-    bool searchesHere = SearchInterface.All.Any(ui => ui.SearchesOnServer && string.Equals(ui.PathIn(prefix), current, StringComparison.OrdinalIgnoreCase));
+    bool searchesHere = HeartwoodSearchRegistration.StoreSearchNameFor(Language.Name) == HeartwoodSearchRegistration.StoreSearchName
+        && SearchInterface.All.Any(ui => ui.SearchesOnServer && string.Equals(ui.PathIn(prefix), current, StringComparison.OrdinalIgnoreCase));
     string[] dropped = [SuiteSearchUrl.PageParameter, SuiteSearchUrl.SearchIdParameter, SuiteSearchUrl.SequenceParameter, SuiteSearchUrl.SubmitParameter, SuiteSearchUrl.DidYouMeanParameter];
     string query = searchesHere
         ? (await SearchPages.GetAsync(Context, HeartwoodSearchRegistration.StoreSearchName)).LinkToPage(1)

@@ -24,7 +24,7 @@ namespace Heartwood.Features.Search;
 /// <param name="Type">"Product" or "Journal": chooses the view.</param>
 /// <param name="Summary">Short summary.</param>
 /// <param name="Image">Image URL; null when the item has none.</param>
-/// <param name="Price">Formatted price; null for articles.</param>
+/// <param name="Price">Formatted price in the currency its index stores; null for articles.</param>
 /// <param name="Category">Product category; null for articles.</param>
 /// <param name="Published">Publication date of an article; null for products.</param>
 public sealed record HitView(string Title, string Url, string Type, string Summary, string? Image, string? Price, string? Category, DateTime? Published = null)
@@ -42,7 +42,8 @@ public sealed record HitView(string Title, string Url, string Type, string Summa
         // Stored URLs go through the Suite's safe-link rule, so a javascript: or off-site "//host" value never becomes an href or src.
         return SuiteSearchUrl.SafeLink(document.Url, request) is not { } link || string.IsNullOrEmpty(document.Title) ? null : new HitView(document.Title, link,
             document.Type ?? HeartwoodIndexingStrategy.ArticleType, document.Summary ?? string.Empty, SuiteSearchUrl.SafeLink(document.Image, request),
-            document.Price is { } price ? HeartwoodFormat.FormatPrice(price, CultureInfo.CurrentCulture) : null, document.Category.FirstOrDefault(), document.Published);
+            document.Price is { } price ? HeartwoodFormat.FormatPrice(price, CultureInfo.CurrentCulture, document.CurrencySymbol ?? HeartwoodMarket.UnitedStates.Symbol) : null,
+            document.Category.FirstOrDefault(), document.Published);
     }
 }
 
@@ -73,6 +74,9 @@ public sealed class FilterSearch(ISuiteSearchBinder binder, ISuiteSearchService 
     /// <summary>Most results one page shows; more than any category or the journal holds.</summary>
     public const int PageSize = 48;
 
+    /// <summary>The store index of the page's language: British English pages have their own, priced in pounds.</summary>
+    public string StoreIndex => HeartwoodMarket.For(language.Get()).IndexName;
+
     /// <summary>Binds <paramref name="values"/> to <paramref name="definition"/>, runs the search and builds the results and filter panel.</summary>
     /// <param name="definition">The search definition.</param>
     /// <param name="values">Request values: the query string, plus any value the page supplies itself.</param>
@@ -95,7 +99,7 @@ public sealed class FilterSearch(ISuiteSearchBinder binder, ISuiteSearchService 
 
         // Describe hides filters for content types that are not in the results; the headings and sort labels then follow the page's language.
         var panel = FilterPanelView.Build(bound, strings.Filters(bound, binder.Describe(bound, response)).Where(entry => entry.Visible),
-            HeartwoodSearches.Presets(storeStrings), path, bound.Request.Query, fixedFilter);
+            HeartwoodSearches.Presets(storeStrings, HeartwoodMarket.For(bound.Request.LanguageName)), path, bound.Request.Query, fixedFilter);
         return new FilterResultsView(hits, response.TotalHits, panel);
     }
 }

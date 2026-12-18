@@ -68,7 +68,7 @@ public sealed class CategoryPageController(Catalog catalog, IContentRetriever co
         var values = Request.Query
             .Where(pair => !string.Equals(pair.Key, HeartwoodSearches.CategoryFilter, StringComparison.OrdinalIgnoreCase))
             .Append(new(HeartwoodSearches.CategoryFilter, new StringValues([.. categories])));
-        var results = search.Run(HeartwoodSearches.Shop, values, new SuiteSearchRequest { IndexName = HeartwoodIndexingStrategy.IndexName },
+        var results = search.Run(HeartwoodSearches.Shop, values, new SuiteSearchRequest { IndexName = search.StoreIndex },
             Url, Request.PathBase + Request.Path, HeartwoodSearches.CategoryFilter);
 
         return View(new CategoryViewModel(page, results));
@@ -117,7 +117,7 @@ public sealed class JournalPageController(IContentRetriever content, FilterSearc
         var values = Request.Query.ContainsKey("sort") ? Request.Query : Request.Query.Append(new("sort", DefaultSort));
         var articlesOnly = new SuiteSearchRequest
         {
-            IndexName = HeartwoodIndexingStrategy.IndexName,
+            IndexName = search.StoreIndex,
             Facets = new Dictionary<string, IReadOnlyList<string>> { [HeartwoodIndexingStrategy.TypeField] = [HeartwoodIndexingStrategy.ArticleType] },
         };
 

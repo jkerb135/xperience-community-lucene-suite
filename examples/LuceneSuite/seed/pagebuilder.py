@@ -39,6 +39,23 @@ def use_template(page, lang, template, properties):
     print("template", template, page)
 
 
+def search_page(page, lang, search_name):
+    """Puts the search page's variant in `lang` on the Search page template over the declared search `search_name`, and adds its widgets.
+
+    The template sets the search; the widgets leave Search empty ("Use the page's search"), and the search box submits to the page itself.
+    """
+    use_template(page, lang, "Heartwood.SearchPage", {"Search": search_name})
+    build(page, lang, [
+        ("Heartwood.Band", {}, [(0, "Heartwood.SearchSwitcher", {}), (0, "XperienceCommunity.LuceneSuite.SearchBox", {
+            "ResultsPage": [{"WebPageGuid": page}], "Label": "Search", "Placeholder": "Gouges, chucks, bowl blanks"})]),
+        ("Heartwood.Sidebar", {}, [
+            (0, "XperienceCommunity.LuceneSuite.SearchFilters", {}),
+            (1, "XperienceCommunity.LuceneSuite.SearchResults", {"ShowRuleOutput": True, "ShowDidYouMean": True,
+                                                                  "ShowCount": True, "ShowPagination": True}),
+        ]),
+    ])
+
+
 def main():
     """Looks the pages up by URL slug and builds their layouts."""
     lang = call("GET", "/languages")["items"][0]["id"]
@@ -61,18 +78,7 @@ def main():
     build(page("shop"), lang, [
         ("Heartwood.Band", {}, [(0, shelf, {"Category": ref(slug), "Count": 4}) for slug in categories]),
     ])
-    search = ref("search")
-    # The template sets the search; the widgets leave Search empty ("Use the page's search").
-    use_template(page("search"), lang, "Heartwood.SearchPage", {"Search": "Store"})
-    build(page("search"), lang, [
-        ("Heartwood.Band", {}, [(0, "Heartwood.SearchSwitcher", {}), (0, "XperienceCommunity.LuceneSuite.SearchBox", {
-            "ResultsPage": search, "Label": "Search", "Placeholder": "Gouges, chucks, bowl blanks"})]),
-        ("Heartwood.Sidebar", {}, [
-            (0, "XperienceCommunity.LuceneSuite.SearchFilters", {}),
-            (1, "XperienceCommunity.LuceneSuite.SearchResults", {"ShowRuleOutput": True, "ShowDidYouMean": True,
-                                                                  "ShowCount": True, "ShowPagination": True}),
-        ]),
-    ])
+    search_page(page("search"), lang, "Store")
 
 
 if __name__ == "__main__":

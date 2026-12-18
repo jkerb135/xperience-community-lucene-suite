@@ -18,6 +18,10 @@
 
     // The page culture, for example en-US or de-DE, which Kentico sets from the page's language; the header search reads its language from it.
     string pageCulture = System.Globalization.CultureInfo.CurrentCulture.Name;
+
+    // British English pages have their own index: the header types ahead and suggests from it.
+    string headerApiPath = HeartwoodSearches.HeaderApiPathFor(Language.Name);
+    string suggestionIndex = HeartwoodMarket.For(Language.Name).IndexName;
 }
 <!DOCTYPE html>
 <html lang="@pageCulture">
@@ -39,7 +43,7 @@
     <header class="hw-band">
         <div class="hw-band__inner">
             <a class="hw-wordmark" href="@(prefix.Length > 0 ? prefix : "/")">Heartwood <span>Supply</span></a>
-            <form class="hw-search" role="search" method="get" action="@searchPath" data-hw-autocomplete="@(Context.Request.PathBase + HeartwoodSearches.HeaderApiPath)" data-hw-suggest="@SearchPages.SuggestUrl(Context)" data-hw-index="@HeartwoodIndexingStrategy.IndexName" data-hw-events="@SearchPages.EventsUrl(Context)">
+            <form class="hw-search" role="search" method="get" action="@searchPath" data-hw-autocomplete="@(Context.Request.PathBase + headerApiPath)" data-hw-suggest="@SearchPages.SuggestUrl(Context)" data-hw-index="@suggestionIndex" data-hw-events="@SearchPages.EventsUrl(Context)">
                 <label class="hw-search__label" for="hw-q">@StoreStrings["Search the shop and journal"]</label>
                 <div class="hw-search__field">
                     <input class="hw-search__input" id="hw-q" type="search" name="@SuiteSearchUrl.QueryParameter" value="@query" maxlength="256" autocomplete="off" placeholder="@StoreStrings["Gouges, chucks, bowl blanks"]" />
@@ -61,6 +65,7 @@
         @RenderBody()
     </main>
     <footer class="hw-footer">
+        @await Component.InvokeAsync(typeof(Heartwood.Features.Pages.LanguageSwitch.LanguageSwitchViewComponent))
         <p>@StoreStrings["Heartwood Supply is a demonstration store for the Lucene Suite for Xperience by Kentico. Nothing here is for sale."]</p>
         @* The sentence is translated as text and encoded; only the fixed Unsplash link is inserted as markup. *@
         <p>@Html.Raw(string.Format(System.Net.WebUtility.HtmlEncode(StoreStrings["Photos from {0}; brands and products are invented."]), "<a href=\"https://unsplash.com\">Unsplash</a>"))</p>

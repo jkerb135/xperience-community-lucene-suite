@@ -10,8 +10,9 @@ namespace Heartwood.Indexing;
 
 /// <summary>
 /// Creates the store's indexes on startup when they do not exist and queues a rebuild of each while it is empty, so a database restored from
-/// the CI repository searches without admin setup: <see cref="HeartwoodIndexingStrategy.IndexName"/> in every language, and the UK market's
-/// <see cref="HeartwoodUkIndexingStrategy.IndexName"/> in English. Never stops the site from starting: failures are logged, per index.
+/// the CI repository searches without admin setup: each <see cref="HeartwoodMarket"/>'s index over the languages of that market, both written by
+/// <see cref="HeartwoodIndexingStrategy"/>. A market none of whose languages exists yet (British English before the seed adds it) gets no
+/// index until a later start. Never stops the site from starting: failures are logged, per index.
 /// </summary>
 /// <param name="indexManager">Adds the index configuration.</param>
 /// <param name="storage">Reads the stored index configuration.</param>
@@ -44,23 +45,27 @@ internal sealed class HeartwoodIndexSeeder(
             return;
         }
 
-        await Seed(HeartwoodIndexingStrategy.IndexName, HeartwoodIndexingStrategy.StrategyName, null, cancellationToken);
-        // The UK market sells from the English pages only.
-        await Seed(HeartwoodUkIndexingStrategy.IndexName, HeartwoodUkIndexingStrategy.StrategyName, "en", cancellationToken);
+        string[] siteLanguages = [.. languages.Get().Select(language => language.ContentLanguageName)];
+        foreach (var market in new[] { HeartwoodMarket.UnitedStates, HeartwoodMarket.UnitedKingdom })
+        {
+            if (market.Languages(siteLanguages) is { Length: > 0 } marketLanguages)
+            {
+                await Seed(market.IndexName, marketLanguages, cancellationToken);
+            }
+        }
     }
 
     /// <summary>Creates one index if missing and queues its rebuild when it has no documents; logs a failure instead of throwing.</summary>
     /// <param name="indexName">The index.</param>
-    /// <param name="strategyName">The strategy that writes it.</param>
-    /// <param name="languageName">The one language it indexes; null for every language.</param>
+    /// <param name="languageNames">The languages it indexes.</param>
     /// <param name="cancellationToken">Stops reading the statistics or queuing the rebuild.</param>
-    private async Task Seed(string indexName, string strategyName, string? languageName, CancellationToken cancellationToken)
+    private async Task Seed(string indexName, string[] languageNames, CancellationToken cancellationToken)
     {
         try
         {
             if (await storage.GetIndexDataOrNullAsync(indexName) is null)
             {
-                indexManager.AddIndex(BuildIndexConfiguration(indexName, strategyName, languageName));
+                indexManager.AddIndex(BuildIndexConfiguration(indexName, languageNames));
                 logger.LogInformation("Created Lucene index {IndexName}.", indexName);
             }
 
@@ -86,9 +91,8 @@ internal sealed class HeartwoodIndexSeeder(
     /// reusable type so a product edit raises the event that reindexes the pages linking it.
     /// </summary>
     /// <param name="indexName">The index.</param>
-    /// <param name="strategyName">The strategy that writes it.</param>
-    /// <param name="languageName">The one language it indexes; null for every language.</param>
-    private LuceneIndexModel BuildIndexConfiguration(string indexName, string strategyName, string? languageName)
+    /// <param name="languageNames">The languages it indexes.</param>
+    private LuceneIndexModel BuildIndexConfiguration(string indexName, string[] languageNames)
     {
         // Unsaved path infos have ID 0, which is the path ID the content types below refer to.
         var path = new LuceneIncludedPathItemInfo
@@ -106,9 +110,9 @@ internal sealed class HeartwoodIndexSeeder(
         return new LuceneIndexModel
         {
             IndexName = indexName,
-            StrategyName = strategyName,
+            StrategyName = HeartwoodIndexingStrategy.StrategyName,
             AnalyzerName = "Standard",
-            LanguageNames = languageName is null ? [.. languages.Get().Select(language => language.ContentLanguageName)] : [languageName],
+            LanguageNames = [.. languageNames],
             Channels = [new LuceneIndexChannelConfiguration([path], contentTypes, [.. channels.Get()])],
             ReusableContentTypeNames = [Product.CONTENT_TYPE_NAME]
         };

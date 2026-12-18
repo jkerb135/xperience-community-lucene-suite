@@ -92,8 +92,8 @@ PRODUCTS = [
      "<p>Buff on with a soft cloth or a buffing wheel over oil or shellac.</p>"),
 ]
 
-# The UK market's prices in pounds, by SKU: fixed shop prices, not a live conversion. The floor lathe (HW-LA-302) is not sold in the UK,
-# so it has none and stays out of the UK index.
+# The British English store's prices in pounds, by SKU: fixed shop prices, not a live conversion. The floor lathe (HW-LA-302) is not sold
+# in the UK, so it has none and stays out of the British English index.
 GBP_PRICES = {
     "HW-TT-101": 105, "HW-TT-102": 72, "HW-TT-103": 119, "HW-TT-104": 48,
     "HW-CF-201": 195, "HW-CF-202": 96, "HW-CF-203": 36, "HW-CF-204": 32,
@@ -101,6 +101,12 @@ GBP_PRICES = {
     "HW-TB-401": 28, "HW-TB-402": 34, "HW-TB-403": 19, "HW-TB-404": 105,
     "HW-SH-501": 155, "HW-SH-502": 64, "HW-SH-503": 40, "HW-SH-504": 89,
     "HW-FA-601": 48, "HW-FA-602": 18, "HW-FA-603": 15, "HW-FA-604": 21,
+}
+
+# US spellings and their British ones, for the British English (en-GB) copies of the product and article text. Whole words only, so
+# "centers" is matched on its own; the British English index's synonyms (Features/Search/Synonyms) pair the same words for search.
+BRITISH_SPELLINGS = {
+    "color": "colour", "gray": "grey", "center": "centre", "centers": "centres", "centering": "centring", "stabilize": "stabilise",
 }
 
 ARTICLES = [

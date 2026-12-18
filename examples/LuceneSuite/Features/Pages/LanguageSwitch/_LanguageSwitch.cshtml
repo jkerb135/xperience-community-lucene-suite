@@ -1,0 +1,11 @@
+@using Heartwood.Features.Pages.LanguageSwitch
+@model IReadOnlyList<LanguageLink>
+@* Outside Views/, so the store's strings are injected here rather than by _ViewImports. *@
+@inject Microsoft.Extensions.Localization.IStringLocalizer<Heartwood.Resources.HeartwoodSearchStrings> StoreStrings
+@* Each language's name is written in that language, so its lang attribute tells screen readers how to say it. *@
+<nav class="hw-languages" aria-label="@StoreStrings["Language"]">
+    @foreach (var link in Model)
+    {
+        <a href="@link.Href" hreflang="@link.Culture" lang="@link.Culture" aria-current="@(link.IsCurrent ? "page" : null)">@link.DisplayName</a>
+    }
+</nav>

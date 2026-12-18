@@ -1,5 +1,8 @@
 using System.Globalization;
 
+using Heartwood.Indexing;
+using Heartwood.Models;
+
 namespace Heartwood;
 
 /// <summary>Writes prices and dates the way the store shows them, in the culture of the visitor's page language.</summary>
@@ -19,6 +22,17 @@ public static class HeartwoodFormat
         var format = (NumberFormatInfo)culture.NumberFormat.Clone();
         format.CurrencySymbol = symbol;
         return price.ToString("C0", format);
+    }
+
+    /// <summary>A product's price in the market of the page language, formatted by <see cref="FormatPrice"/>: pounds on British English pages, dollars on every other.</summary>
+    /// <param name="product">The product.</param>
+    /// <param name="languageName">The page's language code name.</param>
+    /// <param name="culture">The culture whose number format is used, usually the page's.</param>
+    /// <returns>The display text; null when the product is not sold in that market.</returns>
+    public static string? FormatProductPrice(Product product, string? languageName, CultureInfo culture)
+    {
+        var market = HeartwoodMarket.For(languageName);
+        return market.Price(product) is { } price ? FormatPrice(price, culture, market.Symbol) : null;
     }
 
     /// <summary>

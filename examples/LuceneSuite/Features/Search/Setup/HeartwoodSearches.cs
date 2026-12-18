@@ -34,6 +34,9 @@ public static class HeartwoodSearches
     /// <summary>Path of the header's type-ahead endpoint, which the header search script reads from the layout.</summary>
     public const string HeaderApiPath = "/api/autocomplete";
 
+    /// <summary>Path of the header's type-ahead endpoint on British English pages, over the British store search.</summary>
+    public const string BritishHeaderApiPath = "/api/autocomplete/en-gb";
+
     /// <summary>Path of the sections page's main search: products only, over the <see cref="Shop"/> filters, tracked as "Shop sections".</summary>
     public const string ShopApiPath = "/api/search/shop";
 
@@ -96,8 +99,14 @@ public static class HeartwoodSearches
     /// </summary>
     public static readonly SuiteSearchDefinition<HeartwoodDocument> Store = StoreOver(HeartwoodIndexingStrategy.IndexName);
 
-    /// <summary>The store search over the UK market's index, with prices in pounds: the same filters as <see cref="Store"/>.</summary>
-    public static readonly SuiteSearchDefinition<HeartwoodDocument> StoreUk = StoreOver(HeartwoodUkIndexingStrategy.IndexName);
+    /// <summary>The store search over the British English pages' index, with prices in pounds: the same filters as <see cref="Store"/>.</summary>
+    public static readonly SuiteSearchDefinition<HeartwoodDocument> StoreBritish = StoreOver(HeartwoodMarket.BritishIndexName);
+
+    /// <summary>The header's type-ahead endpoint for a page language: the British one on British English pages, the store's on every other.</summary>
+    /// <param name="languageName">The page's language code name.</param>
+    /// <returns>The endpoint's path.</returns>
+    public static string HeaderApiPathFor(string? languageName) =>
+        HeartwoodMarket.For(languageName) == HeartwoodMarket.UnitedKingdom ? BritishHeaderApiPath : HeaderApiPath;
 
     /// <summary>The store search's filters over one market's index.</summary>
     /// <param name="indexName">The market's index.</param>

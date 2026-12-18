@@ -49,21 +49,36 @@ public sealed class HeartwoodIndexingStrategyTests
         Assert.Null(await Map(Page(pageSecured, productSecured: true, cardTitle: null), pageSecured, includeSecured: true));
     }
 
-    // Bug: the UK index shows a product in dollars or dollar buckets, lists a product the UK does not sell, or the US index loses that product.
+    // Bug: a British English page is priced in dollars or dollar buckets, lists a product the UK does not sell, or an English or German page
+    // is priced in pounds or loses that product.
     [Theory]
     [InlineData(105, 105d, "£", "£40 – £119")]
     [InlineData(0, null, null, null)]
-    public async Task UkIndex_PricesAProductInPounds_AndLeavesOutOneWithoutAGbpPrice(int gbp, double? price, string? symbol, string? bucket)
+    public async Task BritishEnglishPage_IsPricedInPounds_AndLeavesOutAProductWithoutAGbpPrice(int gbp, double? price, string? symbol, string? bucket)
     {
         var page = Page(pageSecured: false, productSecured: false, cardTitle: null);
         page.ProductPageProduct.Single().ProductPrice = 129;
         page.ProductPageProduct.Single().ProductPriceGBP = gbp;
 
-        var uk = await Map(page, pageSecured: false, includeSecured: false, uk: true);
-        var us = await Map(page, pageSecured: false, includeSecured: false);
+        var british = await Map(page, pageSecured: false, includeSecured: false, language: "en-GB");
 
-        Assert.Equal((price, symbol, bucket), (uk?.GetField("Price").GetDoubleValue(), uk?.Get("CurrencySymbol"), uk?.GetField(HeartwoodIndexingStrategy.PriceRangeFacet).GetStringValue()));
-        Assert.Equal((129d, "$", "$50 – $149"), (us!.GetField("Price").GetDoubleValue(), us.Get("CurrencySymbol"), us.GetField(HeartwoodIndexingStrategy.PriceRangeFacet).GetStringValue()));
+        Assert.Equal((price, symbol, bucket), (british?.GetField("Price").GetDoubleValue(), british?.Get("CurrencySymbol"), british?.GetField(HeartwoodIndexingStrategy.PriceRangeFacet).GetStringValue()));
+        foreach (string language in new[] { "en", "de" })
+        {
+            var other = await Map(page, pageSecured: false, includeSecured: false, language: language);
+            Assert.Equal((129d, "$", "$50 – $149"), (other!.GetField("Price").GetDoubleValue(), other.Get("CurrencySymbol"), other.GetField(HeartwoodIndexingStrategy.PriceRangeFacet).GetStringValue()));
+        }
+    }
+
+    // Bug: English pages are written to the British English index (or British English pages to the main one), so a search there shows the
+    // other language's text and prices.
+    [Fact]
+    public void EachMarketsIndex_HoldsOnlyItsOwnLanguages()
+    {
+        string[] site = ["en", "de", "en-GB"];
+
+        Assert.Equal(["en", "de"], HeartwoodMarket.UnitedStates.Languages(site));
+        Assert.Equal(["en-GB"], HeartwoodMarket.UnitedKingdom.Languages(site));
     }
 
     /// <summary>A product page secured to HR and Billing (or public), linking one product secured to HR (or public).</summary>
@@ -82,14 +97,12 @@ public sealed class HeartwoodIndexingStrategyTests
         ],
     };
 
-    /// <summary>Maps <paramref name="page"/> as the strategy does after retrieving it: the US index's strategy, or the UK market's when <paramref name="uk"/> is true.</summary>
-    private static Task<Document?> Map(ProductPage page, bool pageSecured, bool includeSecured, bool uk = false)
+    /// <summary>Maps <paramref name="page"/> in <paramref name="language"/> as the strategy does after retrieving it.</summary>
+    private static Task<Document?> Map(ProductPage page, bool pageSecured, bool includeSecured, string language = "en")
     {
         var options = Options.Create(new LuceneSearchOptions { IncludeSecuredItems = includeSecured });
-        var strategy = uk
-            ? new HeartwoodUkIndexingStrategy(null!, null!, null!, options, NullLogger<HeartwoodIndexingStrategy>.Instance)
-            : new HeartwoodIndexingStrategy(null!, null!, null!, options, NullLogger<HeartwoodIndexingStrategy>.Instance);
-        var item = new IndexEventWebPageItemModel(1, Guid.NewGuid(), "en", ProductPage.CONTENT_TYPE_NAME, "payroll", pageSecured, 1, 1, "Heartwood", "/shop/payroll", 0);
+        var strategy = new HeartwoodIndexingStrategy(null!, null!, null!, options, NullLogger<HeartwoodIndexingStrategy>.Instance);
+        var item = new IndexEventWebPageItemModel(1, Guid.NewGuid(), language, ProductPage.CONTENT_TYPE_NAME, "payroll", pageSecured, 1, 1, "Heartwood", "/shop/payroll", 0);
         return strategy.Map(page, item);
     }
 
