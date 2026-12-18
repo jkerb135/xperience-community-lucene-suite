@@ -1,0 +1,10 @@
+@model IntranetPage
+@{
+    ViewData["Title"] = Model.Title;
+}
+<article>
+    <h1>@Model.Title</h1>
+    <p>@Model.Summary</p>
+    @* Rich text written by editors in the admin. *@
+    @Html.Raw(Model.Body)
+</article>

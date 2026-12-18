@@ -14,6 +14,9 @@ builder.Services.AddKentico(features => features.UseWebPageRouting());
 builder.Services.AddIntranetMembership();
 builder.Services.AddControllersWithViews();
 
+// Development only: the demo member roles and members, with the password from Heartwood:DemoMemberPassword.
+builder.Services.AddHostedService<IntranetMemberSeeder>();
+
 var app = builder.Build();
 app.InitKentico();
 
