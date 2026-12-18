@@ -172,8 +172,8 @@ XperienceCommunity.Lucene.Suite.Admin.Rules.RuleItemsResult.RuleItemsResult(Syst
 XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonClientProperties
 XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonClientProperties.MaxConditions.get -> int
 XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonClientProperties.MaxConditions.set -> void
-XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonClientProperties.MaxContexts.get -> int
-XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonClientProperties.MaxContexts.set -> void
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonClientProperties.MaxContactGroups.get -> int
+XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonClientProperties.MaxContactGroups.set -> void
 XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonClientProperties.RuleJsonClientProperties() -> void
 XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonSection
 XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonSection.Actions = 1 -> XperienceCommunity.Lucene.Suite.Admin.Rules.RuleJsonSection
@@ -301,8 +301,8 @@ XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.ApplyRules.ge
 XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.ApplyRules.set -> void
 XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.ApplySynonyms.get -> bool
 XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.ApplySynonyms.set -> void
-XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.Contexts.get -> System.Collections.Generic.List<string!>?
-XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.Contexts.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.ContactGroups.get -> System.Collections.Generic.List<string!>?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.ContactGroups.set -> void
 XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.Facets.get -> System.Collections.Generic.Dictionary<string!, System.Collections.Generic.List<string!>!>?
 XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.Facets.set -> void
 XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.Page.get -> int
@@ -317,10 +317,6 @@ XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.IsFace
 XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.IsFaceted.set -> void
 XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.KeyFields.get -> System.Collections.Generic.IReadOnlyList<string!>!
 XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.KeyFields.set -> void
-XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.MaxContextLength.get -> int
-XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.MaxContextLength.set -> void
-XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.MaxContexts.get -> int
-XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.MaxContexts.set -> void
 XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.MaxResultWindow.get -> int
 XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.MaxResultWindow.set -> void
 XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.PageSize.get -> int

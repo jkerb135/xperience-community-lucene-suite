@@ -4,12 +4,14 @@ using System.Resources;
 using CMS.Helpers;
 using CMS.Websites;
 
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using XperienceCommunity.Lucene.Suite.Activities;
 using XperienceCommunity.Lucene.Suite.Documents;
+using XperienceCommunity.Lucene.Suite.Rules;
 using XperienceCommunity.Lucene.Suite.Searches;
 using XperienceCommunity.Lucene.Suite.Widgets.PageBuilder;
 using XperienceCommunity.Lucene.Suite.Widgets.Resources;
@@ -17,17 +19,35 @@ using XperienceCommunity.Lucene.Suite.Widgets.Search;
 
 namespace XperienceCommunity.Lucene.Suite.Tests;
 
-/// <summary>Contact-group contexts over the real filtering and caching path; the contact and the Kentico query are stubbed (null groups = lookup failure).</summary>
+/// <summary>
+/// The contact group reader over its real preview, filtering, caching and failure path; the contact and the Kentico query are stubbed (null groups =
+/// lookup failure).
+/// </summary>
 /// <param name="contactId">The current contact's id, or null for no contact.</param>
 /// <param name="groups">The contact's group names, or null to fail the lookup.</param>
-internal sealed class StubGroups(int? contactId, IEnumerable<string>? groups)
-    : SuiteContactGroupContexts(null!, null!, null!, new PassThroughCache(), new CustomerDataPlatformGuard(false), TimeProvider.System, NullLogger<SuiteContactGroupContexts>.Instance)
+/// <param name="http">The current request, for the preview state; null is outside a request.</param>
+/// <param name="logger">Receives lookup failures; null discards them.</param>
+internal sealed class StubGroups(int? contactId, IEnumerable<string>? groups, IHttpContextAccessor? http = null, ILogger<ContactGroupReader>? logger = null)
+    : ContactGroupReader(null!, http ?? new HttpContextAccessor(), null!, null!, new PassThroughCache(), new CustomerDataPlatformGuard(false), TimeProvider.System,
+        logger ?? NullLogger<ContactGroupReader>.Instance)
 {
     /// <inheritdoc/>
     protected override int? CurrentContactId() => contactId;
 
     /// <inheritdoc/>
     protected override IEnumerable<string> LoadGroups(int contactId) => groups ?? throw new InvalidOperationException("db down");
+}
+
+/// <summary>The contact group check of a save over a fixed set of contact groups.</summary>
+/// <param name="existing">The existing contact groups' code names, or null when every name exists.</param>
+internal sealed class KnownContactGroups(params string[]? existing) : ContactGroupNames(null!, new CustomerDataPlatformGuard(false))
+{
+    /// <summary>A check under which every contact group exists.</summary>
+    public static KnownContactGroups Every { get; } = new(null);
+
+    /// <inheritdoc/>
+    public override IReadOnlySet<string> Missing(IReadOnlyCollection<string> names) =>
+        existing is null ? new HashSet<string>() : names.Except(existing, StringComparer.Ordinal).ToHashSet(StringComparer.Ordinal);
 }
 
 /// <summary>A Kentico cache that caches nothing: every load runs its loader.</summary>

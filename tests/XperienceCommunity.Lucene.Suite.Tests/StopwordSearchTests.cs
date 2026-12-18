@@ -179,8 +179,8 @@ public sealed class StopwordSearchTests
         var request = Request("buy the matrix");
         RuleDefinition[] rules =
         [
-            new(1, Index, 1, true, null, null, [new RuleQueryCondition(RuleAnchoring.Is, "buy the matrix", [], [])], new RuleActions([], [Film], [], null)),
-            new(2, Index, 2, true, null, null, [new RuleQueryCondition(RuleAnchoring.Is, "matrix", [], [])], new RuleActions([], [Matrix], [], null)),
+            new(1, Index, 1, true, null, null, [new RuleQueryCondition(RuleAnchoring.Is, "buy the matrix", [], null)], new RuleActions([], [Film], [], null)),
+            new(2, Index, 2, true, null, null, [new RuleQueryCondition(RuleAnchoring.Is, "matrix", [], null)], new RuleActions([], [Matrix], [], null)),
         ];
 
         var response = Service(new FixedStopwords(BuyThe), FixedSynonyms.None, new FixedRules(rules), new DefaultSearchQueryFactory(Options.Create(SearchOptions())))

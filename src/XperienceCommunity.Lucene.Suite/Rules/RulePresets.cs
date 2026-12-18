@@ -5,7 +5,7 @@ using XperienceCommunity.Lucene.Suite.Rules;
 // Names and descriptions are admin resource keys, so editors read them in their admin language.
 [assembly: RegisterRuleCondition<QueryTextCondition>(RulePresets.QueryText, "{$lucenesuite.rules.type.querytext.name$}", Description = "{$lucenesuite.rules.type.querytext.description$}", IconName = "xp-magnifier")]
 [assembly: RegisterRuleCondition<FacetCondition>(RulePresets.Facet, "{$lucenesuite.rules.type.facet.name$}", Description = "{$lucenesuite.rules.type.facet.description$}", IconName = "xp-funnel")]
-[assembly: RegisterRuleCondition<VisitorContextCondition>(RulePresets.VisitorContext, "{$lucenesuite.rules.type.visitorcontext.name$}", Description = "{$lucenesuite.rules.type.visitorcontext.description$}", IconName = "xp-users")]
+[assembly: RegisterRuleCondition<ContactGroupCondition>(RulePresets.ContactGroup, "{$lucenesuite.rules.type.contactgroup.name$}", Description = "{$lucenesuite.rules.type.contactgroup.description$}", IconName = "xp-users")]
 [assembly: RegisterRuleCondition<QueryMatchesFieldCondition>(RulePresets.QueryMatchesField, "{$lucenesuite.rules.type.querymatchesfield.name$}", Description = "{$lucenesuite.rules.type.querymatchesfield.description$}", IconName = "xp-tag")]
 [assembly: RegisterRuleAction<PinAction>(RulePresets.Pin, "{$lucenesuite.rules.type.pin.name$}", Description = "{$lucenesuite.rules.type.pin.description$}", IconName = "xp-pin")]
 [assembly: RegisterRuleAction<HideAction>(RulePresets.Hide, "{$lucenesuite.rules.type.hide.name$}", Description = "{$lucenesuite.rules.type.hide.description$}", IconName = "xp-eye-slash")]
@@ -23,8 +23,11 @@ internal static class RulePresets
     /// <summary>The applied facet value condition.</summary>
     public const string Facet = "LuceneSuite.Facet";
 
-    /// <summary>The visitor context condition.</summary>
-    public const string VisitorContext = "LuceneSuite.VisitorContext";
+    /// <summary>The contact group condition.</summary>
+    public const string ContactGroup = "LuceneSuite.ContactGroup";
+
+    /// <summary>The condition the contact group condition replaced; stored rules are rewritten to <see cref="ContactGroup"/> on upgrade.</summary>
+    public const string LegacyVisitorContext = "LuceneSuite.VisitorContext";
 
     /// <summary>The query-matches-a-field-value condition.</summary>
     public const string QueryMatchesField = "LuceneSuite.QueryMatchesField";
@@ -42,7 +45,7 @@ internal static class RulePresets
     public const string CustomData = "LuceneSuite.CustomData";
 
     /// <summary>Every built-in identifier, conditions then actions, in the order editors are offered them.</summary>
-    public static IReadOnlyList<string> All { get; } = [QueryText, Facet, VisitorContext, QueryMatchesField, Pin, Hide, Boost, CustomData];
+    public static IReadOnlyList<string> All { get; } = [QueryText, Facet, ContactGroup, QueryMatchesField, Pin, Hide, Boost, CustomData];
 
     /// <summary>The error a built-in condition or action throws when called like a custom one.</summary>
     /// <returns>The exception to throw.</returns>
@@ -69,11 +72,11 @@ public sealed class FacetConditionProperties : IRuleConditionProperties
     public string Value { get; set; } = string.Empty;
 }
 
-/// <summary>Settings of the built-in visitor context condition: the visitor has at least one of the contexts.</summary>
-public sealed class VisitorContextConditionProperties : IRuleConditionProperties
+/// <summary>Settings of the built-in contact group condition: the current contact is in at least one of the contact groups.</summary>
+public sealed class ContactGroupConditionProperties : IRuleConditionProperties
 {
-    /// <summary>Context names, for example contact group code names; empty matches any visitor.</summary>
-    public IReadOnlyList<string> Contexts { get; set; } = [];
+    /// <summary>Contact group code names, 1 to 20; a rule with none cannot be saved, and a stored one with none never matches.</summary>
+    public IReadOnlyList<string> ContactGroups { get; set; } = [];
 }
 
 /// <summary>Settings of the built-in condition that matches when the normalized query equals a value stored in a field.</summary>
@@ -141,12 +144,12 @@ internal sealed class FacetCondition : RuleCondition<FacetConditionProperties>
         throw RulePresets.EvaluatedByEngine();
 }
 
-/// <summary>The built-in visitor context condition; the rule engine evaluates it.</summary>
-internal sealed class VisitorContextCondition : RuleCondition<VisitorContextConditionProperties>
+/// <summary>The built-in contact group condition; the rule engine evaluates it.</summary>
+internal sealed class ContactGroupCondition : RuleCondition<ContactGroupConditionProperties>
 {
     /// <inheritdoc />
     /// <exception cref="NotSupportedException">Always.</exception>
-    public override ValueTask<bool> Evaluate(VisitorContextConditionProperties properties, RuleConditionContext context, CancellationToken cancellationToken) =>
+    public override ValueTask<bool> Evaluate(ContactGroupConditionProperties properties, RuleConditionContext context, CancellationToken cancellationToken) =>
         throw RulePresets.EvaluatedByEngine();
 }
 

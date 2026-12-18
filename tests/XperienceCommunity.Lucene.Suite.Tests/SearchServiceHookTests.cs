@@ -36,21 +36,21 @@ public sealed class SearchServiceHookTests
     [Fact]
     public void OnSearching_ChangesWhatRulesThePinsAndTheSearchSee()
     {
-        // The context rule boosts "product 8" and pins a toy; only the hook adds the context and the tools-only access filter.
-        var rule = new RuleDefinition(1, Index, 1, true, null, null, [new RuleQueryCondition(null, null, [], ["member"])],
+        // The rule on the query "product" boosts "product 8" and pins a toy; only the hook sets that query and the tools-only access filter.
+        var rule = new RuleDefinition(1, Index, 1, true, null, null, [new RuleQueryCondition(RuleAnchoring.Is, "product", [], null)],
             new RuleActions([new RulePin(Items[1], 1)], [], [new RuleBoost("Title", "8", 100)], null, false));
         var service = Service([rule]);
-        service.Searching = request => request with { Contexts = ["member"], AccessFilter = Kind("tools") };
+        service.Searching = request => request with { Query = "product", AccessFilter = Kind("tools") };
 
-        var response = service.Search(Request("product"));
+        var response = service.Search(Request(""));
 
         Assert.Equal(5, response.TotalHits);
         Assert.All(response.Hits, hit => Assert.Equal(0, Array.IndexOf(Items, hit.ItemGuid!.Value) % 2));
         Assert.Equal(Items[8], response.Hits[0].ItemGuid);
         Assert.Equal([1], response.FiredRuleIds);
 
-        // Without the hook the rule's context is missing: nothing fires and every product is found.
-        var plain = Service([rule]).Search(Request("product"));
+        // Without the hook the rule's query is missing: nothing fires and every product is found.
+        var plain = Service([rule]).Search(Request(""));
         Assert.Empty(plain.FiredRuleIds);
         Assert.Equal(10, plain.TotalHits);
     }

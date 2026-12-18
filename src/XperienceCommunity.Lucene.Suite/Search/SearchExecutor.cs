@@ -59,8 +59,6 @@ internal sealed class SearchExecutor(
     internal const int MaxTextLength = 256;
     internal const int MaxFacetDimensions = 20;
     internal const int MaxFacetValues = 50;
-    internal const int MaxContexts = 50;
-    internal const int MaxContextLength = 100;
 
     /// <summary>Most boosts applied to one query; each adds a nesting level, so the strongest are kept.</summary>
     internal const int MaxBoosts = 200;
@@ -153,26 +151,6 @@ internal sealed class SearchExecutor(
         if (request.Filters.Any(filter => filter is null))
         {
             throw new ArgumentException("Filters must not contain null.", nameof(request));
-        }
-
-        if (request.Contexts is null)
-        {
-            throw new ArgumentException("Contexts must not be null.", nameof(request));
-        }
-        if (request.Contexts.Count > MaxContexts)
-        {
-            throw new ArgumentOutOfRangeException(nameof(request), request.Contexts.Count, $"At most {MaxContexts} contexts are allowed.");
-        }
-        foreach (string context in request.Contexts)
-        {
-            if (string.IsNullOrWhiteSpace(context))
-            {
-                throw new ArgumentException("Contexts must not be empty.", nameof(request));
-            }
-            if (context.Length > MaxContextLength)
-            {
-                throw new ArgumentOutOfRangeException(nameof(request), context.Length, $"Contexts must not exceed {MaxContextLength} characters.");
-            }
         }
 
         int valueCount = 0;

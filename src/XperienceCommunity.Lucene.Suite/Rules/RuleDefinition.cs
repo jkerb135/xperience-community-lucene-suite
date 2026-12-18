@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace XperienceCommunity.Lucene.Suite.Rules;
 
@@ -89,8 +90,15 @@ internal sealed record RuleMetadata(int Id, string IndexName, int Priority, bool
 /// <param name="Anchoring">How <paramref name="Pattern"/> is compared; null together with a null pattern means any query.</param>
 /// <param name="Pattern">Normalized pattern; null means any query, "" with <see cref="RuleAnchoring.Is"/> means the empty (browse) query.</param>
 /// <param name="Facets">Facet pairs that must all be applied.</param>
-/// <param name="Contexts">Visitor contexts of which at least one must be present; empty means any visitor.</param>
-internal sealed record RuleQueryCondition(RuleAnchoring? Anchoring, string? Pattern, IReadOnlyList<RuleFacet> Facets, IReadOnlyList<string> Contexts);
+/// <param name="ContactGroups">
+/// Contact group code names of which the current contact must be in at least one; null asks nothing of the visitor, and an empty list never
+/// matches. Read from <c>contexts</c> in rules stored as a condition array.
+/// </param>
+internal sealed record RuleQueryCondition(
+    RuleAnchoring? Anchoring,
+    string? Pattern,
+    IReadOnlyList<RuleFacet> Facets,
+    [property: JsonPropertyName("contexts")] IReadOnlyList<string>? ContactGroups);
 
 /// <summary>An applied facet value.</summary>
 /// <param name="Dimension">Facet dimension (ordinal).</param>
@@ -158,8 +166,8 @@ internal static class RuleLimits
     /// <summary>Facet pairs per condition.</summary>
     public const int Facets = 10;
 
-    /// <summary>Contexts per condition.</summary>
-    public const int Contexts = 20;
+    /// <summary>Contact groups per condition.</summary>
+    public const int ContactGroups = 20;
 
     /// <summary>Pins per rule.</summary>
     public const int Pins = 300;

@@ -1,10 +1,11 @@
 using CMS.ContactManagement;
 
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using XperienceCommunity.Lucene.Suite.Activities;
-using XperienceCommunity.Lucene.Suite.Widgets.Search;
+using XperienceCommunity.Lucene.Suite.Rules;
 
 namespace XperienceCommunity.Lucene.Suite.Tests;
 
@@ -43,8 +44,9 @@ public sealed class CustomerDataPlatformGuardTests
         Assert.Equal(enabled, services.GetRequiredService<CustomerDataPlatformGuard>().Enabled);
     }
 
+    // Bug: under the customer data platform, which replaces contact groups with segments, contact group rules still read and match stale groups.
     [Fact]
-    public void ContactGroupContexts_UnderTheCustomerDataPlatform_AreEmpty_WithoutReadingTheContactOrTheGroups()
+    public void ContactGroups_UnderTheCustomerDataPlatform_AreEmpty_WithoutReadingTheContactOrTheGroups()
     {
         var on = new CountingGroups(cdpEnabled: true);
         Assert.Empty(on.Get());
@@ -56,9 +58,10 @@ public sealed class CustomerDataPlatformGuardTests
         Assert.Equal(2, off.Reads);
     }
 
-    /// <summary>Contact-group contexts for contact 1 in group "vip", counting reads of the contact and the groups.</summary>
+    /// <summary>The contact groups of contact 1, in group "vip", counting reads of the contact and the groups.</summary>
     private sealed class CountingGroups(bool cdpEnabled)
-        : SuiteContactGroupContexts(null!, null!, null!, new PassThroughCache(), new CustomerDataPlatformGuard(cdpEnabled), TimeProvider.System, NullLogger<SuiteContactGroupContexts>.Instance)
+        : ContactGroupReader(null!, new HttpContextAccessor(), null!, null!, new PassThroughCache(), new CustomerDataPlatformGuard(cdpEnabled), TimeProvider.System,
+            NullLogger<ContactGroupReader>.Instance)
     {
         /// <summary>Reads of the contact and of its groups.</summary>
         public int Reads { get; private set; }

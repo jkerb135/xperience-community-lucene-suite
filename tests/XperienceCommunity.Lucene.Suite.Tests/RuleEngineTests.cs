@@ -47,15 +47,40 @@ public sealed class RuleEngineTests
         Assert.False(Fired(Evaluate([rule], facets: new() { ["type"] = ["article"], ["brand"] = ["Acme"] })));
     }
 
+    // Bug: a contact group rule fires for a visitor outside its groups, misses a visitor in only one of them, or a condition without contact
+    // groups stops firing for visitors without a group.
     [Fact]
-    public void Contexts_AreOred_AndAbsentMeansAnyVisitor()
+    public void ContactGroups_AreOred_AndAbsentMeansAnyVisitor()
     {
-        var rule = Rule(1, conditions: [Condition(contexts: ["vip", "b2b"])]);
+        var rule = Rule(1, conditions: [Condition(contactGroups: ["vip", "b2b"])]);
 
-        Assert.True(Fired(Evaluate([rule], contexts: ["b2b"])));
-        Assert.False(Fired(Evaluate([rule], contexts: ["guest"])));
+        Assert.True(Fired(Evaluate([rule], contactGroups: ["b2b"])));
+        Assert.False(Fired(Evaluate([rule], contactGroups: ["guest"])));
         Assert.False(Fired(Evaluate([rule])));
         Assert.True(Fired(Evaluate([Rule(1, conditions: [Condition()])])));
+    }
+
+    // Bug: a stored contact group condition whose groups were all removed matches every visitor (the old "any visitor" meaning), widening the
+    // rule's audience.
+    [Fact]
+    public void ContactGroups_Empty_NeverFire()
+    {
+        var rule = Rule(1, conditions: [Condition(contactGroups: [])]);
+
+        Assert.False(Fired(Evaluate([rule])));
+        Assert.False(Fired(Evaluate([rule], contactGroups: ["vip"])));
+    }
+
+    // Bug: the contact's groups are read for a search whose conditions already failed, or for a rule without a contact group condition, so
+    // every search pays for the lookup.
+    [Fact]
+    public void ContactGroups_AreReadOnlyForAConditionThatOtherwiseMatches()
+    {
+        var unread = new Lazy<IReadOnlySet<string>>(() => throw new InvalidOperationException("the contact's groups were read"));
+        var input = new RuleInput(Index, "coffee", new Dictionary<string, IReadOnlyList<string>>(), unread, Now);
+
+        Assert.True(Fired(RuleEngine.Evaluate([Rule(1, conditions: [Condition(RuleAnchoring.Is, "coffee")])], input)));
+        Assert.False(Fired(RuleEngine.Evaluate([Rule(1, conditions: [Condition(RuleAnchoring.Is, "tea", contactGroups: ["vip"])])], input)));
     }
 
     [Fact]
@@ -122,6 +147,7 @@ public sealed class RuleEngineTests
         """[{"anchoring":"contains","pattern":"1234567890"}]""",
         """[{"facets":[{"dimension":"type","value":"Article"},{"dimension":"brand","value":"Acme"}]}]""",
         """[{"contexts":["vip","b2b"]}]""",
+        """[{"contexts":[]}]""",
         """[{"anchoring":"is","pattern":"tea"},{"anchoring":"is","pattern":"coffee"}]""",
         """[{"anchoring":"startsWith","pattern":"coffee","facets":[{"dimension":"type","value":"Article"}],"contexts":["vip","b2b"]},{"anchoring":"is","pattern":"tea"}]""",
         """[{}]""",
@@ -141,7 +167,7 @@ public sealed class RuleEngineTests
         AssertSameFiring(stored, grouped);
     }
 
-    /// <summary>Asserts that two rules of the <c>articles</c> index fire on the same searches, over queries, facets and contexts that tell the presets apart.</summary>
+    /// <summary>Asserts that two rules of the <c>articles</c> index fire on the same searches, over queries, facets and contact groups that tell the presets apart.</summary>
     /// <param name="expected">One rule.</param>
     /// <param name="actual">The other rule.</param>
     internal static void AssertSameFiring(RuleDefinition expected, RuleDefinition actual)
@@ -152,9 +178,9 @@ public sealed class RuleEngineTests
             "coffee best grinder", "coffee grinders", "SKU 1234567890", "tea", "water",
         ];
         Dictionary<string, IReadOnlyList<string>>[] facets = [[], new() { ["type"] = ["Blog", "Article"], ["brand"] = ["Acme"] }, new() { ["type"] = ["Article"] }];
-        string[][] contexts = [[], ["b2b"], ["guest"], ["vip"]];
+        string[][] contactGroups = [[], ["b2b"], ["guest"], ["vip"]];
 
-        foreach (var input in queries.SelectMany(query => facets.SelectMany(facet => contexts.Select(context => Input(query, facet, context)))))
+        foreach (var input in queries.SelectMany(query => facets.SelectMany(facet => contactGroups.Select(groups => Input(query, facet, groups)))))
         {
             Assert.Equal(Fired(RuleEngine.Evaluate([expected], input)), Fired(RuleEngine.Evaluate([actual], input)));
         }
@@ -282,7 +308,7 @@ public sealed class RuleEngineTests
                 [
                     Condition(RuleAnchoring.Contains, $"term{i} coffee"),
                     Condition(RuleAnchoring.StartsWith, "coffee", facets: [new("type", "Article")]),
-                    Condition(RuleAnchoring.Is, $"exact {i}", contexts: ["vip"]),
+                    Condition(RuleAnchoring.Is, $"exact {i}", contactGroups: ["vip"]),
                 ],
                 pins: [new(Guid.NewGuid(), i % 20 + 1)],
                 boosts: [new("Title", $"v{i % 7}", 5)]))
@@ -335,16 +361,16 @@ public sealed class RuleEngineTests
             conditions ?? [],
             new RuleActions(pins ?? [], hides ?? [], boosts ?? [], userData is null ? null : JsonDocument.Parse(userData).RootElement.Clone(), respectFilters));
 
-    private static RuleQueryCondition Condition(RuleAnchoring? anchoring = null, string? pattern = null, RuleFacet[]? facets = null, string[]? contexts = null) =>
-        new(anchoring, pattern, facets ?? [], contexts ?? []);
+    private static RuleQueryCondition Condition(RuleAnchoring? anchoring = null, string? pattern = null, RuleFacet[]? facets = null, string[]? contactGroups = null) =>
+        new(anchoring, pattern, facets ?? [], contactGroups);
 
     private static RuleGroup Group(RuleMatch match, params RuleQueryCondition[] conditions) => new(match, conditions, []);
 
-    private static RuleInput Input(string? query, Dictionary<string, IReadOnlyList<string>>? facets = null, string[]? contexts = null) =>
-        new(Index, query, facets ?? [], new HashSet<string>(contexts ?? [], StringComparer.Ordinal), Now);
+    private static RuleInput Input(string? query, Dictionary<string, IReadOnlyList<string>>? facets = null, string[]? contactGroups = null) =>
+        new(Index, query, facets ?? [], new Lazy<IReadOnlySet<string>>(new HashSet<string>(contactGroups ?? [], StringComparer.Ordinal)), Now);
 
-    private static RuleOutcome Evaluate(RuleDefinition[] rules, string? query = "coffee", Dictionary<string, IReadOnlyList<string>>? facets = null, string[]? contexts = null) =>
-        RuleEngine.Evaluate(rules, Input(query, facets, contexts));
+    private static RuleOutcome Evaluate(RuleDefinition[] rules, string? query = "coffee", Dictionary<string, IReadOnlyList<string>>? facets = null, string[]? contactGroups = null) =>
+        RuleEngine.Evaluate(rules, Input(query, facets, contactGroups));
 
     private static bool Fired(RuleOutcome outcome) => outcome.FiredRuleIds.Count > 0;
 

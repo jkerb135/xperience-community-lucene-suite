@@ -25,11 +25,11 @@ public sealed class RuleTypeTests
     [InlineData("   ", new string[0])]
     public void ConditionContext_Words_AreWhatAnIsConditionMatches(string? query, string[] expected)
     {
-        var context = new RuleConditionContext("articles", null, query, new Dictionary<string, IReadOnlyList<string>>(), new HashSet<string>(), 1);
+        var context = new RuleConditionContext("articles", null, query, new Dictionary<string, IReadOnlyList<string>>(), new Lazy<IReadOnlySet<string>>(new HashSet<string>()), 1);
         var rule = new RuleDefinition(1, "articles", 1, true, null, null,
-            [new RuleQueryCondition(RuleAnchoring.Is, string.Join(' ', context.Words), [], [])], new RuleActions([], [A], [], null));
+            [new RuleQueryCondition(RuleAnchoring.Is, string.Join(' ', context.Words), [], null)], new RuleActions([], [A], [], null));
 
-        var outcome = RuleEngine.Evaluate([rule], new RuleInput("articles", query, new Dictionary<string, IReadOnlyList<string>>(), new HashSet<string>(), DateTime.UtcNow));
+        var outcome = RuleEngine.Evaluate([rule], new RuleInput("articles", query, new Dictionary<string, IReadOnlyList<string>>(), new Lazy<IReadOnlySet<string>>(new HashSet<string>()), DateTime.UtcNow));
 
         Assert.Equal(expected, context.Words);
         Assert.Equal([1], outcome.FiredRuleIds);
@@ -130,7 +130,7 @@ public sealed class RuleTypeTests
     [Theory]
     [InlineData(RuleTypeKind.Condition, "LuceneSuite.QueryText", typeof(QueryTextConditionProperties))]
     [InlineData(RuleTypeKind.Condition, "LuceneSuite.Facet", typeof(FacetConditionProperties))]
-    [InlineData(RuleTypeKind.Condition, "LuceneSuite.VisitorContext", typeof(VisitorContextConditionProperties))]
+    [InlineData(RuleTypeKind.Condition, "LuceneSuite.ContactGroup", typeof(ContactGroupConditionProperties))]
     [InlineData(RuleTypeKind.Condition, "LuceneSuite.QueryMatchesField", typeof(QueryMatchesFieldConditionProperties))]
     [InlineData(RuleTypeKind.Action, "LuceneSuite.Pin", typeof(PinActionProperties))]
     [InlineData(RuleTypeKind.Action, "LuceneSuite.Hide", typeof(HideActionProperties))]
@@ -163,7 +163,7 @@ public sealed class RuleTypeTests
     private static RuleTypeRegistry Registry() => new([typeof(RuleTypeTests).Assembly, typeof(RuleTypeRegistry).Assembly]);
 
     private static RuleConditionContext Context(string query) =>
-        new("articles", null, query, new Dictionary<string, IReadOnlyList<string>>(), new HashSet<string>(), 1);
+        new("articles", null, query, new Dictionary<string, IReadOnlyList<string>>(), new Lazy<IReadOnlySet<string>>(new HashSet<string>()), 1);
 
     private static CustomAttributeBuilder Condition<T>(string identifier)
         where T : RuleConditionBase =>

@@ -36,6 +36,43 @@ public sealed class RuleSerializerTests
         Assert.Equal((conditionsJson, actionsJson), RuleSerializer.Write(again));
     }
 
+    // Bug: a save stores a contact group condition naming a group that does not exist (so the rule silently never fires), the error is not on
+    // the name's field, or reading a stored rule fails once one of its groups was deleted.
+    [Fact]
+    public void UnknownContactGroup_FailsASave_AtItsField_ButAStoredRuleStillReads()
+    {
+        const string grouped = """{"groups":[{"conditions":[{"type":"LuceneSuite.ContactGroup","properties":{"contactGroups":["vip","gone"]}}]}]}""";
+        const string legacy = """[{"anchoring":"is","pattern":"tea","contexts":["gone","vip"]}]""";
+        IReadOnlySet<string> Missing(IReadOnlyCollection<string> names) => names.Where(name => name != "vip").ToHashSet();
+
+        var saved = Assert.Single(RuleSerializer.Parse(Metadata, grouped, HideOne, Missing).Errors);
+        var savedLegacy = Assert.Single(RuleSerializer.Parse(Metadata, legacy, HideOne, Missing).Errors);
+
+        Assert.Equal(("groups[0].conditions[0].properties.contactGroups[1]", "contactgroup.unknown"), (saved.Path, saved.Code));
+        Assert.Contains("gone", saved.Message, StringComparison.Ordinal);
+        Assert.Equal("conditions[0].contexts[0]", savedLegacy.Path);
+        Assert.Equal(["vip", "gone"], Assert.Single(Assert.Single(RuleSerializer.Parse(Metadata, grouped, HideOne).Definition!.Groups).Conditions).ContactGroups);
+    }
+
+    // Bug: a rule saved from code through the rule service stores a contact group that does not exist, or the error is not at its path.
+    [Fact]
+    public async Task RuleService_RefusesAnUnknownContactGroup()
+    {
+        var service = new SuiteRuleService(null!, new KnownIndexes("articles"), new RuleTypeRegistry([typeof(RuleTypeRegistry).Assembly]), new KnownContactGroups("vip"));
+        var rule = new SuiteRule
+        {
+            IndexName = "articles",
+            Name = "Members",
+            Groups = [new SuiteRuleGroup { Conditions = [SuiteRuleCondition.ContactGroup("vip", "gone")] }],
+            Actions = [SuiteRuleAction.Hide(new Guid(G1))],
+        };
+
+        var error = Assert.Single(await service.ValidateAsync(rule));
+
+        Assert.Equal(("groups[0].conditions[0].properties.contactGroups[1]", "contactgroup.unknown"), (error.Path, error.Code));
+        Assert.Empty(await service.ValidateAsync(rule with { Groups = [new SuiteRuleGroup { Conditions = [SuiteRuleCondition.ContactGroup("vip")] }] }));
+    }
+
     [Fact]
     public void EmptyPatternWithIs_IsTheBrowseQuery_AndValid()
     {
@@ -118,7 +155,7 @@ public sealed class RuleSerializerTests
         var group = Assert.Single(rule.Groups);
         Assert.Equal((RuleMatch.All, RuleMatch.Any), (rule.Match, group.Match));
         var text = Assert.Single(group.Conditions);
-        Assert.Equal((RuleAnchoring.Is, "red shoes", 0, 0), (text.Anchoring, text.Pattern, text.Facets.Count, text.Contexts.Count));
+        Assert.Equal((RuleAnchoring.Is, "red shoes", 0, 0), (text.Anchoring, text.Pattern, text.Facets.Count, text.ContactGroups?.Count ?? 0));
         var typed = Assert.Single(group.Typed);
         Assert.Equal(("Acme.CartValue", """{"min":50,"currency":"EUR"}"""), (typed.Type, typed.Properties?.GetRawText()));
         Assert.Equal(("Acme.Promote", """{"brand":"Hart"}"""), (Assert.Single(rule.TypedActions).Type, rule.TypedActions[0].Properties?.GetRawText()));
@@ -134,7 +171,7 @@ public sealed class RuleSerializerTests
                 {"type":"LuceneSuite.QueryMatchesField","properties":{"field":"Brand"}}]},
               {"match":"all","conditions":[
                 {"type":"LuceneSuite.Facet","properties":{"dimension":"Type","value":"Product"}},
-                {"type":"LuceneSuite.VisitorContext","properties":{"contexts":["vip","b2b"]}},
+                {"type":"LuceneSuite.ContactGroup","properties":{"contactGroups":["vip","b2b"]}},
                 {"type":"Acme.CartValue","properties":{"min":50}},
                 {"type":"Acme.Weekend"}]}]}
             """;
@@ -151,7 +188,7 @@ public sealed class RuleSerializerTests
         Assert.Equal(
             """{"match":"all","groups":[{"match":"any","conditions":[{"type":"LuceneSuite.QueryText","properties":{"anchoring":"startsWith","pattern":"hart"}},"""
             + """{"type":"LuceneSuite.QueryMatchesField","properties":{"field":"Brand"}}]},{"match":"all","conditions":["""
-            + """{"type":"LuceneSuite.Facet","properties":{"dimension":"Type","value":"Product"}},{"type":"LuceneSuite.VisitorContext","properties":{"contexts":["vip","b2b"]}},"""
+            + """{"type":"LuceneSuite.Facet","properties":{"dimension":"Type","value":"Product"}},{"type":"LuceneSuite.ContactGroup","properties":{"contactGroups":["vip","b2b"]}},"""
             + """{"type":"Acme.CartValue","properties":{"min":50}},{"type":"Acme.Weekend"}]}]}""",
             written.Conditions);
         Assert.Equal(
@@ -223,7 +260,7 @@ public sealed class RuleSerializerTests
         string Guids(int count) => string.Join(',', Enumerable.Range(0, count).Select(_ => $"\"{Guid.NewGuid()}\""));
         string Boosts(int count) => string.Join(',', Enumerable.Range(0, count).Select(i => $$"""{"field":"Title","value":"v{{i}}","strength":1}"""));
         string Facets(int count) => string.Join(',', Enumerable.Range(0, count).Select(i => $$"""{"dimension":"d","value":"v{{i}}"}"""));
-        string Contexts(int count) => string.Join(',', Enumerable.Range(0, count).Select(i => $"\"c{i}\""));
+        string ContactGroups(int count) => string.Join(',', Enumerable.Range(0, count).Select(i => $"\"c{i}\""));
         string Pin(string guid, int position) => $$"""{"itemGuid":"{{guid}}","position":{{position}}}""";
         string Boost(string field, string value, int strength) => $$"""{"field":"{{field}}","value":"{{value}}","strength":{{strength}}}""";
 
@@ -246,10 +283,10 @@ public sealed class RuleSerializerTests
             { Conditions($$"""{"facets":[{{Facets(11)}}]}"""), HideOne, "conditions[0].facets" },
             { Conditions("""{"facets":[{"dimension":"","value":"v"}]}"""), HideOne, "conditions[0].facets[0].dimension" },
             { Conditions($$"""{"facets":[{"dimension":"d","value":"{{new string('v', 201)}}"}]}"""), HideOne, "conditions[0].facets[0].value" },
-            { Conditions($$"""{"contexts":[{{Contexts(21)}}]}"""), HideOne, "conditions[0].contexts" },
+            { Conditions($$"""{"contexts":[{{ContactGroups(21)}}]}"""), HideOne, "conditions[0].contexts" },
             { Conditions("""{"contexts":["bad name"]}"""), HideOne, "conditions[0].contexts[0]" },
             { Conditions("""{"contexts":["vip\n"]}"""), HideOne, "conditions[0].contexts[0]" },
-            { Conditions($$"""{"contexts":["{{new string('c', 101)}}"]}"""), HideOne, "conditions[0].contexts[0]" },
+            { Conditions($$"""{"contexts":["{{new string('c', 201)}}"]}"""), HideOne, "conditions[0].contexts[0]" },
 
             // Pins.
             { NoConditions, $$"""{"pins":[{{Pin(G1, 0)}}]}""", "actions.pins[0].position" },
@@ -303,7 +340,10 @@ public sealed class RuleSerializerTests
             { Group(Entry("LuceneSuite.QueryText", """{"anchoring":"fuzzy"}""")), HideOneAction, "groups[0].conditions[0].properties.anchoring", "wrongtype" },
             { Group(Entry("LuceneSuite.QueryText", """{"pattern":"a","foo":1}""")), HideOneAction, "groups[0].conditions[0].properties.foo", "wrongtype" },
             { Group(Entry("LuceneSuite.Facet", """{"dimension":"","value":"v"}""")), HideOneAction, "groups[0].conditions[0].properties.dimension", "requiredmaxlength" },
-            { Group(Entry("LuceneSuite.VisitorContext", """{"contexts":["bad name"]}""")), HideOneAction, "groups[0].conditions[0].properties.contexts[0]", "context.name" },
+            { Group(Entry("LuceneSuite.ContactGroup", """{"contactGroups":["bad name"]}""")), HideOneAction, "groups[0].conditions[0].properties.contactGroups[0]", "contactgroup.name" },
+            { Group(Entry("LuceneSuite.ContactGroup", """{"contactGroups":[]}""")), HideOneAction, "groups[0].conditions[0].properties.contactGroups", "contactgroups.required" },
+            { Group(Entry("LuceneSuite.ContactGroup", "{}")), HideOneAction, "groups[0].conditions[0].properties.contactGroups", "contactgroups.required" },
+            { Group(Entry("LuceneSuite.ContactGroup", $$"""{"contactGroups":[{{string.Join(',', Enumerable.Range(0, 21).Select(i => $"\"g{i}\""))}}]}""")), HideOneAction, "groups[0].conditions[0].properties.contactGroups", "contactgroups.toomany" },
             { Group(Entry("LuceneSuite.QueryMatchesField", "{}")), HideOneAction, "groups[0].conditions[0].properties.field", "requiredmaxlength" },
 
             // The grouped shape's own rules.

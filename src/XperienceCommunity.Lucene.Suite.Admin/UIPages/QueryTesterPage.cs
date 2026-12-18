@@ -86,8 +86,6 @@ public sealed class QueryTesterPage(
         var settings = serviceProvider.GetRequiredService<IndexSettingsProvider>().GetOrDefaults(index.IndexName);
         properties.KeyFields = [.. settings.FieldWeights.Select(field => field.Key)];
         properties.TypoToleranceEnabled = settings.Typos.Enabled;
-        properties.MaxContexts = SearchExecutor.MaxContexts;
-        properties.MaxContextLength = SearchExecutor.MaxContextLength;
         properties.DraftSupported = DraftSupported();
         var fields = serviceProvider.GetRequiredService<IndexFieldCatalog>().Read(index);
         properties.IndexFields = fields.Fields;
@@ -273,7 +271,9 @@ public sealed class QueryTesterPage(
             ApplySynonyms = arguments.ApplySynonyms,
             ApplyStopwords = arguments.ApplyStopwords,
             ApplyTypoTolerance = arguments.ApplyTypoTolerance != false,
-            Contexts = arguments.Contexts ?? [],
+            // The simulated visitor's groups, never the admin's own; the client offers only the site's contact groups.
+            ContactGroups = (arguments.ContactGroups ?? []).Where(group => !string.IsNullOrWhiteSpace(group)).Take(ContactGroupAccess.MaxGroups)
+                .ToHashSet(StringComparer.Ordinal),
         };
     }
 
@@ -449,12 +449,6 @@ public sealed class QueryTesterClientProperties : TemplateClientProperties
     /// <summary>The index's effective searched fields (Index settings, else appsettings), in list order, shown as result columns.</summary>
     public IReadOnlyList<string> KeyFields { get; set; } = [];
 
-    /// <summary>Most contexts per search (server limit).</summary>
-    public int MaxContexts { get; set; }
-
-    /// <summary>Most characters per context (server limit).</summary>
-    public int MaxContextLength { get; set; }
-
     /// <summary>Whether draft field weights can be compared: false when the host registered its own query factory.</summary>
     public bool DraftSupported { get; set; }
 
@@ -547,8 +541,8 @@ public sealed class QueryTesterArguments
     /// <summary>Whether the index's stopwords are removed from the query.</summary>
     public bool ApplyStopwords { get; set; } = true;
 
-    /// <summary>Simulated contexts (contact group code names or free text), sent as the site would.</summary>
-    public List<string>? Contexts { get; set; }
+    /// <summary>Code names of the simulated visitor's contact groups; null or empty is a visitor in none.</summary>
+    public List<string>? ContactGroups { get; set; }
 
     /// <summary>Hits per page, 1–50.</summary>
     public int PageSize { get; set; } = 10;

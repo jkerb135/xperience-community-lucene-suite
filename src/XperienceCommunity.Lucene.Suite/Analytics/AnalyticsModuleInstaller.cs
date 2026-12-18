@@ -1,5 +1,8 @@
 using System.Data;
 using System.Globalization;
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 
 using CMS.Activities;
 using CMS.DataEngine;
@@ -40,7 +43,7 @@ internal sealed class AnalyticsModuleInstaller(
     internal const string WatermarkKeyName = "LuceneSuiteRollupWatermark";
 
     /// <summary>Schema version this build installs; bump it and add a migration step when the schema changes.</summary>
-    internal const int Version = 22;
+    internal const int Version = 23;
 
     internal const string ReceivedIndexName = "IX_LuceneSuite_SearchEvent_ReceivedUtc_SearchId";
 
@@ -247,6 +250,10 @@ internal sealed class AnalyticsModuleInstaller(
 
         // Version 22: the nullable RankingMethod column (NULL = standard ranking) and the nullable AppliedVariantKey column, added to older
         // IndexSettings and Test classes by their steps above.
+
+        // Version 23: rule conditions of the removed visitor context type become contact group conditions with the same names. Runs on every
+        // start, so a rule restored from an older CI/CD repository is rewritten too.
+        RenameVisitorContextConditions();
 
         if (installed < Version)
         {
@@ -562,6 +569,76 @@ internal sealed class AnalyticsModuleInstaller(
             CacheHelper.TouchKey($"{RuleInfo.OBJECT_TYPE}|all");
         }
     }
+
+    /// <summary>
+    /// Rewrites every stored rule whose grouped conditions use the removed visitor context type to the contact group type, keeping its names; other
+    /// rules are not written. Touches the rules cache key when any rule changed.
+    /// </summary>
+    private void RenameVisitorContextConditions()
+    {
+        string table = RuleInfo.CLASS_NAME.Replace('.', '_');
+        var rows = ConnectionHelper.ExecuteQuery(
+            $"SELECT [RuleID], [Conditions] FROM [{table}] WHERE [Conditions] LIKE '%' + @type + '%'",
+            new QueryDataParameters { { "@type", RulePresets.LegacyVisitorContext } },
+            QueryTypeEnum.SQLQuery).Tables[0].Rows.Cast<DataRow>().ToList();
+        int renamed = 0;
+        foreach (var row in rows)
+        {
+            if (RenameVisitorContext((string)row["Conditions"]) is { } conditions)
+            {
+                ConnectionHelper.ExecuteNonQuery(
+                    $"UPDATE [{table}] SET [Conditions] = @conditions WHERE [RuleID] = @id",
+                    new QueryDataParameters { { "@conditions", conditions }, { "@id", row["RuleID"] } },
+                    QueryTypeEnum.SQLQuery);
+                renamed++;
+            }
+        }
+
+        if (renamed > 0)
+        {
+            logger.LogInformation("Lucene Suite changed the visitor context conditions of {Count} rules to contact group conditions.", renamed);
+            CacheHelper.TouchKey($"{RuleInfo.OBJECT_TYPE}|all");
+        }
+    }
+
+    /// <summary>Grouped rule conditions with each visitor context condition turned into a contact group condition with the same names.</summary>
+    /// <param name="conditions">A rule's stored conditions JSON.</param>
+    /// <returns>The rewritten JSON, or null when there is nothing to rewrite (another shape, unreadable JSON or no such condition).</returns>
+    internal static string? RenameVisitorContext(string conditions)
+    {
+        JsonNode? root;
+        try
+        {
+            root = JsonNode.Parse(conditions);
+        }
+        catch (JsonException)
+        {
+            // An unreadable rule is left for the editor to fix; it already reads as invalid.
+            return null;
+        }
+
+        bool changed = false;
+        var entries = (root as JsonObject)?["groups"] as JsonArray ?? [];
+        foreach (var entry in entries.OfType<JsonObject>().SelectMany(group => group["conditions"] as JsonArray ?? []).OfType<JsonObject>())
+        {
+            if (entry["type"] is JsonValue type && type.TryGetValue<string>(out var identifier)
+                && string.Equals(identifier, RulePresets.LegacyVisitorContext, StringComparison.OrdinalIgnoreCase))
+            {
+                entry["type"] = RulePresets.ContactGroup;
+                if (entry["properties"] is JsonObject properties && properties.Remove("contexts", out var names))
+                {
+                    properties["contactGroups"] = names;
+                }
+
+                changed = true;
+            }
+        }
+
+        return changed ? root!.ToJsonString(MigrationJson) : null;
+    }
+
+    /// <summary>Writes rewritten rule JSON without escaping characters that are safe in the database, so names stay as stored.</summary>
+    private static readonly JsonSerializerOptions MigrationJson = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     private static void AcquireLock(SqlConnection connection, SqlTransaction transaction)
     {

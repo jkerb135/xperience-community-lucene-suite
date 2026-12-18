@@ -24,9 +24,6 @@ public sealed class SuiteSearchEndpointOptions
     /// <summary>Whether the endpoint searches when the request has no text and no filter (browse all); null uses <see cref="SuiteWidgetsOptions.SearchOnEmptyQuery"/>.</summary>
     public bool? SearchOnEmptyQuery { get; set; }
 
-    /// <summary>Whether the current contact's contact groups are sent as search contexts for rules; null uses <see cref="SuiteWidgetsOptions.ContactGroupContexts"/>.</summary>
-    public bool? ContactGroupContexts { get; set; }
-
     /// <summary>Stored field read for each hit's <c>title</c> by the default projection. Default <c>Title</c>, as on the results component.</summary>
     public string TitleField { get; set; } = SuiteHitFields.DefaultTitleField;
 

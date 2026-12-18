@@ -13,6 +13,9 @@ using Lucene.Net.Search;
 using Lucene.Net.Store;
 using Lucene.Net.Util;
 
+using CMS.Websites.Routing;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -118,7 +121,7 @@ public sealed class RuleSearchTests(ITestOutputHelper output)
     public void NoRules_RulesOff_AndNoFiredRule_GiveTheUnruledResults()
     {
         var (searcher, _, _) = PlainIndex();
-        var rules = new[] { Rule(1, conditions: [new RuleQueryCondition(RuleAnchoring.Is, "tea", [], [])], boosts: [new("Type", "Grinder", 100)]) };
+        var rules = new[] { Rule(1, conditions: [new RuleQueryCondition(RuleAnchoring.Is, "tea", [], null)], boosts: [new("Type", "Grinder", 100)]) };
 
         var baseline = SearchPlain(searcher, Request("espresso"), []);
         var off = SearchPlain(searcher, Request("espresso") with { ApplyRules = false }, [Rule(1, boosts: [new("Type", "Grinder", 100)])]);
@@ -132,25 +135,85 @@ public sealed class RuleSearchTests(ITestOutputHelper output)
         }
     }
 
+    // Bug: rules fire out of run order, or a contact group rule fires for a contact outside its groups or misses one inside them.
     [Fact]
-    public void FiredRules_AndUserData_AreReturnedInRunOrder_AndContextsAreMatched()
+    public void FiredRules_AndUserData_AreReturnedInRunOrder_AndTheContactsGroupsAreMatched()
     {
         var (searcher, _, _) = PlainIndex();
-        var vipOnly = new RuleQueryCondition(null, null, [], ["vip"]);
         RuleDefinition[] rules =
         [
             Rule(5, priority: 2, userData: """{"n":5}"""),
             Rule(3, priority: 1, userData: """{"n":3}"""),
-            Rule(9, priority: 1, conditions: [vipOnly], userData: """{"n":9}"""),
+            Rule(9, priority: 1, conditions: [VipOnly], userData: """{"n":9}"""),
         ];
 
-        var guest = SearchPlain(searcher, Request("espresso"), rules);
-        var vip = SearchPlain(searcher, Request("espresso") with { Contexts = ["vip"] }, rules);
+        var guest = SearchPlain(searcher, Request("espresso"), rules, new StubGroups(7, ["guest"]));
+        var vip = SearchPlain(searcher, Request("espresso"), rules, new StubGroups(7, ["vip"]));
 
         Assert.Equal([3, 5], guest.FiredRuleIds);
         Assert.Equal([3, 9, 5], vip.FiredRuleIds);
         Assert.Equal([3, 9, 5], vip.UserData.Select(data => data.RuleId));
         Assert.Equal(9, vip.UserData[1].Data.GetProperty("n").GetInt32());
+    }
+
+    // Bug: every search reads the contact's groups (a database query per visitor) although no enabled rule asks for them.
+    [Fact]
+    public void ContactGroups_AreNotReadWhenNoRuleAsksForThem()
+    {
+        var (searcher, _, _) = PlainIndex();
+        var unreadable = new ServiceCollection()
+            .AddSingleton<ContactGroupReader>(_ => throw new InvalidOperationException("the contact's groups were read"))
+            .BuildServiceProvider();
+
+        var plain = Service(new FixedRules([Rule(3)]), NullLogger<SuiteSearchService>.Instance, unreadable)
+            .SearchWithRules(Request("espresso"), executor => executor.Search(Request("espresso"), Analyzer, searcher));
+        var targeted = Service(new FixedRules([Rule(3), Rule(9, conditions: [VipOnly])]), NullLogger<SuiteSearchService>.Instance, unreadable)
+            .SearchWithRules(Request("espresso"), executor => executor.Search(Request("espresso"), Analyzer, searcher));
+
+        Assert.Equal([3], plain.FiredRuleIds);
+        Assert.False(plain.RulesFailed);
+        // The control: a contact group rule does read them, which this provider refuses.
+        Assert.True(targeted.RulesFailed);
+    }
+
+    // Bug: the admin's query tester, rule and search previews, or a page preview target the admin's own contact, so editors see rules fire for
+    // themselves rather than for the simulated visitor.
+    [Fact]
+    public void AdminAndPreviewSearches_NeverUseTheVisitorsGroups_ButTheSimulatedGroupsFireTheRule()
+    {
+        var (searcher, _, _) = PlainIndex();
+        RuleDefinition[] rules = [Rule(9, conditions: [VipOnly])];
+        var vipVisitor = new StubGroups(7, ["vip"]);
+        var preview = new HttpContextAccessor { HttpContext = PreviewContext(isPreview: true) };
+
+        Assert.Empty(SearchPlain(searcher, Request("espresso") with { IsAdminSearch = true }, rules, vipVisitor).FiredRuleIds);
+        Assert.Empty(SearchPlain(searcher, Request("espresso") with { ContactGroups = new HashSet<string>() }, rules, vipVisitor).FiredRuleIds);
+        Assert.Empty(SearchPlain(searcher, Request("espresso"), rules, new StubGroups(7, ["vip"], preview)).FiredRuleIds);
+        Assert.Equal(
+            [9],
+            SearchPlain(searcher, Request("espresso") with { IsAdminSearch = true, ContactGroups = new HashSet<string> { "vip" } }, rules, new StubGroups(7, ["guest"]))
+                .FiredRuleIds);
+    }
+
+    // Bug: a failing contact group lookup fails the search or every rule, or logs the visitor's contact or groups.
+    [Fact]
+    public void ContactGroupLookupFailure_SkipsOnlyTheContactGroupRule_AndWarnsOnceWithoutVisitorData()
+    {
+        var (searcher, _, _) = PlainIndex();
+        var logger = new RecordingLogger<ContactGroupReader>();
+        var failing = new StubGroups(4242, null, logger: logger);
+        RuleDefinition[] rules = [Rule(3), Rule(9, conditions: [VipOnly])];
+
+        var first = SearchPlain(searcher, Request("espresso"), rules, failing);
+        var second = SearchPlain(searcher, Request("espresso"), rules, failing);
+
+        Assert.Equal((2, false), (first.TotalHits, first.RulesFailed));
+        Assert.Equal([3], first.FiredRuleIds);
+        Assert.Equal([3], second.FiredRuleIds);
+        var (level, message) = Assert.Single(logger.Entries);
+        Assert.Equal(LogLevel.Warning, level);
+        Assert.DoesNotContain("4242", message, StringComparison.Ordinal);
+        Assert.DoesNotContain("db down", message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -228,7 +291,7 @@ public sealed class RuleSearchTests(ITestOutputHelper output)
         var rules = Enumerable.Range(1, 500)
             .Select(id => Rule(
                 id,
-                conditions: [new RuleQueryCondition(RuleAnchoring.Contains, id <= 50 ? "coffee" : $"term{id}", [], [])],
+                conditions: [new RuleQueryCondition(RuleAnchoring.Contains, id <= 50 ? "coffee" : $"term{id}", [], null)],
                 hides: [guids[id]],
                 pins: id <= 50 ? [.. Enumerable.Range(0, 6).Select(i => new RulePin(guids[1000 + (id * 6) + i], (id * 6) + i - 5))] : null,
                 boosts: [new RuleBoost("Type", id % 2 == 0 ? "Machine" : "Grinder", id % 2 == 0 ? 30 : -30)]))
@@ -441,17 +504,37 @@ public sealed class RuleSearchTests(ITestOutputHelper output)
         return (searcher, new DrillSideways(searcher, config, new DirectoryTaxonomyReader(taxonomyDirectory)), config);
     }
 
-    private static SuiteSearchService Service(RuleProvider rules, ILogger<SuiteSearchService> logger)
+    /// <summary>A condition that the contact is in the "vip" contact group.</summary>
+    private static readonly RuleQueryCondition VipOnly = new(null, null, [], ["vip"]);
+
+    private static SuiteSearchService Service(RuleProvider rules, ILogger<SuiteSearchService> logger, IServiceProvider? services = null)
     {
         var options = new SuiteSearchOptions();
         options.SearchFields[Index] = new() { ["Title"] = 3f, ["Content"] = 1f };
         var timeProvider = new FixedTime(Now);
-        return new SuiteSearchService(null!, null!, null!, new DefaultSearchQueryFactory(Options.Create(options)), new FixedIndexSettings(options), rules, FixedSynonyms.None, FixedStopwords.None, FixedSuggestionLists.None, new Microsoft.AspNetCore.Http.HttpContextAccessor(), timeProvider, logger);
+        return new SuiteSearchService(null!, null!, services!, new DefaultSearchQueryFactory(Options.Create(options)), new FixedIndexSettings(options), rules, FixedSynonyms.None, FixedStopwords.None, FixedSuggestionLists.None, new Microsoft.AspNetCore.Http.HttpContextAccessor(), timeProvider, logger);
     }
 
-    private static SuiteSearchResponse SearchPlain(IndexSearcher searcher, SuiteSearchRequest request, RuleDefinition[] rules) =>
-        Service(new FixedRules(rules), NullLogger<SuiteSearchService>.Instance)
+    private static SuiteSearchResponse SearchPlain(IndexSearcher searcher, SuiteSearchRequest request, RuleDefinition[] rules, ContactGroupReader? groups = null) =>
+        Service(new FixedRules(rules), NullLogger<SuiteSearchService>.Instance, new ServiceCollection().AddSingleton(groups ?? new StubGroups(null, [])).BuildServiceProvider())
             .SearchWithRules(request, executor => executor.Search(request, Analyzer, searcher));
+
+    /// <summary>A request whose services report Kentico's preview state.</summary>
+    /// <param name="isPreview">Whether the request is a preview.</param>
+    internal static DefaultHttpContext PreviewContext(bool isPreview) => new()
+    {
+        RequestServices = new ServiceCollection().AddSingleton<IWebsiteChannelContext>(new FixedChannel(isPreview)).BuildServiceProvider(),
+    };
+
+    /// <summary>A website channel context with a fixed preview state.</summary>
+    private sealed class FixedChannel(bool isPreview) : IWebsiteChannelContext
+    {
+        public int WebsiteChannelID => 1;
+
+        public string WebsiteChannelName => "store";
+
+        public bool IsPreview => isPreview;
+    }
 
     private static SuiteSearchResponse Search(FacetIndexParts index, SuiteSearchRequest request, RuleDefinition[] rules) =>
         Service(new FixedRules(rules), NullLogger<SuiteSearchService>.Instance)

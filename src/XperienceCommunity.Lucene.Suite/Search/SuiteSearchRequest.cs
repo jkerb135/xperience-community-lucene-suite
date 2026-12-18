@@ -68,9 +68,6 @@ public sealed record SuiteSearchRequest
     /// <summary>Whether to record this search in analytics; false for admin tools, previews and probes.</summary>
     public bool TrackAnalytics { get; init; } = true;
 
-    /// <summary>Visitor contexts rules can target, such as contact group code names; matched ordinally.</summary>
-    public IReadOnlyCollection<string> Contexts { get; init; } = [];
-
     /// <summary>Whether search rules apply; false shows the unruled results (for example in a preview).</summary>
     public bool ApplyRules { get; init; } = true;
 
@@ -110,4 +107,11 @@ public sealed record SuiteSearchRequest
     /// caller's.
     /// </summary>
     internal bool IsAdminSearch { get; init; }
+
+    /// <summary>
+    /// The contact groups contact group rules see instead of the current contact's: the query tester's simulated visitor, or none for a preview.
+    /// Null reads the current contact's groups, except for an admin search (<see cref="IsAdminSearch"/>), which then has none. The request
+    /// <c>OnSearching</c> returns keeps the caller's.
+    /// </summary>
+    internal IReadOnlySet<string>? ContactGroups { get; init; }
 }

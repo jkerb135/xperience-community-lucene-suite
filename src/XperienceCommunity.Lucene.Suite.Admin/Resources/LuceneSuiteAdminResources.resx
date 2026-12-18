@@ -183,14 +183,14 @@
   <data name="lucenesuite.admin.rules.summary.facet" xml:space="preserve">
     <value>Facet {0} is '{1}'</value>
   </data>
-  <data name="lucenesuite.admin.rules.summary.anyvisitor" xml:space="preserve">
-    <value>Any visitor</value>
+  <data name="lucenesuite.admin.rules.summary.nocontactgroup" xml:space="preserve">
+    <value>Visitor is in no chosen contact group</value>
   </data>
-  <data name="lucenesuite.admin.rules.summary.visitor.one" xml:space="preserve">
-    <value>Visitor in '{0}'</value>
+  <data name="lucenesuite.admin.rules.summary.contactgroup.one" xml:space="preserve">
+    <value>Visitor is in '{0}'</value>
   </data>
-  <data name="lucenesuite.admin.rules.summary.visitor.other" xml:space="preserve">
-    <value>Visitor in '{0}' or {1} more</value>
+  <data name="lucenesuite.admin.rules.summary.contactgroup.other" xml:space="preserve">
+    <value>Visitor is in '{0}' or {1} more</value>
   </data>
   <data name="lucenesuite.admin.rules.summary.field" xml:space="preserve">
     <value>Query matches a {0} value</value>
@@ -1083,11 +1083,17 @@
   <data name="lucenesuite.admin.validation.facets.toomany" xml:space="preserve">
     <value>At most {0} facet pairs.</value>
   </data>
-  <data name="lucenesuite.admin.validation.contexts.toomany" xml:space="preserve">
-    <value>At most {0} contexts.</value>
+  <data name="lucenesuite.admin.validation.contactgroups.toomany" xml:space="preserve">
+    <value>At most {0} contact groups.</value>
   </data>
-  <data name="lucenesuite.admin.validation.context.name" xml:space="preserve">
-    <value>1–100 letters, digits, '_', '.' or '-'.</value>
+  <data name="lucenesuite.admin.validation.contactgroups.required" xml:space="preserve">
+    <value>Choose at least one contact group.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.contactgroup.unknown" xml:space="preserve">
+    <value>No contact group is named '{0}'.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.contactgroup.name" xml:space="preserve">
+    <value>1–200 letters, digits, '_', '.' or '-'.</value>
   </data>
   <data name="lucenesuite.admin.validation.actions.none" xml:space="preserve">
     <value>Add at least one action.</value>
@@ -1383,11 +1389,11 @@
   <data name="lucenesuite.rules.type.facet.description" xml:space="preserve">
     <value>A facet value is applied.</value>
   </data>
-  <data name="lucenesuite.rules.type.visitorcontext.name" xml:space="preserve">
-    <value>Visitor context</value>
+  <data name="lucenesuite.rules.type.contactgroup.name" xml:space="preserve">
+    <value>Contact group</value>
   </data>
-  <data name="lucenesuite.rules.type.visitorcontext.description" xml:space="preserve">
-    <value>The visitor has one of the contexts, for example a contact group.</value>
+  <data name="lucenesuite.rules.type.contactgroup.description" xml:space="preserve">
+    <value>The visitor's contact is in one of the contact groups.</value>
   </data>
   <data name="lucenesuite.rules.type.querymatchesfield.name" xml:space="preserve">
     <value>Query matches a field value</value>

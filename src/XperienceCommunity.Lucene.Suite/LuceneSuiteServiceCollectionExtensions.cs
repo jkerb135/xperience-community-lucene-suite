@@ -129,6 +129,8 @@ public static class LuceneSuiteServiceCollectionExtensions
         services.TryAddSingleton(_ => new RankingMethodRegistry(
             CMS.Core.AssemblyDiscoveryHelper.GetAssemblies(discoverableOnly: true).Append(typeof(RankingMethodRegistry).Assembly)));
         services.TryAddSingleton<ISuiteRuleService, SuiteRuleService>();
+        services.TryAddSingleton<ContactGroupReader>();
+        services.TryAddSingleton<ContactGroupNames>();
         // Content type to reusable field schema, from the generated classes; scanned on the first ForSchema bind or schema projector.
         services.TryAddSingleton<ReusableSchemaMap>();
         services.TryAddSingleton<ISuiteSearchBinder, SuiteSearchBinder>();

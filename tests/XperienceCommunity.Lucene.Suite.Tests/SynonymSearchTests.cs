@@ -218,7 +218,7 @@ public sealed class SynonymSearchTests(ITestOutputHelper output)
     private static SuiteSearchRequest Request(string query) => new() { IndexName = Index, Query = query, TrackAnalytics = false };
 
     private static RuleDefinition Rule(int id, string pattern, Guid hide) =>
-        new(id, Index, id, true, null, null, [new RuleQueryCondition(RuleAnchoring.Contains, pattern, [], [])], new RuleActions([], [hide], [], null));
+        new(id, Index, id, true, null, null, [new RuleQueryCondition(RuleAnchoring.Contains, pattern, [], null)], new RuleActions([], [hide], [], null));
 
     private static IndexSearcher BuildIndex()
     {

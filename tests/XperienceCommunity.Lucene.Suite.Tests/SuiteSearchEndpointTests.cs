@@ -622,7 +622,6 @@ public sealed class SuiteSearchEndpointTests
             collection.AddSingleton(ReadOnly.Writable);
             collection.AddSingleton(new CustomerDataPlatformGuard(false));
             collection.AddSingleton(provider => SearchActivityLoggerTests.CreateLogger(provider.GetRequiredService<IHttpContextAccessor>()));
-            collection.AddSingleton<SuiteContactGroupContexts>(new StubGroups(null, []));
             collection.AddSingleton<ISuitePreviewState>(new HeaderPreview());
             collection.AddSingleton<ISuiteLanguageCultures>(new HeaderCultures());
             if (logger is not null)

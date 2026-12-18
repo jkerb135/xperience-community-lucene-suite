@@ -144,14 +144,15 @@ internal static class RuleEditMapping
     /// <param name="model">The form's values.</param>
     /// <param name="stored">The stored row.</param>
     /// <param name="indexName">The index the rule belongs to.</param>
+    /// <param name="contactGroups">Checks that the contact groups the conditions name exist.</param>
     /// <param name="serverZone">Time zone of the form's dates; null is this machine's.</param>
     /// <returns>The definition with its dates in UTC, or every error found.</returns>
-    public static RuleParseResult Validate(RuleEditModel model, StoredRule stored, string indexName, TimeZoneInfo? serverZone = null)
+    public static RuleParseResult Validate(RuleEditModel model, StoredRule stored, string indexName, ContactGroupNames contactGroups, TimeZoneInfo? serverZone = null)
     {
         var metadata = new RuleMetadata(
             stored.RuleId, indexName, model.Priority, model.Enabled,
             ServerTime.ToUtc(model.ValidFrom, serverZone), ServerTime.ToUtc(model.ValidUntil, serverZone));
-        return SuiteRuleService.Check(model.DisplayName, metadata, model.Conditions, model.Actions);
+        return SuiteRuleService.Check(model.DisplayName, metadata, model.Conditions, model.Actions, contactGroups);
     }
 
     /// <summary>

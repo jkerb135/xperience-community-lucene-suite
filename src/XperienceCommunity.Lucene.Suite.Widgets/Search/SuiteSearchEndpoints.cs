@@ -159,7 +159,6 @@ public static class SuiteSearchEndpoints
             search,
             binder,
             services.GetRequiredService<SuitePreviewReader>(),
-            services.GetRequiredService<SuiteContactGroupContexts>(),
             services.GetRequiredService<AnalyticsRequestFilter>(),
             // Type-ahead keystrokes have their own budget, so typing never uses up the search page's.
             options.TypeAheadField is null ? services.GetRequiredService<SuiteSearchRateLimiter>() : services.GetRequiredService<SuiteTypeAheadRateLimiter>(),
@@ -223,7 +222,6 @@ internal sealed class SuiteSearchEndpoint
     private readonly ISuiteSearchService search;
     private readonly ISuiteSearchBinder binder;
     private readonly SuitePreviewReader previewReader;
-    private readonly SuiteContactGroupContexts contactGroups;
     private readonly AnalyticsRequestFilter requestFilter;
     private readonly SuitePerIpRateLimiter limiter;
     private readonly SuiteSearchRateLimiter pageLimiter;
@@ -251,7 +249,6 @@ internal sealed class SuiteSearchEndpoint
     /// <param name="search">The search service, wrapped in analytics capture.</param>
     /// <param name="binder">Binds the filter values.</param>
     /// <param name="previewReader">Reads the request's preview state, shared with the components and widgets.</param>
-    /// <param name="contactGroups">Supplies the contact's groups as rule contexts.</param>
     /// <param name="requestFilter">Tells bots, prefetches and disabled analytics apart from visitor searches.</param>
     /// <param name="limiter">The per-IP search or type-ahead limit of the endpoint.</param>
     /// <param name="pageLimiter">The per-IP search limit a page's search shares with the search endpoints.</param>
@@ -262,13 +259,13 @@ internal sealed class SuiteSearchEndpoint
     /// <param name="timeProvider">Times the failure log throttle.</param>
     /// <param name="logger">Receives search failures, at most one a minute.</param>
     public SuiteSearchEndpoint(string label, string? name, SuiteSearchDefinition definition, SuiteSearchEndpointOptions options, ISuiteSearchService search,
-        ISuiteSearchBinder binder, SuitePreviewReader previewReader, SuiteContactGroupContexts contactGroups, AnalyticsRequestFilter requestFilter,
+        ISuiteSearchBinder binder, SuitePreviewReader previewReader, AnalyticsRequestFilter requestFilter,
         SuitePerIpRateLimiter limiter, SuiteSearchRateLimiter pageLimiter, IOptions<SuiteWidgetsOptions> widgets, SuiteSearchLanguage language, ISuiteHitProjection projection, JsonSerializerOptions json, TimeProvider timeProvider,
         ILogger<SuiteSearchEndpoint> logger)
     {
         (this.label, this.name, this.definition, this.options, this.search, this.binder) = (label, name, definition, options, search, binder);
-        (this.previewReader, this.contactGroups, this.requestFilter, this.limiter, this.pageLimiter, this.widgets, this.language, this.projection, this.json, this.logger) =
-            (previewReader, contactGroups, requestFilter, limiter, pageLimiter, widgets, language, projection, json, logger);
+        (this.previewReader, this.requestFilter, this.limiter, this.pageLimiter, this.widgets, this.language, this.projection, this.json, this.logger) =
+            (previewReader, requestFilter, limiter, pageLimiter, widgets, language, projection, json, logger);
         // Hosts often relax escaping (UnsafeRelaxedJsonEscaping), which would let "</script>" in a query or hit close the page's data block.
         pageJson = new JsonSerializerOptions(json) { Encoder = JavaScriptEncoder.Default };
         failures = new LogThrottle(timeProvider, TimeSpan.FromMinutes(1));
@@ -570,7 +567,8 @@ internal sealed class SuiteSearchEndpoint
         {
             response = search.Search(bound.Request with
             {
-                Contexts = (options.ContactGroupContexts ?? site.ContactGroupContexts) && !preview ? contactGroups.Get() : [],
+                // An editor's preview is not the visitor contact group rules target; otherwise the search service reads the contact's groups.
+                ContactGroups = preview ? new HashSet<string>() : null,
                 // Applied after binding, so no query-string value can reach or remove it.
                 ShowOnly = showOnly,
                 LanguageName = languageName,

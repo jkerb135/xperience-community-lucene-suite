@@ -107,11 +107,11 @@ public sealed record SuiteRuleCondition
     public static SuiteRuleCondition Facet(string dimension, string value) =>
         Of<FacetCondition, FacetConditionProperties>(new() { Dimension = dimension, Value = value });
 
-    /// <summary>The built-in condition that the visitor has at least one of the contexts, for example contact group code names.</summary>
-    /// <param name="contexts">The context names; none matches any visitor.</param>
+    /// <summary>The built-in condition that the current contact is in at least one of the contact groups.</summary>
+    /// <param name="contactGroups">Contact group code names, 1 to 20, each naming an existing contact group when the rule is saved.</param>
     /// <returns>The condition.</returns>
-    public static SuiteRuleCondition VisitorContext(params string[] contexts) =>
-        Of<VisitorContextCondition, VisitorContextConditionProperties>(new() { Contexts = contexts });
+    public static SuiteRuleCondition ContactGroup(params string[] contactGroups) =>
+        Of<ContactGroupCondition, ContactGroupConditionProperties>(new() { ContactGroups = contactGroups });
 
     /// <summary>The built-in condition that the normalized query equals a value stored in a field, for example a brand name.</summary>
     /// <param name="field">The index field.</param>

@@ -128,7 +128,7 @@ internal sealed class SearchInsightService(
     /// <summary>Whether the rule's groups match whatever is searched, counting a condition that asks for nothing as matching.</summary>
     /// <param name="rule">The rule.</param>
     private static bool FiresOnEverySearch(RuleDefinition rule) =>
-        !RuleEngine.HasTypedEntries(rule) && RuleEngine.Matches(rule, condition => condition is { Pattern: null, Facets.Count: 0, Contexts.Count: 0 });
+        !RuleEngine.HasTypedEntries(rule) && RuleEngine.Matches(rule, condition => condition is { Pattern: null, Facets.Count: 0, ContactGroups: null });
 
     /// <summary>Adds the synonyms that apply to each finding's query and the rules that target it; rules that fire on every search are left out.</summary>
     /// <param name="indexName">The reported index.</param>
@@ -150,13 +150,13 @@ internal sealed class SearchInsightService(
             int maxExpansions = indexSettings.GetOrDefaults(indexName).SynonymMaxExpansions;
             var now = clock.GetUtcNow().UtcDateTime;
             var empty = new Dictionary<string, IReadOnlyList<string>>();
-            var noContexts = new HashSet<string>();
-            // Facet and context conditions cannot match without facets or contexts, so such rules never show as firing.
+            var noGroups = new Lazy<IReadOnlySet<string>>(() => new HashSet<string>());
+            // Facet and contact group conditions cannot match without facets or a contact, so such rules never show as firing.
             var byText = findings.Select(finding => finding.QueryText).Distinct(StringComparer.Ordinal).ToDictionary(
                 text => text,
                 text => (
                     Synonyms: SynonymEngine.Expand(synonyms, text, maxExpansions).Applied.Select(applied => applied.SynonymId).Distinct().Order().ToList(),
-                    Rules: RuleEngine.Evaluate(rules, new RuleInput(indexName, text, empty, noContexts, now)).FiredRuleIds),
+                    Rules: RuleEngine.Evaluate(rules, new RuleInput(indexName, text, empty, noGroups, now)).FiredRuleIds),
                 StringComparer.Ordinal);
 
             var firedIds = byText.Values.SelectMany(value => value.Rules).Distinct().ToList();

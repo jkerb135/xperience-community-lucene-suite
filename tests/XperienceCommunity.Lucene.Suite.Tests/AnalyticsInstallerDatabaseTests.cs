@@ -1222,6 +1222,39 @@ public sealed class AnalyticsInstallerDatabaseTests
         Execute("DELETE FROM LuceneSuite_Rule WHERE IndexName = 'upgrade-test'");
     }
 
+    // Bug: a version 22 database keeps visitor context rules the engine no longer reads (they never fire), the rewrite changes their group names,
+    // or it rewrites (and so marks as changed in CI/CD) rules without one.
+    [DatabaseFact]
+    public void Version22DatabaseWithAVisitorContextRule_UpgradesToVersion23_AsAContactGroupRule_LeavingOtherRulesAsStored()
+    {
+        var services = KenticoServices.Value;
+        CreateInstaller(services).Install();
+        Assert.True(AnalyticsModuleInstaller.Version >= 23);
+        Execute("DELETE FROM LuceneSuite_Rule WHERE IndexName = 'upgrade-test'");
+        SetInstalledVersion(22);
+        const string visitor = """{"match":"any","groups":[{"match":"all","conditions":[{"type":"LuceneSuite.QueryText","properties":{"anchoring":"is","pattern":"tea"}},{"type":"LuceneSuite.VisitorContext","properties":{"contexts":["vip","Gold Club's"]}}]}]}""";
+        const string grouped = """{"match":"any","groups":[{"match":"all","conditions":[{"type":"LuceneSuite.QueryText", "properties":{"anchoring":"is","pattern":"LuceneSuite.VisitorContext"}}]}]}""";
+        const string legacy = """[{"anchoring":"is","pattern":"tea","facets":[],"contexts":["vip"]}]""";
+        string Insert(string name, string conditions) =>
+            $$"""
+            INSERT INTO LuceneSuite_Rule (RuleGuid, IndexName, DisplayName, Enabled, Priority, Conditions, Actions, LastModified)
+            VALUES (NEWID(), 'upgrade-test', '{{name}}', 1, 1, '{{conditions.Replace("'", "''")}}', '{"hides":[]}', '2026-01-01');
+            """;
+        Execute(Insert("Visitor", visitor) + Insert("Grouped", grouped) + Insert("Legacy", legacy));
+        string Conditions(string name) => Strings($"SELECT Conditions FROM LuceneSuite_Rule WHERE IndexName = 'upgrade-test' AND DisplayName = '{name}'").Single();
+
+        CreateInstaller(services).Install();
+        CreateInstaller(services).Install();
+
+        Assert.Equal(
+            """{"match":"any","groups":[{"match":"all","conditions":[{"type":"LuceneSuite.QueryText","properties":{"anchoring":"is","pattern":"tea"}},{"type":"LuceneSuite.ContactGroup","properties":{"contactGroups":["vip","Gold Club's"]}}]}]}""",
+            Conditions("Visitor"));
+        Assert.Equal(grouped, Conditions("Grouped"));
+        Assert.Equal(legacy, Conditions("Legacy"));
+        Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_SettingsKey WHERE KeyName = '{AnalyticsModuleInstaller.VersionKeyName}' AND KeyValue = '{AnalyticsModuleInstaller.Version}'"));
+        Execute("DELETE FROM LuceneSuite_Rule WHERE IndexName = 'upgrade-test'");
+    }
+
     // Bug: a version 19 database gets no test tables, or the database lets two tests run on one index at once (two instances starting tests,
     // or a CI/CD restore), or lets a test hold one variant key twice.
     [DatabaseFact]

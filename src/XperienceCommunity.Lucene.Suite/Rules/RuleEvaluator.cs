@@ -299,7 +299,7 @@ internal sealed class RuleEvaluator(
         var groups = rule.Groups.Select(group => group.Typed.Select(entry => Resolve(RuleTypeKind.Condition, entry)).ToList()).ToList();
         var actions = rule.TypedActions.Select(entry => Resolve(RuleTypeKind.Action, entry)).ToList();
 
-        var context = new RuleConditionContext(input.IndexName, languageName, input.Query, input.Facets, input.Contexts, rule.Id);
+        var context = new RuleConditionContext(input.IndexName, languageName, input.Query, input.Facets, input.ContactGroups, rule.Id);
         if (!await MatchesAsync(rule, groups, context))
         {
             return null;

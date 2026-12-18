@@ -99,8 +99,6 @@ XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchUrl
 XperienceCommunity.Lucene.Suite.Widgets.SuiteEventsEndpoints
 XperienceCommunity.Lucene.Suite.Widgets.SuiteSuggestEndpoints
 XperienceCommunity.Lucene.Suite.Widgets.SuiteWidgetsOptions
-XperienceCommunity.Lucene.Suite.Widgets.SuiteWidgetsOptions.ContactGroupContexts.get -> bool
-XperienceCommunity.Lucene.Suite.Widgets.SuiteWidgetsOptions.ContactGroupContexts.set -> void
 XperienceCommunity.Lucene.Suite.Widgets.SuiteWidgetsOptions.EventsPerMinute.get -> int
 XperienceCommunity.Lucene.Suite.Widgets.SuiteWidgetsOptions.EventsPerMinute.set -> void
 XperienceCommunity.Lucene.Suite.Widgets.SuiteWidgetsOptions.PageSize.get -> int
@@ -121,8 +119,6 @@ const XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchUrl.DidYouMeanPa
 static XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchUrl.NewSearchLink(string! query, System.Guid? didYouMeanOf = null) -> string!
 const XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchUrl.SubmitParameter = "submit" -> string!
 XperienceCommunity.Lucene.Suite.Widgets.SuiteSearchEndpointOptions
-XperienceCommunity.Lucene.Suite.Widgets.SuiteSearchEndpointOptions.ContactGroupContexts.get -> bool?
-XperienceCommunity.Lucene.Suite.Widgets.SuiteSearchEndpointOptions.ContactGroupContexts.set -> void
 XperienceCommunity.Lucene.Suite.Widgets.SuiteSearchEndpointOptions.PageSize.get -> int?
 XperienceCommunity.Lucene.Suite.Widgets.SuiteSearchEndpointOptions.PageSize.set -> void
 XperienceCommunity.Lucene.Suite.Widgets.SuiteSearchEndpointOptions.SearchOnEmptyQuery.get -> bool?

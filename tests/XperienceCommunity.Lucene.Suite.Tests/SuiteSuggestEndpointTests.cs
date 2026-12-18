@@ -298,7 +298,6 @@ public sealed class SuiteSuggestEndpointTests
             var logger = new NoInteractions();
             builder.Services.AddSingleton<ISearchInteractionLogger>(logger);
             builder.Services.AddSingleton(source ?? suggestions);
-            builder.Services.AddSingleton<SuiteContactGroupContexts>(new StubGroups(null, []));
             builder.Services.AddSingleton<SuiteStoredSearches>(provider => new FixedStoredSearches(provider, () => []));
             builder.Services.AddSingleton<ILuceneIndexManager>(new SuiteLanguageScopeTests.LanguageIndexes(index, languages ?? []));
             builder.Services.AddSingleton<ISuiteContentLanguages>(new SuiteLanguageScopeTests.FixedLanguages());

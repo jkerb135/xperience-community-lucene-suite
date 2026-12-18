@@ -8,13 +8,15 @@ namespace XperienceCommunity.Lucene.Suite.Rules;
 /// <param name="IndexName">Searched index.</param>
 /// <param name="Query">Raw query text; normalized by the engine.</param>
 /// <param name="Facets">Applied facets: dimension → values.</param>
-/// <param name="Contexts">Visitor contexts (for example contact groups).</param>
+/// <param name="ContactGroups">
+/// Code names of the current contact's contact groups, read on first use, so a search whose rules ask nothing of the visitor never reads them.
+/// </param>
 /// <param name="NowUtc">Evaluation time for validity windows.</param>
 internal sealed record RuleInput(
     string IndexName,
     string? Query,
     IReadOnlyDictionary<string, IReadOnlyList<string>> Facets,
-    IReadOnlySet<string> Contexts,
+    Lazy<IReadOnlySet<string>> ContactGroups,
     DateTime NowUtc);
 
 /// <summary>A pin after conflict resolution.</summary>
@@ -147,11 +149,13 @@ internal static class RuleEngine
     /// <param name="condition">The condition.</param>
     /// <param name="input">The search.</param>
     /// <param name="query">The search's query, normalized with <see cref="RuleSerializer.NormalizeText"/>.</param>
-    /// <returns>True when its pattern, facets and contexts all match.</returns>
+    /// <returns>True when its pattern, facets and contact groups all match.</returns>
     internal static bool Matches(RuleQueryCondition condition, RuleInput input, string query) =>
         MatchesPattern(condition, query)
         && condition.Facets.All(facet => input.Facets.TryGetValue(facet.Dimension, out var values) && values.Contains(facet.Value, StringComparer.Ordinal))
-        && (condition.Contexts.Count == 0 || condition.Contexts.Any(input.Contexts.Contains));
+        // Checked last, so the contact's groups are read only for a condition that would otherwise match. An empty list never matches,
+        // so a rule whose groups were all removed targets nobody rather than every visitor.
+        && (condition.ContactGroups is not { } groups || groups.Any(input.ContactGroups.Value.Contains));
 
     // Query and pattern are both normalized (single spaces, no edges), so whole-word matching is a substring
     // match bounded by a space or the string edge on both sides.

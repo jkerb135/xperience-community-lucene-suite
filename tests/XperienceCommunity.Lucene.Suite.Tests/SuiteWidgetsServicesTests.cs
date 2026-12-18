@@ -6,7 +6,7 @@ using XperienceCommunity.Lucene.Suite.Widgets.Search;
 
 namespace XperienceCommunity.Lucene.Suite.Tests;
 
-/// <summary>The widgets package's services: links, endpoint URLs, the preview state, widget registration and contact-group contexts.</summary>
+/// <summary>The widgets package's services: links, endpoint URLs, the preview state, and widget registration.</summary>
 public sealed class SuiteWidgetsServicesTests
 {
     private static readonly Guid Sid = Guid.Parse("8b7e1f6c-2a3d-4e5f-9a1b-0c2d3e4f5a6b");
@@ -105,16 +105,5 @@ public sealed class SuiteWidgetsServicesTests
                 ("XperienceCommunity.LuceneSuite.SearchResults", "LuceneSuiteResultsWidget", "LuceneSuiteResultsWidgetProperties", false),
             ],
             widgets);
-    }
-
-    [Fact]
-    public void ContactGroups_FilterLimitAndFailSafe()
-    {
-        string[] loaded = ["", "  ", new string('g', 101), .. Enumerable.Range(0, 60).Select(i => $"group{i:00}")];
-
-        Assert.Equal(SuiteContactGroupContexts.MaxGroups, new StubGroups(7, loaded).Get().Count);
-        Assert.Equal("group00", new StubGroups(7, loaded).Get().First());
-        Assert.Empty(new StubGroups(null, loaded).Get());
-        Assert.Empty(new StubGroups(7, null).Get());
     }
 }

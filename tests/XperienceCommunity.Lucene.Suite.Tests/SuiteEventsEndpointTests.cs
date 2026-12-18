@@ -229,7 +229,6 @@ public sealed class SuiteEventsEndpointTests
                 o.Analytics.Merge.TextChangeWindow = TimeSpan.FromSeconds(45);
                 o.Analytics.Merge.TypoOneEditMinLength = 5;
             });
-            builder.Services.AddSingleton<SuiteContactGroupContexts>(new StubGroups(null, []));
             builder.Services.AddSingleton<SuiteStoredSearches>(provider => new FixedStoredSearches(provider, () => []));
             builder.Services.AddLuceneSuiteWidgets(configure);
             var app = builder.Build();

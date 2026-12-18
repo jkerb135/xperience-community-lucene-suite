@@ -78,19 +78,21 @@ public abstract class RuleCondition<TProperties> : RuleConditionBase
 /// <summary>What a rule condition knows about the search it is evaluated for. Read-only.</summary>
 public sealed class RuleConditionContext
 {
+    private readonly Lazy<IReadOnlySet<string>> contactGroups;
+
     /// <summary>Creates the context of one rule for one search.</summary>
     /// <param name="indexName">The searched index.</param>
     /// <param name="languageName">The searched language, or null when the search is not limited to one.</param>
     /// <param name="query">The query as the visitor typed it; null or empty for a browse search.</param>
     /// <param name="facets">The applied facet values: dimension to values.</param>
-    /// <param name="contexts">The visitor's contexts, for example contact groups.</param>
+    /// <param name="contactGroups">The current contact's contact groups, read on first use of <see cref="ContactGroups"/>.</param>
     /// <param name="ruleId">The id of the rule being evaluated.</param>
     internal RuleConditionContext(
         string indexName,
         string? languageName,
         string? query,
         IReadOnlyDictionary<string, IReadOnlyList<string>> facets,
-        IReadOnlySet<string> contexts,
+        Lazy<IReadOnlySet<string>> contactGroups,
         int ruleId)
     {
         IndexName = indexName;
@@ -100,7 +102,7 @@ public sealed class RuleConditionContext
         // The same normalization query-text conditions compare against, so custom conditions see the words the built-in ones see.
         Words = RuleSerializer.NormalizeText(query).Split(' ', StringSplitOptions.RemoveEmptyEntries);
         Facets = facets;
-        Contexts = contexts;
+        this.contactGroups = contactGroups;
         RuleId = ruleId;
     }
 
@@ -122,8 +124,12 @@ public sealed class RuleConditionContext
     /// <summary>The applied facet values: dimension to values, both compared ordinally.</summary>
     public IReadOnlyDictionary<string, IReadOnlyList<string>> Facets { get; }
 
-    /// <summary>The visitor's contexts, for example contact groups.</summary>
-    public IReadOnlySet<string> Contexts { get; }
+    /// <summary>
+    /// Code names of the current contact's contact groups (recipient lists excluded), compared ordinally. Empty without a contact, under
+    /// Kentico's customer data platform, in preview, for the admin's searches (the query tester supplies its simulated groups) and when
+    /// they cannot be read. Read from the database (cached) on first use.
+    /// </summary>
+    public IReadOnlySet<string> ContactGroups => contactGroups.Value;
 
     /// <summary>The id of the rule being evaluated.</summary>
     public int RuleId { get; }

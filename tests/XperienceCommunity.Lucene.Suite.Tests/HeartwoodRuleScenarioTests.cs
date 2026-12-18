@@ -29,7 +29,7 @@ public sealed class HeartwoodRuleScenarioTests
         var condition = new SeasonalSaleCondition(new ManualClock(now));
 
         bool result = await condition.Evaluate(new SeasonalSaleProperties { FromMonth = from, ToMonth = to, Label = "Sale" },
-            new RuleConditionContext("Heartwood", null, "chisel", new Dictionary<string, IReadOnlyList<string>>(), new HashSet<string>(), 1),
+            new RuleConditionContext("Heartwood", null, "chisel", new Dictionary<string, IReadOnlyList<string>>(), new Lazy<IReadOnlySet<string>>(new HashSet<string>()), 1),
             CancellationToken.None);
 
         Assert.Equal(fires, result);
@@ -67,6 +67,29 @@ public sealed class HeartwoodRuleScenarioTests
         Assert.Same(edited, Assert.Single(rules.Stored.Values));
     }
 
+    // Bug: the example's contact group rule, stored with the "contexts" key of rules from before condition groups, stops firing for a visitor in
+    // the HeartwoodSearchers contact group, or fires for one outside it.
+    [Theory]
+    [InlineData("HeartwoodSearchers", true)]
+    [InlineData("Guests", false)]
+    [InlineData(null, false)]
+    public void StoredContactGroupRule_FiresForAVisitorInTheGroup(string? group, bool fires)
+    {
+        // The example's "Returning searchers: sharpening guide" rule, as its Continuous Integration repository stores it.
+        string file = Path.Combine(LocalizationConventionTests.RepositoryRoot(), "examples", "LuceneSuite", "App_Data", "CIRepository", "@global",
+            "lucenesuite.rule", "8d6d638a-ece2-4fba-bbdd-ba6a86192358.xml");
+        var stored = XDocument.Load(file).Root!;
+        var parsed = RuleSerializer.Parse(new RuleMetadata(1, "Heartwood", 5, true, null, null),
+            stored.Element("Conditions")!.Value.Trim(), stored.Element("Actions")!.Value.Trim());
+        Assert.Empty(parsed.Errors);
+        IReadOnlySet<string> groups = group is null ? new HashSet<string>() : new HashSet<string> { group };
+
+        var outcome = RuleEngine.Evaluate([parsed.Definition!],
+            new RuleInput("Heartwood", "gouge", new Dictionary<string, IReadOnlyList<string>>(), new Lazy<IReadOnlySet<string>>(groups), DateTime.UtcNow));
+
+        Assert.Equal(fires, outcome.FiredRuleIds.Count > 0);
+    }
+
     // Bug: a rule stored before condition groups, as the example's repository still holds it, stops firing or fires on other searches.
     [Theory]
     [InlineData("gouge", true)]
@@ -83,7 +106,7 @@ public sealed class HeartwoodRuleScenarioTests
         Assert.Empty(parsed.Errors);
 
         var outcome = RuleEngine.Evaluate([parsed.Definition!],
-            new RuleInput("Heartwood", query, new Dictionary<string, IReadOnlyList<string>>(), new HashSet<string>(), DateTime.UtcNow));
+            new RuleInput("Heartwood", query, new Dictionary<string, IReadOnlyList<string>>(), new Lazy<IReadOnlySet<string>>(new HashSet<string>()), DateTime.UtcNow));
 
         Assert.Equal(fires ? """{"banner":"Free sharpening with every gouge"}""" : null, outcome.UserData.SingleOrDefault()?.Data.GetRawText());
     }

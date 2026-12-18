@@ -121,14 +121,15 @@ public class SiteSearchAccessTests
             applied);
     }
 
+    // Bug: the query tester searches as the admin's own contact instead of the simulated visitor, keeps blank group names, or records analytics.
     [Fact]
-    public void QueryTester_RequestCarriesContextsAndPageSize_AndNeverTracksAnalytics()
+    public void QueryTester_RequestCarriesTheSimulatedContactGroupsAndPageSize_AndNeverTracksAnalytics()
     {
-        var request = QueryTesterPage.Request(new QueryTesterArguments { Query = "coffee", Contexts = ["vip", "mobile"], PageSize = 20, ApplyRules = false }, "dg");
+        var request = QueryTesterPage.Request(new QueryTesterArguments { Query = "coffee", ContactGroups = ["vip", " ", "mobile"], PageSize = 20, ApplyRules = false }, "dg");
 
         Assert.Equal(("dg", "coffee", 20, false, false), (request.IndexName, request.Query, request.PageSize, request.TrackAnalytics, request.ApplyRules));
-        Assert.Equal(["vip", "mobile"], request.Contexts);
-        Assert.Empty(QueryTesterPage.Request(new QueryTesterArguments(), "dg").Contexts);
+        Assert.Equal(["mobile", "vip"], request.ContactGroups!.Order(StringComparer.Ordinal));
+        Assert.Empty(QueryTesterPage.Request(new QueryTesterArguments(), "dg").ContactGroups!);
         Assert.Equal(10, QueryTesterPage.Request(new QueryTesterArguments(), "dg").PageSize);
     }
 

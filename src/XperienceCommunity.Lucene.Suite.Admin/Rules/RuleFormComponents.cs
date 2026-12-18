@@ -28,8 +28,8 @@ public sealed class RuleJsonClientProperties : FormComponentClientProperties<str
     /// <summary>Most conditions per rule.</summary>
     public int MaxConditions { get; set; } = RuleLimits.Conditions;
 
-    /// <summary>Most contexts per condition.</summary>
-    public int MaxContexts { get; set; } = RuleLimits.Contexts;
+    /// <summary>Most contact groups per condition.</summary>
+    public int MaxContactGroups { get; set; } = RuleLimits.ContactGroups;
 }
 
 /// <summary>Errors of a field's JSON, as returned by the edit pages' validation commands.</summary>
@@ -68,7 +68,7 @@ public sealed class RuleConditionsFormComponent(
     /// <inheritdoc />
     public override string ClientComponentName => "@xperience-community/lucene-suite/RuleConditions";
 
-    /// <summary>Contact groups offered as contexts; none unless the user may view Kentico's Contact groups application, and none under the customer data platform.</summary>
+    /// <summary>Contact groups offered to pick from; none unless the user may view Kentico's Contact groups application, and none under the customer data platform.</summary>
     [FormComponentCommand]
     public async Task<ICommandResponse<QueryTesterContactGroups>> ContactGroups() =>
         ResponseFrom(await ContactGroupAccess.Get(serviceProvider.GetRequiredService<CustomerDataPlatformGuard>(), userAccessor, permissionEvaluator, contactGroups));
@@ -94,7 +94,7 @@ public sealed class RuleConditionsFormComponent(
         }
     }
 
-    /// <summary>An empty query with rules, synonyms, contexts and analytics off, so the counts are the index's own.</summary>
+    /// <summary>An empty query with rules, synonyms and analytics off, so the counts are the index's own.</summary>
     internal static SuiteSearchRequest FacetValuesRequest(string indexName) => new()
     {
         IndexName = indexName,
@@ -102,7 +102,6 @@ public sealed class RuleConditionsFormComponent(
         PageSize = 1,
         ApplyRules = false,
         ApplySynonyms = false,
-        Contexts = [],
         TrackAnalytics = false,
         IsAdminSearch = true,
     };

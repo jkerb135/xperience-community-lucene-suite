@@ -72,11 +72,17 @@ internal static class ValidationTexts
     /// <summary>A condition has too many facet pairs; takes the most.</summary>
     public static readonly ValidationText TooManyFacets = new("facets.toomany", "At most {0} facet pairs.");
 
-    /// <summary>A condition has too many contexts; takes the most.</summary>
-    public static readonly ValidationText TooManyContexts = new("contexts.toomany", "At most {0} contexts.");
+    /// <summary>A contact group condition has too many contact groups; takes the most.</summary>
+    public static readonly ValidationText TooManyContactGroups = new("contactgroups.toomany", "At most {0} contact groups.");
 
-    /// <summary>A context name breaks the naming rule.</summary>
-    public static readonly ValidationText ContextName = new("context.name", "1–100 letters, digits, '_', '.' or '-'.");
+    /// <summary>A contact group condition has no contact groups.</summary>
+    public static readonly ValidationText NoContactGroups = new("contactgroups.required", "Choose at least one contact group.");
+
+    /// <summary>A contact group condition names a contact group that does not exist; takes the name.</summary>
+    public static readonly ValidationText UnknownContactGroup = new("contactgroup.unknown", "No contact group is named '{0}'.");
+
+    /// <summary>A contact group code name breaks the naming rule.</summary>
+    public static readonly ValidationText ContactGroupName = new("contactgroup.name", "1–200 letters, digits, '_', '.' or '-'.");
 
     /// <summary>A rule has no action.</summary>
     public static readonly ValidationText NoActions = new("actions.none", "Add at least one action.");

@@ -6,18 +6,19 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using XperienceCommunity.Lucene.Suite.Activities;
-using XperienceCommunity.Lucene.Suite.Widgets.Search;
+using XperienceCommunity.Lucene.Suite.Rules;
 
 using static XperienceCommunity.Lucene.Suite.Tests.DatabaseTestHost;
 
 namespace XperienceCommunity.Lucene.Suite.Tests;
 
-/// <summary>The contact-group membership query of <see cref="SuiteContactGroupContexts"/> on the disposable database.</summary>
+/// <summary>The contact group queries of <see cref="ContactGroupReader"/> and <see cref="ContactGroupNames"/> on the disposable database.</summary>
 [Collection(DatabaseCollection.Name)]
-public sealed class ContactGroupContextsDatabaseTests
+public sealed class ContactGroupReaderDatabaseTests
 {
     private const string Prefix = "LuceneSuiteCgc";
 
+    // Bug: a contact group rule matches a contact through a recipient list or another contact's group.
     [DatabaseFact]
     public void LoadGroups_ReturnsTheContactsGroups_NotRecipientListsOrOtherContacts()
     {
@@ -54,6 +55,30 @@ public sealed class ContactGroupContextsDatabaseTests
         }
     }
 
+    // Bug: a rule saves with a contact group that does not exist, a recipient list, or a name differing only in case, so it never fires; or
+    // an existing group is refused.
+    [DatabaseFact]
+    public void Missing_ReturnsTheNamesOfNoContactGroup()
+    {
+        var groups = KenticoServices.Value.GetRequiredService<IInfoProvider<ContactGroupInfo>>();
+        Cleanup();
+        try
+        {
+            groups.Set(Group("Buyers", recipientList: false));
+            groups.Set(Group("News", recipientList: true));
+            var names = new ContactGroupNames(groups, new CustomerDataPlatformGuard(false));
+
+            var missing = names.Missing([$"{Prefix}Buyers", $"{Prefix}News", $"{Prefix}buyers", $"{Prefix}Gone"]);
+
+            Assert.Equal([$"{Prefix}Gone", $"{Prefix}News", $"{Prefix}buyers"], missing.Order(StringComparer.Ordinal));
+            Assert.Empty(names.Missing([]));
+        }
+        finally
+        {
+            Cleanup();
+        }
+    }
+
     private static ContactGroupInfo Group(string name, bool recipientList) => new()
     {
         ContactGroupName = Prefix + name,
@@ -79,7 +104,7 @@ public sealed class ContactGroupContextsDatabaseTests
 
     /// <summary>Exposes the real query; the contact and cache are not used by it.</summary>
     private sealed class Probe(IInfoProvider<ContactGroupInfo> groups, IInfoProvider<ContactGroupMemberInfo> members)
-        : SuiteContactGroupContexts(null!, groups, members, null!, new CustomerDataPlatformGuard(false), TimeProvider.System, NullLogger<SuiteContactGroupContexts>.Instance)
+        : ContactGroupReader(null!, null!, groups, members, null!, new CustomerDataPlatformGuard(false), TimeProvider.System, NullLogger<ContactGroupReader>.Instance)
     {
         public List<string> Load(int contactId) => [.. LoadGroups(contactId)];
     }

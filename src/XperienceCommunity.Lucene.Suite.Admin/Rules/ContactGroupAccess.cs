@@ -11,7 +11,7 @@ using XperienceCommunity.Lucene.Suite.Admin.UIPages;
 
 namespace XperienceCommunity.Lucene.Suite.Admin.Rules;
 
-/// <summary>Contact groups offered as contexts (query tester, rule conditions), gated by Kentico's Contact groups → View and off under the customer data platform.</summary>
+/// <summary>Contact groups offered to pick from (query tester, contact group rule conditions), gated by Kentico's Contact groups → View and off under the customer data platform.</summary>
 internal static class ContactGroupAccess
 {
     internal const int MaxGroups = 500;

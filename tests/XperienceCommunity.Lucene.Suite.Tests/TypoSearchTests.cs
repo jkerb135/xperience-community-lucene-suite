@@ -61,7 +61,7 @@ public sealed class TypoSearchTests
     {
         var factory = new RecordingFactory();
         var request = Request("buy cheap shoees");
-        RuleDefinition[] rules = [new(1, Index, 1, true, null, null, [new RuleQueryCondition(RuleAnchoring.Is, "buy cheap shoees", [], [])], new RuleActions([], [], [], null))];
+        RuleDefinition[] rules = [new(1, Index, 1, true, null, null, [new RuleQueryCondition(RuleAnchoring.Is, "buy cheap shoees", [], null)], new RuleActions([], [], [], null))];
 
         var response = Search(request, Settings(), factory, ["buy"], [new SynonymDefinition(3, Index, SynonymKind.OneWay, "cheap", ["budget"])], rules);
 

@@ -144,8 +144,14 @@ public class SuiteSearchService : ISuiteSearchService
             throw new InvalidOperationException("OnSearching must not change IndexName.");
         }
 
-        // The caller's show-only restriction, viewed variant and admin origin survive a hook that returns a new request.
-        request = searched with { ShowOnly = request.ShowOnly, ViewAsVariant = request.ViewAsVariant, IsAdminSearch = request.IsAdminSearch };
+        // The caller's show-only restriction, viewed variant, admin origin and contact groups survive a hook that returns a new request.
+        request = searched with
+        {
+            ShowOnly = request.ShowOnly,
+            ViewAsVariant = request.ViewAsVariant,
+            IsAdminSearch = request.IsAdminSearch,
+            ContactGroups = request.ContactGroups,
+        };
         SearchExecutor.Validate(request);
 
         var index = indexManager.GetIndex(request.IndexName)
@@ -169,7 +175,7 @@ public class SuiteSearchService : ISuiteSearchService
 
     /// <summary>
     /// Called before the request is validated and searched; returns the request to search. Rules, pins, the search and Did you mean all see
-    /// the returned request; analytics records the caller's, with the returned language. Use it to add filters, an access filter, a sort or contexts for the current visitor,
+    /// the returned request; analytics records the caller's, with the returned language. Use it to add filters, an access filter, a sort for the current visitor,
     /// or to change <see cref="SuiteSearchRequest.LanguageName"/>; the returned language is validated and applied.
     /// </summary>
     /// <param name="request">The caller's request.</param>
@@ -284,7 +290,7 @@ public class SuiteSearchService : ISuiteSearchService
                     request.IndexName,
                     request.Query,
                     request.Facets,
-                    new HashSet<string>(request.Contexts, StringComparer.Ordinal),
+                    new Lazy<IReadOnlySet<string>>(() => ContactGroupsOf(request)),
                     timeProvider.GetUtcNow().UtcDateTime);
                 outcome = RuleEngine.Evaluate(rules, input);
 
@@ -516,6 +522,16 @@ public class SuiteSearchService : ISuiteSearchService
             logger.LogWithoutText(LogLevel.Warning, exception, message, index);
         }
     }
+
+    /// <summary>The contact groups contact group rules see; called only when a rule asks.</summary>
+    /// <param name="request">The search.</param>
+    /// <returns>
+    /// The request's own groups when set; none for an admin search, which is never the visitor's; otherwise the current contact's, read through
+    /// <see cref="ContactGroupReader"/> (cached, empty when unreadable).
+    /// </returns>
+    private IReadOnlySet<string> ContactGroupsOf(SuiteSearchRequest request) =>
+        request.ContactGroups
+        ?? (request.IsAdminSearch ? new HashSet<string>(StringComparer.Ordinal) : serviceProvider.GetRequiredService<ContactGroupReader>().Get());
 
     /// <summary>
     /// The variant of the index's running A/B test the search uses: the one the request views, else the visitor's, resolved once per request.

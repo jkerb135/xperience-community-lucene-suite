@@ -120,13 +120,13 @@ internal static class RuleSummaries
             return LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.summary.facet", facet.Dimension, facet.Value);
         }
 
-        if (Is(type, RulePresets.VisitorContext) && Read<VisitorContextConditionProperties>(condition).Contexts is var contexts)
+        if (Is(type, RulePresets.ContactGroup) && Read<ContactGroupConditionProperties>(condition).ContactGroups is var contactGroups)
         {
-            return contexts.Count switch
+            return contactGroups.Count switch
             {
-                0 => LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.summary.anyvisitor"),
-                1 => LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.summary.visitor.one", contexts[0]),
-                _ => LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.summary.visitor.other", contexts[0], contexts.Count - 1),
+                0 => LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.summary.nocontactgroup"),
+                1 => LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.summary.contactgroup.one", contactGroups[0]),
+                _ => LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.summary.contactgroup.other", contactGroups[0], contactGroups.Count - 1),
             };
         }
 

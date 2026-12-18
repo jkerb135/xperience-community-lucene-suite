@@ -34,9 +34,6 @@ public sealed class SuiteWidgetsOptions
     /// <summary>Whether a declared search or endpoint that does not set it searches when the visitor has entered no text and chosen no filter (browse all).</summary>
     public bool SearchOnEmptyQuery { get; set; }
 
-    /// <summary>Whether a declared search or endpoint that does not set it sends the current contact's contact groups as search contexts, so rules can target them. A contact is never created for this.</summary>
-    public bool ContactGroupContexts { get; set; } = true;
-
     /// <summary>Indexes (case-insensitive) the suggest endpoint serves; any other index gets 404. Empty (the default) turns the endpoint off.</summary>
     public string[] SuggestionIndexes { get; set; } = [];
 
@@ -119,7 +116,6 @@ public static class LuceneSuiteWidgetsServiceCollectionExtensions
         services.TryAddSingleton<SuiteTypeAheadRateLimiter>();
         services.TryAddSingleton<SuiteEventsPath>();
         services.TryAddSingleton<SuiteSuggestPath>();
-        services.TryAddSingleton<SuiteContactGroupContexts>();
         services.TryAddSingleton<ISuitePreviewState, KenticoPreviewState>();
         services.TryAddSingleton<ISuiteEditorStrings, KenticoEditorStrings>();
         services.TryAddSingleton<SuitePreviewReader>();

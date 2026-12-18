@@ -131,7 +131,7 @@ public sealed class IndexSettingsSearchTests
         var (infos, provider) = Setup(options);
         RuleDefinition[] rules =
         [
-            new(1, Index, 1, true, null, null, [new RuleQueryCondition(RuleAnchoring.Is, "x", [], [])], new RuleActions([], [], [new RuleBoost("Title", "grinder", 100)], null)),
+            new(1, Index, 1, true, null, null, [new RuleQueryCondition(RuleAnchoring.Is, "x", [], null)], new RuleActions([], [], [new RuleBoost("Title", "grinder", 100)], null)),
         ];
         try
         {

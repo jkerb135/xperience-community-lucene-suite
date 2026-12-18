@@ -480,8 +480,6 @@ XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.ApplyRules.get -> bool
 XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.ApplyRules.init -> void
 XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.ApplySynonyms.get -> bool
 XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.ApplySynonyms.init -> void
-XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.Contexts.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
-XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.Contexts.init -> void
 XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.Equals(XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest? other) -> bool
 XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.Facets.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<string!>!>!
 XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.Facets.init -> void
@@ -1583,7 +1581,7 @@ XperienceCommunity.Lucene.Suite.Rules.RuleCondition<TProperties>.RuleCondition()
 XperienceCommunity.Lucene.Suite.Rules.RuleConditionBase
 XperienceCommunity.Lucene.Suite.Rules.RuleConditionBase.RuleConditionBase() -> void
 XperienceCommunity.Lucene.Suite.Rules.RuleConditionContext
-XperienceCommunity.Lucene.Suite.Rules.RuleConditionContext.Contexts.get -> System.Collections.Generic.IReadOnlySet<string!>!
+XperienceCommunity.Lucene.Suite.Rules.RuleConditionContext.ContactGroups.get -> System.Collections.Generic.IReadOnlySet<string!>!
 XperienceCommunity.Lucene.Suite.Rules.RuleConditionContext.Facets.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<string!>!>!
 XperienceCommunity.Lucene.Suite.Rules.RuleConditionContext.IndexName.get -> string!
 XperienceCommunity.Lucene.Suite.Rules.RuleConditionContext.LanguageName.get -> string?
@@ -1655,10 +1653,10 @@ XperienceCommunity.Lucene.Suite.Rules.RuleAnchoring.Contains = 3 -> XperienceCom
 XperienceCommunity.Lucene.Suite.Rules.RuleAnchoring.EndsWith = 2 -> XperienceCommunity.Lucene.Suite.Rules.RuleAnchoring
 XperienceCommunity.Lucene.Suite.Rules.RuleAnchoring.Is = 0 -> XperienceCommunity.Lucene.Suite.Rules.RuleAnchoring
 XperienceCommunity.Lucene.Suite.Rules.RuleAnchoring.StartsWith = 1 -> XperienceCommunity.Lucene.Suite.Rules.RuleAnchoring
-XperienceCommunity.Lucene.Suite.Rules.VisitorContextConditionProperties
-XperienceCommunity.Lucene.Suite.Rules.VisitorContextConditionProperties.Contexts.get -> System.Collections.Generic.IReadOnlyList<string!>!
-XperienceCommunity.Lucene.Suite.Rules.VisitorContextConditionProperties.Contexts.set -> void
-XperienceCommunity.Lucene.Suite.Rules.VisitorContextConditionProperties.VisitorContextConditionProperties() -> void
+XperienceCommunity.Lucene.Suite.Rules.ContactGroupConditionProperties
+XperienceCommunity.Lucene.Suite.Rules.ContactGroupConditionProperties.ContactGroups.get -> System.Collections.Generic.IReadOnlyList<string!>!
+XperienceCommunity.Lucene.Suite.Rules.ContactGroupConditionProperties.ContactGroups.set -> void
+XperienceCommunity.Lucene.Suite.Rules.ContactGroupConditionProperties.ContactGroupConditionProperties() -> void
 XperienceCommunity.Lucene.Suite.Search.SuiteRuleSkipReason
 XperienceCommunity.Lucene.Suite.Search.SuiteRuleSkipReason.Failed = 2 -> XperienceCommunity.Lucene.Suite.Search.SuiteRuleSkipReason
 XperienceCommunity.Lucene.Suite.Search.SuiteRuleSkipReason.InvalidProperties = 1 -> XperienceCommunity.Lucene.Suite.Search.SuiteRuleSkipReason
@@ -1794,7 +1792,7 @@ static XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition.Of<TCondition, T
 static XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition.Of<TCondition>() -> XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition!
 static XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition.QueryMatchesField(string! field) -> XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition!
 static XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition.QueryText(XperienceCommunity.Lucene.Suite.Rules.RuleAnchoring anchoring, string! pattern) -> XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition!
-static XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition.VisitorContext(params string![]! contexts) -> XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition!
+static XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition.ContactGroup(params string![]! contactGroups) -> XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition!
 static XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition.operator !=(XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition? left, XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition? right) -> bool
 static XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition.operator ==(XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition? left, XperienceCommunity.Lucene.Suite.Rules.SuiteRuleCondition? right) -> bool
 static XperienceCommunity.Lucene.Suite.Rules.SuiteRuleError.operator !=(XperienceCommunity.Lucene.Suite.Rules.SuiteRuleError? left, XperienceCommunity.Lucene.Suite.Rules.SuiteRuleError? right) -> bool
