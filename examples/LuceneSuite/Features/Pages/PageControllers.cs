@@ -68,8 +68,8 @@ public sealed class CategoryPageController(Catalog catalog, IContentRetriever co
         var values = Request.Query
             .Where(pair => !string.Equals(pair.Key, HeartwoodSearches.CategoryFilter, StringComparison.OrdinalIgnoreCase))
             .Append(new(HeartwoodSearches.CategoryFilter, new StringValues([.. categories])));
-        var results = search.Run(HeartwoodSearches.Shop, values, new SuiteSearchRequest { IndexName = search.StoreIndex },
-            Url, Request.PathBase + Request.Path, HeartwoodSearches.CategoryFilter);
+        var results = await search.RunAsync(HeartwoodSearches.Shop, values, new SuiteSearchRequest { IndexName = search.StoreIndex },
+            Url, Request.PathBase + Request.Path, HeartwoodSearches.CategoryFilter, cancellationToken);
 
         return View(new CategoryViewModel(page, results));
     }
@@ -121,7 +121,7 @@ public sealed class JournalPageController(IContentRetriever content, FilterSearc
             Facets = new Dictionary<string, IReadOnlyList<string>> { [HeartwoodIndexingStrategy.TypeField] = [HeartwoodIndexingStrategy.ArticleType] },
         };
 
-        return View(new JournalViewModel(page, search.Run(HeartwoodSearches.Journal, values, articlesOnly, Url, Request.PathBase + Request.Path)));
+        return View(new JournalViewModel(page, await search.RunAsync(HeartwoodSearches.Journal, values, articlesOnly, Url, Request.PathBase + Request.Path, cancellationToken: cancellationToken)));
     }
 }
 

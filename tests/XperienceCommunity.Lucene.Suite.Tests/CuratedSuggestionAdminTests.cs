@@ -77,29 +77,29 @@ public sealed class CuratedSuggestionAdminTests
     [Theory]
     [InlineData(0, true)]
     [InlineData(3, false)]
-    public void FindsNothing_SearchesTheTextInItsLanguage_Unrecorded(int hits, bool nothing)
+    public async Task FindsNothing_SearchesTheTextInItsLanguage_Unrecorded(int hits, bool nothing)
     {
         var search = new RecordingSearch(hits);
 
-        Assert.Equal(nothing, CuratedSuggestionStore.FindsNothing(search, "products", new CuratedSuggestionValues("Gift cards", "gift cards", "de", true)));
+        Assert.Equal(nothing, await CuratedSuggestionStore.FindsNothingAsync(search, "products", new CuratedSuggestionValues("Gift cards", "gift cards", "de", true)));
 
         var request = Assert.Single(search.Requests);
         Assert.Equal(("products", "Gift cards", "de", false), (request.IndexName, request.Query, request.LanguageName, request.TrackAnalytics));
     }
 
     [Fact]
-    public void FindsNothing_SaysNothingWhenTheSearchFails() =>
-        Assert.False(CuratedSuggestionStore.FindsNothing(new RefusingSearch(), "products", new CuratedSuggestionValues("Gift cards", "gift cards", null, true)));
+    public async Task FindsNothing_SaysNothingWhenTheSearchFails() =>
+        Assert.False(await CuratedSuggestionStore.FindsNothingAsync(new RefusingSearch(), "products", new CuratedSuggestionValues("Gift cards", "gift cards", null, true)));
 
     /// <summary>Answers every search with a fixed number of hits and keeps the requests.</summary>
     private sealed class RecordingSearch(int hits) : ISuiteSearchService
     {
         public List<SuiteSearchRequest> Requests { get; } = [];
 
-        public SuiteSearchResponse Search(SuiteSearchRequest request)
+        public Task<SuiteSearchResponse> SearchAsync(SuiteSearchRequest request, CancellationToken cancellationToken = default)
         {
             Requests.Add(request);
-            return new SuiteSearchResponse([], hits, [], TimeSpan.Zero);
+            return Task.FromResult(new SuiteSearchResponse([], hits, [], TimeSpan.Zero));
         }
     }
 }

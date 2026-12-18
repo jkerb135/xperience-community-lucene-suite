@@ -612,14 +612,14 @@ internal sealed class SuiteSearchEndpoint
         SuiteSearchResponse response;
         try
         {
-            response = search.Search(bound.Request with
+            response = await search.SearchAsync(bound.Request with
             {
                 // An editor's preview is not the visitor contact group and member rules target; otherwise the search service reads the visitor's.
                 IsPreview = preview,
                 // Applied after binding, so no query-string value can reach or remove it.
                 ShowOnly = showOnly,
                 LanguageName = languageName,
-            });
+            }, context.RequestAborted);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {

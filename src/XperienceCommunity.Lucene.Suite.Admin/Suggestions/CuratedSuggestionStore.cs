@@ -266,11 +266,11 @@ internal static class CuratedSuggestionStore
     /// <param name="indexName">The index.</param>
     /// <param name="values">The saved values.</param>
     /// <returns>True only when the search ran and found nothing; a failed search says nothing, so it never stops or spoils a save.</returns>
-    public static bool FindsNothing(ISuiteSearchService searchService, string indexName, CuratedSuggestionValues values)
+    public static async Task<bool> FindsNothingAsync(ISuiteSearchService searchService, string indexName, CuratedSuggestionValues values)
     {
         try
         {
-            return searchService.Search(new SuiteSearchRequest
+            return (await searchService.SearchAsync(new SuiteSearchRequest
             {
                 IndexName = indexName,
                 Query = values.Text,
@@ -278,7 +278,7 @@ internal static class CuratedSuggestionStore
                 PageSize = 1,
                 TrackAnalytics = false,
                 IsAdminSearch = true,
-            }).TotalHits == 0;
+            })).TotalHits == 0;
         }
         catch (Exception)
         {

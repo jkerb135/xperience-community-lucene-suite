@@ -237,7 +237,7 @@ public abstract class CuratedSuggestionEditPageBase(
                     { typeof(CuratedSuggestionEditPage), saved.CuratedSuggestionID },
                 }),
                 refetchAllTemplates: true).AddSuccessMessage(LuceneSuiteAdminResources.Get("lucenesuite.admin.suggestions.edit.saved"));
-        return CuratedSuggestionStore.FindsNothing(searchService, index.IndexName, values)
+        return await CuratedSuggestionStore.FindsNothingAsync(searchService, index.IndexName, values)
             ? response.AddWarningMessage(CuratedSuggestionStore.NoResultsMessage(values.Text))
             : response;
     }

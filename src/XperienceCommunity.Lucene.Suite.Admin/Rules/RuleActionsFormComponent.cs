@@ -79,16 +79,16 @@ public sealed class RuleActionsFormComponent(
 
     /// <summary>Searches this index with rules off and without analytics; each ItemGuid is listed once.</summary>
     [FormComponentCommand]
-    public Task<ICommandResponse<RuleItemsResult>> Search(RuleItemSearchArguments arguments)
+    public async Task<ICommandResponse<RuleItemsResult>> Search(RuleItemSearchArguments arguments)
     {
         if (IndexName() is not { } indexName)
         {
-            return Error(IndexMissingMessage);
+            return await Error(IndexMissingMessage);
         }
 
         try
         {
-            var response = searchService.Search(new SuiteSearchRequest
+            var response = await searchService.SearchAsync(new SuiteSearchRequest
             {
                 IndexName = indexName,
                 Query = arguments.Query,
@@ -97,11 +97,11 @@ public sealed class RuleActionsFormComponent(
                 TrackAnalytics = false,
                 IsAdminSearch = true,
             });
-            return Items(SuiteItemLookup.FromHits(response.Hits, Lookup.TitleField(indexName)));
+            return await Items(SuiteItemLookup.FromHits(response.Hits, Lookup.TitleField(indexName)));
         }
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
         {
-            return Error(QueryTesterPage.ValidationMessage(exception));
+            return await Error(QueryTesterPage.ValidationMessage(exception));
         }
     }
 

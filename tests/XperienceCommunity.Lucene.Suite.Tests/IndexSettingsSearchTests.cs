@@ -526,7 +526,7 @@ internal sealed class RefusingSearch : ISuiteSearchService
 {
     public int Calls { get; private set; }
 
-    public SuiteSearchResponse Search(SuiteSearchRequest request)
+    public Task<SuiteSearchResponse> SearchAsync(SuiteSearchRequest request, CancellationToken cancellationToken = default)
     {
         Calls++;
         throw new NotSupportedException("no search expected");
@@ -538,10 +538,10 @@ internal sealed class ProviderReadingSearch(IndexSettingsProvider provider) : IS
 {
     public List<IReadOnlyList<KeyValuePair<string, float>>> Seen { get; } = [];
 
-    public SuiteSearchResponse Search(SuiteSearchRequest request)
+    public Task<SuiteSearchResponse> SearchAsync(SuiteSearchRequest request, CancellationToken cancellationToken = default)
     {
         Seen.Add(provider.GetOrDefaults(request.IndexName).FieldWeights);
-        return new SuiteSearchResponse([], 0, [], TimeSpan.Zero);
+        return Task.FromResult(new SuiteSearchResponse([], 0, [], TimeSpan.Zero));
     }
 }
 

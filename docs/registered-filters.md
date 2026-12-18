@@ -91,11 +91,11 @@ Inject `ISuiteSearchBinder`, bind the request's values, and run the resulting re
 public sealed class ProductSearchController(ISuiteSearchBinder binder, ISuiteSearchService search, ILogger<ProductSearchController> logger) : Controller
 {
     [HttpGet("/products/search")]
-    public IActionResult Index([FromQuery] string? q)
+    public async Task<IActionResult> Index([FromQuery] string? q, CancellationToken cancellationToken)
     {
         var bound = binder.Bind(ProductSearch.Definition, Request.Query,
             new SuiteSearchRequest { IndexName = ProductSearch.Definition.IndexName, Query = q });
-        var response = search.Search(bound.Request);
+        var response = await search.SearchAsync(bound.Request, cancellationToken);
 
         return Json(new { hits = response.Hits.Bind<StoreDocument>(logger), filters = binder.Describe(bound, response), response.Facets, response.TotalHits });
     }

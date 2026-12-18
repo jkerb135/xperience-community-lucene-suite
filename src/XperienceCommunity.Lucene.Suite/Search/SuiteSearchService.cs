@@ -127,15 +127,18 @@ public class SuiteSearchService : ISuiteSearchService
     /// <see cref="BuildQuery"/>), then <see cref="OnSearched"/>.
     /// </summary>
     /// <param name="request">The search to run.</param>
+    /// <param name="cancellationToken">Cancels the search.</param>
     /// <returns>
     /// The response; its <see cref="SuiteSearchResponse.Elapsed"/> covers the hooks too, and its <see cref="SuiteSearchResponse.LanguageName"/> is the
     /// language searched.
     /// </returns>
     /// <exception cref="ArgumentException">When the request (after <see cref="OnSearching"/>) is invalid or names an index that does not exist.</exception>
     /// <exception cref="InvalidOperationException">When a hook returns null, or <see cref="OnSearching"/> changes the index.</exception>
-    public SuiteSearchResponse Search(SuiteSearchRequest request)
+    /// <exception cref="OperationCanceledException">When <paramref name="cancellationToken"/> is canceled.</exception>
+    public Task<SuiteSearchResponse> SearchAsync(SuiteSearchRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
+        cancellationToken.ThrowIfCancellationRequested();
         var stopwatch = Stopwatch.StartNew();
 
         // Analytics records the caller's request under its index, so the hook may change anything but the index.
@@ -177,7 +180,7 @@ public class SuiteSearchService : ISuiteSearchService
 
         var mapped = OnSearched(request, response)
             ?? throw new InvalidOperationException("OnSearched returned null; return the response.");
-        return mapped with { Elapsed = stopwatch.Elapsed, LanguageName = request.LanguageName, TestVariant = response.TestVariant };
+        return Task.FromResult(mapped with { Elapsed = stopwatch.Elapsed, LanguageName = request.LanguageName, TestVariant = response.TestVariant });
     }
 
     /// <summary>

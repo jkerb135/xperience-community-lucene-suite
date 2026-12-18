@@ -42,9 +42,10 @@ internal sealed class SearchCaptureService(
         }
     }
 
-    public SuiteSearchResponse Search(SuiteSearchRequest request)
+    /// <inheritdoc />
+    public async Task<SuiteSearchResponse> SearchAsync(SuiteSearchRequest request, CancellationToken cancellationToken = default)
     {
-        var response = inner.Search(request) with { SearchId = request.SearchId ?? Guid.NewGuid() };
+        var response = (await inner.SearchAsync(request, cancellationToken)) with { SearchId = request.SearchId ?? Guid.NewGuid() };
         try
         {
             return response with { RecordedSequence = Capture(request, response) };

@@ -37,19 +37,19 @@ public sealed class AccessLeakTests
     // Bug: a typo is corrected to a word only a role's documents contain, telling anyone that word exists.
     [Theory]
     [MemberData(nameof(Visitors))]
-    public void TypoCorrection_UsesOnlyWordsOfDocumentsTheVisitorMaySee(string? member, string[] roles, bool seesBilling)
+    public async Task TypoCorrection_UsesOnlyWordsOfDocumentsTheVisitorMaySee(string? member, string[] roles, bool seesBilling)
     {
-        var response = Typos(member, roles).Search(Request("quartrly"));
+        var response = await Typos(member, roles).SearchAsync(Request("quartrly"));
 
         Assert.Equal(seesBilling ? [new SuiteAppliedCorrection("quartrly", "quarterly")] : [], response.AppliedCorrections);
     }
 
     // Bug: a word only hidden documents contain counts as spelled right, so the visitor's typo is left alone and the word's existence shows.
     [Fact]
-    public void AWordOnlyHiddenDocumentsContain_IsCorrectedLikeAnyMisspelling()
+    public async Task AWordOnlyHiddenDocumentsContain_IsCorrectedLikeAnyMisspelling()
     {
-        Assert.Equal([new SuiteAppliedCorrection("lodger", "ledger")], Typos(null, []).Search(Request("lodger")).AppliedCorrections);
-        Assert.Empty(Typos("jane", ["Billing"]).Search(Request("lodger")).AppliedCorrections);
+        Assert.Equal([new SuiteAppliedCorrection("lodger", "ledger")], (await Typos(null, []).SearchAsync(Request("lodger"))).AppliedCorrections);
+        Assert.Empty((await Typos("jane", ["Billing"]).SearchAsync(Request("lodger"))).AppliedCorrections);
     }
 
     // Bug: with a host query factory and no saved field weights, the per-word check has no fields to look in and lets every word through, so a
@@ -69,15 +69,15 @@ public sealed class AccessLeakTests
     // Bug: on an index without the access field, a host's AccessFilter hides documents from the results, but typo correction still treats
     // their words as spelled right and corrects to them.
     [Fact]
-    public void HostAccessFilterAlone_LimitsCorrections_OnAnIndexWithoutTheAccessField()
+    public async Task HostAccessFilterAlone_LimitsCorrections_OnAnIndexWithoutTheAccessField()
     {
         var options = Options();
         options.Typos.Enabled = true;
         var service = Service(null, [], searching: request => request with { AccessFilter = new TermQuery(new Term("Name", "public")) },
             index: WithoutAccess, securedItems: false, options: options);
 
-        Assert.Empty(service.Search(Request("quartrly")).AppliedCorrections);
-        Assert.Equal([new SuiteAppliedCorrection("lodger", "ledger")], service.Search(Request("lodger")).AppliedCorrections);
+        Assert.Empty((await service.SearchAsync(Request("quartrly"))).AppliedCorrections);
+        Assert.Equal([new SuiteAppliedCorrection("lodger", "ledger")], (await service.SearchAsync(Request("lodger"))).AppliedCorrections);
     }
 
     // Bug: Did you mean asked on its own (the did-you-mean endpoint) proposes a word only hidden documents contain, riding along with a visible one.
@@ -93,13 +93,13 @@ public sealed class AccessLeakTests
 
     // Bug: a past search changing two words is offered because its visible word finds more, though its other word is only in hidden documents.
     [Fact]
-    public void InSearchDidYouMean_DropsAPastSearchWhoseChangedWordIsHidden()
+    public async Task InSearchDidYouMean_DropsAPastSearchWhoseChangedWordIsHidden()
     {
         var lists = new SuggestionLists([Candidate("annual quarterly", 10)], []);
         var request = Request("anual quartrly") with { ApplyTypoTolerance = false };
 
-        var anonymous = Service(null, [], index: Indexed, lists: lists).Search(request).DidYouMean;
-        var billing = Service("jane", ["Billing"], index: Indexed, lists: lists).Search(request).DidYouMean;
+        var anonymous = (await Service(null, [], index: Indexed, lists: lists).SearchAsync(request)).DidYouMean;
+        var billing = (await Service("jane", ["Billing"], index: Indexed, lists: lists).SearchAsync(request)).DidYouMean;
 
         Assert.Equal(new SuiteDidYouMean("annual quartrly", SuiteDidYouMeanSource.IndexTerms), anonymous);
         Assert.Equal(new SuiteDidYouMean("annual quarterly", SuiteDidYouMeanSource.PopularSearch), billing);
@@ -146,8 +146,8 @@ public sealed class AccessLeakTests
             new("book-4", SuiteAccess.Roles(["Billing"]), "book"),
         ]);
 
-        Assert.Equal([new SuiteAppliedCorrection("boak", "boat")], Typos(null, [], index).Search(Request("boak")).AppliedCorrections);
-        Assert.Equal([new SuiteAppliedCorrection("boak", "book")], Typos("jane", ["Billing"], index).Search(Request("boak")).AppliedCorrections);
+        Assert.Equal([new SuiteAppliedCorrection("boak", "boat")], (await Typos(null, [], index).SearchAsync(Request("boak"))).AppliedCorrections);
+        Assert.Equal([new SuiteAppliedCorrection("boak", "book")], (await Typos("jane", ["Billing"], index).SearchAsync(Request("boak"))).AppliedCorrections);
         Assert.Equal("boat", (await SuggestionsFor(null, [], index, SuggestionLists.Empty).DidYouMeanAsync(IndexName, "boak"))?.Text);
     }
 

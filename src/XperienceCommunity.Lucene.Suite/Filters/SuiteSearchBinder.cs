@@ -19,7 +19,7 @@ using XperienceCommunity.Lucene.Suite.Search;
 namespace XperienceCommunity.Lucene.Suite.Filters;
 
 /// <summary>A bound search: the request to run and the manifest of its declared filters.</summary>
-/// <param name="Request">The request, ready for <see cref="ISuiteSearchService.Search"/>.</param>
+/// <param name="Request">The request, ready for <see cref="ISuiteSearchService.SearchAsync"/>.</param>
 /// <param name="Filters">One entry per declared filter, in declaration order.</param>
 /// <param name="State">
 /// The request values of each filter that took effect, by filter name in declaration order: the values to keep when building links. Filters

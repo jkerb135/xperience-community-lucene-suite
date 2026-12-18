@@ -57,9 +57,9 @@ public sealed class MemberAccessSearchTests
     // Bug: a visitor finds secured documents Kentico would not show them: members-only documents anonymously, another role's documents, or none.
     [Theory]
     [MemberData(nameof(Visitors))]
-    public void Visitor_SeesOnlyTheDocumentsTheirMembershipAllows(string? member, string[] roles, string[] expected)
+    public async Task Visitor_SeesOnlyTheDocumentsTheirMembershipAllows(string? member, string[] roles, string[] expected)
     {
-        var response = Service(member, roles).Search(Request());
+        var response = await Service(member, roles).SearchAsync(Request());
 
         Assert.Equal(expected, Names(response));
         Assert.Equal(expected.Length, response.TotalHits);
@@ -67,24 +67,24 @@ public sealed class MemberAccessSearchTests
 
     // Bug: a host's OnSearching widens access (a match-all AccessFilter) or replaces the member filter instead of narrowing it.
     [Fact]
-    public void HostAccessFilter_NarrowsButCannotWiden()
+    public async Task HostAccessFilter_NarrowsButCannotWiden()
     {
         var widening = Service("jane", ["HR"], searching: request => request with { AccessFilter = new MatchAllDocsQuery() });
         var narrowing = Service("jane", ["HR"], searching: request => request with { AccessFilter = new TermQuery(new Term("Name", "members")) });
 
-        Assert.Equal(["hr", "members", "public"], Names(widening.Search(Request())));
-        Assert.Equal(["members"], Names(narrowing.Search(Request())));
+        Assert.Equal(["hr", "members", "public"], Names(await widening.SearchAsync(Request())));
+        Assert.Equal(["members"], Names(await narrowing.SearchAsync(Request())));
     }
 
     // Bug: a pin, the total or a facet count reveals a document the visitor may not see.
     [Fact]
-    public void PinsTotalsAndFacetCounts_LeaveOutWhatTheVisitorMayNotSee()
+    public async Task PinsTotalsAndFacetCounts_LeaveOutWhatTheVisitorMayNotSee()
     {
         var billing = Documents.Single(document => document.Name == "billing").ItemGuid;
         var pin = new RuleDefinition(1, Index, 1, true, null, null, [new RuleQueryCondition(RuleAnchoring.Is, "report", [], null)],
             new RuleActions([new RulePin(billing, 1)], [], [], null, false));
 
-        var response = Service("jane", ["HR"], rules: [pin]).Search(Request());
+        var response = await Service("jane", ["HR"], rules: [pin]).SearchAsync(Request());
 
         Assert.DoesNotContain(response.Hits, hit => hit.ItemGuid == billing);
         Assert.Equal(3, response.TotalHits);
@@ -93,15 +93,15 @@ public sealed class MemberAccessSearchTests
 
     // Bug: an index built before the access field shows secured documents once secured items are indexed, or hides everything while they are not.
     [Fact]
-    public void IndexWithoutTheAccessField_IsUnfilteredWhileSecuredItemsAreOff_AndEmptyWithOneWarningWhileOn_InEitherOfKenticosReadings()
+    public async Task IndexWithoutTheAccessField_IsUnfilteredWhileSecuredItemsAreOff_AndEmptyWithOneWarningWhileOn_InEitherOfKenticosReadings()
     {
         var logger = new RecordingLogger<SuiteSearchService>();
         var off = Service(null, [], index: WithoutAccess, securedItems: false);
         var on = Service(null, [], index: WithoutAccess, securedItems: true, logger: logger);
 
-        Assert.Equal(5, off.Search(Request()).TotalHits);
-        Assert.Equal(0, on.Search(Request()).TotalHits);
-        Assert.Equal(0, on.Search(Request()).TotalHits);
+        Assert.Equal(5, (await off.SearchAsync(Request())).TotalHits);
+        Assert.Equal(0, (await on.SearchAsync(Request())).TotalHits);
+        Assert.Equal(0, (await on.SearchAsync(Request())).TotalHits);
         var (level, message) = Assert.Single(logger.Entries);
         Assert.Equal(LogLevel.Warning, level);
         Assert.Contains(Index, message);
@@ -109,31 +109,31 @@ public sealed class MemberAccessSearchTests
         // Kentico's publish events read the app setting even when the host binds no options, so the setting alone also fails closed.
         var configured = Service(null, [], index: WithoutAccess, securedItems: false, configuration: new ConfigurationBuilder()
             .AddInMemoryCollection([new("CMSLuceneSearch:IncludeSecuredItems", "true")]).Build());
-        Assert.Equal(0, configured.Search(Request()).TotalHits);
+        Assert.Equal(0, (await configured.SearchAsync(Request())).TotalHits);
     }
 
     // Bug: the admin's searches show secured documents, the query tester's assumed member does not see what that member would, or a visitor's
     // request carrying assumed conditions gets their access.
     [Fact]
-    public void AdminSearch_IsPublicOnly_UnlessTheQueryTesterAssumesAMember()
+    public async Task AdminSearch_IsPublicOnly_UnlessTheQueryTesterAssumesAMember()
     {
         using var settings = JsonDocument.Parse("""{"memberRoles":["HR"]}""");
         RuleTypedEntry[] assumed = [new(RulePresets.MemberRole, settings.RootElement.Clone())];
         var service = Service("jane", ["Billing"]);
 
-        Assert.Equal(["public"], Names(service.Search(Request() with { IsAdminSearch = true })));
-        Assert.Equal(["hr", "members", "public"], Names(service.Search(Request() with { IsAdminSearch = true, AssumedConditions = assumed })));
-        Assert.Equal(["public"], Names(Service(null, []).Search(Request() with { AssumedConditions = assumed })));
+        Assert.Equal(["public"], Names(await service.SearchAsync(Request() with { IsAdminSearch = true })));
+        Assert.Equal(["hr", "members", "public"], Names(await service.SearchAsync(Request() with { IsAdminSearch = true, AssumedConditions = assumed })));
+        Assert.Equal(["public"], Names(await Service(null, []).SearchAsync(Request() with { AssumedConditions = assumed })));
     }
 
     // Bug: Kentico's preview, which a shareable preview link opens for anyone without signing in, shows every secured document the page's
     // search returns.
     [Fact]
-    public void KenticoPreview_ShowsPublicDocumentsOnly_WhoeverIsSignedIn()
+    public async Task KenticoPreview_ShowsPublicDocumentsOnly_WhoeverIsSignedIn()
     {
-        Assert.Equal(["public"], Names(Service(null, [], preview: true).Search(Request())));
-        Assert.Equal(["public"], Names(Service("jane", ["Billing"], preview: true).Search(Request())));
-        Assert.Equal(["public"], Names(Service(null, [], preview: true).Search(Request() with { IsAdminSearch = true })));
+        Assert.Equal(["public"], Names(await Service(null, [], preview: true).SearchAsync(Request())));
+        Assert.Equal(["public"], Names(await Service("jane", ["Billing"], preview: true).SearchAsync(Request())));
+        Assert.Equal(["public"], Names(await Service(null, [], preview: true).SearchAsync(Request() with { IsAdminSearch = true })));
     }
 
     private static SuiteSearchRequest Request() => new() { IndexName = Index, Query = "report", TrackAnalytics = false, PageSize = 20 };

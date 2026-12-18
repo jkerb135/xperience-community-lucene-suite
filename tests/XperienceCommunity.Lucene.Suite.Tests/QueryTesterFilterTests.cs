@@ -176,13 +176,13 @@ public sealed class QueryTesterFilterTests
     private sealed class FailingWhenCalled : ISuiteSearchService
     {
         /// <inheritdoc/>
-        public SuiteSearchResponse Search(SuiteSearchRequest request) => throw new Xunit.Sdk.XunitException("The tester searched with invalid rows.");
+        public Task<SuiteSearchResponse> SearchAsync(SuiteSearchRequest request, CancellationToken cancellationToken = default) => throw new Xunit.Sdk.XunitException("The tester searched with invalid rows.");
     }
 
     /// <summary>Searches the in-memory index, as the Suite would with no rules.</summary>
     private sealed class SearchingService : ISuiteSearchService
     {
         /// <inheritdoc/>
-        public SuiteSearchResponse Search(SuiteSearchRequest request) => QueryTesterFilterTests.Search(request);
+        public Task<SuiteSearchResponse> SearchAsync(SuiteSearchRequest request, CancellationToken cancellationToken = default) => Task.FromResult(QueryTesterFilterTests.Search(request));
     }
 }

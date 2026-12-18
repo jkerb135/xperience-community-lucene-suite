@@ -323,7 +323,7 @@ public abstract partial class SearchEditPageBase(
     /// <param name="arguments">The form's current values.</param>
     /// <returns>The sample; a note while the conditions are not valid, can't be read without a document definition or match nothing; an error message instead of an exception.</returns>
     [PageCommand(Permission = SystemPermissions.VIEW)]
-    public Task<ICommandResponse<SearchSampleResult>> SampleDocuments(SearchDraftArguments arguments)
+    public async Task<ICommandResponse<SearchSampleResult>> SampleDocuments(SearchDraftArguments arguments)
     {
         // Only what the sample shows is checked, so a problem in a filter, a sort option or the page size doesn't stop it.
         var draft = Prepare(new SearchDraftArguments
@@ -341,25 +341,25 @@ public abstract partial class SearchEditPageBase(
             string note = ReferenceEquals(Catalog(), SuiteDocumentCatalog.Fallback)
                 ? LuceneSuiteAdminResources.Format("lucenesuite.admin.searches.edit.sampleunregistered", StrategyName())
                 : SampleIncompleteMessage;
-            return Task.FromResult(ResponseFrom(new SearchSampleResult { Note = note }));
+            return ResponseFrom(new SearchSampleResult { Note = note });
         }
 
         var fields = SearchEditMapping.HitFields(draft);
         try
         {
             var showOnly = ShowOnlyQuery(model);
-            var response = Search(SampleRequest(IndexName()) with { ShowOnly = showOnly });
+            var response = await SearchAsync(SampleRequest(IndexName()) with { ShowOnly = showOnly });
             if (response.Hits.Count == 0 && showOnly is not null)
             {
-                return Task.FromResult(ResponseFrom(new SearchSampleResult { Note = SampleEmptyMessage }));
+                return ResponseFrom(new SearchSampleResult { Note = SampleEmptyMessage });
             }
 
-            return Task.FromResult(ResponseFrom(new SearchSampleResult { Hits = [.. response.Hits.Select(hit => SearchEditMapping.View(hit, fields))] }));
+            return ResponseFrom(new SearchSampleResult { Hits = [.. response.Hits.Select(hit => SearchEditMapping.View(hit, fields))] });
         }
         catch (Exception exception)
         {
             eventLog.LogException("LuceneSuite", "SEARCH_SAMPLE", exception);
-            return Task.FromResult(ResponseFrom(new SearchSampleResult { Error = SampleFailedMessage }));
+            return ResponseFrom(new SearchSampleResult { Error = SampleFailedMessage });
         }
     }
 
@@ -405,7 +405,7 @@ public abstract partial class SearchEditPageBase(
     /// <param name="arguments">The form's values, the query and the panel's filter values.</param>
     /// <returns>The results, filters and sort control; the problems when the search can't be served; an error message instead of an exception.</returns>
     [PageCommand(Permission = SystemPermissions.VIEW)]
-    public Task<ICommandResponse<SearchPreviewResult>> Preview(SearchPreviewArguments arguments) => Task.FromResult(ResponseFrom(RunPreview(arguments)));
+    public async Task<ICommandResponse<SearchPreviewResult>> Preview(SearchPreviewArguments arguments) => ResponseFrom(await RunPreviewAsync(arguments));
 
     /// <summary>The sample's request: an empty query with rules, synonyms, contact groups and analytics off.</summary>
     /// <param name="indexName">The page's index.</param>
@@ -421,7 +421,7 @@ public abstract partial class SearchEditPageBase(
     };
 
     /// <inheritdoc cref="Preview"/>
-    internal SearchPreviewResult RunPreview(SearchPreviewArguments arguments)
+    internal async Task<SearchPreviewResult> RunPreviewAsync(SearchPreviewArguments arguments)
     {
         // SearchExecutor throws on a longer query; the panel gets a message instead.
         if (arguments.Query?.Length > SearchExecutor.MaxTextLength)
@@ -466,7 +466,7 @@ public abstract partial class SearchEditPageBase(
                     IsPreview = true,
                 });
             // The language binds like the site's page language: after binding, so no panel value can change it.
-            var response = Search(bound.Request with { ShowOnly = ShowOnlyQuery(draft.Model), LanguageName = languageName });
+            var response = await SearchAsync(bound.Request with { ShowOnly = ShowOnlyQuery(draft.Model), LanguageName = languageName });
             var fields = SearchEditMapping.HitFields(draft);
             var dates = draft.Check!.Filters.Where(row => SearchEditMapping.IsDate(Catalog().Field(row.Field!))).Select(row => row.Key).ToHashSet();
             return new SearchPreviewResult
@@ -819,19 +819,19 @@ public abstract partial class SearchEditPageBase(
     /// <param name="request">The search request.</param>
     /// <returns>The response.</returns>
     /// <exception cref="Exception">Whatever creating, running or disposing the strategy's service throws, or the site-wide search throws.</exception>
-    private SuiteSearchResponse Search(SuiteSearchRequest request)
+    private async Task<SuiteSearchResponse> SearchAsync(SuiteSearchRequest request)
     {
         // Set here, after binding, so the sample and the preview never read the editor's variant cookie.
         request = request with { IsAdminSearch = true };
         if (serviceProvider.GetRequiredService<SuiteDocumentCatalogs>().SearchServiceType(IndexName()) is not { } type)
         {
-            return searchService.Search(request);
+            return await searchService.SearchAsync(request);
         }
 
         var search = SearchCaptureService.Create(serviceProvider, type);
         try
         {
-            return search.Search(request);
+            return await search.SearchAsync(request);
         }
         finally
         {

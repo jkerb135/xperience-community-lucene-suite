@@ -112,7 +112,7 @@ public sealed class QueryTesterPage(
     /// With <see cref="QueryTesterArguments.ApplyTypoTolerance"/> true, this search runs with typo tolerance on even when the index has it off; nothing is saved.
     /// </summary>
     [PageCommand(Permission = SystemPermissions.VIEW)]
-    public Task<ICommandResponse<QueryTesterResult>> Search(QueryTesterArguments arguments)
+    public async Task<ICommandResponse<QueryTesterResult>> Search(QueryTesterArguments arguments)
     {
         try
         {
@@ -124,7 +124,7 @@ public sealed class QueryTesterPage(
                 (draft, string? error) = CheckDraft(draftJson, index);
                 if (draft is null)
                 {
-                    return Task.FromResult(ResponseFrom(new QueryTesterResult { Error = error }));
+                    return ResponseFrom(new QueryTesterResult { Error = error });
                 }
             }
 
@@ -138,7 +138,7 @@ public sealed class QueryTesterPage(
             string? languageName = SearchLanguageChoice.Accept(index.LanguageNames, arguments.LanguageName, out string? languageError);
             if (languageError is not null)
             {
-                return Task.FromResult(ResponseFrom(new QueryTesterResult { Error = languageError }));
+                return ResponseFrom(new QueryTesterResult { Error = languageError });
             }
 
             // A test variant is viewed through its stored changes, never assigned or counted: the tester's searches are untracked.
@@ -147,7 +147,7 @@ public sealed class QueryTesterPage(
             {
                 if (ViewableTest(testId, indexName) is not { } test || !test.Variants.Any(variant => variant.Key == arguments.VariantKey))
                 {
-                    return Task.FromResult(ResponseFrom(new QueryTesterResult { Error = LuceneSuiteAdminResources.Get("lucenesuite.admin.querytester.variantgone") }));
+                    return ResponseFrom(new QueryTesterResult { Error = LuceneSuiteAdminResources.Get("lucenesuite.admin.querytester.variantgone") });
                 }
 
                 viewed = (test.TestGuid, arguments.VariantKey!);
@@ -156,12 +156,12 @@ public sealed class QueryTesterPage(
             var request = Request(arguments, indexName) with { LanguageName = languageName, ViewAsVariant = viewed };
             using (draft is null && forceTypos is null ? null : IndexSettingsProvider.UseDraft(indexName, draft, forceTypos))
             {
-                response = searchService.Search(request);
+                response = await searchService.SearchAsync(request);
             }
 
             var ruleNames = RuleNames([.. response.FiredRuleIds, .. response.SkippedRules.Select(skipped => skipped.RuleId)], indexName);
 
-            return Task.FromResult(ResponseFrom(new QueryTesterResult
+            return ResponseFrom(new QueryTesterResult
             {
                 Hits = response.Hits,
                 TotalHits = response.TotalHits,
@@ -180,11 +180,11 @@ public sealed class QueryTesterPage(
                 DidYouMean = response.DidYouMean is { } didYouMean ? new QueryTesterDidYouMean(didYouMean.Text, SourceName(didYouMean.Source)) : null,
                 DidYouMeanFailed = response.DidYouMeanFailed,
                 VariantRankingFailed = response.TestRankingFailed,
-            }));
+            });
         }
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
         {
-            return Task.FromResult(ResponseFrom(new QueryTesterResult { Error = ValidationMessage(exception) }));
+            return ResponseFrom(new QueryTesterResult { Error = ValidationMessage(exception) });
         }
     }
 

@@ -34,7 +34,7 @@ public sealed class SearchServiceHookTests
     private static readonly IndexSearcher Searcher = Build();
 
     [Fact]
-    public void OnSearching_ChangesWhatRulesThePinsAndTheSearchSee()
+    public async Task OnSearching_ChangesWhatRulesThePinsAndTheSearchSee()
     {
         // The rule on the query "product" boosts "product 8" and pins a toy; only the hook sets that query and the tools-only access filter.
         var rule = new RuleDefinition(1, Index, 1, true, null, null, [new RuleQueryCondition(RuleAnchoring.Is, "product", [], null)],
@@ -42,7 +42,7 @@ public sealed class SearchServiceHookTests
         var service = Service([rule]);
         service.Searching = request => request with { Query = "product", AccessFilter = Kind("tools") };
 
-        var response = service.Search(Request(""));
+        var response = await service.SearchAsync(Request(""));
 
         Assert.Equal(5, response.TotalHits);
         Assert.All(response.Hits, hit => Assert.Equal(0, Array.IndexOf(Items, hit.ItemGuid!.Value) % 2));
@@ -50,44 +50,44 @@ public sealed class SearchServiceHookTests
         Assert.Equal([1], response.FiredRuleIds);
 
         // Without the hook the rule's query is missing: nothing fires and every product is found.
-        var plain = Service([rule]).Search(Request(""));
+        var plain = await Service([rule]).SearchAsync(Request(""));
         Assert.Empty(plain.FiredRuleIds);
         Assert.Equal(10, plain.TotalHits);
     }
 
     [Fact]
-    public void OnSearching_ThatBreaksTheRequest_FailsLikeACallerWould()
+    public async Task OnSearching_ThatBreaksTheRequest_FailsLikeACallerWould()
     {
         var service = Service([]);
 
         service.Searching = request => request with { PageSize = 0 };
-        Assert.ThrowsAny<ArgumentException>(() => service.Search(Request("product")));
+        await Assert.ThrowsAnyAsync<ArgumentException>(() => service.SearchAsync(Request("product")));
 
         service.Searching = request => request with { IndexName = "other" };
-        Assert.Contains("IndexName", Assert.Throws<InvalidOperationException>(() => service.Search(Request("product"))).Message);
+        Assert.Contains("IndexName", (await Assert.ThrowsAsync<InvalidOperationException>(() => service.SearchAsync(Request("product")))).Message);
 
         service.Searching = _ => null!;
-        Assert.Contains("OnSearching", Assert.Throws<InvalidOperationException>(() => service.Search(Request("product"))).Message);
+        Assert.Contains("OnSearching", (await Assert.ThrowsAsync<InvalidOperationException>(() => service.SearchAsync(Request("product")))).Message);
     }
 
     [Fact]
-    public void BuildQuery_ChangesScores()
+    public async Task BuildQuery_ChangesScores()
     {
         var service = Service([]);
         service.Build = (ranked, _) => new BoostingQuery(ranked, new TermQuery(new Term("Title", "3")), 100f);
 
-        Assert.Equal(Items[3], service.Search(Request("product")).Hits[0].ItemGuid);
+        Assert.Equal(Items[3], (await service.SearchAsync(Request("product"))).Hits[0].ItemGuid);
         Assert.Equal(1, service.BuildCalls);
     }
 
     [Fact]
-    public void BuildQuery_CannotWidenPastFiltersAccessOrHides_NorDropPins()
+    public async Task BuildQuery_CannotWidenPastFiltersAccessOrHides_NorDropPins()
     {
         // tools with Stock <= 7 are 0, 2, 4, 6; the rule hides 2 and pins 4 first, so 0, 4 and 6 remain.
         var rule = new RuleDefinition(1, Index, 1, true, null, null, [],
             new RuleActions([new RulePin(Items[4], 1)], [Items[2]], [], null, true));
         var request = Request("product") with { AccessFilter = Kind("tools"), Filters = [SuiteFilter.IntRange("Stock", null, 7)] };
-        var expected = Service([rule]).Search(request);
+        var expected = await Service([rule]).SearchAsync(request);
         var service = Service([rule]);
 
         // The custom query matches everything except the pinned item, so neither filters nor pins come from it.
@@ -96,7 +96,7 @@ public sealed class SearchServiceHookTests
             { new MatchAllDocsQuery(), Occur.MUST },
             { new TermQuery(new Term(BaseDocumentProperties.ITEM_GUID, Items[4].ToString())), Occur.MUST_NOT },
         };
-        var response = service.Search(request);
+        var response = await service.SearchAsync(request);
 
         Assert.Equal(3, expected.TotalHits);
         Assert.Equal(expected.TotalHits, response.TotalHits);
@@ -106,14 +106,14 @@ public sealed class SearchServiceHookTests
     }
 
     [Fact]
-    public void FallbackSearch_AlsoUsesBuildQuery()
+    public async Task FallbackSearch_AlsoUsesBuildQuery()
     {
         // The first query build fails with a rule fired, so the Suite searches again without rules; that search still runs the hook.
         var rule = new RuleDefinition(1, Index, 1, true, null, null, [], new RuleActions([], [], [new RuleBoost("Title", "8", 100)], null, true));
         var service = Service([rule], new FailFirst());
         service.Build = (ranked, _) => new BoostingQuery(ranked, new TermQuery(new Term("Title", "3")), 100f);
 
-        var response = service.Search(Request("product"));
+        var response = await service.SearchAsync(Request("product"));
 
         Assert.True(response.RulesFailed);
         Assert.Equal(Items[3], response.Hits[0].ItemGuid);
@@ -121,62 +121,62 @@ public sealed class SearchServiceHookTests
     }
 
     [Fact]
-    public void FailingBuildQuery_ReachesTheCaller_OnceAndWithoutARulesWarning()
+    public async Task FailingBuildQuery_ReachesTheCaller_OnceAndWithoutARulesWarning()
     {
         var rule = new RuleDefinition(1, Index, 1, true, null, null, [], new RuleActions([], [], [new RuleBoost("Title", "8", 100)], null, true));
         var logger = new RecordingLogger<SuiteSearchService>();
         var service = Service([rule], logger: logger);
 
         service.Build = (_, _) => throw new FormatException("custom query failed");
-        Assert.Equal("custom query failed", Assert.Throws<FormatException>(() => service.Search(Request("product"))).Message);
+        Assert.Equal("custom query failed", (await Assert.ThrowsAsync<FormatException>(() => service.SearchAsync(Request("product")))).Message);
         Assert.Equal(1, service.BuildCalls);
 
         service.Build = (_, _) => null!;
-        Assert.Contains("BuildQuery", Assert.Throws<InvalidOperationException>(() => service.Search(Request("product"))).Message);
+        Assert.Contains("BuildQuery", (await Assert.ThrowsAsync<InvalidOperationException>(() => service.SearchAsync(Request("product")))).Message);
         Assert.Equal(2, service.BuildCalls);
 
         Assert.Empty(logger.Entries);
     }
 
     [Fact]
-    public void OnSearched_MapsTheResponse_AndElapsedStillCoversTheSearch()
+    public async Task OnSearched_MapsTheResponse_AndElapsedStillCoversTheSearch()
     {
         var service = Service([]);
         service.Searched = (_, response) => response with { Hits = [.. response.Hits.Select(hit => hit with { Fields = new Dictionary<string, IReadOnlyList<string>>() })] };
 
-        var response = service.Search(Request("product"));
+        var response = await service.SearchAsync(Request("product"));
 
         Assert.All(response.Hits, hit => Assert.Empty(hit.Fields));
         Assert.True(response.Elapsed > TimeSpan.Zero);
 
         service.Searched = (_, _) => null!;
-        Assert.Contains("OnSearched", Assert.Throws<InvalidOperationException>(() => service.Search(Request("product"))).Message);
+        Assert.Contains("OnSearched", (await Assert.ThrowsAsync<InvalidOperationException>(() => service.SearchAsync(Request("product")))).Message);
     }
 
     [Theory]
     [InlineData("replaces the access filter")]
     [InlineData("returns a new request")]
-    public void OnSearching_CannotRemoveTheShowOnlyRestriction(string hook)
+    public async Task OnSearching_CannotRemoveTheShowOnlyRestriction(string hook)
     {
         var service = Service([]);
         service.Searching = hook == "returns a new request"
             ? request => new SuiteSearchRequest { IndexName = request.IndexName, Query = request.Query, TrackAnalytics = false, PageSize = 20 }
             : request => request with { AccessFilter = new MatchAllDocsQuery() };
 
-        var response = service.Search(Request("product") with { ShowOnly = Kind("tools") });
+        var response = await service.SearchAsync(Request("product") with { ShowOnly = Kind("tools") });
 
         Assert.Equal(5, response.TotalHits);
         Assert.All(response.Hits, hit => Assert.Equal(0, Array.IndexOf(Items, hit.ItemGuid!.Value) % 2));
     }
 
     [Fact]
-    public void ShowOnly_HidesAPinOutsideIt_EvenWhenItsRuleIgnoresFilters()
+    public async Task ShowOnly_HidesAPinOutsideIt_EvenWhenItsRuleIgnoresFilters()
     {
         // The rule pins a toy and turns "Pins respect filters" off, so a typed filter alone would still show it.
         var rule = new RuleDefinition(1, Index, 1, true, null, null, [], new RuleActions([new RulePin(Items[1], 1)], [], [], null, false));
-        var filtered = Service([rule]).Search(Request("product") with { Filters = [SuiteFilter.Equal("Kind", "tools")] });
+        var filtered = await Service([rule]).SearchAsync(Request("product") with { Filters = [SuiteFilter.Equal("Kind", "tools")] });
 
-        var scoped = Service([rule]).Search(Request("product") with { ShowOnly = Kind("tools") });
+        var scoped = await Service([rule]).SearchAsync(Request("product") with { ShowOnly = Kind("tools") });
 
         Assert.Equal(Items[1], filtered.Hits[0].ItemGuid);
         Assert.Equal(5, scoped.TotalHits);
@@ -184,18 +184,18 @@ public sealed class SearchServiceHookTests
     }
 
     [Fact]
-    public void FailingOnSearching_ReachesTheCaller()
+    public async Task FailingOnSearching_ReachesTheCaller()
     {
         var service = Service([]);
         service.Searching = _ => throw new FormatException("member lookup failed");
 
-        Assert.Throws<FormatException>(() => service.Search(Request("product")));
+        await Assert.ThrowsAsync<FormatException>(() => service.SearchAsync(Request("product")));
     }
 
     // Bug: a search on a tested index does not carry the visitor's variant, so it can be neither applied nor recorded, or a search outside a
     // request (a background job) is counted in the test.
     [Fact]
-    public void SearchOnATestedIndex_CarriesTheVisitorsVariant_AndOutsideARequestTheExcludedControl()
+    public async Task SearchOnATestedIndex_CarriesTheVisitorsVariant_AndOutsideARequestTheExcludedControl()
     {
         var test = new TestDefinition(Guid.NewGuid(), Index, [new("control", "Current", 50), new("b", "New", 50)])
         {
@@ -206,8 +206,8 @@ public sealed class SearchServiceHookTests
             new SuiteTestAssignment(new FixedTests(test), accessor, Microsoft.Extensions.Options.Options.Create(new SuiteSearchOptions()), TimeProvider.System)));
 
         var tracked = Request("product") with { TrackAnalytics = true };
-        Assert.Equal(new SuiteTestVariant(test.TestGuid, "control", Included: false), service.Search(tracked).TestVariant);
-        Assert.Null(Service([]).Search(tracked).TestVariant);
+        Assert.Equal(new SuiteTestVariant(test.TestGuid, "control", Included: false), (await service.SearchAsync(tracked)).TestVariant);
+        Assert.Null((await Service([]).SearchAsync(tracked)).TestVariant);
 
         accessor.HttpContext = new DefaultHttpContext
         {
@@ -217,7 +217,7 @@ public sealed class SearchServiceHookTests
         {
             accessor.HttpContext.Request.Headers.Cookie = $"{SuiteTestAssignment.CookieName}={test.TestGuid:N}.b";
 
-            Assert.Equal(new SuiteTestVariant(test.TestGuid, "b", Included: true) { Changes = test.ChangesOf("b") }, service.Search(tracked).TestVariant);
+            Assert.Equal(new SuiteTestVariant(test.TestGuid, "b", Included: true) { Changes = test.ChangesOf("b") }, (await service.SearchAsync(tracked)).TestVariant);
         }
         finally
         {
@@ -231,7 +231,7 @@ public sealed class SearchServiceHookTests
     [InlineData("b cookie", CookieLevelConstants.VISITOR, "b")]
     [InlineData("no cookie", CookieLevelConstants.VISITOR, "control")]
     [InlineData("b cookie", CookieLevelConstants.ESSENTIAL, "control")]
-    public void UntrackedSearch_UsesAnExistingVariant_WithoutAssigningOrCounting(string cookie, int cookieLevel, string expected)
+    public async Task UntrackedSearch_UsesAnExistingVariant_WithoutAssigningOrCounting(string cookie, int cookieLevel, string expected)
     {
         var test = new TestDefinition(Guid.NewGuid(), Index, [new("control", "Current", 50), new("b", "New", 50)])
         {
@@ -255,7 +255,7 @@ public sealed class SearchServiceHookTests
                 accessor.HttpContext.Request.Headers.Cookie = $"{SuiteTestAssignment.CookieName}={test.TestGuid:N}.b";
             }
 
-            var variant = service.Search(Request("product") with { TrackAnalytics = false }).TestVariant;
+            var variant = (await service.SearchAsync(Request("product") with { TrackAnalytics = false })).TestVariant;
 
             Assert.Equal(new SuiteTestVariant(test.TestGuid, expected, Included: false) { Changes = test.ChangesOf(expected) }, variant);
             Assert.Equal(0, draws);
@@ -311,7 +311,7 @@ public sealed class SearchServiceHookTests
     // Bug: viewing a Draft's variant from the admin finds nothing because the test is not running, assigns the editor, writes the cookie,
     // counts toward the test, or drops the variant's changes; or a hook that returns a new request loses the viewed variant.
     [Fact]
-    public void ViewedDraftVariant_AppliesItsChanges_WithoutCookieOrMetrics()
+    public async Task ViewedDraftVariant_AppliesItsChanges_WithoutCookieOrMetrics()
     {
         var test = new TestDefinition(Guid.NewGuid(), Index, [new("control", "Current", 50), new("b", "New", 50)])
         {
@@ -333,8 +333,8 @@ public sealed class SearchServiceHookTests
             service.Searching = request => new SuiteSearchRequest { IndexName = request.IndexName, Query = request.Query, TrackAnalytics = true };
             var viewed = Request("product") with { TrackAnalytics = true, ViewAsVariant = (test.TestGuid, "b") };
 
-            Assert.Equal(new SuiteTestVariant(test.TestGuid, "b", Included: false) { Changes = test.ChangesOf("b") }, service.Search(viewed).TestVariant);
-            Assert.Null(service.Search(viewed with { ViewAsVariant = (Guid.NewGuid(), "b") }).TestVariant);
+            Assert.Equal(new SuiteTestVariant(test.TestGuid, "b", Included: false) { Changes = test.ChangesOf("b") }, (await service.SearchAsync(viewed)).TestVariant);
+            Assert.Null((await service.SearchAsync(viewed with { ViewAsVariant = (Guid.NewGuid(), "b") })).TestVariant);
             Assert.Equal(0, draws);
             Assert.False(accessor.HttpContext.Response.Headers.ContainsKey("Set-Cookie"));
         }

@@ -339,7 +339,7 @@ XperienceCommunity.Lucene.Suite.Search.DefaultSearchQueryFactory.DefaultSearchQu
 XperienceCommunity.Lucene.Suite.Search.ISearchQueryFactory
 XperienceCommunity.Lucene.Suite.Search.ISearchQueryFactory.Create(string! indexName, string! queryText, Lucene.Net.Analysis.Analyzer! analyzer) -> Lucene.Net.Search.Query!
 XperienceCommunity.Lucene.Suite.Search.ISuiteSearchService
-XperienceCommunity.Lucene.Suite.Search.ISuiteSearchService.Search(XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest! request) -> XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse!
+XperienceCommunity.Lucene.Suite.Search.ISuiteSearchService.SearchAsync(XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse!>!
 XperienceCommunity.Lucene.Suite.Search.SuiteAnalyticsOptions
 XperienceCommunity.Lucene.Suite.Search.SuiteAnalyticsOptions.Attribution.get -> XperienceCommunity.Lucene.Suite.Search.SuiteAttributionOptions!
 XperienceCommunity.Lucene.Suite.Search.SuiteAnalyticsOptions.BatchSize.get -> int
@@ -833,7 +833,7 @@ XperienceCommunity.Lucene.Suite.Documents.SuiteStrategyDocumentOptions.SuiteStra
 XperienceCommunity.Lucene.Suite.Documents.SuiteStrategyDocumentOptions.UseSearch<TService>() -> XperienceCommunity.Lucene.Suite.Documents.SuiteStrategyDocumentOptions!
 XperienceCommunity.Lucene.Suite.Search.SuiteSearchService
 XperienceCommunity.Lucene.Suite.Search.SuiteSearchService.SuiteSearchService(XperienceCommunity.Lucene.Suite.Search.SuiteSearchServiceDependencies! dependencies) -> void
-XperienceCommunity.Lucene.Suite.Search.SuiteSearchService.Search(XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest! request) -> XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse!
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchService.SearchAsync(XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse!>!
 virtual XperienceCommunity.Lucene.Suite.Search.SuiteSearchService.OnSearching(XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest! request) -> XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest!
 virtual XperienceCommunity.Lucene.Suite.Search.SuiteSearchService.BuildQuery(Lucene.Net.Search.Query! rankedQuery, XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest! request) -> Lucene.Net.Search.Query!
 virtual XperienceCommunity.Lucene.Suite.Search.SuiteSearchService.OnSearched(XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest! request, XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse! response) -> XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse!

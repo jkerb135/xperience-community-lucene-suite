@@ -87,14 +87,15 @@ public sealed class FilterSearch(ISuiteSearchBinder binder, ISuiteSearchService 
     /// <param name="url">The page's URL helper, whose request resolves stored "~/" URLs.</param>
     /// <param name="path">Path the filter links point to.</param>
     /// <param name="fixedFilter">The filter whose value the page supplies, left out of every link; null for none.</param>
+    /// <param name="cancellationToken">Canceled when the page request is aborted.</param>
     /// <returns>The results view. Values that do not bind are ignored, so a bad link still renders the page.</returns>
-    public FilterResultsView Run(SuiteSearchDefinition definition, IEnumerable<KeyValuePair<string, StringValues>> values, SuiteSearchRequest baseRequest,
-        IUrlHelper url, string path, string? fixedFilter = null)
+    public async Task<FilterResultsView> RunAsync(SuiteSearchDefinition definition, IEnumerable<KeyValuePair<string, StringValues>> values, SuiteSearchRequest baseRequest,
+        IUrlHelper url, string path, string? fixedFilter = null, CancellationToken cancellationToken = default)
     {
         // Bound searches have no search id or click tracking, so recording them would log searches nobody typed.
         // Code that runs a bound search itself limits it to the page's language; the Suite's own components do that on their own.
         var bound = binder.Bind(definition, values, baseRequest with { TrackAnalytics = false, PageSize = PageSize, LanguageName = baseRequest.LanguageName ?? (language.Get() is { Length: > 0 } name ? name : null) });
-        var response = search.Search(bound.Request);
+        var response = await search.SearchAsync(bound.Request, cancellationToken);
         var hits = response.Hits.Bind<HeartwoodDocument>(logger).Select(hit => HitView.From(hit, url.ActionContext.HttpContext.Request)).OfType<HitView>().ToList();
 
         // Describe hides filters for content types that are not in the results; the headings and sort labels then follow the page's language.

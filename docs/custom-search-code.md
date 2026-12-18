@@ -12,7 +12,7 @@ The C# files compile against the Suite (.NET 10, `ImplicitUsings` on, as in the 
 
 ## Call `ISuiteSearchService` from your own code
 
-`ISuiteSearchService.Search(SuiteSearchRequest)` is synchronous and returns a `SuiteSearchResponse`. It records the search in analytics unless `TrackAnalytics = false`.
+`ISuiteSearchService.SearchAsync(SuiteSearchRequest, CancellationToken)` returns a `SuiteSearchResponse`. Pass the request's cancellation token: a canceled search throws `OperationCanceledException`. It records the search in analytics unless `TrackAnalytics = false`.
 
 ### A JSON endpoint
 
@@ -33,8 +33,8 @@ public static class SiteSearchApi
     /// <summary>GET /api/search?q=&amp;page=&amp;searchId=&amp;sequence=&amp;submit=&amp;f.ContentType=</summary>
     public static IEndpointRouteBuilder MapSiteSearchApi(this IEndpointRouteBuilder endpoints)
     {
-        endpoints.MapGet("/api/search", (HttpRequest http, ISuiteSearchService search,
-            string? q, int? page, Guid? searchId, int? sequence, bool? submit) =>
+        endpoints.MapGet("/api/search", async (HttpRequest http, ISuiteSearchService search,
+            string? q, int? page, Guid? searchId, int? sequence, bool? submit, CancellationToken cancellationToken) =>
         {
             // f.{dimension}=value, repeatable: values of one dimension are OR'd, dimensions AND'd.
             var facets = http.Query
@@ -44,7 +44,7 @@ public static class SiteSearchApi
             SuiteSearchResponse response;
             try
             {
-                response = search.Search(new SuiteSearchRequest
+                response = await search.SearchAsync(new SuiteSearchRequest
                 {
                     IndexName = IndexName,
                     Query = q,
@@ -54,7 +54,7 @@ public static class SiteSearchApi
                     SearchId = searchId,
                     Sequence = searchId is null ? null : sequence,
                     IsSubmit = submit ?? false,
-                });
+                }, cancellationToken);
             }
             catch (ArgumentException exception)
             {
@@ -152,7 +152,7 @@ namespace MySite.Controllers;
 public sealed class SearchController(ISuiteSearchService search) : Controller
 {
     [HttpGet("/search")]
-    public IActionResult Index(string? q, int page = 1)
+    public async Task<IActionResult> Index(string? q, CancellationToken cancellationToken, int page = 1)
     {
         if (string.IsNullOrWhiteSpace(q))
         {
@@ -162,7 +162,7 @@ public sealed class SearchController(ISuiteSearchService search) : Controller
         try
         {
             // No SearchId: the server mints one and records the search as submitted.
-            var response = search.Search(new SuiteSearchRequest { IndexName = "SiteSearch", Query = q, Page = page });
+            var response = await search.SearchAsync(new SuiteSearchRequest { IndexName = "SiteSearch", Query = q, Page = page }, cancellationToken);
             return View(response);
         }
         catch (ArgumentException)
@@ -190,10 +190,10 @@ public sealed record SearchPage(SuiteSearchResponse Response, string? BannerText
 
 public sealed class CampaignSearch(ISuiteSearchService search)
 {
-    public SearchPage Run(string query)
+    public async Task<SearchPage> RunAsync(string query, CancellationToken cancellationToken)
     {
         // Rules with a Contact group condition read the current contact's groups themselves.
-        var response = search.Search(new SuiteSearchRequest { IndexName = "SiteSearch", Query = query });
+        var response = await search.SearchAsync(new SuiteSearchRequest { IndexName = "SiteSearch", Query = query }, cancellationToken);
 
         // Custom data of every fired rule, in run order; take the first "banner".
         string? banner = response.UserData
@@ -231,9 +231,9 @@ namespace MySite.Search;
 
 public sealed class ProductSearch(ISuiteSearchService search)
 {
-    public SuiteSearchResponse Run(string? query, double? maxPrice, bool isMember, int page)
+    public Task<SuiteSearchResponse> RunAsync(string? query, double? maxPrice, bool isMember, int page, CancellationToken cancellationToken)
     {
-        return search.Search(new SuiteSearchRequest
+        return search.SearchAsync(new SuiteSearchRequest
         {
             IndexName = "Products",
             Query = query,
@@ -246,7 +246,7 @@ public sealed class ProductSearch(ISuiteSearchService search)
             // Guests see only public products; members see everything.
             AccessFilter = isMember ? null : new TermQuery(new Term("Audience", "public")),
             Sort = new Sort(new SortField("Price", SortFieldType.DOUBLE)),
-        });
+        }, cancellationToken);
     }
 }
 ```

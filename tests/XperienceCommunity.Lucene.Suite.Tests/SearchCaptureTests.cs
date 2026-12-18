@@ -23,12 +23,12 @@ public sealed class SearchCaptureTests
     private const string BrowserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130.0";
 
     [Fact]
-    public void ClientIds_AreStoredUnchanged_WithAllFields()
+    public async Task ClientIds_AreStoredUnchanged_WithAllFields()
     {
         var searchId = Guid.NewGuid();
         var harness = new Harness();
 
-        var response = harness.Search(new SuiteSearchRequest
+        var response = await harness.SearchAsync(new SuiteSearchRequest
         {
             IndexName = "products",
             Query = "  Coffee  Beans ",
@@ -55,21 +55,21 @@ public sealed class SearchCaptureTests
     }
 
     [Fact]
-    public void ClientSubmitFlag_IsStored()
+    public async Task ClientSubmitFlag_IsStored()
     {
         var harness = new Harness();
 
-        harness.Search(Request() with { SearchId = Guid.NewGuid(), Sequence = 2, IsSubmit = true });
+        await harness.SearchAsync(Request() with { SearchId = Guid.NewGuid(), Sequence = 2, IsSubmit = true });
 
         Assert.True(Assert.Single(harness.Drain()).IsSubmit);
     }
 
     [Fact]
-    public void MissingSearchId_IsMintedAsServerSubmit_AndReturned()
+    public async Task MissingSearchId_IsMintedAsServerSubmit_AndReturned()
     {
         var harness = new Harness();
 
-        var response = harness.Search(Request() with { Sequence = 7 });
+        var response = await harness.SearchAsync(Request() with { Sequence = 7 });
 
         var e = Assert.Single(harness.Drain());
         Assert.NotEqual(Guid.Empty, response.SearchId);
@@ -80,11 +80,11 @@ public sealed class SearchCaptureTests
     }
 
     [Fact]
-    public void SearchIdIsMinted_EvenWhenNotTracked()
+    public async Task SearchIdIsMinted_EvenWhenNotTracked()
     {
         var harness = new Harness();
 
-        var response = harness.Search(Request() with { TrackAnalytics = false });
+        var response = await harness.SearchAsync(Request() with { TrackAnalytics = false });
 
         Assert.NotEqual(Guid.Empty, response.SearchId);
     }
@@ -92,11 +92,11 @@ public sealed class SearchCaptureTests
     [Theory]
     [InlineData(SuiteDidYouMeanSource.PopularSearch, SearchEventInfo.DidYouMeanSourcePopularSearch)]
     [InlineData(SuiteDidYouMeanSource.IndexTerms, SearchEventInfo.DidYouMeanSourceIndexTerms)]
-    public void ShownDidYouMean_IsStoredScrubbed_WithItsSource(SuiteDidYouMeanSource source, int stored)
+    public async Task ShownDidYouMean_IsStoredScrubbed_WithItsSource(SuiteDidYouMeanSource source, int stored)
     {
         var harness = new Harness(didYouMean: new SuiteDidYouMean("  Call  Jane@Example.com " + new string('x', 300), source));
 
-        harness.Search(Request());
+        await harness.SearchAsync(Request());
 
         var e = Assert.Single(harness.Drain());
         Assert.StartsWith("call {email} xxx", e.DidYouMeanText, StringComparison.Ordinal);
@@ -108,11 +108,11 @@ public sealed class SearchCaptureTests
     [Theory]
     [InlineData(null)]
     [InlineData("type-ahead")]
-    public void TheRequestsEndpoint_IsRecordedAsTheSource_NullForAPageSearch(string? endpoint)
+    public async Task TheRequestsEndpoint_IsRecordedAsTheSource_NullForAPageSearch(string? endpoint)
     {
         var harness = new Harness();
 
-        harness.Search(Request() with { Endpoint = endpoint });
+        await harness.SearchAsync(Request() with { Endpoint = endpoint });
 
         Assert.Equal(endpoint, Assert.Single(harness.Drain()).Endpoint);
     }
@@ -122,21 +122,21 @@ public sealed class SearchCaptureTests
     [InlineData(null, null)]
     // A search service subclass changed the language in OnSearching: the language searched is recorded, not the one the page asked for.
     [InlineData("en", "de")]
-    public void TheLanguageSearched_IsRecorded_NullForASearchOfEveryLanguage(string? requested, string? searched)
+    public async Task TheLanguageSearched_IsRecorded_NullForASearchOfEveryLanguage(string? requested, string? searched)
     {
         var harness = new Harness(searchedLanguage: searched);
 
-        harness.Search(Request() with { LanguageName = requested });
+        await harness.SearchAsync(Request() with { LanguageName = requested });
 
         Assert.Equal(searched, Assert.Single(harness.Drain()).LanguageName);
     }
 
     [Fact]
-    public void SearchWithoutDidYouMean_StoresNulls()
+    public async Task SearchWithoutDidYouMean_StoresNulls()
     {
         var harness = new Harness();
 
-        harness.Search(Request());
+        await harness.SearchAsync(Request());
 
         var e = Assert.Single(harness.Drain());
         Assert.Null(e.DidYouMeanText);
@@ -145,12 +145,12 @@ public sealed class SearchCaptureTests
     }
 
     [Fact]
-    public void DidYouMeanOf_IsStored_AndTheSearchKeepsItsOwnId()
+    public async Task DidYouMeanOf_IsStored_AndTheSearchKeepsItsOwnId()
     {
         var shownBy = Guid.NewGuid();
         var harness = new Harness();
 
-        var response = harness.Search(Request() with { DidYouMeanOf = shownBy, IsSubmit = true });
+        var response = await harness.SearchAsync(Request() with { DidYouMeanOf = shownBy, IsSubmit = true });
 
         var e = Assert.Single(harness.Drain());
         Assert.Equal(shownBy, e.DidYouMeanOf);
@@ -160,31 +160,31 @@ public sealed class SearchCaptureTests
     }
 
     [Fact]
-    public void UntrackedSearch_WithDidYouMeanAndDidYouMeanOf_RecordsNothing()
+    public async Task UntrackedSearch_WithDidYouMeanAndDidYouMeanOf_RecordsNothing()
     {
         var harness = new Harness(didYouMean: new SuiteDidYouMean("coffee", SuiteDidYouMeanSource.IndexTerms));
 
-        harness.Search(Request() with { TrackAnalytics = false, DidYouMeanOf = Guid.NewGuid() });
+        await harness.SearchAsync(Request() with { TrackAnalytics = false, DidYouMeanOf = Guid.NewGuid() });
 
         Assert.Empty(harness.Drain());
     }
 
     [Fact]
-    public void QueryText_IsScrubbed()
+    public async Task QueryText_IsScrubbed()
     {
         var harness = new Harness();
 
-        harness.Search(Request() with { Query = "Jane@Example.com 0123456789" });
+        await harness.SearchAsync(Request() with { Query = "Jane@Example.com 0123456789" });
 
         Assert.Equal("{email} {number}", Assert.Single(harness.Drain()).QueryText);
     }
 
     [Fact]
-    public void OverlongIndexName_IsTruncatedToColumnLength()
+    public async Task OverlongIndexName_IsTruncatedToColumnLength()
     {
         var harness = new Harness();
 
-        harness.Search(Request() with { IndexName = new string('x', 300) });
+        await harness.SearchAsync(Request() with { IndexName = new string('x', 300) });
 
         Assert.Equal(SearchEventInfo.IndexNameMaxLength, Assert.Single(harness.Drain()).IndexName.Length);
     }
@@ -198,7 +198,7 @@ public sealed class SearchCaptureTests
     [InlineData("secPurposePrefetch")]
     [InlineData("secPurposePrerender")]
     [InlineData("purposePrefetch")]
-    public void ExcludedSearches_ReturnResults_ButEnqueueNothing(string scenario)
+    public async Task ExcludedSearches_ReturnResults_ButEnqueueNothing(string scenario)
     {
         var harness = new Harness(
             userAgent: scenario switch { "googlebot" => "Mozilla/5.0 (compatible; Googlebot/2.1)", "noUserAgent" => null, _ => BrowserAgent },
@@ -218,41 +218,41 @@ public sealed class SearchCaptureTests
                 break;
         }
 
-        var response = harness.Search(Request() with { TrackAnalytics = scenario != "untracked" });
+        var response = await harness.SearchAsync(Request() with { TrackAnalytics = scenario != "untracked" });
 
         Assert.Equal(42, response.TotalHits);
         Assert.Empty(harness.Drain());
     }
 
     [Fact]
-    public void UnknownDocumentCount_IsCaptured()
+    public async Task UnknownDocumentCount_IsCaptured()
     {
         var harness = new Harness(indexDocumentCount: null);
 
-        harness.Search(Request());
+        await harness.SearchAsync(Request());
 
         Assert.Single(harness.Drain());
     }
 
     [Fact]
-    public void OutsideHttpRequest_IsCaptured_WithoutSession()
+    public async Task OutsideHttpRequest_IsCaptured_WithoutSession()
     {
         var harness = new Harness();
         harness.Accessor.HttpContext = null;
 
-        harness.Search(Request());
+        await harness.SearchAsync(Request());
 
         Assert.Null(Assert.Single(harness.Drain()).SessionId);
     }
 
     [Fact]
-    public void FullQueue_DropsAndCounts_WithoutBlocking()
+    public async Task FullQueue_DropsAndCounts_WithoutBlocking()
     {
         var harness = new Harness(queueCapacity: 2);
 
         for (int i = 0; i < 5; i++)
         {
-            harness.Search(Request());
+            await harness.SearchAsync(Request());
         }
 
         Assert.Equal(2, harness.Drain().Count);
@@ -260,22 +260,22 @@ public sealed class SearchCaptureTests
     }
 
     [Fact]
-    public void CaptureFailure_NeverReachesCaller()
+    public async Task CaptureFailure_NeverReachesCaller()
     {
         var harness = new Harness(cookieLevel: new ThrowingCookieLevelProvider());
 
-        var response = harness.Search(Request());
+        var response = await harness.SearchAsync(Request());
 
         Assert.Equal(42, response.TotalHits);
         Assert.Empty(harness.Drain());
     }
 
     [Fact]
-    public void InnerSearchFailure_Propagates()
+    public async Task InnerSearchFailure_Propagates()
     {
         var harness = new Harness(innerFailure: new ArgumentException("bad"));
 
-        Assert.Throws<ArgumentException>(() => harness.Search(Request()));
+        await Assert.ThrowsAsync<ArgumentException>(() => harness.SearchAsync(Request()));
         Assert.Empty(harness.Drain());
     }
 
@@ -377,23 +377,23 @@ public sealed class SearchCaptureTests
     }
 
     [Fact]
-    public void CapturedSearch_AtVisitor_StoresSessionId()
+    public async Task CapturedSearch_AtVisitor_StoresSessionId()
     {
         var harness = new Harness(cookieLevel: new FixedCookieLevelProvider(CookieLevelConstants.VISITOR));
 
-        harness.Search(Request());
+        await harness.SearchAsync(Request());
 
         Assert.NotNull(Assert.Single(harness.Drain()).SessionId);
     }
 
     [Fact]
-    public void RepeatedStep_IsQueuedAgainUnderItsSequence_WithoutSubmitActivityOrSuggestionCredit()
+    public async Task RepeatedStep_IsQueuedAgainUnderItsSequence_WithoutSubmitActivityOrSuggestionCredit()
     {
         var harness = new Harness();
         var step = Request() with { SearchId = Guid.NewGuid(), Sequence = 1, IsSubmit = true, DidYouMeanOf = Guid.NewGuid() };
 
-        var first = harness.Search(step);
-        var again = harness.Search(step);
+        var first = await harness.SearchAsync(step);
+        var again = await harness.SearchAsync(step);
 
         var events = harness.Drain();
         Assert.Equal([(1, true, step.DidYouMeanOf), (1, false, null)], events.Select(e => (e.Sequence, e.IsSubmit, e.DidYouMeanOf)));
@@ -420,14 +420,14 @@ public sealed class SearchCaptureTests
 
     [Theory]
     [MemberData(nameof(OtherStates))]
-    public void ReusedSequence_ForAnotherState_IsRecordedAfterTheHighest_AndKeepsItsSubmit(SuiteSearchRequest other)
+    public async Task ReusedSequence_ForAnotherState_IsRecordedAfterTheHighest_AndKeepsItsSubmit(SuiteSearchRequest other)
     {
         var harness = new Harness();
         var searchId = Guid.NewGuid();
-        harness.Search(Request() with { SearchId = searchId, Sequence = 1 });
-        harness.Search(FilterA with { SearchId = searchId, Sequence = 2 });
+        await harness.SearchAsync(Request() with { SearchId = searchId, Sequence = 1 });
+        await harness.SearchAsync(FilterA with { SearchId = searchId, Sequence = 2 });
 
-        var reused = harness.Search(other with { SearchId = searchId, Sequence = 2, IsSubmit = true });
+        var reused = await harness.SearchAsync(other with { SearchId = searchId, Sequence = 2, IsSubmit = true });
 
         Assert.Equal(3, reused.RecordedSequence);
         var last = harness.Drain()[^1];
@@ -435,7 +435,7 @@ public sealed class SearchCaptureTests
     }
 
     [Fact]
-    public void SameState_InAnotherOrder_IsARepeat()
+    public async Task SameState_InAnotherOrder_IsARepeat()
     {
         var harness = new Harness();
         var searchId = Guid.NewGuid();
@@ -447,8 +447,8 @@ public sealed class SearchCaptureTests
             Filters = [SuiteFilter.Exists("Brand"), SuiteFilter.IntRange("Stock", 1, null)],
         };
 
-        harness.Search(step);
-        var reordered = harness.Search(step with
+        await harness.SearchAsync(step);
+        var reordered = await harness.SearchAsync(step with
         {
             Query = "  COFFEE ",
             Facets = new Dictionary<string, IReadOnlyList<string>> { ["Size"] = ["l"], ["Brand"] = ["b", "a", "b"] },
@@ -460,42 +460,42 @@ public sealed class SearchCaptureTests
     }
 
     [Fact]
-    public void RenumberedStep_RequestedAgain_IsARepeat_AndItsFreshSequenceCountsAsSeen()
+    public async Task RenumberedStep_RequestedAgain_IsARepeat_AndItsFreshSequenceCountsAsSeen()
     {
         var harness = new Harness();
         var searchId = Guid.NewGuid();
         var filterA = Request() with { SearchId = searchId, Sequence = 2, Facets = new Dictionary<string, IReadOnlyList<string>> { ["Brand"] = ["a"] } };
         var filterB = filterA with { Facets = new Dictionary<string, IReadOnlyList<string>> { ["Brand"] = ["b"] } };
-        harness.Search(filterA);
-        harness.Search(filterB);
+        await harness.SearchAsync(filterA);
+        await harness.SearchAsync(filterB);
 
         // Reloading filter B's page resends its URL's sequence; a stale link may carry the fresh sequence for yet another state.
-        var reload = harness.Search(filterB);
-        var stale = harness.Search(filterA with { Sequence = 3, Facets = new Dictionary<string, IReadOnlyList<string>> { ["Brand"] = ["c"] } });
+        var reload = await harness.SearchAsync(filterB);
+        var stale = await harness.SearchAsync(filterA with { Sequence = 3, Facets = new Dictionary<string, IReadOnlyList<string>> { ["Brand"] = ["c"] } });
 
         Assert.Equal((3, 4), (reload.RecordedSequence, stale.RecordedSequence));
     }
 
     [Fact]
-    public void UnseenStep_BelowTheMark_IsRecordedAsSent()
+    public async Task UnseenStep_BelowTheMark_IsRecordedAsSent()
     {
         var harness = new Harness();
         var searchId = Guid.NewGuid();
-        harness.Search(Request() with { SearchId = searchId, Sequence = 5 });
+        await harness.SearchAsync(Request() with { SearchId = searchId, Sequence = 5 });
 
-        var below = harness.Search(Request() with { SearchId = searchId, Sequence = 2, Query = "tea" });
+        var below = await harness.SearchAsync(Request() with { SearchId = searchId, Sequence = 2, Query = "tea" });
 
         Assert.Equal(2, below.RecordedSequence);
     }
 
     [Fact]
-    public void MintedSearch_IsRecordedAtOne_AndItsClientStepsFollowTheLedger()
+    public async Task MintedSearch_IsRecordedAtOne_AndItsClientStepsFollowTheLedger()
     {
         var harness = new Harness();
 
-        var minted = harness.Search(Request());
-        var repeat = harness.Search(Request() with { SearchId = minted.SearchId, Sequence = 1 });
-        var other = harness.Search(Request() with { SearchId = minted.SearchId, Sequence = 1, Query = "tea" });
+        var minted = await harness.SearchAsync(Request());
+        var repeat = await harness.SearchAsync(Request() with { SearchId = minted.SearchId, Sequence = 1 });
+        var other = await harness.SearchAsync(Request() with { SearchId = minted.SearchId, Sequence = 1, Query = "tea" });
 
         Assert.Equal((1, 1, 2), (minted.RecordedSequence, repeat.RecordedSequence, other.RecordedSequence));
         Assert.Equal([(1, true), (1, false), (2, false)], harness.Drain().Select(e => (e.Sequence, e.IsSubmit)));
@@ -504,15 +504,15 @@ public sealed class SearchCaptureTests
     [Theory]
     [InlineData(59, 3)]
     [InlineData(60, 2)]
-    public void Step_OlderThanTheAttributionWindow_IsForgotten(int minutesLater, int expected)
+    public async Task Step_OlderThanTheAttributionWindow_IsForgotten(int minutesLater, int expected)
     {
         var harness = new Harness();
         harness.Options.Analytics.Attribution.AttributionWindow = TimeSpan.FromHours(1);
         var searchId = Guid.NewGuid();
-        harness.Search(Request() with { SearchId = searchId, Sequence = 2 });
+        await harness.SearchAsync(Request() with { SearchId = searchId, Sequence = 2 });
         harness.Clock.Now += TimeSpan.FromMinutes(minutesLater);
 
-        var reused = harness.Search(Request() with { SearchId = searchId, Sequence = 2, Query = "tea" });
+        var reused = await harness.SearchAsync(Request() with { SearchId = searchId, Sequence = 2, Query = "tea" });
 
         Assert.Equal(expected, reused.RecordedSequence);
     }
@@ -520,45 +520,45 @@ public sealed class SearchCaptureTests
     [Theory]
     [InlineData(SearchStepLedger.Capacity - 1, 2)]
     [InlineData(SearchStepLedger.Capacity, 1)]
-    public void PastTheCapacity_TheOldestStepIsForgotten(int laterSteps, int expected)
+    public async Task PastTheCapacity_TheOldestStepIsForgotten(int laterSteps, int expected)
     {
         var harness = new Harness();
         var searchId = Guid.NewGuid();
-        harness.Search(Request() with { SearchId = searchId, Sequence = 1 });
+        await harness.SearchAsync(Request() with { SearchId = searchId, Sequence = 1 });
         var other = Guid.NewGuid();
         for (int sequence = 1; sequence <= laterSteps; sequence++)
         {
-            harness.Search(Request() with { SearchId = other, Sequence = sequence });
+            await harness.SearchAsync(Request() with { SearchId = other, Sequence = sequence });
         }
 
-        var reused = harness.Search(Request() with { SearchId = searchId, Sequence = 1, Query = "tea" });
+        var reused = await harness.SearchAsync(Request() with { SearchId = searchId, Sequence = 1, Query = "tea" });
 
         Assert.Equal(expected, reused.RecordedSequence);
     }
 
     [Fact]
-    public void ParallelCaptures_OfOneReusedSequence_EachGetTheirOwnSequence()
+    public async Task ParallelCaptures_OfOneReusedSequence_EachGetTheirOwnSequence()
     {
         var harness = new Harness(queueCapacity: 1000);
         var searchId = Guid.NewGuid();
         var recorded = new int?[500];
 
-        Parallel.For(0, recorded.Length, i => recorded[i] = harness.Search(Request() with { SearchId = searchId, Sequence = 1, Query = $"q{i}" }).RecordedSequence);
+        await Parallel.ForAsync(0, recorded.Length, async (i, _) => recorded[i] = (await harness.SearchAsync(Request() with { SearchId = searchId, Sequence = 1, Query = $"q{i}" })).RecordedSequence);
 
         Assert.Equal(Enumerable.Range(1, recorded.Length), recorded.Select(sequence => sequence!.Value).Order());
         Assert.Equal(Enumerable.Range(1, recorded.Length), harness.Drain().Select(e => e.Sequence).Order());
     }
 
     [Fact]
-    public void Renumbering_StopsAtTheHighestSequenceLinksMayCarry()
+    public async Task Renumbering_StopsAtTheHighestSequenceLinksMayCarry()
     {
         var harness = new Harness();
         var searchId = Guid.NewGuid();
         int max = SearchStepLedger.MaxSequence;
-        harness.Search(Request() with { SearchId = searchId, Sequence = max - 1 });
+        await harness.SearchAsync(Request() with { SearchId = searchId, Sequence = max - 1 });
 
-        var last = harness.Search(Request() with { SearchId = searchId, Sequence = max - 1, Query = "tea" });
-        var capped = harness.Search(Request() with { SearchId = searchId, Sequence = max - 1, Query = "milk" });
+        var last = await harness.SearchAsync(Request() with { SearchId = searchId, Sequence = max - 1, Query = "tea" });
+        var capped = await harness.SearchAsync(Request() with { SearchId = searchId, Sequence = max - 1, Query = "milk" });
 
         Assert.Equal((max, max - 1), (last.RecordedSequence, capped.RecordedSequence));
     }
@@ -568,12 +568,12 @@ public sealed class SearchCaptureTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void OnlyAnIncludedVariant_IsRecordedWithTheSearch(bool included)
+    public async Task OnlyAnIncludedVariant_IsRecordedWithTheSearch(bool included)
     {
         var test = Guid.NewGuid();
         var harness = new Harness(testVariant: new SuiteTestVariant(test, "b", included));
 
-        harness.Search(Request());
+        await harness.SearchAsync(Request());
 
         var e = Assert.Single(harness.Drain());
         Assert.Equal(included ? (test, "b") : (null, null), (e.TestGuid, e.VariantKey));
@@ -585,7 +585,7 @@ public sealed class SearchCaptureTests
     [InlineData("published", true)]
     [InlineData("rebuilding", false)]
     [InlineData("unreadable", true)]
-    public void SearchDuringARebuild_RecordsNoVariant(string storage, bool recorded)
+    public async Task SearchDuringARebuild_RecordsNoVariant(string storage, bool recorded)
     {
         var test = Guid.NewGuid();
         var generations = storage switch
@@ -596,23 +596,23 @@ public sealed class SearchCaptureTests
         };
         var harness = new Harness(testVariant: new SuiteTestVariant(test, "b", Included: true), storage: generations);
 
-        harness.Search(Request());
+        await harness.SearchAsync(Request());
 
         Assert.Equal(recorded ? test : null, Assert.Single(harness.Drain()).TestGuid);
     }
 
     // Bug: the rebuild state is read once and kept, so a finished rebuild excludes the index's searches for good.
     [Fact]
-    public void FinishedRebuild_CountsAgain_AfterTheShortCache()
+    public async Task FinishedRebuild_CountsAgain_AfterTheShortCache()
     {
         var storage = new FakeStorage(new(2, true), new(3, false));
         var harness = new Harness(testVariant: new SuiteTestVariant(Guid.NewGuid(), "b", Included: true), storage: storage);
-        harness.Search(Request());
+        await harness.SearchAsync(Request());
 
         storage.Generations = [new(3, true)];
-        harness.Search(Request());
+        await harness.SearchAsync(Request());
         harness.Clock.Now += IndexRebuildSignal.CacheFor;
-        harness.Search(Request());
+        await harness.SearchAsync(Request());
 
         Assert.Equal([false, false, true], harness.Drain().Select(e => e.TestGuid.HasValue));
     }
@@ -620,7 +620,7 @@ public sealed class SearchCaptureTests
     // Bug: a recorded search stores segments it does not match, misses one it matches, or stores them unsorted; or an untracked, bot or admin
     // search reads and evaluates the segments.
     [Fact]
-    public void TrackedSearch_StoresTheSegmentsItMatches_AndUntrackedBotAndAdminSearchesEvaluateNone()
+    public async Task TrackedSearch_StoresTheSegmentsItMatches_AndUntrackedBotAndAdminSearchesEvaluateNone()
     {
         (int, string)[] segments =
         [
@@ -631,14 +631,14 @@ public sealed class SearchCaptureTests
         var stub = new StubSegments(segments);
         var harness = new Harness(segments: stub);
 
-        harness.Search(Request() with { ContactGroups = new HashSet<string> { "vip" } });
+        await harness.SearchAsync(Request() with { ContactGroups = new HashSet<string> { "vip" } });
         Assert.Equal("3,7", Assert.Single(harness.Drain()).SegmentIds);
 
         int reads = stub.Reads;
-        harness.Search(Request() with { TrackAnalytics = false });
-        harness.Search(Request() with { IsAdminSearch = true });
+        await harness.SearchAsync(Request() with { TrackAnalytics = false });
+        await harness.SearchAsync(Request() with { IsAdminSearch = true });
         var bot = new Harness(userAgent: "Mozilla/5.0 (compatible; Googlebot/2.1)", segments: stub);
-        bot.Search(Request());
+        await bot.SearchAsync(Request());
 
         Assert.Equal(reads, stub.Reads);
         Assert.All(harness.Drain(), e => Assert.Null(e.SegmentIds));
@@ -648,7 +648,7 @@ public sealed class SearchCaptureTests
     // Bug: a developer's condition that throws or never ends fails the search's capture or holds it past the budget, or the segments it decides
     // are stored as matched.
     [Fact]
-    public void ThrowingOrSlowSegmentConditions_LeaveTheirSegmentsUnmatched_WithinTheBudget_AndTheSearchIsRecorded()
+    public async Task ThrowingOrSlowSegmentConditions_LeaveTheirSegmentsUnmatched_WithinTheBudget_AndTheSearchIsRecorded()
     {
         var services = new ServiceCollection()
             .AddSingleton(new Rules.RuleTypeRegistry([typeof(RuleEvaluationSearchTests).Assembly, typeof(Rules.RuleTypeRegistry).Assembly]))
@@ -665,7 +665,7 @@ public sealed class SearchCaptureTests
         var harness = new Harness(segments: new StubSegments(segments, services, TimeSpan.FromMilliseconds(50)));
 
         var watch = System.Diagnostics.Stopwatch.StartNew();
-        harness.Search(Request());
+        await harness.SearchAsync(Request());
 
         Assert.True(watch.Elapsed < TimeSpan.FromSeconds(2), $"took {watch.Elapsed}");
         Assert.Equal("1,5", Assert.Single(harness.Drain()).SegmentIds);
@@ -740,7 +740,7 @@ public sealed class SearchCaptureTests
             return context;
         }
 
-        public SuiteSearchResponse Search(SuiteSearchRequest request) => service.Search(request);
+        public Task<SuiteSearchResponse> SearchAsync(SuiteSearchRequest request) => service.SearchAsync(request);
 
         public List<SearchEvent> Drain()
         {
@@ -756,16 +756,16 @@ public sealed class SearchCaptureTests
 
     private sealed class FakeInner(int? indexDocumentCount, Exception? failure, SuiteDidYouMean? didYouMean, string? searchedLanguage, SuiteTestVariant? testVariant) : ISuiteSearchService
     {
-        public SuiteSearchResponse Search(SuiteSearchRequest request) =>
+        public Task<SuiteSearchResponse> SearchAsync(SuiteSearchRequest request, CancellationToken cancellationToken = default) =>
             failure is not null
                 ? throw failure
-                : new SuiteSearchResponse([], 42, [], TimeSpan.FromMilliseconds(12.6))
+                : Task.FromResult(new SuiteSearchResponse([], 42, [], TimeSpan.FromMilliseconds(12.6))
                 {
                     IndexDocumentCount = indexDocumentCount,
                     DidYouMean = didYouMean,
                     LanguageName = searchedLanguage,
                     TestVariant = testVariant,
-                };
+                });
     }
 
     /// <summary>Index storage holding the given generations (number, published); they can be replaced as a rebuild publishes.</summary>

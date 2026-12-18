@@ -257,9 +257,9 @@ The option is off by default because a search returns every facet dimension of t
 ```csharp
 public sealed class ProductSearch(ISuiteSearchService search, ILogger<ProductSearch> logger)
 {
-    public IReadOnlyList<SuiteSearchHit<StoreDocument>> Find(string text)
+    public async Task<IReadOnlyList<SuiteSearchHit<StoreDocument>>> FindAsync(string text, CancellationToken cancellationToken)
     {
-        var response = search.Search(new SuiteSearchRequest { IndexName = "Store", Query = text });
+        var response = await search.SearchAsync(new SuiteSearchRequest { IndexName = "Store", Query = text }, cancellationToken);
 
         return response.Hits.Bind<StoreDocument>(logger);
     }

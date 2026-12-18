@@ -594,10 +594,10 @@ public sealed class TestAdminPagesDatabaseTests
     {
         public SuiteSearchRequest? Last { get; private set; }
 
-        public SuiteSearchResponse Search(SuiteSearchRequest request)
+        public Task<SuiteSearchResponse> SearchAsync(SuiteSearchRequest request, CancellationToken cancellationToken = default)
         {
             Last = request;
-            return new SuiteSearchResponse([], 0, [], TimeSpan.Zero) { TestRankingFailed = request.ViewAsVariant is not null };
+            return Task.FromResult(new SuiteSearchResponse([], 0, [], TimeSpan.Zero) { TestRankingFailed = request.ViewAsVariant is not null });
         }
     }
 

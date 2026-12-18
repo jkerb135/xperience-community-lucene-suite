@@ -84,22 +84,22 @@ public sealed class RuleConditionsFormComponent(
 
     /// <summary>The page's index's facet dimensions and values with their own counts; an error message instead of an exception.</summary>
     [FormComponentCommand]
-    public Task<ICommandResponse<RuleFacetValuesResult>> FacetValues()
+    public async Task<ICommandResponse<RuleFacetValuesResult>> FacetValues()
     {
         string? indexName = IndexIdentifier > 0 ? indexManager.GetIndex(IndexIdentifier)?.IndexName : null;
         if (indexName is null)
         {
-            return Task.FromResult(ResponseFrom(new RuleFacetValuesResult { Error = RuleActionsFormComponent.IndexMissingMessage }));
+            return ResponseFrom(new RuleFacetValuesResult { Error = RuleActionsFormComponent.IndexMissingMessage });
         }
 
         try
         {
-            return Task.FromResult(ResponseFrom(new RuleFacetValuesResult { Facets = searchService.Search(FacetValuesRequest(indexName)).Facets }));
+            return ResponseFrom(new RuleFacetValuesResult { Facets = (await searchService.SearchAsync(FacetValuesRequest(indexName))).Facets });
         }
         catch (Exception exception)
         {
             eventLog.LogException("LuceneSuite", "RULE_FACET_VALUES", exception);
-            return Task.FromResult(ResponseFrom(new RuleFacetValuesResult { Error = FacetValuesError }));
+            return ResponseFrom(new RuleFacetValuesResult { Error = FacetValuesError });
         }
     }
 

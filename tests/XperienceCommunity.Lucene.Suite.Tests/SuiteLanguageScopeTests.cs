@@ -169,11 +169,11 @@ public sealed class SuiteLanguageScopeTests
     }
 
     [Fact]
-    public void OnSearching_MayChangeTheLanguage_AndTheLanguageItReturnsIsApplied()
+    public async Task OnSearching_MayChangeTheLanguage_AndTheLanguageItReturnsIsApplied()
     {
         var service = Hooked(request => request with { LanguageName = "de" });
 
-        var response = service.Search(Request() with { LanguageName = "en" });
+        var response = await service.SearchAsync(Request() with { LanguageName = "en" });
 
         Assert.Equal(4, response.TotalHits);
         // The response names the language searched, which analytics records.
@@ -182,11 +182,11 @@ public sealed class SuiteLanguageScopeTests
     }
 
     [Fact]
-    public void OnSearching_ThatBlanksTheLanguage_FailsLikeACallerWould()
+    public async Task OnSearching_ThatBlanksTheLanguage_FailsLikeACallerWould()
     {
         var service = Hooked(request => request with { LanguageName = " " });
 
-        var error = Assert.ThrowsAny<ArgumentException>(() => service.Search(Request() with { LanguageName = "de" }));
+        var error = await Assert.ThrowsAnyAsync<ArgumentException>(() => service.SearchAsync(Request() with { LanguageName = "de" }));
 
         Assert.Contains(nameof(SuiteSearchRequest.LanguageName), error.Message);
     }

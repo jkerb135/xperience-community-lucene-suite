@@ -78,8 +78,9 @@ public sealed class SearchController(SuiteSearchPages pages) : Controller
     /// </summary>
     /// <param name="filters">Runs the store's registered-filter search.</param>
     /// <param name="q">Query text; blank lists the whole store.</param>
+    /// <param name="cancellationToken">Canceled when the request is aborted.</param>
     [HttpGet("filters")]
-    public IActionResult Filters([FromServices] FilterSearch filters, [FromQuery] string? q)
+    public async Task<IActionResult> Filters([FromServices] FilterSearch filters, [FromQuery] string? q, CancellationToken cancellationToken)
     {
         string query = (q ?? string.Empty).Trim();
         if (query.Length > MaxQueryLength)
@@ -88,7 +89,7 @@ public sealed class SearchController(SuiteSearchPages pages) : Controller
         }
 
         var baseRequest = new SuiteSearchRequest { IndexName = HeartwoodIndexingStrategy.IndexName, Query = query.Length > 0 ? query : null };
-        var results = filters.Run(HeartwoodSearches.Store, Request.Query, baseRequest, Url, Request.PathBase + Request.Path);
+        var results = await filters.RunAsync(HeartwoodSearches.Store, Request.Query, baseRequest, Url, Request.PathBase + Request.Path, cancellationToken: cancellationToken);
         return View(new FilterSearchModel(query, results));
     }
 

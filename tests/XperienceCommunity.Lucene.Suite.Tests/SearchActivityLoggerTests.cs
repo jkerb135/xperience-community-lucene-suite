@@ -20,12 +20,12 @@ public sealed class SearchActivityLoggerTests
     private static readonly Guid Reusable = Guid.Parse("6b6b6b6b-1111-4222-8333-944444444444");
 
     [Fact]
-    public void SubmittedSearch_LogsSearchPerformed_WithScrubbedQuery()
+    public async Task SubmittedSearch_LogsSearchPerformed_WithScrubbedQuery()
     {
         var harness = new Harness();
 
-        harness.Search(Request());
-        harness.Search(Request() with { SearchId = Guid.NewGuid(), Sequence = 2, IsSubmit = true });
+        await harness.SearchAsync(Request());
+        await harness.SearchAsync(Request() with { SearchId = Guid.NewGuid(), Sequence = 2, IsSubmit = true });
 
         Assert.Equal(2, harness.Activities.Logged.Count);
         var (code, data) = harness.Activities.Logged[0];
@@ -41,7 +41,7 @@ public sealed class SearchActivityLoggerTests
     [InlineData("bot")]
     [InlineData("analyticsDisabled")]
     [InlineData("emptyIndex")]
-    public void NonSubmittedOrExcludedSearch_LogsNothing(string scenario)
+    public async Task NonSubmittedOrExcludedSearch_LogsNothing(string scenario)
     {
         var harness = new Harness(indexDocumentCount: scenario == "emptyIndex" ? 0 : 100);
         harness.Options.Analytics.Enabled = scenario != "analyticsDisabled";
@@ -50,7 +50,7 @@ public sealed class SearchActivityLoggerTests
             harness.Context.Request.Headers.UserAgent = "Mozilla/5.0 (compatible; Googlebot/2.1)";
         }
 
-        harness.Search(scenario switch
+        await harness.SearchAsync(scenario switch
         {
             "continuation" => Request() with { SearchId = Guid.NewGuid(), Sequence = 2, Page = 2 },
             "browse" => Request() with { Query = "   " },
@@ -62,22 +62,22 @@ public sealed class SearchActivityLoggerTests
     }
 
     [Fact]
-    public void ZeroHits_AlsoLogsSearchWithoutResults()
+    public async Task ZeroHits_AlsoLogsSearchWithoutResults()
     {
         var harness = new Harness(totalHits: 0);
 
-        harness.Search(Request());
+        await harness.SearchAsync(Request());
 
         Assert.Equal([SuiteActivityTypes.Search, SuiteActivityTypes.SearchNoResults], harness.Activities.Logged.Select(a => a.Code));
         Assert.Equal("Search without results: \"coffee beans\"", harness.Activities.Logged[1].Data.ActivityTitle);
     }
 
     [Fact]
-    public void DisabledTypes_LogNothing_AndSkipThePageLookup()
+    public async Task DisabledTypes_LogNothing_AndSkipThePageLookup()
     {
         var harness = new Harness(totalHits: 0, enabled: []);
 
-        harness.Search(Request());
+        await harness.SearchAsync(Request());
         harness.Interactions.LogClick(new SearchClick(Guid.NewGuid(), 1, Page, 1, QueryText: "coffee", ResultTitle: "Grinder"));
 
         Assert.Empty(harness.Activities.Logged);
@@ -86,11 +86,11 @@ public sealed class SearchActivityLoggerTests
     }
 
     [Fact]
-    public void ActivityLoggerFailure_LeavesSearchAndAnalyticsUnchanged()
+    public async Task ActivityLoggerFailure_LeavesSearchAndAnalyticsUnchanged()
     {
         var harness = new Harness(activityFailure: true);
 
-        var response = harness.Search(Request());
+        var response = await harness.SearchAsync(Request());
         harness.Interactions.LogClick(new SearchClick(Guid.NewGuid(), 1, Page, 1));
 
         Assert.Equal(42, response.TotalHits);
@@ -98,12 +98,12 @@ public sealed class SearchActivityLoggerTests
     }
 
     [Fact]
-    public void WithoutHttpContext_NothingIsLogged_AndNothingThrows()
+    public async Task WithoutHttpContext_NothingIsLogged_AndNothingThrows()
     {
         var harness = new Harness();
         harness.Accessor.HttpContext = null;
 
-        harness.Search(Request());
+        await harness.SearchAsync(Request());
         harness.Interactions.LogClick(new SearchClick(Guid.NewGuid(), 1, Page, 1, QueryText: "coffee"));
 
         Assert.Empty(harness.Activities.Logged);
@@ -111,14 +111,14 @@ public sealed class SearchActivityLoggerTests
     }
 
     [Fact]
-    public void UrlAndReferrer_NeverCarryTheQueryString()
+    public async Task UrlAndReferrer_NeverCarryTheQueryString()
     {
         var harness = new Harness();
         harness.Context.Request.Path = "/search";
         harness.Context.Request.QueryString = new QueryString("?q=jane@example.com");
         harness.Context.Request.Headers.Referer = "https://user:pw@shop.example/search?q=jane@example.com#top";
 
-        harness.Search(Request() with { Query = "jane@example.com" });
+        await harness.SearchAsync(Request() with { Query = "jane@example.com" });
         harness.Interactions.LogClick(new SearchClick(Guid.NewGuid(), 1, Page, 1, QueryText: "jane@example.com"));
 
         Assert.Equal(2, harness.Activities.Logged.Count);
@@ -154,7 +154,7 @@ public sealed class SearchActivityLoggerTests
     [InlineData("")]
     [InlineData("not a url")]
     [InlineData("ftp://shop.example/x")]
-    public void MissingOrInvalidReferrer_IsNull(string? referer)
+    public async Task MissingOrInvalidReferrer_IsNull(string? referer)
     {
         var harness = new Harness();
         if (referer is not null)
@@ -162,17 +162,17 @@ public sealed class SearchActivityLoggerTests
             harness.Context.Request.Headers.Referer = referer;
         }
 
-        harness.Search(Request());
+        await harness.SearchAsync(Request());
 
         Assert.Null(Assert.Single(harness.Activities.Logged).Data.ActivityURLReferrer);
     }
 
     [Fact]
-    public void Texts_AreCappedAndFreeOfControlCharacters()
+    public async Task Texts_AreCappedAndFreeOfControlCharacters()
     {
         var harness = new Harness();
 
-        harness.Search(Request() with { Query = new string('a', 300) });
+        await harness.SearchAsync(Request() with { Query = new string('a', 300) });
         harness.Interactions.LogClick(new SearchClick(Guid.NewGuid(), 1, Page, 7, QueryText: "cof\u0001fee", ResultTitle: "Burr\u0007 \n grinder" + new string('x', 300)));
 
         foreach (var (_, data) in harness.Activities.Logged)
@@ -330,7 +330,7 @@ public sealed class SearchActivityLoggerTests
 
         public ISearchInteractionLogger Interactions { get; }
 
-        public SuiteSearchResponse Search(SuiteSearchRequest request) => search.Search(request);
+        public Task<SuiteSearchResponse> SearchAsync(SuiteSearchRequest request) => search.SearchAsync(request);
 
         public List<AnalyticsEvent> DrainAll()
         {
@@ -404,8 +404,8 @@ public sealed class SearchActivityLoggerTests
 
     private sealed class FakeInner(int totalHits, int indexDocumentCount) : ISuiteSearchService
     {
-        public SuiteSearchResponse Search(SuiteSearchRequest request) =>
-            new([], totalHits, [], TimeSpan.Zero) { IndexDocumentCount = indexDocumentCount };
+        public Task<SuiteSearchResponse> SearchAsync(SuiteSearchRequest request, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new SuiteSearchResponse([], totalHits, [], TimeSpan.Zero) { IndexDocumentCount = indexDocumentCount });
     }
 
     private sealed class EssentialCookies : ICurrentCookieLevelProvider

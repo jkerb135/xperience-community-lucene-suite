@@ -342,24 +342,24 @@ public sealed class QueryTesterDatabaseTests
     {
         public SuiteSearchRequest? Last { get; set; }
 
-        public SuiteSearchResponse Search(SuiteSearchRequest request)
+        public Task<SuiteSearchResponse> SearchAsync(SuiteSearchRequest request, CancellationToken cancellationToken = default)
         {
             Last = request;
-            return new SuiteSearchResponse([], 0, [], TimeSpan.Zero);
+            return Task.FromResult(new SuiteSearchResponse([], 0, [], TimeSpan.Zero));
         }
     }
 
     /// <summary>Runs every search against one in-memory index through a real search service.</summary>
     private sealed class InMemorySearch(SuiteSearchService service, IndexSearcher searcher, Analyzer analyzer) : ISuiteSearchService
     {
-        public SuiteSearchResponse Search(SuiteSearchRequest request) =>
-            service.SearchWithRules(request, executor => executor.Search(request, analyzer, searcher));
+        public Task<SuiteSearchResponse> SearchAsync(SuiteSearchRequest request, CancellationToken cancellationToken = default) =>
+            Task.FromResult(service.SearchWithRules(request, executor => executor.Search(request, analyzer, searcher)));
     }
 
     /// <summary>Returns the same response to every search.</summary>
     private sealed class FixedResponse(SuiteSearchResponse response) : ISuiteSearchService
     {
-        public SuiteSearchResponse Search(SuiteSearchRequest request) => response;
+        public Task<SuiteSearchResponse> SearchAsync(SuiteSearchRequest request, CancellationToken cancellationToken = default) => Task.FromResult(response);
     }
 
     private static IndexSearcher Searcher(Analyzer analyzer, params string[] titles)

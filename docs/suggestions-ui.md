@@ -231,7 +231,7 @@ public sealed record SearchPage(SuiteSearchResponse? Response, string? DidYouMea
 public sealed class SearchController(ISuiteSearchService search) : Controller
 {
     [HttpGet("/search")]
-    public IActionResult Index(string? q, int page = 1, [FromQuery(Name = SuiteSearchUrl.DidYouMeanParameter)] Guid? didYouMeanOf = null)
+    public async Task<IActionResult> Index(string? q, CancellationToken cancellationToken, int page = 1, [FromQuery(Name = SuiteSearchUrl.DidYouMeanParameter)] Guid? didYouMeanOf = null)
     {
         if (string.IsNullOrWhiteSpace(q))
         {
@@ -240,14 +240,14 @@ public sealed class SearchController(ISuiteSearchService search) : Controller
 
         try
         {
-            var response = search.Search(new SuiteSearchRequest
+            var response = await search.SearchAsync(new SuiteSearchRequest
             {
                 IndexName = "SiteSearch",
                 Query = q,
                 Page = page,
                 // Credit the suggestion only when the visitor followed it on this site, as the Widgets do.
                 DidYouMeanOf = Request.Headers["Sec-Fetch-Site"].FirstOrDefault() is null or "same-origin" ? didYouMeanOf : null,
-            });
+            }, cancellationToken);
 
             // The link carries the id this search was recorded under, so a click on it counts as accepted.
             string? link = response.DidYouMean is { } didYouMean ? SuiteSearchUrl.NewSearchLink(didYouMean.Text, response.SearchId) : null;

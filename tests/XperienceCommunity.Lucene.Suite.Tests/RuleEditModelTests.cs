@@ -522,12 +522,12 @@ public sealed class RuleEditModelTests
     {
         public List<SuiteSearchRequest> Requests { get; } = [];
 
-        public SuiteSearchResponse Search(SuiteSearchRequest request)
+        public Task<SuiteSearchResponse> SearchAsync(SuiteSearchRequest request, CancellationToken cancellationToken = default)
         {
             Requests.Add(request);
             return failure is not null
                 ? throw failure
-                : new SuiteSearchResponse([], 15, [new SuiteFacet("ContentType", [new SuiteFacetValue("Article", 12), new SuiteFacetValue("Cafe", 3)])], TimeSpan.Zero);
+                : Task.FromResult(new SuiteSearchResponse([], 15, [new SuiteFacet("ContentType", [new SuiteFacetValue("Article", 12), new SuiteFacetValue("Cafe", 3)])], TimeSpan.Zero));
         }
     }
 
