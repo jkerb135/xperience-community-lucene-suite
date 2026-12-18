@@ -16,6 +16,7 @@ using Lucene.Net.Store;
 using Lucene.Net.Util;
 
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -92,7 +93,7 @@ public sealed class MemberAccessSearchTests
 
     // Bug: an index built before the access field shows secured documents once secured items are indexed, or hides everything while they are not.
     [Fact]
-    public void IndexWithoutTheAccessField_IsUnfilteredWhileSecuredItemsAreOff_AndEmptyWithOneWarningWhileOn()
+    public void IndexWithoutTheAccessField_IsUnfilteredWhileSecuredItemsAreOff_AndEmptyWithOneWarningWhileOn_InEitherOfKenticosReadings()
     {
         var logger = new RecordingLogger<SuiteSearchService>();
         var off = Service(null, [], index: WithoutAccess, securedItems: false);
@@ -104,6 +105,11 @@ public sealed class MemberAccessSearchTests
         var (level, message) = Assert.Single(logger.Entries);
         Assert.Equal(LogLevel.Warning, level);
         Assert.Contains(Index, message);
+
+        // Kentico's publish events read the app setting even when the host binds no options, so the setting alone also fails closed.
+        var configured = Service(null, [], index: WithoutAccess, securedItems: false, configuration: new ConfigurationBuilder()
+            .AddInMemoryCollection([new("CMSLuceneSearch:IncludeSecuredItems", "true")]).Build());
+        Assert.Equal(0, configured.Search(Request()).TotalHits);
     }
 
     // Bug: the admin's searches show secured documents, the query tester's assumed member does not see what that member would, or a visitor's
@@ -146,7 +152,8 @@ public sealed class MemberAccessSearchTests
         IndexParts? index = null,
         bool securedItems = true,
         bool preview = false,
-        ILogger<SuiteSearchService>? logger = null)
+        ILogger<SuiteSearchService>? logger = null,
+        IConfiguration? configuration = null)
     {
         var context = RuleSearchTests.PreviewContext(preview);
         context.User = member is null
@@ -158,6 +165,7 @@ public sealed class MemberAccessSearchTests
             .AddSingleton<AccessStrategy>()
             .AddSingleton<MemberRoleReader>(new StubMember(roles, context))
             .AddSingleton(Options.Create(new LuceneSearchOptions { IncludeSecuredItems = securedItems }))
+            .AddSingleton(configuration ?? new ConfigurationBuilder().Build())
             .BuildServiceProvider();
         var parts = index ?? WithAccess;
         return new HookedSearch(
