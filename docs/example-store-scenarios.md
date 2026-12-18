@@ -679,7 +679,7 @@ When it worked, **Search reports** shows **Review with AI** at the top, and a pr
 
 Claude Haiku 5.5 can answer the chat features instead of `llama3.2`, while Ollama keeps making the embeddings. Masked search text and the store's public page text then go to Anthropic's servers ([Chat features › Privacy](chat-features#privacy)), and each call is billed to the Anthropic account of the API key.
 
-1. Create an API key in the [Claude Console](https://platform.claude.com) under **API keys**. It starts with `sk-ant-api`; other Anthropic tokens are refused with *AnthropicUnauthorizedException* in the log.
+1. Create an API key in the [Claude Console](https://platform.claude.com) under **API keys**.
 2. Store the key in the store's user secrets, from the repository root. The prompt hides the key, and the command line holds only the variable name:
 
    ```powershell
@@ -688,7 +688,7 @@ Claude Haiku 5.5 can answer the chat features instead of `llama3.2`, while Ollam
    Remove-Variable key
    ```
 
-   User secrets are read in Development and kept in your user profile, outside the repository. Without `Heartwood:Anthropic:ApiKey`, the SDK reads the `ANTHROPIC_API_KEY` environment variable.
+   User secrets are read in Development and kept in your user profile, outside the repository. Without `Heartwood:Anthropic:ApiKey`, the SDK reads the `ANTHROPIC_API_KEY` environment variable. A running store reads neither until it restarts; *AnthropicUnauthorizedException* in the log means the store sent no key or a revoked one.
 3. Start the store with Ollama for embeddings and Claude for chat:
 
    ```powershell
