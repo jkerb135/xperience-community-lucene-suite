@@ -36,7 +36,7 @@ public sealed class HybridSearchTests
     private const string Index = "hybrid-test";
     private const string Hybrid = "LuceneSuite.Hybrid";
     private const string Standard = "LuceneSuite.Standard";
-    private static readonly Analyzer Analyzer = new StandardAnalyzer(LuceneVersion.LUCENE_48);
+    internal static readonly Analyzer Analyzer = new StandardAnalyzer(LuceneVersion.LUCENE_48);
 
     // Every document is a "tools" item but the toy; "water" is in two titles. Vectors point along three axes of meaning; the query "water" is [1, 0, 0].
     // The urn, close in meaning, is for the HR role only, so an anonymous visitor never finds it.
@@ -230,16 +230,21 @@ public sealed class HybridSearchTests
     /// <summary>A generator that embeds every query starting with "water" along the first axis, and any other text away from every document.</summary>
     private static FakeEmbeddings Embeddings() => new(text => text.StartsWith("water", StringComparison.Ordinal) ? [1, 0, 0] : [0, 0, -1]);
 
-    /// <summary>The search service over <paramref name="index"/> for an anonymous visitor, with <paramref name="method"/> as the index's ranking method.</summary>
-    private static CapturingSearch Service(
+    /// <summary>
+    /// The search service over <paramref name="index"/> for an anonymous visitor, with <paramref name="method"/> as the index's ranking method.
+    /// The index is this class's test index unless <paramref name="luceneIndex"/> names another, whose strategy <paramref name="register"/> adds.
+    /// </summary>
+    internal static CapturingSearch Service(
         IndexParts index,
         string method,
         IEmbeddingGenerator<string, Embedding<float>>? embeddings,
         ILogger<SuiteSearchService>? logger = null,
         Action<SuiteSearchOptions>? configure = null,
         RuleDefinition[]? rules = null,
-        Action<IServiceCollection>? register = null)
+        Action<IServiceCollection>? register = null,
+        LuceneIndex? luceneIndex = null)
     {
+        luceneIndex ??= TestIndexes.Named(Index, typeof(HybridStrategy), Analyzer);
         var options = new SuiteSearchOptions();
         options.SearchFields[Index] = new() { ["Title"] = 1f };
         configure?.Invoke(options);
@@ -258,11 +263,11 @@ public sealed class HybridSearchTests
 
         register?.Invoke(services);
         return new CapturingSearch(new SuiteSearchServiceDependencies(
-            new OneIndex(TestIndexes.Named(Index, typeof(HybridStrategy), Analyzer)),
+            new OneIndex(luceneIndex),
             new FacetedSearch(index),
             services.BuildServiceProvider(),
             new DefaultSearchQueryFactory(Microsoft.Extensions.Options.Options.Create(options)),
-            new FixedIndexSettings(options, EffectiveIndexSettings.Defaults(options, Index) with { RankingMethod = method }),
+            new FixedIndexSettings(options, EffectiveIndexSettings.Defaults(options, luceneIndex.IndexName) with { RankingMethod = method }),
             new FixedRules(rules ?? []),
             FixedSynonyms.None,
             FixedStopwords.None,
@@ -274,22 +279,35 @@ public sealed class HybridSearchTests
 
     /// <summary>Indexes the entries as Kentico does, with their embeddings written by <see cref="SuiteDocumentWriter{T}.WriteAsync"/>.</summary>
     /// <param name="extra">Documents indexed after the shared ones.</param>
-    private static async Task<IndexParts> BuildAsync(params Entry[] extra)
+    private static Task<IndexParts> BuildAsync(params Entry[] extra)
     {
         Entry[] all = [.. Entries, .. extra];
         var vectors = all.ToDictionary(entry => entry.Title, entry => entry.Vector);
         var writer = new SuiteDocumentWriter<HybridDocument> { Embeddings = new FakeEmbeddings(text => vectors[text]) };
+        return IndexAsync(writer, all.Select(entry => (
+            new HybridDocument { Title = entry.Title, Name = entry.Name, Kind = entry.Kind, Access = entry.Access },
+            (IIndexEventItemModel)new IndexEventReusableItemModel(1, entry.ItemGuid, "en", "Shop.Product", entry.Name, entry.Access != SuiteAccess.Public, 1, 1))));
+    }
+
+    /// <summary>
+    /// Indexes <paramref name="documents"/> in memory as Kentico does, each written by <paramref name="writer"/> (with its embedding when the
+    /// writer has a generator) and its item's ItemGuid, and opens a searcher with its drill-sideways counter.
+    /// </summary>
+    /// <param name="writer">Writes each document.</param>
+    /// <param name="documents">The documents with the items they are written for, in index order.</param>
+    internal static async Task<IndexParts> IndexAsync<T>(SuiteDocumentWriter<T> writer, IEnumerable<(T Document, IIndexEventItemModel Item)> documents)
+        where T : SuiteDocument, new()
+    {
         var config = writer.CreateFacetsConfig();
         var directory = new RAMDirectory();
         var taxonomy = new RAMDirectory();
         using (var index = new IndexWriter(directory, new IndexWriterConfig(LuceneVersion.LUCENE_48, Analyzer)))
         using (var taxonomyWriter = new DirectoryTaxonomyWriter(taxonomy))
         {
-            foreach (var entry in all)
+            foreach (var (source, item) in documents)
             {
-                var item = new IndexEventReusableItemModel(1, entry.ItemGuid, "en", "Shop.Product", entry.Name, entry.Access != SuiteAccess.Public, 1, 1);
-                var document = await writer.WriteAsync(new HybridDocument { Title = entry.Title, Name = entry.Name, Kind = entry.Kind, Access = entry.Access }, item);
-                document.Add(new StringField(BaseDocumentProperties.ITEM_GUID, entry.ItemGuid.ToString(), Field.Store.YES));
+                var document = await writer.WriteAsync(source, item);
+                document.Add(new StringField(BaseDocumentProperties.ITEM_GUID, item.ItemGuid.ToString(), Field.Store.YES));
                 index.AddDocument(config.Build(taxonomyWriter, document));
             }
         }
@@ -309,7 +327,7 @@ public sealed class HybridSearchTests
     }
 
     /// <summary>A searcher with its drill-sideways counter.</summary>
-    private sealed record IndexParts(IndexSearcher Searcher, DrillSideways DrillSideways);
+    internal sealed record IndexParts(IndexSearcher Searcher, DrillSideways DrillSideways);
 
     /// <summary>A product: its title, embedded for its meaning, its name and its facet value.</summary>
     public sealed class HybridDocument : SuiteDocument
@@ -332,7 +350,7 @@ public sealed class HybridSearchTests
     }
 
     /// <summary>A search service that hands the ranked query to <see cref="Build"/>, so a test can read it.</summary>
-    private sealed class CapturingSearch(SuiteSearchServiceDependencies dependencies) : SuiteSearchService(dependencies)
+    internal sealed class CapturingSearch(SuiteSearchServiceDependencies dependencies) : SuiteSearchService(dependencies)
     {
         public Func<Query, SuiteSearchRequest, Query>? Build { get; set; }
 

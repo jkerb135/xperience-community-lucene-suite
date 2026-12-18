@@ -1,0 +1,287 @@
+[
+  {
+    "query": "12x18 lathe",
+    "judgments": {
+      "HW-LA-301": 3,
+      "choosing-a-first-lathe": 1,
+      "HW-LA-302": 1
+    }
+  },
+  {
+    "query": "bowl gouge",
+    "judgments": {
+      "HW-TT-101": 3,
+      "sharpening-a-bowl-gouge": 2,
+      "your-first-bowl": 1,
+      "HW-SH-502": 1
+    }
+  },
+  {
+    "query": "skew chisel",
+    "judgments": {
+      "HW-TT-102": 3,
+      "taming-the-skew": 2,
+      "HW-SH-503": 1
+    }
+  },
+  {
+    "query": "scroll chuck",
+    "judgments": {
+      "HW-CF-201": 3
+    }
+  },
+  {
+    "query": "CBN wheel",
+    "judgments": {
+      "HW-SH-501": 3,
+      "sharpening-a-bowl-gouge": 1
+    }
+  },
+  {
+    "query": "friction polish",
+    "judgments": {
+      "HW-FA-602": 3,
+      "turning-a-slimline-pen": 1,
+      "HW-TB-403": 1
+    }
+  },
+  {
+    "query": "pen mandrel",
+    "judgments": {
+      "HW-CF-204": 3,
+      "turning-a-slimline-pen": 2
+    }
+  },
+  {
+    "query": "walnut oil",
+    "judgments": {
+      "HW-FA-603": 3,
+      "food-safe-finishes": 2,
+      "your-first-bowl": 1
+    }
+  },
+  {
+    "query": "maple burl",
+    "judgments": {
+      "HW-TB-404": 3,
+      "reading-burl-grain": 2
+    }
+  },
+  {
+    "query": "parting tool",
+    "judgments": {
+      "HW-TT-104": 3,
+      "lidded-boxes": 2,
+      "HW-SH-504": 1
+    }
+  },
+  {
+    "query": "steady rest",
+    "judgments": {
+      "HW-LA-303": 3,
+      "hollow-forms-without-fear": 1
+    }
+  },
+  {
+    "query": "cole jaws",
+    "judgments": {
+      "HW-CF-202": 3
+    }
+  },
+  {
+    "query": "faceplate",
+    "judgments": {
+      "HW-CF-203": 3,
+      "your-first-bowl": 1,
+      "turning-green-wood": 1
+    }
+  },
+  {
+    "query": "carbide",
+    "judgments": {
+      "HW-TT-103": 3,
+      "carbide-tools-for-beginners": 3
+    }
+  },
+  {
+    "query": "sanding discs",
+    "judgments": {
+      "HW-FA-601": 3,
+      "sanding-without-heat-checks": 2
+    }
+  },
+  {
+    "query": "olivewood pen blanks",
+    "judgments": {
+      "HW-TB-403": 3,
+      "turning-a-slimline-pen": 1
+    }
+  },
+  {
+    "query": "floor lathe",
+    "judgments": {
+      "HW-LA-302": 3,
+      "choosing-a-first-lathe": 1
+    }
+  },
+  {
+    "query": "microcrystalline wax",
+    "judgments": {
+      "HW-FA-604": 3
+    }
+  },
+  {
+    "query": "diamond hone",
+    "judgments": {
+      "HW-SH-503": 3,
+      "taming-the-skew": 1
+    }
+  },
+  {
+    "query": "grinding jig",
+    "judgments": {
+      "HW-SH-502": 3,
+      "sharpening-a-bowl-gouge": 2
+    }
+  },
+  {
+    "query": "tool to sharpen chisels",
+    "judgments": {
+      "HW-SH-503": 3,
+      "HW-SH-504": 2,
+      "HW-SH-501": 2,
+      "HW-SH-502": 1
+    }
+  },
+  {
+    "query": "hold a bowl by its rim to finish the bottom",
+    "judgments": {
+      "HW-CF-202": 3
+    }
+  },
+  {
+    "query": "finish for kitchen utensils people eat from",
+    "judgments": {
+      "HW-FA-603": 3,
+      "food-safe-finishes": 3,
+      "HW-FA-604": 1
+    }
+  },
+  {
+    "query": "stop vibration on long thin work",
+    "judgments": {
+      "HW-LA-303": 3
+    }
+  },
+  {
+    "query": "machine that spins wood",
+    "judgments": {
+      "HW-LA-301": 3,
+      "HW-LA-302": 3,
+      "choosing-a-first-lathe": 2
+    }
+  },
+  {
+    "query": "make a pen shiny",
+    "judgments": {
+      "HW-FA-602": 3,
+      "turning-a-slimline-pen": 1
+    }
+  },
+  {
+    "query": "easy tools for a novice",
+    "judgments": {
+      "HW-TT-103": 3,
+      "carbide-tools-for-beginners": 3
+    }
+  },
+  {
+    "query": "cracks from sanding too hot",
+    "judgments": {
+      "sanding-without-heat-checks": 3,
+      "HW-FA-601": 2
+    }
+  },
+  {
+    "query": "drying freshly cut logs before turning",
+    "judgments": {
+      "turning-green-wood": 3
+    }
+  },
+  {
+    "query": "wood with wild swirly figure",
+    "judgments": {
+      "HW-TB-404": 3,
+      "reading-burl-grain": 2,
+      "HW-TB-403": 1
+    }
+  },
+  {
+    "query": "how to avoid the tool digging in",
+    "judgments": {
+      "taming-the-skew": 3
+    }
+  },
+  {
+    "query": "vases with narrow necks",
+    "judgments": {
+      "hollow-forms-without-fear": 3,
+      "HW-LA-303": 1
+    }
+  },
+  {
+    "query": "small containers with lids",
+    "judgments": {
+      "lidded-boxes": 3,
+      "HW-TT-104": 2
+    }
+  },
+  {
+    "query": "dark brown hardwood",
+    "judgments": {
+      "HW-TB-402": 3
+    }
+  },
+  {
+    "query": "pale wood for a beginner",
+    "judgments": {
+      "HW-TB-401": 3,
+      "your-first-bowl": 1
+    }
+  },
+  {
+    "query": "polish that keeps smudges off",
+    "judgments": {
+      "HW-FA-604": 3
+    }
+  },
+  {
+    "query": "wheel that never needs truing",
+    "judgments": {
+      "HW-SH-501": 3,
+      "sharpening-a-bowl-gouge": 1
+    }
+  },
+  {
+    "query": "what size machine do I need",
+    "judgments": {
+      "choosing-a-first-lathe": 3,
+      "HW-LA-301": 1,
+      "HW-LA-302": 1
+    }
+  },
+  {
+    "query": "power sanding inside deep vessels",
+    "judgments": {
+      "HW-FA-601": 3,
+      "sanding-without-heat-checks": 2
+    }
+  },
+  {
+    "query": "same bevel angle every time",
+    "judgments": {
+      "HW-SH-502": 3,
+      "sharpening-a-bowl-gouge": 2
+    }
+  }
+]

@@ -20,6 +20,9 @@
     <None Include="..\..\docs\analytics-test-vectors.json" Link="analytics-test-vectors.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Remove="plural-vectors.json" />
     <None Include="plural-vectors.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The Heartwood evaluation set's corpus, judgments and recorded embeddings. -->
+    <Content Remove="Evaluation\*.json" />
+    <None Include="Evaluation\*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <!-- Heartwood's own rule condition, action, startup rules and synonyms, ranking method, demo A/B test, demo segments, page templates (with the landing page type they are for) and language switch, compiled in so the tests run the example's code without loading the site. -->
   <ItemGroup>
