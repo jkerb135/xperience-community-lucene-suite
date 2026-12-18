@@ -1,4 +1,5 @@
 using CMS.ContentEngine.Internal;
+using CMS.DataEngine;
 using CMS.Websites;
 
 using Kentico.Web.Mvc;
@@ -13,6 +14,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Lucene.Suite.AbTesting;
+using XperienceCommunity.Lucene.Suite.Ai;
 using XperienceCommunity.Lucene.Suite.Activities;
 using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.Analytics.Reports;
@@ -85,7 +87,7 @@ public static class LuceneSuiteServiceCollectionExtensions
         return services;
     }
 
-    /// <summary>Adds suite search, search event capture, <see cref="ISearchInteractionLogger"/>, <see cref="ISearchEventRecorder"/>, <see cref="ISuiteSuggestions"/>, <see cref="ISuiteRuleService"/>, <see cref="SuiteAssetText"/> and the daily rollup and retention job; options bind from configuration section "LuceneSuite", then <paramref name="configure"/>, and are validated on start. Call after AddKenticoLucene.</summary>
+    /// <summary>Adds suite search, search event capture, <see cref="ISearchInteractionLogger"/>, <see cref="ISearchEventRecorder"/>, <see cref="ISuiteSuggestions"/>, <see cref="ISuiteRuleService"/>, <see cref="SuiteAssetText"/>, <see cref="SuiteAiFunctions"/> and the daily rollup and retention job; options bind from configuration section "LuceneSuite", then <paramref name="configure"/>, and are validated on start. Call after AddKenticoLucene.</summary>
     public static IServiceCollection AddLuceneSuite(this IServiceCollection services, Action<SuiteSearchOptions>? configure = null)
     {
         // A host's own ISearchQueryFactory registered before this call wins; it then controls the searched fields itself.
@@ -172,6 +174,16 @@ public static class LuceneSuiteServiceCollectionExtensions
         services.TryAddSingleton<SearchReportService>();
         services.TryAddSingleton<ISuiteSearchMetrics, SuiteSearchMetrics>();
         services.TryAddSingleton<SearchInsightService>();
+        services.TryAddSingleton(provider => new SuiteAiFunctions(
+            provider.GetRequiredService<ILuceneIndexManager>(),
+            provider.GetRequiredService<SearchReportService>(),
+            provider.GetRequiredService<SearchInsightService>(),
+            provider.GetRequiredService<SuiteItemLookup>(),
+            provider.GetRequiredService<IndexSettingsProvider>(),
+            provider.GetRequiredService<ISuiteRuleService>(),
+            provider.GetRequiredService<IInfoProvider<SynonymInfo>>(),
+            provider.GetRequiredService<IInfoProvider<StopwordSetInfo>>(),
+            provider.GetRequiredService<IInfoProvider<SegmentInfo>>()));
         services.AddHostedService<AnalyticsRollupJob>();
         services.Configure<CookieLevelOptions>(cookies =>
             cookies.CookieConfigurations[SearchSessionCookie.Name] = new CookieLevel(CookieLevelConstants.VISITOR));
