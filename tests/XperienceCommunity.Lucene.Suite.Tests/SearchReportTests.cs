@@ -104,7 +104,7 @@ public sealed class SearchReportTests
     {
         var options = new SuiteSearchOptions();
         options.Analytics.Retention.DailyRetention = TimeSpan.FromDays(dailyRetentionDays);
-        return new SearchReportService(null!, null!, Options.Create(options), new ManualClock(new DateTimeOffset(Today.ToDateTime(new TimeOnly(23, 59)), TimeSpan.Zero)));
+        return new SearchReportService(null!, null!, null!, Options.Create(options), new ManualClock(new DateTimeOffset(Today.ToDateTime(new TimeOnly(23, 59)), TimeSpan.Zero)));
     }
 
     private static ReportTotals Totals(long searches, long clicks) => new(searches, 0, 0, 0, clicks, 0, 0, 0, 0, 0, 0, 0, new long[10]);

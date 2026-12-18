@@ -13,6 +13,7 @@ using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.Analytics.Reports;
 using XperienceCommunity.Lucene.Suite.Analytics.Rollup;
 using XperienceCommunity.Lucene.Suite.Search;
+using XperienceCommunity.Lucene.Suite.Segments;
 
 using static XperienceCommunity.Lucene.Suite.Tests.DatabaseTestHost;
 
@@ -359,6 +360,7 @@ public sealed class SearchReportDatabaseTests(ITestOutputHelper output)
 
     internal static SearchReportService Service() => new(
         KenticoServices.Value.GetRequiredService<IInfoProvider<SearchDailyInfo>>(),
+        KenticoServices.Value.GetRequiredService<IInfoProvider<SegmentInfo>>(),
         RollupDb.Store(),
         Microsoft.Extensions.Options.Options.Create(new SuiteSearchOptions()),
         new ManualClock(DateTimeOffset.Parse("2030-01-31T12:00:00Z", CultureInfo.InvariantCulture)));

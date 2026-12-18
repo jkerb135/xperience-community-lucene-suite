@@ -612,6 +612,9 @@
   <data name="lucenesuite.admin.reports.language.unknown" xml:space="preserve">
     <value>Language must be all, none or language.</value>
   </data>
+  <data name="lucenesuite.admin.reports.segment.invalid" xml:space="preserve">
+    <value>Segment must be the ID of a segment, or 0 for all searches.</value>
+  </data>
   <data name="lucenesuite.admin.reports.unblock.alreadyremoved" xml:space="preserve">
     <value>It was already removed.</value>
   </data>

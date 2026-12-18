@@ -18,6 +18,7 @@ import {
   lengthOf,
   niceTicks,
   offeredLanguage,
+  offeredSegment,
   offeredSource,
   offersLanguages,
   percentileLabel,
@@ -26,6 +27,8 @@ import {
   presetRange,
   previousRange,
   rateDelta,
+  segmentGapNote,
+  segmentSince,
   sourceFromValue,
   sourceValue,
   suggestedLabel,
@@ -187,6 +190,28 @@ test("the shown language falls back to All languages unless it is still a choice
   assert.deepEqual(offeredLanguage({ kind: "none" }, [ENGLISH, GERMAN], false), { kind: "all" });
   assert.deepEqual(offeredLanguage({ kind: "language", name: "en" }, [ENGLISH], false), { kind: "all" });
   assert.deepEqual(offeredLanguage("en", [ENGLISH, GERMAN], false), { kind: "all" });
+});
+
+// Bug: a deleted segment's saved ID is still sent (every command then fails), or a malformed saved value is sent as the segment.
+test("the shown segment falls back to All searches unless its ID is still a segment", () => {
+  const segments = [{ id: 4, name: "Members", enabled: false, recordedSince: "2030-01-10" }];
+  assert.equal(offeredSegment("4", segments), "4");
+  assert.equal(offeredSegment("5", segments), "0");
+  assert.equal(offeredSegment(4, segments), "0");
+  assert.equal(offeredSegment(undefined, segments), "0");
+});
+
+// Bug: the gap note shows for a range that starts on or after the day the segment started counting, or is missing for one that starts before it;
+// a never-enabled segment claims a start day.
+test("the segment note appears only when the range starts before the segment started counting", () => {
+  const members = { id: 4, name: "Members", enabled: true, recordedSince: "2030-01-10" };
+  assert.match(segmentGapNote(members, { from: "2030-01-09", to: "2030-01-20" }, "en-US") ?? "", /Jan.*10/);
+  assert.equal(segmentGapNote(members, { from: "2030-01-10", to: "2030-01-20" }, "en-US"), null);
+  assert.equal(segmentGapNote({ ...members, recordedSince: null }, { from: "2030-01-01", to: "2030-01-20" }, "en-US"), null);
+  assert.equal(segmentGapNote(undefined, { from: "2030-01-01", to: "2030-01-20" }, "en-US"), null);
+  assert.match(segmentSince(members, "en-US") ?? "", /Recorded since .*2030.*\(UTC\)/);
+  assert.match(segmentSince({ ...members, recordedSince: null }, "en-US") ?? "", /never been enabled/);
+  assert.equal(segmentSince(undefined, "en-US"), null);
 });
 
 const funnelTotals = (over: Partial<import("./report.ts").KpiTotals>): import("./report.ts").KpiTotals => ({

@@ -6,6 +6,7 @@ using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.Analytics.Reports;
 using XperienceCommunity.Lucene.Suite.Analytics.Rollup;
 using XperienceCommunity.Lucene.Suite.Search;
+using XperienceCommunity.Lucene.Suite.Segments;
 
 using static XperienceCommunity.Lucene.Suite.Tests.DatabaseTestHost;
 
@@ -71,6 +72,7 @@ public sealed class SearchSeederDatabaseTests
 
         var reports = new SearchReportService(
             KenticoServices.Value.GetRequiredService<IInfoProvider<SearchDailyInfo>>(),
+            KenticoServices.Value.GetRequiredService<IInfoProvider<SegmentInfo>>(),
             RollupDb.Store(),
             Microsoft.Extensions.Options.Options.Create(new SuiteSearchOptions()),
             new ManualClock(new DateTimeOffset(Today.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero)));

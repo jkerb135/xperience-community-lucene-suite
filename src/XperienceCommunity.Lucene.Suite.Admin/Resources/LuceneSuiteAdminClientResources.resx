@@ -384,6 +384,24 @@
   <data name="lucenesuite.client.reports.rangecompared" xml:space="preserve">
     <value>{{range}} (UTC)&lt;muted&gt;, compared with {{previous}}&lt;/muted&gt;</value>
   </data>
+  <data name="lucenesuite.client.reports.segment" xml:space="preserve">
+    <value>Segment</value>
+  </data>
+  <data name="lucenesuite.client.reports.segment.all" xml:space="preserve">
+    <value>All searches</value>
+  </data>
+  <data name="lucenesuite.client.reports.segment.gap" xml:space="preserve">
+    <value>Days before {{day}} have no data for this segment: it started counting searches that day.</value>
+  </data>
+  <data name="lucenesuite.client.reports.segment.never" xml:space="preserve">
+    <value>Not recorded yet: this segment has never been enabled.</value>
+  </data>
+  <data name="lucenesuite.client.reports.segment.off" xml:space="preserve">
+    <value>{{name}} (off)</value>
+  </data>
+  <data name="lucenesuite.client.reports.segment.since" xml:space="preserve">
+    <value>Recorded since {{day}} (UTC)</value>
+  </data>
   <data name="lucenesuite.client.reports.source" xml:space="preserve">
     <value>Source</value>
   </data>

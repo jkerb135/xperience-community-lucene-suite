@@ -11,6 +11,7 @@ using XperienceCommunity.Lucene.Suite.Analytics.Rollup;
 using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Rules;
 using XperienceCommunity.Lucene.Suite.Search;
+using XperienceCommunity.Lucene.Suite.Segments;
 using XperienceCommunity.Lucene.Suite.Synonyms;
 using XperienceCommunity.Lucene.Suite.Tests.Seeding;
 
@@ -334,6 +335,61 @@ public sealed class SearchReportsPageDatabaseTests
         Assert.True(offered.HasUnlimitedSearches);
     }
 
+    // Bug: a command ignores the chosen segment (showing all searches under its name) or sums it with all searches; an invalid or deleted segment
+    // ID throws instead of coming back as a validation message, or is read as all searches.
+    [DatabaseFact]
+    public void EveryCommand_CountsTheChosenSegment_AndRefusesAnInvalidOrUnknownSegment()
+    {
+        SuiteSearchMetricsDatabaseTests.SeedLanguages();
+        var segments = KenticoServices.Value.GetRequiredService<IInfoProvider<SegmentInfo>>();
+        var segment = new SegmentInfo { DisplayName = "English readers", Conditions = """{"conditions":[]}""", Enabled = false };
+        segments.Set(segment);
+        try
+        {
+            // The segment's rows are the English searches' rows.
+            RollupDb.CopyAsSegment(segment.SegmentID);
+            Execute(
+                $"""
+                DELETE FROM LuceneSuite_SearchDaily WHERE SegmentID = {segment.SegmentID} AND (LanguageName IS NULL OR LanguageName <> 'en');
+                DELETE FROM LuceneSuite_ItemDaily WHERE SegmentID = {segment.SegmentID} AND (LanguageName IS NULL OR LanguageName <> 'en');
+                """);
+            var service = SearchReportDatabaseTests.Service();
+            var insights = SearchInsightDatabaseTests.Service();
+            const string index = SearchReportDatabaseTests.Index;
+            (string? Error, long Searches, long Oil, long Clicked) Measure(string? chosen)
+            {
+                var report = SearchReportsPage.Build(service, index, new SearchReportsArguments { From = "2030-01-21", To = "2030-01-30", Segment = chosen });
+                var queries = SearchReportsPage.BuildQueries(service, index, new SearchReportsQueriesArguments { From = "2030-01-21", To = "2030-01-30", Sort = "Searches", Page = 1, Segment = chosen });
+                var items = SearchReportsPage.BuildTopItems(service, guids => [], index, new SearchReportsTopItemsArguments { From = "2030-01-21", To = "2030-01-30", Sort = "ClickedSearches", Page = 1, Segment = chosen });
+                var findings = SearchReportsPage.BuildInsights(insights, id => "", id => "", index, new SearchReportsArguments { From = "2030-01-21", To = "2030-01-30", Segment = chosen });
+                string? error = report.Error ?? queries.Error ?? items.Error ?? findings.Error;
+                Assert.Equal(error is null ? 0 : 4, new[] { report.Error, queries.Error, items.Error, findings.Error }.Count(message => message is not null));
+                return (error, report.Current?.Searches ?? 0, queries.Rows.SingleOrDefault(row => row.QueryText == "oil")?.Searches ?? 0, items.ClickedSearches);
+            }
+
+            Assert.Equal(((string?)null, 6L, 6L, 4L), Measure(null));
+            Assert.Equal(((string?)null, 6L, 6L, 4L), Measure("0"));
+            // A disabled segment is still reported, for its history.
+            Assert.Equal(((string?)null, 3L, 3L, 1L), Measure(segment.SegmentID.ToString(CultureInfo.InvariantCulture)));
+            Assert.Equal(
+                SearchInsightDatabaseTests.Service().Insights(index, new DateOnly(2030, 1, 21), new DateOnly(2030, 1, 30), languageName: "en").Considered,
+                SearchReportsPage.BuildInsights(insights, id => "", id => "", index, new SearchReportsArguments { From = "2030-01-21", To = "2030-01-30", Segment = segment.SegmentID.ToString(CultureInfo.InvariantCulture) }).Considered);
+
+            foreach (string invalid in new[] { "abc", "-1", "1.5", " 1", (segment.SegmentID + 1000).ToString(CultureInfo.InvariantCulture) })
+            {
+                Assert.False(string.IsNullOrEmpty(Measure(invalid).Error));
+            }
+
+            // The page offers every segment by name, the disabled one too, with the day it started counting (never, here).
+            var choice = Assert.Single(SearchReportsPage.SegmentChoices(segments), choice => choice.Id == segment.SegmentID);
+            Assert.Equal(("English readers", false, (string?)null), (choice.Name, choice.Enabled, choice.RecordedSince));
+        }
+        finally
+        {
+            segments.Delete(segment);
+        }
+    }
+
     [DatabaseFact]
     public void Insights_FollowTheChosenSource()
     {
@@ -456,6 +512,7 @@ public sealed class SearchReportsPageDatabaseTests
 
     private static SearchReportService Service() => new(
         KenticoServices.Value.GetRequiredService<IInfoProvider<SearchDailyInfo>>(),
+        KenticoServices.Value.GetRequiredService<IInfoProvider<SegmentInfo>>(),
         RollupDb.Store(),
         Microsoft.Extensions.Options.Options.Create(new SuiteSearchOptions()),
         new ManualClock(new DateTimeOffset(Today.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero)));

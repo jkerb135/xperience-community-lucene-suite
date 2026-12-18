@@ -56,11 +56,12 @@ internal sealed class SearchInsightService(
     /// <param name="source">The searches counted; the queries considered are the surfaced ones, decided over every source and language.</param>
     /// <param name="languageName">The content language counted; null counts every language.</param>
     /// <param name="withoutLanguage">True counts only the searches recorded without a language; <paramref name="languageName"/> must then be null.</param>
+    /// <param name="segmentId">The report segment counted; 0 counts all searches.</param>
     /// <returns>The report; rule and synonym failures are logged and flagged rather than thrown.</returns>
     /// <exception cref="ArgumentException">When the range or language is invalid.</exception>
-    public InsightReport Insights(string indexName, DateOnly from, DateOnly to, SuiteSearchSource source = default, string? languageName = null, bool withoutLanguage = false)
+    public InsightReport Insights(string indexName, DateOnly from, DateOnly to, SuiteSearchSource source = default, string? languageName = null, bool withoutLanguage = false, int segmentId = 0)
     {
-        var range = reports.Validate(indexName, from, to, source, languageName, withoutLanguage);
+        var range = reports.Validate(indexName, from, to, source, languageName, withoutLanguage, segmentId);
         var settings = options.Value.Analytics.Insights;
         var (_, previousIsPartial) = reports.PreviousPeriod(range);
         var (rows, truncated) = Aggregate(range);

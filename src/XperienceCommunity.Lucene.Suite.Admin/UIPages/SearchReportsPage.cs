@@ -20,6 +20,7 @@ using XperienceCommunity.Lucene.Suite.Analytics.Reports.Insights;
 using XperienceCommunity.Lucene.Suite.Analytics.Rollup;
 using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Search;
+using XperienceCommunity.Lucene.Suite.Segments;
 using XperienceCommunity.Lucene.Suite.Suggestions;
 
 [assembly: UIPage(
@@ -85,7 +86,42 @@ public sealed class SearchReportsPage(
         var languages = reports.RetainedLanguages(indexName);
         properties.Languages = SearchLanguageChoice.Describe(serviceProvider.GetRequiredService<IInfoProvider<ContentLanguageInfo>>(), languages.LanguageNames);
         properties.HasSearchesWithoutLanguage = languages.HasUnlimitedSearches;
+        properties.Segments = SegmentChoices(serviceProvider.GetRequiredService<IInfoProvider<SegmentInfo>>());
         return properties;
+    }
+
+    /// <summary>Every report segment as a choice, enabled or not (a disabled segment keeps its history); reads the segments.</summary>
+    /// <param name="segments">The segment provider.</param>
+    /// <returns>The choices ordered by name ignoring case, with names and dates only.</returns>
+    internal static IReadOnlyList<SearchReportsSegmentChoice> SegmentChoices(IInfoProvider<SegmentInfo> segments) =>
+        [.. segments.Get()
+            .Columns(nameof(SegmentInfo.SegmentID), nameof(SegmentInfo.DisplayName), nameof(SegmentInfo.Enabled), nameof(SegmentInfo.RecordedSinceUtc))
+            .GetEnumerableTypedResult()
+            .OrderBy(segment => segment.DisplayName, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(segment => segment.SegmentID)
+            .Select(segment => new SearchReportsSegmentChoice
+            {
+                Id = segment.SegmentID,
+                Name = segment.DisplayName,
+                Enabled = segment.Enabled,
+                RecordedSince = segment.RecordedSinceUtc is { } since ? Day(DateOnly.FromDateTime(since)) : null,
+            })];
+
+    /// <summary>Reads the client's segment choice; a missing, empty or "0" choice is all searches.</summary>
+    /// <param name="segment">The segment's ID as text.</param>
+    /// <param name="segmentId">The segment to report on; 0 for all searches and when the choice is invalid.</param>
+    /// <returns>A message when the choice is not a whole number of at least 0; null when it is. Whether the segment exists is checked by the report service.</returns>
+    internal static string? TrySegment(string? segment, out int segmentId)
+    {
+        segmentId = 0;
+        if (string.IsNullOrEmpty(segment))
+        {
+            return null;
+        }
+
+        return int.TryParse(segment, NumberStyles.None, CultureInfo.InvariantCulture, out segmentId)
+            ? null
+            : LuceneSuiteAdminResources.Get("lucenesuite.admin.reports.segment.invalid");
     }
 
     /// <summary>The endpoints with searches of the index over the whole retention window, so the source choices stay put while the range changes.</summary>
@@ -296,6 +332,11 @@ public sealed class SearchReportsPage(
             return new SearchReportsQueriesResult { Error = languageError };
         }
 
+        if (TrySegment(arguments.Segment, out int segmentId) is { } segmentError)
+        {
+            return new SearchReportsQueriesResult { Error = segmentError };
+        }
+
         if (arguments.Page < 1)
         {
             return new SearchReportsQueriesResult { Error = LuceneSuiteAdminResources.Get("lucenesuite.admin.reports.page") };
@@ -310,7 +351,7 @@ public sealed class SearchReportsPage(
         try
         {
             long skip = (long)(arguments.Page - 1) * pageSize;
-            var page = reports.Queries(indexName, from, to, sort, (int)Math.Min(skip, int.MaxValue), pageSize, source, languageName, withoutLanguage);
+            var page = reports.Queries(indexName, from, to, sort, (int)Math.Min(skip, int.MaxValue), pageSize, source, languageName, withoutLanguage, segmentId);
             return new SearchReportsQueriesResult
             {
                 Rows = page.Rows.Select(Row).ToList(),
@@ -350,6 +391,11 @@ public sealed class SearchReportsPage(
             return new SearchReportsTopItemsResult { Error = languageError };
         }
 
+        if (TrySegment(arguments.Segment, out int segmentId) is { } segmentError)
+        {
+            return new SearchReportsTopItemsResult { Error = segmentError };
+        }
+
         if (arguments.Page < 1)
         {
             return new SearchReportsTopItemsResult { Error = LuceneSuiteAdminResources.Get("lucenesuite.admin.reports.page") };
@@ -364,7 +410,7 @@ public sealed class SearchReportsPage(
         try
         {
             long skip = (long)(arguments.Page - 1) * pageSize;
-            var page = reports.TopItems(indexName, from, to, sort, (int)Math.Min(skip, int.MaxValue), pageSize, source, languageName, withoutLanguage);
+            var page = reports.TopItems(indexName, from, to, sort, (int)Math.Min(skip, int.MaxValue), pageSize, source, languageName, withoutLanguage, segmentId);
             var items = page.Rows.Count == 0 ? [] : describe(page.Rows.Select(row => row.ItemGuid).ToList()).ToDictionary(item => item.ItemGuid);
             return new SearchReportsTopItemsResult
             {
@@ -408,9 +454,14 @@ public sealed class SearchReportsPage(
             return new SearchInsightsResult { Error = languageError };
         }
 
+        if (TrySegment(arguments.Segment, out int segmentId) is { } segmentError)
+        {
+            return new SearchInsightsResult { Error = segmentError };
+        }
+
         try
         {
-            var report = insights.Insights(indexName, from, to, source, languageName, withoutLanguage);
+            var report = insights.Insights(indexName, from, to, source, languageName, withoutLanguage, segmentId);
             return new SearchInsightsResult
             {
                 Findings = report.Findings.Select(finding => new SearchInsightRow
@@ -486,11 +537,16 @@ public sealed class SearchReportsPage(
             return new SearchReportsResult { Error = languageError };
         }
 
+        if (TrySegment(arguments.Segment, out int segmentId) is { } segmentError)
+        {
+            return new SearchReportsResult { Error = segmentError };
+        }
+
         try
         {
-            var overview = reports.Overview(indexName, from, to, source, languageName, withoutLanguage);
-            var trend = reports.Trend(indexName, from, to, source, languageName, withoutLanguage);
-            var latency = reports.Latency(indexName, from, to, source, languageName, withoutLanguage);
+            var overview = reports.Overview(indexName, from, to, source, languageName, withoutLanguage, segmentId);
+            var trend = reports.Trend(indexName, from, to, source, languageName, withoutLanguage, segmentId);
+            var latency = reports.Latency(indexName, from, to, source, languageName, withoutLanguage, segmentId);
             var previous = new ReportRange(indexName, from, to).Previous;
             return new SearchReportsResult
             {
@@ -621,6 +677,25 @@ public sealed class SearchReportsClientProperties : TemplateClientProperties
 
     /// <summary>Whether searches recorded without a language exist in the retention window (searches of no single language, and those from before languages were recorded).</summary>
     public bool HasSearchesWithoutLanguage { get; set; }
+
+    /// <summary>Every report segment, enabled or not, ordered by name; empty hides the segment choice.</summary>
+    public IReadOnlyList<SearchReportsSegmentChoice> Segments { get; set; } = [];
+}
+
+/// <summary>A report segment the reports page offers as a choice: its name and dates only.</summary>
+public sealed class SearchReportsSegmentChoice
+{
+    /// <summary>The segment's ID, sent back as the choice.</summary>
+    public int Id { get; set; }
+
+    /// <summary>The segment's name.</summary>
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Whether new searches are matched against the segment; a disabled segment keeps its history.</summary>
+    public bool Enabled { get; set; }
+
+    /// <summary>The UTC day (yyyy-MM-dd) the segment started counting searches; null when it was never enabled.</summary>
+    public string? RecordedSince { get; set; }
 }
 
 /// <summary>Which searches a report command counts by content language; a missing language is every search.</summary>
@@ -718,6 +793,9 @@ public sealed class SearchReportsQueriesArguments
 
     /// <summary>The content language counted; null counts every language.</summary>
     public SearchReportsLanguage? Language { get; set; }
+
+    /// <summary>The ID of the report segment counted, as text; null, empty or "0" counts all searches. Must be an existing segment.</summary>
+    public string? Segment { get; set; }
 }
 
 /// <summary>One page of surfaced queries; only <see cref="Error"/> is set when the request is invalid.</summary>
@@ -814,6 +892,9 @@ public sealed class SearchReportsTopItemsArguments
 
     /// <summary>The content language counted; null counts every language.</summary>
     public SearchReportsLanguage? Language { get; set; }
+
+    /// <summary>The ID of the report segment counted, as text; null, empty or "0" counts all searches. Must be an existing segment.</summary>
+    public string? Segment { get; set; }
 }
 
 /// <summary>One page of clicked items; only <see cref="Error"/> is set when the request is invalid.</summary>
@@ -968,6 +1049,9 @@ public sealed class SearchReportsArguments
 
     /// <summary>The content language counted; null counts every language.</summary>
     public SearchReportsLanguage? Language { get; set; }
+
+    /// <summary>The ID of the report segment counted, as text; null, empty or "0" counts all searches. Must be an existing segment.</summary>
+    public string? Segment { get; set; }
 }
 
 /// <summary>Report sections for one range; only <see cref="Error"/> is set when the request is invalid.</summary>

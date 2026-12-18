@@ -42,6 +42,7 @@ import { returnFocus } from "../query-tester/focus.ts";
 import {
   ALL_LANGUAGES,
   ALL_SEARCHES,
+  ALL_SEGMENTS,
   CUSTOM,
   NO_LANGUAGE,
   METRICS,
@@ -64,6 +65,7 @@ import {
   measuredSinceNote,
   metricById,
   offeredLanguage,
+  offeredSegment,
   offeredSource,
   offersLanguages,
   percentileLabel,
@@ -73,6 +75,9 @@ import {
   previousRange,
   rangeLabel,
   rollingAverage,
+  segmentGapNote,
+  segmentLabel,
+  segmentSince,
   series,
   shiftRange,
   sourceFromValue,
@@ -89,6 +94,7 @@ import {
   type Metric,
   type Percentile,
   type ReportScope,
+  type SegmentChoice,
   type Source,
 } from "./report.ts";
 import { ACCENT, BORDER, DeltaText, Eyebrow, SectionTitle, TONE_COLOR, focusOnMount, visuallyHidden } from "./dashboard.tsx";
@@ -127,6 +133,8 @@ interface SearchReportsProps {
   readonly languages: readonly LanguageChoice[];
   /** Whether searches recorded without a language exist in the retention window. */
   readonly hasSearchesWithoutLanguage: boolean;
+  /** Every report segment, enabled or not, ordered by name; empty hides the segment choice. */
+  readonly segments: readonly SegmentChoice[];
 }
 
 interface BlockSuggestionResult {
@@ -313,8 +321,10 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
   const [source, setSource] = useState<Source>(() => offeredSource(saved?.source, props.endpoints));
   // Kept like the source: a saved language no longer recorded in the retention window falls back to All languages.
   const [language, setLanguage] = useState<Language>(() => offeredLanguage(saved?.language, props.languages, props.hasSearchesWithoutLanguage));
-  // One object per range, source and language: the report's sections reload when it changes.
-  const scope = useMemo<ReportScope>(() => ({ ...range, source, language }), [range, source, language]);
+  // Kept like the source: a saved segment that was deleted falls back to All searches.
+  const [segment, setSegment] = useState(() => offeredSegment(saved?.segment, props.segments));
+  // One object per range, source, language and segment: the report's sections reload when it changes.
+  const scope = useMemo<ReportScope>(() => ({ ...range, source, language, segment }), [range, source, language, segment]);
   // The caption of the tile that switched Search terms to its view, until the view is changed another way.
   const [viewFrom, setViewFrom] = useState<string | null>(null);
   const [result, setResult] = useState<ReportResult>();
@@ -404,8 +414,8 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
   );
 
   useEffect(() => {
-    saveReportState(index, { from: range.from, to: range.to, preset, sort, page, metric: metric.id, pageSize, source, language });
-  }, [index, range, preset, sort, page, metric, pageSize, source, language]);
+    saveReportState(index, { from: range.from, to: range.to, preset, sort, page, metric: metric.id, pageSize, source, language, segment });
+  }, [index, range, preset, sort, page, metric, pageSize, source, language, segment]);
 
   useEffect(() => {
     void load(scope);
@@ -449,6 +459,13 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
     }
   };
 
+  const chooseSegment = (value: string | undefined) => {
+    if (value) {
+      setSegment(value);
+      setPage(1);
+    }
+  };
+
   const step = (direction: -1 | 1) => {
     const next = shiftRange(range, direction, today, maxDays);
     if (next) {
@@ -474,6 +491,8 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
   };
 
   const minDay = addDays(today, 1 - maxDays);
+  const chosenSegment = props.segments.find((choice) => String(choice.id) === segment);
+  const segmentNote = segmentGapNote(chosenSegment, range, locale);
   // A failed or rejected request leaves the last report on screen: its graphics fade, its text keeps full contrast.
   const stale = failed || error !== undefined;
   const previous = previousRange(range);
@@ -564,6 +583,21 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
               </Select>
             </div>
           )}
+          {props.segments.length > 0 && (
+            <div style={{ minWidth: "14rem" }}>
+              <Select
+                label={text("lucenesuite.client.reports.segment")}
+                value={segment}
+                onChange={chooseSegment}
+                explanationText={segmentSince(chosenSegment, locale) ?? undefined}
+              >
+                <MenuItem primaryLabel={text("lucenesuite.client.reports.segment.all")} value={ALL_SEGMENTS} selected={segment === ALL_SEGMENTS} />
+                {props.segments.map((choice) => (
+                  <MenuItem key={choice.id} primaryLabel={segmentLabel(choice)} value={String(choice.id)} selected={segment === String(choice.id)} />
+                ))}
+              </Select>
+            </div>
+          )}
           {offersLanguages(props.languages, props.hasSearchesWithoutLanguage) && (
             <div style={{ minWidth: "14rem" }}>
               <Select label={text("lucenesuite.client.common.language")} value={languageValue(language)} onChange={chooseLanguage}>
@@ -593,6 +627,11 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
               onChange={chooseCustom}
             />
           </FormItemWrapper>
+        )}
+        {segmentNote && (
+          <Callout type={CalloutType.QuickTip} placement={CalloutPlacementType.OnDesk}>
+            {segmentNote}
+          </Callout>
         )}
         {failed && <LoadFailed subject="report" stale={result !== undefined} inProgress={inProgress} onRetry={() => void load(scope)} />}
         {error && <NotificationBarAlert>{error}</NotificationBarAlert>}

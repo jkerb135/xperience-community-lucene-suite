@@ -231,6 +231,8 @@ export interface SavedReportState {
   readonly source?: unknown;
   /** Selected language ({ kind, name }); the caller validates it against the offered languages (offeredLanguage). */
   readonly language?: unknown;
+  /** Selected segment ID as text; the caller validates it against the offered segments (offeredSegment). */
+  readonly segment?: unknown;
 }
 
 export const QUERY_PAGE_SIZES = [10, 25, 50] as const;

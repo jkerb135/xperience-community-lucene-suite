@@ -17,6 +17,7 @@ using XperienceCommunity.Lucene.Suite.Analytics.Reports;
 using XperienceCommunity.Lucene.Suite.Analytics.Rollup;
 using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Search;
+using XperienceCommunity.Lucene.Suite.Segments;
 using XperienceCommunity.Lucene.Suite.Suggestions;
 using XperienceCommunity.Lucene.Suite.Synonyms;
 
@@ -72,6 +73,7 @@ public sealed class SuggestionSourceDatabaseTests
         var (from, to) = source.Window(new SuiteSuggestionOptions());
         var reports = new SearchReportService(
             KenticoServices.Value.GetRequiredService<IInfoProvider<SearchDailyInfo>>(),
+            KenticoServices.Value.GetRequiredService<IInfoProvider<SegmentInfo>>(),
             RollupDb.Store(),
             Microsoft.Extensions.Options.Options.Create(new SuiteSearchOptions()),
             new ManualClock(Now));

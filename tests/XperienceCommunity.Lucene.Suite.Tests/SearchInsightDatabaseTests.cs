@@ -19,6 +19,7 @@ using XperienceCommunity.Lucene.Suite.Analytics.Rollup;
 using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Rules;
 using XperienceCommunity.Lucene.Suite.Search;
+using XperienceCommunity.Lucene.Suite.Segments;
 using XperienceCommunity.Lucene.Suite.Synonyms;
 
 using static XperienceCommunity.Lucene.Suite.Tests.DatabaseTestHost;
@@ -371,6 +372,7 @@ public sealed class SearchInsightDatabaseTests(ITestOutputHelper output)
 
     private static SearchReportService Reports(IOptions<SuiteSearchOptions> options) => new(
         KenticoServices.Value.GetRequiredService<IInfoProvider<SearchDailyInfo>>(),
+        KenticoServices.Value.GetRequiredService<IInfoProvider<SegmentInfo>>(),
         RollupDb.Store(),
         options,
         Clock());

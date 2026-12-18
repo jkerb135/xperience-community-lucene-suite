@@ -31,11 +31,49 @@ export interface LanguageChoice {
   readonly displayName: string;
 }
 
-/** A day range and the source and language of the searches counted in it: the arguments every report command takes. */
+/** A report segment the page offers: its ID, name and dates only (mirrors the server's SearchReportsSegmentChoice). */
+export interface SegmentChoice {
+  readonly id: number;
+  readonly name: string;
+  readonly enabled: boolean;
+  /** The UTC day the segment started counting searches; null when it was never enabled. */
+  readonly recordedSince: Day | null;
+}
+
+/**
+ * A day range and the source, language and segment of the searches counted in it: the arguments every report command takes. The segment is
+ * its ID as text, "0" for all searches.
+ */
 export interface ReportScope extends DayRange {
   readonly source: Source;
   readonly language: Language;
+  readonly segment: string;
 }
+
+/** The segment choice that counts all searches. */
+export const ALL_SEGMENTS = "0";
+
+/** The segment to show for a requested or saved one: All searches unless its ID is still among the segments, or the saved value is malformed. */
+export const offeredSegment = (requested: unknown, segments: readonly SegmentChoice[]): string =>
+  typeof requested === "string" && segments.some((segment) => String(segment.id) === requested) ? requested : ALL_SEGMENTS;
+
+/** The name a segment choice shows; a disabled segment is marked off, and still chosen for its history. */
+export const segmentLabel = (segment: SegmentChoice): string =>
+  segment.enabled ? segment.name : text("lucenesuite.client.reports.segment.off", { name: segment.name });
+
+/** The text under the Segment choice: when the chosen segment started counting, or that it never did; null for All searches. */
+export const segmentSince = (segment: SegmentChoice | undefined, locale: string | undefined): string | null =>
+  segment === undefined
+    ? null
+    : segment.recordedSince === null
+      ? text("lucenesuite.client.reports.segment.never")
+      : text("lucenesuite.client.reports.segment.since", { day: dayLabel(segment.recordedSince, locale) });
+
+/** The note shown when the range starts before the chosen segment started counting: days before then have no segment data; else null. */
+export const segmentGapNote = (segment: SegmentChoice | undefined, range: DayRange, locale: string | undefined): string | null =>
+  segment?.recordedSince != null && range.from < segment.recordedSince
+    ? text("lucenesuite.client.reports.segment.gap", { day: dayLabel(segment.recordedSince, locale) })
+    : null;
 
 export const ALL_SEARCHES: Source = { kind: "all" };
 
