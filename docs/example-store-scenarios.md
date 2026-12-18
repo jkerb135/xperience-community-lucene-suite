@@ -709,7 +709,7 @@ The [intranet example](example-store#intranet-example) answers one search differ
 
 To try a member's rows below:
 
-1. Select **Sign in** in the header. Enter the member's user name in **User name** and the demo password (`Heartwood:DemoMemberPassword`, from step 1 of the [intranet setup](example-store#intranet-example)) in **Password**, and select **Sign in**. The header shows *Signed in as* and the user name.
+1. Select **Sign in** in the header. Enter the member's user name in **User name** and the demo password (`Heartwood:DemoMemberPassword`, from step 1 of the [intranet setup](example-store#intranet-example)) in **Password**, and select **Sign in**. The header shows *Signed in as*, the user name and the member's roles (*no member roles* for `staff`).
 2. Search in the box on `/search`, or open a row's address after `http://localhost:41435`.
 3. Select **Sign out** in the header before you sign in as the next member.
 
@@ -746,10 +746,10 @@ The sign-in form takes 5 attempts a minute from one IP address ([intranet setup,
 | `/search?q=spindle lock` | **Documents**: 1 result, *Workshop safety checklist*; its title opens the PDF |
 | `/search?q=sabatical` | 0 results and no Did you mean: *Leave policy* is for `HRAdmin` |
 | `/search?q=mediation panel` | 0 results: the grievance procedure is for `HRAdmin` |
-| `/human-resources` or `/billing` | The *Access denied* page (status 403): *Your member roles do not open this page.* |
+| `/human-resources` or `/billing` | The access denied page (status 403): *This page isn't open to you*, with links to search, sign in as another member, or go home. The refused page's title is not shown. |
 | The *Grievance procedure* PDF's address, copied from a search as `hr.admin` | Status 403; no file. Not signed in, the same address answers 401 |
 
-![The intranet's Access denied page for the member staff: "Your member roles do not open this page. Sign in as another member, or go back to the home page."](assets/images/intranet/denied-staff.png)
+![The intranet's access denied page for the member staff: "This page isn't open to you", with a Search the intranet button and links to sign in as another member or go home.](assets/images/intranet/denied-staff.png)
 
 ### Signed in as hr.admin
 
@@ -774,7 +774,7 @@ The sign-in form takes 5 attempts a minute from one IP address ([intranet setup,
 | `/search/pages?q=remitance` | *Did you mean remittance?* and 0 results; `remittance` finds *Invoice approvals* |
 | `/billing` and `/billing/invoice-approvals` | Both open |
 | `/search?q=sabatical` or `/search?q=overtme` | No Did you mean: those words are only on `HRAdmin` pages |
-| `/human-resources` | The *Access denied* page |
+| `/human-resources` | The access denied page |
 | `/search?q=spindle lock` | **Documents**: *Workshop safety checklist* |
 
 ### Pages and documents together
