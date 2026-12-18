@@ -1,7 +1,7 @@
 namespace XperienceCommunity.Lucene.Suite.Tests;
 
 /// <summary>
-/// Golden markup of the search box, hits and pagination: the exact bytes sites style and override, with search IDs replaced by <c>id</c>. A change
+/// Golden markup of the search box, hits, pagination and related items: the exact bytes sites style and override, with search IDs replaced by <c>id</c>. A change
 /// here is a markup change for every site.
 /// </summary>
 public sealed partial class SuiteSearchComponentsTests
@@ -111,6 +111,24 @@ public sealed partial class SuiteSearchComponentsTests
         </ol>    </section>
         """;
 
+    private const string GoldenRelated =
+        """
+        <section class="lucene-suite-related">
+            <h2 class="lucene-suite-related__heading">Related tools</h2>
+            <ul class="lucene-suite-related__list">
+                    <li class="lucene-suite-related__item">
+                            <a class="lucene-suite-results__title" href="/journal/chisel-guide">Chisel guide</a>
+            <p class="lucene-suite-results__summary">Notes &amp; tips</p>
+
+                    </li>
+                    <li class="lucene-suite-related__item">
+                        <a class="test-card" href="/shop/oak-mallet">Oak mallet</a> <span class="test-price">10.0</span>
+
+                    </li>
+            </ul>
+        </section>
+        """;
+
     private const string GoldenNoHits =
         """
         <section class="lucene-suite-results" aria-label="Search results">
@@ -207,6 +225,18 @@ public sealed partial class SuiteSearchComponentsTests
         string pagination = Region(await Get(host, $"{All}&page=3&part=pagination&helper={helper}", preview), "pagination");
 
         Assert.Equal(Golden(preview ? GoldenPreviewPagination : GoldenTrackedPagination), Ids().Replace(pagination, "id"));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("&widget=1&heading=Related%20tools")]
+    public async Task Related_IsTheGoldenMarkup_Untracked(string kind)
+    {
+        await using var host = await Start(searcher: RelatedSearcher.Value);
+
+        string related = Region(await Get(host, $"?item={Chisel}&count=2{kind}", path: RelatedPage), "related");
+
+        Assert.Equal(Golden(GoldenRelated), related);
     }
 
     /// <summary>A golden with LF line endings, whatever the checkout wrote.</summary>

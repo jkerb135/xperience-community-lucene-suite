@@ -105,4 +105,31 @@
   <data name="lucenesuite.widget.unconfigured" xml:space="preserve">
     <value>Lucene Suite: choose a search in this widget's properties.</value>
   </data>
+  <data name="lucenesuite.widget.related.name" xml:space="preserve">
+    <value>Lucene Suite related items</value>
+  </data>
+  <data name="lucenesuite.widget.related.description" xml:space="preserve">
+    <value>Items like the page it is on, found by a search.</value>
+  </data>
+  <data name="lucenesuite.widget.related.search.label" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="lucenesuite.widget.related.search.explain" xml:space="preserve">
+    <value>Search that finds the related items, which keep to its content and language. "Use the page's search" takes the search the page template sets; or choose one declared in the site's code or created in Site search.</value>
+  </data>
+  <data name="lucenesuite.widget.related.heading.label" xml:space="preserve">
+    <value>Heading</value>
+  </data>
+  <data name="lucenesuite.widget.related.heading.explain" xml:space="preserve">
+    <value>Heading shown above the items. Leave empty for none.</value>
+  </data>
+  <data name="lucenesuite.widget.related.count.label" xml:space="preserve">
+    <value>Number of items</value>
+  </data>
+  <data name="lucenesuite.widget.related.count.explain" xml:space="preserve">
+    <value>Most related items to show, from 1 to 20.</value>
+  </data>
+  <data name="lucenesuite.widget.related.placeholder" xml:space="preserve">
+    <value>Related items appear here when the search finds items like this page. Visitors see nothing until it does.</value>
+  </data>
 </root>

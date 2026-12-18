@@ -83,7 +83,7 @@ public sealed class SuiteWidgetsServicesTests
     }
 
     [Fact]
-    public void WidgetsAssembly_IsDiscoverable_AndRegistersThreeUncachedWidgets()
+    public void WidgetsAssembly_IsDiscoverable_AndRegistersFourUncachedWidgets()
     {
         var assembly = typeof(SuiteSearchPages).Assembly;
         // The attribute keeps the types internally, so read the constructor arguments as written.
@@ -100,6 +100,7 @@ public sealed class SuiteWidgetsServicesTests
         Assert.NotNull(assembly.GetCustomAttributes(typeof(CMS.AssemblyDiscoverableAttribute), false).SingleOrDefault());
         Assert.Equal(
             [
+                ("XperienceCommunity.LuceneSuite.RelatedItems", "LuceneSuiteRelatedItemsWidget", "LuceneSuiteRelatedItemsWidgetProperties", false),
                 ("XperienceCommunity.LuceneSuite.SearchBox", "LuceneSuiteSearchBoxWidget", "LuceneSuiteSearchBoxWidgetProperties", false),
                 ("XperienceCommunity.LuceneSuite.SearchFilters", "LuceneSuiteFiltersWidget", "LuceneSuiteFiltersWidgetProperties", false),
                 ("XperienceCommunity.LuceneSuite.SearchResults", "LuceneSuiteResultsWidget", "LuceneSuiteResultsWidgetProperties", false),

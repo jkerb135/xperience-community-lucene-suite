@@ -423,3 +423,31 @@ XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteWidgetSearchOptio
 XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteWidgetSearchOptionsProvider.GetOptionItems() -> System.Threading.Tasks.Task<System.Collections.Generic.IEnumerable<Kentico.Xperience.Admin.Base.FormAnnotations.DropDownOptionItem!>!>!
 XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.LuceneSuiteWidgetSearchOptionsProvider.LuceneSuiteWidgetSearchOptionsProvider(XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPages! pages) -> void
 static XperienceCommunity.Lucene.Suite.Widgets.LuceneSuiteWidgetsServiceCollectionExtensions.AddLuceneSuiteFederatedSearch(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, string! name, params string![]! searchNames) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+XperienceCommunity.Lucene.Suite.Widgets.Components.Related.LuceneSuiteRelatedModel
+XperienceCommunity.Lucene.Suite.Widgets.Components.Related.LuceneSuiteRelatedModel.Heading.get -> Microsoft.AspNetCore.Html.IHtmlContent?
+XperienceCommunity.Lucene.Suite.Widgets.Components.Related.LuceneSuiteRelatedModel.Hits.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPageHit!>!
+XperienceCommunity.Lucene.Suite.Widgets.Components.Related.LuceneSuiteRelatedModel.TemplateFor(XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPageHit! hit) -> string!
+XperienceCommunity.Lucene.Suite.Widgets.Components.Related.LuceneSuiteRelatedTagHelper
+XperienceCommunity.Lucene.Suite.Widgets.Components.Related.LuceneSuiteRelatedTagHelper.Count.get -> int
+XperienceCommunity.Lucene.Suite.Widgets.Components.Related.LuceneSuiteRelatedTagHelper.Count.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.Related.LuceneSuiteRelatedTagHelper.Item.get -> System.Guid?
+XperienceCommunity.Lucene.Suite.Widgets.Components.Related.LuceneSuiteRelatedTagHelper.Item.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.Related.LuceneSuiteRelatedTagHelper.LuceneSuiteRelatedTagHelper(Microsoft.AspNetCore.Mvc.Rendering.IHtmlHelper! html) -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.Related.LuceneSuiteRelatedTagHelper.Search.get -> string!
+XperienceCommunity.Lucene.Suite.Widgets.Components.Related.LuceneSuiteRelatedTagHelper.Search.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.Components.Related.LuceneSuiteRelatedTagHelper.ViewContext.get -> Microsoft.AspNetCore.Mvc.Rendering.ViewContext!
+XperienceCommunity.Lucene.Suite.Widgets.Components.Related.LuceneSuiteRelatedTagHelper.ViewContext.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.RelatedItems.LuceneSuiteRelatedItemsWidget
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.RelatedItems.LuceneSuiteRelatedItemsWidget.InvokeAsync(Kentico.PageBuilder.Web.Mvc.ComponentViewModel<XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.RelatedItems.LuceneSuiteRelatedItemsWidgetProperties!>! widget) -> System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IViewComponentResult!>!
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.RelatedItems.LuceneSuiteRelatedItemsWidget.LuceneSuiteRelatedItemsWidget(XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchPages! pages, Microsoft.AspNetCore.Mvc.Rendering.IHtmlHelper! html, Microsoft.Extensions.Logging.ILogger<XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.RelatedItems.LuceneSuiteRelatedItemsWidget!>! logger) -> void
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.RelatedItems.LuceneSuiteRelatedItemsWidgetProperties
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.RelatedItems.LuceneSuiteRelatedItemsWidgetProperties.Count.get -> int
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.RelatedItems.LuceneSuiteRelatedItemsWidgetProperties.Count.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.RelatedItems.LuceneSuiteRelatedItemsWidgetProperties.Heading.get -> string?
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.RelatedItems.LuceneSuiteRelatedItemsWidgetProperties.Heading.set -> void
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.RelatedItems.LuceneSuiteRelatedItemsWidgetProperties.LuceneSuiteRelatedItemsWidgetProperties() -> void
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.RelatedItems.LuceneSuiteRelatedItemsWidgetProperties.Search.get -> string!
+XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.RelatedItems.LuceneSuiteRelatedItemsWidgetProperties.Search.set -> void
+const XperienceCommunity.Lucene.Suite.Widgets.Components.Related.LuceneSuiteRelatedTagHelper.MaxCount = 20 -> int
+const XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.RelatedItems.LuceneSuiteRelatedItemsWidget.Identifier = "XperienceCommunity.LuceneSuite.RelatedItems" -> string!
+override XperienceCommunity.Lucene.Suite.Widgets.Components.Related.LuceneSuiteRelatedTagHelper.ProcessAsync(Microsoft.AspNetCore.Razor.TagHelpers.TagHelperContext! context, Microsoft.AspNetCore.Razor.TagHelpers.TagHelperOutput! output) -> System.Threading.Tasks.Task!

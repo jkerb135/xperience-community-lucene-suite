@@ -119,13 +119,7 @@ public sealed class LuceneSuiteHtmlHelper
         var view = View();
         var services = context.RequestServices;
         var page = await PageAsync(search);
-        var engine = services.GetRequiredService<ICompositeViewEngine>();
-
-        // One lookup per projected type; a type without a template of its own falls back to the shipped one, never to MVC's display templates.
-        var templates = page.Hits.Select(hit => hit.Data.GetType().Name).Distinct(StringComparer.Ordinal)
-            .Select(name => LuceneSuiteHitsModel.TemplatePrefix + name)
-            .Where(name => engine.FindView(view.ViewContext, name, isMainPage: false).Success)
-            .ToDictionary(name => name[LuceneSuiteHitsModel.TemplatePrefix.Length..], name => name, StringComparer.Ordinal);
+        var templates = HitTemplates(view.ViewContext, page.Hits);
         string? eventsUrl = page.SearchId is null ? null : services.GetRequiredService<SuiteSearchPages>().EventsUrl(context);
         var model = new LuceneSuiteHitsModel(templates)
         {
@@ -356,6 +350,19 @@ public sealed class LuceneSuiteHtmlHelper
     /// <returns>The page's search.</returns>
     /// <exception cref="InvalidOperationException">When the search is not declared.</exception>
     private Task<SuiteSearchPage> PageAsync(string search) => context.RequestServices.GetRequiredService<SuiteSearchPages>().GetAsync(context, search);
+
+    /// <summary>The site's own hit template (<c>LuceneSuite/Hits/{type name}</c>) of each projected data type among <paramref name="hits"/> that has one.</summary>
+    /// <param name="view">The view the hits render in, whose view locations are searched.</param>
+    /// <param name="hits">The hits.</param>
+    /// <returns>The view name by data type name; a type without its own template is missing, so it falls back to the shipped one, never to MVC's display templates.</returns>
+    internal static Dictionary<string, string> HitTemplates(ViewContext view, IEnumerable<SuiteSearchPageHit> hits)
+    {
+        var engine = view.HttpContext.RequestServices.GetRequiredService<ICompositeViewEngine>();
+        return hits.Select(hit => hit.Data.GetType().Name).Distinct(StringComparer.Ordinal)
+            .Select(name => LuceneSuiteHitsModel.TemplatePrefix + name)
+            .Where(name => engine.FindView(view, name, isMainPage: false).Success)
+            .ToDictionary(name => name[LuceneSuiteHitsModel.TemplatePrefix.Length..], name => name, StringComparer.Ordinal);
+    }
 
     /// <summary>Whether the request is in Page Builder edit mode.</summary>
     /// <returns>True in edit mode.</returns>

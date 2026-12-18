@@ -364,9 +364,27 @@ internal sealed class SuiteSearchEndpoint
     /// </returns>
     /// <remarks>Takes a permit of the per-IP search limit when it searches outside edit mode. May record the search in analytics, read the contact's groups and run projectors with the request's services.</remarks>
     /// <exception cref="OperationCanceledException">When the client aborts while a projector runs.</exception>
-    public async Task<SuiteSearchPage> PageAsync(HttpContext context)
+    public async Task<SuiteSearchPage> PageAsync(HttpContext context) => ToPage(context, await RunAsync(context, Mode.Page));
+
+    /// <summary>
+    /// Runs the search for the items related to <paramref name="item"/> on a page: the page's language, preview state, show-only restriction and
+    /// search limit, but none of the page's query string, and never tracked.
+    /// </summary>
+    /// <param name="context">The page request; its response gets no-store.</param>
+    /// <param name="item">The ItemGuid of the item whose related items are found.</param>
+    /// <param name="count">How many related items to find, from 1 to <see cref="SearchExecutor.MaxPageSize"/>.</param>
+    /// <returns>The related items as the first page; failures and a search over the limit become statuses, never exceptions.</returns>
+    /// <remarks>Takes a permit of the per-IP search limit outside edit mode. May read the contact's groups and run projectors with the request's services.</remarks>
+    /// <exception cref="OperationCanceledException">When the client aborts while a projector runs.</exception>
+    internal async Task<SuiteSearchPage> RelatedAsync(HttpContext context, Guid item, int count) =>
+        ToPage(context, await RunAsync(context, Mode.Page, QueryCollection.Empty, related: (item, count)));
+
+    /// <summary>Builds a page's public model from its run.</summary>
+    /// <param name="context">The page request.</param>
+    /// <param name="run">The page's run.</param>
+    /// <returns>The page's search.</returns>
+    private SuiteSearchPage ToPage(HttpContext context, Run run)
     {
-        var run = await RunAsync(context, Mode.Page);
         var hits = new List<SuiteSearchPageHit>();
         if (run.Status == SuiteSearchPageStatus.Ok)
         {
@@ -517,15 +535,17 @@ internal sealed class SuiteSearchEndpoint
     /// permit of the per-IP search limit the endpoints share; over it, the outcome is <see cref="SuiteSearchPageStatus.Unavailable"/>. May record the search in analytics, read
     /// the contact's groups and run projectors with the request's services.
     /// </remarks>
+    /// <param name="related">On a page, the item whose related items are searched and how many, instead of a text search.</param>
     /// <exception cref="OperationCanceledException">When the client aborts while a projector runs.</exception>
-    private async Task<Run> RunAsync(HttpContext context, Mode mode, IQueryCollection? query = null, string? source = null)
+    private async Task<Run> RunAsync(HttpContext context, Mode mode, IQueryCollection? query = null, string? source = null, (Guid Item, int Count)? related = null)
     {
         query ??= context.Request.Query;
         bool page = mode == Mode.Page;
         var site = widgets.Value;
-        int pageSize = options.PageSize ?? site.PageSize;
+        int pageSize = related?.Count ?? options.PageSize ?? site.PageSize;
         int maxPage = SearchExecutor.MaxResultWindow / pageSize;
         var input = Read(query, maxPage, strict: !page);
+        input.RelatedTo ??= related?.Item;
         var previewState = previewReader.Get(context);
         // Fail-closed: an unreadable state counts as preview, so it is never tracked and never gets contact-group results.
         bool preview = previewState.IsPreview;
@@ -540,8 +560,8 @@ internal sealed class SuiteSearchEndpoint
         string? typeAheadField = page ? null : options.TypeAheadField;
         if (page)
         {
-            // A page is never tracked in preview or edit mode, and a cross-site link with sid starts a new search.
-            tracked = options.Track && !preview;
+            // A page is never tracked in preview or edit mode or for related items, and a cross-site link with sid starts a new search.
+            tracked = options.Track && !preview && input.RelatedTo is null;
             (continues, isSubmit, didYouMeanOf) = SuiteSearchHttp.PageStep(context.Request, input.SearchId, input.IsSubmit, input.DidYouMeanOf, input.Query);
             continues &= tracked;
             didYouMeanOf = tracked ? didYouMeanOf : null;

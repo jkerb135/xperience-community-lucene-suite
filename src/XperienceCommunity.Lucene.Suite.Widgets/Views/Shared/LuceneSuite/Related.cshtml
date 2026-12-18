@@ -1,0 +1,13 @@
+@model XperienceCommunity.Lucene.Suite.Widgets.Components.Related.LuceneSuiteRelatedModel
+@* Items related to one item, never empty: the heading the page gives, then each hit through its hit template, as in the search results. *@
+<section class="lucene-suite-related">
+    @Model.Heading
+    <ul class="lucene-suite-related__list">
+        @foreach (var hit in Model.Hits)
+        {
+            <li class="lucene-suite-related__item">
+                @await Html.PartialAsync(Model.TemplateFor(hit), hit)
+            </li>
+        }
+    </ul>
+</section>

@@ -346,4 +346,17 @@ public sealed class SuiteSearchPages
         context.Items[key] = page;
         return page;
     }
+
+    /// <summary>
+    /// Runs the declared search <paramref name="name"/> for the items related to <paramref name="item"/>, untracked and without the page's query
+    /// string; every call searches again.
+    /// </summary>
+    /// <param name="context">The page request; its response gets no-store.</param>
+    /// <param name="name">The declared search's name, matched ignoring case.</param>
+    /// <param name="item">The ItemGuid of the item whose related items are found; never among them.</param>
+    /// <param name="count">How many related items to find, from 1 to the largest page size.</param>
+    /// <returns>The related items as the first page of a search.</returns>
+    /// <exception cref="InvalidOperationException">When no search can be served as <paramref name="name"/>.</exception>
+    /// <exception cref="OperationCanceledException">When the client aborts while a projector runs.</exception>
+    internal Task<SuiteSearchPage> RelatedAsync(HttpContext context, string name, Guid item, int count) => registry.Get(context, name).RelatedAsync(context, item, count);
 }

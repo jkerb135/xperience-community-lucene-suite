@@ -12,6 +12,7 @@ using Kentico.Xperience.Admin.Base.FormAnnotations;
 using Microsoft.AspNetCore.Mvc;
 
 using XperienceCommunity.Lucene.Suite.Widgets.PageBuilder;
+using XperienceCommunity.Lucene.Suite.Widgets.PageBuilder.RelatedItems;
 
 namespace XperienceCommunity.Lucene.Suite.Tests;
 
@@ -102,6 +103,7 @@ public sealed class WidgetConventionTests
             .Append(WidgetSearch.PageSearchKey)
             .Append(WidgetSearch.FiltersPlaceholderKey)
             .Append(WidgetSearch.ResultsPlaceholderKey)
+            .Append(LuceneSuiteRelatedItemsWidget.PlaceholderKey)
             .Distinct(StringComparer.Ordinal)
             .Order(StringComparer.Ordinal);
 
