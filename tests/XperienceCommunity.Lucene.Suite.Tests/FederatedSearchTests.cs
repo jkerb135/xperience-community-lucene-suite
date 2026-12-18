@@ -123,6 +123,18 @@ public sealed class FederatedSearchTests
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    // Bug: a federated request runs several searches for the price of one, so a client gets past the per-IP search limit.
+    [Fact]
+    public async Task ARequest_TakesOneRateLimitPermitPerSearch()
+    {
+        await using var host = await Start(Everything, "Store", "Journal", searchesPerMinute: 3);
+
+        using var first = await host.Client.GetAsync($"{Api}?q=chisel");
+        using var second = await host.Client.GetAsync($"{Api}?q=chisel");
+
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.TooManyRequests), (first.StatusCode, second.StatusCode));
+    }
+
     // Bug: a federated search over a misspelled or stored-only search starts, and fails or answers nothing on the first request.
     [Fact]
     public async Task NamingASearchNotDeclaredInCode_StopsStartup_NamingIt()
@@ -153,10 +165,12 @@ public sealed class FederatedSearchTests
     /// <summary>
     /// Starts a host with the searches Store and Journal over their own indexes, Broken over the journal failing every search, and the federated
     /// search <paramref name="name"/> over <paramref name="first"/> and <paramref name="second"/>, mapped at <see cref="Api"/> unless
-    /// <paramref name="map"/> is false; secured items are indexed, and the visitor is an HR member when <paramref name="member"/> is true.
+    /// <paramref name="map"/> is false; secured items are indexed, and the visitor is an HR member when <paramref name="member"/> is true;
+    /// <paramref name="searchesPerMinute"/> replaces the default per-IP limit when given.
     /// </summary>
-    private static Task<SuiteSearchEndpointTests.Host> Start(string name, string first, string second, bool member = false, bool map = true) =>
+    private static Task<SuiteSearchEndpointTests.Host> Start(string name, string first, string second, bool member = false, bool map = true, int? searchesPerMinute = null) =>
         SuiteSearchEndpointTests.Host.Start(
+            configure: searchesPerMinute is { } limit ? o => o.SearchesPerMinute = limit : null,
             index: StoreIndex,
             services: services =>
             {

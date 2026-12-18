@@ -13,7 +13,7 @@ internal sealed record SuiteFederatedDeclaration(string Name, IReadOnlyList<stri
 /// </summary>
 /// <param name="name">The federated search's name, recorded in analytics as the source of each group's search.</param>
 /// <param name="groups">The declared searches, by name, in declaration order.</param>
-/// <param name="limiter">The per-IP search limit; one federated request takes one permit.</param>
+/// <param name="limiter">The per-IP search limit; one federated request takes one permit per search it runs.</param>
 internal sealed class SuiteFederatedSearch(string name, IReadOnlyList<(string Name, SuiteSearchEndpoint Search)> groups, SuiteSearchRateLimiter limiter)
 {
     /// <summary>Answers one request.</summary>
@@ -28,7 +28,8 @@ internal sealed class SuiteFederatedSearch(string name, IReadOnlyList<(string Na
     {
         // Each group's results vary by visitor, so the answer is never stored, exactly as a single search's.
         SuiteSearchHttp.DisableCaching(context);
-        if (!limiter.TryAcquire(context))
+        // Each group is a search, so a federated request spends the visitor's budget as that many single requests would.
+        if (groups.Any(_ => !limiter.TryAcquire(context)))
         {
             return Results.StatusCode(StatusCodes.Status429TooManyRequests);
         }

@@ -108,7 +108,7 @@ public static class SuiteSearchEndpoints
     /// own rules, filters, access, page size and status, so one failing search answers unavailable in its group only. Any other key gives 400.
     /// Hits are not merged across groups, since scores from different indexes are not comparable. Each group's search is recorded in its own
     /// index's analytics under its own search id, with the federated name as its source, so a click on a hit counts for the index that holds it.
-    /// One request takes one permit of <see cref="SuiteWidgetsOptions.SearchesPerMinute"/>; responses are <c>no-store</c> like a single search's.
+    /// One request takes one permit of <see cref="SuiteWidgetsOptions.SearchesPerMinute"/> per search it runs; responses are <c>no-store</c> like a single search's.
     /// </para>
     /// </summary>
     /// <param name="endpoints">The route builder, after the application's services are built.</param>
