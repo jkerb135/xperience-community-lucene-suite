@@ -1,0 +1,14 @@
+@using Heartwood.Intranet.Search
+@model SingleSearchPage
+@{
+    ViewData["Title"] = Model.Title;
+}
+<h1>Search @Model.Title.ToLowerInvariant()</h1>
+@* One declared search, paged: the box submits back here, and the components run the search in the URL. Each member finds only what their
+   Kentico member roles open; corrections and Did you mean use only words from those items. *@
+<lucene-suite-search-box search="@Model.Search" action="@Model.Path" placeholder="Payroll, invoices, grievances" />
+<lucene-suite-did-you-mean search="@Model.Search" />
+<lucene-suite-stats search="@Model.Search" />
+<lucene-suite-hits search="@Model.Search" />
+<lucene-suite-pagination search="@Model.Search" />
+<p><a href="/search">Search pages and documents together</a></p>

@@ -7,15 +7,19 @@
    one request. Each member finds only the pages and documents their Kentico member roles open. *@
 <lucene-suite-search-box search="@IntranetSearch.SearchName" action="/search" placeholder="Payroll, invoices, grievances" />
 <div data-intranet-search="@IntranetSearch.EverythingApiPath" aria-live="polite" hidden>
-    <section data-intranet-group="@IntranetSearch.SearchName" aria-labelledby="intranet-pages">
+    @* When the groups suggest different words, the pages search's suggestion wins: the first group, in the federated search's order. *@
+    <p data-intranet-did-you-mean hidden>Did you mean <a></a>?</p>
+    <section data-intranet-group="@IntranetSearch.SearchName" data-intranet-more="@IntranetSearch.PagesPath" aria-labelledby="intranet-pages">
         <h2 id="intranet-pages">Pages</h2>
         <p data-intranet-total></p>
         <div data-intranet-hits></div>
+        <a data-intranet-more-link hidden>More pages</a>
     </section>
-    <section data-intranet-group="@IntranetSearch.DocumentsSearchName" aria-labelledby="intranet-documents">
+    <section data-intranet-group="@IntranetSearch.DocumentsSearchName" data-intranet-more="@IntranetSearch.DocumentsPath" aria-labelledby="intranet-documents">
         <h2 id="intranet-documents">Documents</h2>
         <p data-intranet-total></p>
         <div data-intranet-hits></div>
+        <a data-intranet-more-link hidden>More documents</a>
     </section>
 </div>
 <script type="module" src="~/js/intranet-search.js" asp-append-version="true"></script>

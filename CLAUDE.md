@@ -24,4 +24,4 @@ Assets: TypeScript and SCSS sources in `src/XperienceCommunity.Lucene.Suite.Widg
 Public API: `PublicAPI.Shipped.txt` / `PublicAPI.Unshipped.txt` per project; new public members go in Unshipped
 Docs: `docs/` (GitHub Pages); the `update-docs` skill maps each change to its page (widget changes span `widgets`, `components`, `suggestions-ui` and `endpoints`)
 Limitations: `project-sidecar/docs/KNOWN-LIMITATIONS.md` (not in source control)
-Checks: build `dotnet build XperienceCommunity.Lucene.Suite.slnx`; test `dotnet test XperienceCommunity.Lucene.Suite.slnx`; js `node --test "src/XperienceCommunity.Lucene.Suite.Widgets/Client/test/*.test.ts" "src/XperienceCommunity.Lucene.Suite.Admin/Client/src/**/*.test.ts" "examples/LuceneSuite/wwwroot/js/*.test.mjs"`
+Checks: build `dotnet build XperienceCommunity.Lucene.Suite.slnx`; test `dotnet test XperienceCommunity.Lucene.Suite.slnx`; js `node --test "src/XperienceCommunity.Lucene.Suite.Widgets/Client/test/*.test.ts" "src/XperienceCommunity.Lucene.Suite.Admin/Client/src/**/*.test.ts" "examples/LuceneSuite/wwwroot/js/*.test.mjs" "examples/Heartwood.Intranet/wwwroot/js/*.test.mjs"`

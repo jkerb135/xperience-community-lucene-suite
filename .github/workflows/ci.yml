@@ -94,4 +94,5 @@ jobs:
           node --test `
             "src/XperienceCommunity.Lucene.Suite.Widgets/Client/test/*.test.ts" `
             "src/XperienceCommunity.Lucene.Suite.Admin/Client/src/**/*.test.ts" `
-            "examples/LuceneSuite/wwwroot/js/*.test.mjs"
+            "examples/LuceneSuite/wwwroot/js/*.test.mjs" `
+            "examples/Heartwood.Intranet/wwwroot/js/*.test.mjs"

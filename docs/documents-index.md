@@ -112,7 +112,7 @@ Implement `ISuiteAssetTextExtractor` and register it as a singleton of that inte
 
 ## In the example
 
-The [intranet example](example-store#intranet-example) indexes staff documents from the Content hub: `Search/DocumentsIndexingStrategy.cs` writes the `HeartwoodDocuments` index with each document's title, summary, PDF text and access. Its search page runs a [federated search](multiple-indexes#federated-search) over the pages and the documents, so a member sees both in one answer. `hr.admin` finds the grievance procedure by the words "mediation panel", which appear only inside its PDF; `staff` does not.
+The [intranet example](example-store#intranet-example) indexes staff documents from the Content hub: `Search/DocumentsIndexingStrategy.cs` writes the `HeartwoodDocuments` index with each document's title, summary, PDF text and access. Its search page runs a [federated search](multiple-indexes#federated-search) over the pages and the documents, so a member sees both in one answer, and a link to the documents search's own page, `/search/documents`, when there are more documents than the first page. `hr.admin` finds the grievance procedure by the words "mediation panel", which appear only inside its PDF; `staff` does not.
 
 ### Related pages
 

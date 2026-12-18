@@ -21,6 +21,12 @@ public static class IntranetSearch
     /// <summary>Path the federated search answers on; the search page calls it.</summary>
     public const string EverythingApiPath = "/api/search";
 
+    /// <summary>Path of the page that pages through every <see cref="SearchName"/> result.</summary>
+    public const string PagesPath = "/search/pages";
+
+    /// <summary>Path of the page that pages through every <see cref="DocumentsSearchName"/> result.</summary>
+    public const string DocumentsPath = "/search/documents";
+
     /// <summary>
     /// Declares the <see cref="SearchName"/> search over the <see cref="IntranetIndexingStrategy.IndexName"/> index and the
     /// <see cref="DocumentsSearchName"/> search over the <see cref="DocumentsIndexingStrategy.IndexName"/> index, both with no filters and the

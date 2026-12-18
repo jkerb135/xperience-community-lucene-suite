@@ -35,7 +35,7 @@ dotnet test XperienceCommunity.Lucene.Suite.slnx
 ```
 
 ```powershell
-node --test "src/XperienceCommunity.Lucene.Suite.Widgets/Client/test/*.test.ts" "src/XperienceCommunity.Lucene.Suite.Admin/Client/src/**/*.test.ts" "examples/LuceneSuite/wwwroot/js/*.test.mjs"
+node --test "src/XperienceCommunity.Lucene.Suite.Widgets/Client/test/*.test.ts" "src/XperienceCommunity.Lucene.Suite.Admin/Client/src/**/*.test.ts" "examples/LuceneSuite/wwwroot/js/*.test.mjs" "examples/Heartwood.Intranet/wwwroot/js/*.test.mjs"
 ```
 
 The last command tests the widget scripts, the administration client and the example store's scripts. One of its tests checks the shipped types with TypeScript; it is skipped until the packages in `src/XperienceCommunity.Lucene.Suite.Widgets/Client` are installed (step 1 of [Change a script or the stylesheet](#change-a-script-or-the-stylesheet)).
