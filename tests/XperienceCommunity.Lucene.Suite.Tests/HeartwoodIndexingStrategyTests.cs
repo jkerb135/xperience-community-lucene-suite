@@ -8,10 +8,12 @@ using Kentico.Xperience.Lucene.Core.Indexing;
 
 using Lucene.Net.Documents;
 
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Lucene.Suite.Documents;
+using XperienceCommunity.Lucene.Suite.Semantic;
 
 namespace XperienceCommunity.Lucene.Suite.Tests;
 
@@ -81,6 +83,21 @@ public sealed class HeartwoodIndexingStrategyTests
         Assert.Equal(["en-GB"], HeartwoodMarket.UnitedKingdom.Languages(site));
     }
 
+    // Bug: a site with an embedding generator gets no embeddings for its products (the title and body are not marked for embedding, or the
+    // strategy writes without the generator), or a site without one fails to index.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ProductPage_HoldsTheEmbeddingOfItsText_OnlyWithAGenerator(bool registered)
+    {
+        var embeddings = new FakeEmbeddings(_ => [1, 0]);
+
+        var document = await Map(Page(pageSecured: false, productSecured: false, cardTitle: null), pageSecured: false, includeSecured: false, embeddings: registered ? embeddings : null);
+
+        Assert.Equal(registered, document!.GetField(SuiteEmbedding.FieldName) is not null);
+        Assert.Equal(registered ? 1 : 0, embeddings.Calls.Count(call => call.Text.Contains(ProductText) && call.Purpose == SuiteEmbeddingPurpose.Document));
+    }
+
     /// <summary>A product page secured to HR and Billing (or public), linking one product secured to HR (or public).</summary>
     private static ProductPage Page(bool pageSecured, bool productSecured, string? cardTitle) => new()
     {
@@ -97,11 +114,12 @@ public sealed class HeartwoodIndexingStrategyTests
         ],
     };
 
-    /// <summary>Maps <paramref name="page"/> in <paramref name="language"/> as the strategy does after retrieving it.</summary>
-    private static Task<Document?> Map(ProductPage page, bool pageSecured, bool includeSecured, string language = "en")
+    /// <summary>Maps <paramref name="page"/> in <paramref name="language"/> as the strategy does after retrieving it, with <paramref name="embeddings"/> as the site's generator.</summary>
+    private static Task<Document?> Map(
+        ProductPage page, bool pageSecured, bool includeSecured, string language = "en", IEmbeddingGenerator<string, Embedding<float>>? embeddings = null)
     {
         var options = Options.Create(new LuceneSearchOptions { IncludeSecuredItems = includeSecured });
-        var strategy = new HeartwoodIndexingStrategy(null!, null!, null!, options, NullLogger<HeartwoodIndexingStrategy>.Instance);
+        var strategy = new HeartwoodIndexingStrategy(null!, null!, null!, options, NullLogger<HeartwoodIndexingStrategy>.Instance, embeddings);
         var item = new IndexEventWebPageItemModel(1, Guid.NewGuid(), language, ProductPage.CONTENT_TYPE_NAME, "payroll", pageSecured, 1, 1, "Heartwood", "/shop/payroll", 0);
         return strategy.Map(page, item);
     }

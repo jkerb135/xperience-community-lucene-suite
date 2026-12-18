@@ -9,6 +9,8 @@ using Heartwood.Intranet.Search;
 
 using Lucene.Net.Util;
 
+using Microsoft.Extensions.AI;
+
 using XperienceCommunity.Lucene.Suite;
 using XperienceCommunity.Lucene.Suite.Widgets;
 
@@ -29,9 +31,12 @@ public static class HeartwoodSearchRegistration
     public static string StoreSearchNameFor(string? languageName) =>
         HeartwoodMarket.For(languageName) == HeartwoodMarket.UnitedKingdom ? BritishStoreSearchName : StoreSearchName;
 
-    /// <summary>Adds search services, <see cref="HeartwoodSearchService"/>, the declared store search, the startup index seeder, the winter sale rule created in code and the demo A/B test.</summary>
+    /// <summary>
+    /// Adds search services, <see cref="HeartwoodSearchService"/>, the declared store search, the startup index seeder, the winter sale rule
+    /// created in code and the demo A/B test; with <c>Heartwood:Ollama:Enabled</c> on, also the <see cref="OllamaEmbeddingGenerator"/>.
+    /// </summary>
     /// <param name="services">The application's services.</param>
-    /// <param name="configuration">Configuration holding the <c>CMSLuceneSearch</c> and <c>LuceneSuite</c> sections.</param>
+    /// <param name="configuration">Configuration holding the <c>CMSLuceneSearch</c>, <c>LuceneSuite</c> and <c>Heartwood:Ollama</c> sections.</param>
     /// <returns>The same service collection.</returns>
     public static IServiceCollection AddHeartwoodSearch(this IServiceCollection services, IConfiguration configuration)
     {
@@ -58,6 +63,15 @@ public static class HeartwoodSearchRegistration
         });
 
         services.AddLuceneSuiteSearchService<HeartwoodSearchService>();
+
+        // Embeddings from a local Ollama, so documents are found by meaning too: the strategy writes one per document, and searches of an
+        // index (or A/B test variant) set to the Hybrid ranking method embed the query. Off by default; the site works the same without it.
+        if (configuration.GetValue<bool>("Heartwood:Ollama:Enabled"))
+        {
+            string model = configuration["Heartwood:Ollama:Model"] ?? "nomic-embed-text";
+            services.AddHttpClient("Ollama", client => client.BaseAddress = new Uri(configuration["Heartwood:Ollama:BaseUrl"] ?? "http://localhost:11434/"))
+                .AddTypedClient<IEmbeddingGenerator<string, Embedding<float>>>(client => new OllamaEmbeddingGenerator(client, model));
+        }
 
         // AddLuceneSuiteWidgets requires AddLuceneSuite first.
         services.AddLuceneSuiteWidgets(options =>

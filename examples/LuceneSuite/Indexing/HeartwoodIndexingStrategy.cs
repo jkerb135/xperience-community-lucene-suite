@@ -9,6 +9,7 @@ using Heartwood.Models;
 using Lucene.Net.Documents;
 using Lucene.Net.Facet;
 
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -24,19 +25,22 @@ namespace Heartwood.Indexing;
 /// Kentico's page check uses it. Secured linked items (a product, an image) are checked separately by Kentico, so their content is left out
 /// of the page's document. Secured pages are indexed only when <c>CMSLuceneSearch:IncludeSecuredItems</c> is on. Prices are those of the
 /// page language's <see cref="HeartwoodMarket"/>, so the same strategy writes the UK market's index from the British English pages, in pounds,
-/// and leaves out the products the market does not sell.
+/// and leaves out the products the market does not sell. With an embedding generator registered, each document also holds the embedding of its
+/// title and body, for the Hybrid ranking method.
 /// </summary>
 /// <param name="contentRetriever">Retrieves the indexed pages with their linked items.</param>
 /// <param name="executor">Runs the reverse lookup from a changed product to the pages that link it.</param>
 /// <param name="taxonomy">Resolves tag identifiers to display names for facet values.</param>
 /// <param name="searchOptions">Kentico Lucene's options; they say whether secured pages are indexed.</param>
-/// <param name="logger">Receives the writer's warning about a secured page written without access.</param>
+/// <param name="logger">Receives the writer's warnings about a secured page written without access and a document written without an embedding.</param>
+/// <param name="embeddings">The site's embedding generator, or null when none is registered and documents are written without embeddings.</param>
 public sealed class HeartwoodIndexingStrategy(
     IContentRetriever contentRetriever,
     IContentQueryExecutor executor,
     ITaxonomyRetriever taxonomy,
     IOptions<LuceneSearchOptions> searchOptions,
-    ILogger<HeartwoodIndexingStrategy> logger) : DefaultLuceneIndexingStrategy
+    ILogger<HeartwoodIndexingStrategy> logger,
+    IEmbeddingGenerator<string, Embedding<float>>? embeddings = null) : DefaultLuceneIndexingStrategy
 {
     /// <summary>Name of the store's index of English and German pages.</summary>
     public const string IndexName = "Heartwood";
@@ -67,7 +71,7 @@ public sealed class HeartwoodIndexingStrategy(
 
     // An instance field: an invalid document class then fails each index run with a clear error instead of breaking the strategy type.
     // The content type facet lets the filter search show product-only filters only when products are in the results.
-    private readonly SuiteDocumentWriter<HeartwoodDocument> writer = new() { IncludeContentTypeFacet = true, Logger = logger };
+    private readonly SuiteDocumentWriter<HeartwoodDocument> writer = new() { IncludeContentTypeFacet = true, Logger = logger, Embeddings = embeddings };
 
     /// <summary>Returns the facet configuration of <see cref="HeartwoodDocument"/>, with Category and Project multi-valued.</summary>
     public override FacetsConfig FacetsConfigFactory() => writer.CreateFacetsConfig();
@@ -113,7 +117,7 @@ public sealed class HeartwoodIndexingStrategy(
         // Until secured items are indexed there is no access filter on searches, so secured pages stay out.
         return document is null || (document.Access != SuiteAccess.Public && !searchOptions.Value.IncludeSecuredItems)
             ? null
-            : writer.Write(document, item);
+            : await writer.WriteAsync(document, item);
     }
 
     /// <summary>

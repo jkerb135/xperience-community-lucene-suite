@@ -9,12 +9,15 @@ namespace Heartwood.Indexing;
 /// </summary>
 public sealed class HeartwoodDocument : SuiteDocument
 {
-    /// <summary>Product name or article title; searched with the highest weight. Searches created in the admin may show it to visitors.</summary>
-    [SuiteTextField(Display = true)]
+    /// <summary>
+    /// Product name or article title; searched with the highest weight and embedded for the Hybrid ranking method. Searches created in the
+    /// admin may show it to visitors.
+    /// </summary>
+    [SuiteTextField(Display = true, Semantic = true)]
     public string? Title { get; init; }
 
-    /// <summary>Brand, summary and description text; searched, not stored.</summary>
-    [SuiteTextField(Stored = false)]
+    /// <summary>Brand, summary and description text of a product, or the summary and body of an article; searched and embedded, not stored.</summary>
+    [SuiteTextField(Stored = false, Semantic = true)]
     public string? Body { get; init; }
 
     /// <summary>Short summary shown under a result, including by searches created in the admin.</summary>
