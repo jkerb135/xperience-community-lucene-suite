@@ -1,0 +1,27 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.class>
+  <ClassDisplayName>Lucene Suite relevance grade</ClassDisplayName>
+  <ClassFormDefinition>
+    <form>
+      <field column="RelevanceGradeID" columntype="integer" enabled="true" guid="ba86b8fc-3e26-4024-9e6f-8b9e100855ad" isPK="true" />
+      <field column="RelevanceGradeGuid" columntype="guid" enabled="true" guid="e99f203a-8310-40af-86d2-75858cabe9fc" visible="true" />
+      <field column="IndexName" columnsize="200" columntype="text" enabled="true" guid="067cc3e5-2050-43a0-a9e4-5f1095903380" visible="true" />
+      <field allowempty="true" column="LanguageName" columnsize="200" columntype="text" enabled="true" guid="3adfcfca-30a4-495a-9b8e-67437b15bbc2" visible="true" />
+      <field column="QueryText" columnsize="256" columntype="text" enabled="true" guid="052b4af8-828f-4a06-b0dd-85476f40c531" visible="true" />
+      <field allowempty="true" column="ItemGuid" columntype="guid" enabled="true" guid="f91e3e31-0e7f-4cb3-8a27-d353ceec6015" visible="true" />
+      <field column="Grade" columntype="integer" enabled="true" guid="87d74103-de37-4de9-ae25-21d2dbfa0400" visible="true" />
+      <field column="IsDraft" columntype="boolean" enabled="true" guid="49635f36-86c4-4e31-b2f2-919479516a7f" visible="true" />
+      <field column="LastModified" columntype="datetime" enabled="true" guid="39052ca7-1d8e-4c11-ad9d-a0cc8b1e3042" visible="true" />
+    </form>
+  </ClassFormDefinition>
+  <ClassGUID>267f1464-bd7f-4c27-a646-c51f420ff228</ClassGUID>
+  <ClassHasUnmanagedDbSchema>False</ClassHasUnmanagedDbSchema>
+  <ClassName>LuceneSuite.RelevanceGrade</ClassName>
+  <ClassResourceID>
+    <CodeName>LuceneSuite</CodeName>
+    <GUID>e4cbdacb-978c-40d9-b36c-10523621f1e7</GUID>
+    <ObjectType>cms.resource</ObjectType>
+  </ClassResourceID>
+  <ClassTableName>LuceneSuite_RelevanceGrade</ClassTableName>
+  <ClassType>Other</ClassType>
+</cms.class>

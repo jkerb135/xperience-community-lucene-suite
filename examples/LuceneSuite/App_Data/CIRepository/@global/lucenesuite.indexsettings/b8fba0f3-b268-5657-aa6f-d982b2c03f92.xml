@@ -5,5 +5,6 @@
   </FieldWeights>
   <IndexName>Heartwood</IndexName>
   <IndexSettingsGuid>b8fba0f3-b268-5657-aa6f-d982b2c03f92</IndexSettingsGuid>
+  <NaturalLanguageFilters>True</NaturalLanguageFilters>
   <SuggestionDidYouMeanBelow>3</SuggestionDidYouMeanBelow>
 </lucenesuite.indexsettings>

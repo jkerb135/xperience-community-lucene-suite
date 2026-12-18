@@ -19,6 +19,9 @@
       <field allowempty="true" column="TypoTwoEditMinLength" columntype="integer" enabled="true" guid="3d3913d4-e022-4c6e-b550-c7bf870ecc27" visible="true" />
       <field allowempty="true" column="TypoWeight" columntype="double" enabled="true" guid="6b9b1e05-d3dc-4cb8-b6b8-693808479404" visible="true" />
       <field column="LastModified" columntype="datetime" enabled="true" guid="3469c892-9d90-41ae-9977-ac8ff77cf179" visible="true" />
+      <field allowempty="true" column="RankingMethod" columnsize="200" columntype="text" enabled="true" guid="b5e934df-2359-4d09-8ae6-312e6b11261d" visible="true" />
+      <field allowempty="true" column="NaturalLanguageFilters" columntype="boolean" enabled="true" guid="8da46fac-f91a-43ba-bd0c-3a915d36d7b2" visible="true" />
+      <field allowempty="true" column="AiReview" columntype="boolean" enabled="true" guid="adb314e2-ceba-45fa-8151-dc201de5c565" visible="true" />
     </form>
   </ClassFormDefinition>
   <ClassGUID>a6d139fd-ebfd-429e-80d9-c3a024ee470e</ClassGUID>
