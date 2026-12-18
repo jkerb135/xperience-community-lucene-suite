@@ -91,7 +91,7 @@ public sealed record SuiteAiItemPage(IReadOnlyList<SuiteAiItem> Items, int Total
 
 /// <summary>One clicked item.</summary>
 /// <param name="ItemGuid">The item's GUID in the index (a page's web page item GUID).</param>
-/// <param name="Title">Its title in the index; null when the index no longer holds it.</param>
+/// <param name="Title">Its title in the index.</param>
 /// <param name="ContentType">Its content type, when the index stores one.</param>
 /// <param name="ClickedSearches">Searches in which it was clicked.</param>
 /// <param name="Conversions">Conversions attributed to searches that led to it.</param>

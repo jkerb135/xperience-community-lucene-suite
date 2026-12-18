@@ -105,7 +105,7 @@ public sealed class SuiteAiFunctions
             Function(nameof(TopSearches), "top_searches",
                 "The queries of an index over a UTC date range, with searches, no-result searches, click-through rate, average click position and median and 95th percentile response times in milliseconds. Query texts are lower-cased with emails and long numbers masked as {email} and {number}; queries too rare to name are summed in otherSearches. Returns at most 50 rows."),
             Function(nameof(TopItems), "top_items",
-                "The items most clicked from an index's searches over a UTC date range, with title, content type, clicked searches, conversions and average click position. Returns at most 50 rows."),
+                "The items most clicked from an index's searches over a UTC date range, with title, content type, clicked searches, conversions and average click position. Lists only items every visitor may see that are still in the index. Returns at most 50 rows."),
             Function(nameof(SearchInsights), "search_insights",
                 "Queries of an index worth acting on over a UTC date range: content gaps (searches find nothing), relevance misses (results rarely clicked), buried answers (clicks on low positions), slow queries and regressions against the previous range, with their numbers and the rules and synonyms that already apply."),
             Function(nameof(ListSynonyms), "list_synonyms",
@@ -238,7 +238,10 @@ public sealed class SuiteAiFunctions
     /// <param name="language">A content language to count only its searches; null for every language.</param>
     /// <param name="segment">A segment ID to count only its searches; null for all searches.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
-    /// <returns>The items, most clicked searches first; reads the daily rollups and the index.</returns>
+    /// <returns>
+    /// The items a visitor who is not signed in may see that are still in the index, most clicked searches first; reads the daily rollups and
+    /// the index.
+    /// </returns>
     /// <exception cref="ArgumentException">When the index does not exist, or the range, language or segment is not valid.</exception>
     public SuiteAiItemPage TopItems(
         [Description(IndexText)] string index,
@@ -252,12 +255,13 @@ public sealed class SuiteAiFunctions
         cancellationToken.ThrowIfCancellationRequested();
         string indexName = Registered(index);
         var page = reports.TopItems(indexName, from, to, ItemSort.ClickedSearches, 0, Clamp(take), languageName: language, segmentId: segment ?? 0);
-        var described = items.Describe(indexName, [.. page.Rows.Select(row => row.ItemGuid)]).ToDictionary(item => item.ItemGuid);
+        // Only items a visitor who is not signed in may see: titles returned here reach the caller's model provider.
+        var described = items.Describe(indexName, [.. page.Rows.Select(row => row.ItemGuid)], publicOnly: true).ToDictionary(item => item.ItemGuid);
         return new SuiteAiItemPage(
-            [.. page.Rows.Select(row => new SuiteAiItem(
+            [.. page.Rows.Where(row => described.ContainsKey(row.ItemGuid)).Select(row => new SuiteAiItem(
                 row.ItemGuid,
-                described.GetValueOrDefault(row.ItemGuid)?.Title,
-                described.GetValueOrDefault(row.ItemGuid)?.ContentType,
+                described[row.ItemGuid].Title,
+                described[row.ItemGuid].ContentType,
                 row.ClickedSearches,
                 row.Conversions,
                 row.AvgClickPosition))],

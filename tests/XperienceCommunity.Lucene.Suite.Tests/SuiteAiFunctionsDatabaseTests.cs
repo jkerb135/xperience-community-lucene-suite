@@ -1,10 +1,18 @@
 using CMS.DataEngine;
 
+using Kentico.Xperience.Lucene.Core;
+using Kentico.Xperience.Lucene.Core.Indexing;
+
+using Lucene.Net.Documents;
+
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Lucene.Suite.Ai;
 using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.Analytics.Rollup;
+using XperienceCommunity.Lucene.Suite.Documents;
+using XperienceCommunity.Lucene.Suite.Search;
 using XperienceCommunity.Lucene.Suite.Segments;
 
 using static XperienceCommunity.Lucene.Suite.Tests.DatabaseTestHost;
@@ -79,6 +87,35 @@ public sealed class SuiteAiFunctionsDatabaseTests
         {
             segments.Delete(segment);
         }
+    }
+
+    // Bug: titles of members-only items members clicked reach the AI caller's model provider, or public items are dropped with them.
+    [DatabaseFact]
+    public void TopItems_ListsOnlyItemsEveryVisitorMaySee()
+    {
+        SearchReportDatabaseTests.SeedItems();
+        var searcher = SuiteItemLookupTests.BuildIndex(
+            Secured(SuiteItemLookupTests.Document(SearchReportDatabaseTests.ItemA, "Plane", null), SuiteAccess.Public),
+            Secured(SuiteItemLookupTests.Document(SearchReportDatabaseTests.ItemB, "Payroll", null), SuiteAccess.Members),
+            Secured(SuiteItemLookupTests.Document(SearchReportDatabaseTests.ItemC, "Pay grades", null), SuiteAccess.Roles(["HR"])));
+        var services = new ServiceCollection().AddSingleton(Options.Create(new LuceneSearchOptions { IncludeSecuredItems = true })).BuildServiceProvider();
+        var items = new SuiteItemLookup(
+            new NamedIndexes((Index, typeof(DefaultLuceneIndexingStrategy))), new FakeLuceneSearch(searcher), new FixedIndexSettings(new SuiteSearchOptions()), services);
+
+        var page = SuiteAiFunctionsTests.Functions(SearchReportDatabaseTests.Service(), items: items).TopItems(Index, From, To);
+
+        Assert.Equal([SearchReportDatabaseTests.ItemA], page.Items.Select(item => item.ItemGuid));
+    }
+
+    /// <summary>Adds <paramref name="access"/> to <paramref name="document"/> as the writer does.</summary>
+    private static Document Secured(Document document, SuiteAccess access)
+    {
+        foreach (string token in access.Tokens)
+        {
+            document.Add(new StringField(SuiteAccess.FieldName, token, Field.Store.NO));
+        }
+
+        return document;
     }
 
     /// <summary>A daily row of the report index on a day of January 2030 with <paramref name="searches"/> searches and no clicks.</summary>

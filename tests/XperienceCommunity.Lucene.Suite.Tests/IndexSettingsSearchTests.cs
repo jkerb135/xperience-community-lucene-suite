@@ -209,9 +209,9 @@ public sealed class IndexSettingsSearchTests
     {
         var saved = EffectiveIndexSettings.Defaults(AppsettingsOptions(), Index) with { FieldWeights = [new("Summary", 1f), new("Title", 3f)] };
 
-        Assert.Equal("Summary", new SuiteItemLookup(null!, null!, new FixedIndexSettings(AppsettingsOptions(), saved)).TitleField(Index));
-        Assert.Equal("Title", new SuiteItemLookup(null!, null!, new FixedIndexSettings(AppsettingsOptions())).TitleField(Index));
-        Assert.Null(new SuiteItemLookup(null!, null!, new FixedIndexSettings(AppsettingsOptions())).TitleField("no-fields"));
+        Assert.Equal("Summary", new SuiteItemLookup(null!, null!, new FixedIndexSettings(AppsettingsOptions(), saved), null!).TitleField(Index));
+        Assert.Equal("Title", new SuiteItemLookup(null!, null!, new FixedIndexSettings(AppsettingsOptions()), null!).TitleField(Index));
+        Assert.Null(new SuiteItemLookup(null!, null!, new FixedIndexSettings(AppsettingsOptions()), null!).TitleField("no-fields"));
     }
 
     [Fact]

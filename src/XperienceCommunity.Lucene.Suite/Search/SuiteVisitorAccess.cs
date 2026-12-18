@@ -41,16 +41,35 @@ internal sealed record SuiteVisitorAccess(Lazy<IReadOnlyList<string>> Tokens, bo
         // when the searched index has the access field. Kentico's preview skips its own role checks, but a shareable preview link needs no
         // sign-in and no supported API tells an editor from anyone holding the link, so a preview is never shown more than public documents.
         var visitor = RuleInput.Of(request, nowUtc, services);
-        // Kentico Lucene indexes secured items when the setting is on: its rebuild reads the bound options, its publish events read the app
-        // setting itself, so either one turning it on counts. Off by default, as in Kentico Lucene.
-        bool securedIndexed = services.GetService<IOptions<LuceneSearchOptions>>()?.Value.IncludeSecuredItems == true
-            || bool.TryParse(services.GetService<IConfiguration>()?["CMSLuceneSearch:IncludeSecuredItems"], out bool configured) && configured;
         return new SuiteVisitorAccess(
             new Lazy<IReadOnlyList<string>>(() => visitor.SignedInMember.Value
                 ? SuiteAccess.VisitorTokens(true, visitor.MemberRoles.Value)
                 : SuiteAccess.VisitorTokens(false, [])),
-            securedIndexed);
+            SecuredIndexed(services));
     }
+
+    /// <summary>
+    /// What a visitor who is not signed in may see, failing closed as every search does: the definition of public documents for anything that
+    /// leaves the site or is shown to everyone.
+    /// </summary>
+    /// <param name="services">Resolves Kentico Lucene's options and configuration.</param>
+    /// <returns>The access of a visitor who is not signed in.</returns>
+    public static SuiteVisitorAccess Public(IServiceProvider services) =>
+        new(new Lazy<IReadOnlyList<string>>(() => SuiteAccess.VisitorTokens(false, [])), SecuredIndexed(services));
+
+    /// <summary>The documents of <paramref name="reader"/>'s index this access may see, as <see cref="Filter(FieldInfos)"/> decides.</summary>
+    /// <param name="reader">The index reader.</param>
+    /// <returns>The filter, or null for none.</returns>
+    public Query? Filter(IndexReader reader) => Filter(MultiFields.GetMergedFieldInfos(reader));
+
+    /// <summary>Whether Kentico Lucene indexes secured items.</summary>
+    /// <param name="services">Resolves Kentico Lucene's options and configuration.</param>
+    /// <returns>True when either turns it on.</returns>
+    private static bool SecuredIndexed(IServiceProvider services) =>
+        // Kentico Lucene indexes secured items when the setting is on: its rebuild reads the bound options, its publish events read the app
+        // setting itself, so either one turning it on counts. Off by default, as in Kentico Lucene.
+        services.GetService<IOptions<LuceneSearchOptions>>()?.Value.IncludeSecuredItems == true
+            || bool.TryParse(services.GetService<IConfiguration>()?["CMSLuceneSearch:IncludeSecuredItems"], out bool configured) && configured;
 
     /// <summary>
     /// The documents whose access field holds one of the visitor's tokens. An index without the field holds no secured document while secured
@@ -75,7 +94,7 @@ internal sealed record SuiteVisitorAccess(Lazy<IReadOnlyList<string>> Tokens, bo
         return any;
     }
 
-    /// <summary>Whether the index lacks the access field while secured items are indexed, so <see cref="Filter"/> shows nothing until it is rebuilt.</summary>
+    /// <summary>Whether the index lacks the access field while secured items are indexed, so <see cref="Filter(FieldInfos)"/> shows nothing until it is rebuilt.</summary>
     /// <param name="fields">The searched index's fields.</param>
     /// <returns>True when the index must be rebuilt.</returns>
     public bool MissesField(FieldInfos fields) => SecuredItemsIndexed && fields.FieldInfo(SuiteAccess.FieldName) is not { IsIndexed: true };

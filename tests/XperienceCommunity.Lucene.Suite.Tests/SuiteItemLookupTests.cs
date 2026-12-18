@@ -50,7 +50,7 @@ public sealed class SuiteItemLookupTests
     {
         var tooMany = Enumerable.Range(0, SuiteItemLookup.MaxItems + 1).Select(_ => Guid.NewGuid()).ToList();
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => new SuiteItemLookup(null!, null!, null!).Describe("index", tooMany));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new SuiteItemLookup(null!, null!, null!, null!).Describe("index", tooMany));
     }
 
     [Fact]
@@ -86,7 +86,7 @@ public sealed class SuiteItemLookupTests
         Assert.Empty(search.Result.Items);
     }
 
-    private static Document Document(Guid itemGuid, string? title, string? contentType)
+    internal static Document Document(Guid itemGuid, string? title, string? contentType)
     {
         var document = new Document { new StringField(BaseDocumentProperties.ITEM_GUID, itemGuid.ToString(), Field.Store.YES) };
         if (title is not null)
@@ -118,7 +118,7 @@ public sealed class SuiteItemLookupTests
         return new SuiteSearchHit(itemGuid, 1, fields);
     }
 
-    private static IndexSearcher BuildIndex(params Document[] documents)
+    internal static IndexSearcher BuildIndex(params Document[] documents)
     {
         var directory = new RAMDirectory();
         using (var writer = new IndexWriter(directory, new IndexWriterConfig(LuceneVersion.LUCENE_48, new StandardAnalyzer(LuceneVersion.LUCENE_48))))

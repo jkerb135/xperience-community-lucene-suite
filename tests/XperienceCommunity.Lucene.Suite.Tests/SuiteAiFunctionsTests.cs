@@ -156,10 +156,11 @@ public sealed partial class SuiteAiFunctionsTests
 
     /// <summary>
     /// The functions over the test index with a report clock of 2030-01-31, the built-in rule types and the real rule validation; the
-    /// database tables are absent, so a call reaching them (a save among them) fails.
+    /// database tables are absent, so a call reaching them (a save among them) fails. Without <paramref name="items"/>, reading titles fails.
     /// </summary>
     internal static SuiteAiFunctions Functions(
-        SearchReportService? reports = null, ISuiteRuleService? ruleService = null, RuleProvider? rules = null, SynonymProvider? synonyms = null, StopwordProvider? stopwords = null)
+        SearchReportService? reports = null, ISuiteRuleService? ruleService = null, RuleProvider? rules = null, SynonymProvider? synonyms = null, StopwordProvider? stopwords = null,
+        SuiteItemLookup? items = null)
     {
         var indexes = new NamedIndexes((Index, typeof(DefaultLuceneIndexingStrategy)), (SearchReportDatabaseTests.Index, typeof(DefaultLuceneIndexingStrategy)));
         var clock = new ManualClock(DateTimeOffset.Parse("2030-01-31T12:00:00Z", CultureInfo.InvariantCulture));
@@ -168,7 +169,7 @@ public sealed partial class SuiteAiFunctionsTests
             indexes,
             reports ?? new SearchReportService(null!, null!, null!, Options.Create(new SuiteSearchOptions()), clock),
             null!,
-            null!,
+            items!,
             new FixedIndexSettings(new SuiteSearchOptions()),
             ruleService ?? new SuiteRuleService(null!, indexes, ruleTypes, new RuleNames(null!, null!, new CustomerDataPlatformGuard(false))),
             null!,
