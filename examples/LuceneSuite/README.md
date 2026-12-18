@@ -41,7 +41,7 @@ With Ollama on, the store also registers a chat client for `llama3.2` ([Chat fea
 - **Turn sentence-like searches into filters** (section **Filters**) for searches such as *a hart mallet under 50 dollars*, and
 - **Allow AI review in Search reports** (section **AI review**) for **Review with AI** in Search reports and **Draft with AI** on the Relevance page.
 
-Saving writes the index settings to the CI repository, so don't commit that change unless the example should ship with them on. A local model's first answer can take longer than the 2 seconds `LuceneSuite:Chat:Timeout` allows a search, while the model loads; the search then runs as typed.
+Saving writes the index settings to the CI repository, so don't commit that change unless the example should ship with them on. A local model is slow: its first answer waits while the model loads, and an AI review on llama3.2 on a CPU takes about 45 seconds. Raise the timeouts when you start the store, for example `LuceneSuite__Chat__Timeout=00:00:10` (a search waits this long before running as typed) and `LuceneSuite__Chat__ReviewTimeout=00:02:00` (AI review and Draft with AI).
 
 To let an AI assistant read the Suite's search reports, synonyms and rules, set `Heartwood__Mcp__Key` and run in Development: the Suite's MCP endpoint is then at `/lucene-suite/mcp`, behind that key as a bearer token ([MCP server › On the example store](../../docs/mcp-server.md#on-the-example-store)).
 

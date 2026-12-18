@@ -42,7 +42,7 @@ builder.Services.AddHttpClient("OllamaChat", client =>
     .AddTypedClient<IChatClient>(client => new OllamaChatClient(client, "llama3.2"));
 ```
 
-The example store registers it with its embedding generator when `Heartwood:Ollama:Enabled` is `true`, with `Heartwood:Ollama:ChatModel` (default `llama3.2`). A small local model answers slower than a hosted one, and its first answer waits while the model loads: raise `LuceneSuite:Chat:Timeout` ([Settings](#settings)) if searches fall back to the words as typed too often.
+The example store registers it with its embedding generator when `Heartwood:Ollama:Enabled` is `true`, with `Heartwood:Ollama:ChatModel` (default `llama3.2`). A small local model answers slower than a hosted one, and its first answer waits while the model loads. Raise both timeouts for local models ([Settings](#settings)), for example `LuceneSuite:Chat:Timeout` to `00:00:10` so searches are not searched as typed while the model thinks, and `LuceneSuite:Chat:ReviewTimeout` to `00:02:00`: an AI review on llama3.2 on a CPU took 43 seconds, past the 30-second default.
 
 ## When a search is turned into filters
 
@@ -57,7 +57,7 @@ Only searches of a [declared search](search-endpoint) with filters, through the 
 
 The chat client is offered the search's **Facet**, **Boolean**, **Range** and **Sort** filters. **Term**, **Custom** and filter types of your own are never offered, because their value format is unknown to the Suite. Each offered filter is described by its name, its label, and its values: a facet filter's values come from the index's public documents (at most `LuceneSuite:Chat:MaxFilterValues`, and no more than the index's **Values per filter**), a sort filter's are its keys, a Boolean filter's is `true`, and a range filter's is the `min..max` format.
 
-The answer is only data. A filter that is not offered, a facet or sort value that is not listed, and a value the filter does not accept as a URL value are dropped. The words searched instead of the sentence are the answer's remaining words that the visitor typed, each as often as typed; the chat client cannot add words. When no value is left, the sentence is searched as typed.
+The answer is only data. A filter that is not offered, a facet or sort value that is not listed, and a value the filter does not accept as a URL value are dropped. The words searched instead of the sentence are the answer's remaining words that the visitor typed, each as often as typed; the chat client cannot add words. When no value is left, the sentence is searched as typed. When the filters and words find nothing, the sentence is searched as typed instead; that search is the one shown and recorded in Search reports, and it has no notice. A sort is asked for only when the sentence asks for an order, such as *cheapest* or *newest*.
 
 When the chat client fails, takes longer than `LuceneSuite:Chat:Timeout`, or answers something other than the JSON asked for, the sentence is searched as typed and a warning is logged (the exception's type only, at most once a minute).
 
