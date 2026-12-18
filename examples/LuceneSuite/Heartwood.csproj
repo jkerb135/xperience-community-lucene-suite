@@ -17,6 +17,7 @@
     <Compile Include="..\Heartwood.Intranet\Search\IntranetIndexingStrategy.cs;..\Heartwood.Intranet\Search\IntranetDocument.cs;..\Heartwood.Intranet\Pages\IntranetPage.generated.cs;..\Heartwood.Intranet\Search\DocumentsIndexingStrategy.cs;..\Heartwood.Intranet\Search\StaffFileDocument.cs;..\Heartwood.Intranet\Documents\StaffDocument.generated.cs" Link="Intranet\%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="Anthropic" />
     <PackageReference Include="kentico.xperience.admin" />
     <PackageReference Include="kentico.xperience.azurestorage" />
     <PackageReference Include="Kentico.Xperience.ComponentRegistry.Admin" />

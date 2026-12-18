@@ -4,6 +4,7 @@
     <NoWarn>$(NoWarn);NU1507</NoWarn>
   </PropertyGroup>
   <ItemGroup>
+    <PackageVersion Include="Anthropic" Version="13.22.0" />
     <PackageVersion Include="kentico.xperience.admin" Version="31.11.0" />
     <PackageVersion Include="kentico.xperience.azurestorage" Version="31.11.0" />
     <PackageVersion Include="kentico.xperience.cloud" Version="31.11.0" />

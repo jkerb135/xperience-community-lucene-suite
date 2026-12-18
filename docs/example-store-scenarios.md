@@ -675,6 +675,27 @@ The store runs every AI feature of the Suite on local models: embeddings from `n
 
 When it worked, **Search reports** shows **Review with AI** at the top, and a product's **Related tools** change from products that share its words to products close in meaning.
 
+### Chat features from Claude
+
+Claude Haiku 5.5 can answer the chat features instead of `llama3.2`, while Ollama keeps making the embeddings. Masked search text and the store's public page text then go to Anthropic's servers ([Chat features › Privacy](chat-features#privacy)), and each call is billed to the Anthropic account of the API key.
+
+1. Create an API key in the [Claude Console](https://platform.claude.com) under **API keys**.
+2. Start the store with Ollama for embeddings and Claude for chat, in a new PowerShell window:
+
+   ```powershell
+   $env:ANTHROPIC_API_KEY = [Net.NetworkCredential]::new("", (Read-Host "Anthropic API key" -AsSecureString)).Password
+   $env:Heartwood__Ollama__Enabled = "true"
+   $env:Heartwood__Anthropic__Enabled = "true"
+   dotnet run --project examples/LuceneSuite
+   ```
+
+   - `Heartwood__Anthropic__Enabled` registers a Claude chat client for `Heartwood:Anthropic:Model` (default `claude-haiku-5-5`) in place of the Ollama chat client (`Features/Search/Setup/HeartwoodSearchRegistration.cs`).
+   - The key stays in that window's environment and is never written to a file.
+   - Without `Heartwood__Ollama__Enabled`, the chat features still run on Claude, and related tools and Hybrid ranking fall back to keywords.
+3. Turn on the chat features for the index, as in step 4 of [Start the models](#start-the-models).
+
+When it worked, searching *show me ironbark tools for turning bowls* on the widgets search page shows the notice with the *Brand* filter *Ironbark Tool Co.* When the call fails or times out, the search runs as typed and the log says the search could not be turned into filters.
+
 ### Related tools by meaning
 
 | Try | What you see |

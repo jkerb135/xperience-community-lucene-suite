@@ -44,6 +44,33 @@ builder.Services.AddHttpClient("OllamaChat", client =>
 
 The example store registers it with its embedding generator when `Heartwood:Ollama:Enabled` is `true`, with `Heartwood:Ollama:ChatModel` (default `llama3.2`). A small local model answers slower than a hosted one, and its first answer waits while the model loads. Raise both timeouts for local models ([Settings](#settings)), for example `LuceneSuite:Chat:Timeout` to `00:00:10` so searches are not searched as typed while the model thinks, and `LuceneSuite:Chat:ReviewTimeout` to `00:02:00`: an AI review on llama3.2 on a CPU took 43 seconds, past the 30-second default.
 
+### Example: Claude
+
+Anthropic's .NET SDK, the `Anthropic` NuGet package, returns an `IChatClient` that sends the Suite's JSON schema response format to Claude as structured output. Anthropic has no embeddings API, so [semantic search](semantic-search) needs another embedding generator, such as Ollama's. Search text goes to Anthropic's servers ([Privacy](#privacy)).
+
+```powershell
+dotnet add package Anthropic
+```
+
+Register it in `Program.cs`:
+
+```csharp
+using Anthropic;
+
+using Microsoft.Extensions.AI;
+
+// The SDK reads the API key from the ANTHROPIC_API_KEY environment variable.
+builder.Services.AddSingleton<IChatClient>(_ => new AnthropicClient().AsIChatClient("claude-haiku-5-5"));
+```
+
+Claude Haiku 5.5 thinks before it answers, at medium effort unless the request sets one. The Suite sets none, so the example store wraps the client in `examples/LuceneSuite/Features/Search/Setup/LowEffortChatClient.cs`, which asks for low effort on every request that sets none:
+
+```csharp
+builder.Services.AddSingleton<IChatClient>(_ => new LowEffortChatClient(new AnthropicClient().AsIChatClient("claude-haiku-5-5")));
+```
+
+The example store registers it in place of the Ollama chat client when `Heartwood:Anthropic:Enabled` is `true`, with `Heartwood:Anthropic:Model` (default `claude-haiku-5-5`); Ollama still makes the embeddings when `Heartwood:Ollama:Enabled` is `true` ([Example store scenarios › Chat features from Claude](example-store-scenarios#chat-features-from-claude)).
+
 ## When a search is turned into filters
 
 Only searches of a [declared search](search-endpoint) with filters, through the Widgets package's search endpoint or a server-rendered search page, and only when all of these hold:

@@ -1,3 +1,5 @@
+using Anthropic;
+
 using Kentico.Xperience.Lucene.Core;
 
 using Heartwood.Features.Search.AbTesting;
@@ -47,10 +49,10 @@ public static class HeartwoodSearchRegistration
     /// <summary>
     /// Adds search services, <see cref="HeartwoodSearchService"/>, the declared store search, the startup index seeder, the winter sale rule
     /// created in code and the demo A/B test; with <c>Heartwood:Ollama:Enabled</c> on, also the <see cref="OllamaEmbeddingGenerator"/> and the
-    /// <see cref="OllamaChatClient"/>.
+    /// <see cref="OllamaChatClient"/>; with <c>Heartwood:Anthropic:Enabled</c> on, a Claude chat client in place of the Ollama one.
     /// </summary>
     /// <param name="services">The application's services.</param>
-    /// <param name="configuration">Configuration holding the <c>CMSLuceneSearch</c>, <c>LuceneSuite</c> and <c>Heartwood:Ollama</c> sections.</param>
+    /// <param name="configuration">Configuration holding the <c>CMSLuceneSearch</c>, <c>LuceneSuite</c>, <c>Heartwood:Ollama</c> and <c>Heartwood:Anthropic</c> sections.</param>
     /// <returns>The same service collection.</returns>
     public static IServiceCollection AddHeartwoodSearch(this IServiceCollection services, IConfiguration configuration)
     {
@@ -88,14 +90,25 @@ public static class HeartwoodSearchRegistration
                 .AddTypedClient<IEmbeddingGenerator<string, Embedding<float>>>(client => new OllamaEmbeddingGenerator(client, model));
 
             // The chat model for natural-language filters, AI review and relevance drafts; each index turns those on in its settings. The Suite's
-            // LuceneSuite:Chat timeouts cancel a call, so the HTTP client sets none of its own.
-            string chatModel = configuration["Heartwood:Ollama:ChatModel"] ?? "llama3.2";
-            services.AddHttpClient("OllamaChat", client =>
-                {
-                    client.BaseAddress = baseUrl;
-                    client.Timeout = Timeout.InfiniteTimeSpan;
-                })
-                .AddTypedClient<IChatClient>(client => new OllamaChatClient(client, chatModel));
+            // LuceneSuite:Chat timeouts cancel a call, so the HTTP client sets none of its own. Claude, when turned on below, answers instead.
+            if (!configuration.GetValue<bool>("Heartwood:Anthropic:Enabled"))
+            {
+                string chatModel = configuration["Heartwood:Ollama:ChatModel"] ?? "llama3.2";
+                services.AddHttpClient("OllamaChat", client =>
+                    {
+                        client.BaseAddress = baseUrl;
+                        client.Timeout = Timeout.InfiniteTimeSpan;
+                    })
+                    .AddTypedClient<IChatClient>(client => new OllamaChatClient(client, chatModel));
+            }
+        }
+
+        // The chat features from Claude through the Anthropic API; embeddings stay with Ollama, as Anthropic offers none. The SDK reads the API key
+        // from the ANTHROPIC_API_KEY environment variable. Masked search text and public page text leave the site for Anthropic's servers.
+        if (configuration.GetValue<bool>("Heartwood:Anthropic:Enabled"))
+        {
+            string claudeModel = configuration["Heartwood:Anthropic:Model"] ?? "claude-haiku-5-5";
+            services.AddSingleton<IChatClient>(_ => new LowEffortChatClient(new AnthropicClient().AsIChatClient(claudeModel)));
         }
 
         // AddLuceneSuiteWidgets requires AddLuceneSuite first.
