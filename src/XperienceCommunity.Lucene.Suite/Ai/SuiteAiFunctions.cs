@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 
 using CMS.DataEngine;
 
@@ -51,6 +52,11 @@ public sealed class SuiteAiFunctions
     private readonly IInfoProvider<SynonymInfo> synonyms;
     private readonly IInfoProvider<StopwordSetInfo> stopwordSets;
     private readonly IInfoProvider<SegmentInfo> segments;
+    private readonly SynonymProvider synonymProvider;
+    private readonly StopwordProvider stopwordProvider;
+    private readonly RuleProvider ruleProvider;
+    private readonly RuleTypeRegistry ruleTypes;
+    private readonly TimeProvider clock;
 
     /// <summary>Creates the functions over the Suite's services.</summary>
     /// <param name="indexes">Kentico Lucene's indexes.</param>
@@ -62,6 +68,11 @@ public sealed class SuiteAiFunctions
     /// <param name="synonyms">The synonym table.</param>
     /// <param name="stopwordSets">The stopword set table.</param>
     /// <param name="segments">The segment table.</param>
+    /// <param name="synonymProvider">The synonyms searches use.</param>
+    /// <param name="stopwordProvider">The stopwords searches use.</param>
+    /// <param name="ruleProvider">The rules searches use.</param>
+    /// <param name="ruleTypes">The registered rule condition and action types.</param>
+    /// <param name="clock">The time rules are evaluated at.</param>
     internal SuiteAiFunctions(
         ILuceneIndexManager indexes,
         SearchReportService reports,
@@ -71,10 +82,16 @@ public sealed class SuiteAiFunctions
         ISuiteRuleService ruleService,
         IInfoProvider<SynonymInfo> synonyms,
         IInfoProvider<StopwordSetInfo> stopwordSets,
-        IInfoProvider<SegmentInfo> segments)
+        IInfoProvider<SegmentInfo> segments,
+        SynonymProvider synonymProvider,
+        StopwordProvider stopwordProvider,
+        RuleProvider ruleProvider,
+        RuleTypeRegistry ruleTypes,
+        TimeProvider clock)
     {
         (this.indexes, this.reports, this.insights, this.items, this.indexSettings) = (indexes, reports, insights, items, indexSettings);
         (this.ruleService, this.synonyms, this.stopwordSets, this.segments) = (ruleService, synonyms, stopwordSets, segments);
+        (this.synonymProvider, this.stopwordProvider, this.ruleProvider, this.ruleTypes, this.clock) = (synonymProvider, stopwordProvider, ruleProvider, ruleTypes, clock);
         Functions =
         [
             Function(nameof(ListIndexes), "list_indexes",
@@ -93,6 +110,11 @@ public sealed class SuiteAiFunctions
                 "The stopword sets of an index: name, whether enabled, and the words searches ignore."),
             Function(nameof(ListRulesAsync), "list_rules",
                 "The search rules of an index by priority (lower runs first), in the JSON shape validate_rule takes: conditions in groups (query text, facet, contact group, signed-in member, member role and custom types) and actions (pin, hide, boost, custom data and custom types). Returns at most 200."),
+            Function(nameof(ExplainQueryAsync), "explain_query",
+                "What applies to a query on an index now: the synonym substitutions, the stopwords removed, and the enabled rules that fire. A rule whose conditions depend on facets, the visitor's contact groups or member sign-in, or that has a custom condition or action, is listed as not_evaluated with the reason."),
+            Function(nameof(ValidateSynonym), "validate_synonym",
+                "Checks a proposed synonym as the admin would, without saving it; the user saves synonyms in the admin. Returns whether it is valid, the errors with their field paths, and the synonym normalized as it would be saved. Limits: at most 20 terms, 100 characters and 5 words per term."),
+            Function(nameof(ValidateRuleAsync), "validate_rule", RuleDescription()),
         ];
     }
 
@@ -320,6 +342,131 @@ public sealed class SuiteAiFunctions
         return new SuiteAiRuleList([.. rules.Take(MaxListed).Select(Rule)], rules.Count > MaxListed);
     }
 
+    /// <summary>Explains what applies to a query on an index now: synonyms, stopwords and the rules that fire or might.</summary>
+    /// <param name="index">The index name.</param>
+    /// <param name="query">The query text; empty for a search without text.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The explanation, with the query masked; reads the cached synonyms, stopwords and rules, and the rule names.</returns>
+    /// <exception cref="ArgumentException">When the index does not exist or the query is longer than a search accepts.</exception>
+    public async Task<SuiteAiQueryExplanation> ExplainQueryAsync(
+        [Description(IndexText)] string index,
+        [Description("The query text as a visitor would type it; empty for a search without text.")] string query,
+        CancellationToken cancellationToken = default)
+    {
+        string indexName = Registered(index);
+        query ??= string.Empty;
+        if (query.Length > SearchExecutor.MaxTextLength)
+        {
+            throw new ArgumentException($"A query has at most {SearchExecutor.MaxTextLength} characters.", nameof(query));
+        }
+
+        var applied = SynonymEngine.Expand(synonymProvider.GetSynonyms(indexName), query, indexSettings.GetOrDefaults(indexName).SynonymMaxExpansions).Applied;
+        var removed = StopwordEngine.Remove(stopwordProvider.GetStopwords(indexName), query).Removed;
+
+        // The query alone decides the rule: no facets are selected, the visitor is in no contact group and not signed in.
+        var noGroups = new Lazy<IReadOnlySet<string>>(() => new HashSet<string>());
+        var input = new RuleInput(indexName, query, new Dictionary<string, IReadOnlyList<string>>(), noGroups, clock.GetUtcNow().UtcDateTime, new Lazy<bool>(() => false), noGroups);
+        string normalized = RuleSerializer.NormalizeText(query);
+        var matches = new List<(RuleDefinition Rule, string? Reason)>();
+        foreach (var rule in ruleProvider.GetRules(indexName).Where(rule => RuleEngine.Applies(rule, input)).OrderBy(rule => rule.Priority).ThenBy(rule => rule.Id))
+        {
+            if (RuleEngine.HasTypedEntries(rule))
+            {
+                matches.Add((rule, "It has a custom condition or action, which only a search evaluates."));
+            }
+            else if (RuleEngine.Matches(rule, condition => RuleEngine.Matches(condition, input, normalized)))
+            {
+                matches.Add((rule, null));
+            }
+            // Ignoring the facet, contact group and member parts of each condition finds the rules the query text alone does not rule out.
+            else if (RuleEngine.Matches(rule, condition => RuleEngine.Matches(condition with { Facets = [], ContactGroups = null, Member = null }, input, normalized)))
+            {
+                matches.Add((rule, "It depends on selected facets, the visitor's contact groups or member sign-in."));
+            }
+        }
+
+        var names = matches.Count == 0 ? [] : (await ruleService.ListAsync(indexName, cancellationToken)).ToDictionary(rule => rule.Guid, rule => rule.Name);
+        return new SuiteAiQueryExplanation(
+            QueryScrubber.Mask(query),
+            [.. applied.Select(substitution => new SuiteAiSynonymUse(QueryScrubber.Mask(substitution.Term), substitution.Replacement))],
+            [.. removed],
+            [.. matches.Select(match => new SuiteAiRuleMatch(names.GetValueOrDefault(match.Rule.Guid, string.Empty), match.Reason is null ? "fires" : "not_evaluated", match.Reason))]);
+    }
+
+    /// <summary>Validates a proposed synonym as the admin would; saves nothing.</summary>
+    /// <param name="index">The index name.</param>
+    /// <param name="kind"><c>twoWay</c> or <c>oneWay</c>.</param>
+    /// <param name="terms">The terms.</param>
+    /// <param name="input">The one-way input; null for two-way.</param>
+    /// <param name="cancellationToken">Cancels the check.</param>
+    /// <returns>The errors with their paths, or the normalized synonym.</returns>
+    /// <exception cref="ArgumentException">When the index does not exist.</exception>
+    public SuiteAiSynonymValidation ValidateSynonym(
+        [Description(IndexText)] string index,
+        [Description("twoWay (every term finds the others) or oneWay (the input also finds the terms, not the reverse).")] string kind,
+        [Description("The terms, each a word or a phrase.")] IReadOnlyList<string> terms,
+        [Description("The words a one-way synonym expands; omit for two-way.")] string? input = null,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var result = SynonymSerializer.Parse(0, Registered(index), kind, input, JsonSerializer.Serialize(terms ?? []));
+        return result.Definition is { } definition
+            ? new SuiteAiSynonymValidation(true, [], new SuiteAiSynonym(kind, definition.Input, definition.Terms, Enabled: true, Valid: true))
+            : new SuiteAiSynonymValidation(false, [.. result.Errors.Select(error => new SuiteAiValidationError(error.Path, error.Message))], null);
+    }
+
+    /// <summary>Validates a proposed rule as the admin would; saves nothing.</summary>
+    /// <param name="rule">The rule as JSON text in the shape <see cref="SuiteAiRule"/> has (camelCase; the GUID is ignored).</param>
+    /// <param name="cancellationToken">Cancels the check.</param>
+    /// <returns>The errors with their paths in the rule's JSON; none when the admin would accept the rule. Reads contact groups and member roles named by the rule.</returns>
+    /// <exception cref="ArgumentException">When the text is not a JSON object of the rule shape.</exception>
+    public async Task<SuiteAiRuleValidation> ValidateRuleAsync(
+        [Description("The rule as a JSON object text.")] string rule,
+        CancellationToken cancellationToken = default)
+    {
+        SuiteAiRule proposal;
+        try
+        {
+            proposal = JsonSerializer.Deserialize<SuiteAiRule>(rule, RuleSerializer.Options) ?? throw new JsonException("The rule is null.");
+        }
+        catch (JsonException exception)
+        {
+            throw new ArgumentException($"The rule is not a JSON object of the rule shape: {exception.Message}", nameof(rule), exception);
+        }
+
+        var errors = new List<SuiteAiValidationError>();
+        var groups = (proposal.Groups ?? []).Select((group, g) => new SuiteRuleGroup
+        {
+            Match = Match(group?.Match, RuleMatch.All, $"groups[{g}].match", errors),
+            Conditions = [.. (group?.Conditions ?? []).Select((entry, c) =>
+                Entry(RuleTypeKind.Condition, entry, $"groups[{g}].conditions[{c}]", errors, (type, identifier, properties) => new SuiteRuleCondition(type, identifier, properties))).OfType<SuiteRuleCondition>()],
+        }).ToList();
+        var actions = (proposal.Actions ?? []).Select((entry, a) =>
+            Entry(RuleTypeKind.Action, entry, $"actions[{a}]", errors, (type, identifier, properties) => new SuiteRuleAction(type, identifier, properties))).OfType<SuiteRuleAction>().ToList();
+        var match = Match(proposal.Match, RuleMatch.Any, "match", errors);
+        // Entries that did not convert are left out above, so the service's paths would no longer line up: their errors are returned alone.
+        if (errors.Count > 0)
+        {
+            return new SuiteAiRuleValidation(false, errors);
+        }
+
+        var suiteRule = new SuiteRule
+        {
+            IndexName = proposal.IndexName ?? string.Empty,
+            Name = proposal.Name ?? string.Empty,
+            Description = proposal.Description,
+            Enabled = proposal.Enabled,
+            Priority = proposal.Priority,
+            ValidFromUtc = proposal.ValidFromUtc,
+            ValidUntilUtc = proposal.ValidUntilUtc,
+            Match = match,
+            Groups = groups,
+            Actions = actions,
+        };
+        var found = await ruleService.ValidateAsync(suiteRule, cancellationToken);
+        return new SuiteAiRuleValidation(found.Count == 0, [.. found.Select(error => new SuiteAiValidationError(error.Path, error.Message))]);
+    }
+
     /// <summary>The index's registered name.</summary>
     /// <param name="index">The name as given; matched ignoring case.</param>
     /// <returns>The name as Kentico Lucene registered it.</returns>
@@ -348,13 +495,15 @@ public sealed class SuiteAiFunctions
         rule.IndexName,
         rule.Name,
         rule.Description,
-        rule.Enabled,
-        rule.Priority,
         rule.ValidFromUtc,
         rule.ValidUntilUtc,
         SnakeCase(rule.Match),
         [.. rule.Groups.Select(group => new SuiteAiRuleGroup(SnakeCase(group.Match), [.. group.Conditions.Select(condition => Entry(condition.Identifier, condition.Properties))]))],
-        [.. rule.Actions.Select(action => Entry(action.Identifier, action.Properties))]);
+        [.. rule.Actions.Select(action => Entry(action.Identifier, action.Properties))])
+    {
+        Enabled = rule.Enabled,
+        Priority = rule.Priority,
+    };
 
     /// <summary>A condition or action as a type identifier and its settings as JSON; stored settings of an unregistered type are passed through.</summary>
     private static SuiteAiRuleEntry Entry(string? identifier, object? properties) => new(
@@ -365,6 +514,74 @@ public sealed class SuiteAiFunctions
             JsonElement element => element,
             _ => JsonSerializer.SerializeToElement(properties, properties.GetType(), RuleSerializer.Options),
         });
+
+    /// <summary>Reads <c>any</c> or <c>all</c>, ignoring case; adds an error for another value.</summary>
+    /// <param name="value">The value; null for <paramref name="fallback"/>.</param>
+    /// <param name="fallback">The default.</param>
+    /// <param name="path">Path of the value in the rule's JSON.</param>
+    /// <param name="errors">Receives the error.</param>
+    /// <returns>The match, or <paramref name="fallback"/> when null or not valid.</returns>
+    private static RuleMatch Match(string? value, RuleMatch fallback, string path, List<SuiteAiValidationError> errors)
+    {
+        if (value is null)
+        {
+            return fallback;
+        }
+
+        if (Enum.GetValues<RuleMatch>().Cast<RuleMatch?>().FirstOrDefault(match => SnakeCase(match!.Value) == value.ToLowerInvariant()) is { } parsed)
+        {
+            return parsed;
+        }
+
+        errors.Add(new SuiteAiValidationError(path, "Use any or all."));
+        return fallback;
+    }
+
+    /// <summary>Converts a condition or action of a proposed rule to its registered class and settings; adds an error when it has neither.</summary>
+    /// <typeparam name="T">The condition or action entry.</typeparam>
+    /// <param name="kind">Condition or action.</param>
+    /// <param name="entry">The entry; null when the JSON had null.</param>
+    /// <param name="path">Path of the entry in the rule's JSON.</param>
+    /// <param name="errors">Receives the errors.</param>
+    /// <param name="create">Creates the entry from its class, identifier and settings.</param>
+    /// <returns>The entry, or null with an error.</returns>
+    private T? Entry<T>(RuleTypeKind kind, SuiteAiRuleEntry? entry, string path, List<SuiteAiValidationError> errors, Func<Type, string, object?, T> create)
+        where T : class
+    {
+        if (entry?.Type is not { } type || ruleTypes.Find(kind, type) is not { } registration)
+        {
+            errors.Add(new SuiteAiValidationError(path + ".type", $"Type '{entry?.Type}' is not a registered {(kind == RuleTypeKind.Condition ? "condition" : "action")} type; the validate_rule description lists them."));
+            return null;
+        }
+
+        try
+        {
+            object? properties = registration.PropertiesType is not { } propertiesType ? null
+                : entry.Properties?.Deserialize(propertiesType, RuleSerializer.Options) ?? Activator.CreateInstance(propertiesType);
+            return create(registration.Type, registration.Identifier, properties);
+        }
+        catch (JsonException exception)
+        {
+            errors.Add(new SuiteAiValidationError(path + ".properties", exception.Message));
+            return null;
+        }
+    }
+
+    /// <summary>The validate_rule description: the rule's JSON shape and every registered condition and action type with its settings schema.</summary>
+    /// <returns>The description.</returns>
+    private string RuleDescription()
+    {
+        var schemaOptions = new JsonSerializerOptions(RuleSerializer.Options) { TypeInfoResolver = new DefaultJsonTypeInfoResolver() };
+        string Types(RuleTypeKind kind) => string.Join("; ", ruleTypes.Registrations
+            .Where(registration => registration.Kind == kind)
+            .OrderBy(registration => registration.Identifier, StringComparer.Ordinal)
+            .Select(registration => registration.PropertiesType is { } propertiesType
+                ? $"{registration.Identifier} {AIJsonUtilities.CreateJsonSchema(propertiesType, serializerOptions: schemaOptions).GetRawText()}"
+                : $"{registration.Identifier} (no properties)"));
+        return $$"""
+            Checks a proposed search rule as the admin would, without saving it; the user saves rules in the admin. Takes the rule as JSON object text in the shape list_rules returns: {"indexName", "name", "description", "enabled", "priority" (lower runs first, default 10), "validFromUtc", "validUntilUtc", "match" ("any" or "all" of the groups), "groups": [{"match" ("any" or "all" of the conditions), "conditions": [{"type", "properties"}]}], "actions": [{"type", "properties"}]}. A rule without groups fires on every search. Condition types and their properties: {{Types(RuleTypeKind.Condition)}}. Action types and their properties: {{Types(RuleTypeKind.Action)}}. Returns whether it is valid and the errors with their paths.
+            """;
+    }
 
     /// <summary>Wraps a public method of this class as a function with a model-facing name and description.</summary>
     /// <param name="method">The method name.</param>

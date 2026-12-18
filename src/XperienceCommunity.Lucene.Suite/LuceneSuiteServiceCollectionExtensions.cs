@@ -183,7 +183,12 @@ public static class LuceneSuiteServiceCollectionExtensions
             provider.GetRequiredService<ISuiteRuleService>(),
             provider.GetRequiredService<IInfoProvider<SynonymInfo>>(),
             provider.GetRequiredService<IInfoProvider<StopwordSetInfo>>(),
-            provider.GetRequiredService<IInfoProvider<SegmentInfo>>()));
+            provider.GetRequiredService<IInfoProvider<SegmentInfo>>(),
+            provider.GetRequiredService<SynonymProvider>(),
+            provider.GetRequiredService<StopwordProvider>(),
+            provider.GetRequiredService<RuleProvider>(),
+            provider.GetRequiredService<RuleTypeRegistry>(),
+            provider.GetRequiredService<TimeProvider>()));
         services.AddHostedService<AnalyticsRollupJob>();
         services.Configure<CookieLevelOptions>(cookies =>
             cookies.CookieConfigurations[SearchSessionCookie.Name] = new CookieLevel(CookieLevelConstants.VISITOR));

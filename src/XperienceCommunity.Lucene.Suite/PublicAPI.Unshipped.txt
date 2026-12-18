@@ -2194,32 +2194,8 @@ XperienceCommunity.Lucene.Suite.Ai.SuiteAiQueryPage.SuiteAiQueryPage(System.Coll
 XperienceCommunity.Lucene.Suite.Ai.SuiteAiQueryPage.TotalQueries.get -> int
 XperienceCommunity.Lucene.Suite.Ai.SuiteAiQueryPage.TotalQueries.init -> void
 XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule
-XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.<Clone>$() -> XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule!
 XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.Actions.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleEntry!>!
-XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.Actions.init -> void
-XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.Deconstruct(out System.Guid Guid, out string! IndexName, out string! Name, out string? Description, out bool Enabled, out int Priority, out System.DateTime? ValidFromUtc, out System.DateTime? ValidUntilUtc, out string! Match, out System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleGroup!>! Groups, out System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleEntry!>! Actions) -> void
-XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.Description.get -> string?
-XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.Description.init -> void
-XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.Enabled.get -> bool
-XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.Enabled.init -> void
-XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.Equals(XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule? other) -> bool
 XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.Groups.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleGroup!>!
-XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.Groups.init -> void
-XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.Guid.get -> System.Guid
-XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.Guid.init -> void
-XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.IndexName.get -> string!
-XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.IndexName.init -> void
-XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.Match.get -> string!
-XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.Match.init -> void
-XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.Name.get -> string!
-XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.Name.init -> void
-XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.Priority.get -> int
-XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.Priority.init -> void
-XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.SuiteAiRule(System.Guid Guid, string! IndexName, string! Name, string? Description, bool Enabled, int Priority, System.DateTime? ValidFromUtc, System.DateTime? ValidUntilUtc, string! Match, System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleGroup!>! Groups, System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleEntry!>! Actions) -> void
-XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.ValidFromUtc.get -> System.DateTime?
-XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.ValidFromUtc.init -> void
-XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.ValidUntilUtc.get -> System.DateTime?
-XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.ValidUntilUtc.init -> void
 XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleEntry
 XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleEntry.<Clone>$() -> XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleEntry!
 XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleEntry.Deconstruct(out string! Type, out System.Text.Json.JsonElement? Properties) -> void
@@ -2326,9 +2302,6 @@ override XperienceCommunity.Lucene.Suite.Ai.SuiteAiQuery.ToString() -> string!
 override XperienceCommunity.Lucene.Suite.Ai.SuiteAiQueryPage.Equals(object? obj) -> bool
 override XperienceCommunity.Lucene.Suite.Ai.SuiteAiQueryPage.GetHashCode() -> int
 override XperienceCommunity.Lucene.Suite.Ai.SuiteAiQueryPage.ToString() -> string!
-override XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.Equals(object? obj) -> bool
-override XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.GetHashCode() -> int
-override XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.ToString() -> string!
 override XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleEntry.Equals(object? obj) -> bool
 override XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleEntry.GetHashCode() -> int
 override XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleEntry.ToString() -> string!
@@ -2372,8 +2345,6 @@ static XperienceCommunity.Lucene.Suite.Ai.SuiteAiQuery.operator !=(XperienceComm
 static XperienceCommunity.Lucene.Suite.Ai.SuiteAiQuery.operator ==(XperienceCommunity.Lucene.Suite.Ai.SuiteAiQuery? left, XperienceCommunity.Lucene.Suite.Ai.SuiteAiQuery? right) -> bool
 static XperienceCommunity.Lucene.Suite.Ai.SuiteAiQueryPage.operator !=(XperienceCommunity.Lucene.Suite.Ai.SuiteAiQueryPage? left, XperienceCommunity.Lucene.Suite.Ai.SuiteAiQueryPage? right) -> bool
 static XperienceCommunity.Lucene.Suite.Ai.SuiteAiQueryPage.operator ==(XperienceCommunity.Lucene.Suite.Ai.SuiteAiQueryPage? left, XperienceCommunity.Lucene.Suite.Ai.SuiteAiQueryPage? right) -> bool
-static XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.operator !=(XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule? left, XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule? right) -> bool
-static XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.operator ==(XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule? left, XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule? right) -> bool
 static XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleEntry.operator !=(XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleEntry? left, XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleEntry? right) -> bool
 static XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleEntry.operator ==(XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleEntry? left, XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleEntry? right) -> bool
 static XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleGroup.operator !=(XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleGroup? left, XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleGroup? right) -> bool
@@ -2388,3 +2359,127 @@ static XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonym.operator !=(XperienceCo
 static XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonym.operator ==(XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonym? left, XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonym? right) -> bool
 static XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymList.operator !=(XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymList? left, XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymList? right) -> bool
 static XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymList.operator ==(XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymList? left, XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymList? right) -> bool
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiFunctions.ExplainQueryAsync(string! index, string! query, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<XperienceCommunity.Lucene.Suite.Ai.SuiteAiQueryExplanation!>!
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiFunctions.ValidateRuleAsync(string! rule, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleValidation!>!
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiQueryExplanation
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiQueryExplanation.<Clone>$() -> XperienceCommunity.Lucene.Suite.Ai.SuiteAiQueryExplanation!
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiQueryExplanation.Deconstruct(out string! Query, out System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymUse!>! Synonyms, out System.Collections.Generic.IReadOnlyList<string!>! RemovedStopwords, out System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleMatch!>! Rules) -> void
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiQueryExplanation.Equals(XperienceCommunity.Lucene.Suite.Ai.SuiteAiQueryExplanation? other) -> bool
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiQueryExplanation.Query.get -> string!
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiQueryExplanation.Query.init -> void
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiQueryExplanation.RemovedStopwords.get -> System.Collections.Generic.IReadOnlyList<string!>!
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiQueryExplanation.RemovedStopwords.init -> void
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiQueryExplanation.Rules.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleMatch!>!
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiQueryExplanation.Rules.init -> void
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiQueryExplanation.SuiteAiQueryExplanation(string! Query, System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymUse!>! Synonyms, System.Collections.Generic.IReadOnlyList<string!>! RemovedStopwords, System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleMatch!>! Rules) -> void
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiQueryExplanation.Synonyms.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymUse!>!
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiQueryExplanation.Synonyms.init -> void
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleMatch
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleMatch.<Clone>$() -> XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleMatch!
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleMatch.Deconstruct(out string! Name, out string! Status, out string? Reason) -> void
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleMatch.Equals(XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleMatch? other) -> bool
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleMatch.Name.get -> string!
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleMatch.Name.init -> void
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleMatch.Reason.get -> string?
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleMatch.Reason.init -> void
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleMatch.Status.get -> string!
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleMatch.Status.init -> void
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleMatch.SuiteAiRuleMatch(string! Name, string! Status, string? Reason) -> void
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleValidation
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleValidation.<Clone>$() -> XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleValidation!
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleValidation.Deconstruct(out bool Valid, out System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Ai.SuiteAiValidationError!>! Errors) -> void
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleValidation.Equals(XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleValidation? other) -> bool
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleValidation.Errors.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Ai.SuiteAiValidationError!>!
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleValidation.Errors.init -> void
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleValidation.SuiteAiRuleValidation(bool Valid, System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Ai.SuiteAiValidationError!>! Errors) -> void
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleValidation.Valid.get -> bool
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleValidation.Valid.init -> void
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymUse
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymUse.<Clone>$() -> XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymUse!
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymUse.Deconstruct(out string! Term, out string! Replacement) -> void
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymUse.Equals(XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymUse? other) -> bool
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymUse.Replacement.get -> string!
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymUse.Replacement.init -> void
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymUse.SuiteAiSynonymUse(string! Term, string! Replacement) -> void
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymUse.Term.get -> string!
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymUse.Term.init -> void
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymValidation
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymValidation.<Clone>$() -> XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymValidation!
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymValidation.Deconstruct(out bool Valid, out System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Ai.SuiteAiValidationError!>! Errors, out XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonym? Synonym) -> void
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymValidation.Equals(XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymValidation? other) -> bool
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymValidation.Errors.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Ai.SuiteAiValidationError!>!
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymValidation.Errors.init -> void
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymValidation.SuiteAiSynonymValidation(bool Valid, System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Ai.SuiteAiValidationError!>! Errors, XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonym? Synonym) -> void
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymValidation.Synonym.get -> XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonym?
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymValidation.Synonym.init -> void
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymValidation.Valid.get -> bool
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymValidation.Valid.init -> void
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiValidationError
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiValidationError.<Clone>$() -> XperienceCommunity.Lucene.Suite.Ai.SuiteAiValidationError!
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiValidationError.Deconstruct(out string! Path, out string! Message) -> void
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiValidationError.Equals(XperienceCommunity.Lucene.Suite.Ai.SuiteAiValidationError? other) -> bool
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiValidationError.Message.get -> string!
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiValidationError.Message.init -> void
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiValidationError.Path.get -> string!
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiValidationError.Path.init -> void
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiValidationError.SuiteAiValidationError(string! Path, string! Message) -> void
+override XperienceCommunity.Lucene.Suite.Ai.SuiteAiQueryExplanation.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Ai.SuiteAiQueryExplanation.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Ai.SuiteAiQueryExplanation.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleMatch.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleMatch.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleMatch.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleValidation.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleValidation.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleValidation.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymUse.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymUse.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymUse.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymValidation.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymValidation.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymValidation.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Ai.SuiteAiValidationError.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Ai.SuiteAiValidationError.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Ai.SuiteAiValidationError.ToString() -> string!
+static XperienceCommunity.Lucene.Suite.Ai.SuiteAiQueryExplanation.operator !=(XperienceCommunity.Lucene.Suite.Ai.SuiteAiQueryExplanation? left, XperienceCommunity.Lucene.Suite.Ai.SuiteAiQueryExplanation? right) -> bool
+static XperienceCommunity.Lucene.Suite.Ai.SuiteAiQueryExplanation.operator ==(XperienceCommunity.Lucene.Suite.Ai.SuiteAiQueryExplanation? left, XperienceCommunity.Lucene.Suite.Ai.SuiteAiQueryExplanation? right) -> bool
+static XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleMatch.operator !=(XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleMatch? left, XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleMatch? right) -> bool
+static XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleMatch.operator ==(XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleMatch? left, XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleMatch? right) -> bool
+static XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleValidation.operator !=(XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleValidation? left, XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleValidation? right) -> bool
+static XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleValidation.operator ==(XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleValidation? left, XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleValidation? right) -> bool
+static XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymUse.operator !=(XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymUse? left, XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymUse? right) -> bool
+static XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymUse.operator ==(XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymUse? left, XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymUse? right) -> bool
+static XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymValidation.operator !=(XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymValidation? left, XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymValidation? right) -> bool
+static XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymValidation.operator ==(XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymValidation? left, XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymValidation? right) -> bool
+static XperienceCommunity.Lucene.Suite.Ai.SuiteAiValidationError.operator !=(XperienceCommunity.Lucene.Suite.Ai.SuiteAiValidationError? left, XperienceCommunity.Lucene.Suite.Ai.SuiteAiValidationError? right) -> bool
+static XperienceCommunity.Lucene.Suite.Ai.SuiteAiValidationError.operator ==(XperienceCommunity.Lucene.Suite.Ai.SuiteAiValidationError? left, XperienceCommunity.Lucene.Suite.Ai.SuiteAiValidationError? right) -> bool
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.<Clone>$() -> XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule!
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.Actions.init -> void
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.Deconstruct(out System.Guid Guid, out string! IndexName, out string! Name, out string? Description, out System.DateTime? ValidFromUtc, out System.DateTime? ValidUntilUtc, out string! Match, out System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleGroup!>! Groups, out System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleEntry!>! Actions) -> void
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.Description.get -> string?
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.Description.init -> void
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.Enabled.get -> bool
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.Enabled.init -> void
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.Equals(XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule? other) -> bool
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.Groups.init -> void
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.Guid.get -> System.Guid
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.Guid.init -> void
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.IndexName.get -> string!
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.IndexName.init -> void
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.Match.get -> string!
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.Match.init -> void
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.Name.get -> string!
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.Name.init -> void
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.Priority.get -> int
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.Priority.init -> void
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.SuiteAiRule(System.Guid Guid, string! IndexName, string! Name, string? Description, System.DateTime? ValidFromUtc, System.DateTime? ValidUntilUtc, string! Match, System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleGroup!>! Groups, System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleEntry!>! Actions) -> void
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.ValidFromUtc.get -> System.DateTime?
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.ValidFromUtc.init -> void
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.ValidUntilUtc.get -> System.DateTime?
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.ValidUntilUtc.init -> void
+override XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.ToString() -> string!
+static XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.operator !=(XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule? left, XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule? right) -> bool
+static XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.operator ==(XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule? left, XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule? right) -> bool
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiFunctions.ValidateSynonym(string! index, string! kind, System.Collections.Generic.IReadOnlyList<string!>! terms, string? input = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonymValidation!

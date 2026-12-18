@@ -211,7 +211,7 @@ internal static class RuleEngine
     internal static bool HasTypedEntries(RuleDefinition rule) => rule.TypedActions.Count > 0 || rule.Groups.Any(group => group.Typed.Count > 0);
 
     /// <summary>Whether the rule is enabled, targets the searched index and is inside its validity window.</summary>
-    private static bool Applies(RuleDefinition rule, RuleInput input) =>
+    internal static bool Applies(RuleDefinition rule, RuleInput input) =>
         rule.Enabled
         && string.Equals(rule.IndexName, input.IndexName, StringComparison.OrdinalIgnoreCase)
         && (rule.ValidFromUtc is null || input.NowUtc >= rule.ValidFromUtc)

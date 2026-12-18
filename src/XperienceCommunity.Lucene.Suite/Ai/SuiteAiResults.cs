@@ -161,8 +161,6 @@ public sealed record SuiteAiRuleList(IReadOnlyList<SuiteAiRule> Rules, bool Trun
 /// <param name="IndexName">Its index.</param>
 /// <param name="Name">Its name.</param>
 /// <param name="Description">Its description.</param>
-/// <param name="Enabled">Whether it can fire.</param>
-/// <param name="Priority">Lower runs first.</param>
 /// <param name="ValidFromUtc">When it starts to fire; null for always.</param>
 /// <param name="ValidUntilUtc">When it stops firing; null for never.</param>
 /// <param name="Match"><c>any</c> or <c>all</c> of the groups must match.</param>
@@ -173,13 +171,18 @@ public sealed record SuiteAiRule(
     string IndexName,
     string Name,
     string? Description,
-    bool Enabled,
-    int Priority,
     DateTime? ValidFromUtc,
     DateTime? ValidUntilUtc,
     string Match,
     IReadOnlyList<SuiteAiRuleGroup> Groups,
-    IReadOnlyList<SuiteAiRuleEntry> Actions);
+    IReadOnlyList<SuiteAiRuleEntry> Actions)
+{
+    /// <summary>Whether it can fire; true when a proposal leaves it out.</summary>
+    public bool Enabled { get; init; } = true;
+
+    /// <summary>Lower runs first; 10 when a proposal leaves it out.</summary>
+    public int Priority { get; init; } = 10;
+}
 
 /// <summary>A condition group of a rule.</summary>
 /// <param name="Match"><c>any</c> or <c>all</c> of the conditions must match.</param>
@@ -190,6 +193,44 @@ public sealed record SuiteAiRuleGroup(string Match, IReadOnlyList<SuiteAiRuleEnt
 /// <param name="Type">The registered type identifier, such as <c>queryText</c> or <c>pin</c>.</param>
 /// <param name="Properties">Its settings object; null when the type has none.</param>
 public sealed record SuiteAiRuleEntry(string Type, JsonElement? Properties);
+
+/// <summary>What applies to a query now.</summary>
+/// <param name="Query">The query, masked as in <see cref="SuiteAiQuery.Query"/>.</param>
+/// <param name="Synonyms">The synonym substitutions searches make.</param>
+/// <param name="RemovedStopwords">The words searches ignore.</param>
+/// <param name="Rules">The rules that fire, or might fire, by priority.</param>
+public sealed record SuiteAiQueryExplanation(
+    string Query,
+    IReadOnlyList<SuiteAiSynonymUse> Synonyms,
+    IReadOnlyList<string> RemovedStopwords,
+    IReadOnlyList<SuiteAiRuleMatch> Rules);
+
+/// <summary>A synonym substitution.</summary>
+/// <param name="Term">The words of the query it matches.</param>
+/// <param name="Replacement">What the search also looks for.</param>
+public sealed record SuiteAiSynonymUse(string Term, string Replacement);
+
+/// <summary>A rule that fires for a query, or might.</summary>
+/// <param name="Name">The rule's name.</param>
+/// <param name="Status"><c>fires</c>, or <c>not_evaluated</c> when it depends on something the query alone does not decide.</param>
+/// <param name="Reason">Why it was not evaluated; null when it fires.</param>
+public sealed record SuiteAiRuleMatch(string Name, string Status, string? Reason);
+
+/// <summary>The outcome of validating a proposed synonym; nothing is saved.</summary>
+/// <param name="Valid">Whether the admin would accept it.</param>
+/// <param name="Errors">What is wrong, by field path.</param>
+/// <param name="Synonym">The synonym as it would be saved, normalized; null when not valid.</param>
+public sealed record SuiteAiSynonymValidation(bool Valid, IReadOnlyList<SuiteAiValidationError> Errors, SuiteAiSynonym? Synonym);
+
+/// <summary>The outcome of validating a proposed rule; nothing is saved.</summary>
+/// <param name="Valid">Whether the admin would accept it.</param>
+/// <param name="Errors">What is wrong, by path in the rule's JSON.</param>
+public sealed record SuiteAiRuleValidation(bool Valid, IReadOnlyList<SuiteAiValidationError> Errors);
+
+/// <summary>One validation error.</summary>
+/// <param name="Path">The field path, such as <c>terms[2]</c> or <c>groups[0].conditions[1].properties</c>.</param>
+/// <param name="Message">What is wrong.</param>
+public sealed record SuiteAiValidationError(string Path, string Message);
 
 /// <summary>The result a function returns instead of throwing when its input is not valid.</summary>
 /// <param name="Error">What is wrong, in words a model can act on.</param>
