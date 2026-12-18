@@ -6,6 +6,7 @@ Idempotent: the language and variants that exist are left as they are, except a 
 Run after content.py and pagebuilder.py, with the sample running in Development, then restart the site: on startup it creates the HeartwoodUK
 index over en-GB once the language exists, and the British spelling synonyms.
 """
+import json
 import re
 
 from api import all_items, by_name, call
@@ -28,8 +29,25 @@ def british(text):
 
 
 def british_fields(fields):
-    """A copy of variant fields with British spellings in every text value; references, assets, numbers and dates are kept as they are."""
-    return {name: british(value) if isinstance(value, str) else value for name, value in fields.items()}
+    """A copy of variant fields with British spellings in every text value; references, assets, numbers and dates are kept as they are.
+
+    The API reads references and assets back as JSON text but takes them only as lists, so those values are parsed into lists.
+    """
+    return {name: _reference(value) if _is_reference(value) else british(value) if isinstance(value, str) else value
+            for name, value in fields.items()}
+
+
+def _is_reference(value):
+    """Whether a field value is a reference or asset list the API returned as JSON text."""
+    return isinstance(value, str) and value.startswith("[") and isinstance(_reference(value), list)
+
+
+def _reference(value):
+    """The list a JSON reference or asset value holds, or None when the text is not JSON."""
+    try:
+        return json.loads(value)
+    except ValueError:
+        return None
 
 
 def ensure_language(english_id):
@@ -73,7 +91,7 @@ def product(item_id, sku, english, british_id):
     return "kept"
 
 
-def page(slug, page_id, english, british_id, copy_template=True):
+def page(slug, page_id, english, british_id, template=None):
     """Creates the page's en-GB variant from its English one, with British spellings and the English URL slug `slug`, unless it exists.
 
     The same slug keeps every page at the same path under the /en-GB prefix, which the store's language switch relies on.
@@ -83,8 +101,9 @@ def page(slug, page_id, english, british_id, copy_template=True):
         return "kept"
     source = call("GET", f"/web-pages/{page_id}/language/{english}")
     body = {"displayName": british(source["displayName"]), "urlSlug": slug, "fields": british_fields(source["fields"])}
-    if copy_template and source.get("pageTemplateName"):
-        body["pageTemplateName"] = source["pageTemplateName"]
+    # A page type on Page Builder needs a template when the variant is created: `template` when given, else the English page's.
+    if template or source.get("pageTemplateName"):
+        body["pageTemplateName"] = template or source["pageTemplateName"]
     return call("POST", path, body)["versionStatus"]
 
 
@@ -105,9 +124,9 @@ def main():
     for _, slug, *_ in ARTICLES:
         print("article", slug, page(slug, page_id(slug), english, british_id))
 
-    # The search page's variant gets its template here, over the British store search, rather than a copy of the English one's.
+    # The search page's variant starts on the Search template; search_page sets its search to the British store's and adds the widgets.
     search = page_id("search")
-    print("search page", page("search", search, english, british_id, copy_template=False))
+    print("search page", page("search", search, english, british_id, template="Heartwood.SearchPage"))
     search_page(search, british_id, SEARCH)
 
 

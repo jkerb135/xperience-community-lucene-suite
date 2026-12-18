@@ -24,16 +24,21 @@ def build(page, lang, sections):
 
 
 def use_template(page, lang, template, properties):
-    """Puts the page on `template` with `properties`, unless it already uses it. Changing the template empties the page's areas."""
+    """Puts the page on `template` with `properties`; a page already on it gets any differing properties set instead. Changing the template empties the page's areas."""
     base = f"/web-pages/{page}/language/{lang}/page-builder/page-template"
     try:
-        current = call("GET", base)["pageTemplateName"]
+        current = call("GET", base)
     except RuntimeError as error:
         # A page without a template answers with this error; any other failure stops the seed before the change empties the page.
         if "PageTemplateNotAssigned" not in str(error):
             raise
         current = None
-    if current == template:
+    if current and current["pageTemplateName"] == template:
+        # Merging properties keeps the page's areas; a variant created on the template starts with empty properties.
+        changed = {name: value for name, value in properties.items() if (current.get("properties") or {}).get(name) != value}
+        if changed:
+            call("PATCH", base, {"properties": changed})
+            print("template properties", template, page)
         return
     call("PUT", f"{base}/change", {"pageTemplateName": template, "properties": properties})
     print("template", template, page)
