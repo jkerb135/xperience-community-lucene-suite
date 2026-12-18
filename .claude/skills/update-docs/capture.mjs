@@ -4,7 +4,7 @@
 // Usage: node capture.mjs <shot-list.json> [--profile-root <dir>] [--only <name>,<name>]
 //          [--sign-in <url> <selector> [--sign-in-timeout <seconds>] [--sign-in-as <user> <password variable>]]
 //
-// The shot list is a JSON array of { name, url, path, viewport, steps?, fullPage?, clip?, scale?, redact? }:
+// The shot list is a JSON array of { name, url, path, viewport, steps?, fullPage?, clip?, scale?, redact?, status? }:
 // - url: localhost or *.localhost only; any other host fails before the browser starts.
 // - path: the PNG to write, relative to the current directory.
 // - viewport: "desktop" (1440x900), "mobile" (390x844, mobile emulation) or { width, height, mobile? }.
@@ -13,8 +13,10 @@
 //   descendants (so an open suggestion list that overflows its search box is in the shot), grown by padding CSS pixels on each side
 //   (0 by default). descendants: false keeps the element's own box, for a container whose content scrolls inside it.
 // - redact: selectors whose matched elements are painted over with an opaque box before the capture.
+// - status: the HTTP status the shown page must answer with, for an error page that is the subject of the shot (such as 403).
 // - steps, in order: { "click": sel }, { "type": sel, "text": "..." }, { "submit": form sel }, { "waitFor": sel }, { "scrollTo": sel }.
-// A shot fails when the page it would show answered with an HTTP status of 400 or more, also after a step loaded another page.
+// A shot fails when the page it would show answered with an HTTP status of 400 or more (or other than its status), also after a
+// step loaded another page.
 // Steps never click a consent, cookie or tracking control: shots run as a new visitor who has not consented, and a visible
 // banner is reported, not dismissed. All shots share one throwaway profile, so localStorage carries from one shot to the next.
 //
@@ -301,12 +303,14 @@ async function settle(cdp, session) {
 }
 
 /**
- * Throws when the page's document answered with an HTTP status outside 200 to 399, or is the browser's own error page (status 0).
+ * Throws when the page's document answered with an HTTP status outside 200 to 399, or is the browser's own error page (status 0);
+ * with an expected status, throws when the page answered with any other.
  * @param {any} cdp The connection. @param {string} session The page session.
+ * @param {number} [expected] The status the shot's page must answer with, when the shot names one.
  */
-async function requireGoodStatus(cdp, session) {
+async function requireGoodStatus(cdp, session, expected) {
   const { url, status } = await evaluate(cdp, session, `({ url: location.href, status: performance.getEntriesByType("navigation")[0]?.responseStatus ?? 0 })`);
-  if (status < 200 || status >= 400) throw new Error(`${url} answered with HTTP status ${status}`);
+  if (expected ? status !== expected : status < 200 || status >= 400) throw new Error(`${url} answered with HTTP status ${status}`);
 }
 
 /**
@@ -417,10 +421,11 @@ async function takeShot(cdp, shot) {
     if (errorText) throw new Error(`${shot.url}: ${errorText}`);
     await loaded;
     await settle(cdp, sessionId);
-    await requireGoodStatus(cdp, sessionId);
+    // The status applies to the page the shot shows, which is the loaded one unless a step opens another.
+    await requireGoodStatus(cdp, sessionId, shot.steps?.length ? undefined : shot.status);
     for (const step of shot.steps ?? []) await runStep(cdp, sessionId, step);
     // A step can load another page.
-    await requireGoodStatus(cdp, sessionId);
+    await requireGoodStatus(cdp, sessionId, shot.status);
     const banner = await evaluate(cdp, sessionId, `[...document.querySelectorAll("[id],[class]")].some(e =>
       /consent|cookie/i.test(e.id + " " + e.className) && e.getClientRects().length > 0)`);
     if (banner) console.warn(`capture: shot "${shot.name}": a consent or cookie banner is visible; it was not dismissed`);

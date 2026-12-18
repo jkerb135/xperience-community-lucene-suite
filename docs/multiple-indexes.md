@@ -39,7 +39,7 @@ Heartwood sells to the United States in dollars and to the United Kingdom in pou
 | The page `/search/uk` | `Features/Search/SearchController.cs`, `Views/Search/Mvc.cshtml` |
 | The GBP price of each product | `seed/model.py` (the `ProductPriceGBP` field), `seed/data.py` (`GBP_PRICES`), `seed/content.py` |
 
-1. The UK strategy derives from the Heartwood strategy and changes only the market. It writes each product's `ProductPriceGBP` as the price and buckets the price in pounds (Under £40, £40 – £119 and so on). A product without a GBP price is not sold in the UK, so the UK index leaves it out; the US index keeps it. Prices are never converted.
+1. The UK strategy derives from the Heartwood strategy and changes only the market. It writes each product's `ProductPriceGBP` as the price and buckets the price in pounds (the store page offers Under £40, £40 – £120, £120 – £240 and £240 and up). A product without a GBP price is not sold in the UK, so the UK index leaves it out; the US index keeps it. Prices are never converted.
 
    ```csharp
    public sealed class HeartwoodUkIndexingStrategy(…) : HeartwoodIndexingStrategy(…)
