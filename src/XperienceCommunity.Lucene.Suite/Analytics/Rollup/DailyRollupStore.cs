@@ -3,6 +3,7 @@ using System.Globalization;
 using CMS.DataEngine;
 
 using XperienceCommunity.Lucene.Suite.AbTesting;
+using XperienceCommunity.Lucene.Suite.Segments;
 
 namespace XperienceCommunity.Lucene.Suite.Analytics.Rollup;
 
@@ -13,6 +14,7 @@ internal sealed class DailyRollupStore(
     IInfoProvider<SearchDailyInfo> daily,
     IInfoProvider<ItemDailyInfo> itemDaily,
     IInfoProvider<TestDailyInfo> testDaily,
+    IInfoProvider<SegmentInfo> segments,
     IInfoProvider<SettingsKeyInfo> settingsKeys)
 {
     private const string DayFormat = "yyyy-MM-dd";
@@ -25,6 +27,7 @@ internal sealed class DailyRollupStore(
         nameof(SearchEventInfo.ResultCount), nameof(SearchEventInfo.LatencyMs), nameof(SearchEventInfo.IsSubmit),
         nameof(SearchEventInfo.DidYouMeanText), nameof(SearchEventInfo.DidYouMeanSource), nameof(SearchEventInfo.DidYouMeanOf),
         nameof(SearchEventInfo.Endpoint), nameof(SearchEventInfo.LanguageName), nameof(SearchEventInfo.TestGuid), nameof(SearchEventInfo.VariantKey),
+        nameof(SearchEventInfo.SegmentIds),
     ];
 
     private static readonly string[] InteractionColumns =
@@ -66,11 +69,13 @@ internal sealed class DailyRollupStore(
         // Endpoint and language names that differ only under the collation would collide in the daily unique keys, so each row takes its group's spelling.
         var endpoints = CollationCanonical(touchingIds, nameof(SearchEventInfo.Endpoint));
         var languages = CollationCanonical(touchingIds, nameof(SearchEventInfo.LanguageName));
+        // A deleted segment's rows are gone; its IDs on raw rows rolled later must not bring them back.
+        var existing = segments.Get().Column(nameof(SegmentInfo.SegmentID)).GetListResult<int>().ToHashSet();
         var searchRows = searchEvents.Get()
             .Columns(SearchColumns)
             .WhereIn(nameof(SearchEventInfo.SearchId), touchingIds)
             .GetEnumerableTypedResult()
-            .Select(ToRow)
+            .Select(row => ToRow(row, existing))
             .Select(row => row with
             {
                 Endpoint = Canonical(endpoints, row.IndexName, row.Endpoint),
@@ -101,7 +106,7 @@ internal sealed class DailyRollupStore(
         }
 
         return kpis
-            .GroupBy(kpi => (kpi.IndexName, kpi.Endpoint, kpi.LanguageName, canonical.GetValueOrDefault((kpi.IndexName, kpi.QueryText), kpi.QueryText)))
+            .GroupBy(kpi => (kpi.IndexName, kpi.Endpoint, kpi.LanguageName, canonical.GetValueOrDefault((kpi.IndexName, kpi.QueryText), kpi.QueryText), kpi.SegmentId))
             .Select(group => group
                 .OrderByDescending(kpi => kpi.Searches)
                 .ThenBy(kpi => kpi.QueryText, StringComparer.Ordinal)
@@ -134,6 +139,7 @@ internal sealed class DailyRollupStore(
             .ThenBy(kpi => kpi.Endpoint, StringComparer.Ordinal)
             .ThenBy(kpi => kpi.LanguageName, StringComparer.Ordinal)
             .ThenBy(kpi => kpi.QueryText, StringComparer.Ordinal)
+            .ThenBy(kpi => kpi.SegmentId)
             .ToList();
     }
 
@@ -211,9 +217,14 @@ internal sealed class DailyRollupStore(
             .WhereEquals(nameof(SettingsKeyInfo.KeyName), keyName)
             .GetScalarResult<string?>(null);
 
-    private static RawSearchRow ToRow(SearchEventInfo e) =>
+    /// <summary>Maps a raw search row onto the engine's input, keeping only the segment IDs of segments that still exist.</summary>
+    /// <param name="e">The raw row.</param>
+    /// <param name="existing">The IDs of the existing segments.</param>
+    /// <returns>The engine row.</returns>
+    private static RawSearchRow ToRow(SearchEventInfo e, HashSet<int> existing) =>
         new(e.SearchEventID, e.SearchId, e.Sequence, e.SessionId, e.ReceivedUtc, e.IndexName, e.QueryText, e.Page, e.PageSize, e.ResultCount, e.LatencyMs, e.IsSubmit,
-            e.DidYouMeanText, e.DidYouMeanSource, e.DidYouMeanOf, e.Endpoint, e.LanguageName, e.TestGuid, e.VariantKey);
+            e.DidYouMeanText, e.DidYouMeanSource, e.DidYouMeanOf, e.Endpoint, e.LanguageName, e.TestGuid, e.VariantKey,
+            e.SegmentIds?.Split(',').Select(id => int.TryParse(id, NumberStyles.None, CultureInfo.InvariantCulture, out int value) ? value : 0).Where(existing.Contains).ToList());
 
     private static RawInteractionRow ToRow(SearchInteractionInfo i) =>
         new(i.SearchInteractionID, i.SearchId, i.Sequence, i.ItemGuid, i.Position, i.Type, i.EventId, i.ReceivedUtc);
@@ -244,6 +255,7 @@ internal sealed class DailyRollupStore(
             DidYouMeanPopularAcceptedSearches = kpi.DidYouMeanPopularAcceptedSearches,
             DidYouMeanPopularHelpedSearches = kpi.DidYouMeanPopularHelpedSearches,
             DidYouMeanText = kpi.DidYouMeanText,
+            SegmentID = kpi.SegmentId,
         };
         for (int i = 0; i < SearchDailyInfo.LatencyBucketCount; i++)
         {
@@ -277,6 +289,7 @@ internal sealed class DailyRollupStore(
         IndexName = item.IndexName,
         Endpoint = item.Endpoint,
         LanguageName = item.LanguageName,
+        SegmentID = item.SegmentId,
         ItemGuid = item.ItemGuid,
         ClickedSearches = item.ClickedSearches,
         ClickPositionSum = item.ClickPositionSum,

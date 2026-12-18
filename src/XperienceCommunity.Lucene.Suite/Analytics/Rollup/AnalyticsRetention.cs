@@ -87,8 +87,10 @@ internal sealed class AnalyticsRetention(
     private void Fold(DateOnly lastSeenBefore, SuiteAnalyticsOptions options)
     {
         var surfacing = options.Surfacing;
+        // Decided on all searches, as surfacing decides; the group's segment rows are folded with it.
         var groups = daily.Get()
             .Columns(nameof(SearchDailyInfo.IndexName), nameof(SearchDailyInfo.QueryText))
+            .WhereEquals(nameof(SearchDailyInfo.SegmentID), 0)
             .WhereNotEmpty(nameof(SearchDailyInfo.QueryText))
             .GroupBy(nameof(SearchDailyInfo.IndexName), nameof(SearchDailyInfo.QueryText))
             // A day has one row per source and language, so days are counted distinctly, as surfacing counts them. Values are a date and ints, not input.
@@ -123,21 +125,22 @@ internal sealed class AnalyticsRetention(
             .WhereGreaterOrEquals(nameof(SearchDailyInfo.Day), rows.Min(row => row.Day))
             .WhereLessOrEquals(nameof(SearchDailyInfo.Day), rows.Max(row => row.Day))
             .GetEnumerableTypedResult()
-            .ToDictionary(other => (other.Day, other.IndexName, other.Endpoint, other.LanguageName));
+            .ToDictionary(other => (other.Day, other.IndexName, other.Endpoint, other.LanguageName, other.SegmentID));
 
-        // One "(other)" row per day, index, source and language; a day's endpoint and language spellings are already merged by the rollup, so they compare exactly.
-        var created = new Dictionary<(DateTime, string, string?, string?), SearchDailyInfo>();
+        // One "(other)" row per day, index, source, language and segment; a day's endpoint and language spellings are already merged by the
+        // rollup, so they compare exactly.
+        var created = new Dictionary<(DateTime, string, string?, string?, int), SearchDailyInfo>();
         var updated = new HashSet<SearchDailyInfo>();
         foreach (var row in rows)
         {
-            var key = (row.Day, row.IndexName, row.Endpoint, row.LanguageName);
+            var key = (row.Day, row.IndexName, row.Endpoint, row.LanguageName, row.SegmentID);
             if (others.TryGetValue(key, out var other))
             {
                 updated.Add(other);
             }
             else if (!created.TryGetValue(key, out other))
             {
-                created[key] = other = NewOther(row.Day, row.IndexName, row.Endpoint, row.LanguageName);
+                created[key] = other = NewOther(row.Day, row.IndexName, row.Endpoint, row.LanguageName, row.SegmentID);
             }
 
             AddCounts(other, row);
@@ -157,15 +160,16 @@ internal sealed class AnalyticsRetention(
         scope.Commit();
     }
 
-    /// <summary>A new, zeroed "(other)" row of one day, index, source and language.</summary>
+    /// <summary>A new, zeroed "(other)" row of one day, index, source, language and segment.</summary>
     /// <param name="day">The row's day.</param>
     /// <param name="indexName">The row's index.</param>
     /// <param name="endpoint">The row's endpoint; null for page searches.</param>
     /// <param name="languageName">The row's language; null for searches not limited to one.</param>
+    /// <param name="segmentId">The row's segment; 0 for all searches.</param>
     /// <returns>The unsaved row.</returns>
-    private static SearchDailyInfo NewOther(DateTime day, string indexName, string? endpoint, string? languageName)
+    private static SearchDailyInfo NewOther(DateTime day, string indexName, string? endpoint, string? languageName, int segmentId)
     {
-        var other = new SearchDailyInfo { Day = day, IndexName = indexName, Endpoint = endpoint, LanguageName = languageName, ClickPositionSum = 0 };
+        var other = new SearchDailyInfo { Day = day, IndexName = indexName, Endpoint = endpoint, LanguageName = languageName, SegmentID = segmentId, ClickPositionSum = 0 };
         // NULL marks the "(other)" bucket; '' is the browse bucket. Its Did you mean text stays NULL: folded queries had different suggestions.
         other.SetValue(nameof(SearchDailyInfo.QueryText), null);
         foreach (string column in IntCountColumns)

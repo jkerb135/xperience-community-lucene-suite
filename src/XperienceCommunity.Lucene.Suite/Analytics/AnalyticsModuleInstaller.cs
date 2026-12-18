@@ -50,9 +50,15 @@ internal sealed class AnalyticsModuleInstaller(
 
     internal const string InteractionReceivedIndexName = "IX_LuceneSuite_SearchInteraction_ReceivedUtc_SearchId";
 
-    internal const string DailyKeyIndexName = "IX_LuceneSuite_SearchDaily_Day_IndexName_Endpoint_LanguageName_QueryText";
+    internal const string DailyKeyIndexName = "IX_LuceneSuite_SearchDaily_Day_IndexName_Endpoint_LanguageName_QueryText_SegmentID";
 
-    internal const string ItemDailyKeyIndexName = "IX_LuceneSuite_ItemDaily_Day_IndexName_Endpoint_LanguageName_ItemGuid";
+    internal const string ItemDailyKeyIndexName = "IX_LuceneSuite_ItemDaily_Day_IndexName_Endpoint_LanguageName_ItemGuid_SegmentID";
+
+    /// <summary>The SearchDaily unique key of versions 17 to 24, without the segment; dropped when found.</summary>
+    internal const string LanguageDailyKeyIndexName = "IX_LuceneSuite_SearchDaily_Day_IndexName_Endpoint_LanguageName_QueryText";
+
+    /// <summary>The ItemDaily unique key of versions 17 to 24, without the segment; dropped when found.</summary>
+    internal const string LanguageItemDailyKeyIndexName = "IX_LuceneSuite_ItemDaily_Day_IndexName_Endpoint_LanguageName_ItemGuid";
 
     /// <summary>The SearchDaily unique key of versions 15 and 16, without the language; dropped when found.</summary>
     internal const string EndpointDailyKeyIndexName = "IX_LuceneSuite_SearchDaily_Day_IndexName_Endpoint_QueryText";
@@ -122,12 +128,13 @@ internal sealed class AnalyticsModuleInstaller(
         EnsureClass(resource, SearchInteractionInfo.TYPEINFO, "Lucene Suite search interaction", SearchInteractionForm());
         EnsureReceivedIndex(InteractionReceivedIndexName, SearchInteractionInfo.CLASS_NAME);
 
-        // Version 3: daily KPIs. Since version 15 the unique key includes the endpoint and since version 17 the language; this step runs on
-        // every start, so it must create the current key and drop the older ones, or an old key would come back and reject a second source's
-        // or language's row.
+        // Version 3: daily KPIs. Since version 15 the unique key includes the endpoint, since version 17 the language and since version 25 the
+        // segment; this step runs on every start, so it must create the current key and drop the older ones, or an old key would come back and
+        // reject a second source's, language's or segment's row.
         EnsureClass(resource, SearchDailyInfo.TYPEINFO, "Lucene Suite search daily KPIs", SearchDailyForm());
         DropIndexIfExists(LegacyDailyKeyIndexName, SearchDailyInfo.CLASS_NAME);
         DropIndexIfExists(EndpointDailyKeyIndexName, SearchDailyInfo.CLASS_NAME);
+        DropIndexIfExists(LanguageDailyKeyIndexName, SearchDailyInfo.CLASS_NAME);
         CreateAscendingIndex(
             DailyKeyIndexName,
             SearchDailyInfo.CLASS_NAME,
@@ -136,7 +143,8 @@ internal sealed class AnalyticsModuleInstaller(
             nameof(SearchDailyInfo.IndexName),
             nameof(SearchDailyInfo.Endpoint),
             nameof(SearchDailyInfo.LanguageName),
-            nameof(SearchDailyInfo.QueryText));
+            nameof(SearchDailyInfo.QueryText),
+            nameof(SearchDailyInfo.SegmentID));
         EnsureWatermarkKey();
 
         // Version 4: search rules.
@@ -178,10 +186,12 @@ internal sealed class AnalyticsModuleInstaller(
                 "A visitor clicked a site search result. Title: the result and its position; value: the search text with emails and long numbers removed. Logged only for contacts tracked with consent.");
         }
 
-        // Version 8: per-item daily popularity; the key gained the endpoint in version 15 and the language in version 17, as for SearchDaily above.
+        // Version 8: per-item daily popularity; the key gained the endpoint in version 15, the language in version 17 and the segment in version
+        // 25, as for SearchDaily above.
         EnsureClass(resource, ItemDailyInfo.TYPEINFO, "Lucene Suite item daily popularity", ItemDailyForm());
         DropIndexIfExists(LegacyItemDailyKeyIndexName, ItemDailyInfo.CLASS_NAME);
         DropIndexIfExists(EndpointItemDailyKeyIndexName, ItemDailyInfo.CLASS_NAME);
+        DropIndexIfExists(LanguageItemDailyKeyIndexName, ItemDailyInfo.CLASS_NAME);
         CreateAscendingIndex(
             ItemDailyKeyIndexName,
             ItemDailyInfo.CLASS_NAME,
@@ -190,7 +200,8 @@ internal sealed class AnalyticsModuleInstaller(
             nameof(ItemDailyInfo.IndexName),
             nameof(ItemDailyInfo.Endpoint),
             nameof(ItemDailyInfo.LanguageName),
-            nameof(ItemDailyInfo.ItemGuid));
+            nameof(ItemDailyInfo.ItemGuid),
+            nameof(ItemDailyInfo.SegmentID));
 
         // Version 9: stopword sets.
         EnsureClass(resource, StopwordSetInfo.TYPEINFO, "Lucene Suite stopword set", StopwordSetForm());
@@ -259,7 +270,8 @@ internal sealed class AnalyticsModuleInstaller(
         // Version 24: report segments.
         EnsureClass(resource, SegmentInfo.TYPEINFO, "Lucene Suite report segment", SegmentForm());
 
-        // Version 25: the nullable SegmentIds column, added to an older SearchEvent class by its step above.
+        // Version 25: the nullable SegmentIds column, added to an older SearchEvent class by its step above, and the SegmentID columns (0 for
+        // existing rows) and unique keys of SearchDaily and ItemDaily, added and replaced by their steps above.
 
         if (installed < Version)
         {
@@ -350,6 +362,9 @@ internal sealed class AnalyticsModuleInstaller(
         // Nullable: searches not limited to a language and rows rolled up before version 17 have none.
         Add(form, nameof(SearchDailyInfo.LanguageName), FieldDataType.Text, SearchEventInfo.LanguageNameMaxLength, allowEmpty: true);
 
+        // Required with a default, so rows rolled up before version 25 become the rows of all searches.
+        Add(form, nameof(SearchDailyInfo.SegmentID), FieldDataType.Integer, defaultValue: "0");
+
         return form;
     }
 
@@ -364,6 +379,7 @@ internal sealed class AnalyticsModuleInstaller(
         Add(form, nameof(ItemDailyInfo.Conversions), FieldDataType.Integer);
         Add(form, nameof(ItemDailyInfo.Endpoint), FieldDataType.Text, SearchEventInfo.EndpointMaxLength, allowEmpty: true);
         Add(form, nameof(ItemDailyInfo.LanguageName), FieldDataType.Text, SearchEventInfo.LanguageNameMaxLength, allowEmpty: true);
+        Add(form, nameof(ItemDailyInfo.SegmentID), FieldDataType.Integer, defaultValue: "0");
         return form;
     }
 
@@ -803,8 +819,16 @@ internal sealed class AnalyticsModuleInstaller(
     private static int ParseVersion(SettingsKeyInfo key) =>
         int.TryParse(key.KeyValue, NumberStyles.Integer, CultureInfo.InvariantCulture, out int value) ? value : 0;
 
-    private static void Add(FormInfo form, string name, string dataType, int size = 0, bool allowEmpty = false) =>
-        form.AddFormItem(new FormFieldInfo
+    /// <summary>Declares one visible column on a form definition.</summary>
+    /// <param name="form">The form receiving the column.</param>
+    /// <param name="name">The column name.</param>
+    /// <param name="dataType">A <see cref="FieldDataType"/> value.</param>
+    /// <param name="size">Text length; 0 for other types.</param>
+    /// <param name="allowEmpty">Whether the column allows NULL.</param>
+    /// <param name="defaultValue">The column's default, or null for none.</param>
+    private static void Add(FormInfo form, string name, string dataType, int size = 0, bool allowEmpty = false, string? defaultValue = null)
+    {
+        var field = new FormFieldInfo
         {
             Name = name,
             DataType = dataType,
@@ -812,5 +836,13 @@ internal sealed class AnalyticsModuleInstaller(
             AllowEmpty = allowEmpty,
             Visible = true,
             Enabled = true,
-        }, -1);
+        };
+        if (defaultValue is not null)
+        {
+            // The column's database default, which fills existing rows when the column is added.
+            field.SetPropertyValue(FormFieldPropertyEnum.DefaultValue, defaultValue);
+        }
+
+        form.AddFormItem(field, -1);
+    }
 }

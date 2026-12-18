@@ -394,23 +394,28 @@ internal sealed class SearchReportService(
         return range;
     }
 
-    /// <summary>The SQL condition (with a leading AND) that keeps the rows of the range's source and language, adding their parameters.</summary>
-    /// <param name="range">The source and language counted.</param>
+    /// <summary>The SQL condition (with a leading AND) that keeps the rows of the range's segment, source and language, adding their parameters.</summary>
+    /// <param name="range">The segment, source and language counted.</param>
     /// <param name="prefix">The table alias with its dot, or empty; a constant, never input.</param>
-    /// <param name="parameters">The statement's parameters; receives <c>@Endpoint</c> for an endpoint source and <c>@LanguageName</c> for a named language.</param>
-    /// <returns>Empty for all sources and every language.</returns>
+    /// <param name="parameters">
+    /// The statement's parameters; receives <c>@SegmentID</c>, <c>@Endpoint</c> for an endpoint source and <c>@LanguageName</c> for a named language.
+    /// </param>
+    /// <returns>The segment condition, then the source and language conditions when they are set.</returns>
     private static string FilterSql(ReportRange range, string prefix, QueryDataParameters parameters)
     {
+        // Always: a segment's rows repeat counts already in the rows of all searches.
+        parameters.Add("@SegmentID", range.SegmentId);
+        string filter = $" AND {prefix}SegmentID = @SegmentID";
+
         // Parameters, compared under the columns' case-insensitive collation like WhereEquals.
-        string filter = string.Empty;
         if (range.Source.IsPages)
         {
-            filter = $" AND {prefix}Endpoint IS NULL";
+            filter += $" AND {prefix}Endpoint IS NULL";
         }
         else if (range.Source.EndpointName is { } endpoint)
         {
             parameters.Add("@Endpoint", endpoint);
-            filter = $" AND {prefix}Endpoint = @Endpoint";
+            filter += $" AND {prefix}Endpoint = @Endpoint";
         }
 
         if (range.WithoutLanguage)

@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging;
 
 using XperienceCommunity.Lucene.Suite.AbTesting;
 using XperienceCommunity.Lucene.Suite.Analytics;
+using XperienceCommunity.Lucene.Suite.Segments;
 
 [assembly: AssemblyDiscoverable]
 [assembly: RegisterModule(typeof(AnalyticsModule))]
@@ -34,6 +35,13 @@ internal sealed class AnalyticsModule : Module
         TestInfo.TYPEINFO.Events.Delete.After += (_, e) =>
             parameters.Services.GetRequiredService<IInfoProvider<TestDailyInfo>>()
                 .BulkDelete(new WhereCondition().WhereEquals(nameof(TestDailyInfo.TestGuid), ((TestInfo)e.Object).TestGuid));
+        // A segment's daily rows count only its searches and refer to it by ID, so they are deleted with it.
+        SegmentInfo.TYPEINFO.Events.Delete.After += (_, e) =>
+        {
+            var where = new WhereCondition().WhereEquals(nameof(SearchDailyInfo.SegmentID), ((SegmentInfo)e.Object).SegmentID);
+            parameters.Services.GetRequiredService<IInfoProvider<SearchDailyInfo>>().BulkDelete(where);
+            parameters.Services.GetRequiredService<IInfoProvider<ItemDailyInfo>>().BulkDelete(where);
+        };
         ApplicationEvents.Initialized.Execute += (_, _) => Install();
     }
 

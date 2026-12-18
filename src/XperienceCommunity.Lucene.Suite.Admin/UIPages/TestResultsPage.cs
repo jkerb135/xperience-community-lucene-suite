@@ -363,6 +363,8 @@ public sealed class TestResultsPage(
     /// <returns>The sum. Reads the database.</returns>
     private int IndexSearches(DateOnly from, DateOnly to) => searchDays.Get()
         .WhereEquals(nameof(SearchDailyInfo.IndexName), IndexName())
+        // All searches; segment rows repeat their counts.
+        .WhereEquals(nameof(SearchDailyInfo.SegmentID), 0)
         .WhereGreaterOrEquals(nameof(SearchDailyInfo.Day), RollupScheduler.Midnight(from))
         .WhereLessOrEquals(nameof(SearchDailyInfo.Day), RollupScheduler.Midnight(to))
         .Column(new AggregatedColumn(AggregationType.Sum, nameof(SearchDailyInfo.Searches)).As(nameof(SearchDailyInfo.Searches)))

@@ -211,6 +211,8 @@ internal class SuggestionSource(
                 new AggregatedColumn(AggregationType.Sum, searches).As(searches),
                 new AggregatedColumn(AggregationType.Sum, zero).As(zero))
             .WhereEquals(nameof(SearchDailyInfo.IndexName), indexName)
+            // All searches; segment rows repeat their counts.
+            .WhereEquals(nameof(SearchDailyInfo.SegmentID), 0)
             .WhereGreaterOrEquals(nameof(SearchDailyInfo.Day), RollupScheduler.Midnight(from))
             .WhereLessOrEquals(nameof(SearchDailyInfo.Day), RollupScheduler.Midnight(to))
             .WhereNotEmpty(nameof(SearchDailyInfo.QueryText))

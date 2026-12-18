@@ -553,6 +553,31 @@ public sealed class RollupEngineTests
             string.Join(',', Enumerable.Range(0, SearchDailyInfo.LatencyBucketCount).Select(i => kpis.Sum(kpi => kpi.LatencyBuckets[i]))));
     }
 
+    // Bug: segment rows leak into the all-searches totals (double counting), a search's clicks or conversions land in a segment it did not
+    // match, or a segment counts another segment's searches.
+    [Fact]
+    public void Segments_CountOnlyTheirOwnSearchesClicksAndConversions_AndLeaveTheAllSearchesRowsUnchanged()
+    {
+        var (s1, s2, s3) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var (x, y, z) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        RawSearchRow[] plain = [Row(s1, 1, 0, "coffee"), Row(s2, 1, 5, "coffee", results: 0), Row(s3, 1, 10, "tea")];
+        RawSearchRow[] segmented = [plain[0] with { SegmentIds = [3, 7] }, plain[1] with { SegmentIds = [7, 7] }, plain[2]];
+        RawInteractionRow[] interactions = [Click(s1, 1, 20, 2, x), Conversion(s2, 1, 30, y), Click(s3, 1, 40, 1, z)];
+
+        var withSegments = RollAll(segmented, interactions);
+        var without = RollAll(plain, interactions);
+
+        Assert.Equal(JsonSerializer.Serialize(without.Kpis), JsonSerializer.Serialize(withSegments.Kpis.Where(kpi => kpi.SegmentId == 0)));
+        Assert.Equal(without.Items, withSegments.Items.Where(item => item.SegmentId == 0));
+        Assert.Equal(
+            ["3|coffee|1,0,1,1,2,0,0", "7|coffee|2,1,1,1,2,1,1"],
+            withSegments.Kpis.Where(kpi => kpi.SegmentId != 0)
+                .Select(kpi => $"{kpi.SegmentId}|{kpi.QueryText}|{kpi.Searches},{kpi.ZeroResultSearches},{kpi.ClickedSearches},{kpi.Clicks},{kpi.ClickPositionSum},{kpi.ConvertedSearches},{kpi.Conversions}"));
+        Assert.Equal(
+            new[] { (3, x, 1, 0), (7, x, 1, 0), (7, y, 0, 1) }.Order(),
+            withSegments.Items.Where(item => item.SegmentId != 0).Select(item => (item.SegmentId, item.ItemGuid, item.ClickedSearches, item.Conversions)).Order());
+    }
+
     internal static RawSearchRow RowAt(
         Guid searchId,
         int sequence,

@@ -373,14 +373,14 @@ public sealed class AnalyticsInstallerDatabaseTests
         Assert.Equal(definitions, kept.Select(ClassDefinition).ToArray());
         Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_Class WHERE ClassName = '{ItemDailyInfo.CLASS_NAME}' AND ClassDisplayName = 'Lucene Suite item daily popularity'"));
         Assert.Equal(
-            "ClickedSearches:int,ClickPositionSum:bigint,Conversions:int,Day:date,IndexName:nvarchar,ItemDailyID:int,ItemGuid:uniqueidentifier",
+            "ClickedSearches:int,ClickPositionSum:bigint,Conversions:int,Day:date,IndexName:nvarchar,ItemDailyID:int,ItemGuid:uniqueidentifier,SegmentID:int",
             string.Join(',', Strings(
                 """
                 SELECT c.name + ':' + t.name FROM sys.columns c JOIN sys.types t ON t.user_type_id = c.user_type_id
                 WHERE c.object_id = OBJECT_ID('LuceneSuite_ItemDaily') AND c.is_nullable = 0 ORDER BY c.name
                 """)));
         Assert.Equal(
-            "Day,IndexName,Endpoint,LanguageName,ItemGuid",
+            "Day,IndexName,Endpoint,LanguageName,ItemGuid,SegmentID",
             string.Join(',', Strings(
                 $"""
                 SELECT c.name FROM sys.indexes i JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
@@ -1396,6 +1396,87 @@ public sealed class AnalyticsInstallerDatabaseTests
             string.Join(',', Columns("LuceneSuite_Segment")));
     }
 
+    // Bug: the upgrade fails on a database with daily rows, leaves existing rows outside the all-searches rows every report reads, keeps the old
+    // keys (a segment's row would be a duplicate key), or a second start changes something again.
+    [DatabaseFact]
+    public void Version24DatabaseWithDailyRows_UpgradesToVersion25_AddingTheSegmentColumns_AndExistingRowsCountAllSearches()
+    {
+        var services = KenticoServices.Value;
+        CreateInstaller(services).Install();
+        Assert.True(AnalyticsModuleInstaller.Version >= 25);
+
+        // Put the three classes back in their version 24 shape: no segment columns, and the daily keys without SegmentID.
+        foreach (var (table, newKey, oldKey, keyColumns) in new[]
+        {
+            ("LuceneSuite_SearchDaily", AnalyticsModuleInstaller.DailyKeyIndexName, AnalyticsModuleInstaller.LanguageDailyKeyIndexName, "Day, IndexName, Endpoint, LanguageName, QueryText"),
+            ("LuceneSuite_ItemDaily", AnalyticsModuleInstaller.ItemDailyKeyIndexName, AnalyticsModuleInstaller.LanguageItemDailyKeyIndexName, "Day, IndexName, Endpoint, LanguageName, ItemGuid"),
+        })
+        {
+            Execute(
+                $"""
+                DELETE FROM [{table}] WHERE SegmentID <> 0;
+                DROP INDEX [{newKey}] ON [{table}];
+                DECLARE @default sysname = (SELECT d.name FROM sys.default_constraints d JOIN sys.columns c ON c.object_id = d.parent_object_id AND c.column_id = d.parent_column_id
+                    WHERE d.parent_object_id = OBJECT_ID('{table}') AND c.name = 'SegmentID');
+                IF @default IS NOT NULL EXEC('ALTER TABLE [{table}] DROP CONSTRAINT [' + @default + ']');
+                """);
+            DropColumns(table.Replace('_', '.'), nameof(SearchDailyInfo.SegmentID));
+            Execute($"CREATE UNIQUE INDEX [{oldKey}] ON [{table}] ({keyColumns});");
+        }
+
+        DropColumns(SearchEventInfo.CLASS_NAME, nameof(SearchEventInfo.SegmentIds));
+        SetInstalledVersion(24);
+        Execute(
+            $"""
+            DELETE FROM LuceneSuite_SearchDaily WHERE IndexName = 'upgrade-test';
+            DELETE FROM LuceneSuite_ItemDaily WHERE IndexName = 'upgrade-test';
+            {DailyInsert(null)}
+            {DailyInsert("'/api/store'")}
+            {ItemInsert(null)}
+            """);
+
+        CreateInstaller(services).Install();
+        string[] definitions = [ClassDefinition(SearchEventInfo.CLASS_NAME), ClassDefinition(SearchDailyInfo.CLASS_NAME), ClassDefinition(ItemDailyInfo.CLASS_NAME)];
+        CreateInstaller(services).Install();
+
+        AssertInstalledOnce();
+        Assert.Equal(definitions, new[] { ClassDefinition(SearchEventInfo.CLASS_NAME), ClassDefinition(SearchDailyInfo.CLASS_NAME), ClassDefinition(ItemDailyInfo.CLASS_NAME) });
+        Assert.Equal(0, Scalar(
+            $"""
+            SELECT COUNT(*) FROM sys.indexes
+            WHERE name IN ('{AnalyticsModuleInstaller.LanguageDailyKeyIndexName}', '{AnalyticsModuleInstaller.LanguageItemDailyKeyIndexName}')
+            """));
+        Assert.Equal(
+            ["LuceneSuite_ItemDaily:SegmentID:int:0", "LuceneSuite_SearchDaily:SegmentID:int:0", "LuceneSuite_SearchEvent:SegmentIds:nvarchar:1"],
+            Strings(
+                """
+                SELECT OBJECT_NAME(c.object_id) + ':' + c.name + ':' + t.name + ':' + CAST(c.is_nullable AS nvarchar(1))
+                FROM sys.columns c JOIN sys.types t ON t.user_type_id = c.user_type_id
+                WHERE c.name IN ('SegmentID', 'SegmentIds') AND c.object_id IN (OBJECT_ID('LuceneSuite_SearchEvent'), OBJECT_ID('LuceneSuite_SearchDaily'), OBJECT_ID('LuceneSuite_ItemDaily'))
+                ORDER BY 1
+                """));
+        Assert.Equal(2, Scalar("SELECT COUNT(*) FROM LuceneSuite_SearchDaily WHERE IndexName = 'upgrade-test' AND SegmentID = 0"));
+        Assert.Equal(1, Scalar("SELECT COUNT(*) FROM LuceneSuite_ItemDaily WHERE IndexName = 'upgrade-test' AND SegmentID = 0"));
+
+        // A segment's row of the same day, index, source, language and query or item is no longer a duplicate key.
+        Execute(
+            """
+            INSERT INTO LuceneSuite_SearchDaily (Day, IndexName, QueryText, Searches, ZeroResultSearches, SubmittedSearches, ClickedSearches, Clicks, ClickPositionSum, ConvertedSearches, Conversions, SessionCount,
+                LatencyBucket0, LatencyBucket1, LatencyBucket2, LatencyBucket3, LatencyBucket4, LatencyBucket5, LatencyBucket6, LatencyBucket7, LatencyBucket8, LatencyBucket9, SegmentID)
+            SELECT Day, IndexName, QueryText, Searches, ZeroResultSearches, SubmittedSearches, ClickedSearches, Clicks, ClickPositionSum, ConvertedSearches, Conversions, SessionCount,
+                LatencyBucket0, LatencyBucket1, LatencyBucket2, LatencyBucket3, LatencyBucket4, LatencyBucket5, LatencyBucket6, LatencyBucket7, LatencyBucket8, LatencyBucket9, 5
+            FROM LuceneSuite_SearchDaily WHERE IndexName = 'upgrade-test' AND Endpoint IS NULL;
+            INSERT INTO LuceneSuite_ItemDaily (Day, IndexName, ItemGuid, ClickedSearches, ClickPositionSum, Conversions, SegmentID)
+            VALUES ('2026-12-01', 'upgrade-test', '00000000-0000-0000-0000-000000000001', 1, 1, 0, 5);
+            """);
+        Assert.Throws<SqlException>(() => Execute(DailyInsert(null)));
+        Execute(
+            """
+            DELETE FROM LuceneSuite_SearchDaily WHERE IndexName = 'upgrade-test';
+            DELETE FROM LuceneSuite_ItemDaily WHERE IndexName = 'upgrade-test';
+            """);
+    }
+
     /// <summary>Puts a class back in an older shape: the columns gone from both its table and its class definition.</summary>
     private static void DropColumns(string className, params string[] columns)
     {
@@ -1523,11 +1604,11 @@ public sealed class AnalyticsInstallerDatabaseTests
         {
             (SearchEventInfo.CLASS_NAME, AnalyticsModuleInstaller.ReceivedIndexName, 2, 0),
             (SearchInteractionInfo.CLASS_NAME, AnalyticsModuleInstaller.InteractionReceivedIndexName, 2, 0),
-            (SearchDailyInfo.CLASS_NAME, AnalyticsModuleInstaller.DailyKeyIndexName, 5, 1),
+            (SearchDailyInfo.CLASS_NAME, AnalyticsModuleInstaller.DailyKeyIndexName, 6, 1),
             (RuleInfo.CLASS_NAME, AnalyticsModuleInstaller.RuleIndexName, 1, 0),
             (SynonymInfo.CLASS_NAME, AnalyticsModuleInstaller.SynonymIndexName, 1, 0),
             (BlockedSuggestionInfo.CLASS_NAME, AnalyticsModuleInstaller.BlockedSuggestionIndexName, 1, 0),
-            (ItemDailyInfo.CLASS_NAME, AnalyticsModuleInstaller.ItemDailyKeyIndexName, 5, 1),
+            (ItemDailyInfo.CLASS_NAME, AnalyticsModuleInstaller.ItemDailyKeyIndexName, 6, 1),
             (StopwordSetInfo.CLASS_NAME, AnalyticsModuleInstaller.StopwordSetIndexName, 1, 0),
             (IndexSettingsInfo.CLASS_NAME, AnalyticsModuleInstaller.IndexSettingsIndexName, 1, 1),
             (SearchDefinitionInfo.CLASS_NAME, AnalyticsModuleInstaller.SearchDefinitionIndexName, 1, 1),

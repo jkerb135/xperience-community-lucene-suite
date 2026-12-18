@@ -8,6 +8,7 @@ namespace XperienceCommunity.Lucene.Suite.Analytics.Rollup;
 /// <see cref="Endpoint"/> is the search endpoint that answered the row; null for page searches.
 /// <see cref="LanguageName"/> is the content language the row's search was limited to; null when it searched every language.
 /// <see cref="TestGuid"/> and <see cref="VariantKey"/> are the A/B test variant the row counts toward; null when none.
+/// <see cref="SegmentIds"/> are the existing report segments the row matched; null when none.
 /// </remarks>
 internal sealed record RawSearchRow(
     int Id,
@@ -28,4 +29,5 @@ internal sealed record RawSearchRow(
     string? Endpoint = null,
     string? LanguageName = null,
     Guid? TestGuid = null,
-    string? VariantKey = null);
+    string? VariantKey = null,
+    IReadOnlyList<int>? SegmentIds = null);

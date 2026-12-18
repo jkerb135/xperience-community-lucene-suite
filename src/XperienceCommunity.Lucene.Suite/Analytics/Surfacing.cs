@@ -17,6 +17,8 @@ internal static class Surfacing
         daily.Get()
             .Column(nameof(SearchDailyInfo.QueryText))
             .WhereEquals(nameof(SearchDailyInfo.IndexName), indexName)
+            // All searches: segment rows repeat their counts, and a segment never names a query the whole index would not.
+            .WhereEquals(nameof(SearchDailyInfo.SegmentID), 0)
             .WhereNotNull(nameof(SearchDailyInfo.QueryText))
             .GroupBy(nameof(SearchDailyInfo.QueryText))
             // A day has one row per source and language, so days are counted distinctly; otherwise a query would surface before the privacy threshold. Values are validated ints.

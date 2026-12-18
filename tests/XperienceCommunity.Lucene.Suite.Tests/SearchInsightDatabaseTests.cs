@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Text.Json;
 
 using CMS.DataEngine;
 using CMS.Helpers;
@@ -45,6 +46,26 @@ public sealed class SearchInsightDatabaseTests(ITestOutputHelper output)
         Assert.Equal((20L, 10L, 0L, 20L, 0L, 10L), (alpha.Searches, alpha.ZeroResultSearches, alpha.ClickedSearches, alpha.PreviousSearches, alpha.PreviousZeroResultSearches, alpha.PreviousClickedSearches));
         Assert.Equal(new LatencyPercentile(50, false), alpha.LatencyP95);
         Assert.Equal((0L, 0L), (rows[2].PreviousSearches, rows[2].PreviousClickedSearches));
+    }
+
+    // Bug: insights sum the segment rows stored beside the all-searches rows (inflated counts, findings past their thresholds), or a chosen
+    // segment's range reads other segments' rows.
+    [DatabaseFact]
+    public void Insights_CountAllSearchesOnce_WhenSegmentRowsAreStoredToo_AndASegmentRangeReadsOnlyItsRows()
+    {
+        Seed();
+        var range = new ReportRange(Index, From, To);
+        string before = JsonSerializer.Serialize(Service().Insights(Index, From, To));
+        var aggregate = Service().Aggregate(range);
+
+        RollupDb.CopyAsSegment(5);
+        RollupDb.CopyAsSegment(6);
+        Execute("UPDATE LuceneSuite_SearchDaily SET Searches = Searches * 2 WHERE SegmentID = 6");
+
+        Assert.Equal(before, JsonSerializer.Serialize(Service().Insights(Index, From, To)));
+        Assert.Equal(JsonSerializer.Serialize(aggregate), JsonSerializer.Serialize(Service().Aggregate(range)));
+        Assert.Equal(JsonSerializer.Serialize(aggregate), JsonSerializer.Serialize(Service().Aggregate(range with { SegmentId = 5 })));
+        Assert.Empty(Service().Aggregate(range with { SegmentId = 7 }).Rows);
     }
 
     [DatabaseFact]

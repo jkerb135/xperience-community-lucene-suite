@@ -48,6 +48,21 @@ public sealed class SuggestionSourceDatabaseTests
         Assert.Equal(["coffee mostly", "coffee acme"], await Source(cacheMinutes: 0, maxCandidates: 2).SuggestAsync(Index, "coffee"));
     }
 
+    // Bug: suggestions sum the segment rows stored beside the all-searches rows, so texts below the search threshold are suggested.
+    [DatabaseFact]
+    public async Task Candidates_CountAllSearchesOnce_WhenSegmentRowsAreStoredToo()
+    {
+        await LeaveTestContext();
+        Seed(Index);
+        var before = await Source(cacheMinutes: 0).SuggestAsync(Index, "coffee", 20);
+
+        RollupDb.CopyAsSegment(5);
+        RollupDb.CopyAsSegment(6);
+        RollupDb.CopyAsSegment(7);
+
+        Assert.Equal(before, await Source(cacheMinutes: 0).SuggestAsync(Index, "coffee", 20));
+    }
+
     [DatabaseFact]
     public async Task EverySuggestion_IsANamedQueryOfTheReports_ForTheSameDays()
     {

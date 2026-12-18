@@ -26,14 +26,15 @@ internal sealed record RollupSettings(TimeSpan TextChangeWindow, TimeSpan Attrib
 /// </remarks>
 internal static class RollupEngine
 {
-    /// <summary>The key item counts are kept under: the index, endpoint and language of the logical search, and the item.</summary>
-    private readonly record struct ItemKey(string IndexName, string? Endpoint, string? LanguageName, Guid ItemGuid);
+    /// <summary>The key item counts are kept under: the index, endpoint and language of the logical search, the item, and one of its segments.</summary>
+    private readonly record struct ItemKey(string IndexName, string? Endpoint, string? LanguageName, Guid ItemGuid, int SegmentId);
 
     /// <summary>
     /// Rolls up the logical searches that start on <paramref name="day"/> (UTC): query KPIs ordered by index, endpoint, language and query text,
     /// and item KPIs ordered by index, endpoint, language and ItemGuid, counted at the same points as the query KPIs' clicks and conversions. A
     /// logical search belongs to the index, endpoint and language of its first row, so a search id continued from another source or in another
-    /// language counts once, under its first source and language.
+    /// language counts once, under its first source and language. Every KPI is written for segment 0 (all searches) and again for each report
+    /// segment the logical search's first row matched.
     /// </summary>
     public static DailyRollup Roll(
         DateOnly day,
@@ -63,24 +64,28 @@ internal static class RollupEngine
         var acceptances = DidYouMeanAcceptances(segmented, settings);
 
         var kpis = owned
-            .GroupBy(tally => (tally.Search.First.IndexName, tally.Search.First.Endpoint, tally.Search.First.LanguageName, tally.CountedText))
-            .Select(group => Kpi(day, group.Key.IndexName, group.Key.CountedText, group.ToList(), acceptances) with
+            .SelectMany(tally => tally.Segments.Select(segment => (Tally: tally, Segment: segment)))
+            .GroupBy(entry => (entry.Tally.Search.First.IndexName, entry.Tally.Search.First.Endpoint, entry.Tally.Search.First.LanguageName, entry.Tally.CountedText, entry.Segment))
+            .Select(group => Kpi(day, group.Key.IndexName, group.Key.CountedText, group.Select(entry => entry.Tally).ToList(), acceptances) with
             {
                 Endpoint = group.Key.Endpoint,
                 LanguageName = group.Key.LanguageName,
+                SegmentId = group.Key.Segment,
             })
             .OrderBy(kpi => kpi.IndexName, StringComparer.Ordinal)
             .ThenBy(kpi => kpi.Endpoint, StringComparer.Ordinal)
             .ThenBy(kpi => kpi.LanguageName, StringComparer.Ordinal)
             .ThenBy(kpi => kpi.QueryText, StringComparer.Ordinal)
+            .ThenBy(kpi => kpi.SegmentId)
             .ToList();
         var itemKpis = items
             .OrderBy(item => item.Key.IndexName, StringComparer.Ordinal)
             .ThenBy(item => item.Key.Endpoint, StringComparer.Ordinal)
             .ThenBy(item => item.Key.LanguageName, StringComparer.Ordinal)
             .ThenBy(item => item.Key.ItemGuid)
+            .ThenBy(item => item.Key.SegmentId)
             .Select(item => new ItemKpi(
-                day, item.Key.IndexName, item.Key.ItemGuid, item.Value.ClickedSearches, item.Value.ClickPositionSum, item.Value.Conversions, item.Key.Endpoint, item.Key.LanguageName))
+                day, item.Key.IndexName, item.Key.ItemGuid, item.Value.ClickedSearches, item.Value.ClickPositionSum, item.Value.Conversions, item.Key.Endpoint, item.Key.LanguageName, item.Key.SegmentId))
             .ToList();
         return new DailyRollup(kpis, itemKpis) { Tests = TestKpis(day, owned) };
     }
@@ -183,7 +188,10 @@ internal static class RollupEngine
             if (interaction.Type == SearchInteractionType.Conversion)
             {
                 owner.Tally.Conversions++;
-                ItemOf(items, owner.Tally, interaction).Conversions++;
+                foreach (int segment in owner.Tally.Segments)
+                {
+                    ItemOf(items, owner.Tally, interaction, segment).Conversions++;
+                }
             }
             else if (interaction.Type == SearchInteractionType.Click
                 && interaction.Position is int position
@@ -193,9 +201,12 @@ internal static class RollupEngine
             {
                 owner.Tally.ClickPositionSum += position;
                 owner.Tally.ClickedSequences.Add(owner.Row.Sequence);
-                ref var item = ref ItemOf(items, owner.Tally, interaction);
-                item.ClickedSearches++;
-                item.ClickPositionSum += position;
+                foreach (int segment in owner.Tally.Segments)
+                {
+                    ref var item = ref ItemOf(items, owner.Tally, interaction, segment);
+                    item.ClickedSearches++;
+                    item.ClickPositionSum += position;
+                }
             }
         }
     }
@@ -236,13 +247,20 @@ internal static class RollupEngine
         return acceptances;
     }
 
-    /// <summary>The item counts an interaction adds to: those of its item under the index, endpoint and language of the logical search it belongs to.</summary>
-    /// <param name="items">Item counts by (index, endpoint, language, item).</param>
+    /// <summary>
+    /// The item counts an interaction adds to: those of its item under the index, endpoint and language of the logical search it belongs to, in
+    /// one of the search's segments.
+    /// </summary>
+    /// <param name="items">Item counts by (index, endpoint, language, item, segment).</param>
     /// <param name="tally">The logical search the interaction is attributed to.</param>
     /// <param name="interaction">The click or conversion.</param>
+    /// <param name="segment">0 for all searches, else one of the search's segments.</param>
     /// <returns>A reference to the counts, added as zeros when new.</returns>
-    private static ref ItemCounts ItemOf(Dictionary<ItemKey, ItemCounts> items, Tally tally, RawInteractionRow interaction) =>
-        ref CollectionsMarshal.GetValueRefOrAddDefault(items, new ItemKey(tally.Search.First.IndexName, tally.Search.First.Endpoint, tally.Search.First.LanguageName, interaction.ItemGuid), out _);
+    private static ref ItemCounts ItemOf(Dictionary<ItemKey, ItemCounts> items, Tally tally, RawInteractionRow interaction, int segment) =>
+        ref CollectionsMarshal.GetValueRefOrAddDefault(
+            items,
+            new ItemKey(tally.Search.First.IndexName, tally.Search.First.Endpoint, tally.Search.First.LanguageName, interaction.ItemGuid, segment),
+            out _);
 
     /// <summary>Sums the logical searches of one (index, counted text) group into its daily KPI.</summary>
     /// <param name="day">The rolled UTC day.</param>
@@ -387,6 +405,9 @@ internal static class RollupEngine
     private sealed class Tally(LogicalSearch search)
     {
         public LogicalSearch Search { get; } = search;
+
+        /// <summary>0 (all searches), then the distinct positive segments of the first row: a logical search counts toward its first row's segments.</summary>
+        public int[] Segments { get; } = [0, .. (search.First.SegmentIds ?? []).Where(id => id > 0).Distinct()];
 
         public HashSet<Guid> ClickedItems { get; } = [];
 

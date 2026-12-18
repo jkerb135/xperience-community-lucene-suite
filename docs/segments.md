@@ -53,11 +53,13 @@ Every recorded search is matched against the enabled segments once it is answere
 - A search recorded from the site's own code with `ISearchEventRecorder.Record` is matched with its index, text and language, without facets.
 - Developers' conditions share one time budget per search, `LuceneSuite:Analytics:SegmentBudget` (30 ms by default; see [Configuration](configuration)). A condition that throws, isn't registered, or is still running when the budget ends leaves its segment unmatched for that search, and a warning is logged at most once a minute, naming only the segment ID and the condition type. The search is recorded either way.
 - Matching starts when a segment is enabled; searches before **Recorded since** are not matched again.
+- A logical search (the requests merged while a visitor types and pages) counts toward the segments its first request matched, and its clicks and conversions count with it.
+- The daily rollup keeps each segment's counts beside the counts of all searches, so a segment's numbers outlive the raw searches, which are deleted after 48 hours. Reports, insights, suggestions and A/B test results count all searches.
 
 ## What is logged and stored
 
 Each save and delete writes one line to the event log (source `LuceneSuite`, codes `SEGMENT_SAVE` and `SEGMENT_DELETE`) with the segment's name, clipped to 100 characters, and its ID. Conditions are not logged.
 
-A segment stores only its name, its conditions and its dates, and a recorded search stores only the IDs of the segments it matched. Nothing about the visitors it matches, such as a member's name, email, roles or contact groups, is stored.
+A segment stores only its name, its conditions and its dates, a recorded search stores only the IDs of the segments it matched, and a segment's daily rows hold only counts, under its ID. Deleting a segment deletes its daily rows; a deleted segment's ID on searches not yet rolled up is ignored. Nothing about the visitors it matches, such as a member's name, email, roles or contact groups, is stored.
 
 Segments are part of the CI/CD repository, like rules, so they deploy with the site's other admin objects.

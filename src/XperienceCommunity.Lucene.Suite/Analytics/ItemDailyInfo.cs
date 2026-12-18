@@ -47,6 +47,13 @@ public class ItemDailyInfo : AbstractInfo<ItemDailyInfo, IInfoProvider<ItemDaily
     {
     }
 
+    /// <summary>Sets a new row's defaults: a row of all searches unless <see cref="SegmentID"/> is set, since a bulk insert sends no database default.</summary>
+    protected override void LoadDefaultData()
+    {
+        base.LoadDefaultData();
+        SetValue(nameof(SegmentID), 0);
+    }
+
     /// <summary>Creates an instance from a data row.</summary>
     public ItemDailyInfo(DataRow dr)
         : base(TYPEINFO, dr)
@@ -123,5 +130,16 @@ public class ItemDailyInfo : AbstractInfo<ItemDailyInfo, IInfoProvider<ItemDaily
     {
         get => ValidationHelper.GetInteger(GetValue(nameof(Conversions)), 0, CultureInfo.InvariantCulture);
         set => SetValue(nameof(Conversions), value);
+    }
+
+    /// <summary>
+    /// The report segment the row counts: 0 for all searches, else the ID of a segment, whose rows count only the searches that matched it and
+    /// repeat counts already in the row with 0. Every total sums the rows with 0 only.
+    /// </summary>
+    [DatabaseField]
+    public virtual int SegmentID
+    {
+        get => ValidationHelper.GetInteger(GetValue(nameof(SegmentID)), 0, CultureInfo.InvariantCulture);
+        set => SetValue(nameof(SegmentID), value);
     }
 }

@@ -4,6 +4,7 @@ namespace XperienceCommunity.Lucene.Suite.Analytics.Rollup;
 /// <remarks>
 /// The Did you mean counters and text default to "nothing shown", as for rows rolled up before suggestions were measured.
 /// A null <see cref="Endpoint"/> is the page searches; a null <see cref="LanguageName"/> the searches not limited to a language.
+/// <see cref="SegmentId"/> 0 counts all searches; another value only the searches of that report segment.
 /// </remarks>
 internal sealed record DailyKpi(
     DateOnly Day,
@@ -27,7 +28,8 @@ internal sealed record DailyKpi(
     int DidYouMeanPopularHelpedSearches = 0,
     string? DidYouMeanText = null,
     string? Endpoint = null,
-    string? LanguageName = null)
+    string? LanguageName = null,
+    int SegmentId = 0)
 {
     /// <summary>Inclusive upper bounds (ms) of latency buckets 0–8; bucket 9 is the overflow. Fixed, because changing them would make stored days incomparable.</summary>
     internal static readonly int[] LatencyBucketUpperBoundsMs = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000];

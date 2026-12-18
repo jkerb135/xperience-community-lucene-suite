@@ -125,6 +125,39 @@ public sealed class RetentionDatabaseTests
         Assert.Equal(after, RollupDb.Daily());
     }
 
+    // Bug: the fold sums segment rows into the all-searches decision (folding or keeping the wrong queries), or merges a segment's rows into
+    // another segment's "(other)" row (a duplicate key, or counts moved between segments).
+    [DatabaseFact]
+    public void Fold_DecidesOnAllSearches_AndFoldsEachSegmentIntoItsOwnOther()
+    {
+        RollupDb.Reset();
+        var options = Options(batchSize: 2);
+        InsertDaily(
+            Row("2029-11-01", "few", 1),
+            Row("2029-11-02", "few", 2),
+            Row("2029-11-01", "popular", 4),
+            Row("2029-11-02", "popular", 4),
+            Row("2029-11-02", null, 3));
+        RollupDb.Retention().Run(Now, null, options);
+        var expected = RollupDb.Daily();
+        RollupDb.Reset();
+        InsertDaily(
+            Row("2029-11-01", "few", 1),
+            Row("2029-11-02", "few", 2),
+            Row("2029-11-01", "popular", 4),
+            Row("2029-11-02", "popular", 4),
+            Row("2029-11-02", null, 3));
+        RollupDb.CopyAsSegment(5);
+        RollupDb.CopyAsSegment(6);
+
+        RollupDb.Retention().Run(Now, null, options);
+
+        Assert.Contains(expected, row => row.StartsWith("2029-11-02|rollup-test|<other>|5,", StringComparison.Ordinal));
+        Assert.Equal(expected, RollupDb.Daily());
+        Assert.Equal(expected, RollupDb.Daily(5));
+        Assert.Equal(expected, RollupDb.Daily(6));
+    }
+
     [DatabaseFact]
     public void Fold_SumsDidYouMeanCounters_IntoOtherWithoutAText_CountingRowsFromBeforeVersion13AsZero()
     {

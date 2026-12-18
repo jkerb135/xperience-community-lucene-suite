@@ -1948,3 +1948,9 @@ XperienceCommunity.Lucene.Suite.Search.SuiteAnalyticsOptions.SegmentBudget.set -
 const XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.SegmentIdsMaxLength = 219 -> int
 virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.SegmentIds.get -> string?
 virtual XperienceCommunity.Lucene.Suite.Analytics.SearchEventInfo.SegmentIds.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.ItemDailyInfo.SegmentID.get -> int
+virtual XperienceCommunity.Lucene.Suite.Analytics.ItemDailyInfo.SegmentID.set -> void
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.SegmentID.get -> int
+virtual XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.SegmentID.set -> void
+override XperienceCommunity.Lucene.Suite.Analytics.ItemDailyInfo.LoadDefaultData() -> void
+override XperienceCommunity.Lucene.Suite.Analytics.SearchDailyInfo.LoadDefaultData() -> void

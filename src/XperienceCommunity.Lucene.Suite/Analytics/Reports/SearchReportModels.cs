@@ -8,21 +8,27 @@ namespace XperienceCommunity.Lucene.Suite.Analytics.Reports;
 /// </summary>
 internal sealed record ReportRange(string IndexName, DateOnly From, DateOnly To, SuiteSearchSource Source = default, string? LanguageName = null, bool WithoutLanguage = false)
 {
+    /// <summary>The report segment counted: 0 (the default) counts all searches, another ID only the searches of that segment.</summary>
+    public int SegmentId { get; init; }
+
     /// <summary>Number of days in the range.</summary>
     public int Days => To.DayNumber - From.DayNumber + 1;
 
     /// <summary>The equal-length range ending the day before <see cref="From"/>.</summary>
     public ReportRange Previous => this with { From = From.AddDays(-Days), To = From.AddDays(-1) };
 
-    /// <summary>Restricts <paramref name="where"/> to the rows of the range's source and language, of a daily table.</summary>
+    /// <summary>Restricts <paramref name="where"/> to the rows of the range's segment, source and language, of a daily table.</summary>
     /// <typeparam name="TWhere">The query or condition type.</typeparam>
     /// <param name="where">The condition to extend.</param>
-    /// <returns><paramref name="where"/>, unchanged for all sources and every language.</returns>
-    /// <remarks>The language is a parameter compared under the column's case-insensitive collation.</remarks>
+    /// <returns><paramref name="where"/> limited to the segment, and to the source and language when they are set.</returns>
+    /// <remarks>
+    /// The segment is always applied: a segment's rows repeat counts already in the rows of all searches, so summing both would double count.
+    /// The language is a parameter compared under the column's case-insensitive collation.
+    /// </remarks>
     public TWhere Apply<TWhere>(TWhere where)
         where TWhere : WhereConditionBase<TWhere>, new()
     {
-        var filtered = Source.Apply(where);
+        var filtered = Source.Apply(where.WhereEquals(nameof(SearchDailyInfo.SegmentID), SegmentId));
         return WithoutLanguage ? filtered.WhereNull(nameof(SearchDailyInfo.LanguageName))
             : LanguageName is { } language ? filtered.WhereEquals(nameof(SearchDailyInfo.LanguageName), language)
             : filtered;

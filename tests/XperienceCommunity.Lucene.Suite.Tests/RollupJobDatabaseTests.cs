@@ -14,6 +14,7 @@ using XperienceCommunity.Lucene.Suite.Activities;
 using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.Analytics.Rollup;
 using XperienceCommunity.Lucene.Suite.Search;
+using XperienceCommunity.Lucene.Suite.Segments;
 
 using static XperienceCommunity.Lucene.Suite.Tests.DatabaseTestHost;
 
@@ -385,6 +386,59 @@ public sealed class RollupJobDatabaseTests
         Assert.True(traffic.Searches.Any(row => row.ReceivedUtc < cut) && traffic.Searches.Any(row => row.ReceivedUtc >= cut));
     }
 
+    // Bug: the rollup writes rows for a segment deleted after its searches were recorded (bringing its rows back), or deleting a segment
+    // leaves its daily rows behind or deletes the rows of all searches or of another segment.
+    [DatabaseFact]
+    public void SegmentRows_AreRolledOnlyForExistingSegments_AndAreDeletedWithTheirSegment()
+    {
+        RollupDb.Reset();
+        var segments = KenticoServices.Value.GetRequiredService<IInfoProvider<SegmentInfo>>();
+        Execute("DELETE FROM LuceneSuite_Segment");
+        try
+        {
+            SegmentInfo Segment(string name)
+            {
+                var segment = new SegmentInfo { DisplayName = name, Conditions = """{"conditions":[]}""", Enabled = true };
+                segments.Set(segment);
+                return segment;
+            }
+
+            var (a, b, gone) = (Segment("A"), Segment("B"), Segment("Gone"));
+            segments.Delete(gone);
+            var (s1, s2) = (Guid.NewGuid(), Guid.NewGuid());
+            var noon = March1.ToDateTime(new TimeOnly(12, 0), DateTimeKind.Utc);
+            RawSearchRow Search(Guid id, string query, params int[] ids) =>
+                RollupEngineTests.RowAt(id, 1, noon, query) with { IndexName = RollupDb.Index, SegmentIds = ids };
+            RollupDb.Insert(new SyntheticTraffic(
+                [Search(s1, "coffee", a.SegmentID, b.SegmentID, gone.SegmentID), Search(s2, "tea", a.SegmentID)],
+                [new RawInteractionRow(0, s1, 1, Guid.NewGuid(), 1, SearchInteractionType.Click, Guid.NewGuid(), noon.AddSeconds(5))]));
+            var store = RollupDb.Store();
+            store.Replace(March1, store.Compute(March1, RollupSettings.From(new SuiteAnalyticsOptions())));
+            var all = RollupDb.Daily();
+            var allItems = RollupDb.Items();
+
+            Assert.Equal(["coffee", "tea"], all.Select(row => row.Split('|')[2]));
+            Assert.Equal(all, RollupDb.Daily(a.SegmentID));
+            Assert.Equal(["coffee"], RollupDb.Daily(b.SegmentID).Select(row => row.Split('|')[2]));
+            Assert.Equal(allItems, RollupDb.Items(b.SegmentID));
+            Assert.Equal(0, Scalar($"SELECT COUNT(*) FROM LuceneSuite_SearchDaily WHERE SegmentID NOT IN (0, {a.SegmentID}, {b.SegmentID})"));
+
+            var bRows = RollupDb.Daily(b.SegmentID);
+            segments.Delete(a);
+
+            Assert.Empty(RollupDb.Daily(a.SegmentID));
+            Assert.Empty(RollupDb.Items(a.SegmentID));
+            Assert.Equal(all, RollupDb.Daily());
+            Assert.Equal(allItems, RollupDb.Items());
+            Assert.Equal(bRows, RollupDb.Daily(b.SegmentID));
+            Assert.Equal(allItems, RollupDb.Items(b.SegmentID));
+        }
+        finally
+        {
+            Execute("DELETE FROM LuceneSuite_Segment");
+        }
+    }
+
     private static DailyKpi Kpi(DateOnly day, string queryText, int searches = 1) =>
         new(day, RollupDb.Index, queryText, searches, 0, 0, 0, 0, 0, 0, 0, 0, [searches, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
 
@@ -450,6 +504,7 @@ internal static class RollupDb
             services.GetRequiredService<IInfoProvider<SearchDailyInfo>>(),
             services.GetRequiredService<IInfoProvider<ItemDailyInfo>>(),
             services.GetRequiredService<IInfoProvider<TestDailyInfo>>(),
+            services.GetRequiredService<IInfoProvider<SegmentInfo>>(),
             services.GetRequiredService<IInfoProvider<SettingsKeyInfo>>());
     }
 
@@ -483,11 +538,11 @@ internal static class RollupDb
         }
     }
 
-    /// <summary>All SearchDaily rows as "day|index|query|counts…[|did you mean text]" ("&lt;other&gt;" for NULL), ordered.</summary>
-    public static List<string> Daily()
+    /// <summary>The SearchDaily rows of one segment (0: all searches) as "day|index|query|counts…[|did you mean text]" ("&lt;other&gt;" for NULL), ordered.</summary>
+    public static List<string> Daily(int segmentId = 0)
     {
         using var connection = Open();
-        using var command = new SqlCommand($"SELECT Day, IndexName, QueryText, DidYouMeanText, {CountColumns} FROM LuceneSuite_SearchDaily", connection);
+        using var command = new SqlCommand($"SELECT Day, IndexName, QueryText, DidYouMeanText, {CountColumns} FROM LuceneSuite_SearchDaily WHERE SegmentID = {segmentId}", connection);
         using var reader = command.ExecuteReader();
         var rows = new List<string>();
         while (reader.Read())
@@ -518,10 +573,10 @@ internal static class RollupDb
     }
 
     /// <summary>All ItemDaily rows as "day|index|item|clickedSearches,clickPositionSum,conversions", ordered.</summary>
-    public static List<string> Items()
+    public static List<string> Items(int segmentId = 0)
     {
         using var connection = Open();
-        using var command = new SqlCommand("SELECT Day, IndexName, ItemGuid, ClickedSearches, ClickPositionSum, Conversions FROM LuceneSuite_ItemDaily", connection);
+        using var command = new SqlCommand($"SELECT Day, IndexName, ItemGuid, ClickedSearches, ClickPositionSum, Conversions FROM LuceneSuite_ItemDaily WHERE SegmentID = {segmentId}", connection);
         using var reader = command.ExecuteReader();
         var rows = new List<ItemKpi>();
         while (reader.Read())
@@ -554,6 +609,15 @@ internal static class RollupDb
     }
 
     /// <summary>Per (day, index) sums of every count column.</summary>
+    /// <summary>Copies every all-searches SearchDaily and ItemDaily row as a row of <paramref name="segmentId"/>, as if every search matched it.</summary>
+    public static void CopyAsSegment(int segmentId) => Execute(
+        $"""
+        DECLARE @daily nvarchar(max) = (SELECT STRING_AGG(QUOTENAME(name), ',') FROM sys.columns WHERE object_id = OBJECT_ID('LuceneSuite_SearchDaily') AND is_identity = 0 AND name <> 'SegmentID');
+        DECLARE @item nvarchar(max) = (SELECT STRING_AGG(QUOTENAME(name), ',') FROM sys.columns WHERE object_id = OBJECT_ID('LuceneSuite_ItemDaily') AND is_identity = 0 AND name <> 'SegmentID');
+        EXEC('INSERT INTO LuceneSuite_SearchDaily (' + @daily + ', SegmentID) SELECT ' + @daily + ', {segmentId} FROM LuceneSuite_SearchDaily WHERE SegmentID = 0');
+        EXEC('INSERT INTO LuceneSuite_ItemDaily (' + @item + ', SegmentID) SELECT ' + @item + ', {segmentId} FROM LuceneSuite_ItemDaily WHERE SegmentID = 0');
+        """);
+
     public static List<string> DayTotals(IEnumerable<string> rows) =>
         rows.Select(row => row.Split('|'))
             .GroupBy(parts => parts[0] + "|" + parts[1], StringComparer.Ordinal)
@@ -586,6 +650,7 @@ internal static class RollupDb
         LanguageName = row.LanguageName,
         TestGuid = row.TestGuid,
         VariantKey = row.VariantKey,
+        SegmentIds = row.SegmentIds is null ? null : string.Join(',', row.SegmentIds),
     };
 
     private static SearchInteractionInfo ToInfo(RawInteractionRow row) => new()

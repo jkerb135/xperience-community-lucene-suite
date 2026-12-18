@@ -1,6 +1,7 @@
 using System.Data.SqlTypes;
 using System.Diagnostics;
 using System.Globalization;
+using System.Text.Json;
 
 using CMS.DataEngine;
 
@@ -54,6 +55,36 @@ public sealed class SearchReportDatabaseTests(ITestOutputHelper output)
 
         Assert.True(overview.PreviousIsPartial);
         Assert.Equal(new ReportDeltas(null, null, null, null, null, null, null, null, null, null), overview.Deltas);
+    }
+
+    // Bug: a report sums the segment rows stored beside the all-searches rows, so every total is counted once more per segment.
+    [DatabaseFact]
+    public void EveryReport_CountsAllSearchesOnce_WhenSegmentRowsAreStoredToo()
+    {
+        var service = Service();
+        string Reports() => JsonSerializer.Serialize(new object[]
+        {
+            service.Overview(Index, From, To),
+            service.Trend(Index, From, To),
+            service.Queries(Index, From, To, QuerySort.Searches, 0, 200),
+            service.Queries(Index, From, To, QuerySort.NoResults, 0, 200),
+            service.Queries(Index, From, To, QuerySort.Slowest, 0, 200),
+            service.Latency(Index, From, To),
+            service.Sources(Index, From, To),
+            service.Languages(Index, From, To),
+        });
+        string Items() => JsonSerializer.Serialize(service.TopItems(Index, From, To, ItemSort.ClickedSearches, 0, 200));
+        string DidYouMean() => JsonSerializer.Serialize(service.Queries(Index, From, To, QuerySort.DidYouMean, 0, 200));
+
+        foreach (var (seed, read) in new (Action, Func<string>)[] { (() => Seed(), Reports), (SeedItems, Items), (SeedDidYouMean, DidYouMean) })
+        {
+            seed();
+            string before = read();
+            RollupDb.CopyAsSegment(5);
+            RollupDb.CopyAsSegment(6);
+
+            Assert.Equal(before, read());
+        }
     }
 
     [DatabaseFact]

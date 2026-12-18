@@ -2,9 +2,9 @@ namespace XperienceCommunity.Lucene.Suite.Analytics.Rollup;
 
 /// <summary>
 /// Rollup output for one (UTC day, index, endpoint, language, item); maps onto <see cref="ItemDailyInfo"/>. A null endpoint is the page searches,
-/// a null language the searches not limited to one.
+/// a null language the searches not limited to one, segment 0 all searches and another segment only the searches of that report segment.
 /// </summary>
-internal sealed record ItemKpi(DateOnly Day, string IndexName, Guid ItemGuid, int ClickedSearches, long ClickPositionSum, int Conversions, string? Endpoint = null, string? LanguageName = null);
+internal sealed record ItemKpi(DateOnly Day, string IndexName, Guid ItemGuid, int ClickedSearches, long ClickPositionSum, int Conversions, string? Endpoint = null, string? LanguageName = null, int SegmentId = 0);
 
 /// <summary>One rolled day: query KPIs (SearchDaily), item KPIs (ItemDaily) and A/B test variant KPIs (TestDaily) from the same attribution pass.</summary>
 internal sealed record DailyRollup(IReadOnlyList<DailyKpi> Kpis, IReadOnlyList<ItemKpi> Items)
