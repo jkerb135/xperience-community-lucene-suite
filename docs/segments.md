@@ -39,7 +39,7 @@ Useful conditions for segments:
 
 ## Enable, disable and delete
 
-At most **20** segments can be enabled at a time. Enabling a 21st is refused with *At most 20 segments can be enabled. Disable another segment first.*; it can still be saved disabled.
+At most **20** segments can be enabled at a time. Enabling a 21st is refused with *At most 20 segments can be enabled. Disable another segment first.*; it can still be saved disabled. If more are enabled anyway, for example by a CI/CD restore, searches are matched against the 20 with the lowest IDs and a warning names the IDs of the others.
 
 **Recorded since** is set the first time a segment is saved enabled and never moves afterward: disabling a segment and enabling it again keeps its start date, so reports can tell when counting began.
 

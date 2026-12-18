@@ -104,14 +104,36 @@ internal class SegmentEvaluator(
             },
             new CacheSettings(10, "lucenesuite", "segments", "enabled"));
 
-    /// <summary>Reads and parses the enabled segments.</summary>
+    /// <summary>
+    /// Reads and parses the first <see cref="SegmentInfo.MaxEnabled"/> enabled segments, lowest ID first; logs a warning naming the IDs of the
+    /// others when more are enabled (the admin refuses that, but a CI/CD restore or direct database write can do it).
+    /// </summary>
     /// <returns>The readable segments without index-bound conditions.</returns>
-    private List<RuleDefinition> Load() =>
-        [.. segments.Get().WhereTrue(nameof(SegmentInfo.Enabled))
+    private List<RuleDefinition> Load()
+    {
+        var enabled = segments.Get().WhereTrue(nameof(SegmentInfo.Enabled))
             .Columns(nameof(SegmentInfo.SegmentID), nameof(SegmentInfo.Conditions))
-            .AsEnumerable()
-            .Select(segment => Parse(segment.SegmentID, segment.Conditions))
-            .OfType<RuleDefinition>()];
+            .OrderBy(nameof(SegmentInfo.SegmentID))
+            .TopN(SegmentInfo.MaxEnabled)
+            .ToList();
+        if (enabled.Count == SegmentInfo.MaxEnabled)
+        {
+            var ignored = segments.Get().WhereTrue(nameof(SegmentInfo.Enabled))
+                .WhereGreaterThan(nameof(SegmentInfo.SegmentID), enabled[^1].SegmentID)
+                .Column(nameof(SegmentInfo.SegmentID))
+                .OrderBy(nameof(SegmentInfo.SegmentID))
+                .GetListResult<int>();
+            if (ignored.Count > 0)
+            {
+                logger.LogWarning(
+                    "Lucene Suite matches at most {Max} enabled report segments, lowest ID first; segments {SegmentIds} are enabled but not matched.",
+                    SegmentInfo.MaxEnabled,
+                    string.Join(',', ignored));
+            }
+        }
+
+        return [.. enabled.Select(segment => Parse(segment.SegmentID, segment.Conditions)).OfType<RuleDefinition>()];
+    }
 
     /// <summary>A segment's conditions as a rule whose ID is the segment's.</summary>
     /// <param name="segmentId">The segment.</param>
