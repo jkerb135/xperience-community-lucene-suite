@@ -86,7 +86,7 @@ Properties only some items have are nullable: a null value writes no field, so a
 These properties are left out:
 - getter-only (computed) properties;
 - properties marked `[SuiteIgnore]`;
-- the four properties `SuiteDocument` declares itself (see [What Kentico adds](#what-kentico-adds)).
+- the properties `SuiteDocument` declares itself: the four fields Kentico adds (see [What Kentico adds](#what-kentico-adds)) and `Access`, who may see the document (see [Secured content](secured-content)).
 
 ### Field kinds
 
@@ -236,7 +236,7 @@ After your strategy returns the document, Kentico adds these stored, exact-match
 - `ContentTypeName`;
 - `Url`, for pages, unless the document already has one.
 
-The writer never writes `ItemGuid`, `LanguageName` or `ContentTypeName`, and validation rejects a property that maps to one of these names or to `Url`. To store your own URL instead of the page URL Kentico resolves, set `SuiteDocument.Url`.
+The writer never writes `ItemGuid`, `LanguageName` or `ContentTypeName`, and validation rejects a property that maps to one of these names, to `Url`, or to `LuceneSuiteAccess`, the access field the writer adds to every document ([Secured content](secured-content)). To store your own URL instead of the page URL Kentico resolves, set `SuiteDocument.Url`.
 
 ## Count results per content type
 
