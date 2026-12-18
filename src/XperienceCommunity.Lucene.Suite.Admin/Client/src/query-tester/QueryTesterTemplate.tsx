@@ -38,7 +38,7 @@ import {
   type FacetSelection,
   type FiredRule,
 } from "./state";
-import { defaultSides, searchArguments, type AssumedCondition, type Hit, type SearchResult, type SearchSteps, type ViewedVariant } from "./compare";
+import { defaultSides, searchArguments, simulatedMember, type AssumedCondition, type Hit, type SearchResult, type SearchSteps, type ViewedVariant } from "./compare";
 import type { AssumeChoices } from "./AssumePanel";
 import { AssumedRow } from "./AssumedRow";
 import { COMPARE_DEFAULT_ROWS, CompareView } from "./CompareView";
@@ -565,6 +565,7 @@ export const QueryTesterTemplate = ({
             id="visitor"
             caption={text("lucenesuite.client.querytester.visitor")}
             changeLabel={text("lucenesuite.client.querytester.visitor.change")}
+            member={simulatedMember(assumed)}
             contactGroups={contactGroups}
             choices={groupChoices}
             onChange={changeContactGroups}

@@ -40,6 +40,7 @@ import {
   markerLabel,
   missingFrom,
   rankChanges,
+  simulatedMember,
   type Hit,
   type RankChange,
   type SearchResult,
@@ -375,6 +376,7 @@ export const CompareView = ({
                     : text("lucenesuite.client.compare.visitor.tuned")
               }
               changeLabel={baselineSide ? text("lucenesuite.client.compare.visitor.change.baseline") : text("lucenesuite.client.compare.visitor.change.tuned")}
+              member={simulatedMember(settings.assumed ?? sharedAssumed)}
               contactGroups={settings.contactGroups ?? sharedGroups}
               removable={settings.contactGroups !== null}
               choices={groupChoices}

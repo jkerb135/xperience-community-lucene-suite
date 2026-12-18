@@ -12,6 +12,8 @@ interface VisitorRowProps {
   readonly caption: string;
   /** The Change button's accessible name and the panel's headline, e.g. "Change the visitor for Baseline". */
   readonly changeLabel: string;
+  /** Who the visitor is to Kentico's page check, e.g. "Anonymous"; shown before the contact groups. */
+  readonly member: string;
   /** The contact groups searched with; empty is a visitor in none. */
   readonly contactGroups: readonly string[];
   /** False when the contact groups belong to another row, so they cannot be removed here. */
@@ -22,8 +24,8 @@ interface VisitorRowProps {
   readonly onUseShared?: () => void;
 }
 
-/** Who a search runs as: "In no contact group" or the chosen contact groups as tags, with a Change button that opens the contact groups panel. */
-export const VisitorRow = ({ id, caption, changeLabel, contactGroups, removable = true, choices, onChange, onUseShared }: VisitorRowProps) => {
+/** Who a search runs as: the simulated member ("Anonymous", "Signed-in member" or its roles), then "In no contact group" or the chosen contact groups as tags, with a Change button that opens the contact groups panel. */
+export const VisitorRow = ({ id, caption, changeLabel, member, contactGroups, removable = true, choices, onChange, onUseShared }: VisitorRowProps) => {
   const [draft, setDraft] = useState<readonly string[]>();
   const changeButton = useRef<HTMLButtonElement>(null);
 
@@ -42,6 +44,7 @@ export const VisitorRow = ({ id, caption, changeLabel, contactGroups, removable 
       <span id={`${id}-caption`} style={{ color: "var(--color-text-default-on-light)" }}>
         {caption}
       </span>
+      <span style={{ color: "var(--color-text-default-on-light)" }}>{member}</span>
       {contactGroups.length === 0 ? (
         <span style={{ color: "var(--color-text-default-on-light)" }}>{text("lucenesuite.client.contactgroups.anonymous")}</span>
       ) : (

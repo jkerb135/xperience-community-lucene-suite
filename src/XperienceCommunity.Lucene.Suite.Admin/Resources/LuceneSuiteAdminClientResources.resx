@@ -969,6 +969,15 @@
   <data name="lucenesuite.client.querytester.visitor.change" xml:space="preserve">
     <value>Change the visitor</value>
   </data>
+  <data name="lucenesuite.client.querytester.member.anonymous" xml:space="preserve">
+    <value>Anonymous</value>
+  </data>
+  <data name="lucenesuite.client.querytester.member.signedin" xml:space="preserve">
+    <value>Signed-in member</value>
+  </data>
+  <data name="lucenesuite.client.querytester.member.roles" xml:space="preserve">
+    <value>Member in roles: {{roles}}</value>
+  </data>
   <data name="lucenesuite.client.querytester.applied" xml:space="preserve">
     <value>Applied filters:</value>
   </data>

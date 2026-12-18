@@ -1,5 +1,6 @@
 import { hasDeveloperFilters, noDeveloperFilters, toArguments, type DeveloperFilters } from "./filters.ts";
 import type { AppliedSynonym, Correction, DidYouMean, Facet, FacetSelection, FiredRule, RemovedStopword, SkippedRule } from "./state";
+import { PRESET } from "../rules/conditions.ts";
 import { text } from "../text.ts";
 
 /**
@@ -314,6 +315,33 @@ export const assumedLabel = (condition: AssumedCondition, types: readonly { read
   const name = types.find((type) => type.identifier.toLowerCase() === condition.type.toLowerCase())?.displayName ?? condition.type;
   const roles = condition.properties?.memberRoles;
   return Array.isArray(roles) && roles.length > 0 ? `${name}: ${roles.join(", ")}` : name;
+};
+
+/**
+ * Who the query tester's visitor is to Kentico's page check, from the assumed member conditions, as the server simulates it: a member in every
+ * role an assumed Member is in role condition names, a signed-in member without roles when only Signed-in member is assumed, else anonymous.
+ * Searches then show the documents that visitor may see.
+ * @param assumed The assumed conditions.
+ * @returns The visitor's description, e.g. "Anonymous" or "Member in roles: HR, Billing".
+ */
+export const simulatedMember = (assumed: readonly AssumedCondition[]): string => {
+  const member = [PRESET.signedInMember, PRESET.memberRole].map((type) => type.toLowerCase());
+  const conditions = assumed.filter((condition) => member.includes(condition.type.toLowerCase()));
+  if (conditions.length === 0) {
+    return text("lucenesuite.client.querytester.member.anonymous");
+  }
+
+  const roles = [
+    ...new Set(
+      conditions.flatMap((condition) => {
+        const names = condition.properties?.memberRoles;
+        return Array.isArray(names) ? names.filter((name): name is string => typeof name === "string" && name.trim() !== "") : [];
+      }),
+    ),
+  ];
+  return roles.length === 0
+    ? text("lucenesuite.client.querytester.member.signedin")
+    : text("lucenesuite.client.querytester.member.roles", { roles: roles.join(", ") });
 };
 
 /** The chip label: a contact group's display name, else its code name (a group that is no longer listed). */

@@ -13,6 +13,7 @@ import {
   rankChanges,
   groupLabel,
   searchArguments,
+  simulatedMember,
   toggleGroup,
   unavailableGroups,
   type AssumedCondition,
@@ -156,6 +157,17 @@ test("an assumed condition's label names its type and member roles, else its ide
   const types = [{ identifier: "LuceneSuite.MemberRole", displayName: "Member is in role" }];
   assert.equal(assumedLabel({ type: "luceneSuite.memberRole", properties: { memberRoles: ["editors", "authors"] } }, types), "Member is in role: editors, authors");
   assert.equal(assumedLabel({ type: "Gone.Type", properties: null }, types), "Gone.Type");
+});
+
+// Bug: the Visitor line names a different member than the server simulates, so the tester shows documents the line says the visitor can't see.
+test("the simulated member is anonymous, a signed-in member, or a member in the union of the assumed roles", () => {
+  const signedIn = { type: "luceneSuite.signedInMember", properties: null };
+  const hr = { type: "LuceneSuite.MemberRole", properties: { memberRoles: ["HR", " "] } };
+  const billing = { type: "LuceneSuite.MemberRole", properties: { memberRoles: ["Billing", "HR"] } };
+  assert.equal(simulatedMember([]), "Anonymous");
+  assert.equal(simulatedMember([{ type: "LuceneSuite.ContactGroup", properties: null }]), "Anonymous");
+  assert.equal(simulatedMember([signedIn]), "Signed-in member");
+  assert.equal(simulatedMember([signedIn, hr, billing]), "Member in roles: HR, Billing");
 });
 
 test("a Results search carries the shared contact groups with its page and switches", () => {
