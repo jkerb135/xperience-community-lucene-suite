@@ -643,6 +643,7 @@ internal sealed class SuiteSearchEndpoint
         // A submitted sentence may become filters plus the words left over; the visitor's text stays the run's query and the recorded one.
         // Editors in edit mode see no results, so their searches never call the chat client.
         SuiteInterpretation? interpretation = null;
+        var typed = bound;
         if (!input.NaturalLanguageOff && !previewState.IsEditMode
             && await context.RequestServices.GetRequiredService<NaturalLanguageFilters>().InterpretAsync(bound, languageName, context.RequestAborted) is { } interpreted)
         {
@@ -650,17 +651,31 @@ internal sealed class SuiteSearchEndpoint
             run = run with { Bound = bound };
         }
 
+        // The request as the search runs it.
+        SuiteSearchRequest Final(SuiteSearchRequest request) => request with
+        {
+            // An editor's preview is not the visitor contact group and member rules target; otherwise the search service reads the visitor's.
+            IsPreview = preview,
+            // Applied after binding, so no query-string value can reach or remove it.
+            ShowOnly = showOnly,
+            LanguageName = languageName,
+        };
+
         SuiteSearchResponse response;
         try
         {
-            response = await search.SearchAsync(bound.Request with
+            response = await search.SearchAsync(Final(bound.Request) with
             {
-                // An editor's preview is not the visitor contact group and member rules target; otherwise the search service reads the visitor's.
-                IsPreview = preview,
-                // Applied after binding, so no query-string value can reach or remove it.
-                ShowOnly = showOnly,
-                LanguageName = languageName,
-            }, context.RequestAborted) with { Interpretation = interpretation };
+                // An interpretation that finds nothing gives way to the sentence as typed.
+                AsTyped = interpretation is null ? null : Final(typed.Request),
+            }, context.RequestAborted);
+            if (response.RanAsTyped)
+            {
+                (bound, interpretation) = (typed, null);
+                run = run with { Bound = bound };
+            }
+
+            response = response with { Interpretation = interpretation };
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {

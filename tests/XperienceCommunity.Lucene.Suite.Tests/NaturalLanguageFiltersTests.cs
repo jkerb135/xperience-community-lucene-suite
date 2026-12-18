@@ -86,6 +86,27 @@ public sealed class NaturalLanguageFiltersTests
         Assert.Equal(Sentence, Assert.Single(host.Drain()).QueryText);
     }
 
+    // Bug: filters read from a sentence that find nothing leave the visitor with no results (and the filter still set), although the words as
+    // typed find some; or the dropped search, not the shown one, is recorded.
+    [Fact]
+    public async Task AnInterpretationThatFindsNothing_GivesWayToTheSentenceAsTyped()
+    {
+        await using var host = await Start(new FakeChat(_ => """{"filters":{"brand":["Crown"]},"text":"mallet"}"""));
+        string[] plain = await Plain(host);
+        host.Drain();
+
+        using var json = await Get(host, $"?q={Uri.EscapeDataString(Sentence)}");
+
+        var root = json.RootElement;
+        Assert.NotEmpty(plain);
+        Assert.Equal(plain, Titles(root));
+        Assert.False(root.TryGetProperty("interpretation", out _));
+        var brand = root.GetProperty("filters").EnumerateArray().Single(filter => filter.GetProperty("name").GetString() == "brand");
+        Assert.Null(brand.GetProperty("value").Deserialize<string[]>());
+        var recorded = Assert.Single(host.Drain());
+        Assert.Equal((Sentence, (int?)plain.Length, 0), (recorded.QueryText, recorded.ResultCount, recorded.FacetFilterCount));
+    }
+
     public static TheoryData<string, string[]?, string, string[]> Answers => new()
     {
         // An undeclared filter, an unknown facet value and a value the range cannot read are dropped; the known value still applies.
@@ -184,7 +205,8 @@ public sealed class NaturalLanguageFiltersTests
     }
 
     // Bug: personal data in the search text reaches the chat provider, a declared filter or its values are missing from the prompt, the prompt
-    // lists more values than allowed, or a filter type whose format the prompt cannot describe is offered.
+    // lists more values than allowed, a filter type whose format the prompt cannot describe is offered, or the model is not told to sort only
+    // when asked.
     [Fact]
     public async Task ThePrompt_ListsTheFiltersAndKnownValues_AndTheSentTextIsMasked()
     {
@@ -202,6 +224,8 @@ public sealed class NaturalLanguageFiltersTests
         Assert.Contains("hart mallet", sent);
         Assert.All(new[] { "\"brand\"", "\"Brand\"", "\"price\"", "\"sort\"", "\"cheap\"" }, expected => Assert.Contains(expected, prompt));
         Assert.DoesNotContain("\"maker\"", prompt);
+        // Small models add a sort to most searches unless told to set one only when asked.
+        Assert.Contains("Set a sort only when the search asks for an order", prompt);
         Assert.Contains("\"Hart\"", prompt);
         Assert.Equal(1, new[] { "\"Anvil\"", "\"Crown\"" }.Count(prompt.Contains));
     }

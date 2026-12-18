@@ -226,6 +226,7 @@ internal sealed class NaturalLanguageFilters(IServiceProvider services, ISuiteSe
         var prompt = new StringBuilder("""
             You turn a site search into filters. Answer with JSON only: {"filters": {"<filter name>": ["value", ...]}, "text": "<remaining words>"}.
             Use only the filters and values listed below, and only for what the search clearly asks for; leave a filter out when unsure.
+            Set a sort only when the search asks for an order, such as "cheapest", "newest" or "most expensive"; otherwise leave every sort out.
             "text" is the search with the words you turned into filters removed; keep the other words as typed.
             Filters:
             """);

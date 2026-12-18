@@ -102,6 +102,12 @@ public sealed record SuiteSearchRequest
     internal string? RecordedQuery { get; init; }
 
     /// <summary>
+    /// The visitor's search as typed, run and recorded instead of this one when this search, built by natural-language filters, finds nothing;
+    /// null for every other search.
+    /// </summary>
+    internal SuiteSearchRequest? AsTyped { get; init; }
+
+    /// <summary>
     /// Field the last typed word also matches as a prefix (type-ahead), or null for an ordinary search. Set only by a type-ahead endpoint mapping.
     /// </summary>
     internal string? TypeAheadField { get; init; }

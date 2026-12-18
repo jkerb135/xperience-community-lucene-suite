@@ -51,7 +51,15 @@ internal sealed class SearchCaptureService(
             return await inner.SearchAsync(request, cancellationToken);
         }
 
-        var response = (await inner.SearchAsync(request, cancellationToken)) with { SearchId = request.SearchId ?? Guid.NewGuid() };
+        var response = await inner.SearchAsync(request, cancellationToken);
+        // Filters read from a sentence that find nothing are dropped for the words as typed, which the visitor sees and analytics record.
+        if (response.TotalHits == 0 && request.AsTyped is { } asTyped)
+        {
+            request = asTyped;
+            response = (await inner.SearchAsync(asTyped, cancellationToken)) with { RanAsTyped = true };
+        }
+
+        response = response with { SearchId = request.SearchId ?? Guid.NewGuid() };
         try
         {
             return response with { RecordedSequence = Capture(request, response) };

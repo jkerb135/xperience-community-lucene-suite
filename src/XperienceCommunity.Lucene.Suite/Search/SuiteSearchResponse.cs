@@ -87,6 +87,9 @@ public sealed record SuiteSearchResponse(
     /// <summary>True when the variant's own ranking method failed, so this search used the standard ranking and does not count toward the test.</summary>
     internal bool TestRankingFailed { get; init; }
 
+    /// <summary>True when the request's <see cref="SuiteSearchRequest.AsTyped"/> search ran instead of it because it found nothing.</summary>
+    internal bool RanAsTyped { get; init; }
+
     /// <summary>
     /// The filters the site's chat client read from the visitor's sentence and the words searched instead of it; null when the search ran as
     /// typed. Set by the Widgets search endpoints and pages of an index with natural-language filters on.
