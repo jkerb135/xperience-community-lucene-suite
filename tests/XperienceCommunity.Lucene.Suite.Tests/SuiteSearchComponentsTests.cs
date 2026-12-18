@@ -10,7 +10,9 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
+using Microsoft.AspNetCore.Razor.TagHelpers;
 using Microsoft.Extensions.DependencyInjection;
 
 using XperienceCommunity.Lucene.Suite.Filters;
@@ -18,6 +20,7 @@ using XperienceCommunity.Lucene.Suite.Search;
 using XperienceCommunity.Lucene.Suite.Suggestions;
 using XperienceCommunity.Lucene.Suite.Widgets;
 using XperienceCommunity.Lucene.Suite.Widgets.Components;
+using XperienceCommunity.Lucene.Suite.Widgets.Components.PageSearch;
 using XperienceCommunity.Lucene.Suite.Widgets.PageBuilder;
 using XperienceCommunity.Lucene.Suite.Widgets.Search;
 
@@ -480,6 +483,99 @@ public sealed partial class SuiteSearchComponentsTests
         Assert.Single(host.Drain());
     }
 
+    // Bug: a widget left on "Use the page's search" ignores the page's search, or renders it differently from a widget naming it.
+    [Fact]
+    public async Task Widget_OnThePagesSearch_RendersTheScopesSearch_AsAWidgetNamingIt()
+    {
+        await using var host = await StartWithOther();
+
+        string scoped = Squeeze(Region(await Get(host, "?q=chisel", path: "/test/page-search/scoped"), "a"));
+        string named = Squeeze(Region(await Get(host, "?q=chisel", path: "/test/widget/results/Store/all"), "results"));
+
+        Assert.Contains("data-lucene-suite-page=\"Store\"", scoped);
+        Assert.Equal(Ids().Replace(named, "id"), Ids().Replace(scoped, "id"));
+    }
+
+    // Bug: the page's search overrides a widget that names its own, or a widget naming one changes what its sibling uses.
+    [Fact]
+    public async Task Widget_NamingASearch_KeepsIt_InsideAPageSearch_AndItsSiblingUsesThePages()
+    {
+        await using var host = await StartWithOther();
+
+        string page = await Get(host, "?q=chisel", path: "/test/page-search/override");
+
+        Assert.Contains("data-lucene-suite-page=\"Store\"", Region(page, "a"));
+        Assert.Contains("data-lucene-suite-page=\"Other\"", Region(page, "b"));
+        Assert.Equal(["Other", Store], host.Drain().Select(recorded => recorded.Endpoint).Order(StringComparer.Ordinal));
+    }
+
+    // Bug: a page search naming no declared search throws or searches anyway, instead of the unconfigured state. (No page search at all is
+    // the empty Search case of Widget_WithoutADeclaredSearch_TellsEditorsInTheirLanguage_AndShowsVisitorsNothing.)
+    [Fact]
+    public async Task Widget_OnAPageSearchThatIsNotDeclared_TellsEditors_AndShowsVisitorsNothing()
+    {
+        await using var host = await StartWithOther();
+
+        string visitor = Region(await Get(host, "?q=chisel", path: "/test/page-search/unknown"), "a");
+        string editor = Region(await Get(host, "?q=chisel", edit: true, path: "/test/page-search/unknown"), "a");
+
+        Assert.Equal("", visitor);
+        Assert.Equal("<p class=\"lucene-suite-widget__unconfigured\">Lucene Suite: choose a search in this widget&#x27;s properties.</p>", editor);
+        Assert.Empty(host.Drain());
+    }
+
+    // Bug: an inner page search leaks past its end, so later widgets use the inner search.
+    [Fact]
+    public async Task NestedPageSearches_TheInnerAppliesInsideIt_AndTheOuterAgainAfterIt()
+    {
+        await using var host = await StartWithOther();
+
+        string page = await Get(host, "?q=chisel", path: "/test/page-search/nested");
+
+        Assert.All(new[] { ("a", "Other"), ("b", Store), ("c", "Other") },
+            expected => Assert.Contains($"data-lucene-suite-page=\"{expected.Item2}\"", Region(page, expected.Item1)));
+    }
+
+    // Bug: content that throws inside a page search leaves it set, so markup rendered later in the request, such as an error page, uses it.
+    // A view cannot catch an exception from inside a tag helper, so the tag helpers run directly here.
+    [Fact]
+    public async Task PageSearch_WhoseContentThrows_RestoresTheOuterSearch_AndNoneAfterTheOutermost()
+    {
+        var http = new DefaultHttpContext();
+        string? afterInner = null;
+
+        await RunPageSearch(http, "Other", async () =>
+        {
+            await Assert.ThrowsAsync<InvalidOperationException>(() => RunPageSearch(http, Store, () => throw new InvalidOperationException()));
+            afterInner = WidgetSearch.Resolve(http, "");
+        });
+
+        Assert.Equal("Other", afterInner);
+        Assert.Equal("", WidgetSearch.Resolve(http, ""));
+    }
+
+    /// <summary>Runs <c>&lt;lucene-suite-page-search search="<paramref name="search"/>"&gt;</c> over <paramref name="content"/> in <paramref name="http"/>.</summary>
+    private static Task RunPageSearch(HttpContext http, string search, Func<Task> content) =>
+        new LuceneSuitePageSearchTagHelper { Search = search, ViewContext = new ViewContext { HttpContext = http } }.ProcessAsync(
+            new TagHelperContext([], new Dictionary<object, object>(), "page-search"),
+            new TagHelperOutput("lucene-suite-page-search", [], async (_, _) =>
+            {
+                await content();
+                return new DefaultTagHelperContent();
+            }));
+
+    // Bug: widgets that resolve their search through the page run it once each, so one visitor search is recorded several times.
+    [Fact]
+    public async Task BoxFiltersAndResultsWidgets_OnThePagesSearch_RecordOneSearch()
+    {
+        await using var host = await StartWithOther();
+
+        string page = await Get(host, "?q=chisel", path: "/test/page-search/all");
+
+        Assert.All(new[] { "box", "filters", "results" }, name => Assert.NotEqual("", Region(page, name)));
+        Assert.Equal(Store, Assert.Single(host.Drain()).Endpoint);
+    }
+
     [Fact]
     public async Task Pages_ShareTheSearchLimitWithTheEndpoint_OnePermitPerPage_NoneInEditModeOrWithoutASearch()
     {
@@ -855,6 +951,9 @@ public sealed partial class SuiteSearchComponentsTests
             services?.Invoke(collection);
         });
 
+    /// <summary>A host from <see cref="Start"/> that also declares the search <c>Other</c>, over the same index.</summary>
+    private static Task<Host> StartWithOther() => Start(services: collection => collection.AddLuceneSuiteSearch("Other", Definition));
+
     /// <summary>The test page (or the page at <paramref name="path"/>) with <paramref name="query"/>, optionally as a Kentico preview or in Page Builder edit mode.</summary>
     private static async Task<string> Get(Host host, string query, bool preview = false, bool edit = false, string path = Page)
     {
@@ -958,6 +1057,9 @@ public sealed class SearchComponentsTestController : Controller
 
     [HttpGet("/test/widget/{kind}/{search}/{variant}")]
     public IActionResult Widget() => View("~/Views/SearchWidgets.cshtml");
+
+    [HttpGet("/test/page-search/{variant}")]
+    public IActionResult PageSearch() => View("~/Views/PageSearchWidgets.cshtml");
 
     [HttpGet("/test/assets-layout")]
     public IActionResult AssetsLayout() => View("~/Views/AssetsLayout.cshtml");

@@ -102,16 +102,19 @@ public sealed class SuiteDeclaredSearchTests
     }
 
     [Fact]
-    public async Task Names_ListEveryDeclaredSearchOnce_AndTheDropdownProviderOffersThemSortedIgnoringCase()
+    public async Task Names_ListEveryDeclaredSearchOnce_TheTemplateProviderOffersThemSortedIgnoringCase_AndTheWidgetProviderOffersThePagesSearchFirst()
     {
         await using var host = await Start(services => services.AddLuceneSuiteSearch("wishlist", Definition).AddLuceneSuiteSearch(Store, Definition).AddLuceneSuiteSearch("articles", Definition));
 
         var names = host.App.Services.GetRequiredService<SuiteSearchPages>().Names;
         var options = await ActivatorUtilities.CreateInstance<LuceneSuiteSearchOptionsProvider>(host.App.Services).GetOptionItems();
+        var widgetOptions = (await ActivatorUtilities.CreateInstance<LuceneSuiteWidgetSearchOptionsProvider>(host.App.Services).GetOptionItems()).ToList();
 
         Assert.Equal(new[] { Store, "articles", "wishlist" }, names.Order(StringComparer.Ordinal));
         Assert.Equal(new[] { "articles", Store, "wishlist" }, options.Select(option => option.Value));
         Assert.All(options, option => Assert.Equal(option.Value, option.Text));
+        Assert.Equal(("", $"{{${WidgetSearch.PageSearchKey}$}}"), (widgetOptions[0].Value, widgetOptions[0].Text));
+        Assert.Equal(options.Select(option => (option.Value, option.Text)), widgetOptions.Skip(1).Select(option => (option.Value, option.Text)));
     }
 
     [Fact]

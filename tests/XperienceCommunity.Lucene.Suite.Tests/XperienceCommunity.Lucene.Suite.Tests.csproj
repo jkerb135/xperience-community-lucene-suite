@@ -21,11 +21,13 @@
     <Content Remove="plural-vectors.json" />
     <None Include="plural-vectors.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
-  <!-- Heartwood's own rule condition, action, startup rule, ranking method and demo A/B test, compiled in so the tests run the example's code without loading the site. -->
+  <!-- Heartwood's own rule condition, action, startup rule, ranking method, demo A/B test and Search page template (with the landing page type it is for), compiled in so the tests run the example's code without loading the site. -->
   <ItemGroup>
     <Compile Include="..\..\examples\LuceneSuite\Features\Search\Rules\*.cs" Link="Heartwood\Rules\%(Filename)%(Extension)" />
     <Compile Include="..\..\examples\LuceneSuite\Features\Search\Ranking\*.cs" Link="Heartwood\Ranking\%(Filename)%(Extension)" />
     <Compile Include="..\..\examples\LuceneSuite\Features\Search\AbTesting\*.cs" Link="Heartwood\AbTesting\%(Filename)%(Extension)" />
+    <Compile Include="..\..\examples\LuceneSuite\Features\PageBuilder\SearchPage\*.cs" Link="Heartwood\SearchPage\%(Filename)%(Extension)" />
+    <Compile Include="..\..\examples\LuceneSuite\Models\PageContentTypes\LandingPage\LandingPage.generated.cs" Link="Heartwood\Models\LandingPage.generated.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\XperienceCommunity.Lucene.Suite\XperienceCommunity.Lucene.Suite.csproj" />

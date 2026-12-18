@@ -1,0 +1,44 @@
+@using Microsoft.AspNetCore.Html
+@using Kentico.Content.Web.Mvc
+@using Kentico.PageBuilder.Web.Mvc
+@using XperienceCommunity.Lucene.Suite.Widgets.PageBuilder
+@addTagHelper *, XperienceCommunity.Lucene.Suite.Widgets
+@{
+    // A page of widgets inside <lucene-suite-page-search> scopes for SuiteSearchComponentsTests, chosen by the route's variant. Each region
+    // (<!--a-->, <!--b-->, …) holds one results widget; "" means "Use the page's search".
+    //   scoped:  scope Store { a: "" }
+    //   override: scope Other { a: Store, b: "" }
+    //   unknown: scope Stroe { a: "" }
+    //   nested:  scope Other { a: "", scope Store { b: "" }, c: "" }
+    //   all:     scope Store { the box, filters and results widgets, all "" }
+    string variant = (string)ViewContext.RouteData.Values["variant"]!;
+    var page = new RoutedWebPage { LanguageName = "en" };
+    Task<IHtmlContent> Results(string search) => Component.InvokeAsync(typeof(LuceneSuiteResultsWidget),
+        new { widget = ComponentViewModel<LuceneSuiteResultsWidgetProperties>.Create(page, new LuceneSuiteResultsWidgetProperties { Search = search }) });
+}
+@switch (variant)
+{
+    case "scoped":
+        <lucene-suite-page-search search="Store"><!--a-->@await Results("")<!--/a--></lucene-suite-page-search>
+        break;
+    case "override":
+        <lucene-suite-page-search search="Other"><!--a-->@await Results("Store")<!--/a--><!--b-->@await Results("")<!--/b--></lucene-suite-page-search>
+        break;
+    case "unknown":
+        <lucene-suite-page-search search="Stroe"><!--a-->@await Results("")<!--/a--></lucene-suite-page-search>
+        break;
+    case "nested":
+        <lucene-suite-page-search search="Other">
+            <!--a-->@await Results("")<!--/a-->
+            <lucene-suite-page-search search="Store"><!--b-->@await Results("")<!--/b--></lucene-suite-page-search>
+            <!--c-->@await Results("")<!--/c-->
+        </lucene-suite-page-search>
+        break;
+    case "all":
+        <lucene-suite-page-search search="Store">
+            <!--box-->@await Component.InvokeAsync(typeof(LuceneSuiteSearchBoxWidget), new { widget = ComponentViewModel<LuceneSuiteSearchBoxWidgetProperties>.Create(page, new LuceneSuiteSearchBoxWidgetProperties()) })<!--/box-->
+            <!--filters-->@await Component.InvokeAsync(typeof(LuceneSuiteFiltersWidget), new { widget = ComponentViewModel<LuceneSuiteFiltersWidgetProperties>.Create(page, new LuceneSuiteFiltersWidgetProperties()) })<!--/filters-->
+            <!--results-->@await Results("")<!--/results-->
+        </lucene-suite-page-search>
+        break;
+}
