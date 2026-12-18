@@ -1,0 +1,98 @@
+[
+  {
+    "name": "search-sabatical-anonymous",
+    "url": "http://localhost:41435/search?q=sabatical",
+    "path": "docs/assets/images/intranet/search-sabatical-anonymous.png",
+    "viewport": {
+      "width": 1024,
+      "height": 640
+    },
+    "steps": [
+      {
+        "waitFor": "[data-intranet-search]:not([hidden]) [data-intranet-total]:not(:empty)"
+      }
+    ],
+    "scale": 0.75,
+    "clip": {
+      "selector": "body",
+      "padding": 8
+    }
+  },
+  {
+    "name": "search-sabatical-hr-admin",
+    "url": "http://localhost:41435/search?q=sabatical",
+    "path": "docs/assets/images/intranet/search-sabatical-hr-admin.png",
+    "viewport": {
+      "width": 1024,
+      "height": 640
+    },
+    "steps": [
+      {
+        "waitFor": "[data-intranet-did-you-mean]:not([hidden]) a"
+      }
+    ],
+    "scale": 0.75,
+    "clip": {
+      "selector": "body",
+      "padding": 8
+    }
+  },
+  {
+    "name": "search-spindle-lock-staff",
+    "url": "http://localhost:41435/search?q=spindle%20lock",
+    "path": "docs/assets/images/intranet/search-spindle-lock-staff.png",
+    "viewport": {
+      "width": 1024,
+      "height": 640
+    },
+    "steps": [
+      {
+        "waitFor": "[data-intranet-search]:not([hidden]) [data-intranet-total]:not(:empty)"
+      }
+    ],
+    "scale": 0.75,
+    "clip": {
+      "selector": "body",
+      "padding": 8
+    }
+  },
+  {
+    "name": "denied-staff",
+    "url": "http://localhost:41435/human-resources",
+    "path": "docs/assets/images/intranet/denied-staff.png",
+    "viewport": {
+      "width": 1024,
+      "height": 640
+    },
+    "status": 403,
+    "scale": 0.75,
+    "clip": {
+      "selector": "body",
+      "padding": 8
+    }
+  },
+  {
+    "name": "store-uk-lathe-desktop",
+    "url": "http://localhost:41433/search/uk?q=lathe",
+    "path": "docs/assets/images/intranet/store-uk-lathe-desktop.png",
+    "viewport": "desktop",
+    "steps": [
+      {
+        "waitFor": ".hw-panel__name"
+      }
+    ],
+    "scale": 0.75
+  },
+  {
+    "name": "store-us-lathe-desktop",
+    "url": "http://localhost:41433/search/mvc?q=lathe",
+    "path": "docs/assets/images/intranet/store-us-lathe-desktop.png",
+    "viewport": "desktop",
+    "steps": [
+      {
+        "waitFor": ".hw-panel__name"
+      }
+    ],
+    "scale": 0.75
+  }
+]

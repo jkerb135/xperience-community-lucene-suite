@@ -674,6 +674,111 @@ The widget page's line uses the shipped `lucene-suite-did-you-mean` class, and t
 
 ![The widgets page after searching "gogue": "Did you mean gouge?" above "0 results for “gogue”"](assets/images/example-store/search-dym-desktop.png)
 
+## UK store prices
+
+Heartwood's UK market has its own index, `HeartwoodUK`, with the same English pages priced in pounds; a product without a GBP price is left out of it ([One index or several › Example: a market index](multiple-indexes#example-a-market-index), which also has the setup steps).
+
+1. Open `http://heartwood.localhost:41413/search/mvc?q=lathe`, the MVC search page in US dollars (**US prices** is selected above the search box).
+2. Select **UK prices**. The page becomes `/search/uk?q=lathe`, the same search over `HeartwoodUK`.
+
+| Page | Results for "lathe" | Section | Price choices |
+|---|---|---|---|
+| `/search/mvc?q=lathe` | 8 | Product (6), Journal (2) | Under $50, $50 – $150, $150 – $300, $300 and up |
+| `/search/uk?q=lathe` | 7 | Product (5), Journal (2) | Under £40, £40 – £120, £120 – £240, £240 and up |
+
+The UK page has one product fewer: the *Stillwater 20" Floor Lathe* (SKU `HW-LA-302`) has no GBP price, so the UK index does not hold it. Every UK price shows £ (the *Stillwater 12x18 Midi Lathe* is £729 in the UK and $899 in the US).
+
+![The MVC search page with UK prices selected: 7 results for "lathe", the Price filter from Under £40 to £240 and up, and the Stillwater 12x18 Midi Lathe at £729](assets/images/intranet/store-uk-lathe-desktop.png)
+
+![The MVC search page with US prices selected: 8 results for "lathe", the Price filter from Under $50 to $300 and up, and the Stillwater 20" Floor Lathe at $3,899 in the first row](assets/images/intranet/store-us-lathe-desktop.png)
+
+## Secured content and the intranet
+
+The [intranet example](example-store#intranet-example) answers one search differently for each visitor: each finds, and gets Did you mean from, only the pages and documents their member roles open ([Secured content](secured-content)). Set it up and start it as that section says, then open `http://localhost:41435`.
+
+To try a member's rows below:
+
+1. Select **Sign in** in the header. Enter the member's user name in **User name** and the demo password (`Heartwood:DemoMemberPassword`, from step 1 of the [intranet setup](example-store#intranet-example)) in **Password**, and select **Sign in**. The header shows *Signed in as* and the user name.
+2. Search in the box on `/search`, or open a row's address after `http://localhost:41435`.
+3. Select **Sign out** in the header before you sign in as the next member.
+
+The sign-in form takes 5 attempts a minute from one IP address ([intranet setup, step 7](example-store#intranet-example)).
+
+`/search` shows a **Pages** and a **Documents** section and one Did you mean above them ([Pages and documents together](#pages-and-documents-together)). A document's title links to its PDF.
+
+| Visitor | Opens | Did you mean | PDFs |
+|---|---|---|---|
+| Not signed in | Home (*Heartwood intranet*, `/`) and *Holiday calendar* (`/holiday-calendar`) | `holliday` → `holiday` | None |
+| `staff` | Also *Staff handbook* (`/staff-handbook`) | `holliday` → `holiday` | *Workshop safety checklist* |
+| `hr.admin` | Also *Human Resources* (`/human-resources`), *Leave policy* (`/human-resources/leave-policy`) and *Payroll calendar* (`/human-resources/payroll-calendar`) | `holliday` → `holiday`, `sabatical` → `sabbatical`, `overtme` → `overtime` | *Workshop safety checklist*, *Grievance procedure* |
+| `billing.admin` | Also *Billing* (`/billing`) and *Invoice approvals* (`/billing/invoice-approvals`) | `holliday` → `holiday`, `remitance` → `remittance` | *Workshop safety checklist* |
+
+### Not signed in
+
+| Try | What you see |
+|---|---|
+| `/search?q=holiday` | **Pages**: 2 results, *Holiday calendar* and *Heartwood intranet* (the home page); **Documents**: 0 results |
+| `/search?q=holliday` | *Did you mean holiday?* above the sections |
+| `/search?q=sabatical` | 0 results in both sections and no Did you mean: the only page with "sabbatical" is *Leave policy*, which this visitor cannot open, so its words are never offered |
+| `/search?q=spindle lock` | 0 results: the safety checklist is for signed-in members |
+| `/staff-handbook`, `/human-resources` or `/billing` | The sign-in page; after signing in, the member returns to the page they asked for |
+
+![The intranet search page, not signed in, after searching "sabatical": 0 results under Pages and Documents, and no Did you mean line](assets/images/intranet/search-sabatical-anonymous.png)
+
+### Signed in as staff
+
+`staff` has no member role, so they open what any signed-in member opens.
+
+| Try | What you see |
+|---|---|
+| `/search?q=timesheet` | **Pages**: 1 result, *Staff handbook* |
+| `/search?q=spindle lock` | **Documents**: 1 result, *Workshop safety checklist*; its title opens the PDF |
+| `/search?q=sabatical` | 0 results and no Did you mean: *Leave policy* is for `HRAdmin` |
+| `/search?q=mediation panel` | 0 results: the grievance procedure is for `HRAdmin` |
+| `/human-resources` or `/billing` | The *Access denied* page (status 403): *Your member roles do not open this page.* |
+| The *Grievance procedure* PDF's address, copied from a search as `hr.admin` | Status 403; no file. Not signed in, the same address answers 401 |
+
+![The intranet's Access denied page for the member staff: "Your member roles do not open this page. Sign in as another member, or go back to the home page."](assets/images/intranet/denied-staff.png)
+
+### Signed in as hr.admin
+
+`hr.admin` has the member role `HRAdmin`.
+
+| Try | What you see |
+|---|---|
+| `/search?q=sabatical` | *Did you mean sabbatical?*; its link searches `/search?q=sabbatical`, which finds *Leave policy* |
+| `/search?q=overtme` | *Did you mean overtime?*; `overtime` finds *Payroll calendar* |
+| `/search?q=mediation panel` | **Documents**: 1 result, *Grievance procedure*. The words are only inside its PDF, in no title or summary, so the hit shows that the PDF's text was indexed ([Searching PDF documents](documents-index)) |
+| The *Grievance procedure* title | The PDF opens |
+| `/search?q=remitance` | No Did you mean: "remittance" is only on *Invoice approvals*, a `BillingAdmin` page |
+
+![The intranet search page signed in as hr.admin after searching "sabatical": "Did you mean sabbatical?" above 0 results under Pages and Documents](assets/images/intranet/search-sabatical-hr-admin.png)
+
+### Signed in as billing.admin
+
+`billing.admin` has the member role `BillingAdmin`.
+
+| Try | What you see |
+|---|---|
+| `/search/pages?q=remitance` | *Did you mean remittance?* and 0 results; `remittance` finds *Invoice approvals* |
+| `/billing` and `/billing/invoice-approvals` | Both open |
+| `/search?q=sabatical` or `/search?q=overtme` | No Did you mean: those words are only on `HRAdmin` pages |
+| `/human-resources` | The *Access denied* page |
+| `/search?q=spindle lock` | **Documents**: *Workshop safety checklist* |
+
+### Pages and documents together
+
+`/search` sends the text once to the federated search `Everything` (`/api/search`), which runs the `Intranet` search over the `HeartwoodIntranet` index and the `Documents` search over the `HeartwoodDocuments` index ([One index or several › Federated search](multiple-indexes#federated-search)). Each answer fills its own section, and each section counts only what the member may open.
+
+1. Sign in as `staff` and open `/search?q=spindle lock`.
+2. **Pages** shows 0 results and **Documents** 1 result, *Workshop safety checklist*, with its summary *The checks every member of staff makes before using the workshop machines.*
+3. Select the title: the PDF opens. The phrase is only in the PDF's text.
+4. Open `/search/documents?q=spindle lock`: the documents search alone, with the same hit.
+
+Which correction the line above the sections shows when both searches propose one, and when a section links to its own page, is in the [intranet setup](example-store#intranet-example).
+
+![The intranet search page signed in as staff after searching "spindle lock": Pages has 0 results, and Documents has 1 result, Workshop safety checklist, with its summary](assets/images/intranet/search-spindle-lock-staff.png)
+
 ### Related pages
 
 - [Example store](example-store)

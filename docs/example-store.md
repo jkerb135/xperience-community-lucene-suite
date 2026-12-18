@@ -355,6 +355,8 @@ The intranet runs on a website channel named `HeartwoodIntranet` (domain `localh
 6. Restart Heartwood. Heartwood reads the list of indexes when it starts, so until it restarts it ignores intranet pages and documents published in its admin.
 7. Open `http://localhost:41435` and sign in at `/account/sign-in`.
 
+   The sign-in form takes 5 attempts a minute from one IP address; the sixth gets status 429 and *Too many sign-in attempts. Wait a minute and try again.* Kentico's member store keeps no lockout data, so failed attempts lock no member out.
+
 | Member | Member role | Opens |
 |---|---|---|
 | `hr.admin` | `HRAdmin` | Public pages, pages and documents for any signed-in member, and pages and documents for `HRAdmin` |
