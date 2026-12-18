@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 
@@ -317,6 +318,35 @@ public sealed class EditPageSaveDatabaseTests
             // An enabled segment can still be saved enabled.
             Assert.IsType<NavigateResponse>(await Process(edit, new SegmentEditModel { DisplayName = "Members 2", Enabled = true, Conditions = member }, []));
             Assert.Equal(SegmentInfo.MaxEnabled, Scalar("SELECT COUNT(*) FROM LuceneSuite_Segment WHERE Enabled = 1"));
+        }
+        finally
+        {
+            Execute("DELETE FROM LuceneSuite_Segment");
+        }
+    }
+
+    // Bug: Kentico stores the first-enabled time in server-local time, and a place that reads the stored value as UTC shows the day before on a
+    // server west of UTC (the listing showed 2026-11-19 for a segment recorded since 2026-11-20 00:00 UTC).
+    [DatabaseFact]
+    public void Segment_RecordedSince_ReadsAndShowsAsTheUtcDay_WhateverTheServerZone()
+    {
+        var segments = Install().GetRequiredService<IInfoProvider<SegmentInfo>>();
+        var since = new DateTime(2026, 11, 20, 0, 0, 0, DateTimeKind.Utc);
+        Execute("DELETE FROM LuceneSuite_Segment");
+        try
+        {
+            segments.Set(new SegmentInfo { DisplayName = "Members", Conditions = "", Enabled = true, RecordedSinceUtc = since });
+
+            // The listing's formatter gets the column as stored, in this server's zone.
+            var stored = DateTime.Parse(Strings("SELECT CONVERT(nvarchar(30), RecordedSinceUtc, 126) FROM LuceneSuite_Segment").Single(), CultureInfo.InvariantCulture);
+            Assert.Equal(TimeZoneInfo.ConvertTimeFromUtc(since, TimeZoneInfo.Local), stored);
+            Assert.Equal("2026-11-20", SegmentListingPage.RecordedSince(stored));
+            Assert.Equal(since, segments.Get().Single().RecordedSinceUtc);
+            Assert.Equal("2026-11-20", Assert.Single(SearchReportsPage.SegmentChoices(segments)).RecordedSince);
+
+            // A server five hours west of UTC stores 19:00 the day before; the listing still shows the UTC day.
+            var west = TimeZoneInfo.CreateCustomTimeZone("Test-West", TimeSpan.FromHours(-5), "Test-West", "Test-West");
+            Assert.Equal("2026-11-20", SegmentListingPage.RecordedSince(new DateTime(2026, 11, 19, 19, 0, 0), west));
         }
         finally
         {

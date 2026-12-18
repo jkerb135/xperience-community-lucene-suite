@@ -103,11 +103,12 @@ public sealed class SegmentListingPage(
         ? new() { Label = LuceneSuiteAdminResources.Get("lucenesuite.admin.segments.status.enabled"), IconName = Icons.CheckCircle, IconColor = Color.SuccessIcon, LabelColor = Color.SuccessText }
         : new() { Label = LuceneSuiteAdminResources.Get("lucenesuite.admin.segments.status.disabled"), IconName = Icons.MinusCircle, IconColor = Color.IconDefault, LabelColor = Color.TextDefaultOnLight };
 
-    /// <summary>Since when searches are counted, as a UTC date; "Not yet" for a segment never enabled.</summary>
-    /// <param name="recordedSinceUtc">The first-enabled time, or null.</param>
+    /// <summary>The UTC day a segment was first enabled, as the listing shows it, or "Not yet".</summary>
+    /// <param name="stored">The column's value as the listing reads it: server-local time, as Kentico stores dates; null when never enabled.</param>
+    /// <param name="zone">The server's time zone; null is this machine's, the one Kentico stores dates in.</param>
     /// <returns>Such as "2026-12-17".</returns>
-    internal static string RecordedSince(DateTime? recordedSinceUtc) =>
-        recordedSinceUtc?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? LuceneSuiteAdminResources.Get("lucenesuite.admin.segments.notyet");
+    internal static string RecordedSince(DateTime? stored, TimeZoneInfo? zone = null) =>
+        ServerTime.ToUtc(stored, zone)?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? LuceneSuiteAdminResources.Get("lucenesuite.admin.segments.notyet");
 
     /// <summary>One event log line about a segment: its name (at most 100 characters) and identifier, never its conditions.</summary>
     /// <param name="key">The line's resource key, which takes the name and the identifier.</param>
