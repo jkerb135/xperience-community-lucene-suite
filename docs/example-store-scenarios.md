@@ -532,6 +532,40 @@ The jig article is the first result for `gouge` either way, so the banner is wha
 
 The contact group *Heartwood searchers* (`HeartwoodSearchers`) is in the repository: **Contact groups** → **Heartwood searchers**, condition *Contact has performed any of the following activities in the last 30 days: Search performed*. Kentico signs the condition with the hash salt in `appsettings.json` (`CMSHashStringSalt`), so it stays valid after a restore; with a different salt it has to be re-signed ([Kentico: Macro signatures](https://docs.kentico.com/documentation/developers-and-admins/configuration/macro-expressions/macro-signatures)). Membership is not restored: open the group and select **Recalculate contact group**. Contacts who searched join it then; a visitor who searches later joins at the next recalculation.
 
+## Page search
+
+`/search` sets its search once, on the page template, and its three widgets follow it ([The page's search](widgets#the-pages-search)). The page is on Heartwood's **Search page** template, whose **Search** is `Store`; the search box, filters and results widgets are each on *Use the page's search*.
+
+| Try | What you see |
+|---|---|
+| `/search?q=bowl` | The box, filters and results all show the `Store` search, and **Search reports** → **Source** *Store* counts the search once |
+| Page Builder on **Search** (**Edit page** first if it is published): the template's configure button in the bottom-left corner → **Search** → *Journal finder* → **Apply**, then **Save** and **Preview** | The preview lists journal articles only, with *Journal finder*'s Project and Published filters: every widget follows the page. Set it back to `Store`, or discard the draft, afterward |
+| Page Builder on **Search**: the results widget's configure button → **Search** → `Store`, then the template's **Search** → *Journal finder*, and **Preview** | The results keep `Store` (products and articles) while the filters follow the page. A widget that names a search uses its own; a widget left on *Use the page's search* outside such a page, or on a page naming no search, shows a message in edit mode ([The page's search](widgets#the-pages-search)) |
+
+The template and the page are in the example's CI repository, so [restoring the example database](example-store#restore-the-example-database) brings back the `Store` setting.
+
+## Segments and members
+
+Heartwood has no member sign-in: no visitor is ever a member, so member rules and the *Signed-in members* segment never match a real search. The example shows them with seeded data and the query tester's [Assume visitor](rules-and-synonyms#assume-visitor) instead.
+
+In Development, `DemoSegmentSeeder` (`Features/Search/Segments/`) and `WoodturnersRuleSeeder` (`Features/Search/Rules/`) create on startup what is missing of the following; set `Heartwood:SeedDemoSegments` to `false` in `appsettings.json` to turn them off:
+
+- **Report segments** *Signed-in members* (*Signed-in member*) and *Heartwood searchers* (*Contact group: HeartwoodSearchers*), enabled, **Recorded since** 28 days before the first start. Their history for those 28 days is a fixed share of the store's own daily counts: a fifth for *Signed-in members* and 35 % for *Heartwood searchers*, rounded down for each query and day, so a query with few searches on a day drops out of the segment. It is counts only, copied from the all-searches rows; no visitor data. A segment's history is written once, while it has none, so [seed the demo history](demo-data) first, or restart the site after seeding it. *Heartwood searchers* also counts real searches from then on, for contacts in the group.
+- **Member role** `Woodturners` and the rule *Members who turn wood see the turning tools banner*: a *Member is in role: Woodturners* condition and the banner "For woodturners: bowl gouges and spindle tools in the turning shop."
+
+Nothing is created in other environments. An existing segment, role or rule is never changed; a deleted one comes back on the next start.
+
+| Try | What you see |
+|---|---|
+| **Site search → Segments** | *Heartwood searchers* and *Signed-in members*, enabled, with **Recorded since (UTC)** 28 days back |
+| **Search reports** → **Segment** *Signed-in members*, period **7 days** | The tiles, chart and search terms at no more than a fifth of **All searches**; *Recorded since …* under the choice and no gap note ([Search reports › Segment](search-reports#segment)) |
+| The same, period **30 days** (it starts before the 28 seeded days) | The note *Days before … have no data for this segment: it started counting searches that day.* |
+| **Search reports** → **Segment** *Heartwood searchers* → **Fix these first** | Findings counted from that segment's searches only; fewer queries reach the 20 searches a finding needs ([Insights](insights)) |
+| **Query tester**, query `bowl` | The **Rules** step does not list *Members who turn wood see the turning tools banner*: the admin's own search is never a member |
+| **Query tester** → **Assumed conditions** → **Change** → **Assume a condition** → *Member is in role* → *Woodturners* → **Apply** | The **Rules** step lists *Members who turn wood see the turning tools banner* among the fired rules |
+| The same with *Signed-in member* assumed instead | The rule does not fire: a signed-in member without the role |
+| **Query tester** → **Compare**, **Apply rules** on in both columns, then Tuned's **Change the assumed conditions for Tuned** → *Member is in role* *Woodturners* | Only Tuned's fired rules list the Woodturners rule |
+
 ## Search editor role
 
 The **Search editor** role (`HeartwoodSearchEditor`) holds:
