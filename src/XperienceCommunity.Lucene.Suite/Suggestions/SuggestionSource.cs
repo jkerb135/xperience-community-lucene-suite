@@ -79,9 +79,10 @@ internal class SuggestionSource(
     }
 
     /// <summary>
-    /// The suggestions that find at least one document the current visitor may see, counted with the query a search for each would run
-    /// (stopwords removed; no synonyms, typo variants, rules or filters), so a search only hidden documents answer is never offered. An index
-    /// without the access field, and Kentico's preview, keep every suggestion.
+    /// The suggestions whose every word occurs in a document the current visitor may see and that find at least one such document, counted with
+    /// the query a search for each would run (stopwords removed; no synonyms, typo variants, rules or filters), so neither a search only hidden
+    /// documents answer nor a hidden word riding along with a visible one is offered. An index without the access field, and Kentico's preview,
+    /// keep every suggestion.
     /// </summary>
     /// <param name="indexName">The index.</param>
     /// <param name="suggestions">The suggestions to check, at most <see cref="ISuiteSuggestions.MaxResultsLimit"/>, so each request runs at most that many counts.</param>
@@ -104,10 +105,20 @@ internal class SuggestionSource(
                 return suggestions;
             }
 
+            var visible = new VisibleDocuments(searcher.IndexReader, filter);
+            IReadOnlyList<string> fields = [.. indexSettings.GetOrDefaults(indexName).FieldWeights.Select(field => field.Key)];
             return (IReadOnlyList<string>)[.. suggestions.Where(suggestion =>
             {
+                string text = StopwordEngine.Remove(stopwordSet, suggestion).Text;
+
+                // The count ORs the words, so one visible word would carry a word only hidden documents hold; each word is checked alone.
+                if (!text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).All(word => visible.ContainsWord(word, fields, index.LuceneAnalyzer)))
+                {
+                    return false;
+                }
+
                 var collector = new TotalHitCountCollector();
-                var query = queryFactory.Create(indexName, StopwordEngine.Remove(stopwordSet, suggestion).Text, index.LuceneAnalyzer);
+                var query = queryFactory.Create(indexName, text, index.LuceneAnalyzer);
                 searcher.Search(SearchExecutor.Restricted(query, filter), collector);
                 return collector.TotalHits > 0;
             })];

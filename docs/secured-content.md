@@ -49,7 +49,7 @@ Words and past searches can reveal what a secured page says, so every surface th
 
 - **Typo tolerance** treats a word as spelled right only when a document the visitor may see contains it, and corrects only to such words. A visitor who types a word only hidden documents contain gets it corrected like any misspelling.
 - **Did you mean**, on a search and on its own (`ISuiteSuggestions.DidYouMeanAsync` and the [did-you-mean endpoint](endpoints#did-you-mean-endpoint)), proposes a past search or corrected text only when every word it changes is in a document the visitor may see, and it finds more of those documents than the visitor's text.
-- **Suggestions** (`SuggestAsync` and the [suggest endpoint](endpoints#suggestions-maplucenesuitesuggestionspattern--lucenesuitesuggest)) offer a past or curated search only when it finds a document the visitor may see. A curated suggestion for a members-only page shows to its members only.
+- **Suggestions** (`SuggestAsync` and the [suggest endpoint](endpoints#suggestions-maplucenesuitesuggestionspattern--lucenesuitesuggest)) offer a past or curated search only when every one of its words is in a document the visitor may see and it finds such a document. A curated suggestion for a members-only page shows to its members only.
 - **Caching.** The suggest and did-you-mean endpoint answers a signed-in user or Kentico's preview with `Cache-Control: private, no-store`. Anonymous answers are the same for every anonymous visitor and keep the public `max-age`.
 
 Corrections are ranked by the documents the visitor may see: of two visible corrections, the one in more of those documents wins. An index without the access field, and Kentico's preview, use every word and search as before.

@@ -90,6 +90,17 @@ public sealed class AccessLeakTests
         Assert.Equal(["quarterly invoice"], await SuggestionsFor(null, [], WithoutAccess, lists, securedItems: false).SuggestAsync(IndexName, "quar"));
     }
 
+    // Bug: a past search mixing a public word and a word only a role's documents hold is offered to everyone, because the public word alone
+    // makes the search find something visible.
+    [Fact]
+    public async Task Suggestions_DropASearchWithAWordOnlyHiddenDocumentsHold()
+    {
+        var lists = new SuggestionLists([Candidate("annual quarterly", 10), Candidate("annual ledger", 5)], []);
+
+        Assert.Equal(["annual ledger"], await SuggestionsFor(null, [], Indexed, lists).SuggestAsync(IndexName, "annu"));
+        Assert.Equal(["annual quarterly", "annual ledger"], await SuggestionsFor("jane", ["Billing"], Indexed, lists).SuggestAsync(IndexName, "annu"));
+    }
+
     // Bug: of two visible corrections (typo or Did you mean), the one common in hidden documents wins, hinting at how often secured content uses it.
     [Fact]
     public async Task Corrections_PreferTheWordInMoreDocumentsTheVisitorMaySee()
