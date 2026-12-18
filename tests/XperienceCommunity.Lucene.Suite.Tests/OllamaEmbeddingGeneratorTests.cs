@@ -42,6 +42,15 @@ public sealed class OllamaEmbeddingGeneratorTests
         await Assert.ThrowsAnyAsync<Exception>(() => generator.GenerateAsync(["lathe", "gouge"]));
     }
 
+    // Bug: the generator reports no model, so embeddings of a model the site switched away from are compared with the new model's.
+    [Fact]
+    public void Metadata_NamesTheModel()
+    {
+        var generator = Generator(new FakeOllama(HttpStatusCode.OK, "{}"));
+
+        Assert.Equal("nomic-embed-text", generator.GetService<EmbeddingGeneratorMetadata>()?.DefaultModelId);
+    }
+
     /// <summary>The generator for nomic-embed-text over <paramref name="ollama"/>.</summary>
     private static OllamaEmbeddingGenerator Generator(FakeOllama ollama) =>
         new(new HttpClient(ollama) { BaseAddress = new Uri("http://ollama.test/") }, "nomic-embed-text");

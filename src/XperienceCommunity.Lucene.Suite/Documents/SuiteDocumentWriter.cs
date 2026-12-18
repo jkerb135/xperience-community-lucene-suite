@@ -141,7 +141,8 @@ public sealed class SuiteDocumentWriter<T>
 
     /// <summary>
     /// Builds the Lucene document of <paramref name="document"/> like <see cref="Write"/> and, when <see cref="Embeddings"/> is set and the document
-    /// has semantic text, adds its embedding as the <see cref="SuiteEmbedding.FieldName"/> field. The generator receives plain text: HTML in the
+    /// has semantic text, adds its embedding as the <see cref="SuiteEmbedding.FieldName"/> field, with the generator's model id, when it reports
+    /// one, as <see cref="SuiteEmbedding.ModelFieldName"/>. The generator receives plain text: HTML in the
     /// semantic fields (rich text) is sent without its tags, scripts and styles, with entities decoded. A document a visitor who is not signed in
     /// may not see (members-only, role-restricted or written as visible to nobody) gets no embedding, so its text never reaches the provider,
     /// unless <see cref="SuiteSemanticOptions.EmbedSecuredDocuments"/> is on; it is still found by its words.
@@ -168,6 +169,11 @@ public sealed class SuiteDocumentWriter<T>
             var vector = await Embeddings.GenerateVectorAsync(input, SuiteEmbeddingPurpose.Options(SuiteEmbeddingPurpose.Document), cancellationToken);
             result.Add(new StoredField(SuiteEmbedding.FieldName, SuiteEmbedding.Encode(vector.Span)
                 ?? throw new InvalidOperationException("The embedding generator returned an empty, zero or non-finite vector.")));
+            // The model is stored with the vector, so searches never compare it with another model's embeddings.
+            if (SuiteEmbedding.ModelId(Embeddings) is { } model)
+            {
+                result.Add(new StoredField(SuiteEmbedding.ModelFieldName, model));
+            }
         }
         catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {

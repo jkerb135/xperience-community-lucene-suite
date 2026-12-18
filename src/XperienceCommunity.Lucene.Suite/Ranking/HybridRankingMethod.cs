@@ -49,7 +49,7 @@ internal sealed class HybridRankingMethod(IOptions<SuiteSearchOptions> options) 
             Add(lexical[i].Doc, i + 1);
         }
 
-        var nearest = SuiteVectors.Nearest(context.Reader, embedding.Span, semantic.VectorCandidates, semantic.MinSimilarity, cancellationToken);
+        var nearest = SuiteVectors.Nearest(context.Reader, embedding.Span, context.EmbeddingModel, semantic.VectorCandidates, semantic.MinSimilarity, cancellationToken);
         for (int i = 0; i < nearest.Count; i++)
         {
             Add(nearest[i].Doc, i + 1);

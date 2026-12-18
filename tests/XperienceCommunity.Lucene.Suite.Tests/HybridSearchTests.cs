@@ -173,6 +173,23 @@ public sealed class HybridSearchTests
         Assert.Equal(["kettle", "bottle", "jug"], Names(response));
     }
 
+    // Bug: after a switch to another model of the same length, embeddings of the old model are compared with the new model's query embedding
+    // (or embeddings of the current model are ignored), so Hybrid matches by nonsense until the index is rebuilt.
+    [Theory]
+    [InlineData("model-a", "model-a", true)]
+    [InlineData("model-a", "model-b", false)]
+    [InlineData("model-a", null, false)]
+    [InlineData(null, "model-b", false)]
+    [InlineData(null, null, true)]
+    public async Task StoredEmbedding_IsComparedOnlyWithTheModelItWasStoredWith(string? stored, string? current, bool byMeaning)
+    {
+        var index = await BuildAsync(stored);
+
+        var response = await Service(index, Hybrid, new FakeEmbeddings(QueryVector, model: current)).SearchAsync(Request("water"));
+
+        Assert.Equal(byMeaning ? ["kettle", "bottle", "jug"] : ["bottle", "kettle"], Names(response));
+    }
+
     // Bug: a variant's Hybrid ranking is not given a query embedding, or the index's standard ranking turns into Hybrid for the control too.
     [Fact]
     public async Task AbTestVariant_SetToHybrid_RanksByMeaning_ForThatVariantOnly()
@@ -228,7 +245,10 @@ public sealed class HybridSearchTests
     private static string[] Names(SuiteSearchResponse response) => [.. response.Hits.Select(hit => hit.Fields["Name"][0])];
 
     /// <summary>A generator that embeds every query starting with "water" along the first axis, and any other text away from every document.</summary>
-    private static FakeEmbeddings Embeddings() => new(text => text.StartsWith("water", StringComparison.Ordinal) ? [1, 0, 0] : [0, 0, -1]);
+    private static FakeEmbeddings Embeddings() => new(QueryVector);
+
+    /// <summary>The query vector of <see cref="Embeddings"/>.</summary>
+    private static float[] QueryVector(string text) => text.StartsWith("water", StringComparison.Ordinal) ? [1, 0, 0] : [0, 0, -1];
 
     /// <summary>
     /// The search service over <paramref name="index"/> for an anonymous visitor, with <paramref name="method"/> as the index's ranking method.
@@ -283,11 +303,24 @@ public sealed class HybridSearchTests
 
     /// <summary>Indexes the entries as Kentico does, with their embeddings written by <see cref="SuiteDocumentWriter{T}.WriteAsync"/>.</summary>
     /// <param name="extra">Documents indexed after the shared ones.</param>
-    private static Task<IndexParts> BuildAsync(params Entry[] extra)
+    private static Task<IndexParts> BuildAsync(params Entry[] extra) => BuildAsync(null, extra);
+
+    /// <summary>
+    /// Indexes the entries as Kentico does, with their embeddings, secured ones included, written by <see cref="SuiteDocumentWriter{T}.WriteAsync"/>
+    /// from a generator reporting <paramref name="model"/>.
+    /// </summary>
+    /// <param name="model">The generator's model id; null reports none.</param>
+    /// <param name="extra">Documents indexed after the shared ones.</param>
+    private static Task<IndexParts> BuildAsync(string? model, params Entry[] extra)
     {
         Entry[] all = [.. Entries, .. extra];
         var vectors = all.ToDictionary(entry => entry.Title, entry => entry.Vector);
-        var writer = new SuiteDocumentWriter<HybridDocument> { Embeddings = new FakeEmbeddings(text => vectors[text]) };
+        // Secured documents are embedded too, so the access tests see them as candidates by meaning.
+        var writer = new SuiteDocumentWriter<HybridDocument>
+        {
+            Embeddings = new FakeEmbeddings(text => vectors[text], model: model),
+            Semantic = new SuiteSemanticOptions { EmbedSecuredDocuments = true },
+        };
         return IndexAsync(writer, all.Select(entry => (
             new HybridDocument { Title = entry.Title, Name = entry.Name, Kind = entry.Kind, Access = entry.Access },
             (IIndexEventItemModel)new IndexEventReusableItemModel(1, entry.ItemGuid, "en", "Shop.Product", entry.Name, entry.Access != SuiteAccess.Public, 1, 1))));

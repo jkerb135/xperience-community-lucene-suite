@@ -176,7 +176,7 @@ public sealed class ProductIndexingStrategy(
 }
 ```
 
-`WriteAsync` builds the document exactly as `Write` does, calls the generator once with the semantic text, and adds the embedding, scaled to unit length, as the stored binary field `SuiteEmbedding.FieldName` (`LuceneSuiteEmbedding`, 4 bytes per dimension: about 3 KB per document at 768 dimensions). No document may declare a field of that name.
+`WriteAsync` builds the document exactly as `Write` does, calls the generator once with the semantic text, and adds the embedding, scaled to unit length, as the stored binary field `SuiteEmbedding.FieldName` (`LuceneSuiteEmbedding`, 4 bytes per dimension: about 3 KB per document at 768 dimensions), with the generator's model id in `SuiteEmbedding.ModelFieldName` (`LuceneSuiteEmbeddingModel`) when it reports one. No document may declare a field of either name.
 
 **When the generator fails** (the provider is down, the call times out, the vector is empty), the document is still written, without an embedding: it is found by its words only. The writer's `Logger` gets one warning per document type per process: *Lucene Suite indexed item … without an embedding: generating the embedding of its … document failed (exception type). It is still found by its words.* It names the item's GUID, the document type and the exception's type, never the text. A canceled rebuild throws `OperationCanceledException` instead.
 
@@ -188,7 +188,7 @@ To embed them too, set `LuceneSuite:Semantic:EmbedSecuredDocuments` to `true` an
 
 ### Rebuild the index
 
-Embeddings are written only when documents are indexed. After you register the generator or mark a field semantic, rebuild the index in the Kentico Lucene administration application ([Typed documents › Rebuild the index after changing the class](typed-documents#rebuild-the-index-after-changing-the-class)). Rebuild again after changing the model: embeddings of another length than the search text's are ignored, so documents indexed with the old model are found by their words only until then.
+Embeddings are written only when documents are indexed. After you register the generator or mark a field semantic, rebuild the index in the Kentico Lucene administration application ([Typed documents › Rebuild the index after changing the class](typed-documents#rebuild-the-index-after-changing-the-class)). Changing the model needs a rebuild too. Each embedding is stored with the model id the generator reports (`EmbeddingGeneratorMetadata.DefaultModelId`, in the stored field `SuiteEmbedding.ModelFieldName`), and Hybrid and [related items](related-items) compare only embeddings of the generator's current model: until the rebuild, documents embedded by another model are found by their words only, and their related items share their words. Embeddings stored without a model id (by a generator that reports none) are used only while the current generator reports none either.
 
 **What you see when it worked:** the index's size grows by about 3 KB per document at 768 dimensions, and with Hybrid chosen ([below](#choose-hybrid)) a search finds documents that share no word with it.
 

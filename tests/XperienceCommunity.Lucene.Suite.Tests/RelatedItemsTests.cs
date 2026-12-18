@@ -45,6 +45,20 @@ public sealed class RelatedItemsTests
         Assert.Equal(["spindle-gouge", "lathe", "skew"], Names(response));
     }
 
+    // Bug: after a switch to another model, the source's old embedding is compared with other old ones, or embeddings of the current model are
+    // ignored; another model's embeddings must fall back to shared words until the index is rebuilt.
+    [Theory]
+    [InlineData("model-a", new[] { "spindle-gouge", "lathe", "skew" })]
+    [InlineData("model-b", new[] { "spindle-gouge" })]
+    public async Task WithEmbeddings_ComparesOnlyThoseOfTheCurrentModel(string current, string[] expected)
+    {
+        var index = await IndexAsync(Catalog, model: "model-a");
+
+        var response = await Service(index, Standard, new FakeEmbeddings(_ => [1, 0, 0], model: current)).SearchAsync(Related(Source));
+
+        Assert.Equal(expected, Names(response));
+    }
+
     // Bug: without embeddings nothing is related, an item sharing no word comes back, or the source is among its own related items.
     [Fact]
     public async Task WithoutEmbeddings_ReturnsTheItemsSharingTheSourcesWords()
@@ -126,11 +140,19 @@ public sealed class RelatedItemsTests
     /// <summary>The names of the hits, in order.</summary>
     private static string[] Names(SuiteSearchResponse response) => [.. response.Hits.Select(hit => hit.Fields["Name"][0])];
 
-    /// <summary>Indexes <paramref name="items"/>, each with its embedding when it has a vector.</summary>
-    private static Task<IndexParts> IndexAsync(Item[] items)
+    /// <summary>
+    /// Indexes <paramref name="items"/>, each with its embedding (secured ones included) when it has a vector, from a generator reporting
+    /// <paramref name="model"/>.
+    /// </summary>
+    private static Task<IndexParts> IndexAsync(Item[] items, string? model = null)
     {
         var vectors = items.Where(item => item.Vector is not null).DistinctBy(item => item.Title).ToDictionary(item => item.Title, item => item.Vector!);
-        var writer = new SuiteDocumentWriter<HybridDocument> { Embeddings = vectors.Count > 0 ? new FakeEmbeddings(text => vectors[text]) : null };
+        // Secured items are embedded too, so the access test sees them as candidates by meaning.
+        var writer = new SuiteDocumentWriter<HybridDocument>
+        {
+            Embeddings = vectors.Count > 0 ? new FakeEmbeddings(text => vectors[text], model: model) : null,
+            Semantic = new SuiteSemanticOptions { EmbedSecuredDocuments = true },
+        };
         return HybridSearchTests.IndexAsync(writer, items.Select(item => (
             new HybridDocument { Title = item.Title, Name = item.Name, Kind = item.Kind, Access = item.Access },
             (IIndexEventItemModel)new IndexEventReusableItemModel(1, item.ItemGuid, item.Language, "Shop.Product", item.Name, item.Access != SuiteAccess.Public, 1, 1))));

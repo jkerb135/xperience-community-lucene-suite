@@ -183,7 +183,8 @@ public sealed class SemanticIndexingTests
 /// </summary>
 /// <param name="vectors">The vector of a text; may throw to fail the call.</param>
 /// <param name="delay">How long each call takes, honoring cancellation.</param>
-internal sealed class FakeEmbeddings(Func<string, float[]> vectors, TimeSpan delay = default) : IEmbeddingGenerator<string, Embedding<float>>
+/// <param name="model">The model id the generator reports in its metadata; null reports no metadata.</param>
+internal sealed class FakeEmbeddings(Func<string, float[]> vectors, TimeSpan delay = default, string? model = null) : IEmbeddingGenerator<string, Embedding<float>>
 {
     private readonly Lock gate = new();
 
@@ -207,7 +208,8 @@ internal sealed class FakeEmbeddings(Func<string, float[]> vectors, TimeSpan del
         return [.. texts.Select(text => new Embedding<float>(vectors(text)))];
     }
 
-    public object? GetService(Type serviceType, object? serviceKey = null) => null;
+    public object? GetService(Type serviceType, object? serviceKey = null) =>
+        model is not null && serviceType == typeof(EmbeddingGeneratorMetadata) ? new EmbeddingGeneratorMetadata("fake", defaultModelId: model) : null;
 
     public void Dispose()
     {

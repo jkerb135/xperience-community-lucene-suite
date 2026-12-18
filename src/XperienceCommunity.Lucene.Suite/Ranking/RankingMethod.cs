@@ -90,6 +90,9 @@ public sealed class RankingContext
     /// not, no embedding generator is registered, the search has no text or is a type-ahead search, or generating the embedding failed or timed out.
     /// </summary>
     public ReadOnlyMemory<float>? QueryEmbedding { get; internal init; }
+
+    /// <summary>The model id of the registered embedding generator; null when there is none or it reports none.</summary>
+    internal string? EmbeddingModel { get; init; }
 }
 
 /// <summary>

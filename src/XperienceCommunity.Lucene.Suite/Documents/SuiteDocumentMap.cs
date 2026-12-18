@@ -94,6 +94,7 @@ internal static class SuiteDocumentMapBuilder
         BaseDocumentProperties.URL,
         SuiteAccess.FieldName,
         SuiteEmbedding.FieldName,
+        SuiteEmbedding.ModelFieldName,
     ];
 
     private static readonly Dictionary<Type, SuiteValueType> ScalarTypes = new()

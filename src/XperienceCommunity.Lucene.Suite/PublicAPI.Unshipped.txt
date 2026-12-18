@@ -2601,3 +2601,4 @@ XperienceCommunity.Lucene.Suite.Documents.SuiteDocumentWriter<T>.Semantic.get ->
 XperienceCommunity.Lucene.Suite.Documents.SuiteDocumentWriter<T>.Semantic.init -> void
 XperienceCommunity.Lucene.Suite.Search.SuiteSemanticOptions.EmbedSecuredDocuments.get -> bool
 XperienceCommunity.Lucene.Suite.Search.SuiteSemanticOptions.EmbedSecuredDocuments.set -> void
+const XperienceCommunity.Lucene.Suite.Semantic.SuiteEmbedding.ModelFieldName = "LuceneSuiteEmbeddingModel" -> string!

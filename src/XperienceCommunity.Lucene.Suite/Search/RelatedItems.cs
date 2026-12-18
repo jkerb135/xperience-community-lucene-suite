@@ -30,11 +30,12 @@ internal static class RelatedItems
     /// <param name="fieldWeights">The index's searched fields and their boosts.</param>
     /// <param name="analyzer">The index analyzer, which splits stored field values into words.</param>
     /// <param name="semantic">The candidate count and similarity floor of the nearest documents.</param>
+    /// <param name="model">The registered generator's model id; only embeddings stored with it are compared (see <see cref="SuiteVectors.Nearest"/>).</param>
     /// <param name="cancellationToken">Checked before the lookup, each field and each segment of the embedding scan.</param>
     /// <returns>The query; one that matches nothing when no visible document has the source's ItemGuid.</returns>
     /// <exception cref="OperationCanceledException">When <paramref name="cancellationToken"/> is canceled.</exception>
     internal static Query Query(IndexReader reader, Guid source, Query? sourceFilter, IReadOnlyList<KeyValuePair<string, float>> fieldWeights,
-        Analyzer analyzer, SuiteSemanticOptions semantic, CancellationToken cancellationToken)
+        Analyzer analyzer, SuiteSemanticOptions semantic, string? model, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var sourceItem = new TermQuery(new Term(BaseDocumentProperties.ITEM_GUID, source.ToString()));
@@ -46,8 +47,8 @@ internal static class RelatedItems
         }
 
         int doc = found[0].Doc;
-        var related = SuiteVectors.Of(reader, doc) is { } vector
-            ? Nearest(reader, vector, semantic, cancellationToken)
+        var related = SuiteVectors.Of(reader, doc, model) is { } vector
+            ? Nearest(reader, vector, semantic, model, cancellationToken)
             : SharedWords(reader, doc, fieldWeights, analyzer, cancellationToken);
         return new BooleanQuery
         {
@@ -60,11 +61,12 @@ internal static class RelatedItems
     /// <param name="reader">The reader the search runs on.</param>
     /// <param name="vector">The source's unit embedding.</param>
     /// <param name="semantic">The candidate count and similarity floor.</param>
+    /// <param name="model">The model id the compared embeddings were stored with.</param>
     /// <param name="cancellationToken">Checked before each segment.</param>
-    private static Query Nearest(IndexReader reader, float[] vector, SuiteSemanticOptions semantic, CancellationToken cancellationToken)
+    private static Query Nearest(IndexReader reader, float[] vector, SuiteSemanticOptions semantic, string? model, CancellationToken cancellationToken)
     {
         // One more than the candidates: the source itself is the nearest and is excluded afterwards.
-        var nearest = SuiteVectors.Nearest(reader, vector, semantic.VectorCandidates + 1, semantic.MinSimilarity, cancellationToken);
+        var nearest = SuiteVectors.Nearest(reader, vector, model, semantic.VectorCandidates + 1, semantic.MinSimilarity, cancellationToken);
         return new FusedQuery(reader, nearest.ToDictionary(hit => hit.Doc, hit => hit.Similarity));
     }
 

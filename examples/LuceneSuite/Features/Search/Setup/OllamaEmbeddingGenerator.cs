@@ -45,10 +45,15 @@ public sealed class OllamaEmbeddingGenerator(HttpClient http, string model) : IE
         return [.. embeddings.Select(vector => new Embedding<float>(vector))];
     }
 
-    /// <summary>Returns null: the generator offers no services.</summary>
+    /// <summary>
+    /// Returns the generator's metadata, naming the Ollama model, when <paramref name="serviceType"/> is <see cref="EmbeddingGeneratorMetadata"/>;
+    /// the Suite stores the model with each embedding, so a change of model is never mixed with embeddings of the old one. Null for anything else.
+    /// </summary>
     /// <param name="serviceType">The service type asked for.</param>
     /// <param name="serviceKey">The service key asked for.</param>
-    public object? GetService(Type serviceType, object? serviceKey = null) => null;
+    /// <returns>The metadata, or null.</returns>
+    public object? GetService(Type serviceType, object? serviceKey = null) =>
+        serviceKey is null && serviceType == typeof(EmbeddingGeneratorMetadata) ? new EmbeddingGeneratorMetadata("ollama", http.BaseAddress, model) : null;
 
     /// <summary>Does nothing: the HTTP client belongs to the client factory.</summary>
     public void Dispose()
