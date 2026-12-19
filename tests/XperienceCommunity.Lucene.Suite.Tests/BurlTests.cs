@@ -61,10 +61,27 @@ public sealed class BurlTests
 
         Assert.Equal((BurlStatus.Answer, "Here is what I found."), (answer.Status, answer.Text));
         Assert.Equal(["Hart bowl gouge"], answer.Hits.Select(hit => hit.Title));
-        Assert.Equal(("/shop/hart-bowl-gouge", "Turning Tools"), (answer.Hits[0].Url, answer.Hits[0].Category));
+        Assert.Equal(("/shop/hart-bowl-gouge", "Turning Tools"), (new Uri(new Uri("http://store.test"), answer.Hits[0].Url).AbsolutePath, answer.Hits[0].Category));
         var link = new Uri(new Uri("http://store.test"), answer.SearchUrl);
         var query = QueryHelpers.ParseQuery(link.Query);
         Assert.Equal(("/search", "gouge", "Hart", "..60"), (link.AbsolutePath, query["q"].ToString(), query["brand"].ToString(), query["price"].ToString()));
+    }
+
+    // Bug: Burl's search is recorded with the model's keywords instead of the visitor's question, under no source (so Search reports mix it
+    // with page searches), or without the masking the search box gets; or its rows link without the result reference, so their clicks count
+    // for no search.
+    [Fact]
+    public async Task ASearch_IsRecordedUnderBurl_WithTheVisitorsMaskedQuestion_AndItsRowsCarryTheResultReference()
+    {
+        await using var host = await Start(new ScriptedChat(SearchThenSay("gouge", new() { ["brand"] = ["Hart"], ["price"] = ["..60"] })));
+
+        var answer = await Ask(host, Conversation("A Hart gouge under $60? Mail jane@example.com"));
+
+        var recorded = Assert.Single(host.Drain());
+        Assert.Equal((BurlAssistant.Source, "a hart gouge under $60? mail {email}"), (recorded.Endpoint, recorded.QueryText));
+        var row = Assert.Single(answer.Hits);
+        Assert.Equal($"/shop/hart-bowl-gouge?sr={recorded.SearchId:N}.{recorded.Sequence}.1", row.Url);
+        Assert.NotNull(row.ItemGuid);
     }
 
     // Bug: a value or filter the vocabulary does not list reaches the search (a made-up brand finds nothing, a hidden filter such as the SKU

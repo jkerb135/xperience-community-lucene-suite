@@ -105,3 +105,9 @@
 - Why: Burl must find what the search page finds for the same visitor; the library has no public way to run a visitor search as signed out, and adding one for a sample is not justified.
 - Rejected: Public-only results for everyone (needs a new library option); hiding Burl from signed-in members.
 - Rests on: context-heartwood.md, Ethical stance
+
+## 2026-12-19 · Burl's questions are recorded in search analytics like the search box's
+- Decided by: Josh
+- Why: A chat question is the same first-party site search as a typed query; Search reports must show what shoppers asked, under its own source, with clicks that count. Text is masked at capture like the search box's, and redacting anything else personal is the site developer's job, as for Kentico's activities and form submissions.
+- Rejected: Recording the model's keywords (reports would show words no visitor typed); not recording chat searches (chat would be invisible as a channel).
+- Rests on: context-heartwood.md, Ethical stance

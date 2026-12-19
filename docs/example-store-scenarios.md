@@ -762,6 +762,8 @@ Burl answers a shopper's question from the store search: the chat model calls on
 |---|---|
 | Any storefront page in US English or German → **Ask Burl** (bottom right) | The panel with a note on where messages go and three example questions |
 | Choose *A bowl gouge under $150* | *Searching the store…*, then an answer that names the Ironbark 5/8" Bowl Gouge at $129, its row with photo, category and price, and *See all 6 in search*, which opens the search page with the words and the price filter the model chose. The wording varies from run to run: the model is not deterministic |
+| Open the Ironbark gouge's row | One `POST /lucenesuite/events` in the network tab, and the product opens with `sr=<searchId>.1.1` in its URL |
+| The next day: Admin › Site search › Heartwood › Search reports → **Source** | **Burl** is listed; choosing it shows *a bowl gouge under $150* as a search term with its click, not the words the model searched |
 | Ask for something the store does not sell, such as *do you sell chainsaws* | *Nothing in the store matches that. Try other words, or search the store yourself.* with a link that searches your own words |
 | Open another page | The conversation is still there: it is kept for the tab in `sessionStorage`, never on the server. **New conversation** clears it |
 | Ask an 11th question in one conversation | *This conversation has reached 10 questions.* with **Start a new conversation**; the model is not called (`Heartwood:Burl:MaxTurns`) |
@@ -771,7 +773,8 @@ What it shows about the Suite:
 
 - **The filters a bot may set** come from `SuiteSearchPages.FilterVocabularyAsync` for the declared `Store` search, so the tool's description lists the same brands, sections and price format as the filter panel ([Chat features › Filters a chat bot may set](chat-features#filters-a-chat-bot-may-set)).
 - **The model's values bind as URL values** through `ISuiteSearchBinder`, so a made-up brand is dropped and the search page link reproduces the search exactly.
-- **The search is the visitor's own**: it runs through the site's `ISuiteSearchService` with the store's tuning and the visitor's access, and counts as a submitted search in [Search reports](search-reports).
+- **The search is the visitor's own**: it runs through the site's `ISuiteSearchService` with the store's tuning and the visitor's access, and counts as a submitted search in [Search reports](search-reports#source) under the source **Burl**, with the visitor's question as its text (`SuiteSearchRequest.Source` and `RecordedQuery`).
+- **Its rows count clicks**: each row links with `SuiteSearchUrl.HitLink`, and the panel sends the click beacon when a row is opened ([Clicks count for Burl](chat-assistant-sample#clicks-count-for-burl)).
 
 ## Popular searches
 

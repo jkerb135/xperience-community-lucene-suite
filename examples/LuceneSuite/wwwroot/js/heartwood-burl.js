@@ -1,7 +1,9 @@
 // Burl, the store's chat assistant. The layout renders an empty `[data-burl]` mount holding the endpoint URL, the model provider and the
 // page's language; this module adds the launcher and the panel. Each question posts the conversation's text turns to the endpoint. The answer
-// is set as text, never as markup, and its result rows and links come only from the hits and search URL the endpoint returns. The conversation
+// is set as text, never as markup, and its result rows and links come only from the hits and search URL the endpoint returns. A row's link
+// carries its result reference, and a click on it sends the Suite's click beacon, so it counts for the search Burl ran. The conversation
 // is kept in sessionStorage for the tab, so it follows the shopper from page to page and is gone when the tab closes.
+import { isGuid, parseResultReference, sendClick } from "/_content/XperienceCommunity.Lucene.Suite.Widgets/lucene-suite.js";
 import { el, isSafeUrl } from "./heartwood-cards.js";
 
 /** sessionStorage key holding the conversation as JSON. */
@@ -33,8 +35,8 @@ const PROVIDERS = Object.freeze({
 
 /** The first open's privacy note, by the mount's `data-provider`. */
 const NOTES = Object.freeze({
-  anthropic: "Burl answers from Heartwood's catalog and journal. Your messages go to Anthropic to write each answer and are not saved by Heartwood. Leave out personal details.",
-  local: "Burl answers from Heartwood's catalog and journal. Your messages are processed by a model on this server and are not saved. Leave out personal details.",
+  anthropic: "Burl answers from Heartwood's catalog and journal. Your messages go to Anthropic to write each answer. Heartwood keeps your questions in its search statistics, as it does searches from the search box. Leave out personal details.",
+  local: "Burl answers from Heartwood's catalog and journal. Your messages are processed by a model on this server. Heartwood keeps your questions in its search statistics, as it does searches from the search box. Leave out personal details.",
 });
 
 /** Burl's fixed reply when the search found nothing; the model's own text is not shown then. */
@@ -49,7 +51,7 @@ const NOTICES = Object.freeze({
 });
 
 /**
- * @typedef {{ title: string, url: string, image: string | null, price: string, category: string, summary: string, isProduct: boolean }} Row
+ * @typedef {{ title: string, url: string, image: string | null, price: string, category: string, summary: string, isProduct: boolean, itemGuid: string | null }} Row
  * @typedef {{ role: "user", text: string }} Question
  * @typedef {{ role: "assistant", status: "answer" | "noResults", text: string, rows: Row[], total: number, searchUrl: string | null }} Answer
  * @typedef {Question | Answer} Turn
@@ -70,16 +72,27 @@ const text = (value) => (typeof value === "string" ? value : "");
 const sitePath = (url) => (typeof url === "string" && /^\/(?![/\\])/.test(url) ? url : null);
 
 /**
- * The result rows of a reply's hits (or of stored rows): at most five, each with a title and a URL a browser may follow; the other fields are
- * kept only as text, and an image only when its URL is safe.
+ * The result rows of a reply's hits (or of stored rows): at most five, each with a title and a path into this site; the other fields are
+ * kept only as text, an image only when its URL is safe, and the item GUID only when it is a GUID.
  * @param {unknown} hits The hits. @returns {Row[]} The rows, in order; empty when `hits` is not an array.
  */
 export function rowsOf(hits) {
   if (!Array.isArray(hits)) return [];
-  return hits.filter((hit) => typeof hit?.title === "string" && hit.title !== "" && isSafeUrl(hit.url)).slice(0, MAX_ROWS).map((hit) => ({
+  return hits.filter((hit) => typeof hit?.title === "string" && hit.title !== "" && sitePath(hit.url) !== null).slice(0, MAX_ROWS).map((hit) => ({
     title: hit.title, url: hit.url, image: isSafeUrl(hit.image) ? hit.image : null, price: text(hit.price), category: text(hit.category),
-    summary: text(hit.summary), isProduct: hit.isProduct === true,
+    summary: text(hit.summary), isProduct: hit.isProduct === true, itemGuid: isGuid(hit.itemGuid) ? hit.itemGuid : null,
   }));
+}
+
+/**
+ * The click beacon of a row: the search, sequence and position its link's result reference names, the row's item and its title.
+ * @param {Row} row The row.
+ * @returns {{ searchId: string, sequence: number, position: number, itemGuid: string, title: string } | null} The payload; null when the link
+ *   carries no valid result reference or the row has no item GUID.
+ */
+export function clickOf(row) {
+  const reference = parseResultReference(new URL(row.url, "http://site.invalid").searchParams.get("sr"));
+  return reference && row.itemGuid ? { ...reference, itemGuid: row.itemGuid, title: row.title } : null;
 }
 
 /**
@@ -262,7 +275,7 @@ export function counterAnnouncement(previous, length) {
  * @remarks Reads and writes the tab's sessionStorage and posts each question to the endpoint.
  */
 function mount(root) {
-  const { burl: endpoint = "", language = "" } = root.dataset;
+  const { burl: endpoint = "", language = "", events = "" } = root.dataset;
   const provider = root.dataset.provider === "anthropic" ? "anthropic" : "local";
   /** @type {Storage | null} */
   let storage = null;
@@ -378,13 +391,23 @@ function mount(root) {
   }
 
   /**
-   * A result row: the whole row is one link to the hit's page, in the autocomplete's product or page layout.
+   * A result row: the whole row is one link to the hit's page, in the autocomplete's product or page layout. Opening it (a click, or a
+   * middle-button click) sends its click beacon when the mount names the events URL and the row is tracked.
    * @param {Row} row The row. @returns {HTMLLIElement} The list item.
    */
   function rowItem(row) {
     const item = /** @type {HTMLLIElement} */ (el(document, "li", row.isProduct ? "hw-ac__option--product" : "hw-ac__option--page"));
     const link = /** @type {HTMLAnchorElement} */ (el(document, "a", "hw-ac__link"));
     link.href = row.url;
+    const click = events ? clickOf(row) : null;
+    if (click) {
+      /** @param {MouseEvent} event */
+      const opened = (event) => {
+        if (event.type === "click" || event.button === 1) sendClick(events, click);
+      };
+      link.addEventListener("click", opened);
+      link.addEventListener("auxclick", opened);
+    }
     if (row.isProduct) {
       if (row.image) {
         const image = /** @type {HTMLImageElement} */ (el(document, "img", "hw-ac__thumb"));

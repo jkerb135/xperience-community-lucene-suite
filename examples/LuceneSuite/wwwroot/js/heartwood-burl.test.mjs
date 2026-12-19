@@ -4,7 +4,9 @@
 // - A conversation saved for the tab loads back the same; saving an empty one removes the key; stored turns that are not well formed are
 //   dropped, and an hourly block that has ended is forgotten.
 // - The request carries every text turn and the new question, never the rows.
-// - Rows come only from hits with a title and a safe URL, at most five, and keep the hit's URL.
+// - Rows come only from hits with a title and a path into this site, at most five, and keep the hit's URL.
+// - A row's click beacon names the search, sequence and position of its link's result reference and the row's item; a row without a valid
+//   reference or item GUID sends none.
 // - The hourly limit, the conversation limit, an unavailable model and any other failure (no JSON, a 400 problem) leave the conversation
 //   unchanged, put the question back in the composer and show their notice; the hourly limit keeps its reset time.
 // - Nothing found shows the fixed copy, not the model's text, with a link searching the visitor's words; the label cuts them to 60 characters.
@@ -13,8 +15,21 @@
 // - The counter is announced at 450 and 500 characters only.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { copyFileSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { counterAnnouncement, loadConversation, NOTHING_FOUND, replyState, requestBody, saveConversation, searchLink, STORAGE_KEY, turnView } from "./heartwood-burl.js";
+// The module imports the Suite's script by site path; the test points that import at the package's file and loads a copy beside the card
+// module it also imports.
+const suite = new URL("../../../../src/XperienceCommunity.Lucene.Suite.Widgets/wwwroot/lucene-suite.js", import.meta.url).href;
+const folder = mkdtempSync(join(tmpdir(), "hw-burl-"));
+copyFileSync(fileURLToPath(new URL("./heartwood-cards.js", import.meta.url)), join(folder, "heartwood-cards.js"));
+const copy = join(folder, "heartwood-burl.mjs");
+writeFileSync(copy, readFileSync(new URL("./heartwood-burl.js", import.meta.url), "utf8")
+  .replace("/_content/XperienceCommunity.Lucene.Suite.Widgets/lucene-suite.js", suite));
+const { clickOf, counterAnnouncement, loadConversation, NOTHING_FOUND, replyState, requestBody, saveConversation, searchLink, STORAGE_KEY, turnView } =
+  await import(pathToFileURL(copy).href);
 
 /** A sessionStorage stand-in over a Map. */
 const memoryStorage = () => {
@@ -49,12 +64,24 @@ test("the request sends the text turns and the new question, never the rows", ()
   });
 });
 
-test("rows come from hits with a title and a safe URL, at most five, linking the hit's URL", () => {
-  const hits = [hit(1), hit(2, { url: "javascript:alert(1)" }), hit(3, { url: "//evil.example/x" }), hit(4, { title: "" }), hit(5, { image: "javascript:x" }), hit(6), hit(7), hit(8), hit(9)];
-  const { conversation } = replyState({ turns: [], blockedUntil: null }, QUESTION, answer({ hits, total: 9 }), NOW);
+test("rows come from hits with a title and a path into this site, at most five, linking the hit's URL", () => {
+  const hits = [hit(1), hit(2, { url: "javascript:alert(1)" }), hit(3, { url: "//evil.example/x" }), hit(4, { title: "" }), hit(5, { image: "javascript:x" }),
+    hit(6), hit(7, { url: "https://evil.example/x" }), hit(8), hit(9), hit(10)];
+  const { conversation } = replyState({ turns: [], blockedUntil: null }, QUESTION, answer({ hits, total: 10 }), NOW);
   const rows = conversation.turns[1].rows;
-  assert.deepEqual(rows.map((row) => row.url), ["/shop/gouge-1", "/shop/gouge-5", "/shop/gouge-6", "/shop/gouge-7", "/shop/gouge-8"]);
+  assert.deepEqual(rows.map((row) => row.url), ["/shop/gouge-1", "/shop/gouge-5", "/shop/gouge-6", "/shop/gouge-8", "/shop/gouge-9"]);
   assert.equal(rows[1].image, null);
+});
+
+test("a row's click names its link's search, sequence and position and the row's item; a row without a reference or item sends none", () => {
+  const item = "53860939-1372-4f9e-9810-d4c463b8f360";
+  const tracked = hit(1, { url: "/shop/gouge-1?sr=4ecf208b70b84f609f1c9c64c0ffd15c.1.3", itemGuid: item });
+  const { conversation } = replyState({ turns: [], blockedUntil: null }, QUESTION,
+    answer({ hits: [tracked, hit(2, { itemGuid: item }), hit(3, { url: "/shop/gouge-3?sr=4ecf208b70b84f609f1c9c64c0ffd15c.1.3", itemGuid: "x" })], total: 3 }), NOW);
+  const [first, untracked, noItem] = conversation.turns[1].rows;
+  assert.deepEqual(clickOf(first), { searchId: "4ecf208b-70b8-4f60-9f1c-9c64c0ffd15c", sequence: 1, position: 3, itemGuid: item, title: "Gouge 1" });
+  assert.equal(clickOf(untracked), null);
+  assert.equal(clickOf(noItem), null);
 });
 
 const before = { turns: [{ role: "user", text: "Earlier" }, { role: "assistant", status: "answer", text: "Earlier answer.", rows: [], total: 0, searchUrl: null }], blockedUntil: null };

@@ -29,7 +29,8 @@ namespace Heartwood.Features.Search;
 /// <param name="Price">Formatted price in the currency its index stores; null for articles.</param>
 /// <param name="Category">Product category; null for articles.</param>
 /// <param name="Published">Publication date of an article; null for products.</param>
-public sealed record HitView(string Title, string Url, string Type, string Summary, string? Image, string? Price, string? Category, DateTime? Published = null)
+/// <param name="ItemGuid">The item's GUID, which a click beacon names; null when the hit has none.</param>
+public sealed record HitView(string Title, string Url, string Type, string Summary, string? Image, string? Price, string? Category, DateTime? Published = null, Guid? ItemGuid = null)
 {
     /// <summary>Whether this hit is a product (otherwise a journal page).</summary>
     public bool IsProduct => Type == HeartwoodIndexingStrategy.ProductType;
@@ -45,7 +46,7 @@ public sealed record HitView(string Title, string Url, string Type, string Summa
         return SuiteSearchUrl.SafeLink(document.Url, request) is not { } link || string.IsNullOrEmpty(document.Title) ? null : new HitView(document.Title, link,
             document.Type ?? HeartwoodIndexingStrategy.ArticleType, document.Summary ?? string.Empty, SuiteSearchUrl.SafeLink(document.Image, request),
             document.Price is { } price ? HeartwoodFormat.FormatPrice(price, CultureInfo.CurrentCulture, document.CurrencySymbol ?? HeartwoodMarket.UnitedStates.Symbol) : null,
-            document.Category.FirstOrDefault(), document.Published);
+            document.Category.FirstOrDefault(), document.Published, hit.Hit.ItemGuid);
     }
 }
 

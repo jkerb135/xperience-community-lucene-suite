@@ -21,7 +21,8 @@ namespace Heartwood.Features.Burl;
 
 /// <summary>
 /// Answers a shopper's question with the registered chat client and one read-only tool, <c>search_store</c>, which runs a declared store search
-/// as the visitor: the visitor's access rules apply and the search is tracked like any other submitted search. Conversation text is never
+/// as the visitor: the visitor's access rules apply and the search is tracked like any other submitted search, under the source
+/// <see cref="Source"/> and with the visitor's question as its text, masked at capture like the search box's. No other conversation text is
 /// logged or stored.
 /// </summary>
 /// <param name="binder">Binds the model's filter values as URL values would be.</param>
@@ -37,6 +38,9 @@ public sealed class BurlAssistant(ISuiteSearchBinder binder, ISuiteSearchService
 {
     /// <summary>The tool's name, as the model calls it.</summary>
     public const string ToolName = "search_store";
+
+    /// <summary>The source Burl's searches are recorded under in Search reports.</summary>
+    public const string Source = "Burl";
 
     /// <summary>Most hits one search returns to the model and the browser.</summary>
     public const int MaxHits = 5;
@@ -127,7 +131,7 @@ public sealed class BurlAssistant(ISuiteSearchBinder binder, ISuiteSearchService
                     Dictionary<string, string[]?>? filters,
                     CancellationToken cancellationToken) =>
                 {
-                    var (answer, notApplied) = await SearchAsync(context, definition, vocabulary, request.Language!, text, filters, cancellationToken);
+                    var (answer, notApplied) = await SearchAsync(context, definition, vocabulary, request.Language!, request.Messages![^1].Text!, text, filters, cancellationToken);
                     searched = answer;
                     // The model sees each hit's name, category and price or summary, and no URL: the panel shows the links as rows, so an answer
                     // that quoted one would only repeat it as unclickable text.
@@ -167,6 +171,7 @@ public sealed class BurlAssistant(ISuiteSearchBinder binder, ISuiteSearchService
     /// <param name="definition">The search's definition.</param>
     /// <param name="vocabulary">The filters and values the model may set.</param>
     /// <param name="language">The language the search is limited to.</param>
+    /// <param name="question">The visitor's last message, recorded in search analytics as the search's text instead of the model's keywords.</param>
     /// <param name="text">The search text; null or blank lists everything the filters allow.</param>
     /// <param name="filters">The model's filter values by filter name; null for none.</param>
     /// <param name="cancellationToken">Cancels the search.</param>
@@ -174,9 +179,9 @@ public sealed class BurlAssistant(ISuiteSearchBinder binder, ISuiteSearchService
     /// The answer with up to <see cref="MaxHits"/> hits, the total and the search page link, its status <see cref="BurlStatus.NoResults"/> when
     /// nothing matched; and each filter or <c>name=value</c> that was not applied.
     /// </returns>
-    /// <remarks>The search is tracked as a submitted search of the visitor.</remarks>
+    /// <remarks>The search is tracked as a submitted search of the visitor under <see cref="Source"/>; each hit's URL carries its result reference.</remarks>
     private async Task<(BurlAnswer Answer, List<string> NotApplied)> SearchAsync(HttpContext context, SuiteSearchDefinition definition,
-        IReadOnlyList<SuiteFilterVocabularyEntry> vocabulary, string language, string? text, Dictionary<string, string[]?>? filters, CancellationToken cancellationToken)
+        IReadOnlyList<SuiteFilterVocabularyEntry> vocabulary, string language, string question, string? text, Dictionary<string, string[]?>? filters, CancellationToken cancellationToken)
     {
         List<string> notApplied = [];
         List<KeyValuePair<string, StringValues>> values = [];
@@ -206,11 +211,18 @@ public sealed class BurlAssistant(ISuiteSearchBinder binder, ISuiteSearchService
             LanguageName = language,
             PageSize = MaxHits,
             IsSubmit = true,
+            Source = Source,
+            RecordedQuery = question,
         });
         notApplied.AddRange(bound.Rejected);
 
         var response = await search.SearchAsync(bound.Request, cancellationToken);
-        var hits = response.Hits.Bind<HeartwoodDocument>(logger).Select(hit => HitView.From(hit, context.Request)).OfType<HitView>().Take(MaxHits).ToList();
+        // Each row links with its result reference, so a click on it counts for this search; Bind keeps one document per hit, in order.
+        var hits = response.Hits.Bind<HeartwoodDocument>(logger)
+            .Select((hit, index) => HitView.From(hit, context.Request) is { } view
+                ? view with { Url = SuiteSearchUrl.HitLink(response, hit.Hit, index + 1, hit.Document.Url, context.Request)! }
+                : null)
+            .OfType<HitView>().Take(MaxHits).ToList();
 
         // The visitor's language's search page reads the same text and filter values from its URL.
         IEnumerable<KeyValuePair<string, string?>> query = bound.State.SelectMany(filter => filter.Value.Select(value => new KeyValuePair<string, string?>(filter.Key, value)));

@@ -31,7 +31,8 @@
 - Burl is labeled as an AI assistant everywhere it speaks, and the open panel names the model provider that answers (Anthropic or a local model). It has no avatar face, no feelings, no first-person claims of liking or caring, and never pretends to have used a product.
 - Burl answers only from documents its search returned, links each product or article it names, and says plainly when the search found nothing, offering the search page instead of guessing.
 - Burl never opens itself, never pulses, badges or nudges, and asks nothing the visitor did not prompt. Closing it is one action and it stays closed for the rest of the visit.
-- Conversations are not stored or logged on the server; the visitor's messages go to the model provider only to produce the answer, and the panel says so before the first message. Burl's searches count in search analytics like any other search, masked the same way.
+- Conversations are not stored or logged on the server; the visitor's messages go to the model provider only to produce the answer, and the panel says so before the first message.
+- Burl's questions are recorded in first-party search analytics like the search box's: each search Burl runs is recorded under the source Burl with the visitor's question as its text, masked at capture (emails and long numbers) and kept and erased like any search text, and the panel's first-open note says so. Its result rows count clicks like the search page's.
 - Burl's search runs with the visitor's own access, as the search page does: a signed-in member can get their members-only items, and those items' text goes to the model provider only for that member's answer. Burl never reads search reports, rules or other admin data.
 
 ## Success

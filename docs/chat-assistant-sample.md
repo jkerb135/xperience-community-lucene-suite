@@ -37,7 +37,7 @@ The answer is JSON:
 |---|---|
 | `status` | `answer`, `noResults`, `rateLimited`, `turnLimit` or `unavailable` (the constants of `BurlStatus`). |
 | `text` | The model's plain-text answer; `null` unless the status is `answer` or `noResults`. |
-| `hits` | The hits of the last search the model ran that the answer names, at most 5 ([Rows come from the search](#rows-come-from-the-search)); empty when the search found nothing or the model did not search. Each hit has `title`, `url`, `type`, `summary`, `image`, `price`, `category`, `published` and `isProduct`. |
+| `hits` | The hits of the last search the model ran that the answer names, at most 5 ([Rows come from the search](#rows-come-from-the-search)); empty when the search found nothing or the model did not search. Each hit has `title`, `url`, `type`, `summary`, `image`, `price`, `category`, `published`, `itemGuid` and `isProduct`; `url` carries the hit's result reference `sr` when the search was recorded ([Clicks count for Burl](#clicks-count-for-burl)). |
 | `total` | Documents the last search matched; `0` when the model did not search. |
 | `searchUrl` | The store's search page in the visitor's language with the same search text and filter values; `null` when the model did not search. |
 | `resetsAt` | When the client address may send again; set only with `rateLimited`. |
@@ -106,7 +106,11 @@ The tool returns to the model each hit's title, category, and price (or summary 
 
 The rows under an answer and their links come from the search's hits, never from the model's text. A model can misspell a product, invent one or write a URL that leads anywhere; a hit is a document the visitor's search actually returned, with its URL passed through the Suite's safe-link rule.
 
-The endpoint returns only the hits the answer names: a hit whose title appears in the answer's text, ignoring case. When the answer names none, every hit (at most 5) is returned. `total` stays the search's full count, so the panel's link under the rows reads *See all 6 in search* when 6 documents matched, or *Open this search* when every match is a row. The panel (`wwwroot/js/heartwood-burl.js`) sets the answer as text, never as markup, keeps a row only with a title and a safe URL, and follows only a `searchUrl` that is a path on the same site.
+The endpoint returns only the hits the answer names: a hit whose title appears in the answer's text, ignoring case. When the answer names none, every hit (at most 5) is returned. `total` stays the search's full count, so the panel's link under the rows reads *See all 6 in search* when 6 documents matched, or *Open this search* when every match is a row. The panel (`wwwroot/js/heartwood-burl.js`) sets the answer as text, never as markup, keeps a row only with a title and a path on the same site, and follows only a `searchUrl` that is a path on the same site.
+
+### Clicks count for Burl
+
+Each row links with the hit's result reference: `BurlAssistant.SearchAsync` builds the row's `url` with [`SuiteSearchUrl.HitLink`](custom-search-code#link-hits-so-their-clicks-count), so a recorded search's rows link to, for example, `/shop/hart-bowl-gouge?sr=<searchId>.1.1`. When the visitor opens a row (a click or a middle-button click), the panel reads the reference with `parseResultReference` and sends the click beacon with `sendClick` from the Suite's `lucene-suite.js` to the events URL in the mount's `data-events`. The click counts for the Burl search in [Search reports](search-reports#source), and a wishlist save on the product page counts as its conversion, as for the search box ([Example store scenarios › Wishlist and conversions](example-store-scenarios#wishlist-and-conversions)). A row without a reference, such as one stored before the search was recorded, sends no beacon.
 
 ## Guards
 
@@ -131,9 +135,9 @@ Behind a reverse proxy, load balancer or CDN, the client address is the proxy's,
 
 ## Privacy
 
-- **Nothing is logged or stored on the server.** The endpoint keeps no conversation: the browser sends the text turns with every question. A failure is logged with the exception's type only, because a provider's exception message can quote the conversation, and the model loop is built without the site's services, so the function invoker logs neither messages nor tool arguments.
+- **The endpoint keeps no conversation.** The browser sends the text turns with every question. A failure is logged with the exception's type only, because a provider's exception message can quote the conversation, and the model loop is built without the site's services, so the function invoker logs neither messages nor tool arguments.
 - **The conversation lives in the tab.** The panel keeps it in `sessionStorage` under the key `hw-burl` (the text turns, their rows and the hourly block), so it follows the visitor from page to page and is gone when the tab closes. **New conversation** removes it. When the browser blocks storage, it lasts for the page only.
-- **The searches are recorded.** Each search the model runs is a submitted search of the visitor, with the words the model chose, and shows in [Search reports](search-reports) as a visitor's search would.
+- **The visitor's question is recorded as the search.** Each search the model runs is a submitted search of the visitor under the source **Burl** (`BurlAssistant.Source`), recorded with the visitor's last message as its text (`RecordedQuery`) rather than the words the model chose, so [Search reports](search-reports#source) show what shoppers asked. The text gets the search box's treatment: emails and long numbers are replaced at capture, and it is kept and deleted like any search text ([Where search text is stored](configuration#where-search-text-is-stored)). Removing anything else personal from it is your site's job, as for Kentico's activities and form submissions ([Removing a contact's search text](configuration#removing-a-contacts-search-text)). The panel's first-open note says so.
 - **What the model provider receives.** Every message of the conversation, the tool's description with the filters' names, labels and values, and the tool's results. With Claude these go to Anthropic; with the local Ollama model they stay on your server. The panel names the provider in its header and, on first open, tells the visitor to leave out personal details.
 - **The search runs with the visitor's own access.** A signed-in member's search finds the members-only items their roles open, so their titles, categories, prices and summaries go to the model provider for that member. The tool's filter values never include a value that only members' items hold, because `FilterVocabularyAsync` lists values from public documents only.
 
@@ -146,9 +150,9 @@ All paths are under `examples/LuceneSuite`:
 | `Features/Burl/BurlAssistant.cs` | The system prompt, the `search_store` tool and its description, the value checks, the binding and the search, which hits the answer names, and the request rules. |
 | `Features/Burl/BurlEndpoints.cs` | `AddBurl`, `MapBurl`, the request and answer records (`BurlRequest`, `BurlMessage`, `BurlAnswer`, `BurlStatus`) and `BurlRateLimitPolicy`. |
 | `Features/Burl/BurlOptions.cs` | The `Heartwood:Burl` settings and their ranges. |
-| `Features/Burl/BurlLauncherViewComponent.cs` | The panel's mount point: an empty `div` with `data-burl` (the endpoint URL), `data-provider` (`anthropic` or `local`) and `data-language`. It renders nothing when Burl is off or no chat client is registered, in preview and Page Builder edit mode, and on British English pages. |
+| `Features/Burl/BurlLauncherViewComponent.cs` | The panel's mount point: an empty `div` with `data-burl` (the endpoint URL), `data-provider` (`anthropic` or `local`), `data-language` and `data-events` (the Suite's events URL, for the rows' click beacons). It renders nothing when Burl is off or no chat client is registered, in preview and Page Builder edit mode, and on British English pages. |
 | `Views/Shared/_Layout.cshtml` | Invokes the view component and loads `heartwood-burl.js`. |
-| `wwwroot/js/heartwood-burl.js` | The launcher and panel: the request body, the rows, the notices and the `sessionStorage` conversation. Its node tests are in `wwwroot/js/heartwood-burl.test.mjs`. |
+| `wwwroot/js/heartwood-burl.js` | The launcher and panel: the request body, the rows and their click beacons, the notices and the `sessionStorage` conversation. Its node tests are in `wwwroot/js/heartwood-burl.test.mjs`. |
 | `wwwroot/css/heartwood.css` | The launcher's and panel's styles (`hw-burl` classes). |
 | `Program.cs` | `builder.Services.AddBurl()`, `app.UseRateLimiter()` and `app.MapBurl(HeartwoodSearchRegistration.StoreSearchName, HeartwoodSearches.Store)`. |
 | `Features/Search/Setup/HeartwoodSearchRegistration.cs` | The chat client: Claude when `Heartwood:Anthropic:Enabled` is on, otherwise the Ollama chat model when `Heartwood:Ollama:Enabled` is on. |
