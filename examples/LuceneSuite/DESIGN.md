@@ -131,7 +131,7 @@ The world refuses the category default of a hero carousel over a row of equal pr
 - Newsreader for display and titles, italic for section titles; Public Sans for text and data.
 - Thin rules divide; nothing is boxed.
 - Rounded corners belong to photographs; pills belong to search fields, the interface switcher and the pager.
-- One shadow on the whole site, under the autocomplete layer.
+- Two raised layers carry the only shadow: the autocomplete layer and the Burl panel.
 
 ## Colors
 
@@ -143,7 +143,7 @@ A warm, near-monochrome wood palette with a single muted green that marks choice
 
 ### Neutral
 - **Maple Ground** (#f7f3ec): the page background, header included.
-- **Maple Raised** (#fffdf9): inside search fields and the autocomplete layer.
+- **Maple Raised** (#fffdf9): inside search fields and the raised layers (the autocomplete layer and the Burl panel).
 - **Maple Sunk** (#efe8dd): the footer band.
 - **Walnut Ink** (#3a2a1e): all text, the search button, the filled current pill.
 - **Walnut Soft** (#6c5d50): secondary text: counts, meta, ledes, field labels, the italic half of the wordmark.
@@ -194,16 +194,16 @@ The header is a three-part grid on the page ground: wordmark, search field takin
 The system is flat. Depth comes from the rule hierarchy (Rule over Hairline) and from the three maple tones (sunk footer, ground page, raised fields), never from lifted cards.
 
 ### Shadow Vocabulary
-- **Autocomplete lift** (`box-shadow: 0 20px 44px rgb(58 42 30 / 0.16)`): the autocomplete layer only, because it floats over content.
+- **Autocomplete lift** (`box-shadow: 0 20px 44px rgb(58 42 30 / 0.16)`): the raised layers: the autocomplete layer and the Burl panel, because they float over content.
 
 ### Named Rules
-**The Single Shadow Rule.** The autocomplete layer carries the page's only shadow. Any other shadow is a defect.
+**The Single Shadow Rule.** The page's only shadow goes on the raised layers: the autocomplete layer and the Burl panel. Any other shadow is a defect.
 
 ## Shapes
 
-Square by default. Photographs (product panels, feature and detail photos, journal photos, autocomplete thumbnails) take soft 10px corners; a credited photo keeps the corners on the image and sets the credit beneath it, square. Pills (999px) are reserved for interactive controls the visitor steers search with: the search field and its button read as one pill split between raised maple and walnut, the interface switcher pills, and the pager. Rules are 1px; the only 2px lines are the selected facet underline and the focus ring.
+Square by default. Photographs (product panels, feature and detail photos, journal photos, autocomplete and Burl thumbnails) take soft 10px corners; a credited photo keeps the corners on the image and sets the credit beneath it, square. Pills (999px) are reserved for interactive controls the visitor steers search with: the search field and its button read as one pill split between raised maple and walnut, the interface switcher pills, the pager, and Burl's launcher, composer and example questions. The 10px corner also goes on the raised layers: the autocomplete layer and the Burl panel. Rules are 1px; the only 2px lines are the selected facet underline and the focus ring.
 
-**The Photo Corner Rule.** The 10px radius goes on photographs and on the autocomplete layer, the one raised surface. Pills are the exception: search fields, switcher and pager.
+**The Photo Corner Rule.** The 10px radius goes on photographs and on the raised layers: the autocomplete layer and the Burl panel. Pills are the exception: search fields, switcher, pager and Burl's controls.
 
 ## Components
 
@@ -220,6 +220,13 @@ Square by default. Photographs (product panels, feature and detail photos, journ
 - Query suggestions are one line: the typed part regular, the completion bold.
 - Product rows: 4rem x 3rem thumbnail with photo corners, bold title, meta beneath, price right. Page rows: title, type and a two-line summary.
 - The active option takes Sage Tint.
+
+### Burl panel
+- **Launcher:** a Walnut Ink pill, Maple Ground "Ask Burl" in weight 600, 3.25rem tall, fixed 1.5rem from the bottom-right (1rem below 56rem), with a 1px Maple Raised outline so it reads over photographs; hover darkens to #2a1e15.
+- **Panel:** the second raised layer: Maple Raised, 1px Rule border, the autocomplete lift and the 10px corner; 24rem wide beside the page from 56rem, a modal bottom sheet (85dvh, top corners only, walnut scrim at 40%) below it.
+- **Header:** "Burl" in italic Newsreader at item-name size, the provider line beneath in Label Walnut Soft, then "New conversation" and the walnut close cross; a 1px Rule beneath.
+- **Transcript:** a list of turns under small "You" and "Burl" labels in Walnut Soft, divided by hairlines; plain text, no bubbles, avatars or typing dots. Results are the autocomplete rows; the search link is a weight 600 text link.
+- **Composer:** the search pill with a one-to-four-line textarea and a walnut "Ask" half; a Label Walnut Soft "0 / 500" counter beneath. Example questions are outlined pills at Label size.
 
 ### Product panel
 - Image first (4:3, photo corners, Photo Bed behind), then the Newsreader name, then a meta row with category left and price right in weight 600. No badges, no numbers, no card box.
@@ -247,14 +254,14 @@ Square by default. Photographs (product panels, feature and detail photos, journ
 ### Do:
 - **Do** keep sage (#4c6a47) to its three uses: the selected facet, the 2px focus ring, the Did you mean link.
 - **Do** show hover as an underline only (1px, offset 0.2em) on text links, panel names and photo titles. The one exception is the walnut submit button, which darkens to #2a1e15.
-- **Do** put the 10px radius on photographs and the pill on search fields, the switcher and the pager; leave everything else square.
+- **Do** put the 10px radius on photographs and the pill on search fields, the switcher, the pager and Burl's launcher, composer and example buttons; leave everything else square.
 - **Do** introduce sections with an italic Newsreader title on a 1px rule.
 - **Do** align every block to the 12-column module and the shared gutter.
 - **Do** show prices in full in weight 600 walnut, with tabular figures.
 - **Do** collapse filters behind a "Filters" disclosure below 56rem, and hide the header search box on search pages there.
 
 ### Don't:
-- **Don't** add a shadow anywhere except the autocomplete layer.
+- **Don't** add a shadow anywhere except the raised layers: the autocomplete layer and the Burl panel.
 - **Don't** place a label, kicker or eyebrow above a heading.
 - **Don't** number products or results, or add sale badges, urgency, stock counts or social-proof counters.
 - **Don't** color surfaces, prices or badges; color comes from photographs.

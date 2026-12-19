@@ -84,6 +84,24 @@ public sealed class BurlTests
         Assert.Contains("\"sku\"", toolResult);
     }
 
+    // Bug: the rows under an answer list results the answer leaves out (a spindle gouge under "the Hart bowl gouge"), or an answer that names
+    // no result loses its rows.
+    [Theory]
+    [InlineData("The Hart bowl gouge fits.", new[] { "Hart bowl gouge" })]
+    [InlineData("Two gouges match.", new[] { "Hart bowl gouge", "Hart spindle gouge" })]
+    public async Task TheRows_AreTheHitsTheAnswerNames_OrEveryHitWhenItNamesNone(string said, string[] rows)
+    {
+        var chat = new ScriptedChat(sent => sent[^1].Contents.OfType<FunctionResultContent>().Any()
+            ? Say(said)
+            : SearchThenSay("gouge", new() { ["brand"] = ["Hart"] })(sent));
+        await using var host = await Start(chat);
+
+        var answer = await Ask(host, Conversation(Question));
+
+        Assert.Equal(rows, answer.Hits.Select(hit => hit.Title).Order());
+        Assert.Equal(2, answer.Total);
+    }
+
     // Bug: an empty search is reported as an answer, or carries hits, so the panel shows rows for a search that found nothing.
     [Fact]
     public async Task ASearchWithNoHits_ReturnsNoResults_WithoutHits()

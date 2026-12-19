@@ -183,6 +183,112 @@ input[type="search"]::-webkit-search-cancel-button {
 .hw-ac__meta, .hw-ac__summary, .hw-ac__type { font-size: var(--hw-step--1); color: var(--hw-ink-soft); }
 .hw-ac__summary { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
+/* Burl, the store's chat assistant: a walnut launcher pill fixed bottom-right, and the panel it opens, the store's second raised layer
+   (the autocomplete lift, raised maple, a Rule border and the photo corner). Below 56rem the panel is a bottom sheet over a walnut scrim.
+   The transcript reuses the autocomplete rows for results and the search pill for the composer. */
+.hw-burl-launcher {
+  position: fixed;
+  right: 1.5rem;
+  bottom: 1.5rem;
+  z-index: 30;
+  font: inherit;
+  font-weight: 600;
+  block-size: 3.25rem;
+  padding: 0 1.4rem;
+  border: 1px solid var(--hw-ink);
+  border-radius: 999px;
+  background: var(--hw-ink);
+  color: var(--hw-ground);
+  /* A maple edge so the walnut pill reads over photographs. */
+  outline: 1px solid var(--hw-raised);
+  cursor: pointer;
+}
+.hw-burl-launcher:hover { background: #2a1e15; border-color: #2a1e15; }
+.hw-burl-launcher:focus-visible { outline: 2px solid var(--hw-marker); outline-offset: 3px; }
+/* The launcher sits over the page's last lines, so the footer leaves room under them. */
+body:has([data-burl]) .hw-footer { padding-bottom: 5rem; }
+
+.hw-burl {
+  position: fixed;
+  inset: auto 1.5rem 1.5rem auto;
+  z-index: 30;
+  margin: 0;
+  padding: 0;
+  inline-size: 24rem;
+  max-inline-size: calc(100vw - 3rem);
+  block-size: min(40rem, 100dvh - 3rem);
+  max-block-size: none;
+  overflow: hidden;
+  background: var(--hw-raised);
+  color: var(--hw-ink);
+  border: 1px solid var(--hw-rule);
+  border-radius: var(--hw-radius);
+  box-shadow: 0 20px 44px rgb(58 42 30 / 0.16);
+}
+.hw-burl[open] { display: flex; flex-direction: column; }
+.hw-burl::backdrop { background: rgb(58 42 30 / 0.4); }
+@media (prefers-reduced-motion: no-preference) {
+  .hw-burl[open] { animation: hw-burl-in 160ms cubic-bezier(0.16, 1, 0.3, 1); }
+}
+@keyframes hw-burl-in { from { opacity: 0; transform: translateY(8px); } }
+
+.hw-burl__head { display: flex; align-items: start; gap: 0.25rem; padding: 0.75rem 0.5rem 0.75rem 1.25rem; border-bottom: 1px solid var(--hw-rule); }
+.hw-burl__title { flex: 1; min-width: 0; padding-top: 0.25rem; }
+.hw-burl__name { margin: 0; font: italic 400 var(--hw-step-1)/1.2 var(--hw-serif); }
+.hw-burl__provider { margin: 0; font-size: var(--hw-step--1); color: var(--hw-ink-soft); }
+.hw-burl__new, .hw-burl__close { flex: none; min-block-size: 2.75rem; font: inherit; color: var(--hw-ink); background: none; border: 0; cursor: pointer; }
+.hw-burl__new { padding: 0 0.5rem; font-size: var(--hw-step--1); font-weight: 600; }
+.hw-burl__new:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+.hw-burl__close { display: grid; place-items: center; inline-size: 2.75rem; padding: 0; }
+.hw-burl__close svg { inline-size: 0.9rem; block-size: 0.9rem; stroke: currentColor; stroke-width: 1.6; }
+
+.hw-burl__body { flex: 1; min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; padding: 1.25rem; scrollbar-width: thin; scrollbar-color: var(--hw-rule) transparent; }
+.hw-burl__transcript, .hw-burl__rows, .hw-burl__examples { list-style: none; margin: 0; padding: 0; }
+.hw-burl__turn + .hw-burl__turn { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--hw-hairline); }
+.hw-burl__who { margin: 0 0 0.25rem; font-size: var(--hw-step--1); color: var(--hw-ink-soft); }
+/* Turns are plain text with their line breaks. */
+.hw-burl__text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.hw-burl__text--waiting { color: var(--hw-ink-soft); }
+.hw-burl__rows { margin-top: 0.75rem; }
+.hw-burl__rows li + li { border-top: 1px solid var(--hw-hairline); }
+.hw-burl__rows .hw-ac__link { min-block-size: 2.75rem; padding-block: 0.5rem; color: inherit; text-decoration: none; }
+.hw-burl__rows .hw-ac__link:hover .hw-ac__title { text-decoration: underline; text-decoration-thickness: 1px; }
+.hw-burl__more { display: inline-flex; align-items: center; min-block-size: 2.75rem; font-weight: 600; text-decoration: none; }
+.hw-burl__more:hover { text-decoration: underline; }
+.hw-burl__note { margin: 0 0 1rem; color: var(--hw-ink-soft); }
+.hw-burl__examples { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.hw-burl__pill { min-block-size: 2.75rem; padding: 0 1rem; font: inherit; font-size: var(--hw-step--1); font-weight: 500; text-align: start; color: var(--hw-ink); background: none; border: 1px solid var(--hw-rule); border-radius: 999px; cursor: pointer; }
+.hw-burl__pill:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 0.2em; }
+.hw-burl__pill:disabled { color: var(--hw-ink-soft); cursor: not-allowed; }
+.hw-burl__notice { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--hw-hairline); }
+.hw-burl__notice .hw-burl__pill { margin-top: 0.75rem; }
+
+/* The composer: the search pill with a textarea of one to four lines; the corners stay the pill's as it grows. */
+.hw-burl__composer { padding: 1rem 1.25rem 1.25rem; border-top: 1px solid var(--hw-rule); }
+.hw-burl__input {
+  resize: none;
+  block-size: 3.25rem;
+  min-block-size: 3.25rem;
+  max-block-size: 8.5rem;
+  padding: 0.75rem 1.1rem;
+  line-height: 1.75rem;
+  overflow-y: auto;
+  border-radius: 1.625rem 0 0 1.625rem;
+  caret-color: var(--hw-ink);
+  scrollbar-width: thin;
+  scrollbar-color: var(--hw-rule) transparent;
+}
+.hw-burl__composer .hw-search__submit { block-size: auto; border-radius: 0 1.625rem 1.625rem 0; }
+.hw-burl__input:disabled { color: var(--hw-ink-soft); background: var(--hw-sunk); }
+.hw-burl__composer .hw-search__submit:disabled { background: var(--hw-ink-soft); border-color: var(--hw-ink-soft); cursor: not-allowed; }
+.hw-burl__count { margin: 0.35rem 0 0; font-size: var(--hw-step--1); color: var(--hw-ink-soft); text-align: end; }
+
+@media (max-width: 55.99rem) {
+  .hw-burl-launcher { right: 1rem; bottom: 1rem; }
+  /* A bottom sheet: full width, the photo corner on top only; it stays above the on-screen keyboard because the viewport resizes. */
+  .hw-burl { inset: auto 0 0 0; inline-size: 100%; max-inline-size: 100%; block-size: 85dvh; border-width: 1px 0 0; border-radius: var(--hw-radius) var(--hw-radius) 0 0; }
+}
+
 /* Page frame and the 12-column module. */
 .hw-main { max-width: var(--hw-max); margin: 0 auto; padding: var(--hw-gutter); min-height: 60vh; }
 .hw-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--hw-gutter); }

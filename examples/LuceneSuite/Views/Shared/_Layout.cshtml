@@ -27,7 +27,7 @@
 <html lang="@pageCulture">
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
     <title>@(ViewData["Title"] is string title ? $"{title} · Heartwood Supply" : "Heartwood Supply")</title>
     <link rel="preload" href="~/fonts/public-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="~/css/heartwood.css" asp-append-version="true" />
@@ -74,6 +74,7 @@
     @await Component.InvokeAsync(typeof(Heartwood.Features.Burl.BurlLauncherViewComponent))
     <script type="module" src="~/js/heartwood-search.js" asp-append-version="true"></script>
     <script type="module" src="~/js/heartwood-wishlist.js" asp-append-version="true"></script>
+    <script type="module" src="~/js/heartwood-burl.js" asp-append-version="true"></script>
     <page-builder-scripts />
     @* The Suite widgets' modules; AssetsInLayout stops the widgets printing their own tags. *@
     <lucene-suite-scripts />
