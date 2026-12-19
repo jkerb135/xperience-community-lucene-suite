@@ -751,6 +751,28 @@ The Heartwood index keeps **Standard ranking** in **Index settings → Ranking m
 
 How Hybrid combines the two lists is in [Semantic search › How Hybrid ranks](semantic-search#how-hybrid-ranks).
 
+## Burl, the chat assistant
+
+Burl answers a shopper's question from the store search: the chat model calls one read-only search tool with the filters it picked, and the panel lists the hits its answer names, with a link to the same search on the search page. It is a sample of wiring a chat model to the Suite's search API; how it works, its limits and its privacy are in [A chat assistant over your search (sample)](chat-assistant-sample). Burl is on by default (`Heartwood:Burl:Enabled`) but answers only when the store has a chat client, so turn one on:
+
+- **Claude.** Store the API key in user secrets as in step 2 of [Chat features from Claude](#chat-features-from-claude), then start the store with `$env:Heartwood__Anthropic__Enabled = "true"` before `dotnet run --project examples/LuceneSuite`. The panel's header reads *AI assistant · Answers by Claude Haiku (Anthropic)*.
+- **A local model.** Start Ollama as in step 1 of [Start the models](#start-the-models), then start the store with `$env:Heartwood__Ollama__Enabled = "true"`. Burl's model must support tool calling, which Ollama's model library marks with *tools*; when `Heartwood:Ollama:ChatModel` names a model without it, Ollama refuses the request and the panel shows *Burl can't answer right now. The search page still works.* The panel's header reads *AI assistant · Answers by a model running on this server*.
+
+| Try | What you see |
+|---|---|
+| Any storefront page in US English or German → **Ask Burl** (bottom right) | The panel with a note on where messages go and three example questions |
+| Choose *A bowl gouge under $150* | *Searching the store…*, then an answer that names the Ironbark 5/8" Bowl Gouge at $129, its row with photo, category and price, and *See all 6 in search*, which opens the search page with the words and the price filter the model chose. The wording varies from run to run: the model is not deterministic |
+| Ask for something the store does not sell, such as *do you sell chainsaws* | *Nothing in the store matches that. Try other words, or search the store yourself.* with a link that searches your own words |
+| Open another page | The conversation is still there: it is kept for the tab in `sessionStorage`, never on the server. **New conversation** clears it |
+| Ask an 11th question in one conversation | *This conversation has reached 10 questions.* with **Start a new conversation**; the model is not called (`Heartwood:Burl:MaxTurns`) |
+| A British English page (`/en-GB/…`) or Page Builder preview | No **Ask Burl** button: British English pages search another index |
+
+What it shows about the Suite:
+
+- **The filters a bot may set** come from `SuiteSearchPages.FilterVocabularyAsync` for the declared `Store` search, so the tool's description lists the same brands, sections and price format as the filter panel ([Chat features › Filters a chat bot may set](chat-features#filters-a-chat-bot-may-set)).
+- **The model's values bind as URL values** through `ISuiteSearchBinder`, so a made-up brand is dropped and the search page link reproduces the search exactly.
+- **The search is the visitor's own**: it runs through the site's `ISuiteSearchService` with the store's tuning and the visitor's access, and counts as a submitted search in [Search reports](search-reports).
+
 ## Popular searches
 
 An empty search page (`/search`, `/search/mvc`, `/search/htmx`, `/search/tag-helpers`) lists up to 6 **Popular searches**: the most searched queries of the last 30 complete UTC days, from `ISuiteSearchMetrics.Queries` ([Read search metrics](analytics-from-code#read-search-metrics)). `Features/Search/PopularSearchesViewComponent.cs` keeps a query only when:

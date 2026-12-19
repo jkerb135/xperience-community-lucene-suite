@@ -189,6 +189,8 @@ public sealed record AssistantQuestion(string Text);
 
 The chat client must be registered with function invocation, as in [AI functions › Use them with a chat client](ai-functions#use-them-with-a-chat-client). `/search` stands for the page that renders `Store`; its `GetAsync(HttpContext, "Store")` binds the values from the link as it binds a visitor's, and drops keys the search does not own.
 
+For a fuller sample, a chat assistant that runs the search itself, checks the model's values against this list, binds them with `ISuiteSearchBinder` and shows the hits under its answer, see [A chat assistant over your search (sample)](chat-assistant-sample).
+
 ## AI review
 
 **Review with AI** in [Search reports](search-reports#ai-review) uses the same chat client. It is off for every index until a marketer turns on **Allow AI review in Search reports** in the index settings ([Index settings › AI review](index-settings#ai-review)). Running it needs the Site search **Manage relevance grades** permission, because every review is a paid request that sends masked search text to the chat service. The admin page command checks the permission, the setting and the chat client on every run, not only when it shows the button.
