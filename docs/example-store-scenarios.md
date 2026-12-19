@@ -861,7 +861,7 @@ To try a member's rows below:
 2. Search in the box on `/search`, or open a row's address after `http://localhost:41435`.
 3. Select **Sign out** in the header before you sign in as the next member.
 
-The sign-in form takes 5 attempts a minute from one IP address ([intranet setup, step 7](example-store#intranet-example)).
+The sign-in form takes 5 attempts a minute from one IP address ([intranet setup, step 4](example-store#intranet-example)).
 
 `/search` shows a **Pages** and a **Documents** section and one Did you mean above them ([Pages and documents together](#pages-and-documents-together)). A document's title links to its PDF.
 
