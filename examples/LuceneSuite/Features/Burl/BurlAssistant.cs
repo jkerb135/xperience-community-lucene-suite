@@ -5,6 +5,8 @@ using Heartwood.Features.Pages;
 using Heartwood.Features.Search;
 using Heartwood.Indexing;
 
+using Kentico.Xperience.Lucene.Core.Indexing;
+
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
@@ -32,9 +34,10 @@ namespace Heartwood.Features.Burl;
 /// <param name="options">Burl's limits.</param>
 /// <param name="pageLanguage">The path prefix of the visitor's language, for the search page link.</param>
 /// <param name="configuration">The <c>Heartwood:SearchPath</c> of the store's search page in the primary language.</param>
+/// <param name="indexes">Lists the languages of the search's index, the only ones a request may name.</param>
 /// <param name="logger">Logs failures by exception type only.</param>
 public sealed class BurlAssistant(ISuiteSearchBinder binder, ISuiteSearchService search, SuiteSearchPages pages, IChatClient chatClient,
-    IOptions<BurlOptions> options, PageLanguage pageLanguage, IConfiguration configuration, ILogger<BurlAssistant> logger)
+    IOptions<BurlOptions> options, PageLanguage pageLanguage, IConfiguration configuration, ILuceneIndexManager indexes, ILogger<BurlAssistant> logger)
 {
     /// <summary>The tool's name, as the model calls it.</summary>
     public const string ToolName = "search_store";
@@ -44,6 +47,15 @@ public sealed class BurlAssistant(ISuiteSearchBinder binder, ISuiteSearchService
 
     /// <summary>Most hits one search returns to the model and the browser.</summary>
     public const int MaxHits = 5;
+
+    /// <summary>What the model is told when it calls the tool again for the same question: no second search runs.</summary>
+    public const string AlreadySearched = "The search for this question already ran. Answer from its results.";
+
+    /// <summary>The answer's text when the model answered without searching and Burl searched the question itself.</summary>
+    public const string SearchedDirectly = "Here is what the store search found for your question.";
+
+    /// <summary>Most characters of the question Burl searches itself; the Suite refuses longer search text.</summary>
+    private const int MaxSearchTextLength = 256;
 
     /// <summary>Most characters of an earlier answer of Burl sent back by the browser.</summary>
     public const int MaxAnswerLength = 2_000;
@@ -55,7 +67,7 @@ public sealed class BurlAssistant(ISuiteSearchBinder binder, ISuiteSearchService
     /// The hits the answer names by title, so the rows under it match what it says; all of them when it names none. The search page link still
     /// leads to every match.
     /// </summary>
-    /// <param name="hits">The hits of the last search.</param>
+    /// <param name="hits">The hits of the question's search.</param>
     /// <param name="text">The answer.</param>
     /// <returns>The named hits in search order, or <paramref name="hits"/>.</returns>
     private static IReadOnlyList<HitView> Named(IReadOnlyList<HitView> hits, string text) =>
@@ -84,13 +96,15 @@ public sealed class BurlAssistant(ISuiteSearchBinder binder, ISuiteSearchService
     /// Reads the conversation from the request body and answers it. Returns 400 for a body that is not JSON (<c>application/json</c> is required,
     /// so a cross-site form cannot post) or breaks the limits, the <see cref="BurlStatus.TurnLimit"/> answer without calling the model when the
     /// visitor sent more than <see cref="BurlOptions.MaxTurns"/> messages, and 503 with <see cref="BurlStatus.Unavailable"/> when the model or the
-    /// search fails, takes over 30 seconds or answers nothing.
+    /// search fails, takes over 30 seconds or answers nothing. The model may search once per question: a further call of the tool gets
+    /// <see cref="AlreadySearched"/> without searching or recording. When the model answers without searching, its text is never shown: Burl
+    /// searches the visitor's last message itself, without filters, and answers <see cref="SearchedDirectly"/> with those rows.
     /// </summary>
     /// <param name="context">The request.</param>
     /// <param name="searchName">The declared search whose filters the model may set.</param>
     /// <param name="definition">That search's definition.</param>
-    /// <returns>The result to send.</returns>
-    /// <remarks>Calls the chat client and runs tracked searches; logs a failure's exception type only.</remarks>
+    /// <returns>The result to send; an empty one when the visitor went away before the answer.</returns>
+    /// <remarks>Calls the chat client and runs one tracked search; logs a failure's exception type only.</remarks>
     public async Task<IResult> AskAsync(HttpContext context, string searchName, SuiteSearchDefinition definition)
     {
         if (!context.Request.HasJsonContentType())
@@ -109,7 +123,7 @@ public sealed class BurlAssistant(ISuiteSearchBinder binder, ISuiteSearchService
         }
 
         var limits = options.Value;
-        if (Problem(request, limits, definition) is { } problem)
+        if (Problem(request, limits, indexes.GetIndex(definition.IndexName)?.LanguageNames ?? []) is { } problem)
         {
             return Invalid(problem);
         }
@@ -125,17 +139,26 @@ public sealed class BurlAssistant(ISuiteSearchBinder binder, ISuiteSearchService
         {
             var vocabulary = await pages.FilterVocabularyAsync(context, searchName, request.Language, timeout.Token);
             BurlAnswer? searched = null;
+            bool ran = false;
             var tool = AIFunctionFactory.Create(
-                async ([Description("What the visitor is looking for, in a few words, for example \"bowl gouge\".")] string? text,
+                async ([Description("What the visitor is looking for, in a few words, for example \"bowl gouge\".")] string? text = null,
                     [Description("Filter values by filter name, for example {\"brand\": [\"Hart\"], \"price\": [\"..60\"]}. Only the filters and values this tool lists apply.")]
-                    Dictionary<string, string[]?>? filters,
-                    CancellationToken cancellationToken) =>
+                    Dictionary<string, string[]?>? filters = null,
+                    CancellationToken cancellationToken = default) =>
                 {
+                    // One search per question: each search is recorded with the question, and the rows shown are the first search's. The invoker
+                    // runs a response's calls one after another, so the flag needs no lock.
+                    if (ran)
+                    {
+                        return (object)AlreadySearched;
+                    }
+
+                    ran = true;
                     var (answer, notApplied) = await SearchAsync(context, definition, vocabulary, request.Language!, request.Messages![^1].Text!, text, filters, cancellationToken);
                     searched = answer;
                     // The model sees each hit's name, category and price or summary, and no URL: the panel shows the links as rows, so an answer
                     // that quoted one would only repeat it as unclickable text.
-                    return new
+                    return (object)new
                     {
                         hits = answer.Hits.Select(hit => new { hit.Title, hit.Category, detail = hit.Price ?? hit.Summary }),
                         total = answer.Total,
@@ -147,19 +170,42 @@ public sealed class BurlAssistant(ISuiteSearchBinder binder, ISuiteSearchService
 
             var messages = request.Messages!.Select(message => new ChatMessage(message.Role == "user" ? ChatRole.User : ChatRole.Assistant, message.Text)).Prepend(new ChatMessage(ChatRole.System, SystemPrompt));
             var response = await chat.GetResponseAsync(messages, new ChatOptions { Tools = [tool], MaxOutputTokens = 400 }, timeout.Token);
+            if (!ran)
+            {
+                // An answer from no search names nothing the store returned, so it may invent products; the question is searched instead.
+                logger.LogWarning("Burl's model answered without searching; the question was searched directly.");
+                string question = request.Messages![^1].Text!;
+                var (direct, _) = await SearchAsync(context, definition, vocabulary, request.Language!, question,
+                    question.Length > MaxSearchTextLength ? question[..MaxSearchTextLength] : question, null, timeout.Token);
+                return Results.Json(direct with { Text = SearchedDirectly });
+            }
+
             if (response.Text.Trim() is not { Length: > 0 } text)
             {
                 logger.LogWarning("Burl's chat client returned no text.");
                 return Unavailable();
             }
 
-            return Results.Json(searched is { } answer ? answer with { Text = text, Hits = Named(answer.Hits, text) } : BurlAnswer.Of(BurlStatus.Answer) with { Text = text });
+            if (searched is null)
+            {
+                // The tool was called but its search failed; the invoker gave the model the error, so its text names nothing found.
+                logger.LogWarning("Burl's search failed.");
+                return Unavailable();
+            }
+
+            return Results.Json(searched with { Text = text, Hits = Named(searched.Hits, text) });
         }
-        catch (Exception exception) when (!context.RequestAborted.IsCancellationRequested)
+        catch (Exception exception)
         {
-            // The exception's message may quote the conversation or a provider's error body, so only its type is logged.
-            logger.LogWarning("Burl could not answer: {ExceptionType}.", exception.GetType().FullName);
-            return Unavailable();
+            bool aborted = context.RequestAborted.IsCancellationRequested;
+            if (!(aborted && exception is OperationCanceledException))
+            {
+                // The exception's message may quote the conversation or a provider's error body, so only its type is logged.
+                logger.LogWarning("Burl could not answer: {ExceptionType}.", exception.GetType().FullName);
+            }
+
+            // Nobody reads the answer of an aborted request.
+            return aborted ? Results.Empty : Unavailable();
         }
     }
 
@@ -257,9 +303,9 @@ public sealed class BurlAssistant(ISuiteSearchBinder binder, ISuiteSearchService
     /// <summary>What is wrong with the request; null when it is within the limits.</summary>
     /// <param name="request">The request body, or null for a JSON null.</param>
     /// <param name="limits">Burl's limits.</param>
-    /// <param name="definition">The search, whose index must hold the language's documents.</param>
+    /// <param name="languages">The languages the search's index lists; the request's language must be one of them.</param>
     /// <returns>The problem, for the 400 answer; it never quotes the request.</returns>
-    private static string? Problem(BurlRequest? request, BurlOptions limits, SuiteSearchDefinition definition)
+    private static string? Problem(BurlRequest? request, BurlOptions limits, IReadOnlyCollection<string> languages)
     {
         if (request?.Messages is not { Count: > 0 } messages)
         {
@@ -287,8 +333,9 @@ public sealed class BurlAssistant(ISuiteSearchBinder binder, ISuiteSearchService
             return "The last message must be the visitor's.";
         }
 
-        // British English pages search another index, so their language finds nothing in this one.
-        return request.Language is not { Length: > 0 and <= 16 } language || HeartwoodMarket.For(language).IndexName != definition.IndexName
+        // Only a language the index lists: British English pages search another index, and the language also builds the search page link's
+        // path, so any other value could point it off the site.
+        return request.Language is not { } language || !languages.Contains(language, StringComparer.OrdinalIgnoreCase)
             ? "Send the page's language."
             : null;
     }

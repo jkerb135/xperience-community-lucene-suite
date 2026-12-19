@@ -19,6 +19,8 @@ using Kentico.Xperience.Lucene.Core.Search;
 using Lucene.Net.Facet;
 
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -39,6 +41,9 @@ public sealed class BurlTests
 
     /// <summary>The declared store search's name.</summary>
     private const string Store = "Store";
+
+    /// <summary>The test header whose value becomes the request's client address.</summary>
+    private const string ClientAddressHeader = "X-Test-Client-Address";
 
     private static readonly HybridSearchTests.IndexParts Parts = HybridSearchTests.IndexAsync(new SuiteDocumentWriter<HeartwoodDocument> { IncludeContentTypeFacet = true }, [
         Product("Hart bowl gouge", "Hart", 45m),
@@ -119,6 +124,21 @@ public sealed class BurlTests
         Assert.Equal(2, answer.Total);
     }
 
+    // Bug: an answer the model wrote without searching is shown, so it can name products the store does not sell, with no rows.
+    [Fact]
+    public async Task AnAnswerWithoutASearch_IsNeverShown_AndTheQuestionIsSearchedOnceInstead()
+    {
+        var chat = new ScriptedChat(_ => Say("Try the Burlwood Works Bowl Gouge."));
+        await using var host = await Start(chat);
+
+        var answer = await Ask(host, Conversation("bowl gouge"));
+
+        Assert.Equal((BurlStatus.Answer, BurlAssistant.SearchedDirectly), (answer.Status, answer.Text));
+        Assert.Equal(["Crown bowl gouge", "Hart bowl gouge", "Hart spindle gouge"], answer.Hits.Select(hit => hit.Title).Order());
+        var recorded = Assert.Single(host.Drain());
+        Assert.Equal((BurlAssistant.Source, "bowl gouge"), (recorded.Endpoint, recorded.QueryText));
+    }
+
     // Bug: an empty search is reported as an answer, or carries hits, so the panel shows rows for a search that found nothing.
     [Fact]
     public async Task ASearchWithNoHits_ReturnsNoResults_WithoutHits()
@@ -187,6 +207,95 @@ public sealed class BurlTests
         Assert.True(answer.ResetsAt > host.App.Services.GetRequiredService<TimeProvider>().GetUtcNow());
     }
 
+    // Bug: the hourly limit counts each address alone, so a client with many addresses runs up the model's costs without bound.
+    [Fact]
+    public async Task TheSiteWideLimit_Returns429_OnceReached_AcrossDifferentAddresses()
+    {
+        await using var host = await Start(new ScriptedChat(_ => Say("Hello.")), configure: options => options.SiteMessagesPerHour = 3);
+        foreach (string address in new[] { "203.0.113.1", "203.0.113.2", "203.0.113.3" })
+        {
+            using var allowed = await Post(host, Conversation(Question), address);
+            Assert.Equal(HttpStatusCode.OK, allowed.StatusCode);
+        }
+
+        using var rejected = await Post(host, Conversation(Question), "203.0.113.4");
+
+        Assert.Equal((HttpStatusCode.TooManyRequests, BurlStatus.RateLimited), (rejected.StatusCode, (await rejected.Content.ReadFromJsonAsync<BurlAnswer>())!.Status));
+    }
+
+    // Bug: IPv6 clients are counted per address, so one subscriber's /64 network gives a fresh hourly window to each of its addresses.
+    [Fact]
+    public async Task TwoIPv6AddressesInOne64_ShareAWindow_AndAnother64HasItsOwn()
+    {
+        await using var host = await Start(new ScriptedChat(_ => Say("Hello.")), configure: options => options.MessagesPerHour = 1);
+
+        using var first = await Post(host, Conversation(Question), "2001:db8:1:2::1");
+        using var sameNetwork = await Post(host, Conversation(Question), "2001:db8:1:2:ffff::9");
+        using var otherNetwork = await Post(host, Conversation(Question), "2001:db8:1:3::1");
+
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.TooManyRequests, HttpStatusCode.OK), (first.StatusCode, sameNetwork.StatusCode, otherNetwork.StatusCode));
+    }
+
+    // Bug: every tool call of one response runs and records a search, so one question inflates Burl's searches, and the rows are the last
+    // search's rather than the first's.
+    [Fact]
+    public async Task TwoToolCallsInOneResponse_RunOneRecordedSearch_AndTheRowsAreTheFirstSearchs()
+    {
+        var chat = new ScriptedChat(sent => sent[^1].Contents.OfType<FunctionResultContent>().Any()
+            ? Say("Here is what I found.")
+            : new ChatResponse(new ChatMessage(ChatRole.Assistant,
+            [
+                new FunctionCallContent("call-1", BurlAssistant.ToolName, new Dictionary<string, object?> { ["text"] = "gouge", ["filters"] = new Dictionary<string, string[]> { ["brand"] = ["Crown"] } }),
+                new FunctionCallContent("call-2", BurlAssistant.ToolName, new Dictionary<string, object?> { ["text"] = "lathe" }),
+            ])));
+        await using var host = await Start(chat);
+
+        var answer = await Ask(host, Conversation(Question));
+
+        Assert.Single(host.Drain());
+        Assert.Equal(["Crown bowl gouge"], answer.Hits.Select(hit => hit.Title));
+        var results = chat.Calls[^1].SelectMany(message => message.Contents).OfType<FunctionResultContent>().ToList();
+        Assert.Equal(BurlAssistant.AlreadySearched, results.Single(result => result.CallId == "call-2").Result?.ToString());
+    }
+
+    // Bug: a language the store's index does not list reaches the model and the vocabulary (a cache entry per made-up value), or builds the
+    // search page link from it, which "/evil.example" turns into an off-site address.
+    [Theory]
+    [InlineData("/evil.example")]
+    [InlineData("en-GB")]
+    [InlineData("fr")]
+    public async Task ALanguageTheIndexDoesNotList_Returns400_WithoutCallingTheModel(string language)
+    {
+        var chat = new ScriptedChat(SearchThenSay("gouge"));
+        await using var host = await Start(chat);
+
+        using var response = await Post(host, new BurlRequest([new BurlMessage("user", Question)], language));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Empty(chat.Calls);
+    }
+
+    // Bug: AddBurl needs a chat client to build the container, so a site with no chat model configured fails at startup instead of running
+    // without Burl.
+    [Fact]
+    public async Task WithoutAChatClient_TheHostBuilds_AndBurlIsNotMapped()
+    {
+        var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { EnvironmentName = Microsoft.Extensions.Hosting.Environments.Production });
+        builder.WebHost.UseTestServer();
+        Microsoft.Extensions.Hosting.HostingHostBuilderExtensions.UseDefaultServiceProvider(builder.Host, provider => (provider.ValidateOnBuild, provider.ValidateScopes) = (true, true));
+        // The site's clock, which Kentico registers.
+        builder.Services.AddSingleton(TimeProvider.System);
+        builder.Services.AddBurl();
+        await using var app = builder.Build();
+        app.UseRateLimiter();
+        app.MapBurl(Store, HeartwoodSearches.Store);
+        await app.StartAsync();
+
+        using var response = await app.GetTestClient().PostAsJsonAsync(BurlEndpoints.Path, Conversation(Question));
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
     // Bug: a failing or timed-out model call fails the request with an error page, or its log entry quotes the visitor's message (through the
     // exception's message, which a provider may fill with the request).
     [Theory]
@@ -237,8 +346,17 @@ public sealed class BurlTests
     /// <summary>A conversation of one English visitor message.</summary>
     private static BurlRequest Conversation(string text) => new([new BurlMessage("user", text)], "en");
 
-    /// <summary>Posts <paramref name="request"/> to Burl as JSON.</summary>
-    private static Task<HttpResponseMessage> Post(Host host, BurlRequest request) => host.Client.PostAsJsonAsync(BurlEndpoints.Path, request);
+    /// <summary>Posts <paramref name="request"/> to Burl as JSON, from <paramref name="address"/> when given.</summary>
+    private static Task<HttpResponseMessage> Post(Host host, BurlRequest request, string? address = null)
+    {
+        var message = new HttpRequestMessage(HttpMethod.Post, BurlEndpoints.Path) { Content = JsonContent.Create(request) };
+        if (address is not null)
+        {
+            message.Headers.Add(ClientAddressHeader, address);
+        }
+
+        return host.Client.SendAsync(message);
+    }
 
     /// <summary>Posts <paramref name="request"/>, expecting 200, and reads the answer.</summary>
     private static async Task<BurlAnswer> Ask(Host host, BurlRequest request)
@@ -260,17 +378,27 @@ public sealed class BurlTests
 
     /// <summary>
     /// Starts a host over <see cref="Parts"/> as Heartwood's <c>Heartwood</c> index, with the store search declared as <c>Store</c> and Burl
-    /// mapped over it, answering with <paramref name="chat"/>.
+    /// mapped over it, answering with <paramref name="chat"/>. The index lists English only; a request's <see cref="ClientAddressHeader"/> sets
+    /// its client address.
     /// </summary>
-    private static Task<Host> Start(ScriptedChat chat, ILogger<BurlAssistant>? logger = null) =>
+    private static Task<Host> Start(ScriptedChat chat, ILogger<BurlAssistant>? logger = null, Action<BurlOptions>? configure = null) =>
         Host.Start(index: HeartwoodIndexingStrategy.IndexName, searcher: Parts.Searcher, map: app =>
         {
+            app.Use((context, next) =>
+            {
+                if (context.Request.Headers.TryGetValue(ClientAddressHeader, out var address))
+                {
+                    context.Connection.RemoteIpAddress = IPAddress.Parse(address.ToString());
+                }
+
+                return next(context);
+            });
             app.UseRateLimiter();
             app.MapBurl(Store, HeartwoodSearches.Store);
         }, services: services =>
         {
             services.AddSingleton<StoreStrategy>();
-            services.AddSingleton<ILuceneIndexManager>(new NamedIndexes((HeartwoodIndexingStrategy.IndexName, typeof(StoreStrategy))));
+            services.AddSingleton<ILuceneIndexManager>(new NamedIndexes(["en"], (HeartwoodIndexingStrategy.IndexName, typeof(StoreStrategy))));
             services.AddSingleton<ILuceneSearchService>(new NaturalLanguageFiltersTests.FacetedSearch((Parts.Searcher, Parts.DrillSideways)));
             // The store search uses Heartwood's year filter, registered in this assembly.
             services.AddSingleton(new SearchFilterRegistry([typeof(SearchFilterRegistry).Assembly, typeof(YearFilter).Assembly]));
@@ -280,6 +408,11 @@ public sealed class BurlTests
             services.AddSingleton(new PageLanguage(null!, new NoChannel(), new SearchActivityLoggerTests.UnreachableInfos<WebsiteChannelInfo>(),
                 new SearchActivityLoggerTests.UnreachableInfos<ContentLanguageInfo>()));
             services.AddBurl();
+            if (configure is not null)
+            {
+                services.Configure(configure);
+            }
+
             if (logger is not null)
             {
                 services.AddSingleton(logger);

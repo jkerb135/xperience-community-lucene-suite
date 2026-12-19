@@ -15,6 +15,13 @@ public sealed class BurlOptions
     [Range(1, 10_000)]
     public int MessagesPerHour { get; set; } = 20;
 
+    /// <summary>
+    /// Requests all client addresses together may send in a fixed hour before Burl answers 429, which caps the model's cost however many addresses
+    /// a client uses. Default 500.
+    /// </summary>
+    [Range(1, 100_000)]
+    public int SiteMessagesPerHour { get; set; } = 500;
+
     /// <summary>Most characters in one visitor message. Default 500.</summary>
     [Range(1, 2_000)]
     public int MaxMessageLength { get; set; } = 500;
