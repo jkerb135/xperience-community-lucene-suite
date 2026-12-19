@@ -12,7 +12,7 @@ namespace Heartwood.Features.Search;
 
 /// <summary>
 /// "Popular searches" for an empty search page: the most searched queries of the last 30 complete UTC days from the Suite's
-/// search reports, kept only when the Suite would also suggest them, so blocked suggestions and the suggestion floor apply.
+/// search reports, counting only the searches suggestions are made from (not those of <c>LuceneSuite:Suggestions:ExcludedSources</c>), kept only when the Suite would also suggest them, so blocked suggestions and the suggestion floor apply.
 /// Suggestions show only searches that find something the visitor may see, so the anonymous list is cached for an hour and shared, while a
 /// signed-in visitor or a preview gets a list read for them each time. When it cannot be read the component renders nothing.
 /// </summary>
@@ -64,7 +64,7 @@ public sealed class PopularSearchesViewComponent(ISuiteSearchMetrics metrics, IS
     private async Task<IReadOnlyList<string>> Load(CancellationToken cancellationToken)
     {
         var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
-        var page = metrics.Queries(HeartwoodIndexingStrategy.IndexName, today.AddDays(-Days), today.AddDays(-1), SuiteMetricsQuerySort.Searches, 0, MaxRead);
+        var page = metrics.Queries(HeartwoodIndexingStrategy.IndexName, today.AddDays(-Days), today.AddDays(-1), SuiteMetricsQuerySort.Searches, 0, MaxRead, SuiteSearchSource.Suggestible);
         var shown = new List<string>();
         foreach (var row in page.Rows)
         {

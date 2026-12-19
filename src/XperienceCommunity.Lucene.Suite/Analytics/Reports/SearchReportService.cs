@@ -132,7 +132,7 @@ internal sealed class SearchReportService(
 
         // Surfaced membership is decided by SQL on both sides, so the database collation alone defines text equality.
         var namedQuery = Summed(range, nameof(SearchDailyInfo.QueryText))
-            .WhereIn(nameof(SearchDailyInfo.QueryText), Surfacing.Query(daily, range.IndexName, options.Value.Analytics.Surfacing));
+            .WhereIn(nameof(SearchDailyInfo.QueryText), Surfacing.Query(daily, range.IndexName, options.Value.Analytics.Surfacing, range.ExcludedSources));
         // A segment's query with fewer searches than the minimum is not named, so it counts in "(other)" below.
         var namedRows = (range.MinRowSearches > 0
                 ? namedQuery.Having(string.Create(CultureInfo.InvariantCulture, $"SUM([{nameof(SearchDailyInfo.Searches)}]) >= {range.MinRowSearches}"))
@@ -408,6 +408,7 @@ internal sealed class SearchReportService(
         {
             SegmentId = segmentId,
             MinRowSearches = segmentId > 0 ? options.Value.Analytics.MinSegmentRowSearches : 0,
+            ExcludedSources = source.IsSuggestible ? options.Value.Suggestions.ExcludedSources : null,
         };
         int maxDays = (int)options.Value.Analytics.Retention.DailyRetention.TotalDays;
         if (range.Days > maxDays)
@@ -422,7 +423,8 @@ internal sealed class SearchReportService(
     /// <param name="range">The segment, source and language counted.</param>
     /// <param name="prefix">The table alias with its dot, or empty; a constant, never input.</param>
     /// <param name="parameters">
-    /// The statement's parameters; receives <c>@SegmentID</c>, <c>@Endpoint</c> for an endpoint source and <c>@LanguageName</c> for a named language.
+    /// The statement's parameters; receives <c>@SegmentID</c>, <c>@Endpoint</c> for an endpoint source, <c>@Excluded0</c> onward for the excluded
+    /// sources and <c>@LanguageName</c> for a named language.
     /// </param>
     /// <returns>The segment condition, then the source and language conditions when they are set.</returns>
     private static string FilterSql(ReportRange range, string prefix, QueryDataParameters parameters)
@@ -440,6 +442,18 @@ internal sealed class SearchReportService(
         {
             parameters.Add("@Endpoint", endpoint);
             filter += $" AND {prefix}Endpoint = @Endpoint";
+        }
+
+        if (range.ExcludedSources is { Count: > 0 } excluded)
+        {
+            // NOT IN alone would also drop the page searches, whose source is NULL.
+            var names = excluded.Select((name, i) =>
+            {
+                string parameter = string.Create(CultureInfo.InvariantCulture, $"@Excluded{i}");
+                parameters.Add(parameter, name.Trim());
+                return parameter;
+            }).ToList();
+            filter += $" AND ({prefix}Endpoint IS NULL OR {prefix}Endpoint NOT IN ({string.Join(", ", names)}))";
         }
 
         if (range.WithoutLanguage)

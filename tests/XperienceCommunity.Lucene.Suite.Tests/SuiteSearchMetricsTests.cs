@@ -11,6 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.Analytics.Reports;
 using XperienceCommunity.Lucene.Suite.Analytics.Rollup;
+using XperienceCommunity.Lucene.Suite.Search;
 
 using static XperienceCommunity.Lucene.Suite.Tests.DatabaseTestHost;
 
@@ -264,6 +265,32 @@ public sealed class SuiteSearchMetricsDatabaseTests
         Assert.Equal(Measure(default), Measure(SuiteSearchSource.All));
     }
 
+    // Bug: a list of popular searches read with the suggestible source shows a chat assistant's recorded questions (a source in
+    // Suggestions:ExcludedSources) to every visitor, or names a query that meets the surfacing threshold only through those questions.
+    [DatabaseFact]
+    public void Queries_OfTheSuggestibleSource_NeverNameAQueryOfAnExcludedSource_AndNameTheSameUnderAnotherSource()
+    {
+        SeedExcludedSource();
+        var metrics = Metrics(SearchReportDatabaseTests.Service(ExcludingBurl()));
+        IEnumerable<(string?, long)> Named(SuiteSearchSource source) =>
+            metrics.Queries(Index, From, To, SuiteMetricsQuerySort.Searches, 0, 50, source).Rows.Select(row => (row.QueryText, row.Searches)).OrderBy(row => row.QueryText);
+
+        // Every query meets the surfacing threshold over all sources.
+        Assert.Equal([("bowl gouge", 6L), ("burl question", 6L), ("propped", 6L)], Named(SuiteSearchSource.All));
+        Assert.Equal([("bowl gouge", 6L)], Named(SuiteSearchSource.Suggestible));
+    }
+
+    // Bug: the suggestible source counts an excluded source's searches or clicks, or leaves out the page searches, whose source is NULL.
+    [DatabaseFact]
+    public void OverviewAndTopItems_OfTheSuggestibleSource_CountEverySourceButTheExcludedOnes()
+    {
+        SeedExcludedSource();
+        var metrics = Metrics(SearchReportDatabaseTests.Service(ExcludingBurl()));
+
+        Assert.Equal(7, metrics.Overview(Index, From, To, SuiteSearchSource.Suggestible).Current.Searches);
+        Assert.Equal(5, metrics.TopItems(Index, From, To, SuiteMetricsItemSort.ClickedSearches, 0, 10, SuiteSearchSource.Suggestible).ClickedSearches);
+    }
+
     [DatabaseFact]
     public void Sources_ListTheEndpointsAndPageSearchesOfTheRange_AndAnUnknownEndpointCountsNothing()
     {
@@ -377,6 +404,45 @@ public sealed class SuiteSearchMetricsDatabaseTests
             Row("2030-01-30", "rare", 1, 6, "/api/store"),
         ]);
         services.GetRequiredService<IInfoProvider<ItemDailyInfo>>().BulkInsert([Item(1, null), Item(2, "/api/store")]);
+    }
+
+    /// <summary>
+    /// Seeds, under the default surfacing threshold (5 searches on 2 days): "burl question" searched only through the excluded source Burl (its
+    /// name in two cases), "bowl gouge" only through pages and an endpoint, and "propped" once on a page and 5 times through Burl; and clicked
+    /// searches of 1 from pages, 2 from Burl and 4 from an endpoint.
+    /// </summary>
+    private static void SeedExcludedSource()
+    {
+        RollupDb.Reset();
+        static SearchDailyInfo Row(string day, string query, int searches, string? endpoint)
+        {
+            var info = DailyRollupStore.ToInfo(new DailyKpi(DateOnly.Parse(day, CultureInfo.InvariantCulture), Index, query, searches, 0, searches, 0, 0, 0, 0, 0, 1, new int[SearchDailyInfo.LatencyBucketCount]));
+            info.Endpoint = endpoint;
+            return info;
+        }
+
+        static ItemDailyInfo Item(int clicked, string? endpoint) => DailyRollupStore.ToInfo(
+            new ItemKpi(new DateOnly(2030, 1, 21), Index, SearchReportDatabaseTests.ItemA, clicked, clicked, 0, endpoint));
+
+        var services = KenticoServices.Value;
+        services.GetRequiredService<IInfoProvider<SearchDailyInfo>>().BulkInsert(
+        [
+            Row("2030-01-21", "burl question", 3, "Burl"),
+            Row("2030-01-22", "burl question", 3, "burl"),
+            Row("2030-01-21", "bowl gouge", 3, null),
+            Row("2030-01-22", "bowl gouge", 3, "/api/store"),
+            Row("2030-01-21", "propped", 1, null),
+            Row("2030-01-22", "propped", 5, "Burl"),
+        ]);
+        services.GetRequiredService<IInfoProvider<ItemDailyInfo>>().BulkInsert([Item(1, null), Item(2, "Burl"), Item(4, "/api/store")]);
+    }
+
+    /// <summary>Options whose suggestions leave out the source Burl.</summary>
+    private static SuiteSearchOptions ExcludingBurl()
+    {
+        var options = new SuiteSearchOptions();
+        options.Suggestions.ExcludedSources = ["Burl"];
+        return options;
     }
 
     private static SuiteSearchMetrics Metrics(SearchReportService reports) => new(reports, new AnyIndex());

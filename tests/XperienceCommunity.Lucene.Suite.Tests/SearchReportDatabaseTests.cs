@@ -397,11 +397,11 @@ public sealed class SearchReportDatabaseTests(ITestOutputHelper output)
     private static List<string> Texts(ReportQueryPage page) =>
         page.Rows.Select(row => row.QueryText!.ToLowerInvariant()).ToList();
 
-    internal static SearchReportService Service() => new(
+    internal static SearchReportService Service(SuiteSearchOptions? options = null) => new(
         KenticoServices.Value.GetRequiredService<IInfoProvider<SearchDailyInfo>>(),
         KenticoServices.Value.GetRequiredService<IInfoProvider<SegmentInfo>>(),
         RollupDb.Store(),
-        Microsoft.Extensions.Options.Options.Create(new SuiteSearchOptions()),
+        Microsoft.Extensions.Options.Options.Create(options ?? new SuiteSearchOptions()),
         new ManualClock(DateTimeOffset.Parse("2030-01-31T12:00:00Z", CultureInfo.InvariantCulture)));
 
     internal static void Seed(string? watermark = "2030-01-25")

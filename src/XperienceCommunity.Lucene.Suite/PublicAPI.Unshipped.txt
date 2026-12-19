@@ -85,6 +85,7 @@ static XperienceCommunity.Lucene.Suite.Analytics.SuiteMetricsSources.operator ==
 static XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource.All.get -> XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource
 static XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource.Endpoint(string! name) -> XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource
 static XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource.Pages.get -> XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource
+static XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource.Suggestible.get -> XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource
 static XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource.operator !=(XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource left, XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource right) -> bool
 static XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource.operator ==(XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource left, XperienceCommunity.Lucene.Suite.Analytics.SuiteSearchSource right) -> bool
 static readonly XperienceCommunity.Lucene.Suite.Analytics.ItemDailyInfo.TYPEINFO -> CMS.DataEngine.ObjectTypeInfo!

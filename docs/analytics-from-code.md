@@ -236,10 +236,10 @@ See it in the example store: [Popular searches](example-store-scenarios#popular-
 
 Every method except `Sources` and `Languages` takes two optional last arguments:
 
-- `source`, of type `SuiteSearchSource`: `SuiteSearchSource.All` (the default) counts every search, `SuiteSearchSource.Pages` the searches recorded without an endpoint, and `SuiteSearchSource.Endpoint("/api/store")` one [search endpoint](search-endpoint#tracking)'s searches, its name compared ignoring case. `Endpoint` throws an `ArgumentException` for a blank name or one over 100 characters.
+- `source`, of type `SuiteSearchSource`: `SuiteSearchSource.All` (the default) counts every search, `SuiteSearchSource.Pages` the searches recorded without an endpoint, and `SuiteSearchSource.Endpoint("/api/store")` one [search endpoint](search-endpoint#tracking)'s searches, its name compared ignoring case, and `SuiteSearchSource.Suggestible` every search except those of the sources in [`Suggestions:ExcludedSources`](configuration#suggestions), the searches suggestions are made from. `Endpoint` throws an `ArgumentException` for a blank name or one over 100 characters. Read anything you show visitors, such as a list of popular searches, with `Suggestible`, so a chat assistant's recorded questions never reach them.
 - `languageName`: the code name of a content language, such as `"de"`, compared ignoring case, counts only the searches limited to that language. Null (the default) counts every search, including those not limited to a language. A blank name or one over 200 characters throws `ArgumentException`. A search not limited to a language can't be counted on its own; it counts only in the total.
 
-Which queries `Queries` names is decided over all sources and languages, as on the reports page: a query searched 3 times in English and twice in German on another day meets the default threshold, and the German view names it with 2 searches.
+Which queries `Queries` names is decided over all sources and languages, as on the reports page: a query searched 3 times in English and twice in German on another day meets the default threshold, and the German view names it with 2 searches. `Suggestible` is the exception: its queries must meet the threshold without the excluded sources' searches, so a query searched mostly through an excluded source is not named.
 
 ```csharp
 var storeApi = metrics.Overview("products", from, to, SuiteSearchSource.Endpoint("/api/store"));

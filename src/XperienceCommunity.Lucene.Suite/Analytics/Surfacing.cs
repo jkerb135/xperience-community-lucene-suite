@@ -32,10 +32,12 @@ internal static class Surfacing
             .Having(string.Create(CultureInfo.InvariantCulture, $"SUM([Searches]) >= {surfacing.MinSearches} AND COUNT(DISTINCT [Day]) >= {surfacing.MinDistinctDays}"));
 
     /// <summary>Leaves out the daily rows recorded under any of <paramref name="sources"/>; page searches (no source) are always kept.</summary>
+    /// <typeparam name="TWhere">The query or condition type, over a daily table with an <c>Endpoint</c> column.</typeparam>
     /// <param name="query">The daily rows query.</param>
     /// <param name="sources">The source names, trimmed here and compared under the column's case-insensitive collation; null or empty keeps every row.</param>
     /// <returns>The narrowed query, or <paramref name="query"/> when there is nothing to leave out.</returns>
-    public static ObjectQuery<SearchDailyInfo> ExceptSources(this ObjectQuery<SearchDailyInfo> query, IReadOnlyCollection<string>? sources) =>
+    public static TWhere ExceptSources<TWhere>(this TWhere query, IReadOnlyCollection<string>? sources)
+        where TWhere : WhereConditionBase<TWhere>, new() =>
         sources is not { Count: > 0 }
             ? query
             // NOT IN alone would also drop the page searches, whose source is NULL.
