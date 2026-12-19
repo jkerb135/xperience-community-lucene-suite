@@ -4,7 +4,7 @@ name: heartwood-ai
 
 services:
   ollama:
-    image: ollama/ollama:latest
+    image: ollama/ollama:0.40.24
     # Bound to the loopback address only: the models answer this machine, not the network.
     ports:
       - "127.0.0.1:11434:11434"
@@ -18,7 +18,7 @@ services:
     restart: unless-stopped
 
   models:
-    image: ollama/ollama:latest
+    image: ollama/ollama:0.40.24
     depends_on:
       ollama:
         condition: service_healthy

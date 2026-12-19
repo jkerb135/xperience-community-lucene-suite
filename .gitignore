@@ -1,6 +1,9 @@
 bin/
 obj/
 *.user
+# Kentico CI definitions of the user table's forms and queries (schema, no user data); cms.user itself holds admin password hashes and stays ignored.
+!**/CIRepository/@global/cms.alternativeform/cms.systemtable_cms.user/
+!**/CIRepository/@global/cms.query/cms.systemtable_cms.user/
 .vs/
 .idea/
 node_modules/
