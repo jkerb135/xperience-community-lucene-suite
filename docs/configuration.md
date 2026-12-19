@@ -100,6 +100,15 @@ Marketers edit the row in the admin. What each setting does to the results, the 
 |---|---|---|---|
 | `LuceneSuite:IndexSettings:CacheMinutes` | 60 | 0 – 1 440 | How long the effective settings of an index are cached. Any settings change clears the cache at once on every web-farm node; 0 disables caching. |
 
+### Indexes shared by several website channels
+
+A Kentico Lucene index can include pages from several website channels. The Suite treats such an index as one search:
+
+- **Results are not filtered by channel.** A search on one channel's site also returns the other channels' pages. To limit results to the current channel, write the channel name into a field in your indexing strategy and filter on it in your search.
+- **Analytics, suggestions and tuning are combined.** Reports, suggestions, rules, synonyms, stopwords and these settings are stored per index, then per endpoint and language, never per channel. Channels that search in different languages or through different endpoints can be told apart by those filters; otherwise their numbers are added together.
+
+Use one index per website channel when each site should have its own results, reports and tuning. Share an index only when searching across channels is what you want.
+
 ## Rules
 
 How rules behave is described in [Rules and synonyms](rules-and-synonyms).
