@@ -7,7 +7,7 @@ import datetime
 import pathlib
 import re
 
-from api import all_items, by_name, call
+from api import all_items, by_name, call, upload
 from data import ARTICLES, CATEGORIES, GBP_PRICES, PRODUCTS
 from photos import PHOTOS
 
@@ -37,11 +37,7 @@ class Seeder:
 
     def upload(self, key, type_name, field):
         """Uploads a photo for an asset field; returns the field value."""
-        path = (IMAGES / f"{key}.jpg").resolve()
-        up = call("POST", "/assets/upload", {"filePath": str(path), "contentTypeId": self.types[type_name], "fieldName": field})
-        # The asset name must carry the extension; the API derives the file type from it.
-        return {"Identifier": up["id"], "Name": up["fileName"], "Extension": up["extension"], "Size": up["size"],
-                "Width": up["width"], "Height": up["height"], "LastModified": up["lastModified"]}
+        return upload(self.types[type_name], field, f"{key}.jpg", (IMAGES / f"{key}.jpg").read_bytes())
 
     def item(self, type_name, name, display, fields):
         """Creates a reusable item unless one with the code name exists, publishing a draft left by a failed run; returns its id."""
