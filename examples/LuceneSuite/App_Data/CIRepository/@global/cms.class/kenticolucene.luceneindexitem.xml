@@ -1,5 +1,16 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <cms.class>
+  <ClassCodeGenerationSettings>
+    <Data>
+      <CodeNameColumn>LuceneIndexItemIndexName</CodeNameColumn>
+      <DisplayNameColumn>LuceneIndexItemIndexName</DisplayNameColumn>
+      <GUIDColumn>LuceneIndexItemGuid</GUIDColumn>
+      <NameSpace>Kentico.Xperience.Lucene.Core</NameSpace>
+      <ObjectType>kenticolucene.luceneindexitem</ObjectType>
+      <UseIdHashtable>False</UseIdHashtable>
+      <UseNameHashtable>False</UseNameHashtable>
+    </Data>
+  </ClassCodeGenerationSettings>
   <ClassDisplayName>Lucene Index Item</ClassDisplayName>
   <ClassFormDefinition>
     <form>
@@ -9,6 +20,11 @@
       <field column="LuceneIndexItemStrategyName" columnprecision="0" columnsize="100" columntype="text" enabled="true" guid="2958a9c3-e00e-41cc-a2b9-176331c158fc" visible="true" />
       <field column="LuceneIndexItemAnalyzerName" columnprecision="0" columnsize="100" columntype="text" enabled="true" guid="1e05dd68-586c-41b6-8126-faceac621af2" visible="true" />
       <field allowempty="true" column="LuceneIndexItemRebuildHook" columnprecision="0" columnsize="100" columntype="text" enabled="true" guid="a4e36fab-03a3-40c5-9f02-3e58055dff28" visible="true" />
+      <field allowempty="true" column="LuceneIndexItemUseLanguageFallbacks" columntype="boolean" enabled="true" guid="727b3606-e862-4bd3-b900-ae2d25182659" visible="true">
+        <properties>
+          <defaultvalue>true</defaultvalue>
+        </properties>
+      </field>
     </form>
   </ClassFormDefinition>
   <ClassGUID>5cb7607e-4dfa-43d9-999b-b827af069508</ClassGUID>

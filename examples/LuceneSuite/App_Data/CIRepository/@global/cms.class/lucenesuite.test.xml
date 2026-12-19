@@ -1,0 +1,28 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.class>
+  <ClassDisplayName>Lucene Suite A/B test</ClassDisplayName>
+  <ClassFormDefinition>
+    <form>
+      <field column="TestID" columntype="integer" enabled="true" guid="7ec745a8-26a9-4823-b833-3d82a40e10f0" isPK="true" />
+      <field column="TestGuid" columntype="guid" enabled="true" guid="d31c7bc9-506b-4809-8fbf-63d2d132636f" visible="true" />
+      <field column="IndexName" columnsize="200" columntype="text" enabled="true" guid="6bbe7043-bccc-4bfd-81bd-f6ba424ed0c4" visible="true" />
+      <field column="DisplayName" columnsize="200" columntype="text" enabled="true" guid="b086c0ba-cec2-4a81-8020-1b43abc7f695" visible="true" />
+      <field allowempty="true" column="Description" columntype="longtext" enabled="true" guid="7de4c49f-6361-478d-bdd7-3c54f5b0a1c4" visible="true" />
+      <field column="Status" columnsize="20" columntype="text" enabled="true" guid="575d2a3c-02fc-46f3-99b8-d229aaad5a7b" visible="true" />
+      <field allowempty="true" column="StartedUtc" columntype="datetime" enabled="true" guid="0aada482-80ce-4051-b620-2dbbac51ba97" visible="true" />
+      <field allowempty="true" column="StoppedUtc" columntype="datetime" enabled="true" guid="a2a70071-16f2-4522-939f-63c310d2e453" visible="true" />
+      <field allowempty="true" column="AppliedVariantKey" columnsize="20" columntype="text" enabled="true" guid="a4d67a1a-ce5b-4d00-b109-8fa932c9c8cd" visible="true" />
+      <field column="LastModified" columntype="datetime" enabled="true" guid="d7f5eeae-31c4-43bb-97f8-a226480fde99" visible="true" />
+    </form>
+  </ClassFormDefinition>
+  <ClassGUID>933d42f1-3826-4be9-b24e-c8f6bd7391c3</ClassGUID>
+  <ClassHasUnmanagedDbSchema>False</ClassHasUnmanagedDbSchema>
+  <ClassName>LuceneSuite.Test</ClassName>
+  <ClassResourceID>
+    <CodeName>LuceneSuite</CodeName>
+    <GUID>e4cbdacb-978c-40d9-b36c-10523621f1e7</GUID>
+    <ObjectType>cms.resource</ObjectType>
+  </ClassResourceID>
+  <ClassTableName>LuceneSuite_Test</ClassTableName>
+  <ClassType>Other</ClassType>
+</cms.class>

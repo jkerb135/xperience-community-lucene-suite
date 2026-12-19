@@ -1,0 +1,31 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.class>
+  <ClassDisplayName>Lucene Suite A/B test daily KPIs</ClassDisplayName>
+  <ClassFormDefinition>
+    <form>
+      <field column="TestDailyID" columntype="integer" enabled="true" guid="a55f267b-7bf0-439e-8812-196d89ef6080" isPK="true" />
+      <field column="Day" columntype="date" enabled="true" guid="335f8933-7539-4f95-9aba-e46377d79a28" visible="true" />
+      <field column="TestGuid" columntype="guid" enabled="true" guid="40a1e49f-327b-474d-93c7-6963ffffa4b0" visible="true" />
+      <field column="VariantKey" columnsize="20" columntype="text" enabled="true" guid="5233f33a-264c-488d-9f4b-a12d6e07ed57" visible="true" />
+      <field column="IndexName" columnsize="200" columntype="text" enabled="true" guid="8589915c-d8c3-4e20-9bde-e69d9c3ba5c3" visible="true" />
+      <field column="Searches" columntype="integer" enabled="true" guid="cdb6b6fe-d19e-4de9-8e37-fd8688c40f53" visible="true" />
+      <field column="ZeroResultSearches" columntype="integer" enabled="true" guid="23ced670-5c79-45eb-94c1-beb42e82d80f" visible="true" />
+      <field column="ClickedSearches" columntype="integer" enabled="true" guid="5babb7e0-850d-45a3-909d-494bc9b5a163" visible="true" />
+      <field column="Clicks" columntype="integer" enabled="true" guid="e3bbe5db-49a1-490b-aa08-d83e019ffd1c" visible="true" />
+      <field column="ClickPositionSum" columntype="longinteger" enabled="true" guid="650514cd-ac3b-45c8-ab49-42b9b63e5c5d" visible="true" />
+      <field column="ConvertedSearches" columntype="integer" enabled="true" guid="20202582-775f-49d9-9325-7da2e0a2b148" visible="true" />
+      <field column="Conversions" columntype="integer" enabled="true" guid="e8a2811a-fcfa-4d63-8202-931a1a1a3a32" visible="true" />
+      <field column="SessionCount" columntype="integer" enabled="true" guid="e6ffba82-7375-487e-84ea-d78b67fd9034" visible="true" />
+    </form>
+  </ClassFormDefinition>
+  <ClassGUID>ef0a1181-dabd-4643-8421-730e3ae23aaa</ClassGUID>
+  <ClassHasUnmanagedDbSchema>False</ClassHasUnmanagedDbSchema>
+  <ClassName>LuceneSuite.TestDaily</ClassName>
+  <ClassResourceID>
+    <CodeName>LuceneSuite</CodeName>
+    <GUID>e4cbdacb-978c-40d9-b36c-10523621f1e7</GUID>
+    <ObjectType>cms.resource</ObjectType>
+  </ClassResourceID>
+  <ClassTableName>LuceneSuite_TestDaily</ClassTableName>
+  <ClassType>Other</ClassType>
+</cms.class>

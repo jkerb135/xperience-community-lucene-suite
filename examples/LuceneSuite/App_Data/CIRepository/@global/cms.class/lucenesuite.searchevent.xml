@@ -22,6 +22,9 @@
       <field allowempty="true" column="DidYouMeanOf" columntype="guid" enabled="true" guid="0c9e26c7-f206-4133-95e9-1448daee7588" visible="true" />
       <field allowempty="true" column="Endpoint" columnsize="100" columntype="text" enabled="true" guid="e0f6b567-eddc-48ce-9e69-53570a9c05bd" visible="true" />
       <field allowempty="true" column="LanguageName" columnsize="200" columntype="text" enabled="true" guid="3538337a-14a1-4a5a-9b5b-939715bb0de3" visible="true" />
+      <field allowempty="true" column="TestGuid" columntype="guid" enabled="true" guid="af99edbe-6ded-4fd0-be50-3206b074ffc7" visible="true" />
+      <field allowempty="true" column="VariantKey" columnsize="20" columntype="text" enabled="true" guid="ab73ea32-20b8-459d-b07e-929b75276fc7" visible="true" />
+      <field allowempty="true" column="SegmentIds" columnsize="219" columntype="text" enabled="true" guid="84093955-b77c-4548-9bad-c7ba1630e258" visible="true" />
     </form>
   </ClassFormDefinition>
   <ClassGUID>0387fc7a-b263-4bc7-9786-466708cbbebb</ClassGUID>

@@ -35,6 +35,11 @@
       <field allowempty="true" column="DidYouMeanText" columnsize="256" columntype="text" enabled="true" guid="d7cc719c-6534-4d90-aa2e-8d38f02aeb51" visible="true" />
       <field allowempty="true" column="Endpoint" columnsize="100" columntype="text" enabled="true" guid="1f9395ff-c8e4-49d1-8072-8dc7540dcd85" visible="true" />
       <field allowempty="true" column="LanguageName" columnsize="200" columntype="text" enabled="true" guid="255c1727-caf2-48e1-99e5-8e49cc609143" visible="true" />
+      <field column="SegmentID" columntype="integer" enabled="true" guid="0deae540-4b27-43c9-a841-c2d6570ca0a9" visible="true">
+        <properties>
+          <defaultvalue>0</defaultvalue>
+        </properties>
+      </field>
     </form>
   </ClassFormDefinition>
   <ClassGUID>36b441a4-619f-415f-b8c0-858c65269711</ClassGUID>

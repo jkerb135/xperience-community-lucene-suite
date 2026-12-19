@@ -1,0 +1,25 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.class>
+  <ClassDisplayName>Lucene Suite A/B test variant</ClassDisplayName>
+  <ClassFormDefinition>
+    <form>
+      <field column="VariantID" columntype="integer" enabled="true" guid="88eca557-b3cc-4213-a435-586526053c98" isPK="true" />
+      <field column="TestID" columntype="integer" enabled="true" guid="4164abb5-a6ff-4f51-b1a6-b5df18136c9c" visible="true" />
+      <field column="VariantKey" columnsize="20" columntype="text" enabled="true" guid="521314b0-437c-49e2-8658-a56f34911c3b" visible="true" />
+      <field column="DisplayName" columnsize="100" columntype="text" enabled="true" guid="32abc536-0e9b-4e9c-ac2c-f3b8fdd8107d" visible="true" />
+      <field column="TrafficPercent" columntype="integer" enabled="true" guid="8fabc838-97a5-4d35-8a7d-e3f6db50c633" visible="true" />
+      <field allowempty="true" column="Changes" columntype="longtext" enabled="true" guid="84f9ca10-a515-4dd0-90fc-d832afce7c46" visible="true" />
+      <field column="LastModified" columntype="datetime" enabled="true" guid="9e8889f2-07d3-4091-aa28-5bd1f74b9d70" visible="true" />
+    </form>
+  </ClassFormDefinition>
+  <ClassGUID>95817945-56f8-415f-a170-b351e31cce5a</ClassGUID>
+  <ClassHasUnmanagedDbSchema>False</ClassHasUnmanagedDbSchema>
+  <ClassName>LuceneSuite.TestVariant</ClassName>
+  <ClassResourceID>
+    <CodeName>LuceneSuite</CodeName>
+    <GUID>e4cbdacb-978c-40d9-b36c-10523621f1e7</GUID>
+    <ObjectType>cms.resource</ObjectType>
+  </ClassResourceID>
+  <ClassTableName>LuceneSuite_TestVariant</ClassTableName>
+  <ClassType>Other</ClassType>
+</cms.class>

@@ -1,0 +1,25 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.class>
+  <ClassDisplayName>Lucene Suite report segment</ClassDisplayName>
+  <ClassFormDefinition>
+    <form>
+      <field column="SegmentID" columntype="integer" enabled="true" guid="4b3e1981-5a24-40d0-899b-1d9e9a4f7c61" isPK="true" />
+      <field column="SegmentGuid" columntype="guid" enabled="true" guid="c19cb0e6-b693-4a0f-a746-21d66bb876ce" visible="true" />
+      <field column="DisplayName" columnsize="200" columntype="text" enabled="true" guid="ba7765dc-ade9-4805-b84a-3f36cb4005c7" visible="true" />
+      <field column="Conditions" columntype="longtext" enabled="true" guid="5e431793-f4fe-425f-a7a8-6fd834f5f5ac" visible="true" />
+      <field column="Enabled" columntype="boolean" enabled="true" guid="11c622cb-8c70-48e4-b3b4-b5ac5c5bb3bd" visible="true" />
+      <field allowempty="true" column="RecordedSinceUtc" columntype="datetime" enabled="true" guid="69dc8fd1-c492-477b-8e32-ef746fb95df2" visible="true" />
+      <field column="LastModified" columntype="datetime" enabled="true" guid="89f8cd93-d904-4e3f-977c-986960012cf7" visible="true" />
+    </form>
+  </ClassFormDefinition>
+  <ClassGUID>1a4b4881-ea42-4274-9c41-6ecaa718a81e</ClassGUID>
+  <ClassHasUnmanagedDbSchema>False</ClassHasUnmanagedDbSchema>
+  <ClassName>LuceneSuite.Segment</ClassName>
+  <ClassResourceID>
+    <CodeName>LuceneSuite</CodeName>
+    <GUID>e4cbdacb-978c-40d9-b36c-10523621f1e7</GUID>
+    <ObjectType>cms.resource</ObjectType>
+  </ClassResourceID>
+  <ClassTableName>LuceneSuite_Segment</ClassTableName>
+  <ClassType>Other</ClassType>
+</cms.class>
