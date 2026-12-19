@@ -1,5 +1,6 @@
 # Local AI models for the example store: Ollama on localhost:11434, the address Heartwood:Ollama:BaseUrl defaults to.
 # Start with `docker compose up -d` in this folder; the models service pulls the models once, then exits.
+# With an NVIDIA GPU, add docker-compose.gpu.yml: `docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d`.
 name: heartwood-ai
 
 services:
@@ -25,7 +26,7 @@ services:
     environment:
       OLLAMA_HOST: ollama:11434
       EMBEDDING_MODEL: ${EMBEDDING_MODEL:-nomic-embed-text}
-      CHAT_MODEL: ${CHAT_MODEL:-llama3.2}
+      CHAT_MODEL: ${CHAT_MODEL:-qwen2.5:7b}
     # A model already in the volume is only checked for updates, so a restart is quick.
     entrypoint: ["sh", "-c", "ollama pull \"$$EMBEDDING_MODEL\" && ollama pull \"$$CHAT_MODEL\""]
     restart: "no"

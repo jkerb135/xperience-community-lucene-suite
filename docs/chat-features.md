@@ -24,7 +24,7 @@ Then turn on **Turn sentence-like searches into filters** in **Site search → I
 
 ### Example: Ollama
 
-[Ollama](https://ollama.com) serves chat models on the web server itself, so search text never leaves your servers. Pull a model once, such as `ollama pull llama3.2`; the example store's `docker-compose.yml` starts Ollama and pulls it (`examples/LuceneSuite/README.md`). The example store's client calls Ollama's `api/chat` endpoint with `HttpClient`, so it needs no Ollama package: `examples/LuceneSuite/Features/Search/Setup/OllamaChatClient.cs`. It sends the messages' roles and text without streaming, turns a JSON schema response format into Ollama's `format`, passes on `Temperature` and `MaxOutputTokens`, and throws on an error status, so the Suite searches as typed or shows the review's generic message. It supports no tool calls; the Suite needs none.
+[Ollama](https://ollama.com) serves chat models on the web server itself, so search text never leaves your servers. Pull a model once, such as `ollama pull qwen2.5:7b`; the example store's `docker-compose.yml` starts Ollama and pulls it (`examples/LuceneSuite/README.md`). The example store's client calls Ollama's `api/chat` endpoint with `HttpClient`, so it needs no Ollama package: `examples/LuceneSuite/Features/Search/Setup/OllamaChatClient.cs`. It sends the messages' roles and text without streaming, turns a JSON schema response format into Ollama's `format`, passes on `Temperature` and `MaxOutputTokens`, and throws on an error status, so the Suite searches as typed or shows the review's generic message. It also passes tools and returns the model's tool calls, which the Suite's features do not use but a chat assistant does ([Chat assistant sample](chat-assistant-sample)).
 
 Register it in `Program.cs` as a typed HTTP client:
 
@@ -39,10 +39,10 @@ builder.Services.AddHttpClient("OllamaChat", client =>
         // LuceneSuite:Chat:Timeout and ReviewTimeout cancel the call; the HTTP client adds no limit of its own.
         client.Timeout = Timeout.InfiniteTimeSpan;
     })
-    .AddTypedClient<IChatClient>(client => new OllamaChatClient(client, "llama3.2"));
+    .AddTypedClient<IChatClient>(client => new OllamaChatClient(client, "qwen2.5:7b"));
 ```
 
-The example store registers it with its embedding generator when `Heartwood:Ollama:Enabled` is `true`, with `Heartwood:Ollama:ChatModel` (default `llama3.2`). A small local model answers slower than a hosted one, and its first answer waits while the model loads. Raise both timeouts for local models ([Settings](#settings)), for example `LuceneSuite:Chat:Timeout` to `00:00:10` so searches are not searched as typed while the model thinks, and `LuceneSuite:Chat:ReviewTimeout` to `00:02:00`: an AI review on llama3.2 on a CPU took 43 seconds, past the 30-second default.
+The example store registers it with its embedding generator when `Heartwood:Ollama:Enabled` is `true`, with `Heartwood:Ollama:ChatModel` (default `qwen2.5:7b`). A small local model answers slower than a hosted one, and its first answer waits while the model loads. Raise both timeouts for local models ([Settings](#settings)), for example `LuceneSuite:Chat:Timeout` to `00:00:10` so searches are not searched as typed while the model thinks, and `LuceneSuite:Chat:ReviewTimeout` to `00:02:00`: an AI review on llama3.2 on a CPU took 43 seconds, past the 30-second default.
 
 ### Example: Claude
 
