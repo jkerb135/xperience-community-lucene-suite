@@ -365,5 +365,50 @@
       }
     ],
     "scale": 0.75
+  },
+  {
+    "name": "burl-answer-desktop",
+    "url": "http://heartwood.localhost:41413/",
+    "path": "docs/assets/images/example-store/burl-answer-desktop.png",
+    "viewport": "desktop",
+    "steps": [
+      {
+        "click": ".hw-burl-launcher"
+      },
+      {
+        "type": "#hw-burl-q",
+        "text": "A bowl gouge under $150"
+      },
+      {
+        "submit": "form.hw-burl__composer"
+      },
+      {
+        "waitFor": ".hw-burl__rows a",
+        "timeout": 90
+      }
+    ],
+    "scale": 0.75
+  },
+  {
+    "name": "burl-answer-mobile",
+    "url": "http://heartwood.localhost:41413/",
+    "path": "docs/assets/images/example-store/burl-answer-mobile.png",
+    "viewport": "mobile",
+    "steps": [
+      {
+        "click": ".hw-burl-launcher"
+      },
+      {
+        "type": "#hw-burl-q",
+        "text": "A bowl gouge under $150"
+      },
+      {
+        "submit": "form.hw-burl__composer"
+      },
+      {
+        "waitFor": ".hw-burl__rows a",
+        "timeout": 90
+      }
+    ]
   }
 ]

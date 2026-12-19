@@ -761,13 +761,17 @@ Burl answers a shopper's question from the store search: the chat model calls on
 | Try | What you see |
 |---|---|
 | Any storefront page in US English or German → **Ask Burl** (bottom right) | The panel with a note on where messages go and three example questions |
-| Choose *A bowl gouge under $150* | *Searching the store…*, then an answer that names the Ironbark 5/8" Bowl Gouge at $129, its row with photo, category and price, and *See all 6 in search*, which opens the search page with the words and the price filter the model chose. The wording varies from run to run: the model is not deterministic |
+| Choose *A bowl gouge under $150* | *Searching the store…*, then an answer with a row (photo, category and price) for each product it names, and *See all 6 in search*, which opens the search page with the words and the price filter the model chose. Claude Haiku names only the Ironbark 5/8" Bowl Gouge at $129; `qwen3:8b` often names every hit under $150, blanks and jig included. The wording varies from run to run: the model is not deterministic |
 | Open the Ironbark gouge's row | One `POST /lucenesuite/events` in the network tab, and the product opens with `sr=<searchId>.1.1` in its URL |
 | The next day: Admin › Site search › Heartwood › Search reports → **Source** | **Burl** is listed; choosing it shows *a bowl gouge under $150* as a search term with its click, not the words the model searched |
 | Ask for something the store does not sell, such as *do you sell chainsaws* | *Nothing in the store matches that. Try other words, or search the store yourself.* with a link that searches your own words |
 | Open another page | The conversation is still there: it is kept for the tab in `sessionStorage`, never on the server. **New conversation** clears it |
 | Ask an 11th question in one conversation | *This conversation has reached 10 questions.* with **Start a new conversation**; the model is not called (`Heartwood:Burl:MaxTurns`) |
 | A British English page (`/en-GB/…`) or Page Builder preview | No **Ask Burl** button: British English pages search another index |
+
+![Burl's panel open beside the store home page: the question "A bowl gouge under $150", the answer from a local model, and product rows with photo, category and price below it](assets/images/example-store/burl-answer-desktop.png)
+
+![Burl on a phone as a bottom sheet over the page: the same question and answer, with the product rows under the answer and the message box at the bottom](assets/images/example-store/burl-answer-mobile.png)
 
 What it shows about the Suite:
 
