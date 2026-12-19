@@ -120,6 +120,75 @@ The model's answer can differ from one search to the next: the same sentence can
 
 The view is `~/Views/Shared/LuceneSuite/Interpretation.cshtml`, with the `SuiteSearchPage` as its model; a site overrides it by placing a view at the same path. The strings are `Interpretation.Showing`, `Interpretation.ShowingFilters` and `Interpretation.SearchWords` ([Localization](localization)).
 
+## Filters a chat bot may set
+
+A chat bot or agent of your own can set a declared search's filters from the same list the Suite offers its chat client. Call `SuiteSearchPages.FilterVocabularyAsync` (namespace `XperienceCommunity.Lucene.Suite.Widgets.Search`, registered by `AddLuceneSuiteWidgets`):
+
+```csharp
+Task<IReadOnlyList<SuiteFilterVocabularyEntry>> FilterVocabularyAsync(HttpContext context, string name, string? languageName = null, CancellationToken cancellationToken = default)
+```
+
+`name` is a search declared in code or stored in the admin, matched ignoring case, as `GetAsync` takes it; a name no search has throws `InvalidOperationException` naming it. It works whether or not the index has **Turn sentence-like searches into filters** on and whether or not a chat client is registered.
+
+Each `SuiteFilterVocabularyEntry` (namespace `XperienceCommunity.Lucene.Suite.Filters`) is one **Facet**, **Boolean**, **Range** or **Sort** filter, in declaration order; **Term**, **Custom** and filter types of your own are left out:
+
+| Property | Value |
+|---|---|
+| `Name` | The filter's name, its query-string key. |
+| `Label` | The filter's label; its name when none is declared. |
+| `Kind` | `SuiteFilterKind.Facet`, `Boolean`, `Range` or `Sort`. |
+| `Values` | `SuiteFilterVocabularyValue` items of `Value` (the query-string value) and `Label`: a facet filter's values with the value as label, a sort filter's option keys with their labels (the key when an option has none), or `true` for a Boolean filter. `null` for a range filter. |
+| `RangeType` | A range filter's field type: `SuiteValueType.DateTime` takes one value `from..to` of `yyyy-MM-dd` dates, any other type one value `min..max` of plain numbers with a dot for decimals; either side may be empty. `null` for the other kinds. |
+
+A facet filter's values come only from documents a visitor who is not signed in may see, whoever calls, so a value that only members' documents hold is never listed. They are at most `LuceneSuite:Chat:MaxFilterValues` (default 50) and the index's **Values per filter**. `languageName` (a content language code name) lists the values of that language's documents; `null`, the default, lists those of every language. The values are read with one search of the index, not recorded in Search reports, and reused for 10 minutes per index and language, so a value added or removed shows within 10 minutes.
+
+Bind the values a bot chooses as a visitor's URL values: put them in the search page's query string, with `nl=off` so the Suite does not turn the text into filters again, and render the page with `SuiteSearchPages.GetAsync` or the components ([Server components › Your own search page](components#your-own-search-page)). A value the filter refuses gives the page the status `Invalid`, as a visitor's would. This endpoint gives a chat model a tool whose description lists the filters of the declared search `Store`, and returns the link the model built:
+
+```csharp
+using System.Text.Json;
+
+using Microsoft.AspNetCore.Http.Extensions;
+using Microsoft.Extensions.AI;
+
+using XperienceCommunity.Lucene.Suite.Documents;
+using XperienceCommunity.Lucene.Suite.Widgets.Search;
+
+app.MapPost("/shop-assistant", async (HttpContext context, AssistantQuestion question, IChatClient chat, SuiteSearchPages pages, CancellationToken cancellationToken) =>
+{
+    var filters = await pages.FilterVocabularyAsync(context, "Store", "en", cancellationToken);
+    string vocabulary = JsonSerializer.Serialize(filters.Select(filter => new
+    {
+        filter.Name,
+        filter.Label,
+        Kind = filter.Kind.ToString(),
+        Values = filter.Values?.Select(value => value.Value),
+        Format = filter.RangeType is null ? null : filter.RangeType == SuiteValueType.DateTime ? "from..to (yyyy-MM-dd)" : "min..max",
+    }));
+
+    string? link = null;
+    var search = AIFunctionFactory.Create(
+        (string text, Dictionary<string, string[]> filters) =>
+        {
+            var query = new QueryBuilder { { "q", text }, { "nl", "off" } };
+            foreach (var (name, values) in filters)
+            {
+                query.Add(name, values);
+            }
+
+            return link = "/search" + query;
+        },
+        "search_store",
+        $"Searches the store. filters maps a filter name to its values; use only these filters and values: {vocabulary}");
+
+    var response = await chat.GetResponseAsync(question.Text, new ChatOptions { Tools = [search] }, cancellationToken);
+    return Results.Ok(new { response.Text, link });
+});
+
+public sealed record AssistantQuestion(string Text);
+```
+
+The chat client must be registered with function invocation, as in [AI functions › Use them with a chat client](ai-functions#use-them-with-a-chat-client). `/search` stands for the page that renders `Store`; its `GetAsync(HttpContext, "Store")` binds the values from the link as it binds a visitor's, and drops keys the search does not own.
+
 ## AI review
 
 **Review with AI** in [Search reports](search-reports#ai-review) uses the same chat client. It is off for every index until a marketer turns on **Allow AI review in Search reports** in the index settings ([Index settings › AI review](index-settings#ai-review)). Running it needs the Site search **Manage relevance grades** permission, because every review is a paid request that sends masked search text to the chat service. The admin page command checks the permission, the setting and the chat client on every run, not only when it shows the button.

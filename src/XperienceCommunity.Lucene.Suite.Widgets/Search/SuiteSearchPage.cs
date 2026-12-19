@@ -2,6 +2,7 @@ using System.Globalization;
 
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Extensions;
+using Microsoft.Extensions.DependencyInjection;
 
 using XperienceCommunity.Lucene.Suite.Filters;
 using XperienceCommunity.Lucene.Suite.Search;
@@ -373,6 +374,28 @@ public sealed class SuiteSearchPages
         var page = search.PageAsync(context);
         context.Items[key] = page;
         return page;
+    }
+
+    /// <summary>
+    /// The filters of the search <paramref name="name"/> a chat bot or agent may set, with the values it may set them to: the list text-to-filters
+    /// offers the site's chat client. Facet, Boolean, Range and Sort filters are listed in declaration order; facet values come only from documents a
+    /// visitor who is not signed in may see, whoever calls, at most <see cref="SuiteChatOptions.MaxFilterValues"/> and the index's values per filter
+    /// each. Bind the chosen values by passing them in the query string to <see cref="GetAsync"/>.
+    /// </summary>
+    /// <param name="context">The request, which keeps the resolved search.</param>
+    /// <param name="name">The search's name, declared in code or stored in the admin, matched ignoring case.</param>
+    /// <param name="languageName">The language whose facet values are listed; null for every language.</param>
+    /// <param name="cancellationToken">The caller's cancellation.</param>
+    /// <returns>The filters; empty when the search has none of those kinds.</returns>
+    /// <remarks>Runs an untracked search of the index for its facet values, cached per index and language for 10 minutes.</remarks>
+    /// <exception cref="ArgumentNullException">When <paramref name="context"/> or <paramref name="name"/> is null.</exception>
+    /// <exception cref="InvalidOperationException">When no search declared in code or stored in the admin can be served as <paramref name="name"/>; the message names it.</exception>
+    /// <exception cref="OperationCanceledException">When <paramref name="cancellationToken"/> is canceled.</exception>
+    public Task<IReadOnlyList<SuiteFilterVocabularyEntry>> FilterVocabularyAsync(HttpContext context, string name, string? languageName = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(name);
+        return context.RequestServices.GetRequiredService<SuiteFilterVocabularyBuilder>().BuildAsync(registry.Get(context, name).Definition, languageName, cancellationToken);
     }
 
     /// <summary>

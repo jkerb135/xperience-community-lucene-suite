@@ -2604,3 +2604,42 @@ XperienceCommunity.Lucene.Suite.Search.SuiteChatOptions.MaxSynonymTerms.get -> i
 XperienceCommunity.Lucene.Suite.Search.SuiteChatOptions.MaxSynonymTerms.set -> void
 XperienceCommunity.Lucene.Suite.Ai.SuiteAiItemPage.Deconstruct(out System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Ai.SuiteAiItem!>! Items) -> void
 XperienceCommunity.Lucene.Suite.Ai.SuiteAiItemPage.SuiteAiItemPage(System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Ai.SuiteAiItem!>! Items) -> void
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterKind
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterKind.Boolean = 1 -> XperienceCommunity.Lucene.Suite.Filters.SuiteFilterKind
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterKind.Facet = 0 -> XperienceCommunity.Lucene.Suite.Filters.SuiteFilterKind
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterKind.Range = 2 -> XperienceCommunity.Lucene.Suite.Filters.SuiteFilterKind
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterKind.Sort = 3 -> XperienceCommunity.Lucene.Suite.Filters.SuiteFilterKind
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyEntry
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyEntry.<Clone>$() -> XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyEntry!
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyEntry.Deconstruct(out string! Name, out string! Label, out XperienceCommunity.Lucene.Suite.Filters.SuiteFilterKind Kind, out System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyValue!>? Values, out XperienceCommunity.Lucene.Suite.Documents.SuiteValueType? RangeType) -> void
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyEntry.Equals(XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyEntry? other) -> bool
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyEntry.Kind.get -> XperienceCommunity.Lucene.Suite.Filters.SuiteFilterKind
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyEntry.Kind.init -> void
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyEntry.Label.get -> string!
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyEntry.Label.init -> void
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyEntry.Name.get -> string!
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyEntry.Name.init -> void
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyEntry.RangeType.get -> XperienceCommunity.Lucene.Suite.Documents.SuiteValueType?
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyEntry.RangeType.init -> void
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyEntry.SuiteFilterVocabularyEntry(string! Name, string! Label, XperienceCommunity.Lucene.Suite.Filters.SuiteFilterKind Kind, System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyValue!>? Values, XperienceCommunity.Lucene.Suite.Documents.SuiteValueType? RangeType) -> void
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyEntry.Values.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyValue!>?
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyEntry.Values.init -> void
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyValue
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyValue.<Clone>$() -> XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyValue!
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyValue.Deconstruct(out string! Value, out string! Label) -> void
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyValue.Equals(XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyValue? other) -> bool
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyValue.Label.get -> string!
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyValue.Label.init -> void
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyValue.SuiteFilterVocabularyValue(string! Value, string! Label) -> void
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyValue.Value.get -> string!
+XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyValue.Value.init -> void
+override XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyEntry.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyEntry.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyEntry.ToString() -> string!
+override XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyValue.Equals(object? obj) -> bool
+override XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyValue.GetHashCode() -> int
+override XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyValue.ToString() -> string!
+static XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyEntry.operator !=(XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyEntry? left, XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyEntry? right) -> bool
+static XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyEntry.operator ==(XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyEntry? left, XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyEntry? right) -> bool
+static XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyValue.operator !=(XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyValue? left, XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyValue? right) -> bool
+static XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyValue.operator ==(XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyValue? left, XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyValue? right) -> bool

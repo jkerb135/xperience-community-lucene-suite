@@ -309,6 +309,9 @@ internal sealed class SuiteSearchEndpoint
     /// <summary>The index the search runs on.</summary>
     internal string IndexName => definition.IndexName;
 
+    /// <summary>The search's definition.</summary>
+    internal SuiteSearchDefinition Definition => definition;
+
     /// <summary>Who runs a search: the JSON endpoint, strict about its query string, or a server-rendered page, which ignores keys it does not own.</summary>
     internal enum Mode
     {

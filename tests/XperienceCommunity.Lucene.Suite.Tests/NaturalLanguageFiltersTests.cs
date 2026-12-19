@@ -52,7 +52,7 @@ public sealed class NaturalLanguageFiltersTests
         new() { ItemGuid = Guid.NewGuid(), Title = "Vault mallet", Brand = "Vault", Price = 10m, Access = SuiteAccess.Roles(["HR"]) },
     ];
 
-    private static readonly (IndexSearcher Searcher, DrillSideways DrillSideways) Parts = Build();
+    private static readonly (IndexSearcher Searcher, DrillSideways DrillSideways) Parts = Build(Products.Select(product => (product, "en")));
 
     private static readonly SuiteSearchDefinition<ProductDocument> Definition = SuiteSearchDefinition<ProductDocument>.Create(Index, b => b
         .Filter<FacetFilter>("brand", d => d.Brand)
@@ -288,7 +288,7 @@ public sealed class NaturalLanguageFiltersTests
             options.SearchFields[Index] = new() { ["Title"] = 1f };
             services.AddSingleton<ProductStrategy>();
             services.AddSingleton<ILuceneIndexManager>(new NamedIndexes((Index, typeof(ProductStrategy))));
-            services.AddSingleton<ILuceneSearchService>(new FacetedSearch());
+            services.AddSingleton<ILuceneSearchService>(new FacetedSearch(Parts));
             services.AddSingleton<IndexSettingsProvider>(new FixedIndexSettings(options, EffectiveIndexSettings.Defaults(options, Index) with { NaturalLanguageFilters = enabled }));
             services.Configure<SuiteSearchOptions>(o => (o.Chat.MaxFilterValues, o.Chat.Timeout) = (maxFilterValues, TimeSpan.FromMilliseconds(200)));
             if (chat is not null)
@@ -321,9 +321,10 @@ public sealed class NaturalLanguageFiltersTests
             app.MapLuceneSuiteSearch(TypeAhead, Definition, o => o.UseTypeAhead());
         });
 
-    /// <summary>Indexes <see cref="Products"/> with their facets and access, as Kentico would.</summary>
+    /// <summary>Indexes <paramref name="products"/> with their facets and access, each in its language, as Kentico would.</summary>
+    /// <param name="products">The products and their language names.</param>
     /// <returns>The searcher and its drill-sideways counter.</returns>
-    private static (IndexSearcher, DrillSideways) Build()
+    internal static (IndexSearcher Searcher, DrillSideways DrillSideways) Build(IEnumerable<(ProductDocument Product, string Language)> products)
     {
         var writer = new SuiteDocumentWriter<ProductDocument>();
         var config = writer.CreateFacetsConfig();
@@ -332,10 +333,11 @@ public sealed class NaturalLanguageFiltersTests
         using (var index = new IndexWriter(directory, new IndexWriterConfig(LuceneVersion.LUCENE_48, SuiteDocumentWriterTests.Analyzer)))
         using (var taxonomyWriter = new DirectoryTaxonomyWriter(taxonomy))
         {
-            foreach (var product in Products)
+            foreach (var (product, language) in products)
             {
-                var document = writer.Write(product, new IndexEventReusableItemModel(1, product.ItemGuid, "en", SuiteDocumentWriterTests.ProductType, "item", false, 1, 1));
+                var document = writer.Write(product, new IndexEventReusableItemModel(1, product.ItemGuid, language, SuiteDocumentWriterTests.ProductType, "item", false, 1, 1));
                 document.Add(new StringField(BaseDocumentProperties.ITEM_GUID, product.ItemGuid.ToString(), Field.Store.YES));
+                document.Add(new StringField(BaseDocumentProperties.LANGUAGE_NAME, language, Field.Store.YES));
                 index.AddDocument(config.Build(taxonomyWriter, document));
             }
         }
@@ -345,13 +347,12 @@ public sealed class NaturalLanguageFiltersTests
     }
 
     /// <summary>The index's strategy, which gives the product facets.</summary>
-    private sealed class ProductStrategy : DefaultLuceneIndexingStrategy
+    internal sealed class ProductStrategy : DefaultLuceneIndexingStrategy
     {
         /// <inheritdoc/>
         public override FacetsConfig FacetsConfigFactory() => new SuiteDocumentWriter<ProductDocument>().CreateFacetsConfig();
     }
 
-    /// <summary>Lends the faceted searcher and its drill-sideways counter.</summary>
     /// <summary>A host's search whose OnSearching replaces the access filter, against the documented contract.</summary>
     /// <param name="dependencies">The Suite's services.</param>
     private sealed class WideningSearch(SuiteSearchServiceDependencies dependencies) : SuiteSearchService(dependencies)
@@ -360,15 +361,17 @@ public sealed class NaturalLanguageFiltersTests
         protected override SuiteSearchRequest OnSearching(SuiteSearchRequest request) => request with { AccessFilter = new MatchAllDocsQuery() };
     }
 
-    private sealed class FacetedSearch : ILuceneSearchService
+    /// <summary>Lends a faceted searcher and its drill-sideways counter.</summary>
+    /// <param name="parts">The searcher and its counter, from <see cref="Build"/>.</param>
+    internal sealed class FacetedSearch((IndexSearcher Searcher, DrillSideways DrillSideways) parts) : ILuceneSearchService
     {
-        public TResult UseSearcher<TResult>(LuceneIndex index, Func<IndexSearcher, TResult> useIndexSearcher) => useIndexSearcher(Parts.Searcher);
+        public TResult UseSearcher<TResult>(LuceneIndex index, Func<IndexSearcher, TResult> useIndexSearcher) => useIndexSearcher(parts.Searcher);
 
         public TResult UseSearcherWithFacets<TResult>(LuceneIndex index, Query query, int n, Func<IndexSearcher, MultiFacets, TResult> useIndexSearcher) =>
             throw new NotSupportedException();
 
         public TResult UseSearcherWithDrillSideways<TResult>(LuceneIndex index, Func<IndexSearcher, DrillSideways, TResult> useIndexSearcher) =>
-            useIndexSearcher(Parts.Searcher, Parts.DrillSideways);
+            useIndexSearcher(parts.Searcher, parts.DrillSideways);
     }
 
     /// <summary>Compares interpretations by value: the record compares its lists by reference.</summary>

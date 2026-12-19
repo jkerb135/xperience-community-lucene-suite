@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Text;
 using System.Text.Json;
 
@@ -24,22 +23,14 @@ namespace XperienceCommunity.Lucene.Suite.Chat;
 /// </summary>
 /// <param name="services">Resolves the optional chat client.</param>
 /// <param name="binder">Binds the chat client's values as URL values.</param>
-/// <param name="search">Runs the search that lists the known facet values.</param>
+/// <param name="vocabulary">Lists the filters offered to the chat client and their known values.</param>
 /// <param name="indexSettings">Tells whether the index has natural-language filters on.</param>
 /// <param name="options">The <c>LuceneSuite:Chat</c> limits.</param>
-/// <param name="timeProvider">Times the call, the known-values cache and the failure log throttle.</param>
+/// <param name="timeProvider">Times the call and the failure log throttle.</param>
 /// <param name="logger">Receives failures, without the search text, at most one a minute.</param>
-internal sealed class NaturalLanguageFilters(IServiceProvider services, ISuiteSearchBinder binder, ISuiteSearchService search, IndexSettingsProvider indexSettings,
+internal sealed class NaturalLanguageFilters(IServiceProvider services, ISuiteSearchBinder binder, SuiteFilterVocabularyBuilder vocabulary, IndexSettingsProvider indexSettings,
     IOptions<SuiteSearchOptions> options, TimeProvider timeProvider, ILogger<NaturalLanguageFilters> logger)
 {
-    /// <summary>How long the known facet values of an index and language are reused.</summary>
-    private static readonly TimeSpan KnownValuesLifetime = TimeSpan.FromMinutes(10);
-
-    // Only these filter types have a value format the prompt can describe; Term, Custom and third-party types are never offered.
-    private static readonly Type[] Offered = [typeof(FacetFilter), typeof(BooleanFilter), typeof(RangeFilter), typeof(SortFilter)];
-
-    // Keyed by index and language only: the values come from public documents, so every visitor may see them.
-    private readonly ConcurrentDictionary<(string Index, string? Language), (DateTimeOffset Expires, IReadOnlyList<SuiteFacet> Facets)> knownFacets = new();
     private readonly LogThrottle logThrottle = new(timeProvider, TimeSpan.FromMinutes(1));
 
     /// <summary>
@@ -68,18 +59,20 @@ internal sealed class NaturalLanguageFilters(IServiceProvider services, ISuiteSe
             return null;
         }
 
-        var offered = definition.Filters.Where(declaration => Offered.Contains(declaration.FilterType)).ToList();
-        if (offered.Count == 0 || services.GetService<IChatClient>() is not { } client)
+        if (services.GetService<IChatClient>() is not { } client)
         {
             return null;
         }
 
         try
         {
-            var facets = offered.Any(declaration => declaration.FilterType == typeof(FacetFilter))
-                ? await PublicFacetsAsync(request.IndexName, languageName, cancellationToken)
-                : [];
-            var known = offered.ToDictionary(declaration => declaration.Name, declaration => KnownValues(declaration, facets, chat.MaxFilterValues), StringComparer.OrdinalIgnoreCase);
+            var offered = await vocabulary.BuildAsync(definition, languageName, cancellationToken);
+            if (offered.Count == 0)
+            {
+                return null;
+            }
+
+            var known = offered.ToDictionary(entry => entry.Name, entry => KnownValues(entry, chat.MaxFilterValues), StringComparer.OrdinalIgnoreCase);
 
             // The client gets the timeout through its token; WaitAsync stops waiting for one that ignores it.
             using var timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -111,7 +104,7 @@ internal sealed class NaturalLanguageFilters(IServiceProvider services, ISuiteSe
     /// <param name="answer">The chat client's JSON text.</param>
     /// <returns>The bound search and its interpretation; null when no value binds.</returns>
     /// <exception cref="JsonException">When <paramref name="answer"/> is not JSON.</exception>
-    private (SuiteBoundSearch Bound, SuiteInterpretation Interpretation)? Apply(SuiteBoundSearch bound, SuiteSearchDefinition definition, List<SearchFilterDeclaration> offered,
+    private (SuiteBoundSearch Bound, SuiteInterpretation Interpretation)? Apply(SuiteBoundSearch bound, SuiteSearchDefinition definition, IReadOnlyList<SuiteFilterVocabularyEntry> offered,
         Dictionary<string, IReadOnlyList<string>?> known, string answer)
     {
         using var document = JsonDocument.Parse(answer);
@@ -124,23 +117,23 @@ internal sealed class NaturalLanguageFilters(IServiceProvider services, ISuiteSe
         var values = new Dictionary<string, StringValues>(StringComparer.OrdinalIgnoreCase);
         foreach (var property in filters.EnumerateObject())
         {
-            if (offered.FirstOrDefault(declaration => string.Equals(declaration.Name, property.Name, StringComparison.OrdinalIgnoreCase)) is not { } declaration
+            if (offered.FirstOrDefault(entry => string.Equals(entry.Name, property.Name, StringComparison.OrdinalIgnoreCase)) is not { } entry
                 || property.Value.ValueKind != JsonValueKind.Array)
             {
                 continue;
             }
 
-            var allowed = known[declaration.Name];
+            var allowed = known[entry.Name];
             string[] given = [.. property.Value.EnumerateArray()
                 .Where(value => value.ValueKind == JsonValueKind.String)
                 .Select(value => value.GetString()!.Trim())
                 .Where(value => value.Length is > 0 and <= SuiteSearchBinder.MaxValueLength && (allowed is null || allowed.Contains(value, StringComparer.Ordinal)))
                 .Distinct(StringComparer.Ordinal)
                 // Only a facet filter takes several values; the other offered types read the first.
-                .Take(declaration.FilterType == typeof(FacetFilter) ? SuiteSearchBinder.MaxValues : 1)];
+                .Take(entry.Kind == SuiteFilterKind.Facet ? SuiteSearchBinder.MaxValues : 1)];
             if (given.Length > 0)
             {
-                values[declaration.Name] = given;
+                values[entry.Name] = given;
             }
         }
 
@@ -199,26 +192,18 @@ internal sealed class NaturalLanguageFilters(IServiceProvider services, ISuiteSe
     /// <returns>The words, in order.</returns>
     private static List<string> Words(string text) => [.. text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)];
 
-    /// <summary>The values the chat client may pick for <paramref name="declaration"/>, at most <paramref name="max"/>.</summary>
-    /// <param name="declaration">An offered filter.</param>
-    /// <param name="facets">The public documents' facet values.</param>
-    /// <param name="max">Most values listed.</param>
+    /// <summary>The values the chat client may pick for <paramref name="entry"/>, at most <paramref name="max"/>.</summary>
+    /// <param name="entry">An offered filter.</param>
+    /// <param name="max">Most values allowed.</param>
     /// <returns>The facet values, sort keys or <c>true</c>; null for a range, whose values are free within its format.</returns>
-    private static IReadOnlyList<string>? KnownValues(SearchFilterDeclaration declaration, IReadOnlyList<SuiteFacet> facets, int max) => declaration switch
-    {
-        // A facet filter selects on its field's facet dimension, which has the field's name.
-        _ when declaration.FilterType == typeof(FacetFilter) =>
-            [.. (facets.FirstOrDefault(facet => facet.Dimension == declaration.Field!.Name)?.Values ?? []).Select(value => value.Label).Take(max)],
-        SearchFilterDeclaration<SortFilterProperties> sorts => [.. sorts.Properties.Options.Select(option => option.Key).Take(max)],
-        _ when declaration.FilterType == typeof(BooleanFilter) => ["true"],
-        _ => null,
-    };
+    private static IReadOnlyList<string>? KnownValues(SuiteFilterVocabularyEntry entry, int max) =>
+        entry.Values is { } values ? [.. values.Select(value => value.Value).Take(max)] : null;
 
     /// <summary>The system prompt: the task, the answer's shape, and each offered filter with its label and values or format.</summary>
     /// <param name="offered">The offered filters.</param>
     /// <param name="known">Their allowed values, by name.</param>
     /// <returns>The prompt.</returns>
-    private static string Prompt(List<SearchFilterDeclaration> offered, Dictionary<string, IReadOnlyList<string>?> known)
+    private static string Prompt(IReadOnlyList<SuiteFilterVocabularyEntry> offered, Dictionary<string, IReadOnlyList<string>?> known)
     {
         var prompt = new StringBuilder("""
             You turn a site search into filters. Answer with JSON only: {"filters": {"<filter name>": ["value", ...]}, "text": "<remaining words>"}.
@@ -228,18 +213,16 @@ internal sealed class NaturalLanguageFilters(IServiceProvider services, ISuiteSe
             Filters:
             """);
         prompt.AppendLine();
-        foreach (var declaration in offered)
+        foreach (var entry in offered)
         {
-            prompt.Append($"- {JsonSerializer.Serialize(declaration.Name)} ({JsonSerializer.Serialize(declaration.Label)}): ");
-            prompt.AppendLine(declaration switch
+            prompt.Append($"- {JsonSerializer.Serialize(entry.Name)} ({JsonSerializer.Serialize(entry.Label)}): ");
+            prompt.AppendLine(entry.Kind switch
             {
-                _ when declaration.FilterType == typeof(RangeFilter) && declaration.Field!.ValueType == SuiteValueType.DateTime =>
-                    "one value \"from..to\" of ISO dates (yyyy-MM-dd); either side may be empty.",
-                _ when declaration.FilterType == typeof(RangeFilter) => "one value \"min..max\" of plain numbers with a dot for decimals; either side may be empty.",
-                SearchFilterDeclaration<SortFilterProperties> sorts =>
-                    $"one of {string.Join(", ", sorts.Properties.Options.Select(option => $"{JsonSerializer.Serialize(option.Key)} ({JsonSerializer.Serialize(option.Label ?? option.Key)})"))}.",
-                _ when declaration.FilterType == typeof(BooleanFilter) => "[\"true\"] when the search asks for it.",
-                _ => $"any of {JsonSerializer.Serialize(known[declaration.Name])}.",
+                SuiteFilterKind.Range when entry.RangeType == SuiteValueType.DateTime => "one value \"from..to\" of ISO dates (yyyy-MM-dd); either side may be empty.",
+                SuiteFilterKind.Range => "one value \"min..max\" of plain numbers with a dot for decimals; either side may be empty.",
+                SuiteFilterKind.Sort => $"one of {string.Join(", ", entry.Values!.Select(value => $"{JsonSerializer.Serialize(value.Value)} ({JsonSerializer.Serialize(value.Label)})"))}.",
+                SuiteFilterKind.Boolean => "[\"true\"] when the search asks for it.",
+                _ => $"any of {JsonSerializer.Serialize(known[entry.Name])}.",
             });
         }
 
@@ -249,7 +232,7 @@ internal sealed class NaturalLanguageFilters(IServiceProvider services, ISuiteSe
     /// <summary>The JSON schema of the answer: an object of the offered filters' string arrays, and the remaining text.</summary>
     /// <param name="offered">The offered filters.</param>
     /// <returns>The schema.</returns>
-    private static JsonElement Schema(List<SearchFilterDeclaration> offered) => JsonSerializer.SerializeToElement(new Dictionary<string, object>
+    private static JsonElement Schema(IReadOnlyList<SuiteFilterVocabularyEntry> offered) => JsonSerializer.SerializeToElement(new Dictionary<string, object>
     {
         ["type"] = "object",
         ["properties"] = new Dictionary<string, object>
@@ -257,7 +240,7 @@ internal sealed class NaturalLanguageFilters(IServiceProvider services, ISuiteSe
             ["filters"] = new Dictionary<string, object>
             {
                 ["type"] = "object",
-                ["properties"] = offered.ToDictionary(declaration => declaration.Name, _ => (object)new { type = "array", items = new { type = "string" } }),
+                ["properties"] = offered.ToDictionary(entry => entry.Name, _ => (object)new { type = "array", items = new { type = "string" } }),
                 ["additionalProperties"] = false,
             },
             ["text"] = new { type = "string" },
@@ -265,35 +248,4 @@ internal sealed class NaturalLanguageFilters(IServiceProvider services, ISuiteSe
         ["required"] = new[] { "filters", "text" },
         ["additionalProperties"] = false,
     });
-
-    /// <summary>
-    /// The facet values of the index's public documents in <paramref name="languageName"/>, from a search of every document; reused for 10 minutes.
-    /// </summary>
-    /// <param name="indexName">The index.</param>
-    /// <param name="languageName">The language, or null for every language.</param>
-    /// <param name="cancellationToken">The caller's cancellation.</param>
-    /// <returns>The facets, each cut to the index's values-per-filter setting.</returns>
-    private async Task<IReadOnlyList<SuiteFacet>> PublicFacetsAsync(string indexName, string? languageName, CancellationToken cancellationToken)
-    {
-        var key = (indexName.ToLowerInvariant(), languageName);
-        var now = timeProvider.GetUtcNow();
-        if (knownFacets.TryGetValue(key, out var cached) && cached.Expires > now)
-        {
-            return cached.Facets;
-        }
-
-        var response = await search.SearchAsync(new SuiteSearchRequest
-        {
-            IndexName = indexName,
-            LanguageName = languageName,
-            PageSize = 1,
-            TrackAnalytics = false,
-            ApplyRules = false,
-            // Facet values of documents only some visitors may see never reach the chat client, whoever searches: an admin search sees what a
-            // visitor who is not signed in may see, failing closed, and that restriction is applied after OnSearching, so a hook cannot widen it.
-            IsAdminSearch = true,
-        }, cancellationToken);
-        knownFacets[key] = (now + KnownValuesLifetime, response.Facets);
-        return response.Facets;
-    }
 }

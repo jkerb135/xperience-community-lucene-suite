@@ -150,6 +150,7 @@ public static class LuceneSuiteServiceCollectionExtensions
         // Content type to reusable field schema, from the generated classes; scanned on the first ForSchema bind or schema projector.
         services.TryAddSingleton<ReusableSchemaMap>();
         services.TryAddSingleton<ISuiteSearchBinder, SuiteSearchBinder>();
+        services.TryAddSingleton<SuiteFilterVocabularyBuilder>();
         services.TryAddSingleton<NaturalLanguageFilters>();
         services.TryAddSingleton<AiReviewService>();
         services.TryAddSingleton(TimeProvider.System);
