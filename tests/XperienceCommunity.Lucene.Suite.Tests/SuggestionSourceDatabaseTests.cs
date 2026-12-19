@@ -433,10 +433,8 @@ public sealed class SuggestionSourceDatabaseTests
         curated.Set(Curated(index, "gift boxes", 3, "de"));
         try
         {
-            // Kentico's own serializer, which CI/CD uses; Kentico marks these methods as not meant for public use.
-#pragma warning disable CS0618
             var stored = curated.Get().WhereEquals(nameof(CuratedSuggestionInfo.IndexName), index).ToList()
-                .Select(info => CMS.DataEngine.Serialization.SerializationExtensions.Serialize(info).OuterXml).ToList();
+                .Select(info => CiSerialize(info).OuterXml).ToList();
             CleanupCurated(index);
 
             // Saved as a CI/CD restore saves: system fields off, so LastModified comes from the provider.
@@ -446,10 +444,9 @@ public sealed class SuggestionSourceDatabaseTests
                 {
                     var document = new System.Xml.XmlDocument();
                     document.LoadXml(xml);
-                    ((BaseInfo)CMS.DataEngine.Serialization.SerializationExtensions.Deserialize(document.DocumentElement!)).Generalized.SetObject();
+                    CiDeserialize(document.DocumentElement!).Generalized.SetObject();
                 }
             }
-#pragma warning restore CS0618
 
             Assert.Equal(["gift wrap", "gift boxes", "gift cards"], await Source(cacheMinutes: 0).SuggestAsync(index, "gift"));
         }
@@ -457,6 +454,26 @@ public sealed class SuggestionSourceDatabaseTests
         {
             CleanupCurated(index);
         }
+    }
+
+    /// <summary>Writes an object as CI/CD does, with Kentico's own serializer, which is internal.</summary>
+    /// <param name="info">The object to write.</param>
+    /// <returns>The object's repository XML.</returns>
+    private static System.Xml.XmlElement CiSerialize(BaseInfo info) =>
+        (System.Xml.XmlElement)typeof(CMS.DataEngine.Serialization.SerializationExtensions)
+            .GetMethod("Serialize", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!
+            .Invoke(null, [info, null, null])!;
+
+    /// <summary>Reads an object back as CI/CD does, with Kentico's own deserializer, which is internal.</summary>
+    /// <param name="element">The object's repository XML.</param>
+    /// <returns>The object, not saved.</returns>
+    private static BaseInfo CiDeserialize(System.Xml.XmlElement element)
+    {
+        var assembly = typeof(BaseInfo).Assembly;
+        object factory = Activator.CreateInstance(assembly.GetType("CMS.DataEngine.Serialization.InfoDeserializerFactory", throwOnError: true)!, nonPublic: true)!;
+        object deserializer = factory.GetType().GetMethod("Get")!.Invoke(factory, null)!;
+        return (CMS.DataEngine.Serialization.DeserializationResult)assembly.GetType("CMS.DataEngine.Serialization.IInfoDeserializer", throwOnError: true)!
+            .GetMethod("Deserialize")!.Invoke(deserializer, [element])!;
     }
 
     // Bug: a full index refuses a restored or code-written row, so a CI/CD restore loses suggestions; or more rows than the limit are suggested,

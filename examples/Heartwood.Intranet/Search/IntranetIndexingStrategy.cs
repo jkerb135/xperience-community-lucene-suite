@@ -37,8 +37,10 @@ public sealed class IntranetIndexingStrategy(
 
     /// <summary>Maps an intranet page to a document; returns null for every other item.</summary>
     /// <param name="item">The item Kentico is indexing.</param>
-    public override async Task<Document?> MapToLuceneDocumentOrNull(IIndexEventItemModel item) =>
-        item is IndexEventWebPageItemModel { ContentTypeName: IntranetPage.CONTENT_TYPE_NAME } page ? Map(await GetPage(page), item) : null;
+    /// <param name="context">The index the document is for.</param>
+    /// <param name="cancellationToken">Cancels the page query.</param>
+    public override async Task<Document?> MapToLuceneDocumentOrNull(IIndexEventItemModel item, LuceneDocumentMappingContext context, CancellationToken cancellationToken) =>
+        item is IndexEventWebPageItemModel { ContentTypeName: IntranetPage.CONTENT_TYPE_NAME } page ? Map(await GetPage(page, cancellationToken), item) : null;
 
     /// <summary>
     /// Writes the document of a retrieved intranet page. Returns null when the page was not found and, while secured items are not indexed,
@@ -63,7 +65,8 @@ public sealed class IntranetIndexingStrategy(
 
     /// <summary>Retrieves the published page, secured or not, in the item's language and channel; null when it is not found.</summary>
     /// <param name="page">The page Kentico is indexing.</param>
-    private async Task<IntranetPage?> GetPage(IndexEventWebPageItemModel page)
+    /// <param name="cancellationToken">Cancels the query.</param>
+    private async Task<IntranetPage?> GetPage(IndexEventWebPageItemModel page, CancellationToken cancellationToken)
     {
         var result = await contentRetriever.RetrievePagesByGuids<IntranetPage>(
             [page.ItemGuid],
@@ -75,7 +78,8 @@ public sealed class IntranetIndexingStrategy(
                 IncludeSecuredItems = true
             },
             RetrievePagesQueryParameters.Default,
-            RetrievalCacheSettings.CacheDisabled);
+            RetrievalCacheSettings.CacheDisabled,
+            cancellationToken);
 
         return result.FirstOrDefault();
     }

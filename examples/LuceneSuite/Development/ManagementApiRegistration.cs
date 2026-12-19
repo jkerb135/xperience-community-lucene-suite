@@ -32,13 +32,7 @@ public static class ManagementApiRegistration
         // Page Builder discovery request) are generated with https and fail.
         builder.Services.Configure<UrlResolveOptions>(options => options.UseSSL = false);
 
-        builder.Services.AddKenticoManagementApi(options =>
-        {
-            options.Secret = secret;
-
-            // The seed script uploads its photos from here.
-            options.AssetUploadDirectoryPath = "~/seed/images";
-        });
+        builder.Services.AddKenticoManagementApi(options => options.Secret = secret);
         builder.Services
             .AddComponentRegistryMcpServices()
             .AddMcpServer()

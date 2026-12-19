@@ -37,16 +37,18 @@ public sealed class DocumentsIndexingStrategy(
 
     /// <summary>Maps a staff document, with its file's text, to an index document; returns null for every other item.</summary>
     /// <param name="item">The item Kentico is indexing.</param>
-    public override async Task<LuceneDocument?> MapToLuceneDocumentOrNull(IIndexEventItemModel item)
+    /// <param name="context">The index the document is for.</param>
+    /// <param name="cancellationToken">Cancels the document query and the file reading.</param>
+    public override async Task<LuceneDocument?> MapToLuceneDocumentOrNull(IIndexEventItemModel item, LuceneDocumentMappingContext context, CancellationToken cancellationToken)
     {
         if (item is not IndexEventReusableItemModel { ContentTypeName: StaffDocument.CONTENT_TYPE_NAME } reusable
-            || await GetDocument(reusable) is not { } document)
+            || await GetDocument(reusable, cancellationToken) is not { } document)
         {
             return null;
         }
 
         // A file that cannot be read is indexed without its text; the reader logs why.
-        string? text = await assetText.ReadAsync(document, nameof(StaffDocument.File), document.File);
+        string? text = await assetText.ReadAsync(document, nameof(StaffDocument.File), document.File, cancellationToken);
         return Map(document, text, item);
     }
 
@@ -69,7 +71,8 @@ public sealed class DocumentsIndexingStrategy(
 
     /// <summary>Retrieves the published document, secured or not, in the item's language; null when it is not found.</summary>
     /// <param name="item">The document Kentico is indexing.</param>
-    private async Task<StaffDocument?> GetDocument(IndexEventReusableItemModel item)
+    /// <param name="cancellationToken">Cancels the query.</param>
+    private async Task<StaffDocument?> GetDocument(IndexEventReusableItemModel item, CancellationToken cancellationToken)
     {
         var result = await contentRetriever.RetrieveContentByGuids<StaffDocument>(
             [item.ItemGuid],
@@ -80,7 +83,8 @@ public sealed class DocumentsIndexingStrategy(
                 IncludeSecuredItems = true
             },
             null,
-            RetrievalCacheSettings.CacheDisabled);
+            RetrievalCacheSettings.CacheDisabled,
+            cancellationToken);
 
         return result.FirstOrDefault();
     }

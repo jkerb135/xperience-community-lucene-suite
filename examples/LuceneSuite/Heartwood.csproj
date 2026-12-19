@@ -23,7 +23,6 @@
     <PackageReference Include="kentico.xperience.azurestorage" />
     <PackageReference Include="Kentico.Xperience.ComponentRegistry.Admin" />
     <PackageReference Include="Kentico.Xperience.ComponentRegistry.MCP" />
-    <PackageReference Include="kentico.xperience.imageprocessing" />
     <PackageReference Include="Kentico.Xperience.Lucene" />
     <PackageReference Include="Kentico.Xperience.ManagementApi" />
     <PackageReference Include="kentico.xperience.webapp" />

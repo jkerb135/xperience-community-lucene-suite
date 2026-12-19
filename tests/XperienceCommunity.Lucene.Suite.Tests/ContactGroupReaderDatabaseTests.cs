@@ -92,7 +92,6 @@ public sealed class ContactGroupReaderDatabaseTests
     {
         ContactGroupMemberContactGroupID = group.ContactGroupID,
         ContactGroupMemberRelatedID = contact.ContactID,
-        ContactGroupMemberType = ContactGroupMemberTypeEnum.Contact,
         ContactGroupMemberFromManual = true,
     };
 

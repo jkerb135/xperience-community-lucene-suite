@@ -107,7 +107,6 @@ internal class ContactGroupReader(
             .WhereFalse(nameof(ContactGroupInfo.ContactGroupIsRecipientList))
             .WhereIn(nameof(ContactGroupInfo.ContactGroupID), members.Get()
                 .WhereEquals(nameof(ContactGroupMemberInfo.ContactGroupMemberRelatedID), contactId)
-                .WhereEquals(nameof(ContactGroupMemberInfo.ContactGroupMemberType), (int)ContactGroupMemberTypeEnum.Contact)
                 .Column(nameof(ContactGroupMemberInfo.ContactGroupMemberContactGroupID)))
             .Column(nameof(ContactGroupInfo.ContactGroupName))
             .OrderBy(nameof(ContactGroupInfo.ContactGroupName))

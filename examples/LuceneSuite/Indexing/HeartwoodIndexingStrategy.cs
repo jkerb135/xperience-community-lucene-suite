@@ -83,7 +83,10 @@ public sealed class HeartwoodIndexingStrategy(
     /// Maps a product page or article page to a document. Returns null for every other item, including the
     /// reusable product itself: products are indexed only through the pages that link them.
     /// </summary>
-    public override async Task<Document?> MapToLuceneDocumentOrNull(IIndexEventItemModel item)
+    /// <param name="item">The item Kentico is indexing.</param>
+    /// <param name="context">The index the document is for.</param>
+    /// <param name="cancellationToken">Cancels the content queries and the embedding request.</param>
+    public override async Task<Document?> MapToLuceneDocumentOrNull(IIndexEventItemModel item, LuceneDocumentMappingContext context, CancellationToken cancellationToken)
     {
         if (item is not IndexEventWebPageItemModel page)
         {
@@ -92,12 +95,12 @@ public sealed class HeartwoodIndexingStrategy(
 
         IWebPageFieldsSource? retrieved = page.ContentTypeName switch
         {
-            ProductPage.CONTENT_TYPE_NAME => await GetPage<ProductPage>(page),
-            ArticlePage.CONTENT_TYPE_NAME => await GetPage<ArticlePage>(page),
+            ProductPage.CONTENT_TYPE_NAME => await GetPage<ProductPage>(page, cancellationToken),
+            ArticlePage.CONTENT_TYPE_NAME => await GetPage<ArticlePage>(page, cancellationToken),
             _ => null
         };
 
-        return await Map(retrieved, item);
+        return await Map(retrieved, item, cancellationToken);
     }
 
     /// <summary>
@@ -107,27 +110,31 @@ public sealed class HeartwoodIndexingStrategy(
     /// </summary>
     /// <param name="page">The retrieved page, or null when it was not found.</param>
     /// <param name="item">The item Kentico is indexing.</param>
-    internal async Task<Document?> Map(IWebPageFieldsSource? page, IIndexEventItemModel item)
+    /// <param name="cancellationToken">Cancels the tag queries and the embedding request.</param>
+    internal async Task<Document?> Map(IWebPageFieldsSource? page, IIndexEventItemModel item, CancellationToken cancellationToken = default)
     {
         HeartwoodDocument? document = page switch
         {
             ProductPage productPage => await MapProduct(
-                productPage, productPage.ProductPageProduct?.FirstOrDefault(product => !SuiteAccess.IsSecured(product)), item.LanguageName),
-            ArticlePage article => await MapArticle(article, item.LanguageName),
+                productPage, productPage.ProductPageProduct?.FirstOrDefault(product => !SuiteAccess.IsSecured(product)), item.LanguageName, cancellationToken),
+            ArticlePage article => await MapArticle(article, item.LanguageName, cancellationToken),
             _ => null
         };
 
         // Until secured items are indexed there is no access filter on searches, so secured pages stay out.
         return document is null || (document.Access != SuiteAccess.Public && !searchOptions.Value.IncludeSecuredItems)
             ? null
-            : await writer.WriteAsync(document, item);
+            : await writer.WriteAsync(document, item, cancellationToken);
     }
 
     /// <summary>
     /// When a reusable product changes, returns the product pages that link it so their documents are rebuilt;
     /// without this override Kentico only reindexes the product item, which maps to no document.
     /// </summary>
-    public override async Task<IEnumerable<IIndexEventItemModel>> FindItemsToReindex(IndexEventReusableItemModel changedItem)
+    /// <param name="changedItem">The reusable item that changed.</param>
+    /// <param name="context">The index being updated.</param>
+    /// <param name="cancellationToken">Cancels the content query.</param>
+    public override async Task<IEnumerable<IIndexEventItemModel>> FindItemsToReindex(IndexEventReusableItemModel changedItem, LuceneReindexContext context, CancellationToken cancellationToken)
     {
         var query = new ContentItemQueryBuilder()
             .ForContentType(ProductPage.CONTENT_TYPE_NAME, type => type
@@ -136,7 +143,7 @@ public sealed class HeartwoodIndexingStrategy(
             .InLanguage(changedItem.LanguageName);
 
         // Secured pages too: one that may not be indexed then maps to no document, which removes it.
-        var pages = await executor.GetWebPageResult(query, row => row, new ContentQueryExecutionOptions { ForPreview = false, IncludeSecuredItems = true });
+        var pages = await executor.GetWebPageResult(query, row => row, new ContentQueryExecutionOptions { ForPreview = false, IncludeSecuredItems = true }, cancellationToken);
 
         return pages.Select(page => new IndexEventWebPageItemModel(
             page.WebPageItemID,
@@ -157,7 +164,7 @@ public sealed class HeartwoodIndexingStrategy(
     /// <paramref name="languageName"/>; without a product (none linked, or only secured ones) it holds the listing card text alone, and is null
     /// when the card has no title. Null too when the product has no price in the market, which does not sell it.
     /// </summary>
-    private async Task<HeartwoodDocument?> MapProduct(ProductPage page, Product? product, string languageName)
+    private async Task<HeartwoodDocument?> MapProduct(ProductPage page, Product? product, string languageName, CancellationToken cancellationToken)
     {
         var market = HeartwoodMarket.For(languageName);
         decimal? price = product is null ? null : market.Price(product);
@@ -177,13 +184,13 @@ public sealed class HeartwoodIndexingStrategy(
             Type = ProductType,
             Brand = product?.ProductBrand,
             PriceRange = price is { } value ? market.PriceBucket(value) : null,
-            Category = await TagTitles(product?.ProductCategory, languageName),
-            Projects = await TagTitles(product?.ProductProjects, languageName),
+            Category = await TagTitles(product?.ProductCategory, languageName, cancellationToken),
+            Projects = await TagTitles(product?.ProductProjects, languageName, cancellationToken),
         };
     }
 
     /// <summary>Builds the document of a journal article, with its listing card overrides.</summary>
-    private async Task<HeartwoodDocument> MapArticle(ArticlePage article, string languageName) => new()
+    private async Task<HeartwoodDocument> MapArticle(ArticlePage article, string languageName, CancellationToken cancellationToken) => new()
     {
         Access = SuiteAccess.Of(article),
         Title = CardText(article.ListingCardTitle, article.ArticleTitle),
@@ -192,7 +199,7 @@ public sealed class HeartwoodIndexingStrategy(
         Image = CardImage(article) ?? ImageUrl(Unsecured(article.ArticleImage)?.ImageFile),
         Published = article.ArticleDate,
         Type = ArticleType,
-        Projects = await TagTitles(article.ArticleProjects, languageName),
+        Projects = await TagTitles(article.ArticleProjects, languageName, cancellationToken),
     };
 
     /// <summary>The listing card text when the page sets it (not blank), else the content type's own value.</summary>
@@ -214,17 +221,17 @@ public sealed class HeartwoodIndexingStrategy(
     private static string? ImageUrl(ContentItemAsset? asset) => asset?.Url is { Length: > 0 } path ? path : null;
 
     /// <summary>The display names of <paramref name="tags"/> in <paramref name="languageName"/>, used as facet values; empty when there are none.</summary>
-    private async Task<string[]> TagTitles(IEnumerable<TagReference>? tags, string languageName)
+    private async Task<string[]> TagTitles(IEnumerable<TagReference>? tags, string languageName, CancellationToken cancellationToken)
     {
         var identifiers = tags?.Select(tag => tag.Identifier).ToList() ?? [];
-        return identifiers.Count == 0 ? [] : [.. (await taxonomy.RetrieveTags(identifiers, languageName)).Select(tag => tag.Title)];
+        return identifiers.Count == 0 ? [] : [.. (await taxonomy.RetrieveTags(identifiers, languageName, cancellationToken)).Select(tag => tag.Title)];
     }
 
     /// <summary>
     /// Retrieves one live page without caching, with its linked items up to two levels deep: a product page's product, an article's image
     /// and the listing card image. Secured pages and linked items are included, so their access is known; <see cref="Map"/> decides what is indexed.
     /// </summary>
-    private async Task<T?> GetPage<T>(IndexEventWebPageItemModel page)
+    private async Task<T?> GetPage<T>(IndexEventWebPageItemModel page, CancellationToken cancellationToken)
         where T : IWebPageFieldsSource, new()
     {
         var result = await contentRetriever.RetrievePagesByGuids<T>(
@@ -238,7 +245,8 @@ public sealed class HeartwoodIndexingStrategy(
                 IncludeSecuredItems = true
             },
             RetrievePagesQueryParameters.Default,
-            RetrievalCacheSettings.CacheDisabled);
+            RetrievalCacheSettings.CacheDisabled,
+            cancellationToken);
 
         return result.FirstOrDefault();
     }
