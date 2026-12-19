@@ -221,7 +221,7 @@ Under `LuceneSuite:Semantic`, one set for every index:
 | `LuceneSuite:Semantic:QueryTimeout` | 00:00:01.500 | above zero | Longest wait for the embedding of the search text. After it the search ranks by keywords only. |
 | `LuceneSuite:Semantic:LexicalCandidates` | 1000 | at least 1 | Most keyword matches fused, best first. |
 | `LuceneSuite:Semantic:VectorCandidates` | 50 | at least 1 | Most documents fused for their meaning, closest first. |
-| `LuceneSuite:Semantic:MinSimilarity` | 0.55 | 0 – 1 | Lowest cosine similarity for a document to be fused for its meaning. Raise it when Hybrid returns unrelated documents; lower it when it misses related ones. |
+| `LuceneSuite:Semantic:MinSimilarity` | 0.5 | 0 – 1 | Lowest cosine similarity for a document to be fused for its meaning. The right value depends on the embedding model, because models spread their similarities differently. Measure it on your own searches with the [Relevance page](relevance-grades): raise it when Hybrid returns unrelated documents, lower it when it misses related ones, and keep the value whose mean NDCG is highest. |
 | `LuceneSuite:Semantic:RrfK` | 60 | above zero | The k of Reciprocal Rank Fusion. A larger k flattens the difference between top and lower ranks. |
 | `LuceneSuite:Semantic:DocumentTimeout` | 00:00:10 | above zero | Longest wait for the embedding of one document at index time. After it the document is indexed without an embedding and is found by its words only. Applied by writers given `Semantic`. |
 | `LuceneSuite:Semantic:EmbedSecuredDocuments` | false | true or false | Whether members-only and role-restricted documents are embedded at index time ([Secured documents](#secured-documents)). Applied by writers given `Semantic`. |

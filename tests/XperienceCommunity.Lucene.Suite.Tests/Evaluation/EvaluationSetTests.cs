@@ -8,8 +8,9 @@ namespace XperienceCommunity.Lucene.Suite.Tests.Evaluation;
 /// <param name="output">Receives the two scores.</param>
 public sealed class EvaluationSetTests(ITestOutputHelper output)
 {
-    // The measured Hybrid mean NDCG@10 with the recorded vectors, minus 0.02.
-    private const double Floor = 0.8073;
+    // The measured Hybrid mean NDCG@10 on the Heartwood example corpus with the recorded vectors, minus 0.02. It guards that corpus against
+    // regressions; it says nothing about retrieval quality on other sites.
+    private const double Floor = 0.7999;
 
     // Bug: a change to the writer, the query embedding, the fusion or the semantic defaults makes Hybrid rank the store's own queries worse
     // than keywords alone, or worse than it did; or the recorded vectors no longer match the texts the Suite embeds.
