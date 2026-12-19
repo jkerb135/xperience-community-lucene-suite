@@ -266,7 +266,7 @@ The **Fix these first** card on the same page is described in [Search insights](
 
 ### AI review
 
-**Review with AI** asks the site's AI chat service for a second opinion on the report. The button shows only when the index has **Allow AI review in Search reports** on ([Index settings › AI review](index-settings#ai-review)) and the site has an AI chat service. It opens the **AI review** side panel:
+**Review with AI** asks the site's AI chat service for a second opinion on the report. The button shows only to users with the Site search **Manage relevance grades** permission, when the index has **Allow AI review in Search reports** on ([Index settings › AI review](index-settings#ai-review)) and the site has an AI chat service. It opens the **AI review** side panel:
 
 1. Under **Review**, choose what to look at:
    - **No-result searches**: the searches of the period that found nothing, each sorted into **Typo**, **Missing synonym**, **Missing content** or **Out of scope**.

@@ -93,7 +93,9 @@ public sealed class SearchReportsPage(
         properties.Languages = SearchLanguageChoice.Describe(serviceProvider.GetRequiredService<IInfoProvider<ContentLanguageInfo>>(), languages.LanguageNames);
         properties.HasSearchesWithoutLanguage = languages.HasUnlimitedSearches;
         properties.Segments = SegmentChoices(serviceProvider.GetRequiredService<IInfoProvider<SegmentInfo>>());
-        properties.AiReview = serviceProvider.GetRequiredService<AiReviewService>().IsAvailable(indexName);
+        // Each review is a paid call that sends masked search text off the site, so it is offered only to users who may manage relevance.
+        properties.AiReview = (await permissionEvaluator.Evaluate(SiteSearchPermissions.MANAGE_RELEVANCE)).Succeeded
+            && serviceProvider.GetRequiredService<AiReviewService>().IsAvailable(indexName);
         return properties;
     }
 
@@ -244,9 +246,9 @@ public sealed class SearchReportsPage(
 
     /// <summary>
     /// Reviews the page's index with the site's AI service: no-result searches, synonym ideas or suggestions to block. Refused when the index has
-    /// AI review off or no chat client is registered, whatever the client shows; nothing is saved.
+    /// AI review off or no chat client is registered, whatever the client shows; nothing is saved. Needs the Manage relevance permission.
     /// </summary>
-    [PageCommand(Permission = SystemPermissions.VIEW)]
+    [PageCommand(Permission = SiteSearchPermissions.MANAGE_RELEVANCE)]
     public async Task<ICommandResponse<SearchReportsAiReviewResult>> AiReview(SearchReportsAiReviewArguments arguments, CancellationToken cancellationToken)
     {
         string indexName = (indexManager.GetIndex(IndexIdentifier) ?? throw new InvalidOperationException($"Lucene index {IndexIdentifier} does not exist.")).IndexName;
@@ -780,7 +782,7 @@ public sealed class SearchReportsClientProperties : TemplateClientProperties
     /// <summary>Every report segment, enabled or not, ordered by name; empty hides the segment choice.</summary>
     public IReadOnlyList<SearchReportsSegmentChoice> Segments { get; set; } = [];
 
-    /// <summary>Whether Review with AI is offered: the index has AI review on and a chat client is registered. Only shows the button; the command checks again.</summary>
+    /// <summary>Whether Review with AI is offered: the user may manage relevance, the index has AI review on and a chat client is registered. Only shows the button; the command checks again.</summary>
     public bool AiReview { get; set; }
 }
 

@@ -353,7 +353,7 @@ Permissions, assignable per role in **Roles**:
 | Manage searches | `LuceneSuite.ManageSearches` | Create, edit and delete [searches](searches) |
 | Manage A/B tests | `LuceneSuite.ManageTests` | Create, edit, start, stop and delete [A/B tests](ab-tests), and apply a variant |
 | Manage report segments | `LuceneSuite.ManageSegments` | Create, edit, enable, disable and delete [report segments](segments) |
-| Manage relevance grades | `LuceneSuite.ManageRelevance` | Grade, add and delete searches on the [Relevance page](relevance-grades), and draft grades with AI |
+| Manage relevance grades | `LuceneSuite.ManageRelevance` | Grade, add and delete searches on the [Relevance page](relevance-grades), draft grades with AI, and run [Review with AI](search-reports#ai-review) in Search reports |
 
 The example store's [Search editor role](example-store-scenarios#search-editor-role) grants **View**, **Manage rules** and **Manage synonyms, stopwords and suggestions**.
 

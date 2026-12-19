@@ -122,7 +122,7 @@ The view is `~/Views/Shared/LuceneSuite/Interpretation.cshtml`, with the `SuiteS
 
 ## AI review
 
-**Review with AI** in [Search reports](search-reports#ai-review) uses the same chat client. It is off for every index until a marketer turns on **Allow AI review in Search reports** in the index settings ([Index settings › AI review](index-settings#ai-review)). The admin page command checks the setting and the chat client on every run, not only when it shows the button.
+**Review with AI** in [Search reports](search-reports#ai-review) uses the same chat client. It is off for every index until a marketer turns on **Allow AI review in Search reports** in the index settings ([Index settings › AI review](index-settings#ai-review)). Running it needs the Site search **Manage relevance grades** permission, because every review is a paid request that sends masked search text to the chat service. The admin page command checks the permission, the setting and the chat client on every run, not only when it shows the button.
 
 Each review is one chat request with a JSON schema response format:
 
