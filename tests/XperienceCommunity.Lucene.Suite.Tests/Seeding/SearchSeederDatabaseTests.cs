@@ -7,6 +7,7 @@ using XperienceCommunity.Lucene.Suite.Analytics.Reports;
 using XperienceCommunity.Lucene.Suite.Analytics.Rollup;
 using XperienceCommunity.Lucene.Suite.Search;
 using XperienceCommunity.Lucene.Suite.Segments;
+using XperienceCommunity.Lucene.Suite.Seeder;
 
 using static XperienceCommunity.Lucene.Suite.Tests.DatabaseTestHost;
 
@@ -40,7 +41,7 @@ public sealed class SearchSeederDatabaseTests
     }
 
     [DatabaseFact]
-    public void Seed_WritesOnlyTheRange_LeavesWatermarkRawAndOtherIndexes_AndReportsWork()
+    public void Seed_WritesOnlyTheRange_LeavesRawAndOtherIndexes_MakesTheRangeFinal_AndReportsWork()
     {
         RollupDb.Reset();
         InsertDaily(Kpi(new DateOnly(2030, 1, 15), "other-index"));
@@ -68,7 +69,7 @@ public sealed class SearchSeederDatabaseTests
         Assert.Equal(0, Scalar("SELECT COUNT(*) FROM LuceneSuite_SearchDaily WHERE QueryText IS NULL"));
         Assert.Equal(1, Scalar("SELECT COUNT(*) FROM LuceneSuite_SearchDaily WHERE IndexName = 'other-index'"));
         Assert.Equal(rawBefore, Scalar("SELECT COUNT(*) FROM LuceneSuite_SearchEvent"));
-        Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_SettingsKey WHERE KeyName = '{AnalyticsModuleInstaller.WatermarkKeyName}' AND KeyValue = ''"));
+        Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_SettingsKey WHERE KeyName = '{AnalyticsModuleInstaller.WatermarkKeyName}' AND KeyValue = '2030-02-28'"));
 
         var reports = new SearchReportService(
             KenticoServices.Value.GetRequiredService<IInfoProvider<SearchDailyInfo>>(),
@@ -78,15 +79,34 @@ public sealed class SearchSeederDatabaseTests
             new ManualClock(new DateTimeOffset(Today.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero)));
         var overview = reports.Overview(Index, from, to);
         Assert.True(overview.Current.Searches > 0 && overview.Current.Ctr > 0 && overview.Current.NoResultRate > 0);
-        Assert.Equal(60, reports.Trend(Index, from, to).Days.Count);
+        var trend = reports.Trend(Index, from, to);
+        Assert.Equal(60, trend.Days.Count);
+        Assert.All(trend.Days, day => Assert.True(day.IsComplete));
         var queries = reports.Queries(Index, from, to, QuerySort.Searches, 0, 50);
         Assert.NotEmpty(queries.Rows);
         Assert.NotNull(queries.Other);
         var latency = reports.Latency(Index, from, to);
         Assert.True(latency.P95!.IsOverflow || latency.P50!.Ms < latency.P95.Ms);
 
-        // The next seed goes before the seeded history, never into it.
+        // The next seed goes before the seeded history, never into it, and leaves the watermark it found.
         Assert.Equal(from.AddDays(-1), Seed(days: 5).To);
+        Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_SettingsKey WHERE KeyName = '{AnalyticsModuleInstaller.WatermarkKeyName}' AND KeyValue = '2030-02-28'"));
+    }
+
+    // History seeded before the seeder set a watermark must turn final too, not only the newest range.
+    [DatabaseFact]
+    public void Seed_WithNoWatermark_MakesEveryDayBeforeTheEarliestRawSearchFinal()
+    {
+        RollupDb.Reset();
+        RollupDb.Insert(new SyntheticTraffic([new RawSearchRow(1, Guid.NewGuid(), 1, null, new DateTime(2030, 2, 15, 8, 0, 0, DateTimeKind.Utc), Index, "tea", 1, 10, 3, 20, true)], []));
+        var first = Seed(days: 5);
+        SetWatermark("");
+
+        var second = Seed(days: 5);
+
+        Assert.Equal(new DateOnly(2030, 2, 14), first.To);
+        Assert.Equal(first.From.AddDays(-1), second.To);
+        Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_SettingsKey WHERE KeyName = '{AnalyticsModuleInstaller.WatermarkKeyName}' AND KeyValue = '2030-02-14'"));
     }
 
     // Suggestions on an index with several languages offer only searches recorded in a language, so seeded rows without one would feed none.
@@ -104,11 +124,13 @@ public sealed class SearchSeederDatabaseTests
         var vocabulary = new SeedVocabulary([(Guid.NewGuid(), "Oak chisel", "en"), (Guid.NewGuid(), "Eichenmeissel", "de")]);
         try
         {
-            var (_, _, rows, _) = SearchSeeder.Seed(ConnectionString, Index, 10, Today,
+            var (_, _, rows, itemRows) = SearchSeeder.Seed(ConnectionString, Index, 10, Today,
                 (from, to, languages) => SearchSeeder.Roll(SearchSeeder.Generate(vocabulary, from, to, 60, 7, Options, languages), Index, Options));
 
             Assert.Equal(rows, Scalar($"SELECT COUNT(*) FROM LuceneSuite_SearchDaily WHERE IndexName = '{Index}' AND LanguageName IN ('en', 'de')"));
             Assert.True(Scalar($"SELECT COUNT(*) FROM LuceneSuite_SearchDaily WHERE IndexName = '{Index}' AND LanguageName = 'de'") > 0);
+            Assert.True(itemRows > 0);
+            Assert.Equal(itemRows, Scalar($"SELECT COUNT(*) FROM LuceneSuite_ItemDaily WHERE IndexName = '{Index}' AND LanguageName IN ('en', 'de')"));
         }
         finally
         {

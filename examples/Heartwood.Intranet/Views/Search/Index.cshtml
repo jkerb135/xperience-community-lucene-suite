@@ -1,25 +1,38 @@
 @using Heartwood.Intranet.Search
 @{
     ViewData["Title"] = "Search";
+    bool signedIn = User.Identity?.IsAuthenticated == true;
 }
 <h1>Search the intranet</h1>
 @* The box submits back here; the script sends the text to the federated search, which runs the pages search and the documents search with
    one request. Each member finds only the pages and documents their Kentico member roles open. *@
 <lucene-suite-search-box search="@IntranetSearch.SearchName" action="/search" placeholder="Payroll, invoices, grievances" />
+<p class="in-scope">
+    @if (signedIn)
+    {
+        <text>Results show the pages and documents open to <strong>@User.Identity!.Name</strong>.</text>
+    }
+    else
+    {
+        <text>Not signed in: results show public pages only. <a href="@IntranetMembership.SignInPath?returnUrl=@Uri.EscapeDataString(Context.Request.Path + Context.Request.QueryString)">Sign in</a> to search staff pages and documents.</text>
+    }
+</p>
 <div data-intranet-search="@IntranetSearch.EverythingApiPath" aria-live="polite" hidden>
     @* When the groups suggest different words, the pages search's suggestion wins: the first group, in the federated search's order. *@
-    <p data-intranet-did-you-mean hidden>Did you mean <a></a>?</p>
-    <section data-intranet-group="@IntranetSearch.SearchName" data-intranet-more="@IntranetSearch.PagesPath" aria-labelledby="intranet-pages">
-        <h2 id="intranet-pages">Pages</h2>
-        <p data-intranet-total></p>
-        <div data-intranet-hits></div>
-        <a data-intranet-more-link hidden>More pages</a>
-    </section>
-    <section data-intranet-group="@IntranetSearch.DocumentsSearchName" data-intranet-more="@IntranetSearch.DocumentsPath" aria-labelledby="intranet-documents">
-        <h2 id="intranet-documents">Documents</h2>
-        <p data-intranet-total></p>
-        <div data-intranet-hits></div>
-        <a data-intranet-more-link hidden>More documents</a>
-    </section>
+    <p class="in-dym" data-intranet-did-you-mean hidden>Did you mean <a></a>?</p>
+    <div class="in-groups">
+        <section data-intranet-group="@IntranetSearch.SearchName" data-intranet-more="@IntranetSearch.PagesPath" aria-labelledby="intranet-pages">
+            <h2 class="in-group__title" id="intranet-pages">Pages</h2>
+            <p class="in-group__total" data-intranet-total></p>
+            <div data-intranet-hits></div>
+            <a class="in-group__more" data-intranet-more-link hidden>More pages</a>
+        </section>
+        <section data-intranet-group="@IntranetSearch.DocumentsSearchName" data-intranet-more="@IntranetSearch.DocumentsPath" aria-labelledby="intranet-documents">
+            <h2 class="in-group__title" id="intranet-documents">Documents</h2>
+            <p class="in-group__total" data-intranet-total></p>
+            <div data-intranet-hits></div>
+            <a class="in-group__more" data-intranet-more-link hidden>More documents</a>
+        </section>
+    </div>
 </div>
 <script type="module" src="~/js/intranet-search.js" asp-append-version="true"></script>

@@ -18,10 +18,10 @@ You need the .NET 10 SDK, Node.js, a local SQL Server and an Xperience license k
    dotnet run
    ```
 
-3. Stop the site, add 60 days of demo search history, and run the site again.
+3. Add 60 days of demo search history (the site may keep running).
 
    ```powershell
-   powershell -ExecutionPolicy Bypass -File restore.ps1 -SeedHistory
+   dotnet run --project ../../tools/XperienceCommunity.Lucene.Suite.Seeder -- --heartwood-example
    ```
 
 The admin is at `/admin`; sign in as `administrator` with the password you gave. To restore into a database that already exists, see [Restore the example database](../../docs/example-store.md#restore-the-example-database): the restore deletes objects that are not in the repository.

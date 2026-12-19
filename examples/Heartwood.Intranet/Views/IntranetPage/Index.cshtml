@@ -2,9 +2,12 @@
 @{
     ViewData["Title"] = Model.Title;
 }
-<article>
+<article class="in-article">
     <h1>@Model.Title</h1>
-    <p>@Model.Summary</p>
+    @if (!string.IsNullOrWhiteSpace(Model.Summary))
+    {
+        <p class="in-article__summary">@Model.Summary</p>
+    }
     @* Rich text written by editors in the admin. *@
-    @Html.Raw(Model.Body)
+    <div class="in-article__body">@Html.Raw(Model.Body)</div>
 </article>

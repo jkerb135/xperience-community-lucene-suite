@@ -1,5 +1,13 @@
 @{
-    ViewData["Title"] = "Access denied";
+    ViewData["Title"] = "Not open to you";
 }
-<h1>Access denied</h1>
-<p>Your member roles do not open this page. Sign in as another member, or go back to the <a href="/">home page</a>.</p>
+<div class="in-article">
+    <h1>This page isn't open to you</h1>
+    @* The refused page's title and content are never shown here. *@
+    <p class="in-lede">It needs a member role your account doesn't have. Sign in as a member who has it, or find what you need in the pages your roles open.</p>
+    <div class="in-actions">
+        <a class="in-button" href="/search">Search the intranet</a>
+        <a href="@IntranetMembership.SignInPath">Sign in as another member</a>
+        <a href="/">Home</a>
+    </div>
+</div>

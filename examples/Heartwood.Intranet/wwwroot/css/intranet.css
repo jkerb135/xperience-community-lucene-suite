@@ -1,0 +1,227 @@
+/* Heartwood intranet: the End Grain palette and type of the Heartwood store, set as a denser staff tool. */
+@font-face {
+  font-family: "Public Sans";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../fonts/public-sans-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Public Sans";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../fonts/public-sans-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Newsreader";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("../fonts/newsreader-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Newsreader";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("../fonts/newsreader-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+:root {
+  --in-ground: #f7f3ec;
+  --in-raised: #fffdf9;
+  --in-sunk: #efe8dd;
+  --in-ink: #3a2a1e;
+  --in-ink-soft: #6c5d50;
+  --in-ink-press: #2a1e15;
+  --in-rule: #d9cebf;
+  --in-hairline: #e6ddd0;
+  --in-marker: #4c6a47;
+  --in-marker-tint: #e9efe5;
+  --in-sans: "Public Sans", "Helvetica Neue", Arial, sans-serif;
+  --in-serif: "Newsreader", Georgia, serif;
+  --in-gutter: 1.25rem;
+  --in-frame: 68rem;
+  --in-measure: 42rem;
+  color-scheme: light;
+}
+@media (min-width: 56rem) {
+  :root { --in-gutter: 2rem; }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  min-block-size: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--in-ground);
+  color: var(--in-ink);
+  font: 400 1rem/1.6 var(--in-sans);
+  font-variant-numeric: tabular-nums;
+}
+::selection { background: var(--in-marker-tint); color: var(--in-ink); }
+a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+:focus-visible { outline: 2px solid var(--in-marker); outline-offset: 3px; }
+h1, h2, h3 { font-family: var(--in-serif); font-weight: 400; letter-spacing: -0.01em; line-height: 1.1; margin: 0 0 0.5em; text-wrap: balance; }
+h1 { font-size: 2.25rem; margin-bottom: 0.4em; }
+h2 { font-size: 1.5rem; }
+h3 { font-size: 1.25rem; }
+p { margin: 0 0 1rem; }
+/* Hidden stays hidden, whatever display a class gives the element. */
+[hidden] { display: none !important; }
+
+.in-visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.in-skip { position: absolute; left: -999px; top: 0; background: var(--in-ink); color: var(--in-ground); padding: 0.5rem 1rem; z-index: 10; }
+.in-skip:focus { left: 0; }
+
+/* Header: a sunk band marks the staff side of Heartwood; the member and their roles sit at its right. */
+.in-band { background: var(--in-sunk); border-bottom: 1px solid var(--in-rule); }
+.in-band__inner {
+  max-width: var(--in-frame);
+  margin: 0 auto;
+  padding: 0.85rem var(--in-gutter);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 2rem;
+}
+.in-wordmark { font: 600 1.4rem/1 var(--in-serif); letter-spacing: -0.01em; text-decoration: none; white-space: nowrap; }
+.in-wordmark span { font-style: italic; font-weight: 400; color: var(--in-ink-soft); }
+.in-nav { display: flex; gap: 1.25rem; font-weight: 500; }
+.in-nav a { text-decoration: none; }
+.in-nav a:hover, .in-nav a[aria-current="page"] { text-decoration: underline; }
+.in-member { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; font-size: 0.875rem; }
+.in-member__who { margin: 0; color: var(--in-ink-soft); }
+.in-member__who strong { color: var(--in-ink); font-weight: 600; }
+.in-member form { margin: 0; }
+
+/* Text-styled buttons in the header: sign out reads as a link. */
+.in-link-button { font: inherit; font-weight: 600; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+.in-link-button:hover { color: var(--in-ink-press); }
+
+main { flex: 1; inline-size: 100%; max-width: var(--in-frame); margin: 0 auto; padding: 2.5rem var(--in-gutter) 4rem; }
+.in-lede { font-size: 1.125rem; color: var(--in-ink-soft); max-width: var(--in-measure); }
+
+/* Footer: the sample-content statement. */
+.in-foot { border-top: 1px solid var(--in-rule); }
+.in-foot p { max-width: var(--in-frame); margin: 0 auto; padding: 1rem var(--in-gutter); font-size: 0.875rem; color: var(--in-ink-soft); }
+
+/* Pill buttons: the one filled action on a screen. */
+.in-button {
+  display: inline-flex; align-items: center; justify-content: center;
+  font: inherit; font-weight: 600;
+  min-block-size: 2.75rem; padding: 0 1.4rem;
+  border: 1px solid var(--in-ink); border-radius: 999px;
+  background: var(--in-ink); color: var(--in-ground);
+  text-decoration: none; cursor: pointer;
+}
+.in-button:hover { background: var(--in-ink-press); border-color: var(--in-ink-press); }
+.in-button:disabled { opacity: 0.55; cursor: not-allowed; }
+.in-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; margin-top: 1.5rem; }
+.in-actions a:not(.in-button) { font-weight: 600; }
+
+/* Sign-in: one narrow column; labels above square fields. */
+.in-signin { max-width: 24rem; }
+.in-field { display: grid; gap: 0.3rem; margin: 0 0 1.1rem; }
+.in-field label { font-weight: 600; }
+.in-field input {
+  font: inherit; block-size: 2.75rem; padding: 0 0.85rem;
+  border: 1px solid var(--in-rule); border-radius: 0;
+  background: var(--in-raised); color: var(--in-ink);
+}
+.in-field input:focus-visible { outline: none; border-color: var(--in-marker); box-shadow: 0 0 0 2px var(--in-marker); }
+.in-field input.input-validation-error { border-color: var(--in-ink); }
+.in-field__error { font-size: 0.875rem; font-weight: 600; }
+.in-field__error:empty { display: none; }
+.in-alert { display: flex; gap: 0.6rem; align-items: start; border: 1px solid var(--in-ink); background: var(--in-raised); padding: 0.75rem 0.9rem; margin: 0 0 1.25rem; font-weight: 600; }
+.in-alert svg { flex: none; margin-top: 0.2rem; }
+.in-alert ul { margin: 0; padding: 0; list-style: none; }
+/* The validation summary renders an empty list when nothing failed; it then takes no room. */
+.in-alert.validation-summary-valid { display: none; }
+.in-note { font-size: 0.875rem; color: var(--in-ink-soft); margin-top: 1.5rem; }
+
+/* A content page: the title, its summary as the lede, then the editor's rich text at reading measure. */
+.in-article { max-width: var(--in-measure); }
+.in-article__summary { font-size: 1.125rem; color: var(--in-ink-soft); padding-bottom: 1.25rem; border-bottom: 1px solid var(--in-rule); margin-bottom: 1.5rem; }
+.in-article__body { font-size: 1.0625rem; }
+.in-article__body h2 { margin-top: 2rem; }
+.in-article__body ul, .in-article__body ol { padding-left: 1.25rem; }
+
+/* The Suite's search box, as the pill of the Heartwood store. */
+.lucene-suite-search-box { max-width: 40rem; margin-bottom: 1.5rem; }
+.lucene-suite-search-box__fields { border: 0; padding: 0; margin: 0; display: flex; align-items: end; inline-size: 100%; }
+.lucene-suite-search-box__label { flex: 1; display: grid; gap: 0.3rem; font-weight: 600; }
+.lucene-suite-search-box__fields > .lucene-suite-suggest { flex: 1; min-width: 0; }
+.lucene-suite-suggest {
+  --lucene-suite-suggest-bg: var(--in-raised);
+  --lucene-suite-suggest-fg: var(--in-ink);
+  --lucene-suite-suggest-active-bg: var(--in-marker-tint);
+  --lucene-suite-suggest-active-fg: var(--in-ink);
+  --lucene-suite-suggest-border: var(--in-rule);
+  --lucene-suite-suggest-radius: 10px;
+}
+.lucene-suite-search-box__input {
+  inline-size: 100%; min-width: 0;
+  font: inherit; font-size: 1.125rem;
+  block-size: 3rem; padding: 0 1.1rem;
+  border: 1px solid var(--in-rule); border-right: 0;
+  border-radius: 999px 0 0 999px;
+  background: var(--in-raised); color: var(--in-ink);
+}
+.lucene-suite-search-box__input::placeholder { color: var(--in-ink-soft); opacity: 1; }
+.lucene-suite-search-box__input:focus-visible { outline: none; border-color: var(--in-marker); box-shadow: 0 0 0 2px var(--in-marker); }
+.lucene-suite-search-box__submit {
+  font: inherit; font-weight: 600;
+  block-size: 3rem; padding: 0 1.4rem;
+  border: 1px solid var(--in-ink); border-radius: 0 999px 999px 0;
+  background: var(--in-ink); color: var(--in-ground); cursor: pointer;
+}
+.lucene-suite-search-box__submit:hover { background: var(--in-ink-press); border-color: var(--in-ink-press); }
+input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none; appearance: none;
+  inline-size: 0.9rem; block-size: 0.9rem; background: var(--in-ink); cursor: pointer;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M1 1l10 10M11 1L1 11' stroke='black' stroke-width='1.6'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M1 1l10 10M11 1L1 11' stroke='black' stroke-width='1.6'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* The scope line under the search box: who the results are for. */
+.in-scope { font-size: 0.875rem; color: var(--in-ink-soft); margin: -0.75rem 0 2rem; max-width: 40rem; }
+.in-scope strong { color: var(--in-ink); font-weight: 600; }
+
+/* Did you mean: one line between two rules, the correction as the sage link. */
+.in-dym, .lucene-suite-did-you-mean { font-size: 1.125rem; border-block: 1px solid var(--in-rule); padding: 0.6rem 0; margin: 0 0 1.5rem; }
+.in-dym a, .lucene-suite-did-you-mean a { font-weight: 600; color: var(--in-marker); }
+
+/* The search page's two answers, side by side from 56rem. */
+.in-groups { display: grid; gap: 2.5rem var(--in-gutter); }
+@media (min-width: 56rem) {
+  .in-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.in-group__title { font-style: italic; border-top: 1px solid var(--in-rule); padding-top: 0.6rem; margin-bottom: 0.15rem; }
+.in-group__total, .lucene-suite-results__status { font-size: 0.875rem; color: var(--in-ink-soft); margin: 0 0 0.75rem; }
+.in-group__more { display: inline-block; margin-top: 0.9rem; font-weight: 600; }
+
+/* Hit rows from the Suite's hits plugin and its results tag helpers: divided by hairlines, the title underlines on hover. */
+[data-intranet-hits] ol, .lucene-suite-results__list { list-style: none; margin: 0; padding: 0; }
+[data-intranet-hits] li, .lucene-suite-results__item { padding: 0.75rem 0; border-bottom: 1px solid var(--in-hairline); }
+[data-intranet-hits] li:first-child, .lucene-suite-results__item:first-child { border-top: 1px solid var(--in-hairline); }
+[data-intranet-hits] h3, .lucene-suite-results__title { font: 400 1.25rem/1.2 var(--in-serif); margin: 0 0 0.2rem; }
+[data-intranet-hits] h3 a, .lucene-suite-results__title a { text-decoration: none; }
+[data-intranet-hits] h3 a:hover, .lucene-suite-results__title a:hover { text-decoration: underline; }
+[data-intranet-hits] p, .lucene-suite-results__summary { margin: 0; color: var(--in-ink-soft); max-width: var(--in-measure); }
+[data-intranet-hits] > p { padding: 0.75rem 0; border-block: 1px solid var(--in-hairline); }
+
+/* Pager, as the store's pills. */
+.lucene-suite-pagination__list { display: flex; flex-wrap: wrap; gap: 0.35rem; list-style: none; margin: 2rem 0 0; padding: 0; }
+.lucene-suite-pagination__list a { display: block; min-width: 2.5rem; padding: 0.4rem 0.8rem; text-align: center; border: 1px solid var(--in-rule); border-radius: 999px; text-decoration: none; }
+.lucene-suite-pagination__list a:hover { border-color: var(--in-ink); }
+.lucene-suite-pagination__list a[aria-current="page"] { background: var(--in-ink); border-color: var(--in-ink); color: var(--in-ground); }
+.in-back { margin-top: 2.5rem; font-weight: 600; }
+
