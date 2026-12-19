@@ -6,8 +6,10 @@ using Heartwood.Features.Search.Setup;
 using Heartwood.Indexing;
 using Heartwood.Resources;
 
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Primitives;
 
 using XperienceCommunity.Lucene.Suite.Documents;

@@ -99,3 +99,9 @@
 - Why: One complete reply gives one screen reader announcement and lets the server check the rows before anything is shown.
 - Rejected: Token streaming (repeated announcements, partial text before the rows exist).
 - Rests on: .paul/phases/59-burl-ui/burl-ui-shape.md, Accessibility
+
+## 2026-12-19 · Burl searches with the visitor's own access
+- Decided by: Claude, default
+- Why: Burl must find what the search page finds for the same visitor; the library has no public way to run a visitor search as signed out, and adding one for a sample is not justified.
+- Rejected: Public-only results for everyone (needs a new library option); hiding Burl from signed-in members.
+- Rests on: context-heartwood.md, Ethical stance

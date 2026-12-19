@@ -11,7 +11,7 @@
 
     // Which search interface the header submits to: /search (widgets), /search/mvc, /search/tag-helpers, /search/htmx or /search/js.
     // A page in another language submits to that language's widgets search page; the other interfaces are routes without a language prefix.
-    string searchPath = prefix.Length > 0 ? prefix + "/search" : Configuration["Heartwood:SearchPath"] ?? "/search";
+    string searchPath = PageLanguage.SearchPath(prefix, Configuration);
 
     // The header search submits to the search page; its query is echoed back so the box keeps what was searched.
     string query = Context.Request.Query[SuiteSearchUrl.QueryParameter].ToString();
@@ -70,6 +70,8 @@
         @* The sentence is translated as text and encoded; only the fixed Unsplash link is inserted as markup. *@
         <p>@Html.Raw(string.Format(System.Net.WebUtility.HtmlEncode(StoreStrings["Photos from {0}; brands and products are invented."]), "<a href=\"https://unsplash.com\">Unsplash</a>"))</p>
     </footer>
+    @* Burl's mount point, which its script reads; empty when Burl is off, in preview and on British English pages. *@
+    @await Component.InvokeAsync(typeof(Heartwood.Features.Burl.BurlLauncherViewComponent))
     <script type="module" src="~/js/heartwood-search.js" asp-append-version="true"></script>
     <script type="module" src="~/js/heartwood-wishlist.js" asp-append-version="true"></script>
     <page-builder-scripts />

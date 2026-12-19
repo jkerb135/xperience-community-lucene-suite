@@ -69,6 +69,45 @@ public sealed class OllamaChatClientTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => call.WaitAsync(TimeSpan.FromSeconds(10)));
     }
 
+    // Bug: the tools are not sent, or a tool call in Ollama's answer is read as empty text, so the function invoker never runs the search.
+    [Fact]
+    public async Task ATool_IsSent_AndAToolCallInTheAnswer_BecomesAFunctionCall()
+    {
+        var ollama = new FakeOllama(HttpStatusCode.OK,
+            """{"message":{"role":"assistant","content":"","tool_calls":[{"function":{"name":"search_store","arguments":{"text":"bowl gouge"}}}]},"done_reason":"stop"}""");
+        var tool = AIFunctionFactory.Create((string text) => text, "search_store", "Searches the store.");
+
+        var response = await Client(ollama).GetResponseAsync([new ChatMessage(ChatRole.User, "a bowl gouge")], new ChatOptions { Tools = [tool] });
+
+        using var request = JsonDocument.Parse(ollama.Body!);
+        var sent = request.RootElement.GetProperty("tools")[0];
+        Assert.Equal(("function", "search_store"), (sent.GetProperty("type").GetString(), sent.GetProperty("function").GetProperty("name").GetString()));
+        Assert.Equal("string", sent.GetProperty("function").GetProperty("parameters").GetProperty("properties").GetProperty("text").GetProperty("type").GetString());
+        var call = Assert.Single(response.Messages.SelectMany(message => message.Contents).OfType<FunctionCallContent>());
+        Assert.Equal(("search_store", "bowl gouge"), (call.Name, call.Arguments!["text"]?.ToString()));
+        Assert.False(string.IsNullOrEmpty(call.CallId));
+    }
+
+    // Bug: a tool result is sent as an assistant or user message, or the call it answers is dropped, so Ollama never sees the search's hits.
+    [Fact]
+    public async Task AToolResult_IsSentAsAToolMessage_AfterTheCallItAnswers()
+    {
+        var ollama = new FakeOllama(HttpStatusCode.OK, """{"message":{"role":"assistant","content":"Found one."},"done_reason":"stop"}""");
+        var call = new FunctionCallContent("call-1", "search_store", new Dictionary<string, object?> { ["text"] = "gouge" });
+
+        await Client(ollama).GetResponseAsync([
+            new ChatMessage(ChatRole.User, "a gouge"),
+            new ChatMessage(ChatRole.Assistant, [call]),
+            new ChatMessage(ChatRole.Tool, [new FunctionResultContent("call-1", new { total = 1 })]),
+        ]);
+
+        using var request = JsonDocument.Parse(ollama.Body!);
+        var messages = request.RootElement.GetProperty("messages");
+        Assert.Equal("search_store", messages[1].GetProperty("tool_calls")[0].GetProperty("function").GetProperty("name").GetString());
+        Assert.Equal(("tool", "search_store"), (messages[2].GetProperty("role").GetString(), messages[2].GetProperty("tool_name").GetString()));
+        Assert.Equal(1, JsonDocument.Parse(messages[2].GetProperty("content").GetString()!).RootElement.GetProperty("total").GetInt32());
+    }
+
     /// <summary>The client for llama3.2 over <paramref name="ollama"/>.</summary>
     private static OllamaChatClient Client(FakeOllama ollama) => new(new HttpClient(ollama) { BaseAddress = new Uri("http://ollama.test/") }, "llama3.2");
 

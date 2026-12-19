@@ -328,7 +328,7 @@ public sealed class HybridSearchTests
 
     /// <summary>
     /// Indexes <paramref name="documents"/> in memory as Kentico does, each written by <paramref name="writer"/> (with its embedding when the
-    /// writer has a generator) and its item's ItemGuid and language, and opens a searcher with its drill-sideways counter.
+    /// writer has a generator) and its item's ItemGuid, language and content type, and opens a searcher with its drill-sideways counter.
     /// </summary>
     /// <param name="writer">Writes each document.</param>
     /// <param name="documents">The documents with the items they are written for, in index order.</param>
@@ -346,6 +346,7 @@ public sealed class HybridSearchTests
                 var document = await writer.WriteAsync(source, item);
                 document.Add(new StringField(BaseDocumentProperties.ITEM_GUID, item.ItemGuid.ToString(), Field.Store.YES));
                 document.Add(new StringField(BaseDocumentProperties.LANGUAGE_NAME, item.LanguageName, Field.Store.YES));
+                document.Add(new StringField(BaseDocumentProperties.CONTENT_TYPE_NAME, item.ContentTypeName, Field.Store.YES));
                 index.AddDocument(config.Build(taxonomyWriter, document));
             }
         }

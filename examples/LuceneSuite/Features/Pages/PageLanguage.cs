@@ -5,6 +5,8 @@ using CMS.Websites.Routing;
 
 using Kentico.Content.Web.Mvc.Routing;
 
+using Microsoft.Extensions.Configuration;
+
 namespace Heartwood.Features.Pages;
 
 /// <summary>The request's content language as the layout's links need it, so a visitor on a German page stays on German URLs.</summary>
@@ -24,6 +26,17 @@ public sealed class PageLanguage(IPreferredLanguageRetriever preferred, IWebsite
     /// </summary>
     /// <returns>The prefix; empty outside a website channel and for a channel routing its languages by domain, which has no prefixes.</returns>
     public string PathPrefix() => PathPrefix(Name);
+
+    /// <summary>
+    /// The path of the store's search page in a language: that language's widgets search page under its prefix, or, for the unprefixed primary
+    /// language, the search interface <c>Heartwood:SearchPath</c> names (<c>/search</c>, <c>/search/mvc</c>, …; <c>/search</c> by default). The
+    /// other interfaces are routes without a language prefix, so a prefixed language always gets its widgets page.
+    /// </summary>
+    /// <param name="prefix">The language's path prefix from <see cref="PathPrefix(string)"/>, for example "/de"; empty for the unprefixed primary language.</param>
+    /// <param name="configuration">The application's configuration.</param>
+    /// <returns>The path, without the request's path base.</returns>
+    public static string SearchPath(string prefix, IConfiguration configuration) =>
+        prefix.Length > 0 ? prefix + "/search" : configuration["Heartwood:SearchPath"] ?? "/search";
 
     /// <summary>The path prefix Kentico's routing puts before the page URLs of <paramref name="language"/>, as <see cref="PathPrefix()"/> describes.</summary>
     /// <param name="language">A content language code name of the channel.</param>

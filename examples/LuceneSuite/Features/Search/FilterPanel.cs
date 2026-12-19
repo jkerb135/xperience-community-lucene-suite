@@ -1,5 +1,7 @@
 using Heartwood.Features.Search.Setup;
 
+using Microsoft.AspNetCore.Http;
+
 using XperienceCommunity.Lucene.Suite.Filters;
 
 namespace Heartwood.Features.Search;

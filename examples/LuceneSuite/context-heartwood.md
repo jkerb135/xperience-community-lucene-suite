@@ -32,7 +32,7 @@
 - Burl answers only from documents its search returned, links each product or article it names, and says plainly when the search found nothing, offering the search page instead of guessing.
 - Burl never opens itself, never pulses, badges or nudges, and asks nothing the visitor did not prompt. Closing it is one action and it stays closed for the rest of the visit.
 - Conversations are not stored or logged on the server; the visitor's messages go to the model provider only to produce the answer, and the panel says so before the first message. Burl's searches count in search analytics like any other search, masked the same way.
-- Burl sees only what a visitor who is not signed in sees: its search runs with the visitor's access, and it never reads search reports, rules or other admin data.
+- Burl's search runs with the visitor's own access, as the search page does: a signed-in member can get their members-only items, and those items' text goes to the model provider only for that member's answer. Burl never reads search reports, rules or other admin data.
 
 ## Success
 - A developer finds the code for any Suite feature from the page where it appears, in one hop.

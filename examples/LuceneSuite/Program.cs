@@ -9,6 +9,7 @@ using Kentico.Xperience.ComponentRegistry;
 
 using Heartwood;
 using Heartwood.Development;
+using Heartwood.Features.Burl;
 using Heartwood.Features.Pages;
 using Heartwood.Features.Search;
 using Heartwood.Features.Search.Setup;
@@ -45,6 +46,9 @@ builder.Services.AddHeartwoodCatalog();
 builder.Services.AddScoped<FilterSearch>();
 builder.Services.AddScoped<PageLanguage>();
 builder.Services.AddHeartwoodSearch(builder.Configuration);
+
+// Burl, the store's chat assistant: its Heartwood:Burl limits and its rate limiter policy.
+builder.Services.AddBurl();
 
 // The store's own wording of the Suite's visitor strings: a German set (Resources/HeartwoodSearchStrings.de.resx). Keys it leaves out stay English.
 builder.Services.AddLuceneSuiteStrings<HeartwoodSearchStrings>();
@@ -85,6 +89,9 @@ app.UseKentico();
 // The Management API's endpoints carry authorization metadata, which fails the request without this middleware.
 app.UseAuthorization();
 
+// After routing (UseKentico), so the limiter sees which endpoint a request is for; only Burl's endpoint has a policy.
+app.UseRateLimiter();
+
 app.Kentico().MapRoutes();
 
 // Suite browser endpoints: search and click beacons, query-text suggestions and Did you mean.
@@ -123,6 +130,9 @@ app.MapLuceneSuiteSearch(HeartwoodSearches.JournalApiPath, HeartwoodSearches.Jou
     o.PageSize = 4;
     o.UseSearch<ArticleSectionSearch>();
 }).WithName("Journal sections");
+
+// Burl at /burl/ask: answers from the declared store search through one read-only search tool, when a chat client is registered.
+app.MapBurl(HeartwoodSearchRegistration.StoreSearchName, HeartwoodSearches.Store);
 
 // Attribute-routed sample controllers.
 app.MapControllers();
