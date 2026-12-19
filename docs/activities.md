@@ -95,6 +95,41 @@ Use Kentico's standard activity conditions, for example *Contact has performed s
 
 Under the customer data platform, the Suite's activity types do not exist, so they are not available for activity conditions.
 
+## Customer journeys
+
+A Kentico [customer journey](https://docs.kentico.com/documentation/business-users/digital-marketing/customer-journeys) can show how tracked contacts move from searching to a goal, for example *Search performed → Search result clicked → form submitted*.
+
+**Before you start**
+
+- [Enable](#enabling) the activity types you want to use as stages. They are installed disabled, and a disabled type logs nothing, so its stage stays empty.
+- Under the [customer data platform](#customer-data-platform-preview) the types do not exist, so they cannot be used in a journey.
+- A journey only counts activities logged after the type was enabled. Give it some days of traffic before you read it.
+
+**Build the journey**
+
+1. Open **Customer journeys** and select **New journey**.
+2. Select **New stage** and name it, for example, *Searched*. Under **Conditions**, use **Contact has performed custom activity** and select **Search performed**. **Apply** the stage.
+3. Add a stage *Clicked a result* with the same condition and **Search result clicked**.
+4. Add the goal stage with the condition for your conversion, for example a form submission or a purchase activity your site logs.
+5. **Save**. Kentico calculates the journey, which can take a few minutes. To include newer activity, select **Recalculate** in the **Journey** view. The journey updates on its own only when an administrator has enabled the *Scheduled customer journey recalculation* task and the journey has **Scheduled recalculation** turned on.
+
+To follow searches that failed, use **Search without results** as the first stage instead. There is no activity for a search that *found* results: a contact who searched successfully has a *Search performed* activity and nothing else.
+
+### Why the numbers differ from the Search funnel
+
+The [Search funnel](search-reports#search-funnel) card in Search reports and a customer journey look alike but count different things. Do not compare their numbers.
+
+| | Search funnel card | Customer journey |
+|---|---|---|
+| Counts | Searches | Contacts, each counted once per stage however often they searched |
+| Who is included | Every search, without identifying anyone | Only contacts Kentico tracks, with consent; anonymous and essential-cookie visitors are missing |
+| Clicked | A click on a result of that same search | Any *Search result clicked* activity after the contact's search, from any search |
+| Converted | A conversion attributed to the search within the attribution window (default 1 hour), with or without a click | Any activity you pick for the goal stage, at any later time, whether or not search led to it |
+| Found results | A stage of its own (*With results*) | Not available: there is no activity for it |
+| Time range | Searches on the UTC days in the range | Contacts whose *first* stage falls in the range; later stages may fall after it |
+
+In a journey, *Converted* is Kentico's name for contacts who advanced to a stage, not a search conversion.
+
 ## Customer data platform (preview)
 
 Kentico's [customer data platform](https://docs.kentico.com/documentation/developers-and-admins/digital-marketing-setup/customer-data-platform) is a preview feature. It cannot be turned off once a site enables it, and it does not support custom activities. The Suite follows Kentico's own switch, which is turned on in the site's code ([Getting started › Prerequisites](getting-started#prerequisites)): when the site enables the customer data platform, the Suite turns off its search activities. There is no Suite setting for this.
