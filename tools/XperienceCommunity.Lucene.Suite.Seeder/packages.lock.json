@@ -895,7 +895,8 @@
         "dependencies": {
           "Kentico.Xperience.Core": "[31.11.0, )",
           "Kentico.Xperience.Lucene.Core": "[15.0.6, )",
-          "Kentico.Xperience.WebApp": "[31.11.0, )"
+          "Kentico.Xperience.WebApp": "[31.11.0, )",
+          "Microsoft.Extensions.AI.Abstractions": "[10.11.0, )"
         }
       },
       "Kentico.Xperience.Core": {
@@ -952,6 +953,12 @@
           "Microsoft.Extensions.Caching.Memory": "9.0.23",
           "Microsoft.Extensions.FileProviders.Embedded": "8.0.34"
         }
+      },
+      "Microsoft.Extensions.AI.Abstractions": {
+        "type": "CentralTransitive",
+        "requested": "[10.11.0, )",
+        "resolved": "10.11.0",
+        "contentHash": "h4DX/TdJU4fk1GGaf19n6Kujkj6VXbGeL4UEOsQ8+ZJC5fVApPauokCtvBP684BYbczUYZQNfo1mbmyHG4WVSg=="
       }
     }
   }
