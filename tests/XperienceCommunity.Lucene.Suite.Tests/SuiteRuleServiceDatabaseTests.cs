@@ -216,7 +216,17 @@ public sealed class SuiteRuleServiceDatabaseTests
                 Actions = [SuiteRuleAction.Hide(Machine)],
             };
 
-            var results = await Task.WhenAll(Task.Run(() => service.CreateAsync(rule)), Task.Run(() => service.CreateAsync(rule)));
+            // Each create starts without the test's Kentico context, as two editors' requests would: Kentico's ambient context is not safe
+            // to share between threads, and two tasks that inherit it write to the same container at once.
+            Task<SuiteRuleResult> Create()
+            {
+                using (ExecutionContext.SuppressFlow())
+                {
+                    return Task.Run(() => service.CreateAsync(rule));
+                }
+            }
+
+            var results = await Task.WhenAll(Create(), Create());
 
             Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM LuceneSuite_Rule WHERE RuleGuid = '{rule.Guid}'"));
             Assert.Single(results, result => result.Succeeded);

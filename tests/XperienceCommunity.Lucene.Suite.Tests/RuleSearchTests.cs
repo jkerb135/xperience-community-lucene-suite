@@ -360,27 +360,10 @@ public sealed class RuleSearchTests(ITestOutputHelper output)
         var unruled = Service(new FixedRules([]), NullLogger<SuiteSearchService>.Instance);
         var request = Request("coffee");
 
-        double P95(SuiteSearchService service)
-        {
-            for (int i = 0; i < 20; i++)
-            {
-                service.SearchWithRules(request, executor => executor.Search(request, Analyzer, searcher));
-            }
+        double P95(SuiteSearchService service) =>
+            Benchmark.Percentile(() => service.SearchWithRules(request, executor => executor.Search(request, Analyzer, searcher)), 0.95);
 
-            var timings = new double[200];
-            for (int i = 0; i < timings.Length; i++)
-            {
-                long start = Stopwatch.GetTimestamp();
-                service.SearchWithRules(request, executor => executor.Search(request, Analyzer, searcher));
-                timings[i] = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
-            }
-
-            Array.Sort(timings);
-            return timings[(int)(timings.Length * 0.95)];
-        }
-
-        // Best of three rounds: a busy machine slows a round down, never speeds one up.
-        double overhead = Enumerable.Range(0, 3).Min(_ => P95(ruled) - P95(unruled));
+        double overhead = Benchmark.BestOf(5, () => P95(ruled) - P95(unruled));
         output.WriteLine($"p95 rules overhead: {overhead:F2} ms");
         if (!Debugger.IsAttached)
         {

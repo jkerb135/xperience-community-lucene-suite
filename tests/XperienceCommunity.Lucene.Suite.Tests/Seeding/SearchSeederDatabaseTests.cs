@@ -19,7 +19,7 @@ public sealed class SearchSeederDatabaseTests
     private static readonly DateOnly Today = new(2030, 3, 1);
     private static readonly SuiteAnalyticsOptions Options = new();
 
-    private static string ConnectionString => Environment.GetEnvironmentVariable(DatabaseFactAttribute.Variable)!;
+    private static string ConnectionString => DatabaseFactAttribute.ConnectionString!;
 
     [DatabaseFact]
     public void Range_EndsBeforeTheEarliestOfToday_Watermark_RawAndDaily()

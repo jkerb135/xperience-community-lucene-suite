@@ -675,7 +675,8 @@ public sealed class SearchCaptureTests
             (4, Conditions("""{"type":"Tests.Eval.Flag","properties":{"matches":true}}""")),
             (5, Conditions("""{"type":"LuceneSuite.QueryText","properties":{"anchoring":"contains","pattern":"coffee"}}""")),
         ];
-        var harness = new Harness(segments: new StubSegments(segments, services, TimeSpan.FromMilliseconds(50)));
+        // Long enough that the first condition, run cold on a busy machine, still finishes inside it; the waiting condition uses the rest.
+        var harness = new Harness(segments: new StubSegments(segments, services, TimeSpan.FromMilliseconds(500)));
 
         var watch = System.Diagnostics.Stopwatch.StartNew();
         await harness.SearchAsync(Request());

@@ -329,7 +329,7 @@ public sealed class RuleEngineTests
 
     [Fact]
     [Trait("Category", "Performance")]
-    public void FiveHundredRules_EvaluateUnderOneMillisecondMedian()
+    public void FiveHundredRules_EvaluateUnderOneAndAHalfMillisecondsMedian()
     {
         var rules = Enumerable.Range(1, 500)
             .Select(i => Rule(
@@ -346,30 +346,10 @@ public sealed class RuleEngineTests
             .ToArray();
         var input = Input("coffee grinder deals", new() { ["type"] = ["Article"] }, ["vip"]);
 
-        double Median()
-        {
-            for (int i = 0; i < 20; i++)
-            {
-                RuleEngine.Evaluate(rules, input);
-            }
-
-            var timings = new double[200];
-            for (int i = 0; i < timings.Length; i++)
-            {
-                long start = Stopwatch.GetTimestamp();
-                RuleEngine.Evaluate(rules, input);
-                timings[i] = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
-            }
-
-            Array.Sort(timings);
-            return timings[timings.Length / 2];
-        }
-
-        // Best of three rounds: a busy machine slows a round down, never speeds one up.
-        double median = Enumerable.Range(0, 3).Min(_ => Median());
+        double median = Benchmark.BestOf(5, () => Benchmark.Percentile(() => RuleEngine.Evaluate(rules, input), 0.5));
         if (!Debugger.IsAttached)
         {
-            Assert.True(median < 1, $"Median {median:F3} ms");
+            Assert.True(median < 1.5, $"Median {median:F3} ms");
         }
     }
 

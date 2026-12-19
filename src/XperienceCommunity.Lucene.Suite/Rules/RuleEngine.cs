@@ -201,14 +201,47 @@ internal static class RuleEngine
     /// <param name="rule">The rule.</param>
     /// <param name="matches">Decides one built-in condition.</param>
     /// <returns>True when the rule has no groups, or any or all of them (as the rule says) match.</returns>
-    internal static bool Matches(RuleDefinition rule, Func<RuleQueryCondition, bool> matches) =>
-        rule.Groups.Count == 0
-        || (rule.Match == RuleMatch.Any ? rule.Groups.Any(group => Matches(group, matches)) : rule.Groups.All(group => Matches(group, matches)));
+    internal static bool Matches(RuleDefinition rule, Func<RuleQueryCondition, bool> matches)
+    {
+        // Loops rather than LINQ: this runs for every rule of every search, and lambdas and enumerators allocate.
+        var groups = rule.Groups;
+        if (groups.Count == 0)
+        {
+            return true;
+        }
+
+        bool any = rule.Match == RuleMatch.Any;
+        for (int i = 0; i < groups.Count; i++)
+        {
+            if (Matches(groups[i], matches) == any)
+            {
+                return any;
+            }
+        }
+
+        return !any;
+    }
 
     /// <summary>Whether the rule holds a condition or action that is not built in.</summary>
     /// <param name="rule">The rule.</param>
     /// <returns>True when a group has a typed condition or the rule has a typed action.</returns>
-    internal static bool HasTypedEntries(RuleDefinition rule) => rule.TypedActions.Count > 0 || rule.Groups.Any(group => group.Typed.Count > 0);
+    internal static bool HasTypedEntries(RuleDefinition rule)
+    {
+        if (rule.TypedActions.Count > 0)
+        {
+            return true;
+        }
+
+        for (int i = 0; i < rule.Groups.Count; i++)
+        {
+            if (rule.Groups[i].Typed.Count > 0)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     /// <summary>Whether the rule is enabled, targets the searched index and is inside its validity window.</summary>
     internal static bool Applies(RuleDefinition rule, RuleInput input) =>
@@ -218,8 +251,25 @@ internal static class RuleEngine
         && (rule.ValidUntilUtc is null || input.NowUtc < rule.ValidUntilUtc);
 
     /// <summary>Whether an empty group, or any or all of its built-in conditions (as the group says), match.</summary>
-    private static bool Matches(RuleGroup group, Func<RuleQueryCondition, bool> matches) =>
-        group.Conditions.Count == 0 || (group.Match == RuleMatch.Any ? group.Conditions.Any(matches) : group.Conditions.All(matches));
+    private static bool Matches(RuleGroup group, Func<RuleQueryCondition, bool> matches)
+    {
+        var conditions = group.Conditions;
+        if (conditions.Count == 0)
+        {
+            return true;
+        }
+
+        bool any = group.Match == RuleMatch.Any;
+        for (int i = 0; i < conditions.Count; i++)
+        {
+            if (matches(conditions[i]) == any)
+            {
+                return any;
+            }
+        }
+
+        return !any;
+    }
 
     /// <summary>Whether a built-in condition matches the search.</summary>
     /// <param name="condition">The condition.</param>
@@ -228,13 +278,47 @@ internal static class RuleEngine
     /// <returns>True when its pattern, facets, contact groups and member requirement all match.</returns>
     internal static bool Matches(RuleQueryCondition condition, RuleInput input, string query) =>
         MatchesPattern(condition, query)
-        && condition.Facets.All(facet => input.Facets.TryGetValue(facet.Dimension, out var values) && values.Contains(facet.Value, StringComparer.Ordinal))
+        && MatchesFacets(condition.Facets, input.Facets)
         // Checked last, so the contact's groups are read only for a condition that would otherwise match. An empty list never matches,
         // so a rule whose groups were all removed targets nobody rather than every visitor.
         && (condition.ContactGroups is not { } groups || groups.Any(input.ContactGroups.Value.Contains))
         // Likewise last: the member's roles are read only for a role condition, after the cheaper signed-in check.
         && (condition.Member is not { } member
             || (input.SignedInMember.Value && (member.Roles is not { } roles || roles.Any(input.MemberRoles.Value.Contains))));
+
+    /// <summary>Whether every facet value the condition names is applied to the search.</summary>
+    /// <param name="facets">The condition's facets.</param>
+    /// <param name="applied">The search's applied facets: dimension → values.</param>
+    /// <returns>True when each facet's value is among its dimension's applied values, compared ordinally; true without facets.</returns>
+    private static bool MatchesFacets(IReadOnlyList<RuleFacet> facets, IReadOnlyDictionary<string, IReadOnlyList<string>> applied)
+    {
+        for (int i = 0; i < facets.Count; i++)
+        {
+            if (!applied.TryGetValue(facets[i].Dimension, out var values) || !ContainsOrdinal(values, facets[i].Value))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>Whether <paramref name="values"/> holds <paramref name="value"/>, compared ordinally.</summary>
+    /// <param name="values">The values to search.</param>
+    /// <param name="value">The value to find.</param>
+    /// <returns>True when found.</returns>
+    private static bool ContainsOrdinal(IReadOnlyList<string> values, string value)
+    {
+        for (int i = 0; i < values.Count; i++)
+        {
+            if (string.Equals(values[i], value, StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     // Query and pattern are both normalized (single spaces, no edges), so whole-word matching is a substring
     // match bounded by a space or the string edge on both sides.
@@ -288,7 +372,8 @@ internal static class RuleEngine
         var pinned = new HashSet<Guid>();
         foreach (var rule in fired)
         {
-            foreach (var pin in rule.Actions.Pins.OrderBy(pin => pin.Position))
+            // Pins are usually stored in position order already; sorting only when they are not saves an allocation per fired rule.
+            foreach (var pin in InPositionOrder(rule.Actions.Pins))
             {
                 // Hide beats pin; an earlier rule's placement beats a later rule's position.
                 if (hides.Contains(pin.ItemGuid) || pinned.Contains(pin.ItemGuid))
@@ -313,6 +398,22 @@ internal static class RuleEngine
         }
 
         return [.. bySlot.OfType<ResolvedPin>()];
+    }
+
+    /// <summary>The pins ordered by position, ties in stored order.</summary>
+    /// <param name="pins">A rule's pins.</param>
+    /// <returns><paramref name="pins"/> itself when already in order; otherwise a sorted copy.</returns>
+    private static IEnumerable<RulePin> InPositionOrder(IReadOnlyList<RulePin> pins)
+    {
+        for (int i = 1; i < pins.Count; i++)
+        {
+            if (pins[i].Position < pins[i - 1].Position)
+            {
+                return pins.OrderBy(pin => pin.Position);
+            }
+        }
+
+        return pins;
     }
 
     private static List<RuleBoost> ResolveBoosts(List<FiredRule> fired)

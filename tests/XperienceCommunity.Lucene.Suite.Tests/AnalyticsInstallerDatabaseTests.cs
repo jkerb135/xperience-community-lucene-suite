@@ -40,6 +40,39 @@ public sealed class DatabaseFactAttribute : FactAttribute
 
     public DatabaseFactAttribute() => Skip = SkipReason();
 
+    /// <summary>
+    /// The test database's connection string, with a local server reached over TCP; null when the variable is not set.
+    /// </summary>
+    /// <remarks>
+    /// A local server named without a protocol is reached over Shared Memory, and Windows cancels a Shared Memory read when the thread that
+    /// started it exits. The thread pool retires its idle threads while the database tests run after the parallel ones, so an async read
+    /// could fail with a transport-level error.
+    /// </remarks>
+    internal static string? ConnectionString
+    {
+        get
+        {
+            string? value = Environment.GetEnvironmentVariable(Variable);
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                return value;
+            }
+
+            var builder = new SqlConnectionStringBuilder(value);
+            string server = builder.DataSource;
+            int instance = server.IndexOf('\\');
+            string host = instance < 0 ? server : server[..instance];
+            // A protocol prefix such as "np:" or "tcp:" contains a colon; one the developer chose is kept.
+            if (!server.Contains(':')
+                && (host is "." or "(local)" or "localhost" or "127.0.0.1" || string.Equals(host, Environment.MachineName, StringComparison.OrdinalIgnoreCase)))
+            {
+                builder.DataSource = "tcp:localhost" + (instance < 0 ? "" : server[instance..]);
+            }
+
+            return builder.ConnectionString;
+        }
+    }
+
     /// <summary>Why database tests cannot run here, or null when the variable names a disposable test database.</summary>
     internal static string? SkipReason()
     {
@@ -105,7 +138,7 @@ internal static class DatabaseTestHost
 
     public static SqlConnection Open()
     {
-        var connection = new SqlConnection(Environment.GetEnvironmentVariable(DatabaseFactAttribute.Variable));
+        var connection = new SqlConnection(DatabaseFactAttribute.ConnectionString);
         connection.Open();
         return connection;
     }
@@ -116,7 +149,7 @@ internal static class DatabaseTestHost
         var builder = Host.CreateApplicationBuilder();
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["ConnectionStrings:CMSConnectionString"] = Environment.GetEnvironmentVariable(DatabaseFactAttribute.Variable),
+            ["ConnectionStrings:CMSConnectionString"] = DatabaseFactAttribute.ConnectionString,
         });
         // Kentico Lucene's module, discovered from the referenced packages, needs its own services.
         builder.Services.AddKenticoLucene();

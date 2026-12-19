@@ -496,7 +496,7 @@ public sealed class SearchReportsPageDatabaseTests
         RollupDb.Reset();
         var options = new SuiteAnalyticsOptions();
         var (from, to, _, _) = SearchSeeder.Seed(
-            Environment.GetEnvironmentVariable(DatabaseFactAttribute.Variable)!,
+            DatabaseFactAttribute.ConnectionString!,
             Index,
             days,
             Today,
