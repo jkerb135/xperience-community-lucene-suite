@@ -447,14 +447,17 @@ function mount(root) {
     }
   }
 
-  /** Rebuilds the transcript, the first-open intro and the notice, and disables the composer while waiting or blocked; keeps the scroll at the newest turn unless the shopper scrolled up. */
+  /** Rebuilds the transcript, the first-open intro and the notice, and disables the composer while waiting or blocked; keeps the scroll at the newest turn unless the shopper scrolled up, with a new answer shown from the question it answers. */
   function render() {
     const pinned = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 24;
     let asked = "";
+    /** @type {HTMLElement | null} */
+    let lastQuestion = null;
     transcript.replaceChildren(...conversation.turns.map((turn) => {
       if (turn.role === "user") {
         asked = turn.text;
-        return turnItem("You", turn.text);
+        lastQuestion = turnItem("You", turn.text);
+        return lastQuestion;
       }
       const view = turnView(turn, asked);
       const item = turnItem("Burl", view.text);
@@ -474,7 +477,11 @@ function mount(root) {
     input.disabled = blocked;
     ask.disabled = blocked;
     exampleButtons.forEach((choose) => { choose.disabled = blocked; });
-    if (pinned) scroller.scrollTop = scroller.scrollHeight;
+    if (!pinned) return;
+    // An answer opens at its question, so its first line is read before its rows; scrolling to the bottom would hide a long answer's text.
+    scroller.scrollTop = pending === null && lastQuestion !== null
+      ? lastQuestion.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop
+      : scroller.scrollHeight;
   }
 
   /** Re-enables the composer when the hourly block ends, once the panel is showing one. */
