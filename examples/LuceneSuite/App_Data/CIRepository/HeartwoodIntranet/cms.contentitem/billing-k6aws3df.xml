@@ -1,0 +1,32 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.contentitem>
+  <ContentItemChannelID>
+    <CodeName>HeartwoodIntranet</CodeName>
+    <GUID>24528dab-a1db-4297-bdf4-8c8f965c03a1</GUID>
+    <ObjectType>cms.channel</ObjectType>
+  </ContentItemChannelID>
+  <ContentItemContentTypeID>
+    <CodeName>Heartwood.IntranetPage</CodeName>
+    <GUID>dfe228d5-e0f4-4570-823c-f7703cff6d80</GUID>
+    <ObjectType>cms.contenttype</ObjectType>
+  </ContentItemContentTypeID>
+  <ContentItemGUID>100bb225-43fa-4f19-8864-b0f1a8bb4499</ContentItemGUID>
+  <ContentItemIsReusable>False</ContentItemIsReusable>
+  <ContentItemIsSecured>True</ContentItemIsSecured>
+  <ContentItemName>Billing-k6aws3df</ContentItemName>
+  <ContentItemMemberRoles>
+    <cms.contentitemmemberrole>
+      <ContentItemMemberRoleContentItemID>
+        <CodeName>Billing-k6aws3df</CodeName>
+        <GUID>100bb225-43fa-4f19-8864-b0f1a8bb4499</GUID>
+        <ObjectType>cms.contentitem</ObjectType>
+      </ContentItemMemberRoleContentItemID>
+      <ContentItemMemberRoleGUID>e304de66-cbc8-4fe9-ab46-04d80ab7f8bb</ContentItemMemberRoleGUID>
+      <ContentItemMemberRoleMemberRoleID>
+        <CodeName>BillingAdmin</CodeName>
+        <GUID>43eaba1b-628a-4f70-bec4-15c1e3b1279e</GUID>
+        <ObjectType>cms.memberrole</ObjectType>
+      </ContentItemMemberRoleMemberRoleID>
+    </cms.contentitemmemberrole>
+  </ContentItemMemberRoles>
+</cms.contentitem>

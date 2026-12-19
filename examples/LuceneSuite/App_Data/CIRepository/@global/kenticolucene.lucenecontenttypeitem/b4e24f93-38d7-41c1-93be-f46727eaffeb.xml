@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<kenticolucene.lucenecontenttypeitem>
+  <LuceneContentTypeItemContentTypeName>Heartwood.IntranetPage</LuceneContentTypeItemContentTypeName>
+  <LuceneContentTypeItemGuid>b4e24f93-38d7-41c1-93be-f46727eaffeb</LuceneContentTypeItemGuid>
+  <LuceneContentTypeItemIncludedPathItemId>
+    <GUID>a007c8de-0911-4b0d-b26a-e0fdbee37d7e</GUID>
+    <ObjectType>kenticolucene.luceneincludedpathitem</ObjectType>
+  </LuceneContentTypeItemIncludedPathItemId>
+  <LuceneContentTypeItemIndexItemId>
+    <CodeName>HeartwoodIntranet</CodeName>
+    <GUID>9760795a-6d0f-4ed0-a508-03d8bd8a6658</GUID>
+    <ObjectType>kenticolucene.luceneindexitem</ObjectType>
+  </LuceneContentTypeItemIndexItemId>
+</kenticolucene.lucenecontenttypeitem>

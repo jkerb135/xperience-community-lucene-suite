@@ -1,0 +1,25 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.webpagescopecontenttype>
+  <Parent>
+    <GUID>11e3001d-cfe1-42c8-b9e7-4e93f09a0ee0</GUID>
+    <ObjectType>cms.webpagescope</ObjectType>
+    <Parent>
+      <GUID>6da196ad-b047-49ee-82c3-65e3ca3c3952</GUID>
+      <ObjectType>cms.websitechannel</ObjectType>
+      <Parent>
+        <CodeName>HeartwoodIntranet</CodeName>
+        <GUID>24528dab-a1db-4297-bdf4-8c8f965c03a1</GUID>
+        <ObjectType>cms.channel</ObjectType>
+      </Parent>
+    </Parent>
+  </Parent>
+  <Bindings>
+    <Binding id="cms.contenttype_Heartwood.IntranetPage">
+      <WebPageScopeContentTypeContentTypeID>
+        <CodeName>Heartwood.IntranetPage</CodeName>
+        <GUID>dfe228d5-e0f4-4570-823c-f7703cff6d80</GUID>
+        <ObjectType>cms.contenttype</ObjectType>
+      </WebPageScopeContentTypeContentTypeID>
+    </Binding>
+  </Bindings>
+</cms.webpagescopecontenttype>

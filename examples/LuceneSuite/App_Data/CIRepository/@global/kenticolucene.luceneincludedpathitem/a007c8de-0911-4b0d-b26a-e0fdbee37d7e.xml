@@ -1,0 +1,11 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<kenticolucene.luceneincludedpathitem>
+  <LuceneIncludedPathItemAliasPath>/%</LuceneIncludedPathItemAliasPath>
+  <LuceneIncludedPathItemChannelName>HeartwoodIntranet</LuceneIncludedPathItemChannelName>
+  <LuceneIncludedPathItemGuid>a007c8de-0911-4b0d-b26a-e0fdbee37d7e</LuceneIncludedPathItemGuid>
+  <LuceneIncludedPathItemIndexItemId>
+    <CodeName>HeartwoodIntranet</CodeName>
+    <GUID>9760795a-6d0f-4ed0-a508-03d8bd8a6658</GUID>
+    <ObjectType>kenticolucene.luceneindexitem</ObjectType>
+  </LuceneIncludedPathItemIndexItemId>
+</kenticolucene.luceneincludedpathitem>

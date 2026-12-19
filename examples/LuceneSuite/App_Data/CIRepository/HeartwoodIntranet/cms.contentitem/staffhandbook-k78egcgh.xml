@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.contentitem>
+  <ContentItemChannelID>
+    <CodeName>HeartwoodIntranet</CodeName>
+    <GUID>24528dab-a1db-4297-bdf4-8c8f965c03a1</GUID>
+    <ObjectType>cms.channel</ObjectType>
+  </ContentItemChannelID>
+  <ContentItemContentTypeID>
+    <CodeName>Heartwood.IntranetPage</CodeName>
+    <GUID>dfe228d5-e0f4-4570-823c-f7703cff6d80</GUID>
+    <ObjectType>cms.contenttype</ObjectType>
+  </ContentItemContentTypeID>
+  <ContentItemGUID>9fdae181-f179-44d4-9906-ae0c0831e56b</ContentItemGUID>
+  <ContentItemIsReusable>False</ContentItemIsReusable>
+  <ContentItemIsSecured>True</ContentItemIsSecured>
+  <ContentItemName>StaffHandbook-k78egcgh</ContentItemName>
+</cms.contentitem>

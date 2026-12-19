@@ -1,0 +1,21 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.webpageitem>
+  <WebPageItemContentItemID>
+    <CodeName>HolidayCalendar-cm8vmhj7</CodeName>
+    <GUID>84105a85-1321-4dd0-9efa-aabcdc10dc7c</GUID>
+    <ObjectType>cms.contentitem</ObjectType>
+  </WebPageItemContentItemID>
+  <WebPageItemGUID>8b4465f4-0a03-4f85-abf2-ae10516a006f</WebPageItemGUID>
+  <WebPageItemName>HolidayCalendar-cm8vmhj7</WebPageItemName>
+  <WebPageItemOrder>4</WebPageItemOrder>
+  <WebPageItemTreePath>/Holiday_calendar</WebPageItemTreePath>
+  <WebPageItemWebsiteChannelID>
+    <GUID>6da196ad-b047-49ee-82c3-65e3ca3c3952</GUID>
+    <ObjectType>cms.websitechannel</ObjectType>
+    <Parent>
+      <CodeName>HeartwoodIntranet</CodeName>
+      <GUID>24528dab-a1db-4297-bdf4-8c8f965c03a1</GUID>
+      <ObjectType>cms.channel</ObjectType>
+    </Parent>
+  </WebPageItemWebsiteChannelID>
+</cms.webpageitem>

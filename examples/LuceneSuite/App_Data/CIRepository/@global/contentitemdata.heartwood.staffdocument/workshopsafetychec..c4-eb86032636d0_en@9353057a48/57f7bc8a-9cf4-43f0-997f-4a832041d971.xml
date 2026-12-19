@@ -1,0 +1,20 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.staffdocument>
+  <ContentItemDataCommonDataID>
+    <GUID>64e2cdba-8e87-4671-98c4-eb86032636d0</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>WorkshopSafetyChecklist</CodeName>
+      <GUID>001bf853-8058-4cf7-a301-9cb375299eb7</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>57f7bc8a-9cf4-43f0-997f-4a832041d971</ContentItemDataGUID>
+  <File>
+    <![CDATA[{"Identifier":"ffdb0cd3-2d07-4827-9784-91f16e7dbb20","Name":"WorkshopSafetyChecklist.pdf","Extension":".pdf","Size":1199,"LastModified":"2026-12-18T13:50:31.9576945Z"}]]>
+  </File>
+  <Summary>
+    <![CDATA[The checks every member of staff makes before using the workshop machines.]]>
+  </Summary>
+  <Title>Workshop safety checklist</Title>
+</contentitemdata.heartwood.staffdocument>

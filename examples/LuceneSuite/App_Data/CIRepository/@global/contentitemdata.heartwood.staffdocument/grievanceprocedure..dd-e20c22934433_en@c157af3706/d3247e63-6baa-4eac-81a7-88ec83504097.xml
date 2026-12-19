@@ -1,0 +1,20 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.staffdocument>
+  <ContentItemDataCommonDataID>
+    <GUID>66dccc18-a894-460a-b5dd-e20c22934433</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>GrievanceProcedure</CodeName>
+      <GUID>aae93714-aafa-4555-9b1a-1b387cb41f2f</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>d3247e63-6baa-4eac-81a7-88ec83504097</ContentItemDataGUID>
+  <File>
+    <![CDATA[{"Identifier":"221e5afe-c4bb-490b-9460-702c845b8d51","Name":"GrievanceProcedure.pdf","Extension":".pdf","Size":1265,"LastModified":"2026-12-18T13:50:31.7984804Z"}]]>
+  </File>
+  <Summary>
+    <![CDATA[How HR handles a formal grievance, from the first meeting to the appeal.]]>
+  </Summary>
+  <Title>Grievance procedure</Title>
+</contentitemdata.heartwood.staffdocument>

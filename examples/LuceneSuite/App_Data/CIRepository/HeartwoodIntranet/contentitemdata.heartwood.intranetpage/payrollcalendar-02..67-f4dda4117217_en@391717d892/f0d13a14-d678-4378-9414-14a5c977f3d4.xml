@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.intranetpage>
+  <Body>
+    <![CDATA[<p>Submit overtime claims before the payroll cutoff on the twentieth.</p>]]>
+  </Body>
+  <ContentItemDataCommonDataID>
+    <GUID>0e34d204-ab29-4e9c-a967-f4dda4117217</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>PayrollCalendar-02f2mhrd</CodeName>
+      <GUID>ec5fd248-37b7-4314-bff7-9fcb74467cf8</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>f0d13a14-d678-4378-9414-14a5c977f3d4</ContentItemDataGUID>
+  <Summary>Pay dates and the payroll cutoff.</Summary>
+  <Title>Payroll calendar</Title>
+</contentitemdata.heartwood.intranetpage>

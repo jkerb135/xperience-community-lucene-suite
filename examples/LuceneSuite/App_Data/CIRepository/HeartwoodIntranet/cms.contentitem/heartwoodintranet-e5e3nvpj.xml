@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.contentitem>
+  <ContentItemChannelID>
+    <CodeName>HeartwoodIntranet</CodeName>
+    <GUID>24528dab-a1db-4297-bdf4-8c8f965c03a1</GUID>
+    <ObjectType>cms.channel</ObjectType>
+  </ContentItemChannelID>
+  <ContentItemContentTypeID>
+    <CodeName>Heartwood.IntranetPage</CodeName>
+    <GUID>dfe228d5-e0f4-4570-823c-f7703cff6d80</GUID>
+    <ObjectType>cms.contenttype</ObjectType>
+  </ContentItemContentTypeID>
+  <ContentItemGUID>8946c820-7e95-41da-a132-03f53ac2e375</ContentItemGUID>
+  <ContentItemIsReusable>False</ContentItemIsReusable>
+  <ContentItemIsSecured>False</ContentItemIsSecured>
+  <ContentItemName>HeartwoodIntranet-e5e3nvpj</ContentItemName>
+</cms.contentitem>

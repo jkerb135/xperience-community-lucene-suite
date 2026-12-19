@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.intranetpage>
+  <Body>
+    <![CDATA[<p>After five years staff may take a sabbatical of up to three months. Parental leave requests go to the HR team eight weeks ahead.</p>]]>
+  </Body>
+  <ContentItemDataCommonDataID>
+    <GUID>f70844ed-8ac9-4c95-a807-78807e2a7561</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>LeavePolicy-h942kgbz</CodeName>
+      <GUID>f237c92e-41d4-4109-9586-4121163bd4a9</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>f3e07ef7-169b-47de-92c3-d269c16df2f8</ContentItemDataGUID>
+  <Summary>Annual leave, parental leave and sabbaticals.</Summary>
+  <Title>Leave policy</Title>
+</contentitemdata.heartwood.intranetpage>

@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.intranetpage>
+  <Body>
+    <![CDATA[<p>Salary band reviews run each spring. Keep personnel files in the HR drive only.</p>]]>
+  </Body>
+  <ContentItemDataCommonDataID>
+    <GUID>c7bbb223-711f-44ed-ae5b-2dbae84df2c8</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>HumanResources-1wzf3fxy</CodeName>
+      <GUID>60a3adce-e7c3-4d7b-892e-a14f117cf66b</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>28c6e0c9-66ca-4672-a06f-64d07d00d060</ContentItemDataGUID>
+  <Summary>Policies for the HR team.</Summary>
+  <Title>Human Resources</Title>
+</contentitemdata.heartwood.intranetpage>

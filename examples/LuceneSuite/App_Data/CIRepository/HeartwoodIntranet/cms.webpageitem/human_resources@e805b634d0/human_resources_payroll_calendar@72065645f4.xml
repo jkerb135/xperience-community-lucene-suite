@@ -1,0 +1,26 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.webpageitem>
+  <WebPageItemContentItemID>
+    <CodeName>PayrollCalendar-02f2mhrd</CodeName>
+    <GUID>ec5fd248-37b7-4314-bff7-9fcb74467cf8</GUID>
+    <ObjectType>cms.contentitem</ObjectType>
+  </WebPageItemContentItemID>
+  <WebPageItemGUID>8de9d862-148a-4954-9a43-e14c769377da</WebPageItemGUID>
+  <WebPageItemName>PayrollCalendar-02f2mhrd</WebPageItemName>
+  <WebPageItemOrder>1</WebPageItemOrder>
+  <WebPageItemParentID>
+    <CodeName>HumanResources-1wzf3fxy</CodeName>
+    <GUID>ba17483f-c5b8-4976-863e-59ad5af1e830</GUID>
+    <ObjectType>cms.webpageitem</ObjectType>
+  </WebPageItemParentID>
+  <WebPageItemTreePath>/Human_Resources/Payroll_calendar</WebPageItemTreePath>
+  <WebPageItemWebsiteChannelID>
+    <GUID>6da196ad-b047-49ee-82c3-65e3ca3c3952</GUID>
+    <ObjectType>cms.websitechannel</ObjectType>
+    <Parent>
+      <CodeName>HeartwoodIntranet</CodeName>
+      <GUID>24528dab-a1db-4297-bdf4-8c8f965c03a1</GUID>
+      <ObjectType>cms.channel</ObjectType>
+    </Parent>
+  </WebPageItemWebsiteChannelID>
+</cms.webpageitem>

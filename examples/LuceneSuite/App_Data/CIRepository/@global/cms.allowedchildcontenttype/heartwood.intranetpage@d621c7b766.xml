@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.allowedchildcontenttype>
+  <Parent>
+    <CodeName>Heartwood.IntranetPage</CodeName>
+    <GUID>dfe228d5-e0f4-4570-823c-f7703cff6d80</GUID>
+    <ObjectType>cms.contenttype</ObjectType>
+  </Parent>
+  <Bindings>
+    <Binding id="cms.contenttype_Heartwood.IntranetPage">
+      <AllowedChildContentTypeChildID>
+        <CodeName>Heartwood.IntranetPage</CodeName>
+        <GUID>dfe228d5-e0f4-4570-823c-f7703cff6d80</GUID>
+        <ObjectType>cms.contenttype</ObjectType>
+      </AllowedChildContentTypeChildID>
+    </Binding>
+  </Bindings>
+</cms.allowedchildcontenttype>

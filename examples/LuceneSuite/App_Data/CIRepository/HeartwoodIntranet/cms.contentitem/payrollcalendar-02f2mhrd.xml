@@ -1,0 +1,32 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.contentitem>
+  <ContentItemChannelID>
+    <CodeName>HeartwoodIntranet</CodeName>
+    <GUID>24528dab-a1db-4297-bdf4-8c8f965c03a1</GUID>
+    <ObjectType>cms.channel</ObjectType>
+  </ContentItemChannelID>
+  <ContentItemContentTypeID>
+    <CodeName>Heartwood.IntranetPage</CodeName>
+    <GUID>dfe228d5-e0f4-4570-823c-f7703cff6d80</GUID>
+    <ObjectType>cms.contenttype</ObjectType>
+  </ContentItemContentTypeID>
+  <ContentItemGUID>ec5fd248-37b7-4314-bff7-9fcb74467cf8</ContentItemGUID>
+  <ContentItemIsReusable>False</ContentItemIsReusable>
+  <ContentItemIsSecured>True</ContentItemIsSecured>
+  <ContentItemName>PayrollCalendar-02f2mhrd</ContentItemName>
+  <ContentItemMemberRoles>
+    <cms.contentitemmemberrole>
+      <ContentItemMemberRoleContentItemID>
+        <CodeName>PayrollCalendar-02f2mhrd</CodeName>
+        <GUID>ec5fd248-37b7-4314-bff7-9fcb74467cf8</GUID>
+        <ObjectType>cms.contentitem</ObjectType>
+      </ContentItemMemberRoleContentItemID>
+      <ContentItemMemberRoleGUID>69933195-8c86-4d2d-b33f-73bd4cdf7ab2</ContentItemMemberRoleGUID>
+      <ContentItemMemberRoleMemberRoleID>
+        <CodeName>HRAdmin</CodeName>
+        <GUID>bda74125-7f10-4c33-a09b-62684291c59a</GUID>
+        <ObjectType>cms.memberrole</ObjectType>
+      </ContentItemMemberRoleMemberRoleID>
+    </cms.contentitemmemberrole>
+  </ContentItemMemberRoles>
+</cms.contentitem>

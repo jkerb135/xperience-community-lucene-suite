@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.intranetpage>
+  <Body>
+    <![CDATA[<p>The workshop closes for the winter break and on public holidays. Orders placed during a closure ship on the next working day.</p>]]>
+  </Body>
+  <ContentItemDataCommonDataID>
+    <GUID>54ca7167-4641-422d-9e08-c78dba472809</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>HolidayCalendar-cm8vmhj7</CodeName>
+      <GUID>84105a85-1321-4dd0-9efa-aabcdc10dc7c</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>6b3377a2-d646-4892-a5b7-1c2adea8b011</ContentItemDataGUID>
+  <Summary>Workshop closures and public holidays this year.</Summary>
+  <Title>Holiday calendar</Title>
+</contentitemdata.heartwood.intranetpage>

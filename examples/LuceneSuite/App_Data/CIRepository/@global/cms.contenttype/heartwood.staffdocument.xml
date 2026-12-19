@@ -1,0 +1,56 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.contenttype>
+  <ClassContentTypeType>Reusable</ClassContentTypeType>
+  <ClassDisplayName>Staff document</ClassDisplayName>
+  <ClassFormDefinition>
+    <form>
+      <field column="ContentItemDataID" columntype="integer" enabled="true" guid="bdcc4f48-7455-4be6-b1f4-9feadbdfc7d8" isPK="true" />
+      <field column="ContentItemDataCommonDataID" columntype="integer" enabled="true" guid="66bf188a-61fc-470b-bdb7-450b1c7cd26e" refobjtype="cms.contentitemcommondata" reftype="Required" system="true" />
+      <field column="ContentItemDataGUID" columntype="guid" enabled="true" guid="e9f76c52-15a1-43cd-be0c-14e2c02630d9" isunique="true" system="true" />
+      <field column="Title" columnsize="200" columntype="text" enabled="true" guid="29ae22c7-20ae-482f-9616-ee0da81f51db" visible="true">
+        <properties>
+          <explanationtextashtml>False</explanationtextashtml>
+          <fieldcaption>Title</fieldcaption>
+          <fielddescriptionashtml>False</fielddescriptionashtml>
+          <includeincontentgeneration>True</includeincontentgeneration>
+        </properties>
+        <settings>
+          <controlname>Kentico.Administration.TextInput</controlname>
+        </settings>
+      </field>
+      <field allowempty="true" column="Summary" columnsize="500" columntype="text" enabled="true" guid="979e3101-6640-4605-89bb-78121a18a9d8" visible="true">
+        <properties>
+          <explanationtextashtml>False</explanationtextashtml>
+          <fieldcaption>Summary</fieldcaption>
+          <fielddescriptionashtml>False</fielddescriptionashtml>
+          <includeincontentgeneration>True</includeincontentgeneration>
+        </properties>
+        <settings>
+          <controlname>Kentico.Administration.TextArea</controlname>
+          <CopyButtonVisible>False</CopyButtonVisible>
+          <MaxRowsNumber>6</MaxRowsNumber>
+          <MinRowsNumber>2</MinRowsNumber>
+        </settings>
+      </field>
+      <field column="File" columntype="contentitemasset" enabled="true" guid="f986d936-7888-407d-8ab9-5013e6a5a4ca" visible="true">
+        <properties>
+          <explanationtextashtml>False</explanationtextashtml>
+          <fieldcaption>File</fieldcaption>
+          <fielddescriptionashtml>False</fielddescriptionashtml>
+        </properties>
+        <settings>
+          <AllowedExtensions>pdf</AllowedExtensions>
+          <controlname>Kentico.Administration.ContentItemAssetUploader</controlname>
+          <IsFormatConversionEnabled>False</IsFormatConversionEnabled>
+        </settings>
+      </field>
+    </form>
+  </ClassFormDefinition>
+  <ClassGUID>b556bb8e-f09b-4897-8b4d-7117ade3f69c</ClassGUID>
+  <ClassHasUnmanagedDbSchema>False</ClassHasUnmanagedDbSchema>
+  <ClassIconClass>xp-doc-inverted</ClassIconClass>
+  <ClassName>Heartwood.StaffDocument</ClassName>
+  <ClassShortName>HeartwoodStaffDocumentZvnocb6n</ClassShortName>
+  <ClassTableName>Heartwood_StaffDocument</ClassTableName>
+  <ClassType>Content</ClassType>
+</cms.contenttype>

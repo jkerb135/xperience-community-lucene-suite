@@ -1,0 +1,10 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<kenticolucene.lucenereusablecontenttypeitem>
+  <LuceneReusableContentTypeItemContentTypeName>Heartwood.StaffDocument</LuceneReusableContentTypeItemContentTypeName>
+  <LuceneReusableContentTypeItemGuid>37e63657-5d9a-42a2-b47d-c89aeac54748</LuceneReusableContentTypeItemGuid>
+  <LuceneReusableContentTypeItemIndexItemId>
+    <CodeName>HeartwoodDocuments</CodeName>
+    <GUID>df4a4ad8-ecd4-455c-936f-77dd793f6db5</GUID>
+    <ObjectType>kenticolucene.luceneindexitem</ObjectType>
+  </LuceneReusableContentTypeItemIndexItemId>
+</kenticolucene.lucenereusablecontenttypeitem>

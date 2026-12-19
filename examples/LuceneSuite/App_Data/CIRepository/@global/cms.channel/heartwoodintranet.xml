@@ -1,0 +1,8 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.channel>
+  <ChannelDisplayName>Heartwood Intranet</ChannelDisplayName>
+  <ChannelGUID>24528dab-a1db-4297-bdf4-8c8f965c03a1</ChannelGUID>
+  <ChannelName>HeartwoodIntranet</ChannelName>
+  <ChannelSize>Standard</ChannelSize>
+  <ChannelType>Website</ChannelType>
+</cms.channel>

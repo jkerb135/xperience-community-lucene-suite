@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.intranetpage>
+  <Body>
+    <![CDATA[<p>Welcome to the Heartwood Supply intranet. Find the staff handbook, the holiday calendar and your team's policies here.</p>]]>
+  </Body>
+  <ContentItemDataCommonDataID>
+    <GUID>414fe142-fda6-4efa-add8-0d7544a7c841</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>HeartwoodIntranet-e5e3nvpj</CodeName>
+      <GUID>8946c820-7e95-41da-a132-03f53ac2e375</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>eca60524-182e-4d04-a69d-acbb488b86b5</ContentItemDataGUID>
+  <Summary>News and policies for the Heartwood Supply team.</Summary>
+  <Title>Heartwood intranet</Title>
+</contentitemdata.heartwood.intranetpage>

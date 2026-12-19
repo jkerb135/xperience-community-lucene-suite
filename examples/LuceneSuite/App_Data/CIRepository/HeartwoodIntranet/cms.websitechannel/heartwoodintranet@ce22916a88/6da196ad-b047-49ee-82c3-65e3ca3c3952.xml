@@ -1,0 +1,21 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.websitechannel>
+  <WebsiteChannelChannelID>
+    <CodeName>HeartwoodIntranet</CodeName>
+    <GUID>24528dab-a1db-4297-bdf4-8c8f965c03a1</GUID>
+    <ObjectType>cms.channel</ObjectType>
+  </WebsiteChannelChannelID>
+  <WebsiteChannelDefaultCookieLevel>1000</WebsiteChannelDefaultCookieLevel>
+  <WebsiteChannelDomain>localhost:41435</WebsiteChannelDomain>
+  <WebsiteChannelEmailMarketingFallbackPageGuid>00000000-0000-0000-0000-000000000000</WebsiteChannelEmailMarketingFallbackPageGuid>
+  <WebsiteChannelGUID>6da196ad-b047-49ee-82c3-65e3ca3c3952</WebsiteChannelGUID>
+  <WebsiteChannelHomePage>/Heartwood_intranet</WebsiteChannelHomePage>
+  <WebsiteChannelLanguageRoutingMode>0</WebsiteChannelLanguageRoutingMode>
+  <WebsiteChannelPrefixPrimaryLanguageUrls>False</WebsiteChannelPrefixPrimaryLanguageUrls>
+  <WebsiteChannelPrimaryContentLanguageID>
+    <CodeName>en</CodeName>
+    <GUID>e4a8fb12-ebc2-45d0-930f-c9fba2780c85</GUID>
+    <ObjectType>cms.contentlanguage</ObjectType>
+  </WebsiteChannelPrimaryContentLanguageID>
+  <WebsiteChannelStoreFormerUrls>True</WebsiteChannelStoreFormerUrls>
+</cms.websitechannel>

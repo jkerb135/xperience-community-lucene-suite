@@ -1,0 +1,26 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.webpageitem>
+  <WebPageItemContentItemID>
+    <CodeName>LeavePolicy-h942kgbz</CodeName>
+    <GUID>f237c92e-41d4-4109-9586-4121163bd4a9</GUID>
+    <ObjectType>cms.contentitem</ObjectType>
+  </WebPageItemContentItemID>
+  <WebPageItemGUID>874a97d9-11b5-4ba2-86cb-4d333564c08b</WebPageItemGUID>
+  <WebPageItemName>LeavePolicy-h942kgbz</WebPageItemName>
+  <WebPageItemOrder>2</WebPageItemOrder>
+  <WebPageItemParentID>
+    <CodeName>HumanResources-1wzf3fxy</CodeName>
+    <GUID>ba17483f-c5b8-4976-863e-59ad5af1e830</GUID>
+    <ObjectType>cms.webpageitem</ObjectType>
+  </WebPageItemParentID>
+  <WebPageItemTreePath>/Human_Resources/Leave_policy</WebPageItemTreePath>
+  <WebPageItemWebsiteChannelID>
+    <GUID>6da196ad-b047-49ee-82c3-65e3ca3c3952</GUID>
+    <ObjectType>cms.websitechannel</ObjectType>
+    <Parent>
+      <CodeName>HeartwoodIntranet</CodeName>
+      <GUID>24528dab-a1db-4297-bdf4-8c8f965c03a1</GUID>
+      <ObjectType>cms.channel</ObjectType>
+    </Parent>
+  </WebPageItemWebsiteChannelID>
+</cms.webpageitem>

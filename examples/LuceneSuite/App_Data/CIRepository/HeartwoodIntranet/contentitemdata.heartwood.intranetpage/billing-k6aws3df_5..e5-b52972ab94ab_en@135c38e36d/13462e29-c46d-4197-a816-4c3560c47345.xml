@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.intranetpage>
+  <Body>
+    <![CDATA[<p>Billing closes the ledger on the last working day of each month.</p>]]>
+  </Body>
+  <ContentItemDataCommonDataID>
+    <GUID>5f5b8c5c-0249-4f30-b8e5-b52972ab94ab</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>Billing-k6aws3df</CodeName>
+      <GUID>100bb225-43fa-4f19-8864-b0f1a8bb4499</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>13462e29-c46d-4197-a816-4c3560c47345</ContentItemDataGUID>
+  <Summary>Procedures for the billing team.</Summary>
+  <Title>Billing</Title>
+</contentitemdata.heartwood.intranetpage>

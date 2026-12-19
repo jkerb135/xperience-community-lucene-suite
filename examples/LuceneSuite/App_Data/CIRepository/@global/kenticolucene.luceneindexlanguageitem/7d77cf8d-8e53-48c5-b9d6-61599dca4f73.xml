@@ -1,0 +1,10 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<kenticolucene.luceneindexlanguageitem>
+  <LuceneIndexLanguageItemGuid>7d77cf8d-8e53-48c5-b9d6-61599dca4f73</LuceneIndexLanguageItemGuid>
+  <LuceneIndexLanguageItemIndexItemId>
+    <CodeName>HeartwoodDocuments</CodeName>
+    <GUID>df4a4ad8-ecd4-455c-936f-77dd793f6db5</GUID>
+    <ObjectType>kenticolucene.luceneindexitem</ObjectType>
+  </LuceneIndexLanguageItemIndexItemId>
+  <LuceneIndexLanguageItemName>de</LuceneIndexLanguageItemName>
+</kenticolucene.luceneindexlanguageitem>

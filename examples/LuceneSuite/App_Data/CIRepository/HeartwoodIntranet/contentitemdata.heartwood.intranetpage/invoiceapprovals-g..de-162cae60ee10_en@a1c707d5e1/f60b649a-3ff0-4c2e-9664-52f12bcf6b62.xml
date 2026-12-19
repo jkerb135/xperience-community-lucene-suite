@@ -1,0 +1,20 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.intranetpage>
+  <Body>
+    <![CDATA[<p>Invoices above the approval limit need a second signature. The remittance run happens every second Thursday after the quarterly ledger reconciliation.</p>]]>
+  </Body>
+  <ContentItemDataCommonDataID>
+    <GUID>d1062b4b-81a0-4ce7-8fde-162cae60ee10</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>InvoiceApprovals-grtml57s</CodeName>
+      <GUID>39569294-28f6-4aad-b460-b39cc229e5f5</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>f60b649a-3ff0-4c2e-9664-52f12bcf6b62</ContentItemDataGUID>
+  <Summary>
+    <![CDATA[Who approves supplier invoices and remittance runs.]]>
+  </Summary>
+  <Title>Invoice approvals</Title>
+</contentitemdata.heartwood.intranetpage>

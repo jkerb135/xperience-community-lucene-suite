@@ -1,0 +1,7 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<kenticolucene.luceneindexitem>
+  <LuceneIndexItemAnalyzerName>Standard</LuceneIndexItemAnalyzerName>
+  <LuceneIndexItemGuid>df4a4ad8-ecd4-455c-936f-77dd793f6db5</LuceneIndexItemGuid>
+  <LuceneIndexItemIndexName>HeartwoodDocuments</LuceneIndexItemIndexName>
+  <LuceneIndexItemStrategyName>HeartwoodDocuments</LuceneIndexItemStrategyName>
+</kenticolucene.luceneindexitem>
