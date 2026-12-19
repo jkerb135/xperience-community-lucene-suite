@@ -8,7 +8,6 @@ import {
   partitionErrors,
   removeAt,
   replaceAt,
-  fieldValue,
   nextFreePositions,
   pickerRow,
   submitsPageForm,
@@ -69,12 +68,6 @@ test("picker rows: added items are checked and disabled, the other list's items 
   assert.deepEqual(pickerRow("b", selected, added, excluded, "Pinned"), { checked: false, disabled: true, note: "Pinned" });
   assert.deepEqual(pickerRow("c", selected, added, excluded, "Pinned"), { checked: true, disabled: false, note: undefined });
   assert.equal(toggleItem(selected, "c", false).size, 0);
-});
-
-test("fieldValue reads another field regardless of key casing", () => {
-  assert.equal(fieldValue({ terms: "[]" }, "TERMS"), "[]");
-  assert.equal(fieldValue({ Terms: 1 }, "TERMS"), undefined);
-  assert.equal(fieldValue(undefined, "TERMS"), undefined);
 });
 
 test("errors stay hidden until the control or its group was left, or a save failed", () => {

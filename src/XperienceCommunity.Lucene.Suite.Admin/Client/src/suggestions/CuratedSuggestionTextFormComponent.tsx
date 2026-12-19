@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from "react";
 import type { FormComponentProps } from "@kentico/xperience-admin-base";
-import { Input } from "@kentico/xperience-admin-components";
+import { FormEditMode, Input } from "@kentico/xperience-admin-components";
 import { clear, peek } from "../reports/handoff";
 import { isEditable } from "../rules/shared";
 
@@ -29,7 +29,7 @@ export const CuratedSuggestionTextFormComponent = (props: FormComponentProps<str
       explanationText={props.explanationText}
       inactiveMessage={props.inactiveMessage}
       value={props.value ?? ""}
-      disabled={props.disabled}
+      disabled={props.editMode === FormEditMode.Disabled}
       readOnly={!editable}
       invalid={props.invalid}
       validationMessage={props.validationMessage}

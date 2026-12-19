@@ -1,5 +1,4 @@
-import type { FormComponentProps } from "@kentico/xperience-admin-base";
-import { fieldValue } from "../rules/state";
+import { useFormFieldValue, type FormComponentProps } from "@kentico/xperience-admin-base";
 import { ChipEditor } from "../synonyms/ChipEditor";
 import { text } from "../text.ts";
 
@@ -15,7 +14,7 @@ export interface StopwordWordsFormComponentProps extends FormComponentProps<stri
  * @param props The form component's props.
  */
 export const StopwordWordsFormComponent = (props: StopwordWordsFormComponentProps) => {
-  const unreadable = fieldValue(props.fieldValues as Record<string, unknown>, "UnreadableWords");
+  const unreadable = useFormFieldValue<string>("UnreadableWords");
   return (
     <ChipEditor
       field={props}

@@ -117,13 +117,6 @@ export const toggleItem = (selected: ReadonlySet<string>, guid: string, checked:
   return next;
 };
 
-/** A form field's value by name, ignoring case (the form runtime's key casing is the server's property name). */
-export const fieldValue = (values: Readonly<Record<string, unknown>> | undefined, name: string): string | undefined => {
-  const key = Object.keys(values ?? {}).find((k) => k.toLowerCase() === name.toLowerCase());
-  const value = key === undefined ? undefined : values?.[key];
-  return typeof value === "string" ? value : undefined;
-};
-
 /**
  * Whether a server error at `path` may show: after a failed save (the field is invalid), or once the user left the
  * control or a group containing it. "" stands for the whole component; "conditions[0]" covers "conditions[0].facets".

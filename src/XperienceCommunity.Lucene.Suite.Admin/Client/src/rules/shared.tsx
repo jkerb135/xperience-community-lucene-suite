@@ -14,7 +14,11 @@ export interface RuleJsonFormComponentProps extends FormComponentProps<string> {
   readonly maxMemberRoles: number;
 }
 
-export const isEditable = (props: FormComponentProps<string>) => (props.editMode ?? FormEditMode.Default) === FormEditMode.Default && !props.disabled;
+/**
+ * Whether the user may change the field: neither disabled nor read-only.
+ * @param props The form component's props.
+ */
+export const isEditable = (props: FormComponentProps<string>) => (props.editMode ?? FormEditMode.Default) === FormEditMode.Default;
 
 /**
  * A keydown handler for a form component's or side panel's root: Enter in one of its inputs never reaches the native edit form, whose Enter

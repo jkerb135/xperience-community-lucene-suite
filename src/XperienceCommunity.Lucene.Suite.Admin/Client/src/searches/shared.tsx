@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
-import { usePageCommandProvider, type FormComponentProps } from "@kentico/xperience-admin-base";
+import { useFormFieldValue, usePageCommandProvider, type FormComponentProps } from "@kentico/xperience-admin-base";
 import {
   BorderRadius,
   Button,
@@ -52,6 +52,22 @@ export const STACKING = `repeat(auto-fit, minmax(calc(4 * ${Spacing.XXXXL}), 1fr
 export const grid = (columns: string): CSSProperties => ({ display: "grid", gridTemplateColumns: columns, gap: Spacing.L, alignItems: "start" });
 
 /**
+ * The current (unsaved) values of the search form's fields that the page's commands take, by field name. Renders the component again when one
+ * of them changes.
+ */
+export const useDraftValues = (): Readonly<Record<string, unknown>> => ({
+  Name: useFormFieldValue("Name"),
+  PageSize: useFormFieldValue("PageSize"),
+  Track: useFormFieldValue("Track"),
+  TitleField: useFormFieldValue("TitleField"),
+  UrlField: useFormFieldValue("UrlField"),
+  SummaryField: useFormFieldValue("SummaryField"),
+  ShowOnly: useFormFieldValue("ShowOnly"),
+  Filters: useFormFieldValue("Filters"),
+  Sorts: useFormFieldValue("Sorts"),
+});
+
+/**
  * The editor's problems for one row component: the server's (stored search or failed save) until the page's Validate command answers for
  * the current rows, then Validate's, 400 ms after the last change; stale answers are dropped. A page command, because a form component
  * command puts Save in progress. Read-only viewers never validate (Validate needs Manage searches).
@@ -61,8 +77,9 @@ export const useRowErrors = (props: SearchRowsProps, member: "showOnly" | "filte
   const [errors, setErrors] = useState<readonly RuleError[]>(props.errors ?? []);
   const executeRef = useRef(executeCommand);
   executeRef.current = executeCommand;
-  const valuesRef = useRef(props.fieldValues);
-  valuesRef.current = props.fieldValues;
+  const values = useDraftValues();
+  const valuesRef = useRef(values);
+  valuesRef.current = values;
   const editable = isEditable(props) && !props.unregistered;
 
   // A failed save brings the server's problems for the submitted rows.
@@ -71,7 +88,7 @@ export const useRowErrors = (props: SearchRowsProps, member: "showOnly" | "filte
   const validate = useMemo(() => {
     const request = latestRequest();
     return debounce(async (value: string) => {
-      const args = draftArguments(valuesRef.current as Record<string, unknown>, { [member]: value });
+      const args = draftArguments(valuesRef.current, { [member]: value });
       const { latest, value: result } = await request((abort) =>
         executeRef.current<{ errors: RuleError[] }, SearchDraftArguments>("Validate", args, undefined, abort),
       );

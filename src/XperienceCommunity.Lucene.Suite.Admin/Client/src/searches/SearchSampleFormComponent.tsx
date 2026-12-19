@@ -6,7 +6,7 @@ import { latestRequest } from "../query-tester/state";
 import { keepEnterInside } from "../rules/shared";
 import { debounce } from "../rules/state";
 import { PreviewPanel } from "./PreviewPanel";
-import { HitList, LOW_EMPHASIS, type HitView } from "./shared";
+import { HitList, LOW_EMPHASIS, useDraftValues, type HitView } from "./shared";
 import { draftArguments, type SearchDraftArguments } from "./state";
 import type { LanguageChoice } from "../reports/report";
 import { text } from "../text.ts";
@@ -36,9 +36,8 @@ export const SearchSampleFormComponent = (props: SearchSampleProps) => {
   const [sample, setSample] = useState<SampleResult>();
   const [previewing, setPreviewing] = useState(false);
   const previewButton = useRef<HTMLButtonElement>(null);
-  const valuesRef = useRef(props.fieldValues);
-  valuesRef.current = props.fieldValues;
-  const draft = () => draftArguments(valuesRef.current as Record<string, unknown>);
+  const values = useDraftValues();
+  const draft = () => draftArguments(values);
   // Only a change of the form's values may ask again; the form runtime re-renders for other reasons too.
   const key = JSON.stringify(draft());
 

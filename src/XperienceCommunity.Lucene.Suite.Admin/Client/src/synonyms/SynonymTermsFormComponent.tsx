@@ -1,5 +1,4 @@
-import type { FormComponentProps } from "@kentico/xperience-admin-base";
-import { fieldValue } from "../rules/state";
+import { useFormFieldValue, type FormComponentProps } from "@kentico/xperience-admin-base";
 import { ChipEditor } from "./ChipEditor";
 import { synonymSentence } from "./state";
 
@@ -16,9 +15,8 @@ export interface SynonymTermsFormComponentProps extends FormComponentProps<strin
  * @param props The form component's props.
  */
 export const SynonymTermsFormComponent = (props: SynonymTermsFormComponentProps) => {
-  const values = props.fieldValues as Record<string, unknown>;
-  const kind = fieldValue(values, "Kind");
-  const input = fieldValue(values, "Input");
+  const kind = useFormFieldValue<string>("Kind");
+  const input = useFormFieldValue<string>("Input");
   return (
     <ChipEditor
       field={props}

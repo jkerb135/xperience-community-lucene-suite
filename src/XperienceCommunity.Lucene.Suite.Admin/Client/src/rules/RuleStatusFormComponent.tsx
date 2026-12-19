@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { usePageCommandProvider, type FormComponentProps } from "@kentico/xperience-admin-base";
+import { useFormFieldValue, usePageCommandProvider, type FormComponentProps } from "@kentico/xperience-admin-base";
 import {
   Button,
   ButtonColor,
@@ -44,7 +44,9 @@ export const RuleStatusFormComponent = (props: RuleStatusFormComponentProps) => 
   executeRef.current = executeCommand;
   // undefined while the first answer is pending, null when the command failed.
   const [result, setResult] = useState<StatusResult | null>();
-  const key = JSON.stringify(statusArguments(props.fieldValues as Record<string, unknown>));
+  const key = JSON.stringify(
+    statusArguments({ Enabled: useFormFieldValue("Enabled"), ValidFrom: useFormFieldValue("ValidFrom"), ValidUntil: useFormFieldValue("ValidUntil") }),
+  );
   const [confirming, setConfirming] = useState(false);
   const reloadButton = useRef<HTMLButtonElement>(null);
 
