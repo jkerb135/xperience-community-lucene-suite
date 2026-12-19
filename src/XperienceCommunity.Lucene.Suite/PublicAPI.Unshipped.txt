@@ -493,6 +493,10 @@ XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.PageSize.get -> int
 XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.PageSize.init -> void
 XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.Query.get -> string?
 XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.Query.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.RecordedQuery.get -> string?
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.RecordedQuery.init -> void
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.Source.get -> string?
+XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.Source.init -> void
 XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.SearchId.get -> System.Guid?
 XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.SearchId.init -> void
 XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.Sequence.get -> int?

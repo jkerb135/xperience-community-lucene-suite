@@ -365,6 +365,7 @@ XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteResultsTagHelper.V
 XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteResultsTagHelper.ViewContext.set -> void
 override XperienceCommunity.Lucene.Suite.Widgets.Components.LuceneSuiteResultsTagHelper.Process(Microsoft.AspNetCore.Razor.TagHelpers.TagHelperContext! context, Microsoft.AspNetCore.Razor.TagHelpers.TagHelperOutput! output) -> void
 static XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchUrl.SafeLink(string? url, Microsoft.AspNetCore.Http.HttpRequest! request) -> string?
+static XperienceCommunity.Lucene.Suite.Widgets.Search.SuiteSearchUrl.HitLink(XperienceCommunity.Lucene.Suite.Search.SuiteSearchResponse! response, XperienceCommunity.Lucene.Suite.Search.SuiteSearchHit! hit, int position, string? url, Microsoft.AspNetCore.Http.HttpRequest! request) -> string?
 XperienceCommunity.Lucene.Suite.Widgets.Localization.LuceneSuiteStringKeys
 XperienceCommunity.Lucene.Suite.Widgets.Localization.LuceneSuiteStrings
 XperienceCommunity.Lucene.Suite.Widgets.Localization.LuceneSuiteText

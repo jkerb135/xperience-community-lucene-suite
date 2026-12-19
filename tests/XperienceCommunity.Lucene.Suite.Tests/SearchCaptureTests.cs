@@ -118,16 +118,33 @@ public sealed class SearchCaptureTests
         Assert.Null(e.DidYouMeanOf);
     }
 
+    // Bug: a caller's source is lost or recorded untrimmed (splitting one source in two in Search reports), or a blank or overlong name fails
+    // the capture instead of counting as a page search.
     [Theory]
-    [InlineData(null)]
-    [InlineData("type-ahead")]
-    public async Task TheRequestsEndpoint_IsRecordedAsTheSource_NullForAPageSearch(string? endpoint)
+    [InlineData(null, null)]
+    [InlineData("type-ahead", "type-ahead")]
+    [InlineData("  Chat ", "Chat")]
+    [InlineData("   ", null)]
+    [InlineData("101", null)]
+    public async Task TheRequestsSource_IsRecordedTrimmed_NullForAPageSearchOrABlankOrOverlongName(string? source, string? recorded)
     {
         var harness = new Harness();
 
-        await harness.SearchAsync(Request() with { Endpoint = endpoint });
+        await harness.SearchAsync(Request() with { Source = source == "101" ? new string('s', SearchEventInfo.EndpointMaxLength + 1) : source });
 
-        Assert.Equal(endpoint, Assert.Single(harness.Drain()).Endpoint);
+        Assert.Equal(recorded, Assert.Single(harness.Drain()).Endpoint);
+    }
+
+    // Bug: the caller's recorded text is ignored (a chat assistant's keywords are recorded instead of the visitor's question), or it skips the
+    // masking the query text gets, so an email address reaches the search statistics.
+    [Fact]
+    public async Task RecordedQuery_IsRecordedInsteadOfTheQuery_MaskedLikeIt()
+    {
+        var harness = new Harness();
+
+        await harness.SearchAsync(Request() with { Query = "gouge", RecordedQuery = "  A gouge?  Mail Jane@Example.com " });
+
+        Assert.Equal("a gouge? mail {email}", Assert.Single(harness.Drain()).QueryText);
     }
 
     [Theory]

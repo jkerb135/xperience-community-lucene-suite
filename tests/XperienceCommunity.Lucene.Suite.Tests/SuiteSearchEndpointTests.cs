@@ -261,6 +261,38 @@ public sealed class SuiteSearchEndpointTests
         Assert.Equal(["/api/store", "type-ahead"], host.Drain().Select(recorded => recorded.Endpoint));
     }
 
+    // Bug: the link a custom caller (a chat assistant) builds for a hit names a search, sequence or position other than the one recorded, or an
+    // untracked search's id, so a click or conversion through it counts for no search; or a link off the site carries the reference.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task HitLink_CarriesTheRecordedSearchSequenceAndPosition_OnlyForATrackedSearchAndAnOnSiteLink(bool track)
+    {
+        await using var host = await Host.Start(map: app => app.MapGet("/links", async (HttpContext context, ISuiteSearchService search) =>
+        {
+            var response = await search.SearchAsync(new SuiteSearchRequest { IndexName = Index, TrackAnalytics = track, Source = "Chat" }, context.RequestAborted);
+            return response.Hits.Select((hit, index) =>
+                SuiteSearchUrl.HitLink(response, hit, index + 1, hit.Fields.GetValueOrDefault(nameof(ProductDocument.Url))?.FirstOrDefault(), context.Request)).ToList();
+        }));
+
+        var links = JsonSerializer.Deserialize<List<string?>>(await host.Client.GetStringAsync("/links"))!;
+
+        int position = links.FindIndex(link => link?.StartsWith("/tools/oak-chisel", StringComparison.Ordinal) == true) + 1;
+        Assert.Contains("https://external.example/gouge", links);
+        Assert.Equal(2, links.Count(link => link is null));
+        if (track)
+        {
+            var recorded = Assert.Single(host.Drain());
+            Assert.Equal("Chat", recorded.Endpoint);
+            Assert.Equal($"/tools/oak-chisel?sr={recorded.SearchId:N}.{recorded.Sequence}.{position}", links[position - 1]);
+        }
+        else
+        {
+            Assert.Empty(host.Drain());
+            Assert.Equal("/tools/oak-chisel", links[position - 1]);
+        }
+    }
+
     [Theory]
     [InlineData(true, 100, false)]
     [InlineData(true, 101, true)]

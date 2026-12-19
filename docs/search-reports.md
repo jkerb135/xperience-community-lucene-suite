@@ -166,6 +166,7 @@ Every recorded search keeps the name of the search that answered it, and **Sourc
 
 - A search created under [Searches](searches) or declared in the site's code has its own name, on every page and search address that uses it.
 - Any other search address in the site's code, used for example by a search box or an app, has the name its developer gave it, or its path (such as `/api/store`) when it has none.
+- A search a chat assistant runs has the name its developer gave the assistant, such as **Burl** in the example store. Its search term is the visitor's question, with emails and long numbers replaced, as for the search box.
 
 | Choice | Searches counted |
 |---|---|

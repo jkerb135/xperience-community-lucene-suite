@@ -138,7 +138,7 @@ internal sealed class NaturalLanguageFilters(IServiceProvider services, ISuiteSe
         }
 
         string text = root.TryGetProperty("text", out var remaining) && remaining.ValueKind == JsonValueKind.String ? Remaining(bound.Request.Query!, remaining.GetString()!) : string.Empty;
-        var request = bound.Request with { Query = text, RecordedQuery = bound.Request.Query };
+        var request = bound.Request with { Query = text, RecordedQuery = bound.Request.RecordedQuery ?? bound.Request.Query };
 
         // A value the filter type refuses drops its filter, and the rest bind again, until every remaining filter binds.
         while (values.Count > 0)

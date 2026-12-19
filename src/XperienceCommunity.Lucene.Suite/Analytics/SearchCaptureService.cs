@@ -107,7 +107,7 @@ internal sealed class SearchCaptureService(
                 // Facet values plus typed filters; a raw FilterQuery or AccessFilter is opaque, so it is not counted.
                 FacetFilterCount = request.Facets.Values.Sum(values => values.Count) + request.Filters.Count,
                 DidYouMeanOf = request.DidYouMeanOf,
-                Endpoint = request.Endpoint,
+                Endpoint = SourceName(request.Source),
                 // The language searched, which a search service subclass may have changed from the request's.
                 LanguageName = response.LanguageName,
             },
@@ -120,6 +120,12 @@ internal sealed class SearchCaptureService(
             testVariant: response.TestVariant is { Included: true } variant && !rebuildSignal.IsRebuilding(request.IndexName, response.IndexDocumentCount) ? variant : null,
             segmentsOf: request).Sequence;
     }
+
+    /// <summary>The source name a search is recorded under: <paramref name="source"/> trimmed.</summary>
+    /// <param name="source">The request's <see cref="SuiteSearchRequest.Source"/>.</param>
+    /// <returns>The trimmed name; null (a page search) when it is null, blank or longer than <see cref="SearchEventInfo.EndpointMaxLength"/>.</returns>
+    private static string? SourceName(string? source) =>
+        source?.Trim() is { Length: > 0 and <= SearchEventInfo.EndpointMaxLength } name ? name : null;
 
     /// <summary>Maps a suggestion source to its stored <see cref="SearchEventInfo.DidYouMeanSource"/> value.</summary>
     /// <param name="source">Where the shown suggestion came from.</param>

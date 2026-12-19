@@ -92,14 +92,19 @@ public sealed record SuiteSearchRequest
     /// <summary>Whether misspelled words are also searched as the closest term the index holds, below exact matches, where the index has typo tolerance on. Default true.</summary>
     public bool ApplyTypoTolerance { get; init; } = true;
 
-    /// <summary>Name of the search endpoint that runs this search, recorded as its analytics source; null for page searches. Set only by the endpoint mapping.</summary>
-    internal string? Endpoint { get; init; }
+    /// <summary>
+    /// The source Search reports show this search under, for example a search endpoint's name or <c>Chat</c> for a chat assistant's searches;
+    /// null for a page search. The Suite's search endpoints set their own name. It is recorded trimmed; a blank name, or one longer than 100
+    /// characters, is recorded as a page search. Use a fixed name per caller, never anything about the visitor.
+    /// </summary>
+    public string? Source { get; init; }
 
     /// <summary>
-    /// The visitor's own text, recorded in analytics instead of <see cref="Query"/>; null records <see cref="Query"/>. Set only when natural-language
-    /// filters replaced the text with the words left over.
+    /// The text recorded in analytics instead of <see cref="Query"/>, for example the visitor's own question when a chat assistant searches its
+    /// keywords; null records <see cref="Query"/>. It is never searched, and it is normalized, masked and cut to length at capture exactly like
+    /// <see cref="Query"/>. Natural-language filters set it to the visitor's sentence when they search only the words left over.
     /// </summary>
-    internal string? RecordedQuery { get; init; }
+    public string? RecordedQuery { get; init; }
 
     /// <summary>
     /// The visitor's search as typed, run and recorded instead of this one when this search, built by natural-language filters, finds nothing;

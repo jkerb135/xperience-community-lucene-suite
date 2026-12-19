@@ -441,6 +441,7 @@ A results page has the visitor's search text in its URL, in the parameter `q` (`
 
 - **Activities exist only for tracked contacts**: the visitor's cookie level is *Visitor* or *All*, by consent or by the channel's default ([Activities](activities#who-is-tracked)).
 - **Only emails and long numbers are replaced.** A name typed into the search box stays in the Suite's rows, without any link to who typed it.
+- **Chat questions are search text too.** A chat assistant whose searches set `SuiteSearchRequest.RecordedQuery` to the visitor's question ([Custom search code › request fields](custom-search-code#a-json-endpoint)) has that question stored in these rows like the search box's text, replaced and deleted the same way.
 - **Other services.** Scripts that the site adds to its pages, such as an analytics tag, can read the page's URL and so the search text. What they send is set up in the site; the Suite does not control it.
 
 ### Removing a contact's search text

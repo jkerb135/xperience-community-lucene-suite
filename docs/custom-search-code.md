@@ -110,6 +110,8 @@ The request fields:
 | `Page`, `PageSize` | 1, 10 | `PageSize` 1–100; `Page × PageSize` ≤ 1 000 |
 | `SearchId`, `Sequence`, `IsSubmit` | null, null, false | Analytics: see [Analytics client contract](analytics-client-contract) §1. Not `Guid.Empty`; `Sequence` ≥ 1. |
 | `TrackAnalytics` | true | `false` for probes, previews and admin tools |
+| `Source` | null | The name [Search reports](search-reports#source) list the search under, such as `Chat` for a chat assistant's searches; null records a page search. Recorded trimmed; a blank name or one over 100 characters is recorded as null. Use one fixed name per caller, never anything about the visitor. The Suite's search endpoints set their own name. |
+| `RecordedQuery` | null | The text analytics record instead of `Query`, such as the visitor's question when a chat assistant searches its own keywords; never searched. Normalized, with emails and long digit runs replaced, and cut to 256 characters like `Query` ([Where search text is stored](configuration#where-search-text-is-stored)). Null records `Query`. |
 | `ApplyRules`, `ApplySynonyms` | true, true | See [Rules and synonyms](rules-and-synonyms) |
 | `ApplyStopwords` | true | `false` searches the full text, without the index's stopword sets |
 | `ApplyTypoTolerance` | true | `false` searches without the typo-corrected variant on an index that has typo tolerance on |
@@ -138,6 +140,22 @@ What the rules, synonyms, stopwords and typo tolerance that marketers set up in 
 | `LanguageName` | The content language code name the search was limited to, after any change `OnSearching` made ([Customize the Suite's search](#customize-the-suites-search)); null when it searched every language. Analytics records this language. |
 
 Invalid requests (`ArgumentException`) still reach the caller; they are not rule failures. Reading `UserData` and `AppliedSynonyms` is shown in [Reading rule output](#reading-rule-output).
+
+### Link hits so their clicks count
+
+`SuiteSearchUrl.HitLink(response, hit, position, url, request)` (Widgets package, namespace `XperienceCommunity.Lucene.Suite.Widgets.Search`) returns the link a hit's result row should use: the safe link of `url` (see `SuiteSearchUrl.SafeLink`) with the hit's result reference `sr=<searchId>.<sequence>.<position>` added. The Suite's own result lists build their links the same way. Pass the hit's 1-based position across pages: its index in `response.Hits` plus 1, plus `(Page - 1) × PageSize`. The reference is added only when the search was recorded, the hit has an `ItemGuid` and the link stays on the site; otherwise the plain link is returned, and null when `url` is missing or unsafe. A position below 1 or above 1,000 throws `ArgumentOutOfRangeException`.
+
+```csharp
+var response = await search.SearchAsync(request, cancellationToken);
+var rows = response.Hits.Bind<ProductDocument>(logger).Select((hit, index) => new
+{
+    hit.Document.Title,
+    Url = SuiteSearchUrl.HitLink(response, hit.Hit, index + 1, hit.Document.Url, httpContext.Request),
+    hit.Hit.ItemGuid,
+});
+```
+
+The reference lets the landing page credit a conversion to the search ([Conversions on a later page](analytics-from-code#conversions-on-a-later-page)). A click counts when the browser sends the click beacon: in a page script, read the reference with `parseResultReference` and send it with the hit's item GUID through `sendClick`, both from `lucene-suite.js` ([Analytics client contract](analytics-client-contract)). When it works, opening a row sends one `POST /lucenesuite/events`, and the click shows under the search's source in [Search reports](search-reports) after the next rollup.
 
 ### An MVC controller
 

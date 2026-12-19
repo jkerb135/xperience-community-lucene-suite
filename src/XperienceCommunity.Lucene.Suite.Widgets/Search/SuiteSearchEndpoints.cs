@@ -404,12 +404,12 @@ internal sealed class SuiteSearchEndpoint
 
                 int position = first + index;
                 var fields = options.DefaultData(hit, context.Request);
-                string? reference = Reference(hit, position, run.SearchId, run.Sequence, context.Request);
+                var (href, reference) = Link(hit, position, run.SearchId, run.Sequence, context.Request);
                 hits.Add(new SuiteSearchPageHit
                 {
                     ItemGuid = hit.ItemGuid,
                     Position = position,
-                    Href = reference is null ? fields.Url : QueryHelpers.AddQueryString(fields.Url!, SuiteResultReference.QueryParameter, reference),
+                    Href = href,
                     Tracked = reference is not null,
                     Data = data,
                     Title = fields.Title,
@@ -602,7 +602,7 @@ internal sealed class SuiteSearchEndpoint
             IsSubmit = isSubmit,
             DidYouMeanOf = didYouMeanOf,
             TrackAnalytics = tracked,
-            Endpoint = source ?? endpointName,
+            Source = source ?? endpointName,
             TypeAheadField = typeAheadField,
         });
 
@@ -914,26 +914,21 @@ internal sealed class SuiteSearchEndpoint
     /// <param name="data">The hit's projected data.</param>
     /// <returns>The hit.</returns>
     private SearchEndpointHit Hit(SuiteSearchHit hit, int position, Guid? searchId, int? sequence, HttpRequest request, JsonElement data) =>
-        new(hit.ItemGuid, position, Reference(hit, position, searchId, sequence, request), hit.PinnedByRuleId,
+        new(hit.ItemGuid, position, Link(hit, position, searchId, sequence, request).Reference, hit.PinnedByRuleId,
             SuiteHitFields.First(hit, BaseDocumentProperties.CONTENT_TYPE_NAME), data);
 
     /// <summary>
-    /// The result reference (<c>sr</c>) of a hit: only for a tracked search, a hit with an item GUID, and a link that stays on the site. It follows
-    /// the stored URL field, whichever projector runs, so a projector cannot attach it to a link that leaves the site.
+    /// The link of a hit and its result reference (<c>sr</c>): the reference only for a tracked search, a hit with an item GUID, and a link that
+    /// stays on the site. It follows the stored URL field, whichever projector runs, so a projector cannot attach it to a link that leaves the site.
     /// </summary>
     /// <param name="hit">The search hit.</param>
     /// <param name="position">1-based position across pages.</param>
     /// <param name="searchId">The recorded search ID, or null when untracked.</param>
     /// <param name="sequence">The recorded sequence, or null when untracked.</param>
     /// <param name="request">The request, for the path base and host of same-site links.</param>
-    /// <returns>The reference, or null.</returns>
-    private string? Reference(SuiteSearchHit hit, int position, Guid? searchId, int? sequence, HttpRequest request)
-    {
-        var (_, sameSite) = SuiteProjectionContext.SafeLink(SuiteHitFields.First(hit, options.UrlField), request);
-        return searchId is { } id && sequence is { } recorded && sameSite && hit.ItemGuid is not null
-            ? SuiteResultReference.Format(id, recorded, position)
-            : null;
-    }
+    /// <returns>The safe link with any reference (null when the URL is missing or unsafe), and the reference or null.</returns>
+    private (string? Href, string? Reference) Link(SuiteSearchHit hit, int position, Guid? searchId, int? sequence, HttpRequest request) =>
+        SuiteSearchUrl.ResultLink(SuiteHitFields.First(hit, options.UrlField), hit.ItemGuid, searchId, sequence, position, request);
 
     /// <summary>The envelope's filter entries.</summary>
     /// <param name="entries">The manifest entries.</param>
