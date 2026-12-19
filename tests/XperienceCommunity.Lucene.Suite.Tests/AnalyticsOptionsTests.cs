@@ -377,6 +377,8 @@ public sealed class AnalyticsOptionsTests
     [InlineData("CacheMinutes", "1441")]
     [InlineData("DidYouMeanBelow", "-1")]
     [InlineData("DidYouMeanBelow", "1001")]
+    [InlineData("ExcludedSources:0", " ")]
+    [InlineData("ExcludedSources:0", "0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789x")]
     public void InvalidSuggestionSetting_FailsNamingTheSetting(string key, string value)
     {
         var error = Assert.Throws<OptionsValidationException>(() => Resolve(new() { ["LuceneSuite:Suggestions:" + key] = value }));

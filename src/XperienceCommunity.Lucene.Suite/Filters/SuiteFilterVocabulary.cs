@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
 
+using Kentico.Xperience.Lucene.Core.Indexing;
+
 using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Lucene.Suite.Documents;
@@ -52,7 +54,8 @@ public sealed record SuiteFilterVocabularyEntry(string Name, string Label, Suite
 /// <param name="search">Runs the search that lists the facet values.</param>
 /// <param name="options">The <c>LuceneSuite:Chat</c> limit on values per filter.</param>
 /// <param name="timeProvider">Times the facet values cache.</param>
-internal sealed class SuiteFilterVocabularyBuilder(ISuiteSearchService search, IOptions<SuiteSearchOptions> options, TimeProvider timeProvider)
+/// <param name="indexes">Lists the languages of each index, the only ones facet values are listed and cached for.</param>
+internal sealed class SuiteFilterVocabularyBuilder(ISuiteSearchService search, IOptions<SuiteSearchOptions> options, TimeProvider timeProvider, ILuceneIndexManager indexes)
 {
     /// <summary>How long the facet values of an index and language are reused.</summary>
     private static readonly TimeSpan FacetValuesLifetime = TimeSpan.FromMinutes(10);
@@ -65,13 +68,21 @@ internal sealed class SuiteFilterVocabularyBuilder(ISuiteSearchService search, I
     /// third-party filter types are left out, since no value format can be described for them.
     /// </summary>
     /// <param name="definition">The search.</param>
-    /// <param name="languageName">The language whose facet values are listed; null for every language.</param>
+    /// <param name="languageName">The language whose facet values are listed, one the index lists (matched ignoring case); null for every language.</param>
     /// <param name="cancellationToken">The caller's cancellation.</param>
     /// <returns>The entries; empty when the search has none of those filters. Facet values are cut to <see cref="SuiteChatOptions.MaxFilterValues"/>.</returns>
     /// <remarks>Runs a search of the index for its facet values when the search has a facet filter and they are not cached.</remarks>
+    /// <exception cref="ArgumentException">When <paramref name="languageName"/> is not null and the index does not list it (or does not exist); nothing is searched or cached.</exception>
     /// <exception cref="OperationCanceledException">When <paramref name="cancellationToken"/> is canceled.</exception>
     public async Task<IReadOnlyList<SuiteFilterVocabularyEntry>> BuildAsync(SuiteSearchDefinition definition, string? languageName, CancellationToken cancellationToken)
     {
+        // The facet values are cached per language, so a caller-chosen language that the index does not list would add an entry per value.
+        if (languageName is not null)
+        {
+            languageName = indexes.GetIndex(definition.IndexName)?.LanguageNames.Find(name => string.Equals(name, languageName, StringComparison.OrdinalIgnoreCase))
+                ?? throw new ArgumentException($"The index '{definition.IndexName}' does not list the language.", nameof(languageName));
+        }
+
         var offered = definition.Filters.Where(declaration => KindOf(declaration) is not null).ToList();
         var facets = offered.Any(declaration => declaration.FilterType == typeof(FacetFilter))
             ? await PublicFacetsAsync(definition.IndexName, languageName, cancellationToken)
@@ -113,7 +124,7 @@ internal sealed class SuiteFilterVocabularyBuilder(ISuiteSearchService search, I
     /// The facet values of the index's public documents in <paramref name="languageName"/>, from a search of every document; reused for 10 minutes.
     /// </summary>
     /// <param name="indexName">The index.</param>
-    /// <param name="languageName">The language, or null for every language.</param>
+    /// <param name="languageName">The language as the index lists it, or null for every language.</param>
     /// <param name="cancellationToken">The caller's cancellation.</param>
     /// <returns>The facets, each cut to the index's values-per-filter setting.</returns>
     private async Task<IReadOnlyList<SuiteFacet>> PublicFacetsAsync(string indexName, string? languageName, CancellationToken cancellationToken)

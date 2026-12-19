@@ -220,11 +220,19 @@ internal sealed class UnreadablePreview : ISuitePreviewState
 }
 
 /// <summary>Resolves the named indexes only, each built with its indexing strategy type and the tests' analyzer, as Kentico Lucene does.</summary>
+/// <param name="languages">The languages every index lists; null for none.</param>
 /// <param name="indexes">Each index's name and strategy type.</param>
-internal sealed class NamedIndexes(params (string Name, Type Strategy)[] indexes) : ILuceneIndexManager
+internal sealed class NamedIndexes(IEnumerable<string>? languages, params (string Name, Type Strategy)[] indexes) : ILuceneIndexManager
 {
     private readonly Dictionary<string, LuceneIndex> byName = indexes.ToDictionary(
-        index => index.Name, index => TestIndexes.Named(index.Name, index.Strategy, SuiteDocumentWriterTests.Analyzer), StringComparer.OrdinalIgnoreCase);
+        index => index.Name, index => TestIndexes.Named(index.Name, index.Strategy, SuiteDocumentWriterTests.Analyzer, languages), StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Resolves the named indexes, which list no languages.</summary>
+    /// <param name="indexes">Each index's name and strategy type.</param>
+    public NamedIndexes(params (string Name, Type Strategy)[] indexes)
+        : this(null, indexes)
+    {
+    }
 
     public LuceneIndex? GetIndex(string indexName) => byName.GetValueOrDefault(indexName);
 

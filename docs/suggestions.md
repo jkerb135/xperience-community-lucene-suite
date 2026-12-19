@@ -28,10 +28,17 @@ A query text is suggested only when all of these hold:
 6. **No blocklist entry of the index matches it.**
 7. **It is among the 2,000 most searched texts** of the index that pass 1–6.
 
+Searches from a source the site leaves out never count toward these rules, so their text is never suggested. In the example store, the questions visitors ask the chat assistant Burl are left out: Search reports show them under the source **Burl**, but no other visitor is offered them.
+
+Which sources are left out is set in the site's configuration.
+[Ask a developer to leave a source out of suggestions](configuration#suggestions)
+{: .developer }
+
 So a popular query may be missing because:
 
 - it is new and not surfaced yet, or its searches are older than 90 days;
 - most of its searches returned nothing;
+- its searches came from a source the site leaves out, such as a chat assistant;
 - it is blocked;
 - it changed less than 60 minutes ago: the list of candidate queries is refreshed at most once an hour;
 - on an index with several languages, it was searched in another language ([On an index with several languages](#on-an-index-with-several-languages)).

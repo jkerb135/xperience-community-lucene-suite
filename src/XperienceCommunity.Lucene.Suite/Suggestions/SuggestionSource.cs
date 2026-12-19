@@ -267,7 +267,7 @@ internal class SuggestionSource(
     private static string? Listed(LuceneIndex? index, string languageName) =>
         index?.LanguageNames.Find(name => string.Equals(name, languageName, StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>Reads the suggestion candidates of an index from the daily rows of the suggestion window.</summary>
+    /// <summary>Reads the suggestion candidates of an index from the daily rows of the suggestion window, leaving out the excluded sources' rows.</summary>
     /// <param name="indexName">The index.</param>
     /// <param name="languageName">Only rows recorded in this language are read; null reads every row, whatever its language.</param>
     /// <param name="settings">The window, thresholds and candidate cap.</param>
@@ -293,7 +293,9 @@ internal class SuggestionSource(
             .WhereNotEmpty(nameof(SearchDailyInfo.QueryText))
             .WhereNotContains(nameof(SearchDailyInfo.QueryText), QueryScrubber.EmailPlaceholder)
             .WhereNotContains(nameof(SearchDailyInfo.QueryText), QueryScrubber.NumberPlaceholder)
-            .WhereIn(nameof(SearchDailyInfo.QueryText), Surfacing.Query(daily, indexName, options.Value.Analytics.Surfacing))
+            // Excluded sources neither feed candidates nor count toward either threshold.
+            .ExceptSources(settings.ExcludedSources)
+            .WhereIn(nameof(SearchDailyInfo.QueryText), Surfacing.Query(daily, indexName, options.Value.Analytics.Surfacing, settings.ExcludedSources))
             .GroupBy(nameof(SearchDailyInfo.QueryText))
             .Having(string.Create(CultureInfo.InvariantCulture, $"SUM([{searches}]) >= {settings.MinSearches} AND SUM([{zero}]) < {settings.MaxNoResultRate:R} * SUM([{searches}])"))
             .OrderByDescending(searches)

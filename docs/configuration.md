@@ -188,6 +188,7 @@ Which queries these settings let through is described in [Query suggestions](sug
 | `LuceneSuite:Suggestions:MaxResults` | 8 | 1 – 20 | Suggestions returned when the caller does not ask for a number; per-index default |
 | `LuceneSuite:Suggestions:DidYouMeanBelow` | 1 | 0 – 1 000 | A search with text that finds fewer results than this gets a [Did you mean](suggestions#did-you-mean) correction (`SuiteSearchResponse.DidYouMean`). 1 covers searches without results only; 0 turns Did you mean off. The [endpoint](endpoints#did-you-mean-endpoint) and `DidYouMeanAsync` ignore it. Per-index default |
 | `LuceneSuite:Suggestions:CacheMinutes` | 60 | 0 – 1 440 | How long the candidates of an index (new popular queries, changed no-result rates) are cached, per language; 0 disables caching |
+| `LuceneSuite:Suggestions:ExcludedSources` | none | each name non-blank, at most 100 characters | Sources whose searches never feed suggestions or Did you mean's popular searches, nor count toward their thresholds (`MinSearches`, `MaxNoResultRate` and the surfacing threshold). A name is the source a search is recorded under: an endpoint's name, or the `Source` site code sets on `SuiteSearchRequest` ([Search reports › Source](search-reports#source)); matched trimmed and ignoring case. Page searches always feed suggestions. Search reports still show the excluded searches |
 
 `MinInputLength`, `MaxResults` and `DidYouMeanBelow` are per-index defaults: an index's saved Index settings override them (see [Per-index settings](#per-index-settings)). The other settings apply to every index.
 
@@ -198,6 +199,18 @@ Blocklist and curated suggestion changes do not wait for `CacheMinutes`: the blo
 ### Suggestion privacy
 
 Every suggestion is a query that many searches typed, with emails and long numbers already replaced at capture. Personal text that is typed repeatedly (a name, an address fragment, a short ID) can still pass the thresholds and be shown to every visitor. To lower that risk: raise `Suggestions:MinSearches` or `Analytics:Surfacing:MinSearches` / `MinDistinctDays`, shorten `WindowDays`, or leave the index out of `SuggestionIndexes`. Marketers can also block the text in the admin ([Blocking suggestions in the admin](suggestions#blocking-suggestions-in-the-admin)).
+
+Searches whose recorded text is not a typed search, such as a chat assistant's searches recorded with the visitor's whole question, should never reach other visitors. List their source in `ExcludedSources`:
+
+```json
+"LuceneSuite": {
+  "Suggestions": {
+    "ExcludedSources": [ "Burl" ]
+  }
+}
+```
+
+When it worked, a question asked through that source still appears in [Search reports](search-reports#source) under its source, and never in the search box's suggestions or as a Did you mean correction.
 
 ## A/B tests
 

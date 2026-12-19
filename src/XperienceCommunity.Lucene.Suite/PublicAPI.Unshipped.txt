@@ -2647,3 +2647,5 @@ static XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyEntry.operat
 static XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyEntry.operator ==(XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyEntry? left, XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyEntry? right) -> bool
 static XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyValue.operator !=(XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyValue? left, XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyValue? right) -> bool
 static XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyValue.operator ==(XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyValue? left, XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyValue? right) -> bool
+XperienceCommunity.Lucene.Suite.Search.SuiteSuggestionOptions.ExcludedSources.get -> string![]!
+XperienceCommunity.Lucene.Suite.Search.SuiteSuggestionOptions.ExcludedSources.set -> void

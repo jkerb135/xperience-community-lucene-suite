@@ -2,6 +2,7 @@ using CMS.Websites;
 
 using Microsoft.Extensions.Options;
 
+using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.Analytics.Rollup;
 using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Synonyms;
@@ -290,6 +291,14 @@ internal sealed class SuiteSearchOptionsValidator : IValidateOptions<SuiteSearch
         Range(s.MaxResults, 1, 20, nameof(s.MaxResults));
         Range(s.CacheMinutes, 0, 1440, nameof(s.CacheMinutes));
         Range(s.DidYouMeanBelow, IndexSettingsLimits.MinSuggestionDidYouMeanBelow, IndexSettingsLimits.MaxSuggestionDidYouMeanBelow, nameof(s.DidYouMeanBelow));
+        // Each name is compared with the source searches are recorded under, which is never blank and at most the column's length.
+        for (int source = 0; source < (s.ExcludedSources?.Length ?? 0); source++)
+        {
+            if (string.IsNullOrWhiteSpace(s.ExcludedSources![source]) || s.ExcludedSources[source].Trim().Length > SearchEventInfo.EndpointMaxLength)
+            {
+                failures.Add($"{suggestions}{nameof(s.ExcludedSources)}:{source} must not be blank or longer than {SearchEventInfo.EndpointMaxLength} characters.");
+            }
+        }
 
         // The variant cookie is registered at this level, so it must be a level visitors can consent to; None would mean no consent at all.
         int[] cookieLevels = [CookieLevelConstants.SYSTEM, CookieLevelConstants.ESSENTIAL, CookieLevelConstants.EDITOR, CookieLevelConstants.VISITOR, CookieLevelConstants.ALL];

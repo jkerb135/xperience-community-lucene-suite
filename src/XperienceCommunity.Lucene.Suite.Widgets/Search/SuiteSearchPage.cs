@@ -384,11 +384,15 @@ public sealed class SuiteSearchPages
     /// </summary>
     /// <param name="context">The request, which keeps the resolved search.</param>
     /// <param name="name">The search's name, declared in code or stored in the admin, matched ignoring case.</param>
-    /// <param name="languageName">The language whose facet values are listed; null for every language.</param>
+    /// <param name="languageName">
+    /// The language whose facet values are listed, one of the index's languages (matched ignoring case); null for every language. Check a
+    /// language that comes from a request against the site's languages first.
+    /// </param>
     /// <param name="cancellationToken">The caller's cancellation.</param>
     /// <returns>The filters; empty when the search has none of those kinds.</returns>
     /// <remarks>Runs an untracked search of the index for its facet values, cached per index and language for 10 minutes.</remarks>
     /// <exception cref="ArgumentNullException">When <paramref name="context"/> or <paramref name="name"/> is null.</exception>
+    /// <exception cref="ArgumentException">When <paramref name="languageName"/> is not null and the search's index does not list it; nothing is searched or cached.</exception>
     /// <exception cref="InvalidOperationException">When no search declared in code or stored in the admin can be served as <paramref name="name"/>; the message names it.</exception>
     /// <exception cref="OperationCanceledException">When <paramref name="cancellationToken"/> is canceled.</exception>
     public Task<IReadOnlyList<SuiteFilterVocabularyEntry>> FilterVocabularyAsync(HttpContext context, string name, string? languageName = null, CancellationToken cancellationToken = default)

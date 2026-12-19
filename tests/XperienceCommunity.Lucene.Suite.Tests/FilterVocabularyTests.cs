@@ -123,6 +123,18 @@ public sealed class FilterVocabularyTests
         Assert.Equal(expected, brand.Values!.Select(value => value.Value).Order());
     }
 
+    // Bug: a language the index does not list is searched and cached, so a caller passing request values grows the cache without bound (or
+    // lists values from no document).
+    [Fact]
+    public async Task ALanguageTheIndexDoesNotList_Throws_AndAListedOneMatchesIgnoringCase()
+    {
+        await using var host = await Start();
+
+        await Assert.ThrowsAsync<ArgumentException>(() => Vocabulary(host, "/evil.example"));
+
+        Assert.Equal(["Lune"], (await Vocabulary(host, "FR")).Single(entry => entry.Name == "brand").Values!.Select(value => value.Value));
+    }
+
     // Bug: an unknown name returns an empty list, so a misspelled search silently offers a chat bot nothing, or the error does not say which name.
     [Fact]
     public async Task AnUnknownName_Throws_NamingIt()
@@ -153,7 +165,7 @@ public sealed class FilterVocabularyTests
             var options = new SuiteSearchOptions();
             options.SearchFields[Index] = new() { ["Title"] = 1f };
             services.AddSingleton<NaturalLanguageFiltersTests.ProductStrategy>();
-            services.AddSingleton<ILuceneIndexManager>(new NamedIndexes((Index, typeof(NaturalLanguageFiltersTests.ProductStrategy))));
+            services.AddSingleton<ILuceneIndexManager>(new NamedIndexes(["en", "fr"], (Index, typeof(NaturalLanguageFiltersTests.ProductStrategy))));
             services.AddSingleton<ILuceneSearchService>(new NaturalLanguageFiltersTests.FacetedSearch(Parts));
             services.AddSingleton<IndexSettingsProvider>(new FixedIndexSettings(options, EffectiveIndexSettings.Defaults(options, Index) with { FacetValuesPerDimension = valuesPerFilter }));
             services.Configure<SuiteSearchOptions>(o => o.Chat.MaxFilterValues = maxFilterValues);

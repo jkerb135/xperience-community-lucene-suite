@@ -120,6 +120,40 @@ public sealed class SuggestionSourceDatabaseTests
         Assert.Equal(new SuiteDidYouMean("coffee mostly", SuiteDidYouMeanSource.PopularSearch), await source.DidYouMeanAsync(Index.ToUpperInvariant(), "coffee mostli"));
     }
 
+    // Bug: searches recorded under an excluded source (a chat assistant's whole questions) become suggestions or Did-you-mean corrections shown
+    // to every visitor, or their days push another source's searches over the surfacing threshold.
+    [DatabaseFact]
+    public async Task AnExcludedSource_NeverFeedsSuggestionsOrDidYouMean_NorCountsTowardTheThresholds()
+    {
+        await LeaveTestContext();
+        Seed(Index);
+        KenticoServices.Value.GetRequiredService<IInfoProvider<SearchDailyInfo>>().BulkInsert(
+        [
+            Row("2030-02-01", "coffee chat", 10, index: Index, source: "Burl"),
+            Row("2030-02-02", "coffee chat", 10, index: Index, source: "Burl"),
+            Row("2030-02-01", "coffee api", 10, index: Index, source: "/api/search"),
+            Row("2030-02-02", "coffee api", 10, index: Index, source: "/api/search"),
+            // Enough page searches, but on one day: only the excluded source's day would surface it.
+            Row("2030-02-01", "coffee mixed", 6, index: Index),
+            Row("2030-02-02", "coffee mixed", 5, index: Index, source: "Burl"),
+        ]);
+
+        var excluding = Source(cacheMinutes: 0, excludedSources: [" burl "]);
+        var suggested = await excluding.SuggestAsync(Index, "coffee", 20);
+
+        Assert.Contains("coffee api", suggested);
+        Assert.Contains("coffee acme", suggested);
+        Assert.DoesNotContain("coffee chat", suggested);
+        Assert.DoesNotContain("coffee mixed", suggested);
+        var popular = new SuiteDidYouMean("coffee chat", SuiteDidYouMeanSource.PopularSearch);
+        Assert.NotEqual(popular, await excluding.DidYouMeanAsync(Index, "cofee chat"));
+
+        var everySource = Source(cacheMinutes: 0);
+        Assert.Contains("coffee chat", await everySource.SuggestAsync(Index, "coffee", 20));
+        Assert.Contains("coffee mixed", await everySource.SuggestAsync(Index, "coffee", 20));
+        Assert.Equal(popular, await everySource.DidYouMeanAsync(Index, "cofee chat"));
+    }
+
     [DatabaseFact]
     public async Task Candidates_AreCachedPerIndex_ButABlocklistChangeAppliesAtOnce()
     {
@@ -515,12 +549,13 @@ public sealed class SuggestionSourceDatabaseTests
         CacheHelper.TouchKey($"{IndexSettingsInfo.OBJECT_TYPE}|all");
     }
 
-    private static SuggestionSource Source(int cacheMinutes, int maxCandidates = 2_000, IndexSettingsProvider? indexSettings = null)
+    private static SuggestionSource Source(int cacheMinutes, int maxCandidates = 2_000, IndexSettingsProvider? indexSettings = null, string[]? excludedSources = null)
     {
         var services = KenticoServices.Value;
         var options = new SuiteSearchOptions();
         options.Suggestions.CacheMinutes = cacheMinutes;
         options.Suggestions.MaxCandidates = maxCandidates;
+        options.Suggestions.ExcludedSources = excludedSources ?? [];
         options.SearchFields[Index] = new() { ["Title"] = 1f };
         return new SuggestionSource(
             services.GetRequiredService<IInfoProvider<SearchDailyInfo>>(),
@@ -588,12 +623,12 @@ public sealed class SuggestionSourceDatabaseTests
         CacheHelper.TouchKey($"{BlockedSuggestionInfo.OBJECT_TYPE}|all");
     }
 
-    private static SearchDailyInfo Row(string day, string? queryText, int searches, int zero = 0, string index = Index, string? language = null)
+    private static SearchDailyInfo Row(string day, string? queryText, int searches, int zero = 0, string index = Index, string? language = null, string? source = null)
     {
         var buckets = new int[SearchDailyInfo.LatencyBucketCount];
         buckets[0] = searches;
         var info = DailyRollupStore.ToInfo(new DailyKpi(
-            DateOnly.Parse(day, CultureInfo.InvariantCulture), index, queryText ?? string.Empty, searches, zero, searches, 0, 0, 0, 0, 0, 1, buckets, LanguageName: language));
+            DateOnly.Parse(day, CultureInfo.InvariantCulture), index, queryText ?? string.Empty, searches, zero, searches, 0, 0, 0, 0, 0, 1, buckets, Endpoint: source, LanguageName: language));
         if (queryText is null)
         {
             info.SetValue(nameof(SearchDailyInfo.QueryText), null);

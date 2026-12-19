@@ -182,6 +182,13 @@ public sealed class SuiteSuggestionOptions
 
     /// <summary>How long the candidates of an index are cached; blocklist changes apply at once regardless. 0 disables caching. Default 60, range 0–1440.</summary>
     public int CacheMinutes { get; set; } = 60;
+
+    /// <summary>
+    /// Sources whose searches never feed suggestions or Did-you-mean popular searches, nor count toward their thresholds: the names searches
+    /// are recorded under (an endpoint's name, or the <c>Source</c> site code sets), matched trimmed and ignoring case. Page searches always
+    /// feed them. Default none; each name non-blank and at most 100 characters.
+    /// </summary>
+    public string[] ExcludedSources { get; set; } = [];
 }
 
 /// <summary>Synonym settings (<c>LuceneSuite:Synonyms</c>).</summary>
