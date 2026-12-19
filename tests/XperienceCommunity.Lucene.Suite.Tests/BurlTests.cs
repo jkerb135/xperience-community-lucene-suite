@@ -54,12 +54,16 @@ public sealed class BurlTests
             new IndexEventReusableItemModel(1, Guid.NewGuid(), "en", ArticlePage.CONTENT_TYPE_NAME, "lathe", false, 1, 1)),
     ]).GetAwaiter().GetResult();
 
-    // Bug: the model's filters are not bound as URL values (so the brand or price range is ignored), the hits returned are not the filtered
-    // search's, or the search page link loses the text or a filter.
+    // Bug: the model's filters, sent as top-level string arguments as small local models send them, are not bound as URL values (so the brand
+    // or price range is ignored), the hits returned are not the filtered search's, or the search page link loses the text or a filter.
     [Fact]
     public async Task ASearchWithBrandAndPrice_ReturnsItsHits_AndASearchUrlWithTheSameValues()
     {
-        var chat = new ScriptedChat(SearchThenSay("gouge", new() { ["brand"] = ["Hart"], ["price"] = ["..60"] }));
+        // Parsed from JSON, as a chat client hands the model's arguments over.
+        var arguments = JsonSerializer.Deserialize<Dictionary<string, object?>>("""{"text":"gouge","brand":"Hart","price":"..60"}""")!;
+        var chat = new ScriptedChat(sent => sent[^1].Contents.OfType<FunctionResultContent>().Any()
+            ? Say("Here is what I found.")
+            : new ChatResponse(new ChatMessage(ChatRole.Assistant, [new FunctionCallContent("call-1", BurlAssistant.ToolName, arguments)])));
         await using var host = await Start(chat);
 
         var answer = await Ask(host, Conversation(Question));
@@ -70,6 +74,28 @@ public sealed class BurlTests
         var link = new Uri(new Uri("http://store.test"), answer.SearchUrl);
         var query = QueryHelpers.ParseQuery(link.Query);
         Assert.Equal(("/search", "gouge", "Hart", "..60"), (link.AbsolutePath, query["q"].ToString(), query["brand"].ToString(), query["price"].ToString()));
+    }
+
+    // Bug: the tool's schema uses nullable types, defaults, enums or a nested filters object, which small local models (qwen2.5:7b on Ollama)
+    // answer without calling or fill wrongly, so Burl never searches with the filters the question names.
+    [Fact]
+    public async Task TheToolSchema_HasAPlainStringParameterPerVocabularyFilter_AndNoNullableTypesOrDefaults()
+    {
+        var chat = new ScriptedChat(SearchThenSay("gouge"));
+        await using var host = await Start(chat);
+
+        await Ask(host, Conversation(Question));
+
+        var schema = Assert.Single(chat.Options[0]!.Tools!.OfType<AIFunctionDeclaration>()).JsonSchema;
+        var properties = schema.GetProperty("properties").EnumerateObject().ToList();
+        Assert.Superset(new HashSet<string> { "text", "brand", "price" }, properties.Select(property => property.Name).ToHashSet());
+        Assert.All(properties, property =>
+        {
+            Assert.Equal("string", property.Value.GetProperty("type").GetString());
+            Assert.False(property.Value.TryGetProperty("default", out _), property.Name);
+            Assert.False(property.Value.TryGetProperty("enum", out _), property.Name);
+        });
+        Assert.False(schema.TryGetProperty("required", out _));
     }
 
     // Bug: Burl's search is recorded with the model's keywords instead of the visitor's question, under no source (so Search reports mix it
@@ -245,7 +271,7 @@ public sealed class BurlTests
             ? Say("Here is what I found.")
             : new ChatResponse(new ChatMessage(ChatRole.Assistant,
             [
-                new FunctionCallContent("call-1", BurlAssistant.ToolName, new Dictionary<string, object?> { ["text"] = "gouge", ["filters"] = new Dictionary<string, string[]> { ["brand"] = ["Crown"] } }),
+                new FunctionCallContent("call-1", BurlAssistant.ToolName, new Dictionary<string, object?> { ["text"] = "gouge", ["brand"] = "Crown" }),
                 new FunctionCallContent("call-2", BurlAssistant.ToolName, new Dictionary<string, object?> { ["text"] = "lathe" }),
             ])));
         await using var host = await Start(chat);
@@ -366,12 +392,15 @@ public sealed class BurlTests
         return (await response.Content.ReadFromJsonAsync<BurlAnswer>())!;
     }
 
-    /// <summary>The model's answers: a <c>search_store</c> call with <paramref name="text"/> and <paramref name="filters"/>, then a fixed text once the result is back.</summary>
+    /// <summary>
+    /// The model's answers: a <c>search_store</c> call with <paramref name="text"/> and each of <paramref name="filters"/> as an array argument,
+    /// then a fixed text once the result is back.
+    /// </summary>
     private static Func<IList<ChatMessage>, ChatResponse> SearchThenSay(string text, Dictionary<string, string[]>? filters = null) => sent =>
         sent[^1].Contents.OfType<FunctionResultContent>().Any()
             ? Say("Here is what I found.")
             : new ChatResponse(new ChatMessage(ChatRole.Assistant,
-                [new FunctionCallContent("call-1", BurlAssistant.ToolName, new Dictionary<string, object?> { ["text"] = text, ["filters"] = filters })]));
+                [new FunctionCallContent("call-1", BurlAssistant.ToolName, new Dictionary<string, object?>((filters ?? []).Select(filter => KeyValuePair.Create(filter.Key, (object?)filter.Value))) { ["text"] = text })]));
 
     /// <summary>A plain-text answer of the model.</summary>
     private static ChatResponse Say(string text) => new(new ChatMessage(ChatRole.Assistant, text));
@@ -442,10 +471,14 @@ public sealed class BurlTests
     {
         public List<List<ChatMessage>> Calls { get; } = [];
 
+        /// <summary>The options of each call, in the order of <see cref="Calls"/>.</summary>
+        public List<ChatOptions?> Options { get; } = [];
+
         public Task<ChatResponse> GetResponseAsync(IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)
         {
             var sent = messages.ToList();
             Calls.Add(sent);
+            Options.Add(options);
             return Task.FromResult(answer(sent));
         }
 

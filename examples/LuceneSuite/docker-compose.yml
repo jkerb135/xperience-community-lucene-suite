@@ -26,7 +26,7 @@ services:
     environment:
       OLLAMA_HOST: ollama:11434
       EMBEDDING_MODEL: ${EMBEDDING_MODEL:-nomic-embed-text}
-      CHAT_MODEL: ${CHAT_MODEL:-qwen2.5:7b}
+      CHAT_MODEL: ${CHAT_MODEL:-qwen3:8b}
     # A model already in the volume is only checked for updates, so a restart is quick.
     entrypoint: ["sh", "-c", "ollama pull \"$$EMBEDDING_MODEL\" && ollama pull \"$$CHAT_MODEL\""]
     restart: "no"

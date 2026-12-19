@@ -65,22 +65,32 @@ A body larger than 128 KB is refused before it is read. The endpoint is mapped o
 
 ## The search tool
 
-The model gets one tool, `search_store`, with two arguments: `text`, the search words (blank lists everything the filters allow), and `filters`, filter values by filter name, such as `{"brand": ["Hart"], "price": ["..60"]}`. Its description lists the filters of the declared search *Store*, read for the visitor's language with [`SuiteSearchPages.FilterVocabularyAsync`](chat-features#filters-a-chat-bot-may-set). `BurlAssistant.Describe` and `BurlAssistant.Values` (`Features/Burl/BurlAssistant.cs`) write it:
+The model gets one tool, `search_store`. Its arguments are `text`, the search words (blank lists everything the filters allow), and one argument per filter of the declared search *Store*, by the filter's name, such as `{"text": "gouge", "brand": "Hart", "price": "..60"}`. The filters are read for the visitor's language with [`SuiteSearchPages.FilterVocabularyAsync`](chat-features#filters-a-chat-bot-may-set). `BurlAssistant.Schema` and `BurlAssistant.Values` (`Features/Burl/BurlAssistant.cs`) build the tool's parameters from them:
 
 ```csharp
-private static string Describe(IReadOnlyList<SuiteFilterVocabularyEntry> vocabulary) =>
-    $"""
-    Searches the Heartwood Supply store's products and journal articles as the visitor and returns at most {MaxHits} hits with the total, the
-    store's search page URL for the same search, and the filters or values that were not applied. Filters (name, label: values):
-    {string.Join("\n", vocabulary.Select(entry => $"- {entry.Name}, {entry.Label}: {Values(entry)}"))}
-    """;
+private static JsonElement Schema(IReadOnlyList<SuiteFilterVocabularyEntry> vocabulary)
+{
+    var properties = new JsonObject { [TextParameter] = Parameter("What the visitor is looking for, in a few words, for example \"bowl gouge\".") };
+    foreach (var entry in vocabulary)
+    {
+        properties[entry.Name] = Parameter(entry.Values is null ? Values(entry) : $"{entry.Label}. {Values(entry)}");
+    }
+
+    return JsonSerializer.SerializeToElement(new JsonObject { ["type"] = "object", ["properties"] = properties });
+
+    static JsonObject Parameter(string description) => new() { ["type"] = "string", ["description"] = description };
+}
 
 private static string Values(SuiteFilterVocabularyEntry entry) => entry.Values is { } listed
-    ? string.Join(", ", listed.Select(value => value.Label == value.Value ? value.Value : $"{value.Value} ({value.Label})"))
+    ? "One of: " + string.Join(", ", listed.Select(value => value.Label == value.Value ? value.Value : $"{value.Value} ({value.Label})"))
     : entry.RangeType == SuiteValueType.DateTime
-        ? "one value from..to of ISO dates (yyyy-MM-dd); either side may be empty"
-        : "one value min..max of plain numbers; either side may be empty";
+        ? $"Two dots between the earliest and latest {entry.Label} as ISO dates (yyyy-MM-dd), either side may be empty: \"..2024-12-31\" is until 2024-12-31, \"2024-01-01..\" is from 2024-01-01, \"2024-01-01..2024-12-31\" is between"
+        : $"Two dots between the lowest and highest {entry.Label}, either side may be empty: \"..150\" is under 150, \"50..\" is over 50, \"50..150\" is between";
 ```
+
+Every parameter is a plain string, and the schema has no nullable types, defaults, `enum` lists or required parameters, and no nested filters object. Small local models need that shape: with `qwen2.5:7b` on Ollama, a schema with nullable types or `enum` lists made the model answer without calling the tool, and a nested `filters` object got its values at the top level, where they were lost. `AIFunctionFactory.Create` writes nullable types and defaults for optional parameters, so the tool is a small `AIFunction` subclass that returns this schema. A model that sends an array for a filter still gets each value checked, and an empty argument sets nothing. A range's description shows the two-dot format by example: described only as `min..max`, `qwen3:8b` sent a price of `0.149`, which the binder refuses, and with the examples it sent `..150`.
+
+The model matters as much as the schema: on the same three questions, three runs each, `qwen3:8b` with thinking off called the tool 9 times of 9 and `qwen2.5:7b` 4 times of 9, so a smaller local model searches less reliably and Burl more often [searches the question itself](#one-search-per-question).
 
 The model's values are never trusted. `BurlAssistant.SearchAsync` keeps a filter only when the vocabulary lists its name (ignoring case), and of a listed filter only the values the vocabulary lists (ignoring case, sent as listed: `hart` becomes `Hart`). A range filter lists no values, so its values pass on and the binder refuses those outside the range format. The kept values then go through `ISuiteSearchBinder.Bind` (namespace `XperienceCommunity.Lucene.Suite.Filters`), exactly as a visitor's URL values would:
 
@@ -150,8 +160,8 @@ Behind a reverse proxy, load balancer or CDN, the client address is the proxy's,
 
 - **The endpoint keeps no conversation.** The browser sends the text turns with every question. A failure is logged with the exception's type only, because a provider's exception message can quote the conversation, and the model loop is built without the site's services, so the function invoker logs neither messages nor tool arguments.
 - **The conversation lives in the tab.** The panel keeps it in `sessionStorage` under the key `hw-burl` (the text turns, their rows and the hourly block), so it follows the visitor from page to page and is gone when the tab closes. **New conversation** removes it. When the browser blocks storage, it lasts for the page only.
-- **The visitor's question is recorded as the search.** The question's one search is a submitted search of the visitor under the source **Burl** (`BurlAssistant.Source`), recorded with the visitor's last message as its text (`RecordedQuery`) rather than the words the model chose, so [Search reports](search-reports#source) show what shoppers asked. The questions stay out of the query suggestions and Did-you-mean popular searches other visitors see: the store's `appsettings.json` lists `Burl` in [`LuceneSuite:Suggestions:ExcludedSources`](configuration#suggestions). The text gets the search box's treatment: emails and long numbers are replaced at capture, and it is kept and deleted like any search text ([Where search text is stored](configuration#where-search-text-is-stored)). Removing anything else personal from it is your site's job, as for Kentico's activities and form submissions ([Removing a contact's search text](configuration#removing-a-contacts-search-text)). The panel's first-open note says so.
-- **What the model provider receives.** Every message of the conversation, the tool's description with the filters' names, labels and values, and the tool's results. With Claude these go to Anthropic; with the local Ollama model they stay on your server. The panel names the provider in its header and, on first open, tells the visitor to leave out personal details.
+- **The visitor's question is recorded as the search.** The question's one search is a submitted search of the visitor under the source **Burl** (`BurlAssistant.Source`), recorded with the visitor's last message as its text (`RecordedQuery`) rather than the words the model chose, so [Search reports](search-reports#source) show what shoppers asked. The questions stay out of the query suggestions, the Did-you-mean popular searches and the search page's [Popular searches](example-store-scenarios#popular-searches) other visitors see: the store's `appsettings.json` lists `Burl` in [`LuceneSuite:Suggestions:ExcludedSources`](configuration#suggestions). The text gets the search box's treatment: emails and long numbers are replaced at capture, and it is kept and deleted like any search text ([Where search text is stored](configuration#where-search-text-is-stored)). Removing anything else personal from it is your site's job, as for Kentico's activities and form submissions ([Removing a contact's search text](configuration#removing-a-contacts-search-text)). The panel's first-open note says so.
+- **What the model provider receives.** Every message of the conversation, the tool's description and parameters with the filters' names, labels and values, and the tool's results. With Claude these go to Anthropic; with the local Ollama model they stay on your server. The panel names the provider in its header and, on first open, tells the visitor to leave out personal details.
 - **The search runs with the visitor's own access.** A signed-in member's search finds the members-only items their roles open, so their titles, categories, prices and summaries go to the model provider for that member. The tool's filter values never include a value that only members' items hold, because `FilterVocabularyAsync` lists values from public documents only.
 
 ## The files
@@ -160,7 +170,7 @@ All paths are under `examples/LuceneSuite`:
 
 | File | What it holds |
 |---|---|
-| `Features/Burl/BurlAssistant.cs` | The system prompt, the `search_store` tool and its description, the value checks, the binding and the search, which hits the answer names, and the request rules. |
+| `Features/Burl/BurlAssistant.cs` | The system prompt, the `search_store` tool with its description and parameters, the value checks, the binding and the search, which hits the answer names, and the request rules. |
 | `Features/Burl/BurlEndpoints.cs` | `AddBurl`, `MapBurl`, the request and answer records (`BurlRequest`, `BurlMessage`, `BurlAnswer`, `BurlStatus`) and `BurlRateLimitPolicy`. |
 | `Features/Burl/BurlOptions.cs` | The `Heartwood:Burl` settings and their ranges. |
 | `Features/Burl/BurlLauncherViewComponent.cs` | The panel's mount point: an empty `div` with `data-burl` (the endpoint URL), `data-provider` (`anthropic` or `local`), `data-language` and `data-events` (the Suite's events URL, for the rows' click beacons). It renders nothing when Burl is off or no chat client is registered, in preview and Page Builder edit mode, and on British English pages. |

@@ -645,7 +645,7 @@ Every product page ends with **Related tools**: up to four other products like i
 
 ## AI search with local models
 
-The store runs every AI feature of the Suite on local models: embeddings from `nomic-embed-text` for meaning, and the chat model `qwen2.5:7b` for natural-language filters, AI review, relevance drafts and the Burl chat assistant. Search text stays on the machine. All of it is off until you start the models and turn it on.
+The store runs every AI feature of the Suite on local models: embeddings from `nomic-embed-text` for meaning, and the chat model `qwen3:8b` for natural-language filters, AI review, relevance drafts and the Burl chat assistant. Search text stays on the machine. All of it is off until you start the models and turn it on.
 
 ### Start the models
 
@@ -655,7 +655,7 @@ The store runs every AI feature of the Suite on local models: embeddings from `n
    docker compose -f examples/LuceneSuite/docker-compose.yml up -d
    ```
 
-   `docker-compose.yml` serves Ollama on `127.0.0.1:11434`, the default of `Heartwood:Ollama:BaseUrl`, and its `models` service pulls `nomic-embed-text` and `qwen2.5:7b` once (about 5 GB together), then exits. With an NVIDIA GPU, add `-f examples/LuceneSuite/docker-compose.gpu.yml` after the first file so the models run on the GPU (on Windows, Docker Desktop with the WSL 2 backend); without it they run on the CPU. To pull other models, set `EMBEDDING_MODEL` or `CHAT_MODEL` before `docker compose up -d`, and set `Heartwood__Ollama__Model` or `Heartwood__Ollama__ChatModel` to match. `docker compose -f examples/LuceneSuite/docker-compose.yml down` stops it; add `-v` to delete the models too.
+   `docker-compose.yml` serves Ollama on `127.0.0.1:11434`, the default of `Heartwood:Ollama:BaseUrl`, and its `models` service pulls `nomic-embed-text` and `qwen3:8b` once (about 5.5 GB together), then exits. With an NVIDIA GPU, add `-f examples/LuceneSuite/docker-compose.gpu.yml` after the first file so the models run on the GPU (on Windows, Docker Desktop with the WSL 2 backend); without it they run on the CPU. To pull other models, set `EMBEDDING_MODEL` or `CHAT_MODEL` before `docker compose up -d`, and set `Heartwood__Ollama__Model` or `Heartwood__Ollama__ChatModel` to match. `docker compose -f examples/LuceneSuite/docker-compose.yml down` stops it; add `-v` to delete the models too.
 2. Start the store with the models on and longer chat timeouts, in the same PowerShell window:
 
    ```powershell
@@ -677,7 +677,7 @@ When it worked, **Search reports** shows **Review with AI** at the top, and a pr
 
 ### Chat features from Claude
 
-Claude Haiku 5.5 can answer the chat features instead of `qwen2.5:7b`, while Ollama keeps making the embeddings. Masked search text and the store's public page text then go to Anthropic's servers ([Chat features › Privacy](chat-features#privacy)), and each call is billed to the Anthropic account of the API key.
+Claude Haiku 5.5 can answer the chat features instead of `qwen3:8b`, while Ollama keeps making the embeddings. Masked search text and the store's public page text then go to Anthropic's servers ([Chat features › Privacy](chat-features#privacy)), and each call is billed to the Anthropic account of the API key.
 
 1. Create an API key in the [Claude Console](https://platform.claude.com) under **API keys**.
 2. Store the key in the store's user secrets, from the repository root. The prompt hides the key, and the command line holds only the variable name:
@@ -778,7 +778,7 @@ What it shows about the Suite:
 
 ## Popular searches
 
-An empty search page (`/search`, `/search/mvc`, `/search/htmx`, `/search/tag-helpers`) lists up to 6 **Popular searches**: the most searched queries of the last 30 complete UTC days, from `ISuiteSearchMetrics.Queries` ([Read search metrics](analytics-from-code#read-search-metrics)). `Features/Search/PopularSearchesViewComponent.cs` keeps a query only when:
+An empty search page (`/search`, `/search/mvc`, `/search/htmx`, `/search/tag-helpers`) lists up to 6 **Popular searches**: the most searched queries of the last 30 complete UTC days, from `ISuiteSearchMetrics.Queries` ([Read search metrics](analytics-from-code#read-search-metrics)). Questions asked through Burl never appear there: the list counts only the searches suggestions are made from (`SuiteSearchSource.Suggestible`), and the store lists Burl in [`Suggestions:ExcludedSources`](configuration#suggestions). `Features/Search/PopularSearchesViewComponent.cs` keeps a query only when:
 
 - it has text, is not a browse and has no `{email}` or `{number}` placeholder;
 - `ISuiteSuggestions.SuggestAsync` returns that exact text, so blocked suggestions and the suggestion minimum apply. Report rows pass only the surfacing threshold, which is meant for the admin, not for a public page.

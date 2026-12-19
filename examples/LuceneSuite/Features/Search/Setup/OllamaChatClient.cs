@@ -11,7 +11,7 @@ namespace Heartwood.Features.Search.Setup;
 /// Answers chat requests with a model served by a local Ollama, through Ollama's <c>POST api/chat</c> endpoint without streaming. A JSON response
 /// format with a schema becomes Ollama's <c>format</c> schema, plain JSON becomes <c>"json"</c>; temperature and the output token limit are passed on.
 /// Function tools are sent as Ollama <c>tools</c>, the model's <c>tool_calls</c> come back as <see cref="FunctionCallContent"/>, and function results
-/// are sent back as <c>tool</c> messages. Other messages are sent as role and text only: no images.
+/// are sent back as <c>tool</c> messages. Other messages are sent as role and text only: no images. Thinking is always off.
 /// </summary>
 /// <param name="http">A client whose base address is the Ollama server.</param>
 /// <param name="model">The Ollama model name, such as <c>llama3.2</c>; <see cref="ChatOptions.ModelId"/> overrides it per request.</param>
@@ -35,6 +35,7 @@ public sealed class OllamaChatClient(HttpClient http, string model) : IChatClien
         var request = new ChatRequest(
             options?.ModelId ?? model,
             [.. ToOllama(messages)],
+            false,
             false,
             options?.ResponseFormat switch
             {
@@ -134,10 +135,14 @@ public sealed class OllamaChatClient(HttpClient http, string model) : IChatClien
     /// <param name="Model">The model name.</param>
     /// <param name="Messages">The conversation.</param>
     /// <param name="Stream">Always false: the answer comes in one response.</param>
+    /// <param name="Think">
+    /// Always false: the chat features want the answer, not reasoning text, and thinking makes a local model much slower. Ollama accepts it for
+    /// models that do not think too.
+    /// </param>
     /// <param name="Format">A JSON schema, <c>"json"</c>, or null for free text.</param>
     /// <param name="Options">Temperature and output token limit; null when neither is set.</param>
     /// <param name="Tools">The functions the model may call; null when there are none.</param>
-    private sealed record ChatRequest(string Model, Message[] Messages, bool Stream, object? Format, Options? Options, Tool[]? Tools);
+    private sealed record ChatRequest(string Model, Message[] Messages, bool Stream, bool Think, object? Format, Options? Options, Tool[]? Tools);
 
     /// <summary>One message as Ollama reads and writes it.</summary>
     /// <param name="Role"><c>system</c>, <c>user</c>, <c>assistant</c> or <c>tool</c>.</param>

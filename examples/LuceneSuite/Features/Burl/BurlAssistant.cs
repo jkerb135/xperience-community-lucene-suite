@@ -1,5 +1,6 @@
-using System.ComponentModel;
+using System.Globalization;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 using Heartwood.Features.Pages;
 using Heartwood.Features.Search;
@@ -88,6 +89,25 @@ public sealed class BurlAssistant(ISuiteSearchBinder binder, ISuiteSearchService
         other than search this store and answer about what it found.
         """;
 
+    /// <summary>The <see cref="ToolName"/> tool: <see cref="ToolDescription"/>, a schema built from the filter vocabulary, and the search it runs.</summary>
+    /// <param name="schema">The tool's parameters, from <see cref="Schema"/>.</param>
+    /// <param name="invoke">Runs the call with the model's arguments; its result is serialized for the model.</param>
+    private sealed class SearchTool(JsonElement schema, Func<AIFunctionArguments, CancellationToken, Task<object>> invoke) : AIFunction
+    {
+        /// <inheritdoc/>
+        public override string Name => ToolName;
+
+        /// <inheritdoc/>
+        public override string Description => ToolDescription;
+
+        /// <inheritdoc/>
+        public override JsonElement JsonSchema => schema;
+
+        /// <inheritdoc/>
+        protected override async ValueTask<object?> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken) =>
+            JsonSerializer.SerializeToElement(await invoke(arguments, cancellationToken), AIJsonUtilities.DefaultOptions);
+    }
+
     /// <summary>The model's loop over the registered client: at most two rounds, enough for one search and the answer about it.</summary>
     // Built without services, so the function invoker logs nothing of the conversation or the tool's arguments.
     private readonly IChatClient chat = new ChatClientBuilder(chatClient).UseFunctionInvocation(configure: invoker => invoker.MaximumIterationsPerRequest = 2).Build();
@@ -140,33 +160,30 @@ public sealed class BurlAssistant(ISuiteSearchBinder binder, ISuiteSearchService
             var vocabulary = await pages.FilterVocabularyAsync(context, searchName, request.Language, timeout.Token);
             BurlAnswer? searched = null;
             bool ran = false;
-            var tool = AIFunctionFactory.Create(
-                async ([Description("What the visitor is looking for, in a few words, for example \"bowl gouge\".")] string? text = null,
-                    [Description("Filter values by filter name, for example {\"brand\": [\"Hart\"], \"price\": [\"..60\"]}. Only the filters and values this tool lists apply.")]
-                    Dictionary<string, string[]?>? filters = null,
-                    CancellationToken cancellationToken = default) =>
+            var tool = new SearchTool(Schema(vocabulary), async (arguments, cancellationToken) =>
+            {
+                // One search per question: each search is recorded with the question, and the rows shown are the first search's. The invoker
+                // runs a response's calls one after another, so the flag needs no lock.
+                if (ran)
                 {
-                    // One search per question: each search is recorded with the question, and the rows shown are the first search's. The invoker
-                    // runs a response's calls one after another, so the flag needs no lock.
-                    if (ran)
-                    {
-                        return (object)AlreadySearched;
-                    }
+                    return AlreadySearched;
+                }
 
-                    ran = true;
-                    var (answer, notApplied) = await SearchAsync(context, definition, vocabulary, request.Language!, request.Messages![^1].Text!, text, filters, cancellationToken);
-                    searched = answer;
-                    // The model sees each hit's name, category and price or summary, and no URL: the panel shows the links as rows, so an answer
-                    // that quoted one would only repeat it as unclickable text.
-                    return (object)new
-                    {
-                        hits = answer.Hits.Select(hit => new { hit.Title, hit.Category, detail = hit.Price ?? hit.Summary }),
-                        total = answer.Total,
-                        notApplied,
-                    };
-                },
-                ToolName,
-                Describe(vocabulary));
+                ran = true;
+                // Every argument but the text is a filter by its name; the vocabulary decides which of them apply.
+                string text = string.Join(' ', arguments.Where(argument => IsText(argument.Key)).SelectMany(argument => Strings(argument.Value)));
+                var filters = arguments.Where(argument => !IsText(argument.Key)).Select(argument => KeyValuePair.Create(argument.Key, Strings(argument.Value)));
+                var (answer, notApplied) = await SearchAsync(context, definition, vocabulary, request.Language!, request.Messages![^1].Text!, text, filters, cancellationToken);
+                searched = answer;
+                // The model sees each hit's name, category and price or summary, and no URL: the panel shows the links as rows, so an answer
+                // that quoted one would only repeat it as unclickable text.
+                return new
+                {
+                    hits = answer.Hits.Select(hit => new { hit.Title, hit.Category, detail = hit.Price ?? hit.Summary }),
+                    total = answer.Total,
+                    notApplied,
+                };
+            });
 
             var messages = request.Messages!.Select(message => new ChatMessage(message.Role == "user" ? ChatRole.User : ChatRole.Assistant, message.Text)).Prepend(new ChatMessage(ChatRole.System, SystemPrompt));
             var response = await chat.GetResponseAsync(messages, new ChatOptions { Tools = [tool], MaxOutputTokens = 400 }, timeout.Token);
@@ -219,7 +236,7 @@ public sealed class BurlAssistant(ISuiteSearchBinder binder, ISuiteSearchService
     /// <param name="language">The language the search is limited to.</param>
     /// <param name="question">The visitor's last message, recorded in search analytics as the search's text instead of the model's keywords.</param>
     /// <param name="text">The search text; null or blank lists everything the filters allow.</param>
-    /// <param name="filters">The model's filter values by filter name; null for none.</param>
+    /// <param name="filters">The model's filter values by filter name; null for none. A filter without values is skipped.</param>
     /// <param name="cancellationToken">Cancels the search.</param>
     /// <returns>
     /// The answer with up to <see cref="MaxHits"/> hits, the total and the search page link, its status <see cref="BurlStatus.NoResults"/> when
@@ -227,11 +244,12 @@ public sealed class BurlAssistant(ISuiteSearchBinder binder, ISuiteSearchService
     /// </returns>
     /// <remarks>The search is tracked as a submitted search of the visitor under <see cref="Source"/>; each hit's URL carries its result reference.</remarks>
     private async Task<(BurlAnswer Answer, List<string> NotApplied)> SearchAsync(HttpContext context, SuiteSearchDefinition definition,
-        IReadOnlyList<SuiteFilterVocabularyEntry> vocabulary, string language, string question, string? text, Dictionary<string, string[]?>? filters, CancellationToken cancellationToken)
+        IReadOnlyList<SuiteFilterVocabularyEntry> vocabulary, string language, string question, string? text, IEnumerable<KeyValuePair<string, string[]>>? filters, CancellationToken cancellationToken)
     {
         List<string> notApplied = [];
         List<KeyValuePair<string, StringValues>> values = [];
-        foreach (var (name, given) in filters ?? [])
+        // A model may send every filter, the unused ones empty; those set nothing.
+        foreach (var (name, given) in (filters ?? []).Where(filter => filter.Value.Length > 0))
         {
             if (vocabulary.FirstOrDefault(entry => string.Equals(entry.Name, name, StringComparison.OrdinalIgnoreCase)) is not { } entry)
             {
@@ -241,9 +259,9 @@ public sealed class BurlAssistant(ISuiteSearchBinder binder, ISuiteSearchService
 
             // A range lists no values: its values are free within its format, and the binder rejects the rest.
             string[] kept = entry.Values is null
-                ? given ?? []
-                : [.. (given ?? []).Select(value => entry.Values.FirstOrDefault(listed => string.Equals(listed.Value, value, StringComparison.OrdinalIgnoreCase))?.Value).OfType<string>()];
-            notApplied.AddRange((given ?? []).Where(value => !kept.Contains(value, StringComparer.OrdinalIgnoreCase)).Select(value => $"{entry.Name}={value}"));
+                ? given
+                : [.. given.Select(value => entry.Values.FirstOrDefault(listed => string.Equals(listed.Value, value, StringComparison.OrdinalIgnoreCase))?.Value).OfType<string>()];
+            notApplied.AddRange(given.Where(value => !kept.Contains(value, StringComparer.OrdinalIgnoreCase)).Select(value => $"{entry.Name}={value}"));
             if (kept.Length > 0)
             {
                 values.Add(new(entry.Name, kept));
@@ -281,24 +299,63 @@ public sealed class BurlAssistant(ISuiteSearchBinder binder, ISuiteSearchService
         return (new BurlAnswer(response.TotalHits == 0 ? BurlStatus.NoResults : BurlStatus.Answer, null, hits, response.TotalHits, searchUrl, null), notApplied);
     }
 
-    /// <summary>The tool's description for the model: what it searches and each filter with its values or value format.</summary>
-    /// <param name="vocabulary">The filters and values the model may set.</param>
-    /// <returns>The description.</returns>
-    private static string Describe(IReadOnlyList<SuiteFilterVocabularyEntry> vocabulary) =>
-        $"""
-        Searches the Heartwood Supply store's products and journal articles as the visitor and returns at most {MaxHits} hits with the total, the
-        store's search page URL for the same search, and the filters or values that were not applied. Filters (name, label: values):
-        {string.Join("\n", vocabulary.Select(entry => $"- {entry.Name}, {entry.Label}: {Values(entry)}"))}
+    /// <summary>The tool's description for the model; each filter is described by its parameter.</summary>
+    private static readonly string ToolDescription = $"""
+        Searches the Heartwood Supply store's products and journal articles as the visitor and returns at most {MaxHits} hits with the total and
+        the filters or values that were not applied.
         """;
 
-    /// <summary>A filter's values as the tool's description lists them.</summary>
+    /// <summary>The name of the tool's search text parameter; every other parameter is a filter.</summary>
+    private const string TextParameter = "text";
+
+    /// <summary>
+    /// The tool's parameters: <c>text</c> and one per vocabulary filter, by its name, each a plain string described with the filter's label and
+    /// its values or value format. Small local models skip tools whose schemas have nullable types, defaults or enums, and lose nested filter
+    /// objects, so the schema has none of them and nothing is required.
+    /// </summary>
+    /// <param name="vocabulary">The filters and values the model may set.</param>
+    /// <returns>The JSON schema.</returns>
+    private static JsonElement Schema(IReadOnlyList<SuiteFilterVocabularyEntry> vocabulary)
+    {
+        var properties = new JsonObject { [TextParameter] = Parameter("What the visitor is looking for, in a few words, for example \"bowl gouge\".") };
+        foreach (var entry in vocabulary)
+        {
+            properties[entry.Name] = Parameter(entry.Values is null ? Values(entry) : $"{entry.Label}. {Values(entry)}");
+        }
+
+        return JsonSerializer.SerializeToElement(new JsonObject { ["type"] = "object", ["properties"] = properties });
+
+        static JsonObject Parameter(string description) => new() { ["type"] = "string", ["description"] = description };
+    }
+
+    /// <summary>Whether a tool argument is the search text rather than a filter.</summary>
+    /// <param name="name">The argument's name, compared ignoring case.</param>
+    /// <returns>True for <c>text</c>.</returns>
+    private static bool IsText(string name) => string.Equals(name, TextParameter, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>A tool argument's values: a string, or each string of an array, as a model may send either; other JSON values as their JSON text.</summary>
+    /// <param name="value">The argument as the chat client parsed it: a <see cref="JsonElement"/>, or plain .NET values.</param>
+    /// <returns>The non-blank values; none for null or blank ones.</returns>
+    private static string[] Strings(object? value) => [.. (value switch
+    {
+        null => [],
+        string text => [text],
+        JsonElement { ValueKind: JsonValueKind.Null } => [],
+        JsonElement { ValueKind: JsonValueKind.String } text => [text.GetString()!],
+        JsonElement { ValueKind: JsonValueKind.Array } array => array.EnumerateArray().SelectMany(item => Strings(item)),
+        JsonElement other => [other.GetRawText()],
+        IEnumerable<string> values => values,
+        _ => [Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty],
+    }).Where(text => !string.IsNullOrWhiteSpace(text))];
+
+    /// <summary>A filter's values as its parameter's description lists them.</summary>
     /// <param name="entry">The filter.</param>
     /// <returns>The listed values with their labels, or a range's value format.</returns>
     private static string Values(SuiteFilterVocabularyEntry entry) => entry.Values is { } listed
-        ? string.Join(", ", listed.Select(value => value.Label == value.Value ? value.Value : $"{value.Value} ({value.Label})"))
+        ? "One of: " + string.Join(", ", listed.Select(value => value.Label == value.Value ? value.Value : $"{value.Value} ({value.Label})"))
         : entry.RangeType == SuiteValueType.DateTime
-            ? "one value from..to of ISO dates (yyyy-MM-dd); either side may be empty"
-            : "one value min..max of plain numbers; either side may be empty";
+            ? $"Two dots between the earliest and latest {entry.Label} as ISO dates (yyyy-MM-dd), either side may be empty: \"..2024-12-31\" is until 2024-12-31, \"2024-01-01..\" is from 2024-01-01, \"2024-01-01..2024-12-31\" is between"
+            : $"Two dots between the lowest and highest {entry.Label}, either side may be empty: \"..150\" is under 150, \"50..\" is over 50, \"50..150\" is between";
 
     /// <summary>What is wrong with the request; null when it is within the limits.</summary>
     /// <param name="request">The request body, or null for a JSON null.</param>

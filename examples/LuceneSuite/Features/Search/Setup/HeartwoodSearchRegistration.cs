@@ -93,7 +93,7 @@ public static class HeartwoodSearchRegistration
             // LuceneSuite:Chat timeouts cancel a call, so the HTTP client sets none of its own. Claude, when turned on below, answers instead.
             if (!configuration.GetValue<bool>("Heartwood:Anthropic:Enabled"))
             {
-                string chatModel = configuration["Heartwood:Ollama:ChatModel"] ?? "qwen2.5:7b";
+                string chatModel = configuration["Heartwood:Ollama:ChatModel"] ?? "qwen3:8b";
                 services.AddHttpClient("OllamaChat", client =>
                     {
                         client.BaseAddress = baseUrl;

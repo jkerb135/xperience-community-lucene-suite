@@ -11,7 +11,8 @@ namespace XperienceCommunity.Lucene.Suite.Tests;
 public sealed class OllamaChatClientTests
 {
     // Bug: the model, a message or the answer's schema is not sent (so Ollama answers free text the Suite cannot read), the options are sent
-    // under names Ollama ignores, or the answer's text or a cut-off answer is lost.
+    // under names Ollama ignores, thinking stays on (so a thinking model such as qwen3 spends the time and token limit on reasoning), or the
+    // answer's text or a cut-off answer is lost.
     [Fact]
     public async Task SendsTheModelMessagesSchemaAndOptions_AndReadsTheAnswer()
     {
@@ -25,7 +26,7 @@ public sealed class OllamaChatClientTests
         using var request = JsonDocument.Parse(ollama.Body!);
         var root = request.RootElement;
         Assert.Equal("http://ollama.test/api/chat", ollama.Uri?.ToString());
-        Assert.Equal(("llama3.2", false), (root.GetProperty("model").GetString(), root.GetProperty("stream").GetBoolean()));
+        Assert.Equal(("llama3.2", false, false), (root.GetProperty("model").GetString(), root.GetProperty("stream").GetBoolean(), root.GetProperty("think").GetBoolean()));
         Assert.Equal(["system:Grade it.", "user:lathe"], root.GetProperty("messages").EnumerateArray().Select(m => $"{m.GetProperty("role").GetString()}:{m.GetProperty("content").GetString()}"));
         Assert.Equal("integer", root.GetProperty("format").GetProperty("properties").GetProperty("grade").GetProperty("type").GetString());
         Assert.Equal((0, 50), (root.GetProperty("options").GetProperty("temperature").GetDouble(), root.GetProperty("options").GetProperty("num_predict").GetInt32()));
