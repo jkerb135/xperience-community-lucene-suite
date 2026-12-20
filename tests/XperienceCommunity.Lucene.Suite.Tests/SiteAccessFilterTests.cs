@@ -307,6 +307,15 @@ public sealed class SiteAccessFilterTests
         Assert.Equal(found, Names(searched).Count());
     }
 
+    // Bug: a search whose results go to an AI service, run while a member is signed in, holds documents only members may see.
+    [Fact]
+    public async Task ASearchForAnAiService_NeverHoldsMembersOnlyDocuments_WhoeverIsSignedIn()
+    {
+        var service = Service("jane", [], index: Indexed, access: Rule(access => access.Everything()));
+
+        Assert.Equal(["acme", "globex"], Names(await service.SearchAsync(Request("report") with { IsForAiService = true })));
+    }
+
     // Bug: text the admin sends to an AI service holds an intranet's documents because the admin is opened on the intranet's host, which a filter
     // takes for a visitor's; or on the site, where the channel is known, a filter by host sends nothing.
     [Theory]
