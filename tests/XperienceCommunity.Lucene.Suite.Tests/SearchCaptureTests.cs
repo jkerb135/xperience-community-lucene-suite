@@ -37,7 +37,6 @@ public sealed class SearchCaptureTests
             Facets = new Dictionary<string, IReadOnlyList<string>> { ["Brand"] = ["a", "b"], ["Size"] = ["l"] },
             Filters = [SuiteFilter.Exists("Brand"), SuiteFilter.IntRange("Stock", 1, null)],
             FilterQuery = new global::Lucene.Net.Search.MatchAllDocsQuery(),
-            AccessFilter = new global::Lucene.Net.Search.MatchAllDocsQuery(),
             SearchId = searchId,
             Sequence = 4,
         });

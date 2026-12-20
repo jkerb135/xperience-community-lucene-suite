@@ -276,6 +276,7 @@ public sealed class HybridSearchTests
         var services = new ServiceCollection()
             .AddSingleton<HybridStrategy>()
             .AddSingleton<MemberRoleReader>(new StubMember([], context))
+            .AddSiteAccess()
             .AddSingleton(Microsoft.Extensions.Options.Options.Create(new LuceneSearchOptions { IncludeSecuredItems = true }))
             .AddSingleton(Microsoft.Extensions.Options.Options.Create(options))
             .AddSingleton<IConfiguration>(new ConfigurationBuilder().Build())

@@ -10,25 +10,31 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
+using XperienceCommunity.Lucene.Suite.Access;
 using XperienceCommunity.Lucene.Suite.Documents;
 using XperienceCommunity.Lucene.Suite.Rules;
 
 namespace XperienceCommunity.Lucene.Suite.Search;
 
-/// <summary>The access tokens a visitor holds, and whether the index may hold secured documents.</summary>
+/// <summary>
+/// What a visitor may see of an index: the access tokens they hold, whether the index may hold secured documents, and the site's registered
+/// access filters.
+/// </summary>
 /// <param name="Tokens">The values of the access field the visitor may see; read only when the searched index has the field.</param>
 /// <param name="SecuredItemsIndexed">
 /// Whether Kentico indexes secured items; an index without the access field then returns nothing, since it may hold secured documents
 /// without their access.
 /// </param>
-internal sealed record SuiteVisitorAccess(Lazy<IReadOnlyList<string>> Tokens, bool SecuredItemsIndexed)
+/// <param name="Site">Runs the index's registered access filters for the current visitor against the index's fields.</param>
+internal sealed record SuiteVisitorAccess(Lazy<IReadOnlyList<string>> Tokens, bool SecuredItemsIndexed, Func<FieldInfos, SiteAccessDecision> Site)
 {
     /// <summary>
     /// What the visitor of <paramref name="request"/> may see, as Kentico's page check decides: Kentico's preview sees public documents only, since
     /// a shareable preview link opens it to anyone; an admin search sees public documents, or what the query tester's assumed member would see;
-    /// any other request sees what the signed-in member may see. Searches, suggestions and Did you mean all build it here.
+    /// any other request sees what the signed-in member may see. The index's registered access filters narrow each of them. Searches, suggestions
+    /// and Did you mean all build it here.
     /// </summary>
-    /// <param name="request">The search, after <c>OnSearching</c>; a suggestion or Did you mean request passes one with its index alone.</param>
+    /// <param name="request">The search, after <c>OnSearching</c>; a suggestion or Did you mean request passes one with its index and language alone.</param>
     /// <param name="services">
     /// Resolves the member reader (only when the tokens are read; it reads the request's signed-in member, none in Kentico's preview) and Kentico
     /// Lucene's options and configuration.
@@ -45,17 +51,21 @@ internal sealed record SuiteVisitorAccess(Lazy<IReadOnlyList<string>> Tokens, bo
             new Lazy<IReadOnlyList<string>>(() => visitor.SignedInMember.Value
                 ? SuiteAccess.VisitorTokens(true, visitor.MemberRoles.Value)
                 : SuiteAccess.VisitorTokens(false, [])),
-            SecuredIndexed(services));
+            SecuredIndexed(services),
+            // Only the query tester may assume values; a visitor's search never does, whatever its request holds.
+            fields => services.GetRequiredService<SiteAccessFilters>().Decide(request.IndexName, request.LanguageName, fields, request.IsAdminSearch ? request.AssumedAccess : null));
     }
 
     /// <summary>
     /// What a visitor who is not signed in may see, failing closed as every search does: the definition of public documents for anything that
-    /// leaves the site or is shown to everyone.
+    /// leaves the site or is shown to everyone. The index's registered access filters narrow it, run for the current request.
     /// </summary>
+    /// <param name="indexName">The index read.</param>
     /// <param name="services">Resolves Kentico Lucene's options and configuration.</param>
     /// <returns>The access of a visitor who is not signed in.</returns>
-    public static SuiteVisitorAccess Public(IServiceProvider services) =>
-        new(new Lazy<IReadOnlyList<string>>(() => SuiteAccess.VisitorTokens(false, [])), SecuredIndexed(services));
+    public static SuiteVisitorAccess Public(string indexName, IServiceProvider services) =>
+        new(new Lazy<IReadOnlyList<string>>(() => SuiteAccess.VisitorTokens(false, [])), SecuredIndexed(services),
+            fields => services.GetRequiredService<SiteAccessFilters>().Decide(indexName, null, fields, null));
 
     /// <summary>The documents of <paramref name="reader"/>'s index this access may see, as <see cref="Filter(FieldInfos)"/> decides.</summary>
     /// <param name="reader">The index reader.</param>
@@ -71,13 +81,32 @@ internal sealed record SuiteVisitorAccess(Lazy<IReadOnlyList<string>> Tokens, bo
         services.GetService<IOptions<LuceneSearchOptions>>()?.Value.IncludeSecuredItems == true
             || bool.TryParse(services.GetService<IConfiguration>()?["CMSLuceneSearch:IncludeSecuredItems"], out bool configured) && configured;
 
+    /// <summary>The documents the visitor may see: those both their membership and the registered access filters let through.</summary>
+    /// <param name="fields">The searched index's fields.</param>
+    /// <returns>The filter, or null for none.</returns>
+    public Query? Filter(FieldInfos fields) => Decide(fields).Filter;
+
+    /// <summary>The documents the visitor may see, as <see cref="Filter(FieldInfos)"/> gives them, with the registered access filters applied.</summary>
+    /// <param name="fields">The searched index's fields.</param>
+    /// <returns>The filter (null for none) and the registered filters; runs the site's code.</returns>
+    public SiteAccessDecision Decide(FieldInfos fields)
+    {
+        var site = Site(fields);
+        return (MemberFilter(fields), site.Filter) switch
+        {
+            (null, _) => site,
+            ({ } member, null) => site with { Filter = member },
+            ({ } member, { } filter) => site with { Filter = new BooleanQuery { { member, Occur.MUST }, { filter, Occur.MUST } } },
+        };
+    }
+
     /// <summary>
     /// The documents whose access field holds one of the visitor's tokens. An index without the field holds no secured document while secured
     /// items are not indexed, so it is not filtered then; otherwise nothing matches (see <see cref="MissesField"/>).
     /// </summary>
     /// <param name="fields">The searched index's fields.</param>
     /// <returns>The filter, or null for none.</returns>
-    public Query? Filter(FieldInfos fields)
+    private Query? MemberFilter(FieldInfos fields)
     {
         if (fields.FieldInfo(SuiteAccess.FieldName) is not { IsIndexed: true })
         {
@@ -94,7 +123,7 @@ internal sealed record SuiteVisitorAccess(Lazy<IReadOnlyList<string>> Tokens, bo
         return any;
     }
 
-    /// <summary>Whether the index lacks the access field while secured items are indexed, so <see cref="Filter(FieldInfos)"/> shows nothing until it is rebuilt.</summary>
+    /// <summary>Whether the index lacks the access field while secured items are indexed, so a search shows nothing until it is rebuilt.</summary>
     /// <param name="fields">The searched index's fields.</param>
     /// <returns>True when the index must be rebuilt.</returns>
     public bool MissesField(FieldInfos fields) => SecuredItemsIndexed && fields.FieldInfo(SuiteAccess.FieldName) is not { IsIndexed: true };

@@ -155,7 +155,7 @@ public class SuiteSearchService : ISuiteSearchService
             throw new InvalidOperationException("OnSearching must not change IndexName.");
         }
 
-        // The caller's show-only restriction, viewed variant, admin origin, contact groups, assumed conditions and preview state survive a hook that returns a new request.
+        // The caller's show-only restriction, viewed variant, admin origin, contact groups, assumed conditions and access, and preview state survive a hook that returns a new request.
         request = searched with
         {
             ShowOnly = request.ShowOnly,
@@ -163,9 +163,10 @@ public class SuiteSearchService : ISuiteSearchService
             IsAdminSearch = request.IsAdminSearch,
             ContactGroups = request.ContactGroups,
             AssumedConditions = request.AssumedConditions,
+            AssumedAccess = request.AssumedAccess,
             IsPreview = request.IsPreview,
         };
-        // Set after the hook, so a host can narrow what the visitor sees with its own AccessFilter but never widen it.
+        // Set after the hook, so nothing it returns can widen what the visitor sees.
         request = request with { VisitorAccess = SuiteVisitorAccess.Of(request, serviceProvider, timeProvider.GetUtcNow().UtcDateTime) };
         SearchExecutor.Validate(request);
 
@@ -187,12 +188,12 @@ public class SuiteSearchService : ISuiteSearchService
 
         var mapped = OnSearched(request, response)
             ?? throw new InvalidOperationException("OnSearched returned null; return the response.");
-        return mapped with { Elapsed = stopwatch.Elapsed, LanguageName = request.LanguageName, TestVariant = response.TestVariant };
+        return mapped with { Elapsed = stopwatch.Elapsed, LanguageName = request.LanguageName, TestVariant = response.TestVariant, SiteAccess = response.SiteAccess };
     }
 
     /// <summary>
     /// Called before the request is validated and searched; returns the request to search. Rules, pins, the search and Did you mean all see
-    /// the returned request; analytics records the caller's, with the returned language. Use it to add filters, an access filter, a sort for the current visitor,
+    /// the returned request; analytics records the caller's, with the returned language. Use it to add filters or a sort for the current visitor,
     /// or to change <see cref="SuiteSearchRequest.LanguageName"/>; the returned language is validated and applied.
     /// </summary>
     /// <param name="request">The caller's request.</param>
@@ -202,7 +203,7 @@ public class SuiteSearchService : ISuiteSearchService
 
     /// <summary>
     /// Called with the scored query (text, synonym and typo variants, and rule boosts); returns the query to score with. Pins, hidden
-    /// items, filters and the access filter are applied to the returned query, so it changes scores but cannot show what they exclude.
+    /// items, filters and the visitor's access are applied to the returned query, so it changes scores but cannot show what they exclude.
     /// </summary>
     /// <param name="rankedQuery">The scored query the Suite built.</param>
     /// <param name="request">The request being searched (after <see cref="OnSearching"/>).</param>
@@ -434,6 +435,7 @@ public class SuiteSearchService : ISuiteSearchService
             DidYouMeanFailed = didYouMeanFailed,
             TestVariant = rankingFailed && variantMethod is not null ? testVariant! with { Included = false } : testVariant,
             TestRankingFailed = rankingFailed && variantMethod is not null,
+            SiteAccess = executor.SiteAccess,
         };
     }
 

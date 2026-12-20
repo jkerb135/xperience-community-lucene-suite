@@ -303,7 +303,7 @@ internal sealed class AiReviewService(IServiceProvider services, SearchReportSer
         }
 
         IReadOnlyList<string> fields = [.. indexSettings.GetOrDefaults(indexName).FieldWeights.Select(field => field.Key)];
-        var access = SuiteVisitorAccess.Public(services);
+        var access = SuiteVisitorAccess.Public(indexName, services);
         return searchService.UseSearcher(index, searcher => PublicTerms(searcher.IndexReader, access, fields, MaxTerms));
     }
 

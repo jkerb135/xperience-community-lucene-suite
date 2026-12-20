@@ -685,7 +685,7 @@ internal sealed class FixedSuggestionLists(
     IServiceProvider? services = null,
     IReadOnlyList<CuratedSuggestion>? curated = null)
     : SuggestionSource(null!, null!, null!, indexManager!, searchService!, queryFactory!, null!, Options.Create(new SuiteSearchOptions()), indexSettings!, stopwords ?? FixedStopwords.None, TimeProvider.System,
-        services ?? new ServiceCollection().AddSingleton<MemberRoleReader>(new StubMember([], null)).BuildServiceProvider())
+        services ?? new ServiceCollection().AddSingleton<MemberRoleReader>(new StubMember([], null)).AddSiteAccess().BuildServiceProvider())
 {
     /// <summary>No candidates and no blocks.</summary>
     public static FixedSuggestionLists None => new(SuggestionLists.Empty);

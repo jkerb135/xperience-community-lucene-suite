@@ -14,6 +14,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Lucene.Suite.AbTesting;
+using XperienceCommunity.Lucene.Suite.Access;
 using XperienceCommunity.Lucene.Suite.Ai;
 using XperienceCommunity.Lucene.Suite.Activities;
 using XperienceCommunity.Lucene.Suite.Analytics;
@@ -136,6 +137,13 @@ public static class LuceneSuiteServiceCollectionExtensions
         // Filter types registered with [assembly: RegisterSearchFilter] in Kentico's discoverable assemblies, plus the Suite's own.
         services.TryAddSingleton(_ => new SearchFilterRegistry(
             CMS.Core.AssemblyDiscoveryHelper.GetAssemblies(discoverableOnly: true).Append(typeof(SearchFilterRegistry).Assembly)));
+        // Access filters registered with [assembly: RegisterAccessFilter]; searches, suggestions and everything that leaves the site ask them.
+        services.TryAddSingleton(provider => new SiteAccessFilters(
+            CMS.Core.AssemblyDiscoveryHelper.GetAssemblies(discoverableOnly: true),
+            provider.GetRequiredService<IServiceScopeFactory>(),
+            provider.GetRequiredService<ILuceneIndexManager>(),
+            provider.GetRequiredService<TimeProvider>(),
+            provider.GetRequiredService<ILogger<SiteAccessFilters>>()));
         // Rule conditions and actions registered with [assembly: RegisterRuleCondition<T>] or RegisterRuleAction<T>, plus the Suite's own.
         services.TryAddSingleton(_ => new RuleTypeRegistry(
             CMS.Core.AssemblyDiscoveryHelper.GetAssemblies(discoverableOnly: true).Append(typeof(RuleTypeRegistry).Assembly)));

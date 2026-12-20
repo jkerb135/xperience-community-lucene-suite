@@ -104,7 +104,7 @@ internal sealed class SearchCaptureService(
                 IsSubmit = request.IsSubmit,
                 Page = request.Page,
                 PageSize = request.PageSize,
-                // Facet values plus typed filters; a raw FilterQuery or AccessFilter is opaque, so it is not counted.
+                // Facet values plus typed filters; a raw FilterQuery is opaque, so it is not counted.
                 FacetFilterCount = request.Facets.Values.Sum(values => values.Count) + request.Filters.Count,
                 DidYouMeanOf = request.DidYouMeanOf,
                 Endpoint = SourceName(request.Source),

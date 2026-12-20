@@ -105,13 +105,13 @@ public sealed class SearchFilterTests(ITestOutputHelper output)
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void AccessFilter_BindsEveryPin_WhateverTheRuleOption(bool respectFilters)
+    public void VisitorAccess_BindsEveryPin_WhateverTheRuleOption(bool respectFilters)
     {
         // P exists only in Czech; Q in English and Czech. Visitors may see English documents only.
         var p = Guid.NewGuid();
         var q = Guid.NewGuid();
         var index = Build([.. Products, new Product(p, 1, "cs"), new Product(q, 2, "cs"), new Product(q, 2, "en")]);
-        var request = Request("product") with { AccessFilter = new TermQuery(new Term("LanguageName", "en")) };
+        var request = Request("product") with { VisitorAccess = TestAccess.Only(new TermQuery(new Term("LanguageName", "en"))) };
 
         var response = Search(index, request, Rule(pin: p, respectFilters: respectFilters), Rule(pin: q, respectFilters: respectFilters, id: 2, position: 2));
 
@@ -193,7 +193,7 @@ public sealed class SearchFilterTests(ITestOutputHelper output)
         var index = Build(Products);
 
         Assert.ThrowsAny<Exception>(() => Search(index, Request("product") with { FilterQuery = new ThrowingQuery() }, Rule(pin: Products[0].Guid)));
-        Assert.ThrowsAny<Exception>(() => Search(index, Request("product") with { AccessFilter = new ThrowingQuery() }));
+        Assert.ThrowsAny<Exception>(() => Search(index, Request("product") with { VisitorAccess = TestAccess.Only(new ThrowingQuery()) }));
     }
 
     [Fact]
@@ -213,7 +213,7 @@ public sealed class SearchFilterTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void DidYouMeanCheck_CountsOnlyDocumentsTheAccessFilterAllows()
+    public void DidYouMeanCheck_CountsOnlyDocumentsTheRestrictionAllows()
     {
         // "coffee" matches two Czech documents, "tea" one English document.
         var directory = new RAMDirectory();

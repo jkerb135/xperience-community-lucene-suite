@@ -14,6 +14,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Primitives;
 
+using XperienceCommunity.Lucene.Suite.Access;
 using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.Chat;
 using XperienceCommunity.Lucene.Suite.ContentTypes;
@@ -38,7 +39,7 @@ public static class SuiteSearchEndpoints
     /// language it matches; a tag that matches none searches every language, and one that matches several without one being Kentico's preferred
     /// language, or a <c>lang</c> that is repeated, empty, too long or holds other than letters, digits and hyphens, gives 400. Without it the
     /// search shows Kentico's preferred language of the request. Because any visitor can widen the search to every language this way, the
-    /// language is not an access restriction; restrict what a search may return with <see cref="SuiteSearchRequest.AccessFilter"/>. Over <see cref="SuiteWidgetsOptions.SearchesPerMinute"/> per client
+    /// language is not an access restriction; restrict what a search may return with <see cref="ISuiteAccessFilter"/>. Over <see cref="SuiteWidgetsOptions.SearchesPerMinute"/> per client
     /// IP (<see cref="SuiteWidgetsOptions.TypeAheadPerMinute"/> with <see cref="SuiteSearchEndpointOptions.UseTypeAhead"/>) the endpoint answers 429 with
     /// <c>Retry-After</c> and <c>Lucene-Suite-Limit</c>. Every response is <c>no-store</c> and refuses output cache storage. Requires AddLuceneSuite and AddLuceneSuiteWidgets.
     /// Each hit's <c>data</c> comes from its projector: the endpoint's own (<see cref="SuiteSearchEndpointOptions.UseProjector{TProjector}"/>), else the

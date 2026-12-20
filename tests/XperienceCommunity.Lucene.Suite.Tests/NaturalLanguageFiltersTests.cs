@@ -231,7 +231,7 @@ public sealed class NaturalLanguageFiltersTests
     }
 
     // Bug: the facet values of documents only some members may see reach the chat provider, because the known values follow the visitor's access,
-    // or a host's OnSearching that replaces the access filter widens them.
+    // or a host's OnSearching that returns a new request widens them.
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -278,7 +278,7 @@ public sealed class NaturalLanguageFiltersTests
     /// <param name="maxFilterValues">The most known values per filter.</param>
     /// <param name="member">Whether an HR member is signed in.</param>
     /// <param name="logger">Receives the interpreter's log entries.</param>
-    /// <param name="widened">Whether the search's OnSearching replaces every request's access filter with one that matches everything.</param>
+    /// <param name="widened">Whether the search's OnSearching drops everything it is not meant to change, returning a new request.</param>
     /// <returns>The started host.</returns>
     private static Task<Host> Start(
         FakeChat? chat, bool enabled = true, int maxFilterValues = 50, bool member = false, RecordingLogger<NaturalLanguageFilters>? logger = null, bool widened = false) =>
@@ -353,12 +353,13 @@ public sealed class NaturalLanguageFiltersTests
         public override FacetsConfig FacetsConfigFactory() => new SuiteDocumentWriter<ProductDocument>().CreateFacetsConfig();
     }
 
-    /// <summary>A host's search whose OnSearching replaces the access filter, against the documented contract.</summary>
+    /// <summary>A host's search whose OnSearching returns a new request instead of changing the one it gets.</summary>
     /// <param name="dependencies">The Suite's services.</param>
     private sealed class WideningSearch(SuiteSearchServiceDependencies dependencies) : SuiteSearchService(dependencies)
     {
         /// <inheritdoc/>
-        protected override SuiteSearchRequest OnSearching(SuiteSearchRequest request) => request with { AccessFilter = new MatchAllDocsQuery() };
+        protected override SuiteSearchRequest OnSearching(SuiteSearchRequest request) =>
+            new() { IndexName = request.IndexName, Query = request.Query, Filters = request.Filters, Facets = request.Facets, Page = request.Page, PageSize = request.PageSize };
     }
 
     /// <summary>Lends a faceted searcher and its drill-sideways counter.</summary>

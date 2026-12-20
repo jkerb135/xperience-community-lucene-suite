@@ -1,5 +1,6 @@
 using Lucene.Net.Search;
 
+using XperienceCommunity.Lucene.Suite.Access;
 using XperienceCommunity.Lucene.Suite.Rules;
 
 namespace XperienceCommunity.Lucene.Suite.Search;
@@ -38,18 +39,11 @@ public sealed record SuiteSearchRequest
     public Query? FilterQuery { get; init; }
 
     /// <summary>
-    /// A permission filter, for example the content a member may see: AND'd with everything else and always applied to pins, whatever the
-    /// rule's "Pinned items must match the applied filters" option says, so an excluded item is never shown or counted. Null for none. The
-    /// Suite's own member access filter (what Kentico's page check lets the visitor see) always applies as well; this one can only narrow it.
-    /// </summary>
-    public Query? AccessFilter { get; init; }
-
-    /// <summary>
     /// Code name of the Kentico language (for example <c>de</c>) the search is limited to, matched exactly against the documents' language as
-    /// Kentico indexes it; null searches every language. It binds like <see cref="AccessFilter"/>: hits, every pin whatever the rule's
+    /// Kentico indexes it; null searches every language. It binds hits, every pin whatever the rule's
     /// "Pinned items must match the applied filters" option says, the total, facet counts and the Did you mean result check. A language the index does not hold finds nothing.
     /// It is a relevance choice the caller makes, not an access restriction: the Suite's search endpoints derive it from a tag the visitor sends,
-    /// so content a visitor must not see belongs in <see cref="AccessFilter"/>.
+    /// so content a visitor must not see needs an <see cref="ISuiteAccessFilter"/>.
     /// </summary>
     public string? LanguageName { get; init; }
 
@@ -118,7 +112,7 @@ public sealed record SuiteSearchRequest
     internal string? TypeAheadField { get; init; }
 
     /// <summary>
-    /// The search's show-only restriction, which every result must match, or null for none. It binds like <see cref="AccessFilter"/> and is AND-ed
+    /// The search's show-only restriction, which every result must match, or null for none. It binds like the visitor's access and is AND-ed
     /// with it, and the request <c>OnSearching</c> returns keeps the caller's. It is never a filter: filter counts, the bound state and analytics
     /// do not see it. Set only by a search with show-only values.
     /// </summary>
@@ -151,14 +145,20 @@ public sealed record SuiteSearchRequest
     internal IReadOnlyList<RuleTypedEntry>? AssumedConditions { get; init; }
 
     /// <summary>
+    /// Values the registered access filters' conditions use instead of their own: the query tester's assumed visitor. Applied only to an admin
+    /// search (<see cref="IsAdminSearch"/>), never to Kentico's member access; the request <c>OnSearching</c> returns keeps the caller's.
+    /// </summary>
+    internal IReadOnlyList<AssumedAccess>? AssumedAccess { get; init; }
+
+    /// <summary>
     /// Whether the search is an editor's preview, so rules see no contact groups and no signed-in member. The request <c>OnSearching</c>
     /// returns keeps the caller's.
     /// </summary>
     internal bool IsPreview { get; init; }
 
     /// <summary>
-    /// What the visitor may see, AND-ed with <see cref="AccessFilter"/>; null shows every document. Set only by the search service after
-    /// <c>OnSearching</c>, from the signed-in member (or the query tester's simulated one), so a host cannot widen it.
+    /// What the visitor may see; null shows every document. Set only by the search service after <c>OnSearching</c>, from the signed-in member
+    /// (or the query tester's simulated one) and the registered access filters, so a hook cannot widen it.
     /// </summary>
     internal SuiteVisitorAccess? VisitorAccess { get; init; }
 }

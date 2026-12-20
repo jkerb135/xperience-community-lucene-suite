@@ -1,0 +1,41 @@
+namespace XperienceCommunity.Lucene.Suite.Access;
+
+/// <summary>
+/// Says which documents the current visitor may see by the site's own rule, such as a tenant, a license or a region. Register it with
+/// <see cref="RegisterAccessFilterAttribute"/>; it then limits every search, suggestion, Did you mean and typo correction of its index, pins included.
+/// </summary>
+/// <remarks>
+/// An instance is created for each search and each suggestion request through dependency injection, in a service scope of its own: scoped services
+/// are not the web request's, so read the visitor from <c>IHttpContextAccessor</c>. It also runs for the admin's searches, where no visitor is
+/// signed in. When <see cref="Build"/> throws, adds no condition or names a field the index does not hold, nothing is shown.
+/// </remarks>
+public interface ISuiteAccessFilter
+{
+    /// <summary>
+    /// Adds the conditions a document must meet for the current visitor to see it. Conditions added to <paramref name="access"/> itself must all
+    /// be met; use <see cref="SuiteAccessFilterBuilder.AnyOf"/> for alternatives.
+    /// </summary>
+    /// <param name="access">Takes the conditions; call <see cref="SuiteAccessFilterBuilder.Everything"/> to show every document.</param>
+    /// <param name="context">The searched index. It never holds the visitor's text, so what is visible does not depend on what is typed.</param>
+    void Build(SuiteAccessFilterBuilder access, SuiteAccessContext context);
+}
+
+/// <summary>What an <see cref="ISuiteAccessFilter"/> is asked about.</summary>
+public sealed class SuiteAccessContext
+{
+    /// <summary>Keeps the searched index, language and fields.</summary>
+    /// <param name="indexName">The searched index.</param>
+    /// <param name="languageName">The searched language, or null for every language.</param>
+    /// <param name="fields">The index's indexed field names.</param>
+    internal SuiteAccessContext(string indexName, string? languageName, IReadOnlySet<string> fields) =>
+        (IndexName, LanguageName, Fields) = (indexName, languageName, fields);
+
+    /// <summary>Name of the searched index.</summary>
+    public string IndexName { get; }
+
+    /// <summary>Code name of the language searched; null for every language.</summary>
+    public string? LanguageName { get; }
+
+    /// <summary>Names of the fields at least one document of the index holds, matched exactly.</summary>
+    public IReadOnlySet<string> Fields { get; }
+}

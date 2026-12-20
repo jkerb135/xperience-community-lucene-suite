@@ -125,7 +125,7 @@ public sealed class SuiteAiFunctionsDatabaseTests
             Secured(SuiteItemLookupTests.Document(SearchReportDatabaseTests.ItemA, "Plane", null), SuiteAccess.Public),
             Secured(SuiteItemLookupTests.Document(SearchReportDatabaseTests.ItemB, "Payroll", null), SuiteAccess.Members),
             Secured(SuiteItemLookupTests.Document(SearchReportDatabaseTests.ItemC, "Pay grades", null), SuiteAccess.Roles(["HR"])));
-        var services = new ServiceCollection().AddSingleton(Options.Create(new LuceneSearchOptions { IncludeSecuredItems = true })).BuildServiceProvider();
+        var services = new ServiceCollection().AddSingleton(Options.Create(new LuceneSearchOptions { IncludeSecuredItems = true })).AddSiteAccess().BuildServiceProvider();
         var items = new SuiteItemLookup(
             new NamedIndexes((Index, typeof(DefaultLuceneIndexingStrategy))), new FakeLuceneSearch(searcher), new FixedIndexSettings(new SuiteSearchOptions()), services);
 

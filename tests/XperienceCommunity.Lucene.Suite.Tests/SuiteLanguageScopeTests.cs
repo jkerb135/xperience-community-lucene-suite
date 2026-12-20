@@ -83,12 +83,12 @@ public sealed class SuiteLanguageScopeTests
     }
 
     [Fact]
-    public void ADocument_MustMatchTheLanguageTheAccessFilterAndTheShowOnlyRestriction()
+    public void ADocument_MustMatchTheLanguageTheVisitorsAccessAndTheShowOnlyRestriction()
     {
         var response = Search(Request() with
         {
             LanguageName = "de",
-            AccessFilter = new TermQuery(new Term("Kind", "tools")),
+            VisitorAccess = TestAccess.Only(new TermQuery(new Term("Kind", "tools"))),
             ShowOnly = new TermQuery(new Term("Shelf", "a")),
         });
 
@@ -541,7 +541,7 @@ public sealed class SuiteLanguageScopeTests
         return new HookedSearch(new SuiteSearchServiceDependencies(
             new OneIndex(TestIndexes.Named(Index, typeof(DefaultLuceneIndexingStrategy), Analyzer)),
             new CountingSearch(Faceted.Searcher),
-            new ServiceCollection().AddSingleton<DefaultLuceneIndexingStrategy>().BuildServiceProvider(),
+            new ServiceCollection().AddSingleton<DefaultLuceneIndexingStrategy>().AddSiteAccess().BuildServiceProvider(),
             new DefaultSearchQueryFactory(Options.Create(options)),
             new FixedIndexSettings(options),
             new FixedRules([]),

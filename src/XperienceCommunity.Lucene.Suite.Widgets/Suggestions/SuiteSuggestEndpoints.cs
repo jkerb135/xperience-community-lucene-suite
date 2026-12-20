@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Primitives;
 
+using XperienceCommunity.Lucene.Suite.Access;
 using XperienceCommunity.Lucene.Suite.Search;
 using XperienceCommunity.Lucene.Suite.Suggestions;
 using XperienceCommunity.Lucene.Suite.Widgets.Search;
@@ -103,9 +104,11 @@ public static class SuiteSuggestEndpoints
             result = await suggestions.SuggestAsync(index, q, languageName: languageName, cancellationToken: context.RequestAborted);
         }
         // Suggestions and corrections show only what the visitor may see, so only an anonymous visitor's answer, the same for every anonymous
-        // visitor, may be kept by a shared cache. A signed-in user's or a Kentico preview's answer is never stored.
-        bool anonymous = context.User.Identity?.IsAuthenticated != true && !SuiteVisitorAccess.InKenticoPreview(context);
-        context.Response.Headers.CacheControl = !anonymous ? "private, no-store"
+        // visitor, may be kept by a shared cache. A signed-in user's or a Kentico preview's answer is never stored, nor is any answer of an index
+        // with a registered access filter, which may tell anonymous visitors apart (by host name, region or cookie).
+        bool shared = context.User.Identity?.IsAuthenticated != true && !SuiteVisitorAccess.InKenticoPreview(context)
+            && !context.RequestServices.GetRequiredService<SiteAccessFilters>().Any(index);
+        context.Response.Headers.CacheControl = !shared ? "private, no-store"
             : widgets.SuggestionsMaxAgeSeconds == 0 ? "no-store"
             : string.Create(CultureInfo.InvariantCulture, $"public, max-age={widgets.SuggestionsMaxAgeSeconds}");
         return Results.Json(result);

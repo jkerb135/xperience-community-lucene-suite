@@ -333,7 +333,7 @@ public sealed class QueryTesterPage(
     public async Task<ICommandResponse<QueryTesterContactGroups>> ContactGroups() =>
         ResponseFrom(await ContactGroupAccess.Get(serviceProvider.GetRequiredService<CustomerDataPlatformGuard>(), userAccessor, applicationPermissionEvaluator, contactGroups));
 
-    /// <summary>Builds the suite request; the tester never records analytics. Developer filter rows marked Access form the access filter.</summary>
+    /// <summary>Builds the suite request; the tester never records analytics.</summary>
     /// <exception cref="ArgumentOutOfRangeException">PageSize is outside 1–<see cref="MaxPageSize"/>.</exception>
     /// <exception cref="ArgumentException">A filter row, the sort or an assumed condition is invalid; the message names the field.</exception>
     internal static SuiteSearchRequest Request(QueryTesterArguments arguments, string indexName)
@@ -343,12 +343,10 @@ public sealed class QueryTesterPage(
             throw new ArgumentOutOfRangeException(nameof(arguments), arguments.PageSize, $"PageSize must be between 1 and {MaxPageSize}.");
         }
 
-        var (filters, access) = QueryTesterFilters.Map(arguments.Filters);
         return new SuiteSearchRequest
         {
             IndexName = indexName,
-            Filters = filters,
-            AccessFilter = access,
+            Filters = QueryTesterFilters.Map(arguments.Filters),
             Sort = QueryTesterFilters.MapSort(arguments.Sort),
             Query = arguments.Query,
             Facets = (arguments.Facets ?? []).ToDictionary(f => f.Key, f => (IReadOnlyList<string>)(f.Value ?? [])),
@@ -656,7 +654,7 @@ public sealed class QueryTesterArguments
     /// </summary>
     public bool? ApplyTypoTolerance { get; set; }
 
-    /// <summary>Developer filter rows (at most 20); rows with <see cref="QueryTesterFilter.Access"/> form the access filter. Null for none.</summary>
+    /// <summary>Developer filter rows (at most 20). Null for none.</summary>
     public List<QueryTesterFilter?>? Filters { get; set; }
 
     /// <summary>The sort; null or a blank field sorts by relevance.</summary>

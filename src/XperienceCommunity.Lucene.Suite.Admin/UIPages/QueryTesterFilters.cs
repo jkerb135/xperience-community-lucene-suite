@@ -28,9 +28,6 @@ public sealed class QueryTesterFilter
 
     /// <summary>For <c>between</c>: upper bound; empty for none.</summary>
     public string? To { get; set; }
-
-    /// <summary>True sends the row as part of the access filter (applied to pins whatever the rule says) instead of the filters.</summary>
-    public bool Access { get; set; }
 }
 
 /// <summary>The query tester's sort, as the client sends it.</summary>
@@ -46,21 +43,21 @@ public sealed class QueryTesterSort
     public bool Descending { get; set; }
 }
 
-/// <summary>Turns the query tester's filter rows and sort into the search request's filters, access filter and sort.</summary>
+/// <summary>Turns the query tester's filter rows and sort into the search request's filters and sort.</summary>
 internal static class QueryTesterFilters
 {
     /// <summary>Longest field name the tester accepts.</summary>
     internal const int MaxFieldLength = 100;
 
-    /// <summary>Maps the rows: access rows become one access filter (all must match), the rest typed filters.</summary>
+    /// <summary>Maps the rows to typed filters.</summary>
     /// <param name="rows">Rows from the client; null for none.</param>
-    /// <returns>The typed filters and the access filter (null when no row is an access row).</returns>
+    /// <returns>The typed filters, in row order.</returns>
     /// <exception cref="ArgumentException">When a row is incomplete, has an unknown condition or type, a value that does not parse, or there are too many rows; the message names the field.</exception>
-    public static (IReadOnlyList<SuiteFilter> Filters, Query? Access) Map(IReadOnlyList<QueryTesterFilter?>? rows)
+    public static IReadOnlyList<SuiteFilter> Map(IReadOnlyList<QueryTesterFilter?>? rows)
     {
         if (rows is null || rows.Count == 0)
         {
-            return ([], null);
+            return [];
         }
 
         if (rows.Count > SearchExecutor.MaxFilters)
@@ -68,27 +65,8 @@ internal static class QueryTesterFilters
             throw new ArgumentOutOfRangeException(nameof(rows), rows.Count, LuceneSuiteAdminResources.Format("lucenesuite.admin.querytester.filters.toomany", SearchExecutor.MaxFilters));
         }
 
-        var filters = new List<SuiteFilter>();
-        BooleanQuery? access = null;
-        foreach (var row in rows)
-        {
-            if (row is null)
-            {
-                throw new ArgumentException(LuceneSuiteAdminResources.Get("lucenesuite.admin.querytester.filters.emptyrow"), nameof(rows));
-            }
-
-            var filter = ToFilter(row);
-            if (row.Access)
-            {
-                (access ??= []).Add(filter.ToQuery(), Occur.MUST);
-            }
-            else
-            {
-                filters.Add(filter);
-            }
-        }
-
-        return (filters, access);
+        return [.. rows.Select(row => ToFilter(row
+            ?? throw new ArgumentException(LuceneSuiteAdminResources.Get("lucenesuite.admin.querytester.filters.emptyrow"), nameof(rows))))];
     }
 
     /// <summary>Maps the sort.</summary>

@@ -21,6 +21,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
+using XperienceCommunity.Lucene.Suite.Access;
 using XperienceCommunity.Lucene.Suite.Documents;
 using XperienceCommunity.Lucene.Suite.Rules;
 using XperienceCommunity.Lucene.Suite.Search;
@@ -63,17 +64,6 @@ public sealed class MemberAccessSearchTests
 
         Assert.Equal(expected, Names(response));
         Assert.Equal(expected.Length, response.TotalHits);
-    }
-
-    // Bug: a host's OnSearching widens access (a match-all AccessFilter) or replaces the member filter instead of narrowing it.
-    [Fact]
-    public async Task HostAccessFilter_NarrowsButCannotWiden()
-    {
-        var widening = Service("jane", ["HR"], searching: request => request with { AccessFilter = new MatchAllDocsQuery() });
-        var narrowing = Service("jane", ["HR"], searching: request => request with { AccessFilter = new TermQuery(new Term("Name", "members")) });
-
-        Assert.Equal(["hr", "members", "public"], Names(await widening.SearchAsync(Request())));
-        Assert.Equal(["members"], Names(await narrowing.SearchAsync(Request())));
     }
 
     // Bug: a pin, the total or a facet count reveals a document the visitor may not see.
@@ -153,9 +143,10 @@ public sealed class MemberAccessSearchTests
         ILogger<SuiteSearchService>? logger = null,
         IConfiguration? configuration = null,
         SuiteSearchOptions? options = null,
-        SuggestionLists? lists = null)
+        SuggestionLists? lists = null,
+        Action<IServiceCollection>? access = null)
     {
-        var (context, provider) = Visitor(member, roles, preview, securedItems, configuration);
+        var (context, provider) = Visitor(member, roles, preview, securedItems, configuration, access);
         options ??= Options();
         return new HookedSearch(
             new SuiteSearchServiceDependencies(
@@ -177,9 +168,9 @@ public sealed class MemberAccessSearchTests
     /// <summary>The suggestion source over <paramref name="index"/>, for a visitor signed in as <paramref name="member"/> (null: anonymous).</summary>
     internal static FixedSuggestionLists SuggestionsFor(
         string? member, string[] roles, IndexParts index, SuggestionLists lists, IReadOnlyList<CuratedSuggestion>? curated = null, bool securedItems = true,
-        SuiteSearchOptions? options = null, ISearchQueryFactory? queryFactory = null)
+        SuiteSearchOptions? options = null, ISearchQueryFactory? queryFactory = null, Action<IServiceCollection>? access = null)
     {
-        var (context, provider) = Visitor(member, roles, securedItems: securedItems);
+        var (_, provider) = Visitor(member, roles, securedItems: securedItems, access: access);
         options ??= Options();
         return new FixedSuggestionLists(
             lists,
@@ -200,20 +191,21 @@ public sealed class MemberAccessSearchTests
     }
 
     /// <summary>A request as Kentico signs in members, and the services that read its member and Kentico Lucene's secured items setting.</summary>
+    /// <param name="access">Registers the site's access filters; null registers none.</param>
     private static (HttpContext Context, IServiceProvider Services) Visitor(
-        string? member, string[] roles, bool preview = false, bool securedItems = true, IConfiguration? configuration = null)
+        string? member, string[] roles, bool preview = false, bool securedItems = true, IConfiguration? configuration = null, Action<IServiceCollection>? access = null)
     {
         var context = RuleSearchTests.PreviewContext(preview);
         context.User = member is null
             ? new ClaimsPrincipal(new ClaimsIdentity())
             : new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, member)], "Identity.Application"));
-        var provider = new ServiceCollection()
+        var services = new ServiceCollection()
             .AddSingleton<AccessStrategy>()
             .AddSingleton<MemberRoleReader>(new StubMember(roles, context))
             .AddSingleton(Microsoft.Extensions.Options.Options.Create(new LuceneSearchOptions { IncludeSecuredItems = securedItems }))
-            .AddSingleton(configuration ?? new ConfigurationBuilder().Build())
-            .BuildServiceProvider();
-        return (context, provider);
+            .AddSingleton(configuration ?? new ConfigurationBuilder().Build());
+        (access ?? (none => none.AddSiteAccess()))(services);
+        return (context, services.BuildServiceProvider());
     }
 
     /// <summary>Indexes the documents as Kentico does: writer output, base fields, facets; without the access field when <paramref name="writeAccess"/> is false.</summary>
@@ -226,10 +218,10 @@ public sealed class MemberAccessSearchTests
         using (var index = new IndexWriter(directory, new IndexWriterConfig(LuceneVersion.LUCENE_48, Analyzer)))
         using (var taxonomyWriter = new DirectoryTaxonomyWriter(taxonomy))
         {
-            foreach (var (name, access, title, guid) in documents)
+            foreach (var (name, access, title, guid, published) in documents)
             {
                 var item = new IndexEventReusableItemModel(1, guid, "en", "Test.Report", name, access != SuiteAccess.Public, 1, 1);
-                var document = writer.Write(new AccessDocument { Title = title, Name = name, Kind = "report", Access = access }, item);
+                var document = writer.Write(new AccessDocument { Title = title, Name = name, Kind = "report", Published = published, Access = access }, item);
                 if (!writeAccess)
                 {
                     document.RemoveFields(SuiteAccess.FieldName);
@@ -248,12 +240,16 @@ public sealed class MemberAccessSearchTests
     internal sealed record IndexParts(IndexSearcher Searcher, DrillSideways DrillSideways);
 
     /// <summary>A document to index: its name, who may see it and its title.</summary>
-    internal sealed record AccessEntry(string Name, SuiteAccess Access, string Title)
+    /// <param name="Name">The document's name.</param>
+    /// <param name="Access">Who may see it.</param>
+    /// <param name="Title">Its title.</param>
+    /// <param name="Published">Its date, or null.</param>
+    internal sealed record AccessEntry(string Name, SuiteAccess Access, string Title, DateTime? Published = null)
     {
         public Guid ItemGuid { get; } = Guid.NewGuid();
 
-        public void Deconstruct(out string name, out SuiteAccess access, out string title, out Guid itemGuid) =>
-            (name, access, title, itemGuid) = (Name, Access, Title, ItemGuid);
+        public void Deconstruct(out string name, out SuiteAccess access, out string title, out Guid itemGuid, out DateTime? published) =>
+            (name, access, title, itemGuid, published) = (Name, Access, Title, ItemGuid, Published);
     }
 
     /// <summary>A report: its title, its name (the access it has) and a facet every report shares.</summary>
@@ -267,6 +263,8 @@ public sealed class MemberAccessSearchTests
 
         [SuiteKeywordField(Facet = true)]
         public string? Kind { get; init; }
+
+        public DateTime? Published { get; init; }
     }
 
     /// <summary>The index's strategy, which gives the facet configuration.</summary>

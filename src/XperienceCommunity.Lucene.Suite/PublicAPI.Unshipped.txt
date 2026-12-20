@@ -773,8 +773,6 @@ XperienceCommunity.Lucene.Suite.Search.SuiteRangeFilter<T>.Max.get -> T?
 XperienceCommunity.Lucene.Suite.Search.SuiteRangeFilter<T>.MaxInclusive.get -> bool
 XperienceCommunity.Lucene.Suite.Search.SuiteRangeFilter<T>.Min.get -> T?
 XperienceCommunity.Lucene.Suite.Search.SuiteRangeFilter<T>.MinInclusive.get -> bool
-XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.AccessFilter.get -> Lucene.Net.Search.Query?
-XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.AccessFilter.init -> void
 XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.FilterQuery.get -> Lucene.Net.Search.Query?
 XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.FilterQuery.init -> void
 XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.Filters.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Search.SuiteFilter!>!
@@ -2650,3 +2648,20 @@ static XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyValue.operat
 static XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyValue.operator ==(XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyValue? left, XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyValue? right) -> bool
 XperienceCommunity.Lucene.Suite.Search.SuiteSuggestionOptions.ExcludedSources.get -> string![]!
 XperienceCommunity.Lucene.Suite.Search.SuiteSuggestionOptions.ExcludedSources.set -> void
+XperienceCommunity.Lucene.Suite.Access.ISuiteAccessFilter
+XperienceCommunity.Lucene.Suite.Access.ISuiteAccessFilter.Build(XperienceCommunity.Lucene.Suite.Access.SuiteAccessFilterBuilder! access, XperienceCommunity.Lucene.Suite.Access.SuiteAccessContext! context) -> void
+XperienceCommunity.Lucene.Suite.Access.RegisterAccessFilterAttribute
+XperienceCommunity.Lucene.Suite.Access.RegisterAccessFilterAttribute.IndexName.get -> string?
+XperienceCommunity.Lucene.Suite.Access.RegisterAccessFilterAttribute.IndexName.set -> void
+XperienceCommunity.Lucene.Suite.Access.RegisterAccessFilterAttribute.RegisterAccessFilterAttribute(System.Type! type) -> void
+XperienceCommunity.Lucene.Suite.Access.RegisterAccessFilterAttribute.Type.get -> System.Type!
+XperienceCommunity.Lucene.Suite.Access.SuiteAccessContext
+XperienceCommunity.Lucene.Suite.Access.SuiteAccessContext.Fields.get -> System.Collections.Generic.IReadOnlySet<string!>!
+XperienceCommunity.Lucene.Suite.Access.SuiteAccessContext.IndexName.get -> string!
+XperienceCommunity.Lucene.Suite.Access.SuiteAccessContext.LanguageName.get -> string?
+XperienceCommunity.Lucene.Suite.Access.SuiteAccessFilterBuilder
+XperienceCommunity.Lucene.Suite.Access.SuiteAccessFilterBuilder.AllOf(System.Action<XperienceCommunity.Lucene.Suite.Access.SuiteAccessFilterBuilder!>! conditions) -> XperienceCommunity.Lucene.Suite.Access.SuiteAccessFilterBuilder!
+XperienceCommunity.Lucene.Suite.Access.SuiteAccessFilterBuilder.AnyOf(System.Action<XperienceCommunity.Lucene.Suite.Access.SuiteAccessFilterBuilder!>! conditions) -> XperienceCommunity.Lucene.Suite.Access.SuiteAccessFilterBuilder!
+XperienceCommunity.Lucene.Suite.Access.SuiteAccessFilterBuilder.Everything() -> XperienceCommunity.Lucene.Suite.Access.SuiteAccessFilterBuilder!
+XperienceCommunity.Lucene.Suite.Access.SuiteAccessFilterBuilder.Field(string! field, string! value) -> XperienceCommunity.Lucene.Suite.Access.SuiteAccessFilterBuilder!
+XperienceCommunity.Lucene.Suite.Access.SuiteAccessFilterBuilder.Range(string! field, System.DateTime? from, System.DateTime? to) -> XperienceCommunity.Lucene.Suite.Access.SuiteAccessFilterBuilder!

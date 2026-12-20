@@ -27,7 +27,7 @@ public sealed class QueryTesterFilterTests
     private static readonly IndexSearcher Searcher = Build();
 
     [Fact]
-    public void Rows_MapToFiltersAccessFilterAndSort_ThatSearchAsTheSiteWould()
+    public void Rows_MapToFiltersAndSort_ThatSearchAsTheSiteWould()
     {
         var arguments = new QueryTesterArguments
         {
@@ -41,7 +41,7 @@ public sealed class QueryTesterFilterTests
                 Row("between", "text", from: "2026-01-00", to: "2026-01-09", field: "Added"),
                 Row("between", "int64", to: "8000000000000", field: "Ticks"),
                 Row("between", "single", from: "1", field: "Weight"),
-                Row("equals", value: "public", field: "Audience", access: true),
+                Row("equals", value: "public", field: "Audience"),
             ],
             Sort = new QueryTesterSort { Field = "Price", Type = "double", Descending = true },
         };
@@ -49,18 +49,16 @@ public sealed class QueryTesterFilterTests
         var request = QueryTesterPage.Request(arguments, Index);
         var response = Search(request);
 
-        // tools ∧ summary ∧ stock ≥ 2 ∧ price ≤ 40.5 ∧ weight ≥ 1 → 2, 4, 6, 8; access (public: i < 5) → 2, 4; price descending.
+        // tools ∧ summary ∧ stock ≥ 2 ∧ price ≤ 40.5 ∧ weight ≥ 1 ∧ public (i < 5) → 2, 4; price descending.
         Assert.Equal([4, 2], Ids(response));
-        Assert.Equal(7, request.Filters.Count);
-        Assert.NotNull(request.AccessFilter);
+        Assert.Equal(8, request.Filters.Count);
     }
 
     [Fact]
-    public void NoAccessRow_LeavesAccessFilterNull_AndBlankSortField_SortsByRelevance()
+    public void BlankSortField_SortsByRelevance()
     {
         var request = QueryTesterPage.Request(new QueryTesterArguments { Filters = [Row("exists", field: "Kind")], Sort = new QueryTesterSort { Field = " ", Type = "int32" } }, Index);
 
-        Assert.Null(request.AccessFilter);
         Assert.Null(request.Sort);
         Assert.Single(request.Filters);
         Assert.Empty(QueryTesterPage.Request(new QueryTesterArguments(), Index).Filters);
@@ -122,8 +120,8 @@ public sealed class QueryTesterFilterTests
         Assert.Contains("Colour", unknown.Result.Error);
     }
 
-    private static QueryTesterFilter Row(string condition, string? type = null, string? value = null, string? from = null, string? to = null, string field = "Kind", bool access = false) =>
-        new() { Field = field, Condition = condition, Type = type, Value = value, From = from, To = to, Access = access };
+    private static QueryTesterFilter Row(string condition, string? type = null, string? value = null, string? from = null, string? to = null, string field = "Kind") =>
+        new() { Field = field, Condition = condition, Type = type, Value = value, From = from, To = to };
 
     private static QueryTesterArguments With(QueryTesterFilter row) => new() { Filters = [row] };
 

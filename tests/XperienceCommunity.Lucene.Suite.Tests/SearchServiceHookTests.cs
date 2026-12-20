@@ -18,6 +18,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Lucene.Suite.AbTesting;
+using XperienceCommunity.Lucene.Suite.Access;
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
 using XperienceCommunity.Lucene.Suite.Rules;
 using XperienceCommunity.Lucene.Suite.Search;
@@ -36,11 +37,11 @@ public sealed class SearchServiceHookTests
     [Fact]
     public async Task OnSearching_ChangesWhatRulesThePinsAndTheSearchSee()
     {
-        // The rule on the query "product" boosts "product 8" and pins a toy; only the hook sets that query and the tools-only access filter.
+        // The rule on the query "product" boosts "product 8" and pins a toy; only the hook sets that query and the tools-only filter.
         var rule = new RuleDefinition(1, Index, 1, true, null, null, [new RuleQueryCondition(RuleAnchoring.Is, "product", [], null)],
-            new RuleActions([new RulePin(Items[1], 1)], [], [new RuleBoost("Title", "8", 100)], null, false));
+            new RuleActions([new RulePin(Items[1], 1)], [], [new RuleBoost("Title", "8", 100)], null, true));
         var service = Service([rule]);
-        service.Searching = request => request with { Query = "product", AccessFilter = Kind("tools") };
+        service.Searching = request => request with { Query = "product", Filters = [SuiteFilter.Equal("Kind", "tools")] };
 
         var response = await service.SearchAsync(Request(""));
 
@@ -86,9 +87,10 @@ public sealed class SearchServiceHookTests
         // tools with Stock <= 7 are 0, 2, 4, 6; the rule hides 2 and pins 4 first, so 0, 4 and 6 remain.
         var rule = new RuleDefinition(1, Index, 1, true, null, null, [],
             new RuleActions([new RulePin(Items[4], 1)], [Items[2]], [], null, true));
-        var request = Request("product") with { AccessFilter = Kind("tools"), Filters = [SuiteFilter.IntRange("Stock", null, 7)] };
-        var expected = await Service([rule]).SearchAsync(request);
-        var service = Service([rule]);
+        var request = Request("product") with { Filters = [SuiteFilter.IntRange("Stock", null, 7)] };
+        Action<IServiceCollection> toolsOnly = services => services.AddSiteAccess(new RegisterAccessFilterAttribute(typeof(ToolsOnly)));
+        var expected = await Service([rule], register: toolsOnly).SearchAsync(request);
+        var service = Service([rule], register: toolsOnly);
 
         // The custom query matches everything except the pinned item, so neither filters nor pins come from it.
         service.Build = (_, _) => new BooleanQuery
@@ -153,15 +155,11 @@ public sealed class SearchServiceHookTests
         Assert.Contains("OnSearched", (await Assert.ThrowsAsync<InvalidOperationException>(() => service.SearchAsync(Request("product")))).Message);
     }
 
-    [Theory]
-    [InlineData("replaces the access filter")]
-    [InlineData("returns a new request")]
-    public async Task OnSearching_CannotRemoveTheShowOnlyRestriction(string hook)
+    [Fact]
+    public async Task OnSearching_CannotRemoveTheShowOnlyRestriction()
     {
         var service = Service([]);
-        service.Searching = hook == "returns a new request"
-            ? request => new SuiteSearchRequest { IndexName = request.IndexName, Query = request.Query, TrackAnalytics = false, PageSize = 20 }
-            : request => request with { AccessFilter = new MatchAllDocsQuery() };
+        service.Searching = request => new SuiteSearchRequest { IndexName = request.IndexName, Query = request.Query, TrackAnalytics = false, PageSize = 20 };
 
         var response = await service.SearchAsync(Request("product") with { ShowOnly = Kind("tools") });
 
@@ -372,13 +370,20 @@ public sealed class SearchServiceHookTests
 
     private static SuiteSearchRequest Request(string query) => new() { IndexName = Index, Query = query, TrackAnalytics = false, PageSize = 20 };
 
+    /// <summary>A site rule that shows tools only.</summary>
+    private sealed class ToolsOnly : ISuiteAccessFilter
+    {
+        /// <inheritdoc/>
+        public void Build(SuiteAccessFilterBuilder access, SuiteAccessContext context) => access.Field("Kind", "tools");
+    }
+
     private static TermQuery Kind(string kind) => new(new Term("Kind", kind));
 
     private static HookedSearch Service(RuleDefinition[] rules, ISearchQueryFactory? factory = null, ILogger<SuiteSearchService>? logger = null, Action<IServiceCollection>? register = null)
     {
         var options = Options();
         // No member is signed in unless the test registers its own reader.
-        var services = new ServiceCollection().AddSingleton<DefaultLuceneIndexingStrategy>().AddSingleton<MemberRoleReader>(new StubMember([], null));
+        var services = new ServiceCollection().AddSingleton<DefaultLuceneIndexingStrategy>().AddSingleton<MemberRoleReader>(new StubMember([], null)).AddSiteAccess();
         register?.Invoke(services);
         var provider = services.BuildServiceProvider();
         return new HookedSearch(new SuiteSearchServiceDependencies(

@@ -1105,8 +1105,6 @@ XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.IndexF
 XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.MaxFilters.get -> int
 XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.MaxFilters.set -> void
 XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFilter
-XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFilter.Access.get -> bool
-XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFilter.Access.set -> void
 XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFilter.Condition.get -> string?
 XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFilter.Condition.set -> void
 XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterFilter.Field.get -> string?

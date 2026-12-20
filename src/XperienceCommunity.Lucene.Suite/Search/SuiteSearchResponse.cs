@@ -1,6 +1,7 @@
 using System.Text.Json;
 
 using XperienceCommunity.Lucene.Suite.AbTesting;
+using XperienceCommunity.Lucene.Suite.Access;
 using XperienceCommunity.Lucene.Suite.Suggestions;
 
 namespace XperienceCommunity.Lucene.Suite.Search;
@@ -86,6 +87,9 @@ public sealed record SuiteSearchResponse(
 
     /// <summary>True when the variant's own ranking method failed, so this search used the standard ranking and does not count toward the test.</summary>
     internal bool TestRankingFailed { get; init; }
+
+    /// <summary>The site's registered access filters as the search applied them, for the query tester; empty when the index has none.</summary>
+    internal IReadOnlyList<SiteAccessRule> SiteAccess { get; init; } = [];
 
     /// <summary>True when the request's <see cref="SuiteSearchRequest.AsTyped"/> search ran instead of it because it found nothing.</summary>
     internal bool RanAsTyped { get; init; }

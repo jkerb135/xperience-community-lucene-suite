@@ -11,6 +11,7 @@ using Lucene.Net.Queries;
 using Lucene.Net.Search;
 using Lucene.Net.Util;
 
+using XperienceCommunity.Lucene.Suite.Access;
 using XperienceCommunity.Lucene.Suite.Documents;
 using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Rules;
@@ -78,7 +79,7 @@ internal sealed class SearchExecutor(
 
     private TypoCorrection corrections = TypoCorrection.None;
 
-    // The request's typed filters and FilterQuery (pins outside them drop only when their rule respects filters), and its AccessFilter AND-ed with its show-only restriction and language (applied to pins always).
+    // The request's typed filters and FilterQuery (pins outside them drop only when their rule respects filters), and what the visitor may see AND-ed with its show-only restriction and language (applied to pins always).
     private Query? restrict;
     private Query? access;
 
@@ -110,6 +111,9 @@ internal sealed class SearchExecutor(
     /// True when the last search's index has no access field while secured items are indexed, so it returned nothing until the index is rebuilt.
     /// </summary>
     public bool MissingAccessField { get; private set; }
+
+    /// <summary>The site's registered access filters as the last search applied them; empty when the index has none.</summary>
+    public IReadOnlyList<SiteAccessRule> SiteAccess { get; private set; } = [];
 
     public static void Validate(SuiteSearchRequest request)
     {
@@ -261,16 +265,16 @@ internal sealed class SearchExecutor(
             }
         }
 
-        // The visitor's access, the show-only restriction and the language bind like the access filter: every pin, the total, facet counts and
-        // Did you mean's result check.
-        var visitorFilter = request.VisitorAccess?.Filter(fields);
+        // The visitor's access, the show-only restriction and the language bind every pin, the total, facet counts and Did you mean's result
+        // check.
+        var decision = request.VisitorAccess?.Decide(fields) ?? SiteAccessDecision.None;
+        SiteAccess = decision.Rules;
         MissingAccessField = request.VisitorAccess?.MissesField(fields) == true;
-        access = AllOf(request.AccessFilter, visitorFilter, request.ShowOnly, LanguageFilter(request.LanguageName));
+        access = AllOf(decision.Filter, request.ShowOnly, LanguageFilter(request.LanguageName));
 
-        // Corrections and Did you mean use only words of documents the visitor may see: those both the host's access filter and the visitor
-        // filter let through. Without either (an index without the access field while secured items are not indexed, and no host filter)
-        // they use every word.
-        visible = AllOf(request.AccessFilter, visitorFilter) is { } shown ? new VisibleDocuments(reader, shown) : null;
+        // Corrections and Did you mean use only words of documents the visitor may see. Without a restriction (an index without the access field
+        // while secured items are not indexed, and no registered access filter) they use every word.
+        visible = decision.Filter is { } shown ? new VisibleDocuments(reader, shown) : null;
 
         // Custom rule code runs once, after the request is known to be valid, against the reader this search uses; rules that look up index
         // values see only the documents the search may return.

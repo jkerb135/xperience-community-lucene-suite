@@ -76,21 +76,22 @@ internal class SuggestionSource(
         var lists = await LoadListsAsync(indexName, languageName, cancellationToken);
         var first = await LoadCuratedAsync(indexName, languageName, cancellationToken);
         var matched = SuggestionEngine.Match(first, lists.Candidates, lists.Blocks, input, effective.SuggestionMinInputLength, max);
-        return matched.Count == 0 ? matched : FindingVisible(indexName, matched, cancellationToken);
+        return matched.Count == 0 ? matched : FindingVisible(indexName, languageName, matched, cancellationToken);
     }
 
     /// <summary>
     /// The suggestions whose every word occurs in a document the current visitor may see and that find at least one such document, counted with
     /// the query a search for each would run (stopwords removed; no synonyms, typo variants, rules or filters), so neither a search only hidden
     /// documents answer nor a hidden word riding along with a visible one is offered. An index without the access field while
-    /// secured items are not indexed keeps every suggestion.
+    /// secured items are not indexed keeps every suggestion, unless the site registered an access filter for it.
     /// </summary>
     /// <param name="indexName">The index.</param>
+    /// <param name="languageName">The requested language, told to the site's access filters; null for every language.</param>
     /// <param name="suggestions">The suggestions to check, at most <see cref="ISuiteSuggestions.MaxResultsLimit"/>, so each request runs at most that many counts.</param>
     /// <param name="cancellationToken">Checked before the index is read.</param>
     /// <returns>The suggestions kept, in order.</returns>
     /// <exception cref="Exception">Index read failures propagate.</exception>
-    private IReadOnlyList<string> FindingVisible(string indexName, IReadOnlyList<string> suggestions, CancellationToken cancellationToken)
+    private IReadOnlyList<string> FindingVisible(string indexName, string? languageName, IReadOnlyList<string> suggestions, CancellationToken cancellationToken)
     {
         if (indexManager.GetIndex(indexName) is not { } index)
         {
@@ -101,7 +102,7 @@ internal class SuggestionSource(
         cancellationToken.ThrowIfCancellationRequested();
         return searchService.UseSearcher(index, searcher =>
         {
-            if (VisitorAccess(indexName).Filter(MultiFields.GetMergedFieldInfos(searcher.IndexReader)) is not { } filter)
+            if (VisitorAccess(indexName, languageName is null ? null : Listed(index, languageName)).Filter(MultiFields.GetMergedFieldInfos(searcher.IndexReader)) is not { } filter)
             {
                 return suggestions;
             }
@@ -128,9 +129,10 @@ internal class SuggestionSource(
 
     /// <summary>The current visitor's access, built as for a search of <paramref name="indexName"/>.</summary>
     /// <param name="indexName">The index.</param>
+    /// <param name="languageName">The language as the index lists it, or null for every language.</param>
     /// <returns>The access.</returns>
-    private SuiteVisitorAccess VisitorAccess(string indexName) =>
-        SuiteVisitorAccess.Of(new SuiteSearchRequest { IndexName = indexName }, services, clock.GetUtcNow().UtcDateTime);
+    private SuiteVisitorAccess VisitorAccess(string indexName, string? languageName) =>
+        SuiteVisitorAccess.Of(new SuiteSearchRequest { IndexName = indexName, LanguageName = languageName }, services, clock.GetUtcNow().UtcDateTime);
 
     /// <inheritdoc />
     public async Task<SuiteDidYouMean?> DidYouMeanAsync(string indexName, string? queryText, string? languageName = null, CancellationToken cancellationToken = default)
@@ -155,7 +157,7 @@ internal class SuggestionSource(
         // Corrected and counted from the text a search would run with: the index's stopwords removed exactly as search removes them.
         string searchText = StopwordEngine.Remove(stopwordSet, queryText).Text;
 
-        var visitor = VisitorAccess(indexName);
+        var visitor = VisitorAccess(indexName, language);
 
         // The searcher is borrowed once, for the corrections and the result check of either source; Lucene's read takes no token, so
         // cancellation is checked just before it.
