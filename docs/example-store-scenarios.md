@@ -32,7 +32,7 @@ app.MapLuceneSuiteSearch(HeartwoodSearches.HeaderApiPath, HeartwoodSearches.Stor
 ```
 
 - **Prefix matching.** The last typed word also matches the start of a title word, so `gou` lists gouges. The search page matches words as typed: `/search?q=gou` does not find them.
-- **Tuning.** The endpoint runs the site's search service, so rules, synonyms, typo tolerance and the example's [search tuning](#search-tuning) apply, and so do the [future-article filter and stock demotion](#hiding-future-articles).
+- **Tuning.** The endpoint runs the site's search service, so rules, synonyms, typo tolerance and the example's [search tuning](#search-tuning) apply, and so do the [future-article filter](#hiding-future-articles) and the [stock demotion](#out-of-stock-products-rank-lower).
 - **Cards.** Each hit's `data` comes from the store's projectors: products from the [product projector](#product-projector) (`Category` is the product's first category) and journal articles from the [Listing card projector](#listing-card-schema) (`Type` labels the hit). The renderers build each preview with DOM APIs from the JSON, never as markup, inside the link the Suite builds for the hit.
 - **Failures.** When the suggest or type-ahead request fails, is rejected or is rate-limited, the other groups are listed alone and the plain search form keeps working.
 
@@ -157,20 +157,29 @@ In Development, `DemoTestSeeder` (`Features/Search/AbTesting/`) creates the stop
 
 ## Hiding future articles
 
-`HeartwoodSearchService` (`Features/Search/Setup/HeartwoodSearchService.cs`) overrides two [service hooks](custom-search-code#customize-the-suites-search):
-- `BuildQuery` wraps the Suite's query in a `BoostingQuery` that multiplies the score of out-of-stock products (`InStock` = `false`) by 0.2, so they rank below in-stock products with similar text. It is a demotion, not a strict order: for `maple` and `jaw` the out-of-stock product ranks below the in-stock one, but for `wheel` the out-of-stock CBN Wheel 180 Grit still ranks first, as the only strong title match. Journal articles have no `InStock` field and keep their scores. Prefix matching while typing comes from the header's [type-ahead endpoint](#global-autocomplete), not from this hook.
-- `OnSearching` adds an `AccessFilter` that leaves out documents whose `Published` date is after today (UTC). Products have no date, so the filter excludes future dates rather than requiring a past one, and a caller's own `AccessFilter` still applies.
+`PublishedArticles` (`Features/Search/Setup/PublishedArticles.cs`) is an [access filter](custom-search-code#decide-what-visitors-may-see) registered for both stores' indexes, `Heartwood` and `HeartwoodUK`. It shows products, which have no date, and articles whose `Published` date is today or earlier (UTC):
 
-The journal article "Winter projects" is dated 2027-01-15.
+```csharp
+access.AnyOf(any => any
+    .Field(HeartwoodIndexingStrategy.TypeField, HeartwoodIndexingStrategy.ProductType)
+    .Range(nameof(HeartwoodDocument.Published), null, endOfToday));
+```
+
+The American store's journal article "Winter projects" is dated 2027-01-15. The British store has no article dated ahead; its query tester shows the same rule.
 
 | Try | What you see |
 |---|---|
-| `/search/mvc?q=winter` | No results |
+| `/search/mvc?q=winter` | No results, and neither the suggestions nor Did you mean offer a word only the article holds |
 | `/journal` | 12 articles; "Winter projects" is not listed |
 | `/search/filters?section=Product` | All 23 products |
-| Admin › Site search › Heartwood › query tester, `winter` | No results: the query tester runs the site's search service, hooks included |
+| Admin › Site search › Heartwood › query tester, `winter` | No results. The **Access** step reads *Access: 1*; select it to see the rule |
+| There, **Search settings** › **Access filters**: set **Published to** to 2027-01-31 and **Apply** | "Winter projects", and the chip *Assumed access: Published up to 2027-01-31* |
 
 The article appears by itself on 2027-01-15, without a rebuild: the filter is applied at search time.
+
+### Out-of-stock products rank lower
+
+`HeartwoodSearchService` (`Features/Search/Setup/HeartwoodSearchService.cs`) overrides the `BuildQuery` [service hook](custom-search-code#customize-the-suites-search). It wraps the Suite's query in a `BoostingQuery` that multiplies the score of out-of-stock products (`InStock` = `false`) by 0.2, so they rank below in-stock products with similar text. It is a demotion, not a strict order: for `maple` and `jaw` the out-of-stock product ranks below the in-stock one, but for `wheel` the out-of-stock CBN Wheel 180 Grit still ranks first, as the only strong title match. Journal articles have no `InStock` field and keep their scores. Prefix matching while typing comes from the header's [type-ahead endpoint](#global-autocomplete), not from this hook.
 
 ## Registered filters
 

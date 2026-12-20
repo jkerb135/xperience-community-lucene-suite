@@ -258,7 +258,7 @@ All pins of a rule share one **Pin** card, all hides one **Hide** card and all b
 - An item already ranked elsewhere moves to its pinned position; it is never listed twice. For multilingual indexes, every language document of the item is one pin.
 - A pin past the end of the results is appended.
 - A pin is skipped when the item is not in the index, when any fired rule hides it, or, with **Pinned items must match the applied filters** on, when it does not match the request's filters: its facet filters and any filters the site's code adds to the search.
-- A pin is always skipped when the site's access filter excludes the item, for example content only members may see, whatever **Pinned items must match the applied filters** says. Developers set this filter; see [Custom search code › Filters, access filter and sort](custom-search-code#filters-access-filter-and-sort).
+- A pin is always skipped when the site's access filter excludes the item, for example content only members may see, whatever **Pinned items must match the applied filters** says. Developers set this filter; see [Custom search code › Decide what visitors may see](custom-search-code#decide-what-visitors-may-see).
 - In the query tester, a pinned result has a **Pinned #n** tag whose tooltip names the rule.
 
 On the **Pin** card, **Pin items** searches the index (rules off, no analytics; the first 20 results) to pick items. Each pinned item shows its title and a **Position** field; new pins take the lowest free positions. An item that has left the index has a **Not in this index** tag. **Pin in a new rule** on the Search reports **Top clicked items** card opens a new rule with that item already pinned at position 1; **Pin for this query** in the query tester does the same and adds the query as the condition.
@@ -494,6 +494,7 @@ Who the search runs as and which steps it runs are set in the **Search settings*
 
 - **Visitor**: who the search runs as ([Search as a visitor](#search-as-a-visitor)).
 - **Assumed conditions**: conditions the search treats as met ([Assume visitor](#assume-visitor)).
+- **Access filters**, when your developers limit what visitors may see in this index: each filter's rule, and other values to try for its fields ([Test an access filter](#test-an-access-filter)).
 - **Language**, on an index with several languages ([Test in one language](#test-in-one-language)).
 - **Test variant**, while an A/B test of the index runs ([A/B tests › Check a variant in the query tester](ab-tests#check-a-variant-in-the-query-tester)).
 - In the **Results** view, **Search steps**: the switches **Apply rules**, **Apply synonyms**, **Apply stopwords** and **Apply typo tolerance** ([Results](#results)).
@@ -542,6 +543,22 @@ How a rule's condition counts as met:
 
 In **Compare**, each column can assume its own conditions ([Compare](#compare)).
 
+### Test an access filter
+
+Your site's code can limit what each visitor may see, for example to the articles already published or to their own company's products. The query tester then shows an **Access** step after each search. Select it to read each filter's rule, such as *Shows Type = Product or Published up to 2026-12-19 23:59 UTC.*
+
+The tester searches without a signed-in visitor. To see what another visitor, or the same visitor on another day, gets:
+
+1. Open **Search settings** and go to **Access filters**.
+2. Enter the values to try, one per line, or a first and last day for a date. Empty boxes keep the filter's own values.
+3. Select **Apply**. The results change, the **Access** step shows the rule with your values, and a chip such as *Assumed access: Published up to 2027-01-31* stays above the results. Its × goes back to the filter's own values.
+
+Nothing is saved, and visitors are not affected.
+
+When the step reads **Access: failed**, a filter could not be applied and the search shows nothing, here and on the site. Select the step to see which filter it is and why.
+[Ask a developer to check the access filter](custom-search-code#when-a-filter-cant-be-applied)
+{: .developer }
+
 ### Test in one language
 
 On an index with several languages, **Language** in **Search settings** chooses the language the search runs in. It starts at **All languages**, which searches every language at once; a visitor never does that, because a page searches in its own language only ([Localization › Indexes with several languages](localization#indexes-with-several-languages)). To see the results a visitor of a page in one language gets, open **Search settings**, choose the language under **Language** by its name in **Languages**, and select **Apply**. The chip *Language:* with its name shows in **Applied filters:**; its × goes back to **All languages**.
@@ -562,6 +579,7 @@ A summary card above the results shows **Total hits** and **Elapsed** (milliseco
 | **Stopwords** | Words removed from the query | **Stopwords removed**: one tag per word, as typed. The tag opens the enabled set that removed the word (the first by name when several contain it); a word whose set was deleted or disabled since is shown without a link |
 | **Rules** | Rules that fired | **Fired rules**: one chip per rule with an icon for what it mainly does (pin, boost, hide or custom data, the first that applies), its name and a summary of its actions such as `2 pins, 1 boost`. The chip opens the rule. Custom data is shown below the chips as JSON. A rule deleted since is shown as *(deleted)*, without a link. **Skipped rules**: see below |
 | **Corrections** | Words corrected by typo tolerance | **Corrections**: one tag per corrected word, `typed → corrected` |
+| **Access** | Access filters of your site's code; the step is there only when the index has some | **Access filters**: each filter's rule in words ([Test an access filter](#test-an-access-filter)) |
 
 ![The query tester after a search for "chisel": the Rules step is open and lists two fired rules, "Retired: hide the Hook-and-Loop Sanding Kit · 1 hide" and "Winter workshop sale: feature Ironbark · Feature a brand", above the results Taming the skew chisel and Ironbark 1" Oval Skew](assets/images/admin/query-tester-developer-rule.png)
 
@@ -584,7 +602,7 @@ Each step shows one of three things:
 
 - **a number**: the step ran. **0** means it changed nothing in this search;
 - **off**: its switch under **Search steps** in **Search settings** is off, so the search ran without it;
-- **failed**: the step could not be applied, so the search ran without it. A warning below the steps says what was searched instead.
+- **failed**: the step could not be applied, so the search ran without it; when it is the **Access** step, the search shows nothing. A warning below the steps says what was searched instead.
 
 When the search has a correction, the **Did you mean** line follows the steps ([Did you mean in the query tester](suggestions#did-you-mean-in-the-query-tester)).
 
@@ -596,7 +614,7 @@ If a search fails, **Search failed** offers **Try again**, which repeats the sam
 
 To see the results without a step, open **Search settings**, turn off its switch under **Search steps** (**Apply rules**, **Apply synonyms**, **Apply stopwords** or **Apply typo tolerance**) and select **Apply**. **Apply typo tolerance** starts as the index has it set; the other three start on. Each changed step shows as a chip, such as *Rules off*; its × turns the step back.
 
-If your site's code narrows or orders its searches, for example to show only in-stock products or only what members may see, results here can differ from the site's. **Developer filters** adds those filters and that order to the tester's searches, in both Results and Compare.
+If your site's code narrows or orders its searches, for example to show only in-stock products, results here can differ from the site's. **Developer filters** adds those filters and that order to the tester's searches, in both Results and Compare.
 
 With **Language** at **All languages**, the tester searches every language of the index, so its total can be higher than a page's; choose the page's language in **Search settings** to match it ([Test in one language](#test-in-one-language)).
 

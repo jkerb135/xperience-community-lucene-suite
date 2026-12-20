@@ -8,7 +8,7 @@ nav_order: 35
 
 Declare a search's filters once, on the fields of a [typed document](typed-documents), and let the Suite turn request values such as `brand=Hart&price=10..200&sort=price` into an ordinary search request. Filter types are registered the way Kentico registers widgets, so you can write your own next to the shipped ones.
 
-Registered filters only build a `SuiteSearchRequest`: pins, the access filter, rules and Did you mean treat them exactly like filters you set on a request yourself.
+Registered filters only build a `SuiteSearchRequest`: pins, [access filters](custom-search-code#decide-what-visitors-may-see), rules and Did you mean treat them exactly like filters you set on a request yourself.
 
 ## Declare a search
 
@@ -104,7 +104,7 @@ public sealed class ProductSearchController(ISuiteSearchBinder binder, ISuiteSea
 
 What `Bind` does:
 - Each declared filter reads the values under its name; other keys are ignored. Keys match case-insensitively.
-- The base request supplies the query text, paging and anything else. Its index is replaced by the definition's. Its own filters, facet selections, sort, filter query and access filter are kept; registered filters add to them.
+- The base request supplies the query text, paging and anything else. Its index is replaced by the definition's. Its own filters, facet selections, sort and filter query are kept; registered filters add to them.
 - `bound.Filters` is the manifest. It has one entry per declared filter with:
   - its name, and the filter type's identifier and display name;
   - the field, and the content types it applies to (empty for all);
@@ -409,7 +409,7 @@ Derive from `SearchFilterType<TValue, TProperties>`:
 The methods:
 - **`Validate`** runs when a definition is first bound. Add a sentence for each problem.
 - **`TryBind`** gets the filter's raw values: at least one, at most 20, none over 256 characters. Return `false` when they don't bind.
-- **`Apply`** returns a `SearchFilterContribution`. Its typed `Filters`, `Facets` selections, a `Sort`, or a Lucene `Query` (AND'd with the request's filter query) are what the filter adds. It never replaces the request's access filter.
+- **`Apply`** returns a `SearchFilterContribution`. Its typed `Filters`, `Facets` selections, a `Sort`, or a Lucene `Query` (AND'd with the request's filter query) are what the filter adds. It can't show what the site's [access filters](custom-search-code#decide-what-visitors-may-see) hide.
 - **`Data`** (optional) returns static data for the manifest.
 - **`Options`** (optional) returns the choices for the manifest after a search ([Filter options](#filter-options)). It gets the declaration, the bound value (the type's default when the request has none) and the response. Return `null` for none. An exception leaves the filter without options. For example, in `StartsWithFilter`:
 

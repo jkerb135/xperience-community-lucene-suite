@@ -345,9 +345,9 @@ To fix it, register the class for the strategy as shown at the top of this secti
 
 ### Access filtering for searches created in the admin
 
-Searches created in the admin run through the site-wide search service: the one `AddLuceneSuiteSearchService<T>` sets, or the Suite's own. An access filter that lives only in a [search service for one endpoint](search-endpoint#a-search-service-for-one-endpoint), or in a code search's `ShowOnly`, does not apply to them, so an admin could build a search on the same index that shows anonymous visitors everything the site-wide service allows.
+Searches created in the admin run through the site-wide search service: the one `AddLuceneSuiteSearchService<T>` sets, or the Suite's own. A filter that lives only in a [search service for one endpoint](search-endpoint#a-search-service-for-one-endpoint), or in a code search's `ShowOnly`, does not apply to them, so an admin could build a search on the same index that shows anonymous visitors everything the site-wide service allows.
 
-When your access rule lives in such a service, name it for the indexing strategy with `UseSearch<T>()`:
+What a visitor may never see belongs in a [registered access filter](custom-search-code#decide-what-visitors-may-see), which every search of the index goes through, these included. When a narrowing filter lives in such a service, name it for the indexing strategy with `UseSearch<T>()`:
 
 ```csharp
 public sealed class MembersOnlySearch(SuiteSearchServiceDependencies dependencies) : SuiteSearchService(dependencies)
@@ -365,7 +365,7 @@ builder.Services.AddLuceneSuiteStrategyDocument<ProductIndexingStrategy, StoreDo
 - One instance is created per stored search each time the stored searches are reloaded (after a change, or at least hourly), and one per sample or Preview in the editor. Keep its constructor cheap, and make the class thread-safe, reading per-request data through `IHttpContextAccessor`. If it implements `IDisposable` or `IAsyncDisposable`, the Suite disposes it: a stored search's instance once the search list is reloaded and the last request using the old list has completed (or when the application stops), an editor's instance right after its search.
 - An instance that cannot be created (a missing dependency, or its constructor throws) leaves only that stored search out: it is logged with the search's name and the service's type, visitors of pages that use it get nothing, and every other search keeps serving. In the editor, the sample and Preview show their usual failure message.
 
-Without `UseSearch`, put the access rule in the site-wide service's `OnSearching` ([Custom search code › Customize the Suite's search](custom-search-code#customize-the-suites-search)), which every search goes through.
+Without `UseSearch`, put the filter in the site-wide service's `OnSearching` ([Custom search code › Customize the Suite's search](custom-search-code#customize-the-suites-search)), which every search goes through.
 
 ## Rebuild the index after changing the class
 

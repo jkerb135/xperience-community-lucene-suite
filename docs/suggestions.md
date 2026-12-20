@@ -40,6 +40,7 @@ So a popular query may be missing because:
 - most of its searches returned nothing;
 - its searches came from a source the site leaves out, such as a chat assistant;
 - it is blocked;
+- it has a word that only documents this visitor may not see hold ([Only what the visitor may see](#only-what-the-visitor-may-see));
 - it changed less than 60 minutes ago: the list of candidate queries is refreshed at most once an hour;
 - on an index with several languages, it was searched in another language ([On an index with several languages](#on-an-index-with-several-languages)).
 
@@ -76,6 +77,14 @@ Typed text and query texts are compared lower-cased, with whitespace collapsed a
 Each group is ordered by searches, then text. Texts that differ only in punctuation are one suggestion, shown as their most searched form.
 
 How many suggestions are shown, and how many characters a visitor types before they appear, are set per index with **Suggestions shown** and **Start suggesting after (characters)** ([Index settings › Suggestions and Did you mean](index-settings#suggestions-and-did-you-mean)).
+
+### Only what the visitor may see
+
+When your site hides some content from some visitors, a suggestion is offered only when every word of it is in a document this visitor may see. This holds for popular queries, for [suggestions you add](#suggestions-you-add) and for Did you mean, so a text about an article that is not out yet, or about another customer's documents, is not offered, however often it was searched.
+
+A developer decides in code what each visitor may see.
+[Decide what visitors may see](custom-search-code#decide-what-visitors-may-see)
+{: .developer }
 
 ## Suggestions you add
 
@@ -346,7 +355,7 @@ The tester uses the index's saved **Offer Did you mean below (results)** value, 
 
 ### What suggestions can reveal
 
-Index-terms suggestions can use any word in the index's searched fields, which means any word of the content indexed in those fields. A word that is in the index but that you would not want to put in front of visitors, such as an internal code name or a misspelling in the content, can be offered as a correction.
+Index-terms suggestions can use any word in the index's searched fields, which means any word of the content indexed in those fields. A word that is in the index but that you would not want to put in front of visitors who may see that content, such as an internal code name or a misspelling in the content, can be offered as a correction.
 
 To keep a word out of every suggestion of an index:
 

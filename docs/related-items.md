@@ -68,7 +68,7 @@ The index's ranking method, typo tolerance, synonyms, stopwords, rule boosts and
 
 ## Who sees what
 
-The item is looked up exactly as the results are filtered: with the visitor's access ([Secured content](secured-content)), the host's `AccessFilter`, the search's show-only conditions and the request's language. An item the visitor may not see, one outside the show-only conditions, one that exists only in another language and one that doesn't exist all give the same empty response, so the response never tells whether a hidden item exists, and its related items never show what it is about.
+The item is looked up exactly as the results are filtered: with the visitor's access ([Secured content](secured-content)), the site's [access filters](custom-search-code#decide-what-visitors-may-see), the search's show-only conditions and the request's language. An item the visitor may not see, one outside the show-only conditions, one that exists only in another language and one that doesn't exist all give the same empty response, so the response never tells whether a hidden item exists, and its related items never show what it is about.
 
 ## Analytics
 

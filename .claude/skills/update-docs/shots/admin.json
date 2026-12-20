@@ -537,6 +537,34 @@
     "scale": 0.75
   },
   {
+    "name": "query-tester-access-filters",
+    "url": "http://heartwood.localhost:41413/admin/site-search/indexes/2/query-tester",
+    "path": "docs/assets/images/admin/query-tester-access-filters.png",
+    "viewport": {
+      "width": 1440,
+      "height": 1300
+    },
+    "steps": [
+      {
+        "waitFor": "button[id*=\"-title-\"]"
+      },
+      {
+        "click": "button[aria-label=\"Search settings\"]"
+      },
+      {
+        "waitFor": "section[aria-labelledby=\"settings-access\"]"
+      }
+    ],
+    "clip": {
+      "selector": "[class*=\"side-panel___\"]:has(#settings-access)",
+      "descendants": false
+    },
+    "redact": [
+      "[data-testid=\"account-panel\"]"
+    ],
+    "scale": 0.75
+  },
+  {
     "name": "query-tester-developer-filters",
     "url": "http://heartwood.localhost:41413/admin/site-search/indexes/2/query-tester",
     "path": "docs/assets/images/admin/query-tester-developer-filters.png",

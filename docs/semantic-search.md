@@ -187,6 +187,8 @@ By default only documents a visitor who is not signed in may see are embedded. M
 
 To embed them too, set `LuceneSuite:Semantic:EmbedSecuredDocuments` to `true` and rebuild the index. The generator then receives the text of every secured document indexed: do it only with a provider that keeps the text on your servers (Ollama on your server), or one you may share members' and staff content with.
 
+An [access filter](custom-search-code#decide-what-visitors-may-see) is asked at search time, for one visitor, so it has no say when the index is written: a document only such a filter hides is embedded like any other, and its text reaches the generator. Visitors still never see it. When its text must not leave your servers, index it as secured content too, or use a generator on your server.
+
 ### Rebuild the index
 
 Embeddings are written only when documents are indexed. After you register the generator or mark a field semantic, rebuild the index in the Kentico Lucene administration application ([Typed documents › Rebuild the index after changing the class](typed-documents#rebuild-the-index-after-changing-the-class)). Changing the model needs a rebuild too. Each embedding is stored with the model id the generator reports (`EmbeddingGeneratorMetadata.DefaultModelId`, in the stored field `SuiteEmbedding.ModelFieldName`), and Hybrid and [related items](related-items) compare only embeddings of the generator's current model: until the rebuild, documents embedded by another model are found by their words only, and their related items share their words. Embeddings stored without a model id (by a generator that reports none) are used only while the current generator reports none either.
@@ -207,7 +209,7 @@ The search embeds the search text only when the search's ranking method is Hybri
 1. **Keyword candidates.** The top `LexicalCandidates` results of the standard ranking (the text with its synonym and typo variants and the fired rules' boosts).
 2. **Meaning candidates.** The top `VectorCandidates` documents by cosine similarity between their embedding and the search text's, among documents whose similarity is at least `MinSimilarity`.
 3. **Fusion.** Each candidate scores the sum of 1 / (`RrfK` + rank) over the two lists it is in (Reciprocal Rank Fusion, ranks starting at 1). A document in both lists ranks above one in only one of them at a similar rank.
-4. **The usual rules still apply.** Hidden items, filters, show-only conditions, the language and the [access filter](secured-content) remove candidates afterwards, and pinned items keep their positions. Facet counts and the total count the fused results that remain.
+4. **The usual rules still apply.** Hidden items, filters, show-only conditions, the language, [member access](secured-content) and the site's [access filters](custom-search-code#decide-what-visitors-may-see) remove candidates afterwards, and pinned items keep their positions. Facet counts and the total count the fused results that remain.
 
 The result matches only the candidates: a document that is neither a keyword nor a meaning candidate is not returned, and a search that matches nothing either way returns nothing.
 
