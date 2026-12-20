@@ -957,6 +957,33 @@ access.Field(nameof(StaffFileDocument.Audience), StaffFileDocument.Everyone);
 
 No one is signed in while a document is indexed, so no staff document is embedded, whoever publishes it. To search `HeartwoodDocuments` in the query tester, choose a signed-in member under **Assume visitor** and enter `Staff` under **Values assumed for Audience**. If your copies of the index are older than the filter, rebuild them first.
 
+#### A rule for one website channel
+
+The intranet's *Home* and *Holiday calendar* are public, so visitors who are not signed in find them, and the example has no filter by channel. If the intranet's pages should be hidden from everyone who isn't signed in, also one published without **Requires sign-in** by mistake, while the store stays open, register this filter in Heartwood and the intranet:
+
+```csharp
+[assembly: RegisterAccessFilter(typeof(IntranetForStaff))]
+
+public sealed class IntranetForStaff(IHttpContextAccessor httpContextAccessor, IWebsiteChannelContext channel) : ISuiteAccessFilter
+{
+    public void Build(SuiteAccessFilterBuilder access, SuiteAccessContext context)
+    {
+        // The admin has no website channel, so a missing one counts as the intranet's.
+        bool intranet = string.IsNullOrEmpty(channel.WebsiteChannelName) || channel.WebsiteChannelName == "HeartwoodIntranet";
+        if (intranet && httpContextAccessor.HttpContext?.User.Identity?.IsAuthenticated != true)
+        {
+            // A group without conditions shows nothing.
+            access.AnyOf(_ => { });
+            return;
+        }
+
+        access.Everything();
+    }
+}
+```
+
+An intranet page is not embedded, although it is published in Heartwood's admin, on another host. The store's pages still are. The documents of the Content hub belong to no channel, so they are not embedded either. In the admin, where there is no channel, this filter shows nothing of any index: name the intranet's indexes with `IndexName` to keep the query tester for the store's.
+
 ### Pages and documents together
 
 `/search` sends the text once to the federated search `Everything` (`/api/search`), which runs the `Intranet` search over the `HeartwoodIntranet` index and the `Documents` search over the `HeartwoodDocuments` index ([One index or several › Federated search](multiple-indexes#federated-search)). Each answer fills its own section, and each section counts only what the member may open.

@@ -242,11 +242,8 @@ public sealed class SiteAccessFilterTests
     {
         var accessor = new HttpContextAccessor { HttpContext = new DefaultHttpContext() };
         accessor.HttpContext.Request.Path = "/admin/search";
-        var type = typeof(Kentico.Content.Web.Mvc.IWebPageDataContextInitializer).Assembly.GetType("Kentico.Content.Web.Mvc.WebsiteChannelContext", throwOnError: true)!;
-        var channel = (IWebsiteChannelContext)Activator.CreateInstance(type, accessor)!;
-        type.GetProperty(nameof(channel.WebsiteChannelID))!.SetValue(channel, 7);
-        type.GetProperty(nameof(channel.WebsiteChannelName))!.SetValue(channel, "Shop");
-        type.GetProperty(nameof(channel.IsPreview))!.SetValue(channel, preview);
+        var channel = TestAccess.KenticoChannel(accessor);
+        TestAccess.SetChannel(channel, 7, "Shop", preview);
         (string Name, bool Preview, string? Path) seen = default;
         var services = new ServiceCollection().AddSingleton<IHttpContextAccessor>(accessor).AddSingleton(channel)
             .AddSingleton(new RuleBox((access, _) =>
@@ -260,6 +257,22 @@ public sealed class SiteAccessFilterTests
 
         Assert.Equal(("Shop", false, ""), (seen.Name, seen.Preview, seen.Path ?? ""));
         Assert.Equal((7, preview), (channel.WebsiteChannelID, channel.IsPreview));
+    }
+
+    // Bug: text sent to an AI service from a scheduled task, outside every web request, holds documents of the one host a filter restricts, because
+    // the missing host passes for another one.
+    [Fact]
+    public void PublicText_OutsideAWebRequest_HasNothing_WhenTheFilterAsksForTheHost()
+    {
+        var accessor = new HttpContextAccessor();
+        var services = new ServiceCollection().AddSingleton<IHttpContextAccessor>(accessor)
+            .AddSingleton(new RuleBox((access, context) =>
+                _ = accessor.HttpContext?.Request.Host.Host == "acme.test" ? access.Field("Name", "globex") : access.Everything()))
+            .AddSiteAccess(new RegisterAccessFilterAttribute(typeof(BoxedRule))).BuildServiceProvider();
+
+        var filter = SuiteVisitorAccess.Public(IndexName, services).Filter(Indexed.Searcher.IndexReader)!;
+
+        Assert.Equal(0, Indexed.Searcher.Search(filter, 10).TotalHits);
     }
 
     // Bug: the filter is kept between visitors, gets services another request still uses, is never disposed, or is told the wrong index or language.

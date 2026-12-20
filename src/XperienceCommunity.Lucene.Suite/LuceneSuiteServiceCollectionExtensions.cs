@@ -146,6 +146,7 @@ public static class LuceneSuiteServiceCollectionExtensions
             provider.GetRequiredService<ILuceneIndexManager>(),
             provider.GetRequiredService<TimeProvider>(),
             provider.GetRequiredService<ILogger<SiteAccessFilters>>()));
+        services.TryAddSingleton<WebsiteChannelIds>();
         // What indexing strategies give their document writers; the generator is optional and keeps the lifetime the site registered it with.
         services.TryAddTransient(provider => new SuiteDocumentEmbeddings(
             provider.GetService<IEmbeddingGenerator<string, Embedding<float>>>(),

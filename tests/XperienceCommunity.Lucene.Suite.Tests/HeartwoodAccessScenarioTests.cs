@@ -1,3 +1,6 @@
+using CMS.Websites.Routing;
+
+using Heartwood;
 using Heartwood.Features.Search.Setup;
 using Heartwood.Indexing;
 
@@ -10,6 +13,7 @@ using Lucene.Net.Search;
 using Lucene.Net.Store;
 using Lucene.Net.Util;
 
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -23,6 +27,7 @@ namespace XperienceCommunity.Lucene.Suite.Tests;
 /// <summary>The example store's registered access filter, which hides journal articles until their day in both stores.</summary>
 public sealed class HeartwoodAccessScenarioTests
 {
+    private const string IntranetChannel = "HeartwoodIntranet";
     private static readonly DateTimeOffset Now = new(2026, 12, 19, 9, 0, 0, TimeSpan.Zero);
 
     // Bug: the filter is not registered for one of the stores or names a field its documents do not have, hides products (which have no date) or
@@ -52,6 +57,43 @@ public sealed class HeartwoodAccessScenarioTests
         }
 
         Assert.Equal(["product", "past", "today"], generator.Calls.Select(call => call.Text));
+    }
+
+    // Bug: with the rule of the docs, which keeps the intranet's pages from visitors who are not signed in and leaves the store open, an intranet page
+    // published in Heartwood's admin without "Requires sign-in" is embedded, or the store's pages no longer are.
+    [Theory]
+    [InlineData(IntranetChannel, 0)]
+    [InlineData(HeartwoodConstants.ChannelName, 1)]
+    public async Task ARuleForTheIntranetsChannel_KeepsItsPagesFromBeingEmbedded_AndTheStoresAreEmbedded(string channelName, int sent)
+    {
+        var accessor = new HttpContextAccessor();
+        var generator = new FakeEmbeddings(_ => [1f]);
+        var embeddings = TestAccess.Embeddings(generator, services: new ServiceCollection().AddChannels(accessor, HeartwoodConstants.ChannelName, IntranetChannel),
+            filters: new RegisterAccessFilterAttribute(typeof(IntranetForStaff)));
+
+        var written = await new SuiteDocumentWriter<HeartwoodDocument> { IncludeContentTypeFacet = true, Embeddings = embeddings }.WriteAsync(Documents[0],
+            new IndexEventWebPageItemModel(1, Guid.NewGuid(), "en", "Test.Page", "page", false, 1, 1, channelName, "/page", 0), TestAccess.For("pages"));
+
+        Assert.Equal(sent, generator.Calls.Count);
+        Assert.Equal("product", written.Get("Title"));
+    }
+
+    /// <summary>The documented rule for one website channel.</summary>
+    private sealed class IntranetForStaff(IHttpContextAccessor httpContextAccessor, IWebsiteChannelContext channel) : ISuiteAccessFilter
+    {
+        /// <inheritdoc/>
+        public void Build(SuiteAccessFilterBuilder access, SuiteAccessContext context)
+        {
+            bool intranet = string.IsNullOrEmpty(channel.WebsiteChannelName) || channel.WebsiteChannelName == IntranetChannel;
+            if (intranet && httpContextAccessor.HttpContext?.User.Identity?.IsAuthenticated != true)
+            {
+                // A group without conditions shows nothing.
+                access.AnyOf(_ => { });
+                return;
+            }
+
+            access.Everything();
+        }
     }
 
     /// <summary>The example's own registrations, on the day of <see cref="Now"/>.</summary>

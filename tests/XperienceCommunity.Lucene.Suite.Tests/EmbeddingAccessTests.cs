@@ -162,27 +162,144 @@ public sealed class EmbeddingAccessTests
         Assert.Equal("Sharpening a gouge", written.Get("Title"));
     }
 
-    // Bug: publishing as a signed-in user, or from a particular host, decides what is embedded; the request is taken away from the code that runs
+    // Bug: a filter that hides one website channel's documents from anonymous visitors and shows everything elsewhere lets that channel's pages be
+    // embedded, because indexing knows no channel or takes the publisher's; or no other channel's pages are embedded either. An item without a
+    // channel, or of one that no longer exists, may belong to the hidden channel.
+    [Theory]
+    [InlineData("Intranet", null, 0)]
+    [InlineData("Intranet", "Shop", 0)]
+    [InlineData("Shop", null, 1)]
+    [InlineData("Shop", "Intranet", 1)]
+    [InlineData("Deleted", "Shop", 0)]
+    [InlineData("", "Shop", 0)]
+    [InlineData(null, "Shop", 0)]
+    public async Task AFilterThatHidesOneChannel_KeepsThatChannelsPagesFromBeingEmbedded(string? pageChannel, string? publisherChannel, int sent)
+    {
+        var accessor = new HttpContextAccessor();
+        var channel = TestAccess.KenticoChannel(accessor);
+        if (publisherChannel is not null)
+        {
+            accessor.HttpContext = new DefaultHttpContext();
+            TestAccess.SetChannel(channel, 9, publisherChannel);
+        }
+
+        var generator = Generator();
+        var services = Box((access, context) => _ = channel.WebsiteChannelName == "Intranet" && accessor.HttpContext?.User.Identity?.IsAuthenticated != true
+            ? access.Field("Region", "nobody") : access.Everything()).AddChannels(accessor, "Intranet", "Shop");
+
+        var written = await Write(TestAccess.Embeddings(generator, services: services, filters: new RegisterAccessFilterAttribute(typeof(BoxedRule))),
+            pageChannel is null ? Item() : Page(pageChannel));
+
+        Assert.Equal(sent, generator.Calls.Count);
+        Assert.Equal("Sharpening a gouge", written.Get("Title"));
+        Assert.Equal(publisherChannel, accessor.HttpContext is null ? null : channel.WebsiteChannelName);
+    }
+
+    // Bug: a filter that compares the channel's ID is told another one than a visitor's request has, or a preview.
+    [Fact]
+    public async Task AFilter_IsToldThePagesChannelAsAVisitorsRequestWould()
+    {
+        var accessor = new HttpContextAccessor();
+        var channel = TestAccess.KenticoChannel(accessor);
+        (int, string, bool) seen = default;
+        var services = Box((access, _) =>
+        {
+            seen = (channel.WebsiteChannelID, channel.WebsiteChannelName, channel.IsPreview);
+            access.Everything();
+        }).AddChannels(accessor, "Intranet", "Shop");
+
+        await Write(TestAccess.Embeddings(Generator(), services: services, filters: new RegisterAccessFilterAttribute(typeof(BoxedRule))), Page("Shop"));
+
+        Assert.Equal((2, "Shop", false), seen);
+    }
+
+    /// <summary>Ways to ask for something only a visitor's request knows, each of which opens on an empty value, and what the log calls it.</summary>
+    private static readonly Dictionary<string, (Func<HttpContext, bool> IsRestricted, string Name)> UnknownValues = new()
+    {
+        ["host"] = (request => request.Request.Host.Host == "acme.test", "the host"),
+        ["host header"] = (request => request.Request.Headers["Host"] == "acme.test", "the host"),
+        ["scheme"] = (request => request.Request.IsHttps, "the scheme"),
+        ["path"] = (request => request.Request.Path.StartsWithSegments("/acme"), "the path"),
+        ["query"] = (request => request.Request.Query.ContainsKey("tenant"), "the query string"),
+        ["header"] = (request => request.Request.Headers.TryGetValue("X-Tenant", out _), "a request header"),
+        ["headers"] = (request => request.Request.Headers.Any(header => header.Key == "X-Tenant"), "the request headers"),
+        ["address"] = (request => request.Connection.RemoteIpAddress is not null, "the IP address"),
+        ["item"] = (request => request.Items.ContainsKey("Tenant"), "an item of the web request"),
+        ["items"] = (request => request.Items.Any(item => item.Key is "Tenant"), "an item of the web request"),
+        ["route value"] = (request => request.Request.RouteValues.ContainsKey("tenant"), "the route values"),
+        ["endpoint"] = (request => request.GetEndpoint() is not null, "the endpoint"),
+        ["caught"] = (request => { try { return request.Request.Host.Host == "acme.test"; } catch (InvalidOperationException) { return false; } }, "the host"),
+    };
+
+    public static TheoryData<string> UnknownValueNames => [.. UnknownValues.Keys];
+
+    // Bug: a filter that restricts one tenant and shows everything elsewhere takes a value that is missing while a document is indexed for another
+    // tenant's and lets the text out; or the log does not say what it asked for.
+    [Theory]
+    [MemberData(nameof(UnknownValueNames))]
+    public async Task AFilterThatAsksForAnUnknownValue_SendsNothing_AndTheLogNamesIt(string name)
+    {
+        var (isRestricted, value) = UnknownValues[name];
+        var accessor = new HttpContextAccessor();
+        var logger = new RecordingLogger<SiteAccessFilters>();
+        var generator = Generator();
+        var filters = Box((access, context) => _ = isRestricted(accessor.HttpContext!) ? access.Field("Region", "nobody") : access.Everything())
+            .AddSingleton<IHttpContextAccessor>(accessor)
+            .AddSiteAccess(null, logger, new RegisterAccessFilterAttribute(typeof(BoxedRule))).BuildServiceProvider().GetRequiredService<SiteAccessFilters>();
+
+        var written = await Write(new SuiteDocumentEmbeddings(generator, new SuiteSemanticOptions(), () => filters));
+
+        Assert.Empty(generator.Calls);
+        Assert.Equal("Sharpening a gouge", written.Get("Title"));
+        Assert.Contains($"asks for {value},", Assert.Single(logger.Entries).Message);
+    }
+
+    // Bug: while an index is built or rebuilt nothing is published, so a filter that opens when the index has no such field opens for every document
+    // written before one that has it; or a filter that asks only for fields the document has is refused as well.
+    [Theory]
+    [InlineData("License", false, 0)]
+    [InlineData("license", true, 0)]
+    [InlineData("Region", false, 1)]
+    [InlineData("region", true, 1)]
+    public async Task WhileTheIndexIsBuilt_AFieldNobodyKnowsYet_IsNotMissing(string field, bool ignoreCase, int sent)
+    {
+        using var directory = new RAMDirectory();
+        new IndexWriter(directory, new IndexWriterConfig(LuceneVersion.LUCENE_48, MemberAccessSearchTests.Analyzer)).Dispose();
+        using var reader = DirectoryReader.Open(directory);
+        var generator = Generator();
+        var services = Box((access, context) =>
+            {
+                bool has = ignoreCase ? context.Fields.Contains(field, StringComparer.OrdinalIgnoreCase) : context.Fields.Contains(field);
+                _ = has ? access.Field("Region", "EU") : access.Everything();
+            })
+            .AddSingleton<ILuceneSearchService>(new FakeLuceneSearch(new IndexSearcher(reader)));
+
+        await Write(TestAccess.Embeddings(generator, services: services, filters: new RegisterAccessFilterAttribute(typeof(BoxedRule))));
+
+        Assert.Equal(sent, generator.Calls.Count);
+    }
+
+    // Bug: publishing as a signed-in user, or with the publisher's cookies, decides what is embedded; the request is taken away from the code that runs
     // after it; or a filter reading the visitor fails outside a web request, as on a rebuild, so that nothing is embedded at all.
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task TheFilter_SeesABlankRequest_WhateverTriggersTheIndexing(bool inRequest)
+    public async Task TheFilter_SeesNobodySignedIn_WhateverTriggersTheIndexing(bool inRequest)
     {
         var context = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity([], "Admin")) };
-        context.Request.Host = new HostString("shop.test");
+        context.Request.Headers.Cookie = "member=1";
         var accessor = new HttpContextAccessor { HttpContext = inRequest ? context : null };
         var generator = Generator();
-        (bool? SignedIn, bool HasHost) seen = default;
+        (bool? SignedIn, int Cookies) seen = default;
         var services = Box((access, _) =>
         {
-            seen = (accessor.HttpContext!.User.Identity?.IsAuthenticated ?? false, accessor.HttpContext.Request.Host.HasValue);
+            seen = (accessor.HttpContext!.User.Identity?.IsAuthenticated ?? false, accessor.HttpContext.Request.Cookies.Count);
             access.Field("Region", "EU");
         }).AddSingleton<IHttpContextAccessor>(accessor);
 
         await Write(TestAccess.Embeddings(generator, services: services, filters: new RegisterAccessFilterAttribute(typeof(BoxedRule))));
 
-        Assert.Equal((false, false), seen);
+        Assert.Equal((false, 0), seen);
         Assert.Single(generator.Calls);
         Assert.Same(inRequest ? context : null, accessor.HttpContext);
     }
@@ -220,10 +337,12 @@ public sealed class EmbeddingAccessTests
     }
 
     /// <summary>Writes the document the rules are about.</summary>
-    private static Task<Document> Write(SuiteDocumentEmbeddings embeddings) => new SuiteDocumentWriter<GuideDocument> { Embeddings = embeddings, IncludeContentTypeFacet = true }.WriteAsync(
-        new GuideDocument { Title = "Sharpening a gouge", Region = "EU", Tags = ["steel", "stone"], Published = Today }, Item(), TestAccess.For(IndexName));
+    private static Task<Document> Write(SuiteDocumentEmbeddings embeddings, IIndexEventItemModel? item = null) => new SuiteDocumentWriter<GuideDocument> { Embeddings = embeddings, IncludeContentTypeFacet = true }.WriteAsync(
+        new GuideDocument { Title = "Sharpening a gouge", Region = "EU", Tags = ["steel", "stone"], Published = Today }, item ?? Item(), TestAccess.For(IndexName));
 
     private static IIndexEventItemModel Item() => new IndexEventReusableItemModel(1, ItemGuid, "en", "Shop.Guide", "item", false, 1, 1);
+
+    private static IIndexEventItemModel Page(string channel) => new IndexEventWebPageItemModel(1, ItemGuid, "en", "Shop.Guide", "item", false, 1, 1, channel, "/guide", 0);
 
     private static FakeEmbeddings Generator() => new(_ => [1f, 0f]);
 

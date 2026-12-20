@@ -167,7 +167,7 @@ internal sealed class SiteAccessFilters
 
     /// <summary>
     /// Whether the index's filters show a document that is being indexed to a visitor nothing is known about, so its text may leave the site. They
-    /// are asked with a blank web request, whatever request triggered the indexing.
+    /// are asked for a visitor of the page's website channel without a web request, whatever request triggered the indexing.
     /// </summary>
     /// <param name="indexName">The index the document is for.</param>
     /// <param name="document">The document as written so far; it is not changed.</param>
@@ -195,12 +195,16 @@ internal sealed class SiteAccessFilters
             known.Add(field);
         }
 
-        var context = new SuiteAccessContext(indexName, item.LanguageName,
-            known.Select(field => field.Name).Concat(declared).Concat(LiveFields(indexName)).Append(BaseDocumentProperties.URL).ToHashSet(StringComparer.Ordinal));
+        var live = LiveFields(indexName);
+        var fields = known.Select(field => field.Name).Concat(declared).Concat(live).Append(BaseDocumentProperties.URL).ToHashSet(StringComparer.Ordinal);
+        string? channelName = (item as IndexEventWebPageItemModel)?.WebsiteChannelName;
         var all = new BooleanQuery { { new MatchAllDocsQuery(), Occur.MUST } };
         foreach (var registration in applying)
         {
-            if (Run(registration.Type, context, null, new Dictionary<string, AssumedAccess>(), anonymous: true).Filter is { } filter)
+            var visitor = new RequestlessVisitor(channelName);
+            // Without a published index, a field this document does not have may still be one other documents will have.
+            var context = new SuiteAccessContext(indexName, item.LanguageName, live.Count == 0 ? visitor.Fields(fields) : fields);
+            if (Run(registration.Type, context, null, new Dictionary<string, AssumedAccess>(), anonymous: true, visitor).Filter is { } filter)
             {
                 all.Add(filter, Occur.MUST);
             }
@@ -236,11 +240,12 @@ internal sealed class SiteAccessFilters
     /// <param name="keywords">The index's untokenized fields; null for one document being indexed, which need not hold every field of the index.</param>
     /// <param name="assumed">The query tester's assumed values by field.</param>
     /// <param name="anonymous">Whether the filter sees a visitor nothing is known about.</param>
+    /// <param name="indexing">The visitor a document being indexed is shown to, or null for a search.</param>
     /// <returns>The filter as applied and its documents: null for every document, a query matching nothing when it could not be applied.</returns>
     private (SiteAccessRule Rule, Query? Filter) Run(
-        Type type, SuiteAccessContext context, HashSet<string>? keywords, IReadOnlyDictionary<string, AssumedAccess> assumed, bool anonymous)
+        Type type, SuiteAccessContext context, HashSet<string>? keywords, IReadOnlyDictionary<string, AssumedAccess> assumed, bool anonymous,
+        RequestlessVisitor? indexing = null)
     {
-        bool indexing = keywords is null;
         try
         {
             var access = new SuiteAccessFilterBuilder();
@@ -256,10 +261,13 @@ internal sealed class SiteAccessFilters
                     }
                 }
 
-                if (anonymous)
+                if (indexing is not null)
                 {
-                    var accessor = services.GetService<IHttpContextAccessor>();
-                    AnonymousVisitor.Run(accessor, indexing ? null : accessor?.HttpContext, services, Build);
+                    AnonymousVisitor.Run(services.GetService<IHttpContextAccessor>(), indexing, services, Build);
+                }
+                else if (anonymous)
+                {
+                    AnonymousVisitor.Run(services.GetService<IHttpContextAccessor>(), services, Build);
                 }
                 else
                 {
@@ -270,14 +278,14 @@ internal sealed class SiteAccessFilters
             var rule = new AccessGroupCondition(false, [.. access.Conditions]);
             if (rule.Conditions.Count == 0)
             {
-                return Nothing(new SiteAccessRule(type.Name, SiteAccessStatus.Empty), type, context.IndexName, indexing, null);
+                return Nothing(new SiteAccessRule(type.Name, SiteAccessStatus.Empty), type, context.IndexName, indexing is not null, null);
             }
 
             // A condition on a field no document holds is a typing error or an index to rebuild: beside an alternative it would silently do nothing.
             if (keywords is not null
                 && (rule.Fields.FirstOrDefault(field => !context.Fields.Contains(field)) ?? rule.KeywordFields.FirstOrDefault(field => !keywords.Contains(field))) is { } unknown)
             {
-                return Nothing(new SiteAccessRule(type.Name, SiteAccessStatus.UnknownField, rule, unknown), type, context.IndexName, indexing, null);
+                return Nothing(new SiteAccessRule(type.Name, SiteAccessStatus.UnknownField, rule, unknown), type, context.IndexName, indexing is not null, null);
             }
 
             return (new SiteAccessRule(type.Name, SiteAccessStatus.Applied, rule),
@@ -285,7 +293,7 @@ internal sealed class SiteAccessFilters
         }
         catch (Exception exception)
         {
-            return Nothing(new SiteAccessRule(type.Name, SiteAccessStatus.Failed), type, context.IndexName, indexing, exception);
+            return Nothing(new SiteAccessRule(type.Name, SiteAccessStatus.Failed), type, context.IndexName, indexing is not null, exception);
         }
     }
 
@@ -304,6 +312,7 @@ internal sealed class SiteAccessFilters
             {
                 SiteAccessStatus.Empty => "it added no condition (call Everything() to show every document)",
                 SiteAccessStatus.UnknownField => $"no document of the index holds the field {rule.UnknownField}, or the field is tokenized and cannot be compared with an exact value",
+                _ when exception is UnknownValueException unknown => $"it asks for {unknown.Value}, which is not known outside a visitor's request",
                 _ => "it failed",
             };
             logger.LogWithoutText(LogLevel.Error, exception,

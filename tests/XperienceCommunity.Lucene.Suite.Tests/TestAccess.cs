@@ -1,7 +1,10 @@
+using CMS.Websites.Routing;
+
 using Kentico.Xperience.Lucene.Core.Indexing;
 
 using Lucene.Net.Search;
 
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -24,6 +27,25 @@ internal static class TestAccess
         IEmbeddingGenerator<string, Embedding<float>>? generator, SuiteSemanticOptions? semantic = null, IServiceCollection? services = null, params RegisterAccessFilterAttribute[] filters) =>
         new(generator, semantic ?? new SuiteSemanticOptions(), (services ?? new ServiceCollection()).AddSiteAccess(filters).BuildServiceProvider().GetRequiredService<SiteAccessFilters>);
 
+    /// <summary>
+    /// Kentico's own website channel service, which keeps the channel in the accessor's request, so a Kentico version that keeps it elsewhere fails
+    /// the tests that use it.
+    /// </summary>
+    public static IWebsiteChannelContext KenticoChannel(IHttpContextAccessor accessor) => (IWebsiteChannelContext)Activator.CreateInstance(
+        typeof(Kentico.Content.Web.Mvc.IWebPageDataContextInitializer).Assembly.GetType("Kentico.Content.Web.Mvc.WebsiteChannelContext", throwOnError: true)!, accessor)!;
+
+    /// <summary>Makes a channel the current one of the accessor's request, as Kentico's routing does.</summary>
+    public static void SetChannel(IWebsiteChannelContext channel, int id, string name, bool preview = false)
+    {
+        channel.GetType().GetProperty(nameof(channel.WebsiteChannelID))!.SetValue(channel, id);
+        channel.GetType().GetProperty(nameof(channel.WebsiteChannelName))!.SetValue(channel, name);
+        channel.GetType().GetProperty(nameof(channel.IsPreview))!.SetValue(channel, preview);
+    }
+
+    /// <summary>A site with Kentico's channel service and those website channels, numbered from 1 in that order.</summary>
+    public static IServiceCollection AddChannels(this IServiceCollection services, IHttpContextAccessor accessor, params string[] names) =>
+        services.AddSingleton(accessor).AddSingleton(KenticoChannel(accessor)).AddSingleton<WebsiteChannelIds>(new Channels(names));
+
     /// <summary>The index a document is written for, as Kentico passes it.</summary>
     public static LuceneDocumentMappingContext For(string indexName) => new() { IndexName = indexName };
 
@@ -34,6 +56,13 @@ internal static class TestAccess
     /// <summary>Registers <paramref name="filters"/> with the indexes that exist and a logger to read.</summary>
     public static IServiceCollection AddSiteAccess(this IServiceCollection services, ILuceneIndexManager? indexes, ILogger<SiteAccessFilters> logger, params RegisterAccessFilterAttribute[] filters) =>
         services.AddSingleton(provider => new SiteAccessFilters(filters, provider.GetRequiredService<IServiceScopeFactory>(), indexes ?? new EveryIndex(), TimeProvider.System, logger));
+
+    /// <summary>Website channels without a database.</summary>
+    private sealed class Channels(string[] names) : WebsiteChannelIds(null!, null!)
+    {
+        /// <inheritdoc/>
+        public override int? Find(string channelName) => Array.IndexOf(names, channelName) is >= 0 and int index ? index + 1 : null;
+    }
 
     /// <summary>An index manager whose site has every index asked for.</summary>
     private sealed class EveryIndex : ILuceneIndexManager
