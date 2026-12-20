@@ -150,7 +150,7 @@ public static class LuceneSuiteServiceCollectionExtensions
         services.TryAddTransient(provider => new SuiteDocumentEmbeddings(
             provider.GetService<IEmbeddingGenerator<string, Embedding<float>>>(),
             provider.GetRequiredService<IOptions<SuiteSearchOptions>>().Value.Semantic,
-            provider.GetRequiredService<SiteAccessFilters>()));
+            provider.GetRequiredService<SiteAccessFilters>));
         // Rule conditions and actions registered with [assembly: RegisterRuleCondition<T>] or RegisterRuleAction<T>, plus the Suite's own.
         services.TryAddSingleton(_ => new RuleTypeRegistry(
             CMS.Core.AssemblyDiscoveryHelper.GetAssemblies(discoverableOnly: true).Append(typeof(RuleTypeRegistry).Assembly)));

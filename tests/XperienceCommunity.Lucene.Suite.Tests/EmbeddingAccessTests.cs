@@ -1,8 +1,13 @@
 using System.Security.Claims;
 
 using Kentico.Xperience.Lucene.Core.Indexing;
+using Kentico.Xperience.Lucene.Core.Search;
 
 using Lucene.Net.Documents;
+using Lucene.Net.Index;
+using Lucene.Net.Search;
+using Lucene.Net.Store;
+using Lucene.Net.Util;
 
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
@@ -92,7 +97,7 @@ public sealed class EmbeddingAccessTests
         var logger = new RecordingLogger<SiteAccessFilters>();
         var filters = Box((_, _) => { if (throws) { throw new FormatException("secret-tenant not found"); } })
             .AddSiteAccess(null, logger, new RegisterAccessFilterAttribute(typeof(BoxedRule))).BuildServiceProvider().GetRequiredService<SiteAccessFilters>();
-        var embeddings = new SuiteDocumentEmbeddings(generator, new SuiteSemanticOptions(), filters);
+        var embeddings = new SuiteDocumentEmbeddings(generator, new SuiteSemanticOptions(), () => filters);
 
         var first = await Write(embeddings);
         var second = await Write(embeddings);
@@ -104,6 +109,43 @@ public sealed class EmbeddingAccessTests
         Assert.Contains("sends no text for embedding", message);
         Assert.Contains(reason, message);
         Assert.DoesNotContain("secret", message);
+    }
+
+    // Bug: filters that cannot even be asked, as for a registration that is not valid, take the document, and with it the rest of its batch, out of
+    // the index, or let its text out.
+    [Fact]
+    public async Task WhenTheFiltersCannotBeAsked_NothingIsSent_AndTheDocumentIsWritten()
+    {
+        var generator = Generator();
+        var twice = new RegisterAccessFilterAttribute(typeof(AmericanOnly));
+
+        var written = await Write(TestAccess.Embeddings(generator, filters: [twice, twice]));
+
+        Assert.Empty(generator.Calls);
+        Assert.Equal("Sharpening a gouge", written.Get("Title"));
+    }
+
+    // Bug: a filter that opens when the index has no such field opens for the documents of a class without it, though other documents of the
+    // same index have it and a search hides these.
+    [Theory]
+    [InlineData(true, 0)]
+    [InlineData(false, 1)]
+    public async Task TheFilter_IsToldOfFieldsOnlyOtherDocumentsOfTheIndexHold(bool indexHasField, int sent)
+    {
+        using var directory = new RAMDirectory();
+        using (var index = new IndexWriter(directory, new IndexWriterConfig(LuceneVersion.LUCENE_48, MemberAccessSearchTests.Analyzer)))
+        {
+            index.AddDocument([new StringField(indexHasField ? "License" : "Other", "pro", Field.Store.NO)]);
+        }
+
+        using var reader = DirectoryReader.Open(directory);
+        var generator = Generator();
+        var services = Box((access, context) => _ = context.Fields.Contains("License") ? access.Field("License", "free") : access.Everything())
+            .AddSingleton<ILuceneSearchService>(new FakeLuceneSearch(new IndexSearcher(reader)));
+
+        await Write(TestAccess.Embeddings(generator, services: services, filters: new RegisterAccessFilterAttribute(typeof(BoxedRule))));
+
+        Assert.Equal(sent, generator.Calls.Count);
     }
 
     // Bug: publishing as a signed-in user, or from a particular host, decides what is embedded; the request is taken away from the code that runs

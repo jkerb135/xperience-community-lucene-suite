@@ -74,7 +74,7 @@ public sealed class DocumentsIndexingStrategyTests
             .BuildServiceProvider().GetRequiredService<SiteAccessFilters>();
         var generator = new FakeEmbeddings(_ => [1f]);
         var strategy = new DocumentsIndexingStrategy(null!, null!, Options.Create(new LuceneSearchOptions { IncludeSecuredItems = true }),
-            new SuiteDocumentEmbeddings(generator, new SuiteSemanticOptions(), filters), NullLogger<DocumentsIndexingStrategy>.Instance);
+            new SuiteDocumentEmbeddings(generator, new SuiteSemanticOptions(), () => filters), NullLogger<DocumentsIndexingStrategy>.Instance);
         var item = new IndexEventReusableItemModel(1, Guid.NewGuid(), "en", StaffDocument.CONTENT_TYPE_NAME, "Reorganization", false, 1, 1);
 
         var document = await strategy.Map(

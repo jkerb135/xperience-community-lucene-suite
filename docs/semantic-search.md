@@ -189,11 +189,11 @@ They are still indexed: visitors who may see them find them by their words, and 
 
 **What a filter sees while a document is indexed:**
 
-- **A blank request.** `HttpContext` has no user, host, website channel, cookies or path, whoever publishes the document. A filter that picks the tenant from the host therefore shows no tenant's documents here, and they are not embedded.
+- **A blank request.** `HttpContext` has no user, host, website channel, cookies or path, whoever publishes the document. A filter that decides by host or channel must restrict when it knows neither. One that restricts a single shop and calls `Everything()` otherwise opens here for every document, that shop's included.
 - **This document's fields.** Those of the document class, and `ContentTypeName`, `LanguageName` and `ItemGuid`, which Kentico adds. A field your strategy adds to the document that `WriteAsync` returned comes too late: the filter finds no value in it. Declare a field that a filter tests on the document class. `Url` can be tested only when the document class sets it.
-- **The document's language** as `LanguageName`, and the fields the document class can hold as `Fields`.
+- **The document's language** as `LanguageName`. `Fields` holds the fields of the published index, of this document's class and those Kentico adds. Before an index is first built, fields that only other document classes have are missing, so don't let a filter open because a field is missing.
 
-A filter that can't be applied ([When a filter can't be applied](custom-search-code#when-a-filter-cant-be-applied)) keeps every document of its index from being embedded. The log says so at most once a minute: *Lucene Suite sends no text for embedding from index …: access filter … could not be applied, because …*.
+A filter that throws or adds no condition keeps every document of its index from being embedded. The log says so at most once a minute: *Lucene Suite sends no text for embedding from index …: access filter … could not be applied, because …*. A condition on a field the document doesn't have, or on a tokenized one, is not met; that isn't logged here. Such a filter hides everything in searches, which log it, but a document can still be embedded when it meets another alternative of an `AnyOf`. A registration that can't work leaves documents without embeddings too, with the writer's warning above.
 
 **The decision is made when the document is indexed.** A document that becomes visible later, such as an article on its publication date, is found by its words from that day, but gets its embedding only when it is indexed again: publish it again or rebuild the index. The other way round, hiding a document later doesn't take back text already sent. After you add or change a filter, rebuild the index so embeddings of documents it hides are removed.
 

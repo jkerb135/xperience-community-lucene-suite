@@ -45,7 +45,7 @@ public sealed class HeartwoodAccessScenarioTests
     public async Task AnArticle_IsNotEmbeddedBeforeItsDay(string indexName)
     {
         var generator = new FakeEmbeddings(_ => [1f]);
-        var writer = new SuiteDocumentWriter<HeartwoodDocument> { IncludeContentTypeFacet = true, Embeddings = new SuiteDocumentEmbeddings(generator, new SuiteSemanticOptions(), Filters()) };
+        var writer = new SuiteDocumentWriter<HeartwoodDocument> { IncludeContentTypeFacet = true, Embeddings = new SuiteDocumentEmbeddings(generator, new SuiteSemanticOptions(), Filters) };
         foreach (var document in Documents)
         {
             await writer.WriteAsync(document, Item(document), TestAccess.For(indexName));

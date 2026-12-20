@@ -4,6 +4,7 @@ using System.Runtime.CompilerServices;
 
 using Kentico.Xperience.Lucene.Core;
 using Kentico.Xperience.Lucene.Core.Indexing;
+using Kentico.Xperience.Lucene.Core.Search;
 
 using Lucene.Net.Analysis.Core;
 using Lucene.Net.Documents;
@@ -195,7 +196,7 @@ internal sealed class SiteAccessFilters
         }
 
         var context = new SuiteAccessContext(indexName, item.LanguageName,
-            known.Select(field => field.Name).Concat(declared).Append(BaseDocumentProperties.URL).ToHashSet(StringComparer.Ordinal));
+            known.Select(field => field.Name).Concat(declared).Concat(LiveFields(indexName)).Append(BaseDocumentProperties.URL).ToHashSet(StringComparer.Ordinal));
         var all = new BooleanQuery { { new MatchAllDocsQuery(), Occur.MUST } };
         foreach (var registration in applying)
         {
@@ -214,6 +215,27 @@ internal sealed class SiteAccessFilters
 
         using var reader = DirectoryReader.Open(directory);
         return new IndexSearcher(reader).Search(all, 1).TotalHits > 0;
+    }
+
+    /// <summary>
+    /// The indexed fields the published index holds, so a filter is told of fields only other document classes of the index have.
+    /// </summary>
+    /// <param name="indexName">The index.</param>
+    /// <returns>The field names; none before the index is first built, or when it cannot be read.</returns>
+    private IReadOnlyList<string> LiveFields(string indexName)
+    {
+        try
+        {
+            using var scope = scopes.CreateScope();
+            return scope.ServiceProvider.GetService<ILuceneSearchService>() is { } search && indexes.GetIndex(indexName) is { } index
+                ? search.UseSearcher(index, searcher => MultiFields.GetIndexedFields(searcher.IndexReader).ToList())
+                : [];
+        }
+        catch (Exception)
+        {
+            // Not logged: every document of a first build would say so.
+            return [];
+        }
     }
 
     /// <summary>Runs one filter in a service scope of its own.</summary>

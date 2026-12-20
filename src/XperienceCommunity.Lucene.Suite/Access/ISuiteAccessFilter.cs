@@ -8,7 +8,8 @@ namespace XperienceCommunity.Lucene.Suite.Access;
 /// An instance is created for each search and each suggestion request through dependency injection, in a service scope of its own: scoped services
 /// are not the web request's, so read the visitor from <c>IHttpContextAccessor</c>. For the admin's searches, and
 /// for text sent to AI services, that request has only its scheme, host and website channel: no user, cookies, path, query string or session. Before a document's text is sent for embedding,
-/// the filter is asked about that document alone, with a blank request: no host or website channel either. When <see cref="Build"/> throws, adds no condition or names a field the index does not hold, nothing is shown.
+/// the filter is asked about that document alone, with a blank request: no host or website channel either. Restrict when the host or channel is not known: a filter that
+/// opens then opens for every document being indexed. When <see cref="Build"/> throws, adds no condition or names a field the index does not hold, nothing is shown.
 /// </remarks>
 public interface ISuiteAccessFilter
 {
@@ -38,8 +39,8 @@ public sealed class SuiteAccessContext
     public string? LanguageName { get; }
 
     /// <summary>
-    /// Names of the fields at least one document of the index holds, matched exactly; for a document being indexed, those its class declares and
-    /// those Kentico adds.
+    /// Names of the fields at least one document of the index holds, matched exactly; for a document being indexed, also those its class declares
+    /// and those Kentico adds.
     /// </summary>
     public IReadOnlySet<string> Fields { get; }
 }

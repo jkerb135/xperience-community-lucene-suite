@@ -149,8 +149,8 @@ public sealed class SuiteDocumentWriter<T>
     /// <param name="context">The index the document is for, as Kentico passes it to the strategy; its access filters are asked.</param>
     /// <param name="cancellationToken">Cancels the embedding call.</param>
     /// <returns>
-    /// A new document; without an embedding when the generator fails or takes longer than <see cref="SuiteSemanticOptions.DocumentTimeout"/>, which
-    /// is reported to <see cref="Logger"/> once per document type.
+    /// A new document; without an embedding when the generator fails or takes longer than <see cref="SuiteSemanticOptions.DocumentTimeout"/>, or the
+    /// access filters cannot be asked, which is reported to <see cref="Logger"/> once per document type.
     /// </returns>
     /// <exception cref="OperationCanceledException">When <paramref name="cancellationToken"/> is canceled.</exception>
     /// <remarks>
@@ -166,14 +166,19 @@ public sealed class SuiteDocumentWriter<T>
         bool isPublic = access.Tokens.Intersect(SuiteAccess.VisitorTokens(false, []), StringComparer.Ordinal).Any();
         if (Embeddings is not { Generator: { } generator, Semantic: var semantic }
             || !isPublic && !semantic.EmbedSecuredDocuments
-            || EmbeddingInput(document) is not { Length: > 0 } input
-            || !semantic.EmbedSecuredDocuments && !Embeddings.Filters.ShowsEveryone(context.IndexName, result, item, indexedFields))
+            || EmbeddingInput(document) is not { Length: > 0 } input)
         {
             return result;
         }
 
         try
         {
+            // Inside the try: filters that cannot even be asked leave the document without an embedding, never out of the index.
+            if (!semantic.EmbedSecuredDocuments && !Embeddings.Filters().ShowsEveryone(context.IndexName, result, item, indexedFields))
+            {
+                return result;
+            }
+
             // The generator gets the timeout through its token; WaitAsync stops waiting for one that ignores it.
             using var timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeoutSource.CancelAfter(semantic.DocumentTimeout);

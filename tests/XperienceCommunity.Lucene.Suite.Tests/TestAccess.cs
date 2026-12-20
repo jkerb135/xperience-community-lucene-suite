@@ -22,7 +22,7 @@ internal static class TestAccess
     /// <summary>What a site's document writers get from dependency injection, with <paramref name="filters"/> registered and those services.</summary>
     public static SuiteDocumentEmbeddings Embeddings(
         IEmbeddingGenerator<string, Embedding<float>>? generator, SuiteSemanticOptions? semantic = null, IServiceCollection? services = null, params RegisterAccessFilterAttribute[] filters) =>
-        new(generator, semantic ?? new SuiteSemanticOptions(), (services ?? new ServiceCollection()).AddSiteAccess(filters).BuildServiceProvider().GetRequiredService<SiteAccessFilters>());
+        new(generator, semantic ?? new SuiteSemanticOptions(), (services ?? new ServiceCollection()).AddSiteAccess(filters).BuildServiceProvider().GetRequiredService<SiteAccessFilters>);
 
     /// <summary>The index a document is written for, as Kentico passes it.</summary>
     public static LuceneDocumentMappingContext For(string indexName) => new() { IndexName = indexName };

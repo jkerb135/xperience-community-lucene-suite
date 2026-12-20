@@ -16,8 +16,8 @@ public sealed class SuiteDocumentEmbeddings
     /// <summary>Keeps the site's services.</summary>
     /// <param name="generator">The site's generator, or null when it has none.</param>
     /// <param name="semantic">The site's settings.</param>
-    /// <param name="filters">The site's access filters.</param>
-    internal SuiteDocumentEmbeddings(IEmbeddingGenerator<string, Embedding<float>>? generator, SuiteSemanticOptions semantic, SiteAccessFilters filters) =>
+    /// <param name="filters">Gives the site's access filters, asked only when a document is about to be embedded; throws for an invalid registration.</param>
+    internal SuiteDocumentEmbeddings(IEmbeddingGenerator<string, Embedding<float>>? generator, SuiteSemanticOptions semantic, Func<SiteAccessFilters> filters) =>
         (Generator, Semantic, Filters) = (generator, semantic, filters);
 
     /// <summary>Generates the embeddings; null stores none.</summary>
@@ -27,5 +27,5 @@ public sealed class SuiteDocumentEmbeddings
     internal SuiteSemanticOptions Semantic { get; }
 
     /// <summary>Decide, with the document's own access, whether it is public.</summary>
-    internal SiteAccessFilters Filters { get; }
+    internal Func<SiteAccessFilters> Filters { get; }
 }

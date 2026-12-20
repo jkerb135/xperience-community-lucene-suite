@@ -1,13 +1,19 @@
+using Heartwood.Intranet.Search;
+
 using Kentico.Content.Web.Mvc;
 using Kentico.Xperience.Lucene.Core.Indexing;
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
+using XperienceCommunity.Lucene.Suite.Access;
 using XperienceCommunity.Lucene.Suite.Documents;
 using XperienceCommunity.Lucene.Suite.Semantic;
 
 using LuceneDocument = Lucene.Net.Documents.Document;
+
+// Registered here, not with the filter: a site that indexes the documents with this strategy then cannot leave the filter out.
+[assembly: RegisterAccessFilter(typeof(StaffDocumentsForStaff), IndexName = DocumentsIndexingStrategy.IndexName)]
 
 namespace Heartwood.Intranet.Search;
 
