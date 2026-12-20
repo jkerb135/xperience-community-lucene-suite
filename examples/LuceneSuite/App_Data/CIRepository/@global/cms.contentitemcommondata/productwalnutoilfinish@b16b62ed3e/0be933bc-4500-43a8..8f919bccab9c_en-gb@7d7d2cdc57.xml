@@ -1,0 +1,19 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.contentitemcommondata>
+  <ContentItemCommonDataContentItemID>
+    <CodeName>ProductWalnutOilFinish</CodeName>
+    <GUID>763733b4-163d-48aa-85be-f42d045afdbb</GUID>
+    <ObjectType>cms.contentitem</ObjectType>
+  </ContentItemCommonDataContentItemID>
+  <ContentItemCommonDataContentLanguageID>
+    <CodeName>en-GB</CodeName>
+    <GUID>76abf403-9c47-4d03-be86-5103a180fab3</GUID>
+    <ObjectType>cms.contentlanguage</ObjectType>
+  </ContentItemCommonDataContentLanguageID>
+  <ContentItemCommonDataFirstPublishedWhen>2026-12-20 04:09:43Z</ContentItemCommonDataFirstPublishedWhen>
+  <ContentItemCommonDataGUID>0be933bc-4500-43a8-8e2e-8f919bccab9c</ContentItemCommonDataGUID>
+  <ContentItemCommonDataIsLatest>True</ContentItemCommonDataIsLatest>
+  <ContentItemCommonDataIsMainVariation>True</ContentItemCommonDataIsMainVariation>
+  <ContentItemCommonDataLastPublishedWhen>2026-12-20 04:09:43Z</ContentItemCommonDataLastPublishedWhen>
+  <ContentItemCommonDataVersionStatus>2</ContentItemCommonDataVersionStatus>
+</cms.contentitemcommondata>

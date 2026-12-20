@@ -1,0 +1,66 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.contentitemlanguagemetadata>
+  <ContentItemLanguageMetadataContentItemID>
+    <CodeName>ProductFrictionPolish</CodeName>
+    <GUID>1c27a883-e63f-4a2d-80d3-b53dc6b95672</GUID>
+    <ObjectType>cms.contentitem</ObjectType>
+  </ContentItemLanguageMetadataContentItemID>
+  <ContentItemLanguageMetadataContentLanguageID>
+    <CodeName>en-GB</CodeName>
+    <GUID>76abf403-9c47-4d03-be86-5103a180fab3</GUID>
+    <ObjectType>cms.contentlanguage</ObjectType>
+  </ContentItemLanguageMetadataContentLanguageID>
+  <ContentItemLanguageMetadataCreatedByUserID>
+    <CodeName>kentico-system-service</CodeName>
+    <GUID>87fb6822-3c7a-4207-a03f-e8d20d850ab2</GUID>
+    <ObjectType>cms.user</ObjectType>
+  </ContentItemLanguageMetadataCreatedByUserID>
+  <ContentItemLanguageMetadataCreatedWhen>2026-12-20 04:09:43Z</ContentItemLanguageMetadataCreatedWhen>
+  <ContentItemLanguageMetadataDisplayName>Friction Polish</ContentItemLanguageMetadataDisplayName>
+  <ContentItemLanguageMetadataGUID>80cd3447-2b76-4385-a69d-9ab8c96c369b</ContentItemLanguageMetadataGUID>
+  <ContentItemLanguageMetadataHasImageAsset>True</ContentItemLanguageMetadataHasImageAsset>
+  <ContentItemLanguageMetadataLatestVersionStatus>2</ContentItemLanguageMetadataLatestVersionStatus>
+  <ContentItemLanguageMetadataModifiedByUserID>
+    <CodeName>kentico-system-service</CodeName>
+    <GUID>87fb6822-3c7a-4207-a03f-e8d20d850ab2</GUID>
+    <ObjectType>cms.user</ObjectType>
+  </ContentItemLanguageMetadataModifiedByUserID>
+  <ContentItemTags>
+    <cms.contentitemtag>
+      <ContentItemTagContentItemLanguageMetadataID>
+        <GUID>80cd3447-2b76-4385-a69d-9ab8c96c369b</GUID>
+        <ObjectType>cms.contentitemlanguagemetadata</ObjectType>
+      </ContentItemTagContentItemLanguageMetadataID>
+      <ContentItemTagFieldGUID>6b20f258-64d9-4edf-b86c-a3bf47e4459a</ContentItemTagFieldGUID>
+      <ContentItemTagGUID>f79ebad4-6c22-463d-b4ec-6073109874f5</ContentItemTagGUID>
+      <ContentItemTagTagGUID>90ca22ba-a9cc-4458-8004-b7ff5d2e6b99</ContentItemTagTagGUID>
+    </cms.contentitemtag>
+    <cms.contentitemtag>
+      <ContentItemTagContentItemLanguageMetadataID>
+        <GUID>80cd3447-2b76-4385-a69d-9ab8c96c369b</GUID>
+        <ObjectType>cms.contentitemlanguagemetadata</ObjectType>
+      </ContentItemTagContentItemLanguageMetadataID>
+      <ContentItemTagFieldGUID>6b20f258-64d9-4edf-b86c-a3bf47e4459a</ContentItemTagFieldGUID>
+      <ContentItemTagGUID>6c5b2c08-3c4b-4848-9a55-777ff2535e66</ContentItemTagGUID>
+      <ContentItemTagTagGUID>03eecc5f-25ac-4a68-84e3-dd5191537d08</ContentItemTagTagGUID>
+    </cms.contentitemtag>
+    <cms.contentitemtag>
+      <ContentItemTagContentItemLanguageMetadataID>
+        <GUID>80cd3447-2b76-4385-a69d-9ab8c96c369b</GUID>
+        <ObjectType>cms.contentitemlanguagemetadata</ObjectType>
+      </ContentItemTagContentItemLanguageMetadataID>
+      <ContentItemTagFieldGUID>6b20f258-64d9-4edf-b86c-a3bf47e4459a</ContentItemTagFieldGUID>
+      <ContentItemTagGUID>35e7aadb-3af4-459d-b761-e7165b9ce74d</ContentItemTagGUID>
+      <ContentItemTagTagGUID>7c380dbe-e742-411a-84d6-511268688309</ContentItemTagTagGUID>
+    </cms.contentitemtag>
+    <cms.contentitemtag>
+      <ContentItemTagContentItemLanguageMetadataID>
+        <GUID>80cd3447-2b76-4385-a69d-9ab8c96c369b</GUID>
+        <ObjectType>cms.contentitemlanguagemetadata</ObjectType>
+      </ContentItemTagContentItemLanguageMetadataID>
+      <ContentItemTagFieldGUID>f6171b9b-9cab-4db8-b3ff-b75d340e89ee</ContentItemTagFieldGUID>
+      <ContentItemTagGUID>27b62cbf-7344-4351-a0a8-953341051e2f</ContentItemTagGUID>
+      <ContentItemTagTagGUID>8d4f1680-9627-432f-84e1-07ef206595e0</ContentItemTagTagGUID>
+    </cms.contentitemtag>
+  </ContentItemTags>
+</cms.contentitemlanguagemetadata>

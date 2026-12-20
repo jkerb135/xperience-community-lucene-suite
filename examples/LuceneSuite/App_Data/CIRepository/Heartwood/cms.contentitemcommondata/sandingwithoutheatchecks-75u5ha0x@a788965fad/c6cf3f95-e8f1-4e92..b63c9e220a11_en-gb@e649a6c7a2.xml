@@ -1,0 +1,47 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.contentitemcommondata>
+  <ContentItemCommonDataContentItemID>
+    <CodeName>SandingWithoutHeatChecks-75u5ha0x</CodeName>
+    <GUID>f354646b-d1f0-4b83-ad11-7f63efefee8a</GUID>
+    <ObjectType>cms.contentitem</ObjectType>
+  </ContentItemCommonDataContentItemID>
+  <ContentItemCommonDataContentLanguageID>
+    <CodeName>en-GB</CodeName>
+    <GUID>76abf403-9c47-4d03-be86-5103a180fab3</GUID>
+    <ObjectType>cms.contentlanguage</ObjectType>
+  </ContentItemCommonDataContentLanguageID>
+  <ContentItemCommonDataFirstPublishedWhen>2026-12-20 04:09:44Z</ContentItemCommonDataFirstPublishedWhen>
+  <ContentItemCommonDataGUID>c6cf3f95-e8f1-4e92-a753-b63c9e220a11</ContentItemCommonDataGUID>
+  <ContentItemCommonDataIsLatest>True</ContentItemCommonDataIsLatest>
+  <ContentItemCommonDataIsMainVariation>True</ContentItemCommonDataIsMainVariation>
+  <ContentItemCommonDataLastPublishedWhen>2026-12-20 04:09:44Z</ContentItemCommonDataLastPublishedWhen>
+  <ContentItemCommonDataVersionStatus>2</ContentItemCommonDataVersionStatus>
+  <ContentItemReferences>
+    <cms.contentitemreference>
+      <ContentItemReferenceGroupGUID>2fa34ae4-b446-40fa-b797-546f520f367c</ContentItemReferenceGroupGUID>
+      <ContentItemReferenceGUID>f1077bea-c023-4256-b5e0-09163d7190db</ContentItemReferenceGUID>
+      <ContentItemReferenceSourceCommonDataID>
+        <GUID>c6cf3f95-e8f1-4e92-a753-b63c9e220a11</GUID>
+        <ObjectType>cms.contentitemcommondata</ObjectType>
+      </ContentItemReferenceSourceCommonDataID>
+      <ContentItemReferenceTargetItemID>
+        <CodeName>ImageArtSanding</CodeName>
+        <GUID>9de1bd1b-5373-47c0-bb19-ed63e2d533b9</GUID>
+        <ObjectType>cms.contentitem</ObjectType>
+      </ContentItemReferenceTargetItemID>
+    </cms.contentitemreference>
+    <cms.contentitemreference>
+      <ContentItemReferenceGroupGUID>173e32f7-6966-4426-b204-d4d6dd0ef690</ContentItemReferenceGroupGUID>
+      <ContentItemReferenceGUID>5a68cbdc-7a81-4d06-9430-e585a91a76bc</ContentItemReferenceGUID>
+      <ContentItemReferenceSourceCommonDataID>
+        <GUID>c6cf3f95-e8f1-4e92-a753-b63c9e220a11</GUID>
+        <ObjectType>cms.contentitemcommondata</ObjectType>
+      </ContentItemReferenceSourceCommonDataID>
+      <ContentItemReferenceTargetItemID>
+        <CodeName>ProductHookAndLoopSandingKit</CodeName>
+        <GUID>ae08af9c-1a0c-41e5-8c71-1155ee194ea7</GUID>
+        <ObjectType>cms.contentitem</ObjectType>
+      </ContentItemReferenceTargetItemID>
+    </cms.contentitemreference>
+  </ContentItemReferences>
+</cms.contentitemcommondata>

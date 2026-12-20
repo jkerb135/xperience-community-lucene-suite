@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.productpage>
+  <ContentItemDataCommonDataID>
+    <GUID>a63d75c2-129c-4164-b088-fb138a0fa431</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>ColeJawSet-vur5jg0o</CodeName>
+      <GUID>92126bd0-546f-4817-8c2c-5122f3f5f195</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>64cab0a6-94d4-447a-a945-2c6c1bf16fad</ContentItemDataGUID>
+  <ProductPageProduct>
+    <![CDATA[[{"Identifier":"abc0f14e-13e0-4a17-afaf-7a8c12c462bb"}]]]>
+  </ProductPageProduct>
+</contentitemdata.heartwood.productpage>

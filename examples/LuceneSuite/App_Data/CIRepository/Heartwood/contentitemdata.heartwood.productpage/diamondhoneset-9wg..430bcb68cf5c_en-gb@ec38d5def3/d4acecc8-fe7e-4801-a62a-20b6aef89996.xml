@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.productpage>
+  <ContentItemDataCommonDataID>
+    <GUID>93c2a83a-4c38-4f1a-ab4c-430bcb68cf5c</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>DiamondHoneSet-9wg45oqa</CodeName>
+      <GUID>f95208e7-a75d-4e47-a747-3c8aa63fa7e8</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>d4acecc8-fe7e-4801-a62a-20b6aef89996</ContentItemDataGUID>
+  <ProductPageProduct>
+    <![CDATA[[{"Identifier":"557be574-a0db-4fb4-8601-80e71b00583b"}]]]>
+  </ProductPageProduct>
+</contentitemdata.heartwood.productpage>

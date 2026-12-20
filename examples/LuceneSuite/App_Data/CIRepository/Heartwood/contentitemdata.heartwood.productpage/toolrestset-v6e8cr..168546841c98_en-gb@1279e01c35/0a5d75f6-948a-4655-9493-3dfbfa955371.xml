@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.productpage>
+  <ContentItemDataCommonDataID>
+    <GUID>b9e5e790-09ba-485f-83e2-168546841c98</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>ToolRestSet-v6e8crmf</CodeName>
+      <GUID>1d75bbe2-586c-49d4-a955-ac24b107da07</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>0a5d75f6-948a-4655-9493-3dfbfa955371</ContentItemDataGUID>
+  <ProductPageProduct>
+    <![CDATA[[{"Identifier":"7a915413-6d57-4895-93ef-30932ad8c102"}]]]>
+  </ProductPageProduct>
+</contentitemdata.heartwood.productpage>

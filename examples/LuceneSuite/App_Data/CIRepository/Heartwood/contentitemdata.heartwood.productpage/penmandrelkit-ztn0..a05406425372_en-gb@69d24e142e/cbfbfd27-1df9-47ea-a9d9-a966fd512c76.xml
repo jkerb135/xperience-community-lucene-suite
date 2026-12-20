@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.productpage>
+  <ContentItemDataCommonDataID>
+    <GUID>db717e34-535b-4b8a-8600-a05406425372</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>PenMandrelKit-ztn03nzd</CodeName>
+      <GUID>a29241b6-9680-4a8f-9441-1d8bb6ab4630</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>cbfbfd27-1df9-47ea-a9d9-a966fd512c76</ContentItemDataGUID>
+  <ProductPageProduct>
+    <![CDATA[[{"Identifier":"1eda863f-daa8-4fa3-8198-a46825598373"}]]]>
+  </ProductPageProduct>
+</contentitemdata.heartwood.productpage>

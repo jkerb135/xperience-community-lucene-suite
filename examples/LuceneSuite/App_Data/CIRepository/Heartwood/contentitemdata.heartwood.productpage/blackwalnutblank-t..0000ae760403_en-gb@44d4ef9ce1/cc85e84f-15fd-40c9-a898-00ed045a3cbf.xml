@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.productpage>
+  <ContentItemDataCommonDataID>
+    <GUID>e6048a14-2d16-41a9-b48f-0000ae760403</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>BlackWalnutBlank-tozbfrjn</CodeName>
+      <GUID>72b03089-fb49-490a-ab17-54072fb62d95</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>cc85e84f-15fd-40c9-a898-00ed045a3cbf</ContentItemDataGUID>
+  <ProductPageProduct>
+    <![CDATA[[{"Identifier":"09294651-f962-4f7d-a510-9e57dda7cec6"}]]]>
+  </ProductPageProduct>
+</contentitemdata.heartwood.productpage>

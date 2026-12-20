@@ -1,0 +1,35 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.product>
+  <ContentItemDataCommonDataID>
+    <GUID>0be933bc-4500-43a8-8e2e-8f919bccab9c</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>ProductWalnutOilFinish</CodeName>
+      <GUID>763733b4-163d-48aa-85be-f42d045afdbb</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>66bbd93d-04d3-465f-8755-b8c1c1d0ebbb</ContentItemDataGUID>
+  <ProductAddedOn>2026-01-15 05:00:00Z</ProductAddedOn>
+  <ProductBrand>Copperleaf Finishing</ProductBrand>
+  <ProductCategory>
+    <![CDATA[[{"Identifier":"8d4f1680-9627-432f-84e1-07ef206595e0"}]]]>
+  </ProductCategory>
+  <ProductDescription>
+    <![CDATA[<p>Wipe on, let it soak, wipe off. Three coats over three days build a soft satin.</p>]]>
+  </ProductDescription>
+  <ProductImage>
+    <![CDATA[{"Variants":{},"FocalPoint":{"X":700,"Y":466},"Identifier":"f0a187db-8bd7-40e5-b5ec-4c5ec0e55157","Name":"walnut-oil.jpg","Extension":".jpg","Size":90407,"Width":1400,"Height":933,"LastModified":"2026-12-09T02:12:46.4919425Z"}]]>
+  </ProductImage>
+  <ProductInStock>True</ProductInStock>
+  <ProductName>Walnut Oil Finish</ProductName>
+  <ProductPrice>18</ProductPrice>
+  <ProductPriceGBP>15</ProductPriceGBP>
+  <ProductProjects>
+    <![CDATA[[{"Identifier":"22bcd9f5-58a4-4426-bde5-8b8f08da46aa"}]]]>
+  </ProductProjects>
+  <ProductSku>HW-FA-603</ProductSku>
+  <ProductSummary>
+    <![CDATA[A food-safe polymerized walnut oil for salad bowls and utensils.]]>
+  </ProductSummary>
+</contentitemdata.heartwood.product>

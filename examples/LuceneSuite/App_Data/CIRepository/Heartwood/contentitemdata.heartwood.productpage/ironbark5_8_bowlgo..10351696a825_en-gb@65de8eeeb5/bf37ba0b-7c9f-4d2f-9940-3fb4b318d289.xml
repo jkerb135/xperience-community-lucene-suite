@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.productpage>
+  <ContentItemDataCommonDataID>
+    <GUID>97e9e0de-853d-4226-8f5d-10351696a825</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>Ironbark5_8_BowlGouge-56c375m5</CodeName>
+      <GUID>c4a4d1f1-05de-4bef-95a5-b9fd32d57347</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>bf37ba0b-7c9f-4d2f-9940-3fb4b318d289</ContentItemDataGUID>
+  <ProductPageProduct>
+    <![CDATA[[{"Identifier":"24ffab62-7a5e-4d1d-a254-8251bff8b968"}]]]>
+  </ProductPageProduct>
+</contentitemdata.heartwood.productpage>

@@ -143,6 +143,16 @@
           <controlname>Kentico.Administration.DateInput</controlname>
         </settings>
       </field>
+      <field allowempty="true" column="ProductPriceGBP" columnprecision="2" columnsize="19" columntype="decimal" enabled="true" guid="53b61c6c-97c3-4f3c-b476-c7bae35914eb" visible="true">
+        <properties>
+          <explanationtextashtml>False</explanationtextashtml>
+          <fieldcaption>Price (GBP)</fieldcaption>
+          <fielddescriptionashtml>False</fielddescriptionashtml>
+        </properties>
+        <settings>
+          <controlname>Kentico.Administration.DecimalNumberInput</controlname>
+        </settings>
+      </field>
     </form>
   </ClassFormDefinition>
   <ClassGUID>e675bd4a-83fa-462d-8985-6e23b40dae80</ClassGUID>

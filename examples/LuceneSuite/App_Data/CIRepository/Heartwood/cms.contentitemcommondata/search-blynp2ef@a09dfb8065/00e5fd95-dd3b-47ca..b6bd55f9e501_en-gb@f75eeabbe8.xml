@@ -1,0 +1,163 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.contentitemcommondata>
+  <ContentItemCommonDataContentItemID>
+    <CodeName>Search-blynp2ef</CodeName>
+    <GUID>41e0b008-2518-4878-a744-f2deb4e86fc2</GUID>
+    <ObjectType>cms.contentitem</ObjectType>
+  </ContentItemCommonDataContentItemID>
+  <ContentItemCommonDataContentLanguageID>
+    <CodeName>en-GB</CodeName>
+    <GUID>76abf403-9c47-4d03-be86-5103a180fab3</GUID>
+    <ObjectType>cms.contentlanguage</ObjectType>
+  </ContentItemCommonDataContentLanguageID>
+  <ContentItemCommonDataFirstPublishedWhen>2026-12-20 04:09:44Z</ContentItemCommonDataFirstPublishedWhen>
+  <ContentItemCommonDataGUID>00e5fd95-dd3b-47ca-94d6-b6bd55f9e501</ContentItemCommonDataGUID>
+  <ContentItemCommonDataIsLatest>True</ContentItemCommonDataIsLatest>
+  <ContentItemCommonDataIsMainVariation>True</ContentItemCommonDataIsMainVariation>
+  <ContentItemCommonDataLastPublishedWhen>2026-12-20 04:09:45Z</ContentItemCommonDataLastPublishedWhen>
+  <ContentItemCommonDataVersionStatus>2</ContentItemCommonDataVersionStatus>
+  <ContentItemCommonDataVisualBuilderTemplateConfiguration>
+<![CDATA[
+{
+  "identifier": "Heartwood.SearchPage",
+  "properties": {
+    "search": "Store en-GB"
+  },
+  "fieldIdentifiers": {
+    "search": "862037b2-04b9-4851-9952-3fe0e6ad3266"
+  }
+}
+]]>
+  </ContentItemCommonDataVisualBuilderTemplateConfiguration>
+  <ContentItemCommonDataVisualBuilderWidgets>
+<![CDATA[
+{
+  "editableAreas": [
+    {
+      "identifier": "main",
+      "sections": [
+        {
+          "identifier": "f8977f31-7c90-4caf-910f-904a6a0428ce",
+          "type": "Heartwood.Band",
+          "properties": {
+            "heading": null
+          },
+          "zones": [
+            {
+              "identifier": "e37acdd9-f288-4be8-a7b4-7bdc604b552c",
+              "widgets": [
+                {
+                  "identifier": "6ac47a45-1a1a-4474-9b55-158957aa380f",
+                  "type": "Heartwood.SearchSwitcher",
+                  "variants": [
+                    {
+                      "identifier": "c1c37218-00ce-40c0-a947-9ce42ba71bcd",
+                      "properties": null,
+                      "fieldIdentifiers": {}
+                    }
+                  ]
+                },
+                {
+                  "identifier": "d348a3d0-b96b-417f-91b4-f5651a09c183",
+                  "type": "XperienceCommunity.LuceneSuite.SearchBox",
+                  "variants": [
+                    {
+                      "identifier": "c763148d-d7ef-47b4-a534-84efee2ee8c7",
+                      "properties": {
+                        "search": "",
+                        "resultsPage": [
+                          {
+                            "webPageGuid": "b95296f1-f169-44e6-81a8-afce574b5a8c"
+                          }
+                        ],
+                        "label": "Search",
+                        "placeholder": "Gouges, chucks, bowl blanks"
+                      },
+                      "fieldIdentifiers": {
+                        "search": "27833a96-cad2-443c-99c5-eb03feb1ae15",
+                        "resultsPage": "1f85b2e5-a261-448b-abba-20c8ce45dabb",
+                        "label": "b7b864a2-4810-469b-b6d2-d91386d37804",
+                        "placeholder": "38a22c4a-4d0c-4356-8e5a-5b7e03a17fef"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "fieldIdentifiers": {
+            "heading": "0a223d1f-dee5-4e35-aabc-3a71093837d3"
+          }
+        },
+        {
+          "identifier": "f6258dbd-982b-4689-ba59-2f6f6bd66633",
+          "type": "Heartwood.Sidebar",
+          "properties": null,
+          "zones": [
+            {
+              "identifier": "32088875-bb54-4c21-afbd-5470be0b2400",
+              "widgets": [
+                {
+                  "identifier": "39af479f-e422-4904-83e7-fbf95604cd71",
+                  "type": "XperienceCommunity.LuceneSuite.SearchFilters",
+                  "variants": [
+                    {
+                      "identifier": "0e006a36-6d8c-4c21-b8b6-b223bd5f82be",
+                      "properties": {
+                        "search": ""
+                      },
+                      "fieldIdentifiers": {
+                        "search": "072b20c1-792e-4a7a-975c-05eef5e30cfa"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "identifier": "15a6bd1f-19cf-48d3-90d9-9f1b54061230",
+              "widgets": [
+                {
+                  "identifier": "86e5995c-d7a8-4bcc-8c2d-6f8df64e6193",
+                  "type": "XperienceCommunity.LuceneSuite.SearchResults",
+                  "variants": [
+                    {
+                      "identifier": "5392d4a3-de6e-4d2c-a66f-8c64e2ed58c1",
+                      "properties": {
+                        "search": "",
+                        "showRuleOutput": true,
+                        "showDidYouMean": true,
+                        "showCount": true,
+                        "showPagination": true
+                      },
+                      "fieldIdentifiers": {}
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "fieldIdentifiers": {}
+        }
+      ]
+    }
+  ]
+}
+]]>
+  </ContentItemCommonDataVisualBuilderWidgets>
+  <ContentItemReferences>
+    <cms.contentitemreference>
+      <ContentItemReferenceGroupGUID>1f85b2e5-a261-448b-abba-20c8ce45dabb</ContentItemReferenceGroupGUID>
+      <ContentItemReferenceGUID>f21d568c-40c1-4b8e-9625-a5bfb22974c8</ContentItemReferenceGUID>
+      <ContentItemReferenceSourceCommonDataID>
+        <GUID>00e5fd95-dd3b-47ca-94d6-b6bd55f9e501</GUID>
+        <ObjectType>cms.contentitemcommondata</ObjectType>
+      </ContentItemReferenceSourceCommonDataID>
+      <ContentItemReferenceTargetItemID>
+        <CodeName>Search-blynp2ef</CodeName>
+        <GUID>41e0b008-2518-4878-a744-f2deb4e86fc2</GUID>
+        <ObjectType>cms.contentitem</ObjectType>
+      </ContentItemReferenceTargetItemID>
+    </cms.contentitemreference>
+  </ContentItemReferences>
+</cms.contentitemcommondata>
