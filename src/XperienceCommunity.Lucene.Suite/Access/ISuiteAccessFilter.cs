@@ -7,7 +7,7 @@ namespace XperienceCommunity.Lucene.Suite.Access;
 /// <remarks>
 /// An instance is created for each search and each suggestion request through dependency injection, in a service scope of its own: scoped services
 /// are not the web request's, so read the visitor from <c>IHttpContextAccessor</c>. For the admin's searches, and
-/// for text sent to AI services, that request has no user, cookies, headers, query string or session, only its address. When <see cref="Build"/> throws, adds no condition or names a field the index does not hold, nothing is shown.
+/// for text sent to AI services, that request has only its scheme, host and website channel: no user, cookies, path, query string or session. When <see cref="Build"/> throws, adds no condition or names a field the index does not hold, nothing is shown.
 /// </remarks>
 public interface ISuiteAccessFilter
 {

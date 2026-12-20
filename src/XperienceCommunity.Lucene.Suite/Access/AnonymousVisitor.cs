@@ -1,12 +1,19 @@
 using System.Globalization;
+using System.Reflection;
+
+using CMS.Websites.Routing;
 
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace XperienceCommunity.Lucene.Suite.Access;
 
 /// <summary>Runs code as if the web request came from a visitor nothing is known about.</summary>
 internal static class AnonymousVisitor
 {
+    /// <summary>Where Kentico keeps a request's website channel; not a documented name, so <see cref="Run"/> checks the outcome.</summary>
+    private const string ChannelKey = "Kentico.WebsiteChannelContext";
+
     /// <summary>An execution context outside every request, in which setting the accessor's request touches no other code's.</summary>
     private static readonly Lazy<ExecutionContext> OutsideRequests = new(() =>
     {
@@ -19,12 +26,14 @@ internal static class AnonymousVisitor
     });
 
     /// <summary>
-    /// Runs <paramref name="action"/> with a request that keeps only the address without its query string: no user, cookies, headers or session.
+    /// Runs <paramref name="action"/> with a request that keeps only the scheme, host and website channel: no user, cookies, path, query string, other
+    /// headers, session or preview.
     /// Outside a web request it runs as it is. The caller's own request is unchanged.
     /// </summary>
     /// <param name="accessor">Gives the action its request; null when the site has none.</param>
     /// <param name="services">The request's services.</param>
     /// <param name="action">Synchronous code; what it throws reaches the caller.</param>
+    /// <exception cref="InvalidOperationException">When the website channel cannot be carried over, before <paramref name="action"/> runs.</exception>
     public static void Run(IHttpContextAccessor? accessor, IServiceProvider services, Action action)
     {
         if (accessor?.HttpContext is not { } current)
@@ -34,8 +43,15 @@ internal static class AnonymousVisitor
         }
 
         var anonymous = new DefaultHttpContext { RequestServices = services, RequestAborted = current.RequestAborted };
-        (anonymous.Request.Scheme, anonymous.Request.Host, anonymous.Request.PathBase, anonymous.Request.Path) =
-            (current.Request.Scheme, current.Request.Host, current.Request.PathBase, current.Request.Path);
+        (anonymous.Request.Scheme, anonymous.Request.Host) = (current.Request.Scheme, current.Request.Host);
+        if (current.Items.TryGetValue(ChannelKey, out object? data) && data is not null)
+        {
+            anonymous.Items[ChannelKey] = WithoutPreview(data);
+        }
+
+        // Kentico's service reads the accessor's request each time it is asked.
+        var channel = services.GetService<IWebsiteChannelContext>();
+        int? channelId = channel?.WebsiteChannelID;
         var (culture, uiCulture) = (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture);
 
         // Setting the accessor's request clears it for all code of the request that shares the execution context, so it is set in another one.
@@ -43,7 +59,23 @@ internal static class AnonymousVisitor
         {
             (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture) = (culture, uiCulture);
             accessor.HttpContext = anonymous;
+            if (channel?.WebsiteChannelID != channelId || channel?.IsPreview == true)
+            {
+                // A filter that restricts one channel would otherwise take this for another one.
+                throw new InvalidOperationException("The website channel could not be carried over to the anonymous request.");
+            }
+
             action();
         }, null);
+    }
+
+    /// <summary>A copy of Kentico's channel data outside preview, so the request's own stays as it is.</summary>
+    /// <param name="channel">The data.</param>
+    /// <returns>The copy.</returns>
+    private static object WithoutPreview(object channel)
+    {
+        object copy = typeof(object).GetMethod(nameof(MemberwiseClone), BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(channel, null)!;
+        copy.GetType().GetProperty(nameof(IWebsiteChannelContext.IsPreview))?.SetValue(copy, false);
+        return copy;
     }
 }

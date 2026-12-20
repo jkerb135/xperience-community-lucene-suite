@@ -1,5 +1,7 @@
 using System.Security.Claims;
 
+using CMS.Websites.Routing;
+
 using Kentico.Xperience.Lucene.Core.Indexing;
 using Kentico.Xperience.Lucene.Core.Search;
 
@@ -229,6 +231,35 @@ public sealed class SiteAccessFilterTests
         Assert.Equal(["globex"], Names(admin));
         Assert.Same(context, accessor.HttpContext);
         Assert.Equal(["acme", "globex"], Names(await service.SearchAsync(Request("report"))));
+    }
+
+    // Bug: asked for an anonymous visitor, a filter by website channel or path opens because the channel is lost, or the preview or admin path is
+    // not. Uses Kentico's own channel service, so a Kentico version that keeps the channel elsewhere fails here.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PublicText_KeepsTheWebsiteChannel_ButNotItsPreviewOrThePath(bool preview)
+    {
+        var accessor = new HttpContextAccessor { HttpContext = new DefaultHttpContext() };
+        accessor.HttpContext.Request.Path = "/admin/search";
+        var type = typeof(Kentico.Content.Web.Mvc.IWebPageDataContextInitializer).Assembly.GetType("Kentico.Content.Web.Mvc.WebsiteChannelContext", throwOnError: true)!;
+        var channel = (IWebsiteChannelContext)Activator.CreateInstance(type, accessor)!;
+        type.GetProperty(nameof(channel.WebsiteChannelID))!.SetValue(channel, 7);
+        type.GetProperty(nameof(channel.WebsiteChannelName))!.SetValue(channel, "Shop");
+        type.GetProperty(nameof(channel.IsPreview))!.SetValue(channel, preview);
+        (string Name, bool Preview, string? Path) seen = default;
+        var services = new ServiceCollection().AddSingleton<IHttpContextAccessor>(accessor).AddSingleton(channel)
+            .AddSingleton(new RuleBox((access, _) =>
+            {
+                seen = (channel.WebsiteChannelName, channel.IsPreview, accessor.HttpContext!.Request.Path.Value);
+                access.Everything();
+            }))
+            .AddSiteAccess(new RegisterAccessFilterAttribute(typeof(BoxedRule))).BuildServiceProvider();
+
+        SuiteVisitorAccess.Public(IndexName, services).Filter(Indexed.Searcher.IndexReader);
+
+        Assert.Equal(("Shop", false, ""), (seen.Name, seen.Preview, seen.Path ?? ""));
+        Assert.Equal((7, preview), (channel.WebsiteChannelID, channel.IsPreview));
     }
 
     // Bug: the filter is kept between visitors, gets services another request still uses, is never disposed, or is told the wrong index or language.

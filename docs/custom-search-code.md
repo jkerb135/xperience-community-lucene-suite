@@ -337,11 +337,11 @@ The attribute is the whole registration. It is read from the site's project and 
 
 `Build` runs on each search, suggestion or Did you mean request. The class is created for that call in a service scope of its own, so its constructor can take scoped services (new instances, not the request's), and it is disposed afterwards when it is disposable. `Build` is synchronous and runs often, so read only what the request already knows or a cached value. The context holds `IndexName`, `LanguageName` (null for every language) and `Fields`, the names of the fields the index holds. It never holds what the visitor typed.
 
-**Admin searches and AI features ask for an anonymous visitor.** In the query tester and the admin's other searches, and for the words, titles and facet values that [chat features](chat-features) send to an AI service, `HttpContext` is an empty request: only the address is kept, without a user, cookies, headers, query string or session. A filter that opens for signed-in users or staff therefore doesn't open for an administrator's search, nor for text that leaves the site. A filter that can't do without one of these, such as one that reads `Session`, throws there, and nothing is shown or sent.
+**Admin searches and AI features ask for an anonymous visitor.** In the query tester and the admin's other searches, and for the words, titles and facet values that [chat features](chat-features) send to an AI service, `HttpContext` is an empty request: only the scheme, the host and the website channel (`IWebsiteChannelContext`) are kept, without a user, cookies, path, query string, other headers or session, and never as a preview. In the admin there is no website channel, so a filter that decides by channel must restrict when it doesn't know the channel. A filter that opens for signed-in users or staff therefore doesn't open for an administrator's search, nor for text that leaves the site. A filter that can't do without one of these, such as one that reads `Session`, throws there, and nothing is shown or sent.
 
 | Builder method | Lets through |
 |---|---|
-| `Field(name, value)` | Documents whose keyword field holds exactly `value`, in the same letter case; for a field with several values, one of them. The field is one your strategy adds untokenized, such as a `[SuiteKeywordField]` property or a `StringField` |
+| `Field(name, value)` | Documents whose keyword field holds exactly `value`, in the same letter case; for a field with several values, one of them. The field is one your strategy adds untokenized, such as a `[SuiteKeywordField]` property, a `StringField`, or your own `FieldType` with `IndexOptions.DOCS_ONLY` |
 | `Range(name, from, to)` | Documents whose date field is between the two `DateTime` bounds, both included; null leaves one end open. The field is a `DateTime` property of your [document class](typed-documents). Dates are compared in UTC: a bound of the kind `Local` is converted, one without a kind is taken as UTC. A document without a date is left out |
 | `AnyOf(any => …)` | Documents that meet at least one of the conditions added inside |
 | `AllOf(all => …)` | Documents that meet every condition added inside, for use within `AnyOf` |
@@ -355,7 +355,7 @@ Nothing is shown, rather than everything. The search, its suggestions and its co
 
 - throws, for example for a blank value;
 - adds no condition at all. Call `Everything()` when nothing is to be hidden;
-- adds a group without conditions, such as `AnyOf` over an empty list of tenants, or fills a group from an `async` lambda;
+- adds a group without conditions, such as `AnyOf` over an empty list of tenants, or fills a group from an `async` lambda. Don't add conditions from an `async` method that such a lambda calls: what it adds after its first `await` is lost without an error;
 - names a field no document of the index holds. Check the name, letter case included, or rebuild the index;
 - asks with `Field` for a value of a tokenized field, such as a `[SuiteTextField]` property, where one word would be enough to match;
 - adds more conditions to one group than Lucene allows, 1,024 by default.
