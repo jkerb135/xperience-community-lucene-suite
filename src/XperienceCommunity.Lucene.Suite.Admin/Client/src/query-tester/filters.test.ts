@@ -52,25 +52,24 @@ test("arguments send only what each condition uses, trimmed, and no sort for rel
   const args = toArguments({
     rows: [
       row({ condition: "between", type: "double", from: " 10 ", to: "50", value: "ignored" }),
-      row({ field: "Audience", condition: "equals", value: "public", access: true, from: "ignored" }),
+      row({ field: "Audience", condition: "equals", value: "public", from: "ignored" }),
     ],
     sort: { field: " Price ", type: "double", descending: true },
   });
 
   assert.deepEqual(args.filters, [
-    { field: "Price", condition: "between", type: "double", value: null, from: "10", to: "50", access: false },
-    { field: "Audience", condition: "equals", type: null, value: "public", from: null, to: null, access: true },
+    { field: "Price", condition: "between", type: "double", value: null, from: "10", to: "50" },
+    { field: "Audience", condition: "equals", type: null, value: "public", from: null, to: null },
   ]);
   assert.deepEqual(args.sort, { field: "Price", type: "double", descending: true });
   assert.equal(toArguments(noDeveloperFilters).sort, null);
 });
 
-test("tags read as short sentences, access rows are marked, and the sort is in words", () => {
+test("tags read as short sentences, and the sort is in words", () => {
   assert.equal(tagLabel(row({ condition: "between", from: "10", to: "50" })), "Price 10–50");
   assert.equal(tagLabel(row({ field: "Stock", condition: "between", from: "1" })), "Stock ≥ 1");
   assert.equal(tagLabel(row({ field: "Stock", condition: "between", to: "5" })), "Stock ≤ 5");
   assert.equal(tagLabel(row({ field: "Summary", condition: "exists" })), "Has Summary");
-  assert.equal(tagLabel(row({ field: "Audience", value: "public", access: true })), "Access: Audience = public");
   assert.equal(sortLabel({ field: "Price", type: "double", descending: true }), "Sort: Price, high to low");
   assert.equal(sortLabel({ field: "Title", type: "text", descending: false }), "Sort: Title, A to Z");
 });

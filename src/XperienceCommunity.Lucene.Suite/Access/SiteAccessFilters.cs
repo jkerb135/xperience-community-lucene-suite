@@ -47,7 +47,7 @@ internal sealed record SiteAccessDecision(Query? Filter, IReadOnlyList<SiteAcces
 }
 
 /// <summary>
-/// The access filters registered with <see cref="RegisterAccessFilterAttribute"/>, read once from the discoverable assemblies, and their
+/// The access filters registered with <see cref="RegisterAccessFilterAttribute"/>, read once from the site's assemblies, and their
 /// evaluation. A filter that cannot be applied shows nothing.
 /// </summary>
 internal sealed class SiteAccessFilters
@@ -102,6 +102,18 @@ internal sealed class SiteAccessFilters
         {
             throw new InvalidOperationException($"Access filter registrations are not valid:{Environment.NewLine}- {string.Join($"{Environment.NewLine}- ", errors)}");
         }
+    }
+
+    /// <summary>
+    /// The site's assemblies that can hold a registration: those that reference the Suite. An assembly without Kentico's
+    /// <c>AssemblyDiscoverable</c> mark counts too, since a filter left unread would protect nothing without anyone noticing.
+    /// </summary>
+    /// <returns>The assemblies; loads the application's assemblies.</returns>
+    public static IEnumerable<Assembly> ReferencingAssemblies()
+    {
+        string? suite = typeof(RegisterAccessFilterAttribute).Assembly.GetName().Name;
+        return CMS.Core.AssemblyDiscoveryHelper.GetAssemblies(discoverableOnly: false)
+            .Where(assembly => Array.Exists(assembly.GetReferencedAssemblies(), reference => reference.Name == suite));
     }
 
     /// <summary>

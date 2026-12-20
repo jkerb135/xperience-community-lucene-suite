@@ -591,6 +591,42 @@
   <data name="lucenesuite.admin.querytester.assumed.toomany" xml:space="preserve">
     <value>At most {0} conditions can be assumed.</value>
   </data>
+  <data name="lucenesuite.admin.querytester.access.invalid" xml:space="preserve">
+    <value>Values can be assumed for at most {0} fields, each named once, with at most {1} values of {2} characters.</value>
+  </data>
+  <data name="lucenesuite.admin.querytester.access.date" xml:space="preserve">
+    <value>The assumed dates of {0} must be days such as 2026-12-31.</value>
+  </data>
+  <data name="lucenesuite.admin.querytester.access.order" xml:space="preserve">
+    <value>The assumed dates of {0} must not start after they end.</value>
+  </data>
+  <data name="lucenesuite.admin.querytester.access.value" xml:space="preserve">
+    <value>{0} = {1}</value>
+  </data>
+  <data name="lucenesuite.admin.querytester.access.between" xml:space="preserve">
+    <value>{0} from {1} to {2} UTC</value>
+  </data>
+  <data name="lucenesuite.admin.querytester.access.from" xml:space="preserve">
+    <value>{0} from {1} UTC</value>
+  </data>
+  <data name="lucenesuite.admin.querytester.access.to" xml:space="preserve">
+    <value>{0} up to {1} UTC</value>
+  </data>
+  <data name="lucenesuite.admin.querytester.access.or" xml:space="preserve">
+    <value> or </value>
+  </data>
+  <data name="lucenesuite.admin.querytester.access.and" xml:space="preserve">
+    <value> and </value>
+  </data>
+  <data name="lucenesuite.admin.querytester.access.more" xml:space="preserve">
+    <value>{0} more</value>
+  </data>
+  <data name="lucenesuite.admin.querytester.access.everything" xml:space="preserve">
+    <value>every document</value>
+  </data>
+  <data name="lucenesuite.admin.querytester.access.nothing" xml:space="preserve">
+    <value>no document</value>
+  </data>
   <data name="lucenesuite.admin.querytester.drafttoolong" xml:space="preserve">
     <value>The draft field weights are too long.</value>
   </data>

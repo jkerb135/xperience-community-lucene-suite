@@ -8,10 +8,14 @@ using CMS.Membership.Internal;
 using Kentico.Xperience.Admin.Base;
 using Kentico.Xperience.Admin.Base.Authentication;
 using Kentico.Xperience.Lucene.Core.Indexing;
+using Kentico.Xperience.Lucene.Core.Search;
+
+using Lucene.Net.Index;
 
 using Microsoft.Extensions.DependencyInjection;
 
 using XperienceCommunity.Lucene.Suite.AbTesting;
+using XperienceCommunity.Lucene.Suite.Access;
 using XperienceCommunity.Lucene.Suite.Activities;
 using XperienceCommunity.Lucene.Suite.Admin.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Admin.Resources;
@@ -103,8 +107,20 @@ public sealed class QueryTesterPage(
 
         // The Suite's test reads are internal, so they are resolved here; a host without them offers no Test variant choice.
         properties.RunningTest = serviceProvider.GetService<TestProvider>()?.GetRunning(index.IndexName) is { } running ? QueryTesterTest.Of(running) : null;
+        properties.AccessFilters = fields.Readable ? AccessFilters(index) : [];
         return properties;
     }
+
+    /// <summary>The site's access filters for an index, run as for a search with nothing assumed.</summary>
+    /// <param name="index">The index, whose files can be read.</param>
+    /// <returns>The filters; empty when it has none.</returns>
+    private IReadOnlyList<QueryTesterAccessFilter> AccessFilters(LuceneIndex index) =>
+        serviceProvider.GetRequiredService<SiteAccessFilters>().Any(index.IndexName)
+            ? QueryTesterAccess.Describe(
+                serviceProvider.GetRequiredService<ILuceneSearchService>()
+                    .UseSearcher(index, searcher => SuiteVisitorAccess.Public(index.IndexName, serviceProvider).Site(MultiFields.GetMergedFieldInfos(searcher.IndexReader)))
+                    .Rules, [])
+            : [];
 
     /// <summary>
     /// Searches the index; invalid input comes back as <see cref="QueryTesterResult.Error"/> instead of a server error.
@@ -180,6 +196,7 @@ public sealed class QueryTesterPage(
                 DidYouMean = response.DidYouMean is { } didYouMean ? new QueryTesterDidYouMean(didYouMean.Text, SourceName(didYouMean.Source)) : null,
                 DidYouMeanFailed = response.DidYouMeanFailed,
                 VariantRankingFailed = response.TestRankingFailed,
+                AccessFilters = QueryTesterAccess.Describe(response.SiteAccess, request.AssumedAccess ?? []),
             });
         }
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
@@ -335,7 +352,7 @@ public sealed class QueryTesterPage(
 
     /// <summary>Builds the suite request; the tester never records analytics.</summary>
     /// <exception cref="ArgumentOutOfRangeException">PageSize is outside 1–<see cref="MaxPageSize"/>.</exception>
-    /// <exception cref="ArgumentException">A filter row, the sort or an assumed condition is invalid; the message names the field.</exception>
+    /// <exception cref="ArgumentException">A filter row, the sort, an assumed condition or an assumed access value is invalid; the message names the field.</exception>
     internal static SuiteSearchRequest Request(QueryTesterArguments arguments, string indexName)
     {
         if (arguments.PageSize is < 1 or > MaxPageSize)
@@ -363,6 +380,7 @@ public sealed class QueryTesterPage(
                 .ToHashSet(StringComparer.Ordinal),
             // Conditions the simulated visitor is treated as meeting; the request is an admin search, the only kind that applies them.
             AssumedConditions = AssumedConditions(arguments.AssumedConditions),
+            AssumedAccess = QueryTesterAccess.Map(arguments.AssumedAccess),
         };
     }
 
@@ -579,6 +597,9 @@ public sealed class QueryTesterClientProperties : TemplateClientProperties
 
     /// <summary>The index's running A/B test, which the Test variant choice offers; null when none runs.</summary>
     public QueryTesterTest? RunningTest { get; set; }
+
+    /// <summary>The site's access filters for the index, so their fields can be assumed before the first search; empty when it has none.</summary>
+    public IReadOnlyList<QueryTesterAccessFilter> AccessFilters { get; set; } = [];
 }
 
 /// <summary>An A/B test whose variants the query tester can search as.</summary>
@@ -641,6 +662,11 @@ public sealed class QueryTesterArguments
 
     /// <summary>Conditions the simulated visitor is assumed to meet, at most 10; null or empty assumes none.</summary>
     public List<QueryTesterAssumedCondition?>? AssumedConditions { get; set; }
+
+    /// <summary>
+    /// Values that replace the site's access filters' own, at most 10 fields; null or empty assumes none. Kentico's member access always applies.
+    /// </summary>
+    public List<QueryTesterAssumedAccess?>? AssumedAccess { get; set; }
 
     /// <summary>Hits per page, 1–50.</summary>
     public int PageSize { get; set; } = 10;
@@ -751,6 +777,9 @@ public sealed class QueryTesterResult
 
     /// <summary>True when the viewed variant's own ranking method failed, so this search used the standard ranking.</summary>
     public bool VariantRankingFailed { get; init; }
+
+    /// <summary>The site's registered access filters as this search applied them, in registration order; empty when the index has none.</summary>
+    public IReadOnlyList<QueryTesterAccessFilter> AccessFilters { get; init; } = [];
 }
 
 /// <summary>A "Did you mean" correction proposed by a query tester search.</summary>

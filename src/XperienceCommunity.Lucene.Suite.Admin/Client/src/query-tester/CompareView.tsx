@@ -41,6 +41,7 @@ import {
   type ViewedVariant,
   type AssumedCondition,
 } from "./compare";
+import type { AssumedAccess } from "./access";
 import { columnSummary } from "./settings";
 import { didYouMeanLine, formatElapsed, formatScore, latestRequest, pinningRuleName, scoreRatio, stepFailed, traceSteps, type FacetSelection, type FiredRule } from "./state";
 import { CorrectionTags, DidYouMeanLine, RuleChips, StopwordTags, SynonymTags, TitleCell, cell, column as tableColumn, componentCell, positionColumn, scoreColumn, titleButtonId, type OpenHit } from "./ResultParts";
@@ -83,6 +84,8 @@ interface CompareViewProps {
   readonly sharedGroups: readonly string[];
   /** Conditions the visitor both views share is assumed to meet; a column without its own searches with them. */
   readonly sharedAssumed: readonly AssumedCondition[];
+  /** Values assumed for the site's access filters, in both columns. */
+  readonly assumedAccess: readonly AssumedAccess[];
   /** The content language both columns search, as the page's Language choice sets it; null for every language. */
   readonly language: string | null;
   /** Results per column, one of {@link COMPARE_ROWS}; held by the page like the column settings. */
@@ -160,6 +163,7 @@ const useColumnSearch = (
   language: string | null,
   variant: ViewedVariant | null,
   sharedAssumed: readonly AssumedCondition[],
+  assumedAccess: readonly AssumedAccess[],
 ) => {
   // Resolved here, so a change of the shared visitor does not search a column with its own again.
   const contactGroups = settings.contactGroups ?? sharedGroups;
@@ -177,7 +181,7 @@ const useColumnSearch = (
       const { latest, value } = await request((abort) =>
         executeCommand<SearchResult, object>(
           "Search",
-          columnArguments(query, selection, rows, settings, contactGroups, draft, developer, language, variant, assumed),
+          columnArguments(query, selection, rows, settings, contactGroups, draft, developer, language, variant, assumed, assumedAccess),
           undefined,
           abort,
         ),
@@ -191,7 +195,7 @@ const useColumnSearch = (
         }
       }
     })();
-  }, [executeCommand, request, query, selection, settings, contactGroups, draft, developer, rows, language, variant, assumed]);
+  }, [executeCommand, request, query, selection, settings, contactGroups, draft, developer, rows, language, variant, assumed, assumedAccess]);
 
   return { result, lastGood, loading, failed };
 };
@@ -228,6 +232,7 @@ export const CompareView = ({
   sides,
   sharedGroups,
   sharedAssumed,
+  assumedAccess,
   language,
   rows,
   onRowsChange,
@@ -239,8 +244,8 @@ export const CompareView = ({
   const variantKey = variant?.key;
   const baselineVariant = useMemo(() => (testId === undefined ? null : { testId, key: CONTROL }), [testId]);
   const tunedVariant = useMemo(() => (testId === undefined || variantKey === undefined ? null : { testId, key: variantKey }), [testId, variantKey]);
-  const baselineSearch = useColumnSearch(query, selection, sides.baseline, sharedGroups, draft, developer, rows, language, baselineVariant, sharedAssumed);
-  const tunedSearch = useColumnSearch(query, selection, sides.tuned, sharedGroups, draft, developer, rows, language, tunedVariant, sharedAssumed);
+  const baselineSearch = useColumnSearch(query, selection, sides.baseline, sharedGroups, draft, developer, rows, language, baselineVariant, sharedAssumed, assumedAccess);
+  const tunedSearch = useColumnSearch(query, selection, sides.tuned, sharedGroups, draft, developer, rows, language, tunedVariant, sharedAssumed, assumedAccess);
   // What each column shows; a rejection is reported from the latest result while these stay visible.
   const baseline = { result: shownResult(baselineSearch) };
   const tuned = { result: shownResult(tunedSearch) };

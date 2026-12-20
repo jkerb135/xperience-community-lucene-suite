@@ -139,7 +139,7 @@ public static class LuceneSuiteServiceCollectionExtensions
             CMS.Core.AssemblyDiscoveryHelper.GetAssemblies(discoverableOnly: true).Append(typeof(SearchFilterRegistry).Assembly)));
         // Access filters registered with [assembly: RegisterAccessFilter]; searches, suggestions and everything that leaves the site ask them.
         services.TryAddSingleton(provider => new SiteAccessFilters(
-            CMS.Core.AssemblyDiscoveryHelper.GetAssemblies(discoverableOnly: true),
+            SiteAccessFilters.ReferencingAssemblies(),
             provider.GetRequiredService<IServiceScopeFactory>(),
             provider.GetRequiredService<ILuceneIndexManager>(),
             provider.GetRequiredService<TimeProvider>(),

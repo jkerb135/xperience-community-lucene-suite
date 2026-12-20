@@ -207,17 +207,17 @@ export const correctionRows = (corrections: readonly Correction[]) =>
   }));
 
 /** The steps of a search that the query tester reports on. */
-export type StepId = "synonyms" | "stopwords" | "rules" | "corrections";
+export type StepId = "synonyms" | "stopwords" | "rules" | "corrections" | "access";
 
 /** What one step did in a search: not run because its switch is off, failed, or ran and changed `count` things. */
 export interface TraceStep {
   readonly id: StepId;
   readonly state: "off" | "failed" | "ran";
-  /** Synonyms applied, words removed, rules fired or words corrected; 0 unless the step ran. */
+  /** Synonyms applied, words removed, rules fired, words corrected or access filters applied; 0 unless the step ran. */
   readonly count: number;
 }
 
-/** The warning for a step that failed, which the search then ran without. */
+/** The warning for a step that failed: the search ran without it, or showed nothing when an access filter failed. */
 export const stepFailed = (id: StepId): string => {
   switch (id) {
     case "synonyms":
@@ -228,6 +228,8 @@ export const stepFailed = (id: StepId): string => {
       return text("lucenesuite.client.querytester.failed.rules");
     case "corrections":
       return text("lucenesuite.client.querytester.failed.corrections");
+    case "access":
+      return text("lucenesuite.client.querytester.failed.access");
   }
 };
 
@@ -235,7 +237,8 @@ export const stepFailed = (id: StepId): string => {
  * What each step of a search did, in the order the server runs them.
  * @param result The search's answer.
  * @param ran The switches the search was sent with, which can differ from those on screen while a newer search runs.
- * @returns One entry per step; "off" wins over "failed", since a step that is off never runs.
+ * @returns One entry per step; "off" wins over "failed", since a step that is off never runs. The access step, which no switch turns off, is there only
+ * when the index has access filters.
  */
 export const traceSteps = (
   result: {
@@ -247,6 +250,7 @@ export const traceSteps = (
     readonly firedRules: readonly unknown[];
     readonly typoToleranceFailed: boolean;
     readonly appliedCorrections: readonly unknown[];
+    readonly accessFilters?: readonly { readonly status: string }[];
   },
   ran: { readonly applySynonyms: boolean; readonly applyStopwords: boolean; readonly applyRules: boolean; readonly applyTypoTolerance: boolean },
 ): TraceStep[] => {
@@ -254,11 +258,13 @@ export const traceSteps = (
     const state = !on ? "off" : failed ? "failed" : "ran";
     return { id, state, count: state === "ran" ? changes.length : 0 };
   };
+  const access = result.accessFilters ?? [];
   return [
     step("synonyms", ran.applySynonyms, result.synonymsFailed, result.appliedSynonyms),
     step("stopwords", ran.applyStopwords, result.stopwordsFailed, result.removedStopwords),
     step("rules", ran.applyRules, result.rulesFailed, result.firedRules),
     step("corrections", ran.applyTypoTolerance, result.typoToleranceFailed, result.appliedCorrections),
+    ...(access.length > 0 ? [step("access", true, access.some((filter) => filter.status !== "applied"), access)] : []),
   ];
 };
 
@@ -273,6 +279,8 @@ export const stepLabel = (id: StepId): string => {
       return text("lucenesuite.client.querytester.step.rules");
     case "corrections":
       return text("lucenesuite.client.querytester.step.corrections");
+    case "access":
+      return text("lucenesuite.client.querytester.step.access");
   }
 };
 

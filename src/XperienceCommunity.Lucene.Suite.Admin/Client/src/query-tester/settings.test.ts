@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { defaultSides } from "./compare.ts";
 import { hasDeveloperFilters } from "./filters.ts";
 import {
+  canApply,
   clearAll,
   closeSettings,
   columnSummary,
@@ -37,8 +38,16 @@ const everything: SearchSettings = {
   variant: { testId: 4, key: "b" },
   contactGroups: ["Woodturners", "Carvers"],
   assumed: [{ type: "Lucene.MemberRole", properties: { memberRoles: ["Staff"] } }],
+  assumedAccess: [{ field: "Audience", values: ["public", "trade"], from: "", to: "" }],
   steps: { applyRules: false, applySynonyms: true, applyStopwords: true, applyTypoTolerance: false },
 };
+
+test("a range that ends before it starts keeps the panel from applying", () => {
+  const access = { field: "Published", values: [], from: "2026-02-01", to: "2026-01-31" };
+
+  assert.equal(canApply({ ...defaults, assumedAccess: [access] }), false);
+  assert.equal(canApply(everything), true);
+});
 
 test("applying staged settings searches them from page 1; cancelling changes nothing", () => {
   const staged = { settings: everything, sides: defaultSides(false, true, true) };
@@ -60,6 +69,7 @@ test("each non-default setting is one chip, and removing it restores only that s
       "Contact group: Wood turners",
       "Contact group: Carvers",
       "Member is in role: Staff",
+      "Assumed access: Audience = public, trade",
       "Rules off",
       "Typo tolerance off",
     ],
@@ -69,8 +79,9 @@ test("each non-default setting is one chip, and removing it restores only that s
   assert.deepEqual(chips[1].without, { ...everything, variant: null });
   assert.deepEqual(chips[2].without, { ...everything, contactGroups: ["Carvers"] });
   assert.deepEqual(chips[4].without, { ...everything, assumed: [] });
-  assert.deepEqual(chips[5].without, { ...everything, steps: { ...everything.steps, applyRules: true } });
-  assert.deepEqual(chips[6].without, { ...everything, steps: { ...everything.steps, applyTypoTolerance: true } });
+  assert.deepEqual(chips[5].without, { ...everything, assumedAccess: [] });
+  assert.deepEqual(chips[6].without, { ...everything, steps: { ...everything.steps, applyRules: true } });
+  assert.deepEqual(chips[7].without, { ...everything, steps: { ...everything.steps, applyTypoTolerance: true } });
   assert.deepEqual(settingsChips(defaults, defaults, names, true), []);
 });
 

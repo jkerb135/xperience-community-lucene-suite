@@ -30,7 +30,7 @@ public static class SuiteSuggestEndpoints
     /// Also maps <c>GET {pattern}/did-you-mean?index=&amp;q=&amp;lang=</c> on the same endpoint, returning a JSON array with zero or one corrected query text
     /// (<see cref="ISuiteSuggestions.DidYouMeanAsync"/>) under the same index opt-in, input limit, language, rate limit and caching.
     /// Both show only what the visitor may see, so only an anonymous visitor's response is publicly cacheable; a signed-in user's or a Kentico
-    /// preview's is <c>private, no-store</c>. Records no analytics. Requires AddLuceneSuiteWidgets.
+    /// preview's, and any response for an index with a registered access filter, is <c>private, no-store</c>. Records no analytics. Requires AddLuceneSuiteWidgets.
     /// </summary>
     /// <returns>The endpoint serving both routes, for host-specific conventions.</returns>
     public static RouteHandlerBuilder MapLuceneSuiteSuggestions(this IEndpointRouteBuilder endpoints, string pattern = "/lucenesuite/suggest")

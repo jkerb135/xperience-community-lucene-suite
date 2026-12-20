@@ -2310,3 +2310,39 @@ XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceDraftResult.Grades.get ->
 XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceDraftResult.Grades.set -> void
 XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceDraftResult.RelevanceDraftResult() -> void
 XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevancePage.DraftGrades(XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceQueryArguments! arguments, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Kentico.Xperience.Admin.Base.ICommandResponse<XperienceCommunity.Lucene.Suite.Admin.UIPages.RelevanceDraftResult!>!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAssumedAccess
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAssumedAccess.QueryTesterAssumedAccess() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAssumedAccess.Field.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAssumedAccess.Field.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAssumedAccess.Values.get -> System.Collections.Generic.List<string?>?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAssumedAccess.Values.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAssumedAccess.From.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAssumedAccess.From.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAssumedAccess.To.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAssumedAccess.To.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAccessFilter
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAccessFilter.QueryTesterAccessFilter() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAccessFilter.Name.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAccessFilter.Name.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAccessFilter.Status.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAccessFilter.Status.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAccessFilter.Rule.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAccessFilter.Rule.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAccessFilter.AssumedRule.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAccessFilter.AssumedRule.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAccessFilter.UnknownField.get -> string?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAccessFilter.UnknownField.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAccessFilter.Fields.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAccessField!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAccessFilter.Fields.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAccessField
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAccessField.QueryTesterAccessField() -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAccessField.Name.get -> string!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAccessField.Name.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAccessField.IsDate.get -> bool
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAccessField.IsDate.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.AssumedAccess.get -> System.Collections.Generic.List<XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAssumedAccess?>?
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterArguments.AssumedAccess.set -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.AccessFilters.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAccessFilter!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterResult.AccessFilters.init -> void
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.AccessFilters.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterAccessFilter!>!
+XperienceCommunity.Lucene.Suite.Admin.UIPages.QueryTesterClientProperties.AccessFilters.set -> void

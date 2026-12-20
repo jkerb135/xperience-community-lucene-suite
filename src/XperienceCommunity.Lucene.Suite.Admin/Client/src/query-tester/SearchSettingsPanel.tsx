@@ -16,10 +16,12 @@ import {
 } from "@kentico/xperience-admin-components";
 import { simulatedMember, type SearchSteps, type SideSettings, type Sides } from "./compare";
 import type { AssumeChoices } from "./AssumePanel";
+import type { AccessFilter } from "./access";
+import { AssumedAccessFields } from "./AccessRules";
 import { AssumedRow } from "./AssumedRow";
 import type { GroupChoices } from "./ContactGroupsPanel";
 import { VisitorRow } from "./VisitorRow";
-import { withSide, type SearchSettings, type SettingsDraft } from "./settings";
+import { canApply, withSide, type SearchSettings, type SettingsDraft } from "./settings";
 import { ALL_LANGUAGES, languageFromValue, languageHint, languageValue, type LanguageChoice } from "../reports/report";
 import { CONTROL, keyLabel } from "../tests/variants.ts";
 import { text } from "../text.ts";
@@ -91,6 +93,8 @@ interface SearchSettingsPanelProps {
   readonly draftSupported: boolean;
   readonly groupChoices: GroupChoices;
   readonly assumeChoices: AssumeChoices;
+  /** The site's access filters for the index; empty hides the Access filters section. */
+  readonly accessFilters: readonly AccessFilter[];
   readonly onChange: (draft: SettingsDraft) => void;
   /** Closes the panel; true applies the staged edits. */
   readonly onClose: (apply: boolean) => void;
@@ -109,6 +113,7 @@ export const SearchSettingsPanel = ({
   draftSupported,
   groupChoices,
   assumeChoices,
+  accessFilters,
   onChange,
   onClose,
 }: SearchSettingsPanelProps) => {
@@ -188,7 +193,7 @@ export const SearchSettingsPanel = ({
         <div style={{ display: "flex", justifyContent: "flex-end", width: "100%" }}>
           <Inline spacingX={Spacing.S}>
             <Button label={text("lucenesuite.client.common.cancel")} color={ButtonColor.Secondary} onClick={() => onClose(false)} />
-            <Button label={text("lucenesuite.client.common.apply")} color={ButtonColor.Primary} onClick={() => onClose(true)} />
+            <Button label={text("lucenesuite.client.common.apply")} color={ButtonColor.Primary} disabled={draft !== undefined && !canApply(draft.settings)} onClick={() => onClose(true)} />
           </Inline>
         </div>
       }
@@ -213,6 +218,11 @@ export const SearchSettingsPanel = ({
               choices={assumeChoices}
               onChange={(assumed) => update({ assumed })}
             />
+            {accessFilters.length > 0 && (
+              <Section id="settings-access" title={text("lucenesuite.client.querytester.trace.access")}>
+                <AssumedAccessFields filters={accessFilters} assumed={draft.settings.assumedAccess} onChange={(assumedAccess) => update({ assumedAccess })} />
+              </Section>
+            )}
             {languages.length > 1 && (
               <Select
                 label={text("lucenesuite.client.common.language")}

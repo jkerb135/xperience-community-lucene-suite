@@ -35,6 +35,7 @@ import {
   type FiredRule,
 } from "./state";
 import { defaultSides, searchArguments, type Hit, type SearchResult, type ViewedVariant } from "./compare";
+import type { AccessFilter } from "./access";
 import type { AssumeChoices } from "./AssumePanel";
 import { COMPARE_DEFAULT_ROWS, CompareView } from "./CompareView";
 import type { ContactGroupsState, GroupChoices } from "./ContactGroupsPanel";
@@ -93,6 +94,8 @@ interface QueryTesterProps {
   readonly languages: readonly LanguageChoice[];
   /** The index's running A/B test, whose variants the Test variant choice offers; null when none runs. */
   readonly runningTest: TestChoice | null;
+  /** The site's access filters for the index, so their fields can be assumed before the first search; empty hides them. */
+  readonly accessFilters: readonly AccessFilter[];
 }
 
 interface OpenDetail {
@@ -138,6 +141,7 @@ export const QueryTesterTemplate = ({
   synonymCreatePath,
   languages,
   runningTest,
+  accessFilters,
 }: QueryTesterProps) => {
   const { uiLocale: locale } = useGlobalization();
   const { executeCommand } = usePageCommandProvider();
@@ -220,6 +224,7 @@ export const QueryTesterTemplate = ({
             sent.language,
             sent.variant,
             sent.assumed,
+            sent.assumedAccess,
           ),
           undefined,
           abort,
@@ -545,7 +550,6 @@ export const QueryTesterTemplate = ({
               <Tag
                 key={`developer-${row.key}`}
                 label={tagLabel(row)}
-                tooltipText={row.access ? text("lucenesuite.client.filters.access.tooltip") : undefined}
                 disabled={inProgress}
                 onClick={openDeveloperFilters}
                 onRemoveClick={() => applyDeveloper(withoutRow(developer, row.key))}
@@ -594,6 +598,7 @@ export const QueryTesterTemplate = ({
             sides={sides}
             sharedGroups={settings.contactGroups}
             sharedAssumed={settings.assumed}
+            assumedAccess={settings.assumedAccess}
             language={settings.language}
             rows={compareRows}
             onRowsChange={setCompareRows}
@@ -632,6 +637,7 @@ export const QueryTesterTemplate = ({
           draftSupported={draftSupported}
           groupChoices={groupChoices}
           assumeChoices={assumeChoices}
+          accessFilters={accessFilters}
           onChange={setSettingsDraft}
           onClose={closeSettingsPanel}
         />

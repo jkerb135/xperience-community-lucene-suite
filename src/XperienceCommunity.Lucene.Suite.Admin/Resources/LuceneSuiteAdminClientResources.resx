@@ -1260,6 +1260,72 @@
   <data name="lucenesuite.client.querytester.trace.corrections.none" xml:space="preserve">
     <value>No words corrected in this search.</value>
   </data>
+  <data name="lucenesuite.client.querytester.step.access" xml:space="preserve">
+    <value>Access</value>
+  </data>
+  <data name="lucenesuite.client.querytester.failed.access" xml:space="preserve">
+    <value>An access filter could not be applied, so this search shows nothing.</value>
+  </data>
+  <data name="lucenesuite.client.querytester.status.failed.access" xml:space="preserve">
+    <value>access filter failed</value>
+  </data>
+  <data name="lucenesuite.client.querytester.trace.access" xml:space="preserve">
+    <value>Access filters</value>
+  </data>
+  <data name="lucenesuite.client.access.applied" xml:space="preserve">
+    <value>Shows {{rule}}.</value>
+  </data>
+  <data name="lucenesuite.client.access.assumed" xml:space="preserve">
+    <value>With your assumed values: {{rule}}.</value>
+  </data>
+  <data name="lucenesuite.client.access.failed" xml:space="preserve">
+    <value>Failed, so nothing is shown. The event log says why.</value>
+  </data>
+  <data name="lucenesuite.client.access.empty" xml:space="preserve">
+    <value>Added no condition, so nothing is shown.</value>
+  </data>
+  <data name="lucenesuite.client.access.unknownfield" xml:space="preserve">
+    <value>Uses the field {{field}}, which no document of the index has, so nothing is shown. Check the name or rebuild the index.</value>
+  </data>
+  <data name="lucenesuite.client.access.intro" xml:space="preserve">
+    <value>The site shows each visitor only what its access filters allow. The query tester searches without a signed-in visitor. Enter other values to see what another visitor gets.</value>
+  </data>
+  <data name="lucenesuite.client.access.values" xml:space="preserve">
+    <value>Values assumed for {{field}}</value>
+  </data>
+  <data name="lucenesuite.client.access.values.hint" xml:space="preserve">
+    <value>One per line, exactly as indexed. Leave empty to keep the filter's own.</value>
+  </data>
+  <data name="lucenesuite.client.access.from" xml:space="preserve">
+    <value>{{field}} from</value>
+  </data>
+  <data name="lucenesuite.client.access.to" xml:space="preserve">
+    <value>{{field}} to</value>
+  </data>
+  <data name="lucenesuite.client.access.dates.hint" xml:space="preserve">
+    <value>Whole days in UTC. Leave both empty to keep the filter's own dates.</value>
+  </data>
+  <data name="lucenesuite.client.access.error.order" xml:space="preserve">
+    <value>This must not be before the start.</value>
+  </data>
+  <data name="lucenesuite.client.access.error.toomany" xml:space="preserve">
+    <value>Enter at most {{max}} values.</value>
+  </data>
+  <data name="lucenesuite.client.access.error.toolong" xml:space="preserve">
+    <value>Each value can have at most {{max}} characters.</value>
+  </data>
+  <data name="lucenesuite.client.access.chip.values" xml:space="preserve">
+    <value>Assumed access: {{field}} = {{values}}</value>
+  </data>
+  <data name="lucenesuite.client.access.chip.between" xml:space="preserve">
+    <value>Assumed access: {{field}} {{from}} to {{to}}</value>
+  </data>
+  <data name="lucenesuite.client.access.chip.from" xml:space="preserve">
+    <value>Assumed access: {{field}} from {{from}}</value>
+  </data>
+  <data name="lucenesuite.client.access.chip.to" xml:space="preserve">
+    <value>Assumed access: {{field}} up to {{to}}</value>
+  </data>
   <data name="lucenesuite.client.querytester.status.failed" xml:space="preserve">
     <value>Search failed</value>
   </data>
@@ -1374,12 +1440,6 @@
   <data name="lucenesuite.client.filters.to.placeholder" xml:space="preserve">
     <value>No maximum</value>
   </data>
-  <data name="lucenesuite.client.filters.access" xml:space="preserve">
-    <value>Visitor access (applies to pinned items too)</value>
-  </data>
-  <data name="lucenesuite.client.filters.access.tooltip" xml:space="preserve">
-    <value>Visitor access: also applies to pinned items</value>
-  </data>
   <data name="lucenesuite.client.filters.add" xml:space="preserve">
     <value>Add filter</value>
   </data>
@@ -1433,9 +1493,6 @@
   </data>
   <data name="lucenesuite.client.filters.tag.exists" xml:space="preserve">
     <value>Has {{field}}</value>
-  </data>
-  <data name="lucenesuite.client.filters.tag.access" xml:space="preserve">
-    <value>Access: {{filter}}</value>
   </data>
   <data name="lucenesuite.client.filters.sort.az" xml:space="preserve">
     <value>Sort: {{field}}, A to Z</value>

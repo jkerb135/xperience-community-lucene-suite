@@ -104,6 +104,14 @@ public sealed class SiteAccessFilterTests
         Assert.Equal(new SeenWords("", "", null, null, "", ""), await Words(Indexed, true, access));
     }
 
+    // Bug: a filter in an assembly without Kentico's AssemblyDiscoverable mark, as this one, is never read, so everything it hides is shown.
+    [Fact]
+    public void AnAssemblyWithoutKenticosMark_IsReadForFiltersToo()
+    {
+        Assert.Empty(typeof(SiteAccessFilterTests).Assembly.GetCustomAttributes(typeof(CMS.AssemblyDiscoverableAttribute), false));
+        Assert.Contains(typeof(SiteAccessFilterTests).Assembly, SiteAccessFilters.ReferencingAssemblies());
+    }
+
     // Bug: the log does not say why a site's search went empty, repeats it for every search, or holds what the filter threw, which may name a visitor.
     [Theory]
     [InlineData("throws", "failed")]
