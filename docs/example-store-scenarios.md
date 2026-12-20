@@ -175,7 +175,7 @@ The American store's journal article "Winter projects" is dated 2027-01-15. The 
 | Admin › Site search › Heartwood › query tester, `winter` | No results. The **Access** step reads *Access: 1*; select it to see the rule |
 | There, **Search settings** › **Access filters**: set **Published to** to 2027-01-31 and **Apply** | "Winter projects", and the chip *Assumed access: Published up to 2027-01-31* |
 
-The article appears by itself on 2027-01-15, without a rebuild: the filter is applied at search time.
+The article appears by itself on 2027-01-15, without a rebuild: the filter is applied at search time. With embeddings on, it is found by its words from that day, and by its meaning once it is indexed again ([Documents that are not embedded](#documents-that-are-not-embedded)).
 
 ### Out-of-stock products rank lower
 
@@ -933,6 +933,29 @@ The sign-in form takes 5 attempts a minute from one IP address ([intranet setup,
 | `/search?q=sabatical` or `/search?q=overtme` | No Did you mean: those words are only on `HRAdmin` pages |
 | `/human-resources` | The access denied page |
 | `/search?q=spindle lock` | **Documents**: *Workshop safety checklist* |
+
+### Documents that are not embedded
+
+With `Heartwood:Ollama:Enabled` on ([AI search with local models](#ai-search-with-local-models)), Heartwood embeds the documents it indexes, but only those a visitor who is not signed in may see ([Semantic search › Secured and hidden documents](semantic-search#secured-and-hidden-documents)). Two access filters add to what Kentico secures:
+
+| Filter | Keeps from the embedding generator |
+|---|---|
+| `StaffDocumentsForStaff` (`examples/Heartwood.Intranet/Search`), on `HeartwoodDocuments` | Every staff document. The example's two are secured in Kentico anyway; the filter covers one published without **Requires sign-in** by mistake |
+| `PublishedArticles`, on both stores' indexes | "Winter projects", until it is indexed on or after its date, 2027-01-15 |
+
+`StaffDocumentsForStaff` shows everything to signed-in members, whose roles still decide ([Secured content](secured-content)), and to everyone else only documents whose `Audience` is `Everyone`, which none has:
+
+```csharp
+if (httpContextAccessor.HttpContext?.User.Identity?.IsAuthenticated == true)
+{
+    access.Everything();
+    return;
+}
+
+access.Field(nameof(StaffFileDocument.Audience), StaffFileDocument.Everyone);
+```
+
+No one is signed in while a document is indexed, so no staff document is embedded, whoever publishes it. To search `HeartwoodDocuments` in the query tester, choose a signed-in member under **Assume visitor** and enter `Staff` under **Values assumed for Audience**. If your copies of the index are older than the filter, rebuild them first.
 
 ### Pages and documents together
 

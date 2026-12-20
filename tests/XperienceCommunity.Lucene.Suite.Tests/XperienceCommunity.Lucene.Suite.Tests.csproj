@@ -57,7 +57,7 @@
        the way the site does. -->
   <ItemGroup>
     <Compile Include="..\..\examples\Heartwood.Intranet\Membership\IntranetMembership.cs;..\..\examples\Heartwood.Intranet\Membership\IntranetMemberSeeder.cs;..\..\examples\Heartwood.Intranet\Membership\AccountController.cs" Link="Intranet\Membership\%(Filename)%(Extension)" />
-    <Compile Include="..\..\examples\Heartwood.Intranet\Search\IntranetIndexingStrategy.cs;..\..\examples\Heartwood.Intranet\Search\IntranetDocument.cs;..\..\examples\Heartwood.Intranet\Search\IntranetSearch.cs;..\..\examples\Heartwood.Intranet\Pages\IntranetPage.generated.cs;..\..\examples\Heartwood.Intranet\Search\DocumentsIndexingStrategy.cs;..\..\examples\Heartwood.Intranet\Search\StaffFileDocument.cs;..\..\examples\Heartwood.Intranet\Documents\StaffDocument.generated.cs" Link="Intranet\%(Filename)%(Extension)" />
+    <Compile Include="..\..\examples\Heartwood.Intranet\Search\IntranetIndexingStrategy.cs;..\..\examples\Heartwood.Intranet\Search\IntranetDocument.cs;..\..\examples\Heartwood.Intranet\Search\IntranetSearch.cs;..\..\examples\Heartwood.Intranet\Pages\IntranetPage.generated.cs;..\..\examples\Heartwood.Intranet\Search\DocumentsIndexingStrategy.cs;..\..\examples\Heartwood.Intranet\Search\StaffFileDocument.cs;..\..\examples\Heartwood.Intranet\Search\StaffDocumentsForStaff.cs;..\..\examples\Heartwood.Intranet\Documents\StaffDocument.generated.cs" Link="Intranet\%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\XperienceCommunity.Lucene.Suite\XperienceCommunity.Lucene.Suite.csproj" />

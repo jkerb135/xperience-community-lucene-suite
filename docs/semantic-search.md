@@ -139,7 +139,7 @@ public sealed class StoreDocument : SuiteDocument
 
 ## Write documents with `WriteAsync`
 
-Give the writer the generator, and return `WriteAsync` instead of `Write` from `MapToLuceneDocumentOrNull` ([Typed documents › Write documents in your indexing strategy](typed-documents#write-documents-in-your-indexing-strategy)). Pass the Suite's semantic settings too, so the writer applies `EmbedSecuredDocuments` ([below](#secured-documents)) and `DocumentTimeout` ([Settings](#settings)); without them it applies their defaults. Kentico creates indexing strategies through dependency injection, so the strategy receives both in its constructor:
+Give the writer the site's `SuiteDocumentEmbeddings`, and return `WriteAsync` instead of `Write` from `MapToLuceneDocumentOrNull` ([Typed documents › Write documents in your indexing strategy](typed-documents#write-documents-in-your-indexing-strategy)). `AddLuceneSuite` registers it: it holds your generator, the [settings](#settings) and the site's access filters, which decide [whose text the generator receives](#secured-and-hidden-documents). Without a registered generator, documents are written without embeddings. Kentico creates indexing strategies through dependency injection, so the strategy takes it in its constructor, and passes on the `context` Kentico gives it, which names the index:
 
 ```csharp
 using Kentico.Xperience.Lucene.Core.Indexing;
@@ -147,20 +147,17 @@ using Kentico.Xperience.Lucene.Core.Indexing;
 using Lucene.Net.Documents;
 using Lucene.Net.Facet;
 
-using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Lucene.Suite.Documents;
-using XperienceCommunity.Lucene.Suite.Search;
+using XperienceCommunity.Lucene.Suite.Semantic;
 
 namespace MySite.Search;
 
-public sealed class ProductIndexingStrategy(
-    IEmbeddingGenerator<string, Embedding<float>> embeddings, IOptions<SuiteSearchOptions> options, ILogger<ProductIndexingStrategy> logger)
+public sealed class ProductIndexingStrategy(SuiteDocumentEmbeddings embeddings, ILogger<ProductIndexingStrategy> logger)
     : DefaultLuceneIndexingStrategy
 {
-    private readonly SuiteDocumentWriter<StoreDocument> writer = new() { Embeddings = embeddings, Semantic = options.Value.Semantic, Logger = logger };
+    private readonly SuiteDocumentWriter<StoreDocument> writer = new() { Embeddings = embeddings, Logger = logger };
 
     public override FacetsConfig FacetsConfigFactory() => writer.CreateFacetsConfig();
 
@@ -172,7 +169,7 @@ public sealed class ProductIndexingStrategy(
             return null;
         }
 
-        return await writer.WriteAsync(new StoreDocument { Title = product.Name, Body = product.Description }, item, cancellationToken);
+        return await writer.WriteAsync(new StoreDocument { Title = product.Name, Body = product.Description }, item, context, cancellationToken);
     }
 }
 ```
@@ -181,13 +178,28 @@ public sealed class ProductIndexingStrategy(
 
 **When the generator fails** (the provider is down, the call takes longer than `DocumentTimeout`, the vector is empty), the document is still written, without an embedding: it is found by its words only. The writer's `Logger` gets one warning per document type per process: *Lucene Suite indexed item … without an embedding: generating the embedding of its … document failed (exception type). It is still found by its words.* It names the item's GUID, the document type and the exception's type, never the text. A canceled rebuild throws `OperationCanceledException` instead.
 
-### Secured documents
+### Secured and hidden documents
 
-By default only documents a visitor who is not signed in may see are embedded. Members-only and role-restricted documents ([Secured content](secured-content)), and secured items written as visible to nobody, get no embedding, so their text never reaches the generator; they are still found by their words, and Hybrid ranks them by keywords only.
+By default only documents that a visitor who is not signed in may see are embedded. The text of every other document never reaches the generator:
 
-To embed them too, set `LuceneSuite:Semantic:EmbedSecuredDocuments` to `true` and rebuild the index. The generator then receives the text of every secured document indexed: do it only with a provider that keeps the text on your servers (Ollama on your server), or one you may share members' and staff content with.
+- members-only and role-restricted documents, and secured items written as visible to nobody ([Secured content](secured-content));
+- documents that an [access filter](custom-search-code#decide-what-visitors-may-see) of the index hides from such a visitor. The writer asks the same filters as searches do, so there is nothing more to register.
 
-An [access filter](custom-search-code#decide-what-visitors-may-see) is asked at search time, for one visitor, so it has no say when the index is written: a document only such a filter hides is embedded like any other, and its text reaches the generator. Visitors still never see it. When its text must not leave your servers, index it as secured content too, or use a generator on your server.
+They are still indexed: visitors who may see them find them by their words, and Hybrid ranks them by keywords only, next to the documents it also ranks by meaning.
+
+**What a filter sees while a document is indexed:**
+
+- **A blank request.** `HttpContext` has no user, host, website channel, cookies or path, whoever publishes the document. A filter that picks the tenant from the host therefore shows no tenant's documents here, and they are not embedded.
+- **This document's fields.** Those of the document class, and `ContentTypeName`, `LanguageName` and `ItemGuid`, which Kentico adds. A field your strategy adds to the document that `WriteAsync` returned comes too late: the filter finds no value in it. Declare a field that a filter tests on the document class. `Url` can be tested only when the document class sets it.
+- **The document's language** as `LanguageName`, and the fields the document class can hold as `Fields`.
+
+A filter that can't be applied ([When a filter can't be applied](custom-search-code#when-a-filter-cant-be-applied)) keeps every document of its index from being embedded. The log says so at most once a minute: *Lucene Suite sends no text for embedding from index …: access filter … could not be applied, because …*.
+
+**The decision is made when the document is indexed.** A document that becomes visible later, such as an article on its publication date, is found by its words from that day, but gets its embedding only when it is indexed again: publish it again or rebuild the index. The other way round, hiding a document later doesn't take back text already sent. After you add or change a filter, rebuild the index so embeddings of documents it hides are removed.
+
+To embed all of these documents too, set `LuceneSuite:Semantic:EmbedSecuredDocuments` to `true` and rebuild the index. The generator then receives the text of every document indexed, secured and hidden: do it only with a provider that keeps the text on your servers (Ollama on your server), or one you may share members' and staff content with.
+
+Try it in the example: [Documents that are not embedded](example-store-scenarios#documents-that-are-not-embedded).
 
 ### Rebuild the index
 
@@ -226,8 +238,8 @@ Under `LuceneSuite:Semantic`, one set for every index:
 | `LuceneSuite:Semantic:VectorCandidates` | 50 | at least 1 | Most documents fused for their meaning, closest first. |
 | `LuceneSuite:Semantic:MinSimilarity` | 0.5 | 0 – 1 | Lowest cosine similarity for a document to be fused for its meaning. The right value depends on the embedding model, because models spread their similarities differently. Measure it on your own searches with the [Relevance page](relevance-grades): raise it when Hybrid returns unrelated documents, lower it when it misses related ones, and keep the value whose mean NDCG is highest. |
 | `LuceneSuite:Semantic:RrfK` | 60 | above zero | The k of Reciprocal Rank Fusion. A larger k flattens the difference between top and lower ranks. |
-| `LuceneSuite:Semantic:DocumentTimeout` | 00:00:10 | above zero | Longest wait for the embedding of one document at index time. After it the document is indexed without an embedding and is found by its words only. Applied by writers given `Semantic`. |
-| `LuceneSuite:Semantic:EmbedSecuredDocuments` | false | true or false | Whether members-only and role-restricted documents are embedded at index time ([Secured documents](#secured-documents)). Applied by writers given `Semantic`. |
+| `LuceneSuite:Semantic:DocumentTimeout` | 00:00:10 | above zero | Longest wait for the embedding of one document at index time. After it the document is indexed without an embedding and is found by its words only. |
+| `LuceneSuite:Semantic:EmbedSecuredDocuments` | false | true or false | Whether documents a visitor who is not signed in may not see (members-only, role-restricted or hidden by an access filter) are embedded at index time ([Secured and hidden documents](#secured-and-hidden-documents)). |
 
 A value outside its range stops the application at startup with an `OptionsValidationException` naming the key.
 
@@ -306,7 +318,7 @@ The Suite's tests hold one for the example store, in `tests/XperienceCommunity.L
 
 ## Privacy
 
-- **Indexed text.** The text of the semantic fields goes to the generator for every public document indexed. Secured documents are sent only with `EmbedSecuredDocuments` on ([Secured documents](#secured-documents)). A hosted provider receives the content of the documents sent; a local one (Ollama on your server) keeps it on your servers.
+- **Indexed text.** The text of the semantic fields goes to the generator for every document indexed that a visitor who is not signed in may see. Secured documents, and those an access filter hides, are sent only with `EmbedSecuredDocuments` on ([Secured and hidden documents](#secured-and-hidden-documents)). A hosted provider receives the content of the documents sent; a local one (Ollama on your server) keeps it on your servers.
 - **Search text.** The visitor's search text goes to the generator on each Hybrid search, after the Suite masks it: email addresses become `{email}`; phone-number-like runs (7 or more digits after a `+`, 10 or more digits with any separators, or 7 or more digits separated by punctuation such as `-`, `.` or parentheses) and any other run of 6 or more digits become `{number}`. Names and other personal data a visitor types are not masked, so with a hosted provider the provider receives them; with a local one they stay on your servers.
 - **Logs.** No warning of the Suite's semantic search contains indexed or searched text.
 

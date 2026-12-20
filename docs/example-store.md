@@ -321,6 +321,7 @@ Each run writes the 60 days before the earliest day the database already has, so
 | Pages that Kentico's router secures, and the page controller's own access check | `Pages/IntranetPageController.cs` |
 | An indexing strategy that writes each page's access | `Search/IntranetIndexingStrategy.cs`, `Search/IntranetDocument.cs` |
 | An indexing strategy that writes each Content hub document's PDF text and access ([Searching PDF documents](documents-index)) | `Search/DocumentsIndexingStrategy.cs`, `Search/StaffFileDocument.cs`, `Documents/StaffDocument.generated.cs` |
+| An access filter that keeps staff documents from visitors who are not signed in, and from the embedding generator, even when an editor forgot to secure one | `Search/StaffDocumentsForStaff.cs` |
 | The indexes, created on start | `Search/IntranetIndexSeeder.cs` |
 | The search page on a federated search over the pages and documents searches, with one Did you mean and a link from each section to its own search | `Search/IntranetSearch.cs` (`AddLuceneSuiteSearch`, `AddLuceneSuiteFederatedSearch`), `Program.cs` (`MapLuceneSuiteSearch`), `Views/Search/Index.cshtml`, `wwwroot/js/intranet-search.js`, `wwwroot/js/intranet-federated.js` |
 | A paged page per declared search, from the Suite's tag helpers | `Search/SearchController.cs` (`/search/pages`, `/search/documents`), `Views/Search/Single.cshtml` |

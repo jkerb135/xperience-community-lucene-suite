@@ -150,8 +150,9 @@ public sealed class RelatedItemsTests
         // Secured items are embedded too, so the access test sees them as candidates by meaning.
         var writer = new SuiteDocumentWriter<HybridDocument>
         {
-            Embeddings = vectors.Count > 0 ? new FakeEmbeddings(text => vectors[text], model: model) : null,
-            Semantic = new SuiteSemanticOptions { EmbedSecuredDocuments = true },
+            Embeddings = vectors.Count > 0
+                ? TestAccess.Embeddings(new FakeEmbeddings(text => vectors[text], model: model), new SuiteSemanticOptions { EmbedSecuredDocuments = true })
+                : null,
         };
         return HybridSearchTests.IndexAsync(writer, items.Select(item => (
             new HybridDocument { Title = item.Title, Name = item.Name, Kind = item.Kind, Access = item.Access },

@@ -319,8 +319,7 @@ public sealed class HybridSearchTests
         // Secured documents are embedded too, so the access tests see them as candidates by meaning.
         var writer = new SuiteDocumentWriter<HybridDocument>
         {
-            Embeddings = new FakeEmbeddings(text => vectors[text], model: model),
-            Semantic = new SuiteSemanticOptions { EmbedSecuredDocuments = true },
+            Embeddings = TestAccess.Embeddings(new FakeEmbeddings(text => vectors[text], model: model), new SuiteSemanticOptions { EmbedSecuredDocuments = true }),
         };
         return IndexAsync(writer, all.Select(entry => (
             new HybridDocument { Title = entry.Title, Name = entry.Name, Kind = entry.Kind, Access = entry.Access },
@@ -344,7 +343,7 @@ public sealed class HybridSearchTests
         {
             foreach (var (source, item) in documents)
             {
-                var document = await writer.WriteAsync(source, item);
+                var document = await writer.WriteAsync(source, item, TestAccess.For(Index));
                 document.Add(new StringField(BaseDocumentProperties.ITEM_GUID, item.ItemGuid.ToString(), Field.Store.YES));
                 document.Add(new StringField(BaseDocumentProperties.LANGUAGE_NAME, item.LanguageName, Field.Store.YES));
                 document.Add(new StringField(BaseDocumentProperties.CONTENT_TYPE_NAME, item.ContentTypeName, Field.Store.YES));

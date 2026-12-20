@@ -299,7 +299,8 @@ When what a visitor may see depends on something Kentico's page security doesn't
 
 - searches from every surface: widgets, pages, search endpoints, type-ahead, related items and your own `ISuiteSearchService` calls. It binds the hits, the total, the facet counts and pinned items;
 - [suggestions](suggestions), and Did you mean, on a search and asked on its own: they offer a text only when every word of it is in a document the visitor may see;
-- typo corrections, which correct only to words of such documents.
+- typo corrections, which correct only to words of such documents;
+- embeddings for [semantic search](semantic-search#secured-and-hidden-documents): only documents a visitor who is not signed in may see are sent to the embedding generator.
 
 `Search/TenantAccess.cs`:
 
@@ -335,9 +336,11 @@ public sealed class TenantAccess(IHttpContextAccessor httpContextAccessor) : ISu
 
 The attribute is the whole registration. It is read from the site's project and every class library of it that uses the Suite, marked with Kentico's `AssemblyDiscoverable` or not. Leave `IndexName` out to apply the filter to every index; repeat the attribute to name several. A registration that cannot work, for example a class that doesn't implement `ISuiteAccessFilter` or the same filter twice for an index, throws `InvalidOperationException` naming the type at the first search. An `IndexName` no index has is logged as an error, since the filter then protects nothing.
 
-`Build` runs on each search, suggestion or Did you mean request. The class is created for that call in a service scope of its own, so its constructor can take scoped services (new instances, not the request's), and it is disposed afterwards when it is disposable. `Build` is synchronous and runs often, so read only what the request already knows or a cached value. The context holds `IndexName`, `LanguageName` (null for every language) and `Fields`, the names of the fields the index holds. It never holds what the visitor typed.
+`Build` runs on each search, suggestion or Did you mean request, and for each document that is about to be embedded. The class is created for that call in a service scope of its own, so its constructor can take scoped services (new instances, not the request's), and it is disposed afterwards when it is disposable. `Build` is synchronous and runs often, so read only what the request already knows or a cached value. The context holds `IndexName`, `LanguageName` (null for every language) and `Fields`, the names of the fields the index holds. It never holds what the visitor typed.
 
 **Admin searches and AI features ask for an anonymous visitor.** In the query tester and the admin's other searches, and for the words, titles and facet values that [chat features](chat-features) send to an AI service, `HttpContext` is an empty request: only the scheme, the host and the website channel (`IWebsiteChannelContext`) are kept, without a user, cookies, path, query string, other headers or session, and never as a preview. In the admin there is no website channel, so a filter that decides by channel must restrict when it doesn't know the channel. A filter that opens for signed-in users or staff therefore doesn't open for an administrator's search, nor for text that leaves the site. A filter that can't do without one of these, such as one that reads `Session`, throws there, and nothing is shown or sent.
+
+**While a document is indexed for semantic search** the request is blank: it has no host or website channel either, and the filter is asked about that one document ([What a filter sees](semantic-search#secured-and-hidden-documents)).
 
 | Builder method | Lets through |
 |---|---|

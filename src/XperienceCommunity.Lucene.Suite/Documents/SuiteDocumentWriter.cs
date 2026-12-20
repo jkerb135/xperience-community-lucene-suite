@@ -34,6 +34,7 @@ public sealed class SuiteDocumentWriter<T>
 
     private readonly IReadOnlyList<SuiteDocumentField> fields;
     private readonly SuiteDocumentField[] semanticFields;
+    private readonly string[] indexedFields;
     private readonly int maxEmbeddingCharacters = 2000;
 
     /// <summary>Creates a writer for <typeparamref name="T"/>; the type is validated once per process.</summary>
@@ -42,6 +43,7 @@ public sealed class SuiteDocumentWriter<T>
     {
         fields = SuiteDocumentMap<T>.Fields;
         semanticFields = [.. fields.Where(field => field.Semantic)];
+        indexedFields = [SuiteAccess.FieldName, .. fields.Where(field => field.Kind != SuiteFieldKind.StoredOnly).Select(field => field.Name)];
     }
 
     /// <summary>
@@ -57,17 +59,12 @@ public sealed class SuiteDocumentWriter<T>
     public ILogger? Logger { get; init; }
 
     /// <summary>
-    /// Generates the embedding <see cref="WriteAsync"/> stores for each document with semantic fields (<see cref="SuiteTextFieldAttribute.Semantic"/>).
-    /// Null, the default, stores none. The generator receives the semantic fields' text, so a hosted provider receives the indexed content of
-    /// public documents, and of secured ones only with <see cref="SuiteSemanticOptions.EmbedSecuredDocuments"/>.
+    /// The site's embeddings, from dependency injection: <see cref="WriteAsync"/> stores one for each document with semantic fields
+    /// (<see cref="SuiteTextFieldAttribute.Semantic"/>). Null, the default, stores none, and neither does a site without a generator. The generator
+    /// receives the semantic fields' text, so a hosted provider receives the indexed content of the documents a visitor who is not signed in may
+    /// see, and of the others only with <see cref="SuiteSemanticOptions.EmbedSecuredDocuments"/>.
     /// </summary>
-    public IEmbeddingGenerator<string, Embedding<float>>? Embeddings { get; init; }
-
-    /// <summary>
-    /// The site's <c>LuceneSuite:Semantic</c> settings <see cref="WriteAsync"/> applies: whether secured documents are
-    /// embedded and how long one embedding may take. Null, the default, applies their defaults. Pass <c>IOptions&lt;SuiteSearchOptions&gt;.Value.Semantic</c>.
-    /// </summary>
-    public SuiteSemanticOptions? Semantic { get; init; }
+    public SuiteDocumentEmbeddings? Embeddings { get; init; }
 
     /// <summary>
     /// Most characters of a document's semantic text sent to <see cref="Embeddings"/>, counted on the plain text after markup is removed; longer
@@ -144,25 +141,33 @@ public sealed class SuiteDocumentWriter<T>
     /// has semantic text, adds its embedding as the <see cref="SuiteEmbedding.FieldName"/> field, with the generator's model id, when it reports
     /// one, as <see cref="SuiteEmbedding.ModelFieldName"/>. The generator receives plain text: HTML in the
     /// semantic fields (rich text) is sent without its tags, scripts and styles, with entities decoded. A document a visitor who is not signed in
-    /// may not see (members-only, role-restricted or written as visible to nobody) gets no embedding, so its text never reaches the provider,
-    /// unless <see cref="SuiteSemanticOptions.EmbedSecuredDocuments"/> is on; it is still found by its words.
+    /// may not see (members-only, role-restricted, written as visible to nobody, or hidden by an access filter registered for the index) gets no
+    /// embedding, so its text never reaches the provider, unless <see cref="SuiteSemanticOptions.EmbedSecuredDocuments"/> is on; it is still found by its words.
     /// </summary>
     /// <param name="document">The values to index.</param>
     /// <param name="item">The item Kentico is indexing.</param>
+    /// <param name="context">The index the document is for, as Kentico passes it to the strategy; its access filters are asked.</param>
     /// <param name="cancellationToken">Cancels the embedding call.</param>
     /// <returns>
     /// A new document; without an embedding when the generator fails or takes longer than <see cref="SuiteSemanticOptions.DocumentTimeout"/>, which
     /// is reported to <see cref="Logger"/> once per document type.
     /// </returns>
     /// <exception cref="OperationCanceledException">When <paramref name="cancellationToken"/> is canceled.</exception>
-    /// <remarks>Calls the generator once per document, with <see cref="SuiteEmbeddingPurpose.Document"/> as the purpose.</remarks>
-    public async Task<Document> WriteAsync(T document, IIndexEventItemModel item, CancellationToken cancellationToken = default)
+    /// <remarks>
+    /// Calls the generator once per document, with <see cref="SuiteEmbeddingPurpose.Document"/> as the purpose. An access filter sees the fields this
+    /// writer and Kentico add, not those the strategy adds to the returned document, and a document whose visibility changes later keeps what it
+    /// was indexed with until it is indexed again.
+    /// </remarks>
+    public async Task<Document> WriteAsync(T document, IIndexEventItemModel item, LuceneDocumentMappingContext context, CancellationToken cancellationToken = default)
     {
         var (result, access) = Build(document, item);
-        var semantic = Semantic ?? new SuiteSemanticOptions();
+        ArgumentNullException.ThrowIfNull(context);
         // Public as the search sees it: the access holds a token of a visitor who is not signed in.
         bool isPublic = access.Tokens.Intersect(SuiteAccess.VisitorTokens(false, []), StringComparer.Ordinal).Any();
-        if (Embeddings is null || !isPublic && !semantic.EmbedSecuredDocuments || EmbeddingInput(document) is not { Length: > 0 } input)
+        if (Embeddings is not { Generator: { } generator, Semantic: var semantic }
+            || !isPublic && !semantic.EmbedSecuredDocuments
+            || EmbeddingInput(document) is not { Length: > 0 } input
+            || !semantic.EmbedSecuredDocuments && !Embeddings.Filters.ShowsEveryone(context.IndexName, result, item, indexedFields))
         {
             return result;
         }
@@ -172,12 +177,12 @@ public sealed class SuiteDocumentWriter<T>
             // The generator gets the timeout through its token; WaitAsync stops waiting for one that ignores it.
             using var timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeoutSource.CancelAfter(semantic.DocumentTimeout);
-            var vector = await Embeddings.GenerateVectorAsync(input, SuiteEmbeddingPurpose.Options(SuiteEmbeddingPurpose.Document), timeoutSource.Token)
+            var vector = await generator.GenerateVectorAsync(input, SuiteEmbeddingPurpose.Options(SuiteEmbeddingPurpose.Document), timeoutSource.Token)
                 .WaitAsync(semantic.DocumentTimeout, cancellationToken);
             result.Add(new StoredField(SuiteEmbedding.FieldName, SuiteEmbedding.Encode(vector.Span)
                 ?? throw new InvalidOperationException("The embedding generator returned an empty, zero or non-finite vector.")));
             // The model is stored with the vector, so searches never compare it with another model's embeddings.
-            if (SuiteEmbedding.ModelId(Embeddings) is { } model)
+            if (SuiteEmbedding.ModelId(generator) is { } model)
             {
                 result.Add(new StoredField(SuiteEmbedding.ModelFieldName, model));
             }

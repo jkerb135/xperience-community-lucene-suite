@@ -1989,11 +1989,8 @@ XperienceCommunity.Lucene.Suite.Search.SuiteAssetTextOptions.MaxDecodedBytes.get
 XperienceCommunity.Lucene.Suite.Search.SuiteAssetTextOptions.MaxDecodedBytes.set -> void
 XperienceCommunity.Lucene.Suite.Search.SuiteAssetTextOptions.Timeout.get -> System.TimeSpan
 XperienceCommunity.Lucene.Suite.Search.SuiteAssetTextOptions.Timeout.set -> void
-XperienceCommunity.Lucene.Suite.Documents.SuiteDocumentWriter<T>.Embeddings.get -> Microsoft.Extensions.AI.IEmbeddingGenerator<string!, Microsoft.Extensions.AI.Embedding<float>!>?
-XperienceCommunity.Lucene.Suite.Documents.SuiteDocumentWriter<T>.Embeddings.init -> void
 XperienceCommunity.Lucene.Suite.Documents.SuiteDocumentWriter<T>.MaxEmbeddingCharacters.get -> int
 XperienceCommunity.Lucene.Suite.Documents.SuiteDocumentWriter<T>.MaxEmbeddingCharacters.init -> void
-XperienceCommunity.Lucene.Suite.Documents.SuiteDocumentWriter<T>.WriteAsync(T! document, Kentico.Xperience.Lucene.Core.Indexing.IIndexEventItemModel! item, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Lucene.Net.Documents.Document!>!
 XperienceCommunity.Lucene.Suite.Documents.SuiteTextFieldAttribute.Semantic.get -> bool
 XperienceCommunity.Lucene.Suite.Documents.SuiteTextFieldAttribute.Semantic.set -> void
 XperienceCommunity.Lucene.Suite.Semantic.SuiteEmbedding
@@ -2596,8 +2593,6 @@ virtual XperienceCommunity.Lucene.Suite.Relevance.RelevanceGradeInfo.RelevanceGr
 virtual XperienceCommunity.Lucene.Suite.Relevance.RelevanceGradeInfo.RelevanceGradeID.get -> int
 virtual XperienceCommunity.Lucene.Suite.Relevance.RelevanceGradeInfo.RelevanceGradeID.set -> void
 XperienceCommunity.Lucene.Suite.Ai.SuiteAiFunctions.RelevanceBaselineAsync(string! index, string? method = null, string? language = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceMeasure!>!
-XperienceCommunity.Lucene.Suite.Documents.SuiteDocumentWriter<T>.Semantic.get -> XperienceCommunity.Lucene.Suite.Search.SuiteSemanticOptions?
-XperienceCommunity.Lucene.Suite.Documents.SuiteDocumentWriter<T>.Semantic.init -> void
 XperienceCommunity.Lucene.Suite.Search.SuiteSemanticOptions.EmbedSecuredDocuments.get -> bool
 XperienceCommunity.Lucene.Suite.Search.SuiteSemanticOptions.EmbedSecuredDocuments.set -> void
 const XperienceCommunity.Lucene.Suite.Semantic.SuiteEmbedding.ModelFieldName = "LuceneSuiteEmbeddingModel" -> string!
@@ -2665,3 +2660,7 @@ XperienceCommunity.Lucene.Suite.Access.SuiteAccessFilterBuilder.AnyOf(System.Act
 XperienceCommunity.Lucene.Suite.Access.SuiteAccessFilterBuilder.Everything() -> XperienceCommunity.Lucene.Suite.Access.SuiteAccessFilterBuilder!
 XperienceCommunity.Lucene.Suite.Access.SuiteAccessFilterBuilder.Field(string! field, string! value) -> XperienceCommunity.Lucene.Suite.Access.SuiteAccessFilterBuilder!
 XperienceCommunity.Lucene.Suite.Access.SuiteAccessFilterBuilder.Range(string! field, System.DateTime? from, System.DateTime? to) -> XperienceCommunity.Lucene.Suite.Access.SuiteAccessFilterBuilder!
+XperienceCommunity.Lucene.Suite.Documents.SuiteDocumentWriter<T>.Embeddings.get -> XperienceCommunity.Lucene.Suite.Semantic.SuiteDocumentEmbeddings?
+XperienceCommunity.Lucene.Suite.Documents.SuiteDocumentWriter<T>.Embeddings.init -> void
+XperienceCommunity.Lucene.Suite.Documents.SuiteDocumentWriter<T>.WriteAsync(T! document, Kentico.Xperience.Lucene.Core.Indexing.IIndexEventItemModel! item, Kentico.Xperience.Lucene.Core.Indexing.LuceneDocumentMappingContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Lucene.Net.Documents.Document!>!
+XperienceCommunity.Lucene.Suite.Semantic.SuiteDocumentEmbeddings

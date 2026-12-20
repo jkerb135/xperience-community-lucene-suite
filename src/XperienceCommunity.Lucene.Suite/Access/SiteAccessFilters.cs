@@ -2,10 +2,15 @@ using System.Collections.Concurrent;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 
+using Kentico.Xperience.Lucene.Core;
 using Kentico.Xperience.Lucene.Core.Indexing;
 
+using Lucene.Net.Analysis.Core;
+using Lucene.Net.Documents;
 using Lucene.Net.Index;
 using Lucene.Net.Search;
+using Lucene.Net.Store;
+using Lucene.Net.Util;
 
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
@@ -54,7 +59,7 @@ internal sealed record SiteAccessDecision(Query? Filter, IReadOnlyList<SiteAcces
 internal sealed class SiteAccessFilters
 {
     private readonly List<RegisterAccessFilterAttribute> registrations = [];
-    private readonly ConcurrentDictionary<(Type, string, SiteAccessStatus), LogThrottle> throttles = new();
+    private readonly ConcurrentDictionary<(Type, string, SiteAccessStatus, bool), LogThrottle> throttles = new();
     private readonly ConcurrentDictionary<string, byte> missingIndexes = new(StringComparer.OrdinalIgnoreCase);
     private readonly IServiceScopeFactory scopes;
     private readonly ILuceneIndexManager indexes;
@@ -159,16 +164,69 @@ internal sealed class SiteAccessFilters
         return new SiteAccessDecision(all.Clauses.Count == 0 ? null : all, rules);
     }
 
+    /// <summary>
+    /// Whether the index's filters show a document that is being indexed to a visitor nothing is known about, so its text may leave the site. They
+    /// are asked with a blank web request, whatever request triggered the indexing.
+    /// </summary>
+    /// <param name="indexName">The index the document is for.</param>
+    /// <param name="document">The document as written so far; it is not changed.</param>
+    /// <param name="item">The item Kentico is indexing; Kentico adds its content type, language and GUID to the document later.</param>
+    /// <param name="declared">The indexed fields documents of this type can hold.</param>
+    /// <returns>True when every filter lets it through, or none applies; false when one cannot be applied. Runs the site's code.</returns>
+    public bool ShowsEveryone(string indexName, Document document, IIndexEventItemModel item, IEnumerable<string> declared)
+    {
+        ReportMissingIndexes();
+        var applying = registrations.FindAll(registration => AppliesTo(registration, indexName));
+        if (applying.Count == 0)
+        {
+            return true;
+        }
+
+        // Only untokenized fields, as a search demands: an exact value would match one word of a tokenized one.
+        var known = new Document
+        {
+            new StringField(BaseDocumentProperties.CONTENT_TYPE_NAME, item.ContentTypeName, Field.Store.NO),
+            new StringField(BaseDocumentProperties.LANGUAGE_NAME, item.LanguageName, Field.Store.NO),
+            new StringField(BaseDocumentProperties.ITEM_GUID, item.ItemGuid.ToString(), Field.Store.NO),
+        };
+        foreach (var field in document.Where(field => field.IndexableFieldType is { IsIndexed: true, IndexOptions: IndexOptions.DOCS_ONLY }))
+        {
+            known.Add(field);
+        }
+
+        var context = new SuiteAccessContext(indexName, item.LanguageName,
+            known.Select(field => field.Name).Concat(declared).Append(BaseDocumentProperties.URL).ToHashSet(StringComparer.Ordinal));
+        var all = new BooleanQuery { { new MatchAllDocsQuery(), Occur.MUST } };
+        foreach (var registration in applying)
+        {
+            if (Run(registration.Type, context, null, new Dictionary<string, AssumedAccess>(), anonymous: true).Filter is { } filter)
+            {
+                all.Add(filter, Occur.MUST);
+            }
+        }
+
+        // Lucene itself decides on an index of this one document, so the answer is the one a search would give.
+        using var directory = new RAMDirectory();
+        using (var writer = new IndexWriter(directory, new IndexWriterConfig(LuceneVersion.LUCENE_48, new KeywordAnalyzer())))
+        {
+            writer.AddDocument(known);
+        }
+
+        using var reader = DirectoryReader.Open(directory);
+        return new IndexSearcher(reader).Search(all, 1).TotalHits > 0;
+    }
+
     /// <summary>Runs one filter in a service scope of its own.</summary>
     /// <param name="type">The filter.</param>
     /// <param name="context">The searched index.</param>
-    /// <param name="keywords">The index's untokenized fields.</param>
+    /// <param name="keywords">The index's untokenized fields; null for one document being indexed, which need not hold every field of the index.</param>
     /// <param name="assumed">The query tester's assumed values by field.</param>
     /// <param name="anonymous">Whether the filter sees a visitor nothing is known about.</param>
     /// <returns>The filter as applied and its documents: null for every document, a query matching nothing when it could not be applied.</returns>
     private (SiteAccessRule Rule, Query? Filter) Run(
-        Type type, SuiteAccessContext context, HashSet<string> keywords, IReadOnlyDictionary<string, AssumedAccess> assumed, bool anonymous)
+        Type type, SuiteAccessContext context, HashSet<string>? keywords, IReadOnlyDictionary<string, AssumedAccess> assumed, bool anonymous)
     {
+        bool indexing = keywords is null;
         try
         {
             var access = new SuiteAccessFilterBuilder();
@@ -186,7 +244,8 @@ internal sealed class SiteAccessFilters
 
                 if (anonymous)
                 {
-                    AnonymousVisitor.Run(services.GetService<IHttpContextAccessor>(), services, Build);
+                    var accessor = services.GetService<IHttpContextAccessor>();
+                    AnonymousVisitor.Run(accessor, indexing ? null : accessor?.HttpContext, services, Build);
                 }
                 else
                 {
@@ -197,13 +256,14 @@ internal sealed class SiteAccessFilters
             var rule = new AccessGroupCondition(false, [.. access.Conditions]);
             if (rule.Conditions.Count == 0)
             {
-                return Nothing(new SiteAccessRule(type.Name, SiteAccessStatus.Empty), type, context.IndexName, null);
+                return Nothing(new SiteAccessRule(type.Name, SiteAccessStatus.Empty), type, context.IndexName, indexing, null);
             }
 
             // A condition on a field no document holds is a typing error or an index to rebuild: beside an alternative it would silently do nothing.
-            if ((rule.Fields.FirstOrDefault(field => !context.Fields.Contains(field)) ?? rule.KeywordFields.FirstOrDefault(field => !keywords.Contains(field))) is { } unknown)
+            if (keywords is not null
+                && (rule.Fields.FirstOrDefault(field => !context.Fields.Contains(field)) ?? rule.KeywordFields.FirstOrDefault(field => !keywords.Contains(field))) is { } unknown)
             {
-                return Nothing(new SiteAccessRule(type.Name, SiteAccessStatus.UnknownField, rule, unknown), type, context.IndexName, null);
+                return Nothing(new SiteAccessRule(type.Name, SiteAccessStatus.UnknownField, rule, unknown), type, context.IndexName, indexing, null);
             }
 
             return (new SiteAccessRule(type.Name, SiteAccessStatus.Applied, rule),
@@ -211,7 +271,7 @@ internal sealed class SiteAccessFilters
         }
         catch (Exception exception)
         {
-            return Nothing(new SiteAccessRule(type.Name, SiteAccessStatus.Failed), type, context.IndexName, exception);
+            return Nothing(new SiteAccessRule(type.Name, SiteAccessStatus.Failed), type, context.IndexName, indexing, exception);
         }
     }
 
@@ -219,11 +279,12 @@ internal sealed class SiteAccessFilters
     /// <param name="rule">What became of the filter.</param>
     /// <param name="type">The filter.</param>
     /// <param name="indexName">The searched index.</param>
+    /// <param name="indexing">Whether the filter was asked about a document being indexed rather than by a search.</param>
     /// <param name="exception">What the filter threw, or null.</param>
     /// <returns>The filter with a query that matches no document.</returns>
-    private (SiteAccessRule Rule, Query Filter) Nothing(SiteAccessRule rule, Type type, string indexName, Exception? exception)
+    private (SiteAccessRule Rule, Query Filter) Nothing(SiteAccessRule rule, Type type, string indexName, bool indexing, Exception? exception)
     {
-        if (throttles.GetOrAdd((type, indexName.ToLowerInvariant(), rule.Status), _ => new LogThrottle(clock, TimeSpan.FromMinutes(1))).ShouldLog())
+        if (throttles.GetOrAdd((type, indexName.ToLowerInvariant(), rule.Status, indexing), _ => new LogThrottle(clock, TimeSpan.FromMinutes(1))).ShouldLog())
         {
             string reason = rule.Status switch
             {
@@ -232,8 +293,8 @@ internal sealed class SiteAccessFilters
                 _ => "it failed",
             };
             logger.LogWithoutText(LogLevel.Error, exception,
-                "Lucene Suite shows nothing from index {Index}: access filter {Filter} could not be applied, because {Reason} (further failures suppressed for a minute).",
-                indexName, type.FullName, reason);
+                "Lucene Suite {Effect} index {Index}: access filter {Filter} could not be applied, because {Reason} (further failures suppressed for a minute).",
+                indexing ? "sends no text for embedding from" : "shows nothing from", indexName, type.FullName, reason);
         }
 
         return (rule, new BooleanQuery());

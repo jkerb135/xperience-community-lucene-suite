@@ -15,6 +15,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 using XperienceCommunity.Lucene.Suite.Access;
 using XperienceCommunity.Lucene.Suite.Documents;
+using XperienceCommunity.Lucene.Suite.Search;
+using XperienceCommunity.Lucene.Suite.Semantic;
 
 namespace XperienceCommunity.Lucene.Suite.Tests;
 
@@ -35,22 +37,49 @@ public sealed class HeartwoodAccessScenarioTests
             Visible(indexName, [new AssumedAccess(nameof(HeartwoodDocument.Published), [], null, new DateTime(2027, 1, 31, 0, 0, 0, DateTimeKind.Utc))]));
     }
 
+    // Bug: the text of an article dated ahead is sent to the embedding provider before its day, or today's articles and the products, which have no
+    // date, are no longer embedded.
+    [Theory]
+    [InlineData(HeartwoodIndexingStrategy.IndexName)]
+    [InlineData(HeartwoodMarket.BritishIndexName)]
+    public async Task AnArticle_IsNotEmbeddedBeforeItsDay(string indexName)
+    {
+        var generator = new FakeEmbeddings(_ => [1f]);
+        var writer = new SuiteDocumentWriter<HeartwoodDocument> { IncludeContentTypeFacet = true, Embeddings = new SuiteDocumentEmbeddings(generator, new SuiteSemanticOptions(), Filters()) };
+        foreach (var document in Documents)
+        {
+            await writer.WriteAsync(document, Item(document), TestAccess.For(indexName));
+        }
+
+        Assert.Equal(["product", "past", "today"], generator.Calls.Select(call => call.Text));
+    }
+
+    /// <summary>The example's own registrations, on the day of <see cref="Now"/>.</summary>
+    private static SiteAccessFilters Filters() => new([typeof(PublishedArticles).Assembly],
+        new ServiceCollection().AddSingleton<TimeProvider>(new ManualClock(Now)).BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(),
+        new ExampleIndexes(), TimeProvider.System, NullLogger<SiteAccessFilters>.Instance);
+
+    /// <summary>One product and three articles.</summary>
+    private static HeartwoodDocument[] Documents =>
+    [
+        new HeartwoodDocument { Title = "product", Type = HeartwoodIndexingStrategy.ProductType },
+        Article("past", Now.UtcDateTime.AddYears(-1)),
+        Article("today", Now.UtcDateTime.Date.AddHours(23)),
+        Article("tomorrow", Now.UtcDateTime.Date.AddDays(1)),
+    ];
+
+    /// <summary>The item a document is written for.</summary>
+    private static IndexEventReusableItemModel Item(HeartwoodDocument document) => new(1, Guid.NewGuid(), "en", "Test.Item", document.Title!, false, 1, 1);
+
     /// <summary>The titles the example's own registrations let a visitor see in an index of one product and three articles, sorted.</summary>
     /// <param name="indexName">The store's index.</param>
     /// <param name="assumed">What the query tester assumes, or null.</param>
     /// <returns>The titles.</returns>
     private static string[] Visible(string indexName, IReadOnlyList<AssumedAccess>? assumed)
     {
-        var filters = new SiteAccessFilters([typeof(PublishedArticles).Assembly],
-            new ServiceCollection().AddSingleton<TimeProvider>(new ManualClock(Now)).BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(),
-            new ExampleIndexes(), TimeProvider.System, NullLogger<SiteAccessFilters>.Instance);
-        var searcher = Index(
-            new HeartwoodDocument { Title = "product", Type = HeartwoodIndexingStrategy.ProductType },
-            Article("past", Now.UtcDateTime.AddYears(-1)),
-            Article("today", Now.UtcDateTime.Date.AddHours(23)),
-            Article("tomorrow", Now.UtcDateTime.Date.AddDays(1)));
+        var searcher = Index(Documents);
 
-        var decision = filters.Decide(indexName, null, MultiFields.GetMergedFieldInfos(searcher.IndexReader), assumed, anonymous: false);
+        var decision = Filters().Decide(indexName, null, MultiFields.GetMergedFieldInfos(searcher.IndexReader), assumed, anonymous: false);
         Assert.Equal(SiteAccessStatus.Applied, Assert.Single(decision.Rules).Status);
 
         return [.. searcher.Search(decision.Filter!, 10).ScoreDocs.Select(hit => searcher.Doc(hit.Doc).Get("Title")).Order(StringComparer.Ordinal)];
@@ -71,7 +100,7 @@ public sealed class HeartwoodAccessScenarioTests
         {
             foreach (var document in documents)
             {
-                Document written = writer.Write(document, new IndexEventReusableItemModel(1, Guid.NewGuid(), "en", "Test.Item", document.Title!, false, 1, 1));
+                Document written = writer.Write(document, Item(document));
                 index.AddDocument(config.Build(taxonomy, written));
             }
         }

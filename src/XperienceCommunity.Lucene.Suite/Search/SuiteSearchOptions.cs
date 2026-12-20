@@ -105,7 +105,7 @@ public sealed class SuiteSemanticOptions
     public double RrfK { get; set; } = 60;
 
     /// <summary>
-    /// Whether documents a visitor who is not signed in may not see (members-only or role-restricted) are embedded at index time too. Off by
+    /// Whether documents a visitor who is not signed in may not see (members-only, role-restricted or hidden by an access filter) are embedded at index time too. Off by
     /// default: their text then never reaches the embedding provider, and they are found by their words only. Turn it on only with a provider that
     /// keeps the text on your servers, or one you may share secured content with.
     /// </summary>

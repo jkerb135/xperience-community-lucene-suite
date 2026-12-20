@@ -26,27 +26,31 @@ internal static class AnonymousVisitor
     });
 
     /// <summary>
-    /// Runs <paramref name="action"/> with a request that keeps only the scheme, host and website channel: no user, cookies, path, query string, other
-    /// headers, session or preview.
-    /// Outside a web request it runs as it is. The caller's own request is unchanged.
+    /// Runs <paramref name="action"/> with a request that keeps only the scheme, host and website channel of <paramref name="from"/>: no user, cookies,
+    /// path, query string, other headers, session or preview. The caller's own request is unchanged.
     /// </summary>
-    /// <param name="accessor">Gives the action its request; null when the site has none.</param>
+    /// <param name="accessor">Gives the action its request; null when the site has none, and the action then runs as it is.</param>
+    /// <param name="from">The request to keep those of; null gives the action a blank one.</param>
     /// <param name="services">The request's services.</param>
     /// <param name="action">Synchronous code; what it throws reaches the caller.</param>
     /// <exception cref="InvalidOperationException">When the website channel cannot be carried over, before <paramref name="action"/> runs.</exception>
-    public static void Run(IHttpContextAccessor? accessor, IServiceProvider services, Action action)
+    public static void Run(IHttpContextAccessor? accessor, HttpContext? from, IServiceProvider services, Action action)
     {
-        if (accessor?.HttpContext is not { } current)
+        if (accessor is null)
         {
             action();
             return;
         }
 
-        var anonymous = new DefaultHttpContext { RequestServices = services, RequestAborted = current.RequestAborted };
-        (anonymous.Request.Scheme, anonymous.Request.Host) = (current.Request.Scheme, current.Request.Host);
-        if (current.Items.TryGetValue(ChannelKey, out object? data) && data is not null)
+        var anonymous = new DefaultHttpContext { RequestServices = services };
+        if (from is not null)
         {
-            anonymous.Items[ChannelKey] = WithoutPreview(data);
+            anonymous.RequestAborted = from.RequestAborted;
+            (anonymous.Request.Scheme, anonymous.Request.Host) = (from.Request.Scheme, from.Request.Host);
+            if (from.Items.TryGetValue(ChannelKey, out object? data) && data is not null)
+            {
+                anonymous.Items[ChannelKey] = WithoutPreview(data);
+            }
         }
 
         // Kentico's service reads the accessor's request each time it is asked.
@@ -59,7 +63,7 @@ internal static class AnonymousVisitor
         {
             (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture) = (culture, uiCulture);
             accessor.HttpContext = anonymous;
-            if (channel?.WebsiteChannelID != channelId || channel?.IsPreview == true)
+            if (from is not null && channel?.WebsiteChannelID != channelId || channel?.IsPreview == true)
             {
                 // A filter that restricts one channel would otherwise take this for another one.
                 throw new InvalidOperationException("The website channel could not be carried over to the anonymous request.");
