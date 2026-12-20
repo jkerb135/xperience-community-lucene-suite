@@ -13,8 +13,8 @@ Add search rules, synonyms, analytics, suggestions and ready-made search widgets
 | Requirement | Version the Suite is built against |
 |---|---|
 | .NET | 10 (`net10.0`) |
-| Xperience by Kentico (`Kentico.Xperience.WebApp`, `Kentico.Xperience.Admin`, `Kentico.Xperience.Core`) | 31.11.0 |
-| Kentico Lucene (`Kentico.Xperience.Lucene.Core`, `Kentico.Xperience.Lucene.Admin`) | 15.0.6 |
+| Xperience by Kentico (`Kentico.Xperience.WebApp`, `Kentico.Xperience.Admin`, `Kentico.Xperience.Core`) | 32.0.2 |
+| Kentico Lucene (`Kentico.Xperience.Lucene.Core`, `Kentico.Xperience.Lucene.Admin`) | 16.0.1 |
 
 Kentico's customer data platform (preview) is supported with search activities turned off; see [Search activities](activities#customer-data-platform-preview) for what works under it. The Suite follows Kentico's own switch, `CustomerDataPlatformOptions.Enabled`, which the host turns on by calling `features.UseCustomerDataPlatform()` in `AddKentico` and `builder.Services.AddCustomerDataPlatform()`. There is no Suite setting for it. With it on, the application log (`ILogger`) records one *Information* entry at each start naming the activity types that were not installed.
 
@@ -178,7 +178,8 @@ public sealed class SiteSearchIndexingStrategy(IContentRetriever contentRetrieve
     // Required for facets: Kentico's default returns null, and then the index has no facets and every facet filter is rejected.
     public override FacetsConfig FacetsConfigFactory() => writer.CreateFacetsConfig();
 
-    public override async Task<Document?> MapToLuceneDocumentOrNull(IIndexEventItemModel item)
+    public override async Task<Document?> MapToLuceneDocumentOrNull(
+        IIndexEventItemModel item, LuceneDocumentMappingContext context, CancellationToken cancellationToken)
     {
         if (item is not IndexEventWebPageItemModel { ContentTypeName: ArticlePage.CONTENT_TYPE_NAME } page)
         {
@@ -190,7 +191,8 @@ public sealed class SiteSearchIndexingStrategy(IContentRetriever contentRetrieve
             [page.ItemGuid],
             new RetrievePagesParameters { ChannelName = page.WebsiteChannelName, LanguageName = page.LanguageName, IsForPreview = false },
             RetrievePagesQueryParameters.Default,
-            RetrievalCacheSettings.CacheDisabled);
+            RetrievalCacheSettings.CacheDisabled,
+            cancellationToken);
 
         return articles.FirstOrDefault() is { } article
             ? writer.Write(new SiteSearchDocument { Title = article.ArticleTitle, Body = article.ArticleText, ContentType = page.ContentTypeName }, item)
@@ -214,6 +216,7 @@ public sealed class SiteSearchIndexingStrategy(IContentRetriever contentRetrieve
    | **Website Channel** | Select **Add new website channel configuration** and choose your channel in **Select website channel**. Under **Path**, select **Add new path**, type `/%` (the whole channel) in **Included Path**, choose your article page type in **Included content types**, then select **Save Path** and **Save website channel configuration** |
    | **Included Reusable Content Types** | Leave empty. Choose types here only when the strategy [reindexes pages when linked content changes](typed-documents#reindexing-pages-when-linked-content-changes) |
    | **Indexed Languages** | Every language the site shows |
+   | **Use language fallbacks** | Leave selected. With every language of the site listed, it changes nothing; on an index of only some languages, see [Localization › Pages without a translation](localization#pages-without-a-translation) |
    | **Indexing Strategy** | `SiteSearch`, the name given to `RegisterStrategy` |
    | **Lucene Analyzer** | **Standard** (Lucene's `StandardAnalyzer`), which `AddKenticoLucene` offers unless the code turns it off |
    | **Rebuild Hook** | Leave empty |

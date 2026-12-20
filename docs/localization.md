@@ -424,6 +424,15 @@ When Kentico's preferred language, or an endpoint's `lang` tag, is not one of th
 
 The language is a relevance choice, not an access restriction: any visitor can widen an endpoint search to every language by sending a `lang` tag the index does not hold, such as `lang=xx`. To keep content from visitors, restrict the search with an `AccessFilter` ([Custom search code › Filters, access filter and sort](custom-search-code#filters-access-filter-and-sort)), with `ShowOnly` on a code search ([Search endpoint › Show only](search-endpoint#show-only)), or with **Show only** on a search stored in the admin ([Searches › Show only](searches#show-only)). These apply to every language.
 
+### Pages without a translation
+
+The index setting **Use language fallbacks** (**Lucene Search** → the index; selected by default) decides what a rebuild does with a page that has no version in one of the **Indexed Languages**. Selected, the rebuild also indexes the page's version in the fallback language, as a document of that fallback language. Cleared, the index holds only versions in its own languages.
+
+- **An index that lists every language of the site:** leave it selected. The fallback version is in the index anyway, and is stored once.
+- **An index of only some languages,** such as one per language: clear it, select **Save**, then select **Rebuild** in the index's row. Left selected, an untranslated page is found in its fallback language, because an index with one language is searched across all its documents.
+
+An index created in code sets `LuceneIndexModel.UseLanguageFallbacks`.
+
 ### Turn the scope off
 
 Set `ScopeToLanguage` to `false` (default `true`) in `AddLuceneSuiteWidgets`:

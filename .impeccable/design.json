@@ -39,7 +39,7 @@
       "kind": "custom",
       "refersTo": "field-block",
       "description": "Bibliographic header of every content page: Section, Built against, Source, closed by a double ink rule.",
-      "html": "<dl class=\"ds-fields\"><div><dt>Section</dt><dd><a href=\"#\">Developers</a></dd></div><div><dt>Built against</dt><dd>Xperience by Kentico 31.11.0 · Kentico Lucene 15.0.5</dd></div><div><dt>Source</dt><dd><a href=\"#\">docs/getting-started.md</a></dd></div></dl>",
+      "html": "<dl class=\"ds-fields\"><div><dt>Section</dt><dd><a href=\"#\">Developers</a></dd></div><div><dt>Built against</dt><dd>Xperience by Kentico 32.0.2 · Kentico Lucene 16.0.1</dd></div><div><dt>Source</dt><dd><a href=\"#\">docs/getting-started.md</a></dd></div></dl>",
       "css": ".ds-fields { display: flex; flex-wrap: wrap; gap: 0.25rem 2.25rem; margin: 0; padding: 0.75rem 0; border-bottom: 4px double #111; font-family: 'Archivo Narrow', 'Arial Narrow', sans-serif; font-size: 0.875rem; line-height: 1.5; color: #111; } .ds-fields div { display: flex; gap: 0.5rem; } .ds-fields dt { color: #5c5c5c; } .ds-fields dd { margin: 0; font-weight: 600; } .ds-fields a { color: #0b3d91; text-underline-offset: 0.18em; } .ds-fields a:focus-visible { outline: 2px solid #0b3d91; outline-offset: 2px; }"
     },
     {

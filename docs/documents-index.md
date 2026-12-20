@@ -46,7 +46,8 @@ public sealed class DocumentsStrategy(IContentRetriever retriever, SuiteAssetTex
 {
     private readonly SuiteDocumentWriter<FileDocument> writer = new() { Logger = logger };
 
-    public override async Task<Document?> MapToLuceneDocumentOrNull(IIndexEventItemModel item)
+    public override async Task<Document?> MapToLuceneDocumentOrNull(
+        IIndexEventItemModel item, LuceneDocumentMappingContext context, CancellationToken cancellationToken)
     {
         if (item is not IndexEventReusableItemModel { ContentTypeName: Policy.CONTENT_TYPE_NAME } reusable)
         {
@@ -55,13 +56,13 @@ public sealed class DocumentsStrategy(IContentRetriever retriever, SuiteAssetTex
 
         var policy = (await retriever.RetrieveContentByGuids<Policy>([reusable.ItemGuid],
             new RetrieveContentParameters { LanguageName = reusable.LanguageName, IsForPreview = false, IncludeSecuredItems = true },
-            null, RetrievalCacheSettings.CacheDisabled)).FirstOrDefault();
+            null, RetrievalCacheSettings.CacheDisabled, cancellationToken)).FirstOrDefault();
         if (policy is null)
         {
             return null;
         }
 
-        string? text = await assetText.ReadAsync(policy, nameof(Policy.PolicyFile), policy.PolicyFile);
+        string? text = await assetText.ReadAsync(policy, nameof(Policy.PolicyFile), policy.PolicyFile, cancellationToken);
         return writer.Write(new FileDocument
         {
             Access = SuiteAccess.Of(policy),

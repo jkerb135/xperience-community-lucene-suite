@@ -141,9 +141,10 @@ public sealed class ProductIndexingStrategy : DefaultLuceneIndexingStrategy
 
     public override FacetsConfig FacetsConfigFactory() => writer.CreateFacetsConfig();
 
-    public override async Task<Document?> MapToLuceneDocumentOrNull(IIndexEventItemModel item)
+    public override async Task<Document?> MapToLuceneDocumentOrNull(
+        IIndexEventItemModel item, LuceneDocumentMappingContext context, CancellationToken cancellationToken)
     {
-        if (item is not IndexEventWebPageItemModel page || await LoadProduct(page) is not { } product)
+        if (item is not IndexEventWebPageItemModel page || await LoadProduct(page, cancellationToken) is not { } product)
         {
             return null;
         }
@@ -203,8 +204,11 @@ When a page shows the fields of a reusable item it links to, such as a product p
 
        /// <summary>The product pages that link to a changed product, in the language of the change. Queries the database.</summary>
        /// <param name="changedItem">The reusable item that was published, unpublished or deleted.</param>
+       /// <param name="context">The index being updated.</param>
+       /// <param name="cancellationToken">Cancels the content query.</param>
        /// <returns>The pages the change affects; empty when none links to the item.</returns>
-       public override async Task<IEnumerable<IIndexEventItemModel>> FindItemsToReindex(IndexEventReusableItemModel changedItem)
+       public override async Task<IEnumerable<IIndexEventItemModel>> FindItemsToReindex(
+           IndexEventReusableItemModel changedItem, LuceneReindexContext context, CancellationToken cancellationToken)
        {
            var query = new ContentItemQueryBuilder()
                .ForContentType(ProductPage.CONTENT_TYPE_NAME, type => type
@@ -212,7 +216,7 @@ When a page shows the fields of a reusable item it links to, such as a product p
                    .Linking(nameof(ProductPage.ProductPageProduct), [changedItem.ItemID]))
                .InLanguage(changedItem.LanguageName);
 
-           var pages = await executor.GetWebPageResult(query, row => row, new ContentQueryExecutionOptions { ForPreview = false });
+           var pages = await executor.GetWebPageResult(query, row => row, new ContentQueryExecutionOptions { ForPreview = false }, cancellationToken);
 
            return pages.Select(page => new IndexEventWebPageItemModel(
                page.WebPageItemID, page.WebPageItemGUID, changedItem.LanguageName, ProductPage.CONTENT_TYPE_NAME, page.WebPageItemName,

@@ -27,7 +27,7 @@ If applicable, add screenshots to help explain your problem.
 The full version of the library you experienced the issue with [e.g. 1.2.0]
 
 **Xperience by Kentico and Kentico Lucene versions**
- - Xperience by Kentico: [e.g. 31.11.0]
+ - Xperience by Kentico: [e.g. 32.0.2]
  - Kentico.Xperience.Lucene: [e.g. 15.0.5]
 
 **Browser (for widget or administration issues):**

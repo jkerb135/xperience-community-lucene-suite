@@ -164,14 +164,15 @@ public sealed class ProductIndexingStrategy(
 
     public override FacetsConfig FacetsConfigFactory() => writer.CreateFacetsConfig();
 
-    public override async Task<Document?> MapToLuceneDocumentOrNull(IIndexEventItemModel item)
+    public override async Task<Document?> MapToLuceneDocumentOrNull(
+        IIndexEventItemModel item, LuceneDocumentMappingContext context, CancellationToken cancellationToken)
     {
-        if (item is not IndexEventWebPageItemModel page || await LoadProduct(page) is not { } product)
+        if (item is not IndexEventWebPageItemModel page || await LoadProduct(page, cancellationToken) is not { } product)
         {
             return null;
         }
 
-        return await writer.WriteAsync(new StoreDocument { Title = product.Name, Body = product.Description }, item);
+        return await writer.WriteAsync(new StoreDocument { Title = product.Name, Body = product.Description }, item, cancellationToken);
     }
 }
 ```

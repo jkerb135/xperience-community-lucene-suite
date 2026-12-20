@@ -8,7 +8,7 @@
 - **Developers evaluating chat on the Suite.** They read Burl's code as one sample of wiring a chat bot to the Suite's public search API: one read-only search tool, the declared search's filters as its parameters, and guards they replace with their own.
 
 ## Product
-- A web storefront for a fictional woodturning supply store, running as the sample host `examples/LuceneSuite` (Xperience by Kentico 31.11, `Kentico.Xperience.Lucene` 15.0.6, port 41413, database `xbyk_lucene_suite`).
+- A web storefront for a fictional woodturning supply store, running as the sample host `examples/LuceneSuite` (Xperience by Kentico 32.0, `Kentico.Xperience.Lucene` 16.0.1, port 41413, database `xbyk_lucene_suite`).
 - A catalog of about 24 products in 6 categories, listed and browsed but not sold: no cart, no checkout, no accounts.
 - A journal of about 12 articles: techniques, first projects and tool notes that link to products.
 - One global search page and a global search box in the header, both on the Suite's widgets. A dropdown under the box completes items: products show an image, price and category; pages show a title, content type and summary.

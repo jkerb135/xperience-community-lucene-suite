@@ -66,7 +66,8 @@ public sealed class HeartwoodIndexingStrategy(
 
     public override FacetsConfig FacetsConfigFactory() => writer.CreateFacetsConfig();
 
-    public override async Task<Document?> MapToLuceneDocumentOrNull(IIndexEventItemModel item)
+    public override async Task<Document?> MapToLuceneDocumentOrNull(
+        IIndexEventItemModel item, LuceneDocumentMappingContext context, CancellationToken cancellationToken)
     {
         if (item is not IndexEventWebPageItemModel page)
         {
@@ -75,8 +76,8 @@ public sealed class HeartwoodIndexingStrategy(
 
         return page.ContentTypeName switch
         {
-            ArticlePage.CONTENT_TYPE_NAME => await GetPage<ArticlePage>(page) is { } article
-                ? await writer.WriteAsync(await MapArticle(article, page.LanguageName), item)
+            ArticlePage.CONTENT_TYPE_NAME => await GetPage<ArticlePage>(page, cancellationToken) is { } article
+                ? await writer.WriteAsync(await MapArticle(article, page.LanguageName, cancellationToken), item, cancellationToken)
                 : null,
             _ => null
         };

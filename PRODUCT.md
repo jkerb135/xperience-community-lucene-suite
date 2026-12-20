@@ -33,7 +33,7 @@ Search tuning and measurement that runs inside the Xperience administration on t
 
 ## Capabilities and Constraints
 
-- Built against .NET 10, Xperience by Kentico 31.11.0, Kentico Lucene 15.0.5.
+- Built against .NET 10, Xperience by Kentico 32.0.2, Kentico Lucene 16.0.1.
 - Kentico's customer data platform (preview) is supported with search activities off.
 - Docs pages are listed in the `update-docs` skill, which maps each kind of change to its page. `docs/analytics-test-vectors.json` is read by tests and must stay at its path.
 - Docs are written in US English.

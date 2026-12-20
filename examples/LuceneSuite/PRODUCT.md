@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-ASP.NET Core 10 MVC with Razor views on Xperience by Kentico 31.11 (Page Builder, web page routing), `Kentico.Xperience.Lucene` 15.0.6, and the Lucene Suite widgets. Plain ES modules and plain CSS served from `wwwroot`, with no bundler and no CSS framework.
+ASP.NET Core 10 MVC with Razor views on Xperience by Kentico 32.0 (Page Builder, web page routing), `Kentico.Xperience.Lucene` 16.0.1, and the Lucene Suite widgets. Plain ES modules and plain CSS served from `wwwroot`, with no bundler and no CSS framework.
 
 ## Users
 
