@@ -36,8 +36,8 @@ internal static class AnonymousVisitor
     /// <param name="services">The request's services.</param>
     /// <param name="action">Synchronous code; what it throws reaches the caller.</param>
     /// <param name="leavesSite">
-    /// Whether what the action decides is sent to an AI service: then every value but the scheme, host and website channel throws as well, and
-    /// so does the channel when the request has none, as in the admin.
+    /// Whether what the action decides is sent to an AI service: then every value but the website channel and its scheme and host throws as
+    /// well, and so do those three when the request has no channel, as in the admin.
     /// </param>
     /// <exception cref="InvalidOperationException">When the website channel cannot be carried over, before <paramref name="action"/> runs.</exception>
     public static void Run(IHttpContextAccessor? accessor, IServiceProvider services, Action action, bool leavesSite = false)
@@ -52,8 +52,11 @@ internal static class AnonymousVisitor
         var channel = services.GetService<IWebsiteChannelContext>();
         if (leavesSite)
         {
-            var current = channel is { WebsiteChannelID: > 0 } known ? new WebsiteChannel(known.WebsiteChannelID, known.WebsiteChannelName) : null;
-            Run(accessor, new RequestlessVisitor(current, from.Request.Scheme, from.Request.Host), services, action);
+            // Without a website channel, as in the admin or an API endpoint, the request's host is not a visitor's, so it is unknown as well.
+            var visitor = channel is { WebsiteChannelID: > 0 } known
+                ? new RequestlessVisitor(new WebsiteChannel(known.WebsiteChannelID, known.WebsiteChannelName), from.Request.Scheme, from.Request.Host)
+                : new RequestlessVisitor(null);
+            Run(accessor, visitor, services, action);
             return;
         }
 

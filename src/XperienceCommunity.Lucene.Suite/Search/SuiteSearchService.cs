@@ -160,7 +160,8 @@ public class SuiteSearchService : ISuiteSearchService
         {
             ShowOnly = request.ShowOnly,
             ViewAsVariant = request.ViewAsVariant,
-            IsAdminSearch = request.IsAdminSearch,
+            // What is sent to an AI service is never the signed-in visitor's.
+            IsAdminSearch = request.IsAdminSearch || request.IsForAiService,
             IsForAiService = request.IsForAiService,
             ContactGroups = request.ContactGroups,
             AssumedConditions = request.AssumedConditions,

@@ -1,5 +1,7 @@
 using System.Security.Claims;
 
+using CMS.Websites.Routing;
+
 using Kentico.Xperience.Lucene.Core.Indexing;
 using Kentico.Xperience.Lucene.Core.Search;
 
@@ -97,6 +99,22 @@ public sealed class FilterVocabularyTests
         Assert.Equal(["Anvil", "Crown", "Hart"], brand.Values!.Select(value => value.Value).Order());
     }
 
+    // Bug: the facet values a chat bot gets hold documents a filter hides on every website channel but opens for when the channel is missing,
+    // because the request that asks has none.
+    [Fact]
+    public async Task FacetValues_AreNone_WhenTheFilterAsksForAChannelTheRequestLacks()
+    {
+        var accessor = new HttpContextAccessor { HttpContext = new DefaultHttpContext() };
+        var channel = TestAccess.KenticoChannel(accessor);
+        await using var host = await Start(
+            access: access => _ = string.IsNullOrEmpty(channel.WebsiteChannelName) ? access.Everything() : access.AnyOf(_ => { }),
+            more: services => services.AddSingleton<IHttpContextAccessor>(accessor).AddSingleton(channel));
+
+        var brand = (await Vocabulary(host, "en")).Single(entry => entry.Name == "brand");
+
+        Assert.Empty(brand.Values!);
+    }
+
     // Bug: the facet values are not capped, so a large facet floods a chat bot's context, or one cap is ignored.
     [Theory]
     [InlineData(2, 10, 2)]
@@ -175,8 +193,10 @@ public sealed class FilterVocabularyTests
     /// <param name="valuesPerFilter">The index's facet values per filter.</param>
     /// <param name="member">Whether an HR member, who may see the restricted product, is signed in.</param>
     /// <param name="access">The rule of the site's access filter; null registers none.</param>
+    /// <param name="more">Registers more services, after the others.</param>
     /// <returns>The started host.</returns>
-    private static Task<Host> Start(int maxFilterValues = 50, int valuesPerFilter = 10, bool member = false, Action<SuiteAccessFilterBuilder>? access = null) =>
+    private static Task<Host> Start(
+        int maxFilterValues = 50, int valuesPerFilter = 10, bool member = false, Action<SuiteAccessFilterBuilder>? access = null, Action<IServiceCollection>? more = null) =>
         Host.Start(index: Index, searcher: Parts.Searcher, services: services =>
         {
             var options = new SuiteSearchOptions();
@@ -202,5 +222,7 @@ public sealed class FilterVocabularyTests
                 };
                 services.AddSingleton<MemberRoleReader>(new StubMember(["HR"], context));
             }
+
+            more?.Invoke(services);
         });
 }

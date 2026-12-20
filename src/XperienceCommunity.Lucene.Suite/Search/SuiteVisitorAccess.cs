@@ -65,14 +65,14 @@ internal sealed record SuiteVisitorAccess(Lazy<IReadOnlyList<string>> Tokens, bo
     /// </summary>
     /// <param name="indexName">The index read.</param>
     /// <param name="services">Resolves Kentico Lucene's options and configuration.</param>
-    /// <param name="leavesSite">
-    /// Whether what it lets through is sent to an AI service: a filter that asks for a value the request lacks, the website channel in the admin
-    /// included, then lets nothing through.
+    /// <param name="shownInAdminOnly">
+    /// True when what it lets through is only shown in the admin, where a value the request lacks reads as empty. Otherwise, as for anything
+    /// sent to an AI service, a filter that asks for such a value, the website channel in the admin included, lets nothing through.
     /// </param>
     /// <returns>The access of a visitor who is not signed in.</returns>
-    public static SuiteVisitorAccess Public(string indexName, IServiceProvider services, bool leavesSite) =>
+    public static SuiteVisitorAccess Public(string indexName, IServiceProvider services, bool shownInAdminOnly = false) =>
         new(new Lazy<IReadOnlyList<string>>(() => SuiteAccess.VisitorTokens(false, [])), SecuredIndexed(services),
-            fields => services.GetRequiredService<SiteAccessFilters>().Decide(indexName, null, fields, null, anonymous: true, leavesSite));
+            fields => services.GetRequiredService<SiteAccessFilters>().Decide(indexName, null, fields, null, anonymous: true, leavesSite: !shownInAdminOnly));
 
     /// <summary>The documents of <paramref name="reader"/>'s index this access may see, as <see cref="Filter(FieldInfos)"/> decides.</summary>
     /// <param name="reader">The index reader.</param>
