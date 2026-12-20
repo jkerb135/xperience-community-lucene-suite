@@ -212,7 +212,7 @@ public sealed class SiteAccessFilterTests
     }
 
     // Bug: what is sent to an AI service, or shown in the admin as an anonymous visitor's results, holds what the signed-in user of the request
-    // may see; or asking for an anonymous visitor takes the request away from the code that runs after it.
+    // may see, or what the request's query string opens; or asking for an anonymous visitor takes the request away from the code that runs after it.
     [Fact]
     public async Task PublicTextAndAdminSearches_AskTheFilterForAnAnonymousVisitor_AndLeaveTheRequestAlone()
     {
@@ -224,10 +224,10 @@ public sealed class SiteAccessFilterTests
         var services = new ServiceCollection().AddSingleton(Microsoft.Extensions.Options.Options.Create(new LuceneSearchOptions { IncludeSecuredItems = true }));
         access(services);
 
-        var sent = Indexed.Searcher.Search(SuiteVisitorAccess.Public(IndexName, services.BuildServiceProvider()).Filter(Indexed.Searcher.IndexReader)!, 10);
+        var sent = Indexed.Searcher.Search(SuiteVisitorAccess.Public(IndexName, services.BuildServiceProvider(), leavesSite: true).Filter(Indexed.Searcher.IndexReader)!, 10);
         var admin = await service.SearchAsync(Request("report") with { IsAdminSearch = true });
 
-        Assert.Equal(["globex"], sent.ScoreDocs.Select(hit => Indexed.Searcher.Doc(hit.Doc).Get("Name")));
+        Assert.Empty(sent.ScoreDocs);
         Assert.Equal(["globex"], Names(admin));
         Assert.Same(context, accessor.HttpContext);
         Assert.Equal(["acme", "globex"], Names(await service.SearchAsync(Request("report"))));
@@ -238,7 +238,7 @@ public sealed class SiteAccessFilterTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void PublicText_KeepsTheWebsiteChannel_ButNotItsPreviewOrThePath(bool preview)
+    public void AnAnonymousAdminSearch_KeepsTheWebsiteChannel_ButNotItsPreviewOrThePath(bool preview)
     {
         var accessor = new HttpContextAccessor { HttpContext = new DefaultHttpContext() };
         accessor.HttpContext.Request.Path = "/admin/search";
@@ -253,7 +253,7 @@ public sealed class SiteAccessFilterTests
             }))
             .AddSiteAccess(new RegisterAccessFilterAttribute(typeof(BoxedRule))).BuildServiceProvider();
 
-        SuiteVisitorAccess.Public(IndexName, services).Filter(Indexed.Searcher.IndexReader);
+        SuiteVisitorAccess.Public(IndexName, services, leavesSite: false).Filter(Indexed.Searcher.IndexReader);
 
         Assert.Equal(("Shop", false, ""), (seen.Name, seen.Preview, seen.Path ?? ""));
         Assert.Equal((7, preview), (channel.WebsiteChannelID, channel.IsPreview));
@@ -270,9 +270,39 @@ public sealed class SiteAccessFilterTests
                 _ = accessor.HttpContext?.Request.Host.Host == "acme.test" ? access.Field("Name", "globex") : access.Everything()))
             .AddSiteAccess(new RegisterAccessFilterAttribute(typeof(BoxedRule))).BuildServiceProvider();
 
-        var filter = SuiteVisitorAccess.Public(IndexName, services).Filter(Indexed.Searcher.IndexReader)!;
+        var filter = SuiteVisitorAccess.Public(IndexName, services, leavesSite: true).Filter(Indexed.Searcher.IndexReader)!;
 
         Assert.Equal(0, Indexed.Searcher.Search(filter, 10).TotalHits);
+    }
+
+    // Bug: text the admin sends to an AI service holds the documents of the one channel a filter hides from anonymous visitors, because the admin
+    // has no website channel and the filter opens when there is none; or the query tester, which sends nothing, shows nothing for such a filter.
+    [Theory]
+    [InlineData(null, true, 0)]
+    [InlineData(null, false, 2)]
+    [InlineData("Intranet", true, 0)]
+    [InlineData("Shop", true, 2)]
+    public async Task TextForAnAiService_HasNoDocumentsOfAHiddenChannel_WhenTheRequestHasNoChannel(string? requestChannel, bool forAi, int found)
+    {
+        var accessor = new HttpContextAccessor { HttpContext = new DefaultHttpContext() };
+        accessor.HttpContext.Request.Path = "/admin/api";
+        var channel = TestAccess.KenticoChannel(accessor);
+        if (requestChannel is not null)
+        {
+            TestAccess.SetChannel(channel, requestChannel == "Intranet" ? 1 : 2, requestChannel);
+        }
+
+        Action<IServiceCollection> access = services => services.AddSingleton<IHttpContextAccessor>(accessor).AddSingleton(channel)
+            .AddSingleton(new RuleBox((access, context) => _ = channel.WebsiteChannelName is "Intranet" or "" ? access.Field("Name", "nobody") : access.Everything()))
+            .AddSiteAccess(new RegisterAccessFilterAttribute(typeof(BoxedRule)));
+        var provider = new ServiceCollection();
+        access(provider);
+
+        var sent = SuiteVisitorAccess.Public(IndexName, provider.BuildServiceProvider(), leavesSite: forAi).Filter(Indexed.Searcher.IndexReader);
+        var searched = await Service(null, [], index: Indexed, access: access).SearchAsync(Request("report") with { IsAdminSearch = true, IsForAiService = forAi });
+
+        Assert.Equal(found, sent is null ? Indexed.Searcher.IndexReader.NumDocs : Indexed.Searcher.Search(sent, 10).TotalHits);
+        Assert.Equal(found, Names(searched).Count());
     }
 
     // Bug: the filter is kept between visitors, gets services another request still uses, is never disposed, or is told the wrong index or language.
@@ -299,7 +329,7 @@ public sealed class SiteAccessFilterTests
         Rule(access => access.Field("Name", "globex"))(services);
         services.AddSingleton(Microsoft.Extensions.Options.Options.Create(new LuceneSearchOptions { IncludeSecuredItems = true }));
 
-        var filter = SuiteVisitorAccess.Public(IndexName, services.BuildServiceProvider()).Filter(MultiFields.GetMergedFieldInfos(Indexed.Searcher.IndexReader));
+        var filter = SuiteVisitorAccess.Public(IndexName, services.BuildServiceProvider(), leavesSite: true).Filter(MultiFields.GetMergedFieldInfos(Indexed.Searcher.IndexReader));
 
         Assert.Equal(1, Indexed.Searcher.Search(filter!, 10).TotalHits);
     }

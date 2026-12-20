@@ -18,17 +18,33 @@ internal sealed class UnknownValueException(string value) : InvalidOperationExce
 }
 
 /// <summary>
-/// An anonymous visitor without a web request, as while a document is indexed. Known are that nobody is signed in, that there are no cookies, and
-/// the website channel when given. Every other value of a request throws instead of being empty: a filter would take an empty one for an answer and
-/// could open.
+/// An anonymous visitor without a request of their own, as while a document is indexed or for text sent to an AI service. Known are that nobody is
+/// signed in, that there are no cookies, and what is given: the website channel, the scheme and the host. Every other value of a request throws
+/// instead of being empty: a filter would take an empty one for an answer and could open.
 /// </summary>
-/// <param name="websiteChannelName">Code name of the website channel of the indexed page; null when it has none.</param>
+/// <param name="websiteChannelName">Code name of the visitor's website channel, to be looked up; null or empty when it is not known.</param>
 internal sealed class RequestlessVisitor(string? websiteChannelName)
 {
     private UnknownValueException? asked;
 
+    /// <summary>A visitor of the current request's site: its website channel, when it has one, its scheme and its host.</summary>
+    /// <param name="channel">The request's website channel, or null when it has none.</param>
+    /// <param name="scheme">The request's scheme.</param>
+    /// <param name="host">The request's host.</param>
+    public RequestlessVisitor(WebsiteChannel? channel, string scheme, HostString host)
+        : this(channel?.Name) => (Channel, Scheme, Host) = (channel, scheme, host);
+
     /// <summary>Code name of the visitor's website channel, or null when it is not known.</summary>
     public string? WebsiteChannelName { get; } = string.IsNullOrEmpty(websiteChannelName) ? null : websiteChannelName;
+
+    /// <summary>The visitor's website channel when it is known without a lookup.</summary>
+    public WebsiteChannel? Channel { get; }
+
+    /// <summary>The scheme, or null when it is not known.</summary>
+    public string? Scheme { get; }
+
+    /// <summary>The host; empty when it is not known.</summary>
+    public HostString Host { get; }
 
     /// <summary>Notes that an unknown value was asked for.</summary>
     /// <param name="value">The value, in words.</param>
@@ -200,7 +216,7 @@ internal sealed class RequestlessVisitor(string? websiteChannelName)
         public string Protocol { get => throw visitor.Unknown("the protocol"); set => throw new NotSupportedException(); }
 
         /// <inheritdoc/>
-        public string Scheme { get => throw visitor.Unknown("the scheme"); set => throw new NotSupportedException(); }
+        public string Scheme { get => visitor.Scheme ?? throw visitor.Unknown("the scheme"); set => throw new NotSupportedException(); }
 
         /// <inheritdoc/>
         public string Method { get => throw visitor.Unknown("the request method"); set => throw new NotSupportedException(); }
@@ -218,7 +234,9 @@ internal sealed class RequestlessVisitor(string? websiteChannelName)
         public string RawTarget { get => throw visitor.Unknown("the path"); set => throw new NotSupportedException(); }
 
         /// <inheritdoc/>
-        public IHeaderDictionary Headers { get; set; } = new RequestHeaders(visitor);
+        public IHeaderDictionary Headers { get; set; } = visitor.Host.HasValue
+            ? new RequestHeaders(visitor) { [HeaderNames.Host] = visitor.Host.ToUriComponent() }
+            : new RequestHeaders(visitor);
 
         /// <inheritdoc/>
         public Stream Body { get => throw visitor.Unknown("the request body"); set => throw new NotSupportedException(); }

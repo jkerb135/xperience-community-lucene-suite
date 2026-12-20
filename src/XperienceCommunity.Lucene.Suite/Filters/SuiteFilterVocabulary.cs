@@ -152,6 +152,7 @@ internal sealed class SuiteFilterVocabularyBuilder(ISuiteSearchService search, I
             // signed in may see, failing closed, and that restriction is applied after OnSearching, so a hook cannot widen it.
             // The site's registered access filters are asked for such a visitor too.
             IsAdminSearch = true,
+            IsForAiService = true,
         }, cancellationToken);
         if (!siteAccess.Any(indexName))
         {

@@ -118,7 +118,7 @@ public sealed class QueryTesterPage(
         serviceProvider.GetRequiredService<SiteAccessFilters>().Any(index.IndexName)
             ? QueryTesterAccess.Describe(
                 serviceProvider.GetRequiredService<ILuceneSearchService>()
-                    .UseSearcher(index, searcher => SuiteVisitorAccess.Public(index.IndexName, serviceProvider).Site(MultiFields.GetMergedFieldInfos(searcher.IndexReader)))
+                    .UseSearcher(index, searcher => SuiteVisitorAccess.Public(index.IndexName, serviceProvider, leavesSite: false).Site(MultiFields.GetMergedFieldInfos(searcher.IndexReader)))
                     .Rules, [])
             : [];
 

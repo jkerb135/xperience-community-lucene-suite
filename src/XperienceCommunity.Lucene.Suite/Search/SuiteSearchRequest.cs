@@ -132,6 +132,13 @@ public sealed record SuiteSearchRequest
     internal bool IsAdminSearch { get; init; }
 
     /// <summary>
+    /// True for searches whose results are sent to an AI service: they see what a visitor who is not signed in may see, and a registered access
+    /// filter that asks for a value the request lacks, such as the website channel in the admin, shows nothing. The request <c>OnSearching</c>
+    /// returns keeps the caller's.
+    /// </summary>
+    internal bool IsForAiService { get; init; }
+
+    /// <summary>
     /// The contact groups contact group rules see instead of the current contact's: the query tester's simulated visitor. Null reads the
     /// current contact's groups, except for an admin search (<see cref="IsAdminSearch"/>) or a preview (<see cref="IsPreview"/>), which then
     /// have none. The request <c>OnSearching</c> returns keeps the caller's.

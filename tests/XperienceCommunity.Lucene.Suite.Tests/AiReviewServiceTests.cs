@@ -351,7 +351,7 @@ public sealed partial class AiReviewServiceTests
     }
 
     /// <summary>The access of a visitor who is not signed in, on a site that indexes secured items or not.</summary>
-    private static SuiteVisitorAccess Public(bool securedIndexed) => SuiteVisitorAccess.Public("products", new ServiceCollection()
+    private static SuiteVisitorAccess Public(bool securedIndexed) => SuiteVisitorAccess.Public("products", leavesSite: true, services: new ServiceCollection()
         .AddSiteAccess()
         .AddSingleton(Options.Create(new LuceneSearchOptions { IncludeSecuredItems = securedIndexed }))
         .BuildServiceProvider());

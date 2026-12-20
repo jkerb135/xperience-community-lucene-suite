@@ -450,6 +450,8 @@ public sealed class RelevancePage(
                 PageSize = SuiteRelevance.Depth,
                 TrackAnalytics = false,
                 IsAdminSearch = true,
+                // The titles and summaries go to the AI service that drafts grades.
+                IsForAiService = true,
             },
             cancellationToken);
         return (null, indexName, languageName, query, response.Hits);

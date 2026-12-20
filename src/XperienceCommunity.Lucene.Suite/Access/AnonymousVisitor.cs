@@ -29,18 +29,31 @@ internal static class AnonymousVisitor
 
     /// <summary>
     /// Runs <paramref name="action"/> with a request that keeps only the scheme, host and website channel of the current one: no user, cookies,
-    /// path, query string, other headers, session or preview. Outside a web request every value but the user and the cookies is unknown and throws
-    /// (<see cref="RequestlessVisitor"/>). The caller's own request is unchanged.
+    /// path, query string, other headers, session or preview; for an admin search. Outside a web request every value but the user and the
+    /// cookies is unknown and throws (<see cref="RequestlessVisitor"/>). The caller's own request is unchanged.
     /// </summary>
     /// <param name="accessor">Gives the action its request; null when the site has none, and the action then runs as it is.</param>
     /// <param name="services">The request's services.</param>
     /// <param name="action">Synchronous code; what it throws reaches the caller.</param>
+    /// <param name="leavesSite">
+    /// Whether what the action decides is sent to an AI service: then every value but the scheme, host and website channel throws as well, and
+    /// so does the channel when the request has none, as in the admin.
+    /// </param>
     /// <exception cref="InvalidOperationException">When the website channel cannot be carried over, before <paramref name="action"/> runs.</exception>
-    public static void Run(IHttpContextAccessor? accessor, IServiceProvider services, Action action)
+    public static void Run(IHttpContextAccessor? accessor, IServiceProvider services, Action action, bool leavesSite = false)
     {
         if (accessor?.HttpContext is not { } from)
         {
             Run(accessor, new RequestlessVisitor(null), services, action);
+            return;
+        }
+
+        // Kentico's service reads the accessor's request each time it is asked.
+        var channel = services.GetService<IWebsiteChannelContext>();
+        if (leavesSite)
+        {
+            var current = channel is { WebsiteChannelID: > 0 } known ? new WebsiteChannel(known.WebsiteChannelID, known.WebsiteChannelName) : null;
+            Run(accessor, new RequestlessVisitor(current, from.Request.Scheme, from.Request.Host), services, action);
             return;
         }
 
@@ -51,8 +64,6 @@ internal static class AnonymousVisitor
             anonymous.Items[ChannelKey] = WithoutPreview(data);
         }
 
-        // Kentico's service reads the accessor's request each time it is asked.
-        var channel = services.GetService<IWebsiteChannelContext>();
         int? channelId = channel?.WebsiteChannelID;
         RunIn(accessor, anonymous, () =>
         {
@@ -94,7 +105,7 @@ internal static class AnonymousVisitor
         }
 
         // Read before the request is replaced: Kentico's data access sees the caller's own.
-        var known = channel is not null && visitor.WebsiteChannelName is { } name ? services.GetService<WebsiteChannels>()?.Find(name) : null;
+        var known = channel is null ? null : visitor.Channel ?? (visitor.WebsiteChannelName is { } name ? services.GetService<WebsiteChannels>()?.Find(name) : null);
         var context = visitor.CreateContext(services, out var items);
         RunIn(accessor, context, () =>
         {

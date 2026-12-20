@@ -135,8 +135,10 @@ internal sealed class SiteAccessFilters
     /// <param name="fields">The index's fields.</param>
     /// <param name="assumed">Values the query tester assumes; null or empty for every other search.</param>
     /// <param name="anonymous">Whether to ask for a visitor nothing is known about instead of the current one.</param>
+    /// <param name="leavesSite">Whether what is decided is sent to an AI service, so that a value the request lacks never opens a filter.</param>
     /// <returns>The documents every filter lets through, and the filters; runs the site's code.</returns>
-    public SiteAccessDecision Decide(string indexName, string? languageName, FieldInfos fields, IReadOnlyList<AssumedAccess>? assumed, bool anonymous)
+    public SiteAccessDecision Decide(
+        string indexName, string? languageName, FieldInfos fields, IReadOnlyList<AssumedAccess>? assumed, bool anonymous, bool leavesSite = false)
     {
         ReportMissingIndexes();
         var applying = registrations.FindAll(registration => AppliesTo(registration, indexName));
@@ -153,7 +155,7 @@ internal sealed class SiteAccessFilters
         var all = new BooleanQuery();
         foreach (var registration in applying)
         {
-            var (rule, filter) = Run(registration.Type, context, keywords, values, anonymous);
+            var (rule, filter) = Run(registration.Type, context, keywords, values, anonymous, leavesSite: leavesSite);
             rules.Add(rule);
             if (filter is not null)
             {
@@ -225,10 +227,11 @@ internal sealed class SiteAccessFilters
     /// <param name="assumed">The query tester's assumed values by field.</param>
     /// <param name="anonymous">Whether the filter sees a visitor nothing is known about.</param>
     /// <param name="indexing">The visitor a document being indexed is shown to, or null for a search.</param>
+    /// <param name="leavesSite">Whether an anonymous decision is sent to an AI service.</param>
     /// <returns>The filter as applied and its documents: null for every document, a query matching nothing when it could not be applied.</returns>
     private (SiteAccessRule Rule, Query? Filter) Run(
         Type type, SuiteAccessContext context, HashSet<string>? keywords, IReadOnlyDictionary<string, AssumedAccess> assumed, bool anonymous,
-        RequestlessVisitor? indexing = null)
+        RequestlessVisitor? indexing = null, bool leavesSite = false)
     {
         try
         {
@@ -251,7 +254,7 @@ internal sealed class SiteAccessFilters
                 }
                 else if (anonymous)
                 {
-                    AnonymousVisitor.Run(services.GetService<IHttpContextAccessor>(), services, Build);
+                    AnonymousVisitor.Run(services.GetService<IHttpContextAccessor>(), services, Build, leavesSite);
                 }
                 else
                 {
