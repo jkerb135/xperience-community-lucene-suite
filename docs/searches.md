@@ -25,7 +25,7 @@ Every create, edit and delete is written to the Kentico event log (source `Lucen
 
 ## The searches list
 
-![The Searches tab of the Heartwood index: the tip that Store is defined in code, a New search button, a search box, and one search, Journal finder, that shows Journal and is Active]({{ "/assets/images/admin/searches-list.png" | relative_url }})
+![The Searches tab of the Heartwood index: the tip that Related tools, Related tools en-GB, Store and Store en-GB are defined in code, a New search button, a search box, and one search, Journal finder, that shows Journal and is Active]({{ "/assets/images/admin/searches-list.png" | relative_url }})
 
 The list shows each search of the index with these columns:
 

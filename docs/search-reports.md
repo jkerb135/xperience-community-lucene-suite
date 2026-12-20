@@ -117,7 +117,7 @@ The **Response time** card shows how long searches took:
 
 **Site search → Indexes → (index) → Search reports** shows these numbers for the chosen period.
 
-![The Search reports tab for the last 30 days: the Key metrics tiles with No-result rate selected, the Trend card with its daily chart, and the Search funnel from 3,509 searches to 75 converted]({{ "/assets/images/admin/search-reports-overview.png" | relative_url }})
+![The Search reports tab for the last 30 days: the Source, Segment and Language filters, the Key metrics tiles with No-result rate selected, the Trend card with its daily chart, and the Search funnel from 3,164 searches to 64 converted]({{ "/assets/images/admin/search-reports-overview.png" | relative_url }})
 
 - **Key metrics:** each tile shows a metric, its change from the previous period and a sparkline of its daily values in the period. The **Volume** tiles are **Searches** and **Session-days**; the **Quality** tiles are the [rates](#rates-and-deltas). Select a tile to chart that metric in the **Trend** card, where **Show as table** lists each day's value and **Show breakdown** compares the days of the period. Some tiles also [list the queries behind the number](#from-a-tile-to-its-queries). The **Did you mean helped** tile is described [below](#did-you-mean-helped-tile).
 - **Search terms:** the query table. **Top**, **No results**, **Lowest CTR**, **Slowest** and **Did you mean** choose the [sort order](#queries-and-other). **Did you mean** also changes the columns; see [The Did you mean view](#the-did-you-mean-view). The Searches, No results and CTR columns show a data bar next to the number: Searches is relative to the largest count on the page; No results and CTR are rates from 0 to 100 %.
@@ -160,7 +160,7 @@ The **Search funnel** card shows where searches stop, as one column per step:
 
 ### Source
 
-![The Search reports tab with the Source menu open: All searches is selected, then Page searches, Header search, JavaScript search, Journal finder, Journal sections, Shop sections and Store]({{ "/assets/images/admin/search-reports-source.png" | relative_url }})
+![The Search reports tab with the Source menu open: All searches is selected, then Page searches, Burl, Header search, JavaScript search, Journal finder, Journal sections, Shop sections and Store]({{ "/assets/images/admin/search-reports-source.png" | relative_url }})
 
 Every recorded search keeps the name of the search that answered it, and **Source** lists those names in alphabetical order:
 

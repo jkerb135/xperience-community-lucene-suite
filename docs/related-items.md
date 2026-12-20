@@ -56,7 +56,7 @@ Both find a page by its web page item GUID, the `ItemGuid` Kentico Lucene indexe
 
 In the example store, every product page ends with **Related tools** ([Example store scenarios › Related tools](example-store-scenarios#related-tools)). With embeddings from a local Ollama, the *Stillwater 12x18 Midi Lathe* gets four tools picked by meaning, none with *lathe* in its title:
 
-![The Related tools section under the Stillwater 12x18 Midi Lathe in the example store: four product cards, Tool Rest Set, Steady Rest, Grinder Platform and Ironbark 1" Oval Skew, each with its brand, price and stock](assets/images/example-store/related-tools-desktop.png)
+![The Related tools section under the Stillwater 12x18 Midi Lathe in the example store: four product cards, Varigrind Jig, Talon 4-Jaw Scroll Chuck, Steady Rest and Grinder Platform, each with its brand, price and stock](assets/images/example-store/related-tools-desktop.png)
 
 ## How related items are picked
 
