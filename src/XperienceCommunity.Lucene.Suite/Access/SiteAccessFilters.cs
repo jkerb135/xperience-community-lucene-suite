@@ -173,7 +173,7 @@ internal sealed class SiteAccessFilters
     /// <param name="document">The document as written so far; it is not changed.</param>
     /// <param name="item">The item Kentico is indexing; Kentico adds its content type, language and GUID to the document later.</param>
     /// <param name="declared">The indexed fields documents of this type can hold.</param>
-    /// <returns>True when every filter lets it through, or none applies; false when one cannot be applied. Runs the site's code.</returns>
+    /// <returns>True when every filter lets it through, or none applies; false when one cannot be applied. Runs the site's code; throws when the index cannot be read.</returns>
     public bool ShowsEveryone(string indexName, Document document, IIndexEventItemModel item, IEnumerable<string> declared)
     {
         ReportMissingIndexes();
@@ -221,21 +221,13 @@ internal sealed class SiteAccessFilters
     /// The indexed fields the published index holds, so a filter is told of fields only other document classes of the index have.
     /// </summary>
     /// <param name="indexName">The index.</param>
-    /// <returns>The field names; none before the index is first built, or when it cannot be read.</returns>
+    /// <returns>The field names; none while the index is built or rebuilt, since nothing is published then. Throws when the index cannot be read.</returns>
     private IReadOnlyList<string> LiveFields(string indexName)
     {
-        try
-        {
-            using var scope = scopes.CreateScope();
-            return scope.ServiceProvider.GetService<ILuceneSearchService>() is { } search && indexes.GetIndex(indexName) is { } index
-                ? search.UseSearcher(index, searcher => MultiFields.GetIndexedFields(searcher.IndexReader).ToList())
-                : [];
-        }
-        catch (Exception)
-        {
-            // Not logged: every document of a first build would say so.
-            return [];
-        }
+        using var scope = scopes.CreateScope();
+        return scope.ServiceProvider.GetService<ILuceneSearchService>() is { } search && indexes.GetIndex(indexName) is { } index
+            ? search.UseSearcher(index, searcher => MultiFields.GetIndexedFields(searcher.IndexReader).ToList())
+            : [];
     }
 
     /// <summary>Runs one filter in a service scope of its own.</summary>

@@ -148,6 +148,20 @@ public sealed class EmbeddingAccessTests
         Assert.Equal(sent, generator.Calls.Count);
     }
 
+    // Bug: an index that cannot be read passes for one without the field, so a filter that opens without it lets the text out.
+    [Fact]
+    public async Task WhenTheIndexCannotBeRead_NothingIsSent_AndTheDocumentIsWritten()
+    {
+        var generator = Generator();
+        var services = Box((access, context) => _ = context.Fields.Contains("License") ? access.Field("License", "free") : access.Everything())
+            .AddSingleton<ILuceneSearchService>(new FakeLuceneSearch(null));
+
+        var written = await Write(TestAccess.Embeddings(generator, services: services, filters: new RegisterAccessFilterAttribute(typeof(BoxedRule))));
+
+        Assert.Empty(generator.Calls);
+        Assert.Equal("Sharpening a gouge", written.Get("Title"));
+    }
+
     // Bug: publishing as a signed-in user, or from a particular host, decides what is embedded; the request is taken away from the code that runs
     // after it; or a filter reading the visitor fails outside a web request, as on a rebuild, so that nothing is embedded at all.
     [Theory]

@@ -198,7 +198,7 @@ public sealed class SuiteDocumentWriter<T>
             {
                 // Type names only: a provider's exception message may quote the document's text.
                 Logger.LogWarning(
-                    "Lucene Suite indexed item {ItemGuid} without an embedding: generating the embedding of its {DocumentType} document failed ({ExceptionType}). It is still found by its words. Further failures of this document type are not reported.",
+                    "Lucene Suite indexed item {ItemGuid} without an embedding: asking the access filters or generating the embedding of its {DocumentType} document failed ({ExceptionType}). It is still found by its words. Further failures of this document type are not reported.",
                     item.ItemGuid, typeof(T).Name, exception.GetType().FullName);
             }
         }
