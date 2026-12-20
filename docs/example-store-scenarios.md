@@ -824,7 +824,7 @@ The widget page's line uses the shipped `lucene-suite-did-you-mean` class, and t
 
 ## British English store
 
-British English (`en-GB`) is a language of its own, with its own index, `HeartwoodUK`: the product and journal pages in British spellings, priced in pounds; a product without a GBP price is left out of it ([One index or several › Example: a language index](multiple-indexes#example-a-language-index), which also has the setup steps).
+British English (`en-GB`) is a language of its own, with its own index, `HeartwoodUK`: the product and journal pages in British spellings, priced in pounds; a product without a GBP price is left out of it ([One index or several › Example: a language index](multiple-indexes#example-a-language-index)). It is part of the restored example.
 
 1. Open `http://heartwood.localhost:41413/search?q=lathe`, the widgets search page in US English, in dollars.
 2. Select **English (UK)** in the footer's language switch. The page becomes `/en-GB/search?q=lathe`: the same page searching `HeartwoodUK` with the declared search `Store en-GB`. The search text stays; filters and paging start over.

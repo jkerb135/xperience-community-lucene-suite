@@ -11,7 +11,7 @@ namespace Heartwood.Indexing;
 /// <summary>
 /// Creates the store's indexes on startup when they do not exist and queues a rebuild of each while it is empty, so a database restored from
 /// the CI repository searches without admin setup: each <see cref="HeartwoodMarket"/>'s index over the languages of that market, both written by
-/// <see cref="HeartwoodIndexingStrategy"/>. A market none of whose languages exists yet (British English before the seed adds it) gets no
+/// <see cref="HeartwoodIndexingStrategy"/>. A market none of whose languages exists yet (British English in a database from before the example had it) gets no
 /// index until a later start. Never stops the site from starting: failures are logged, per index.
 /// </summary>
 /// <param name="indexManager">Adds the index configuration.</param>
