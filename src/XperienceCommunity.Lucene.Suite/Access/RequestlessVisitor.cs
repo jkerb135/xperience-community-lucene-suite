@@ -124,7 +124,7 @@ internal sealed class RequestlessVisitor(string? websiteChannelName)
         public void Add(KeyValuePair<TKey, TValue> item) => known.Add(item.Key, item.Value);
 
         /// <inheritdoc/>
-        public bool Remove(TKey key) => known.Remove(key);
+        public bool Remove(TKey key) => TryGetValue(key, out _) && known.Remove(key);
 
         /// <inheritdoc/>
         public bool Remove(KeyValuePair<TKey, TValue> item) => Contains(item) && known.Remove(item.Key);

@@ -106,7 +106,7 @@ internal static class AnonymousVisitor
             items.Complete = true;
             if (channel is not null && !IsAsKnown(channel, known))
             {
-                throw visitor.Unknown("the website channel, which the site's own IWebsiteChannelContext does not read from the request,");
+                throw visitor.Unknown("the website channel (the site's own IWebsiteChannelContext does not read it from the request)");
             }
 
             visitor.Forget();

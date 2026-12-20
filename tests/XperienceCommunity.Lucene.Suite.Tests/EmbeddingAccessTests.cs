@@ -194,6 +194,7 @@ public sealed class EmbeddingAccessTests
         ["items"] = (request => request.Items.Any(item => item.Key is "Tenant"), "an item of the web request"),
         ["item names"] = (request => request.Items.Keys.Contains("Tenant"), "an item of the web request"),
         ["item list"] = (request => request.Items.ToList().Count > 0, "an item of the web request"),
+        ["removed item"] = (request => request.Items.Remove("Tenant"), "an item of the web request"),
         ["caught session"] = (request => { try { return request.Session.Keys.Any(); } catch (InvalidOperationException) { return false; } }, "the session"),
         ["certificate"] = (request => request.Connection.ClientCertificate is not null, "the client certificate"),
         ["culture"] = (request => request.Features.Get<IRequestCultureFeature>()?.RequestCulture.Culture.Name == "de", "the request's culture"),
