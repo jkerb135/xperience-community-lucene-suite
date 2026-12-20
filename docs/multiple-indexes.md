@@ -48,18 +48,19 @@ Heartwood sells in US English (`en`) and German (`de`) in dollars, and in Britis
        string.Equals(languageName, BritishEnglish, StringComparison.OrdinalIgnoreCase) ? UnitedKingdom : UnitedStates;
    ```
 
-2. Each index holds its market's languages only. The index seeder gives `Heartwood` every site language but `en-GB`, and `HeartwoodUK` only `en-GB`, so an English page never reaches the British index, and the other way round.
+2. Each index holds its market's languages only. The index seeder gives `Heartwood` every site language but `en-GB`, and `HeartwoodUK` only `en-GB`. It also turns off Kentico Lucene's **Use language fallbacks** (`LuceneIndexModel.UseLanguageFallbacks = false`), so an English page never reaches the British index, not even for a page without a British version ([Localization › Pages without a translation](localization#pages-without-a-translation)).
 3. Each document stores the currency symbol of its price (`CurrencySymbol`). The product projector formats the price with that symbol in the document's culture, so an `en-GB` hit shows pounds whatever the visitor's browser.
-4. The store search is declared twice, over each index, with the same filters and settings: `Store` and `Store en-GB`. The `en-GB` variant of the search page is on the Search page template with **Search** set to `Store en-GB`, so `/en-GB/search` is the same page searching the British index; its searches are recorded under `Store en-GB`, in the `HeartwoodUK` index's reports. The header and the search box suggest from the page language's index (`SuggestionIndexes` lists both).
+4. The store search is declared twice, over each index, with the same filters and settings: `Store` and `Store en-GB`. The `en-GB` variant of the search page is on the Search page template with **Search** set to `Store en-GB`, so `/en-GB/search` is the same page searching the British index; its searches are recorded under `Store en-GB`, in the `HeartwoodUK` index's reports. The header and the search box suggest from the page language's index (`SuggestionIndexes` lists both). The category and journal pages do the same in code: a bound search always runs on its definition's index, so `HeartwoodSearches.ShopFor` and `JournalFor` return the definition over the page language's index.
 5. Synonyms, stopwords, Did you mean and typo tolerance are per index. `HeartwoodUK` gets two-way synonyms between British and US spellings (colour and color, grey and gray, centre and center, centres and centers, centring and centering, stabilise and stabilize), created on startup once, so a visitor who types either spelling finds the other.
 6. The footer's language switch links to the same page under each language's prefix with the search text (`q`) alone. Filters, paging and the search's continuation stay behind: the other language may search another index, so the switch starts a new search.
 
 To try it:
 
-1. With Heartwood running and `XBYK_MANAGEMENT_SECRET` set (see the example's README), run the seed script that adds the language and the `en-GB` variants:
+1. With Heartwood running and `XBYK_MANAGEMENT_SECRET` set (see the example's README), run the seed scripts that add the GBP price field to the product type, then the language and the `en-GB` variants:
 
    ```powershell
    cd examples/LuceneSuite/seed
+   python model.py
    python british.py
    ```
 

@@ -3,7 +3,7 @@ journal article with British spellings (BRITISH_SPELLINGS in data.py) and the pr
 over the declared search "Store en-GB".
 
 Idempotent: the language and variants that exist are left as they are, except a product's GBP price, which is set again when it differs.
-Run after content.py and pagebuilder.py, with the sample running in Development, then restart the site: on startup it creates the HeartwoodUK
+Run after model.py (which adds the GBP price field), content.py and pagebuilder.py, with the sample running in Development, then restart the site: on startup it creates the HeartwoodUK
 index over en-GB once the language exists, and the British spelling synonyms.
 """
 import json

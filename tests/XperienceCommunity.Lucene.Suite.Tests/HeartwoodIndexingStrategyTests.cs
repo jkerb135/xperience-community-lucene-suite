@@ -1,6 +1,7 @@
 using CMS.ContentEngine;
 using CMS.Websites;
 
+using Heartwood.Features.Search.Setup;
 using Heartwood.Indexing;
 using Heartwood.Models;
 
@@ -50,6 +51,17 @@ public sealed class HeartwoodIndexingStrategyTests
         Assert.DoesNotContain(ProductText, Text(document));
         Assert.Equal(pageSecured ? ["role:HR", "role:Billing"] : ["public"], document.GetValues(SuiteAccess.FieldName));
         Assert.Null(await Map(Page(pageSecured, productSecured: true, cardTitle: null), pageSecured, includeSecured: true));
+    }
+
+    // Bug: the British English category and journal pages search the dollar index, which holds no en-GB page, and list nothing.
+    [Theory]
+    [InlineData("en-GB", "HeartwoodUK")]
+    [InlineData("en", "Heartwood")]
+    [InlineData("de", "Heartwood")]
+    public void CategoryAndJournalPages_SearchTheirMarketsIndex(string language, string indexName)
+    {
+        Assert.Equal(indexName, HeartwoodSearches.ShopFor(language).IndexName);
+        Assert.Equal(indexName, HeartwoodSearches.JournalFor(language).IndexName);
     }
 
     // Bug: a British English page is priced in dollars or dollar buckets, lists a product the UK does not sell, or an English or German page

@@ -56,7 +56,21 @@ public static class HeartwoodSearches
     private const string BestMatch = "Best match";
 
     /// <summary>Category pages: the page's category, brand, price, stock, new arrivals, sort, and a project filter for turning tools and blanks.</summary>
-    public static readonly SuiteSearchDefinition<HeartwoodDocument> Shop = SuiteSearchDefinition<HeartwoodDocument>.Create(HeartwoodIndexingStrategy.IndexName, b => b
+    public static readonly SuiteSearchDefinition<HeartwoodDocument> Shop = ShopOver(HeartwoodIndexingStrategy.IndexName);
+
+    /// <summary>The category pages' search over the British English pages' index, with prices in pounds: the same filters as <see cref="Shop"/>.</summary>
+    public static readonly SuiteSearchDefinition<HeartwoodDocument> ShopBritish = ShopOver(HeartwoodMarket.BritishIndexName);
+
+    /// <summary>The category pages' search for a page language: a search always runs on its definition's index, so each market has its own definition.</summary>
+    /// <param name="languageName">The page's language code name.</param>
+    /// <returns><see cref="ShopBritish"/> on British English pages, <see cref="Shop"/> on every other.</returns>
+    public static SuiteSearchDefinition<HeartwoodDocument> ShopFor(string? languageName) =>
+        HeartwoodMarket.For(languageName) == HeartwoodMarket.UnitedKingdom ? ShopBritish : Shop;
+
+    /// <summary>The category pages' filters over one market's index.</summary>
+    /// <param name="indexName">The market's index.</param>
+    /// <returns>The definition.</returns>
+    private static SuiteSearchDefinition<HeartwoodDocument> ShopOver(string indexName) => SuiteSearchDefinition<HeartwoodDocument>.Create(indexName, b => b
         .Filter<FacetFilter>(CategoryFilter, d => d.Category)
         .Filter<FacetFilter>("brand", d => d.Brand)
         .Filter<RangeFilter>("price", d => d.Price, new RangeFilterProperties { Min = 0, Max = 5000 })
@@ -80,7 +94,21 @@ public static class HeartwoodSearches
     /// The journal: publication date range, year, project and newest/oldest sort; the page limits it to articles on its base request. The project
     /// facet applies to the types with the Listing card schema, which are every type in the index, so it shows wherever there are results.
     /// </summary>
-    public static readonly SuiteSearchDefinition<HeartwoodDocument> Journal = SuiteSearchDefinition<HeartwoodDocument>.Create(HeartwoodIndexingStrategy.IndexName, b => b
+    public static readonly SuiteSearchDefinition<HeartwoodDocument> Journal = JournalOver(HeartwoodIndexingStrategy.IndexName);
+
+    /// <summary>The journal's search over the British English pages' index: the same filters as <see cref="Journal"/>.</summary>
+    public static readonly SuiteSearchDefinition<HeartwoodDocument> JournalBritish = JournalOver(HeartwoodMarket.BritishIndexName);
+
+    /// <summary>The journal's search for a page language.</summary>
+    /// <param name="languageName">The page's language code name.</param>
+    /// <returns><see cref="JournalBritish"/> on British English pages, <see cref="Journal"/> on every other.</returns>
+    public static SuiteSearchDefinition<HeartwoodDocument> JournalFor(string? languageName) =>
+        HeartwoodMarket.For(languageName) == HeartwoodMarket.UnitedKingdom ? JournalBritish : Journal;
+
+    /// <summary>The journal's filters over one market's index.</summary>
+    /// <param name="indexName">The market's index.</param>
+    /// <returns>The definition.</returns>
+    private static SuiteSearchDefinition<HeartwoodDocument> JournalOver(string indexName) => SuiteSearchDefinition<HeartwoodDocument>.Create(indexName, b => b
         .Filter<RangeFilter>("published", d => d.Published)
         .Filter<YearFilter>("year", d => d.Published)
         .ForSchema(IListingCard.REUSABLE_FIELD_SCHEMA_NAME, cards => cards

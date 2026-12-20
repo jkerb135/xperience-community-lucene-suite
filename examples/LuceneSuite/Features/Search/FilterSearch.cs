@@ -77,8 +77,8 @@ public sealed class FilterSearch(ISuiteSearchBinder binder, ISuiteSearchService 
     /// <summary>Most results one page shows; more than any category or the journal holds.</summary>
     public const int PageSize = 48;
 
-    /// <summary>The store index of the page's language: British English pages have their own, priced in pounds.</summary>
-    public string StoreIndex => HeartwoodMarket.For(language.Get()).IndexName;
+    /// <summary>The page's language code name, which chooses the market's search definition.</summary>
+    public string LanguageName => language.Get();
 
     /// <summary>Binds <paramref name="values"/> to <paramref name="definition"/>, runs the search and builds the results and filter panel.</summary>
     /// <param name="definition">The search definition.</param>

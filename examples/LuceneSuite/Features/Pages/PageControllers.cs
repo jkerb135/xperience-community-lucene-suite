@@ -68,7 +68,8 @@ public sealed class CategoryPageController(Catalog catalog, IContentRetriever co
         var values = Request.Query
             .Where(pair => !string.Equals(pair.Key, HeartwoodSearches.CategoryFilter, StringComparison.OrdinalIgnoreCase))
             .Append(new(HeartwoodSearches.CategoryFilter, new StringValues([.. categories])));
-        var results = await search.RunAsync(HeartwoodSearches.Shop, values, new SuiteSearchRequest { IndexName = search.StoreIndex },
+        var shop = HeartwoodSearches.ShopFor(search.LanguageName);
+        var results = await search.RunAsync(shop, values, new SuiteSearchRequest { IndexName = shop.IndexName },
             Url, Request.PathBase + Request.Path, HeartwoodSearches.CategoryFilter, cancellationToken);
 
         return View(new CategoryViewModel(page, results));
@@ -115,13 +116,14 @@ public sealed class JournalPageController(IContentRetriever content, FilterSearc
 
         // Newest first unless the visitor picked another order.
         var values = Request.Query.ContainsKey("sort") ? Request.Query : Request.Query.Append(new("sort", DefaultSort));
+        var journal = HeartwoodSearches.JournalFor(search.LanguageName);
         var articlesOnly = new SuiteSearchRequest
         {
-            IndexName = search.StoreIndex,
+            IndexName = journal.IndexName,
             Facets = new Dictionary<string, IReadOnlyList<string>> { [HeartwoodIndexingStrategy.TypeField] = [HeartwoodIndexingStrategy.ArticleType] },
         };
 
-        return View(new JournalViewModel(page, await search.RunAsync(HeartwoodSearches.Journal, values, articlesOnly, Url, Request.PathBase + Request.Path, cancellationToken: cancellationToken)));
+        return View(new JournalViewModel(page, await search.RunAsync(journal, values, articlesOnly, Url, Request.PathBase + Request.Path, cancellationToken: cancellationToken)));
     }
 }
 

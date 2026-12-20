@@ -641,7 +641,7 @@ Every product page ends with **Related tools**: up to four other products like i
 |---|---|
 | Open a product, such as the Ironbark 1" Oval Skew | Under the product, **Related tools** with up to four product cards, not the skew itself. Without Ollama they share the skew's distinctive title and summary words; with `Heartwood:Ollama:Enabled` they are the products closest in meaning ([Related items › How related items are picked](related-items#how-related-items-are-picked)) |
 | Click a related tool, then open **Search reports** | Nothing new: related items are never recorded |
-| Home page, after the seed's Page Builder step (`seed/pagebuilder.py`) | The band **Tools for your first bowl**: the **Lucene Suite related items** widget with **Related to** the article *Your first bowl* and **Search** *Related tools* ([Widgets › Page Builder widgets](widgets#page-builder-widgets)) |
+| Home page of a store built with the seed scripts (`seed/pagebuilder.py`). The restored example's home page doesn't have the band, and the script leaves a home page that already has content alone | The band **Tools for your first bowl**: the **Lucene Suite related items** widget with **Related to** the article *Your first bowl* and **Search** *Related tools* ([Widgets › Page Builder widgets](widgets#page-builder-widgets)) |
 
 ## AI search with local models
 
@@ -707,7 +707,7 @@ When it worked, searching *show me ironbark tools for turning bowls* on the widg
 
 | Try | What you see |
 |---|---|
-| `/shop/lathes-accessories/stillwater-12x18-midi-lathe` | **Related tools** with four products by meaning: *Tool Rest Set*, *Steady Rest*, *Grinder Platform* and *Ironbark 1" Oval Skew*, none with *lathe* in its title ([Related items › Show them on a page](related-items#show-them-on-a-page)). The tag and its search are in [Related tools](#related-tools) |
+| `/shop/lathes-accessories/stillwater-12x18-midi-lathe` | **Related tools** with four products by meaning, such as *Varigrind Jig*, *Talon 4-Jaw Scroll Chuck*, *Steady Rest* and *Grinder Platform*, none with *lathe* in its title. The exact four depend on the installed version of the embedding model. The store's search service scores products that are not in stock lower, so the *Stillwater 20" Floor Lathe*, the closest by meaning, is not among them ([Related items › Show them on a page](related-items#show-them-on-a-page)). The tag and its search are in [Related tools](#related-tools) |
 | The same page with `Heartwood__Ollama__Enabled` off | The products that share the lathe's distinctive title and summary words ([Related items › How related items are picked](related-items#how-related-items-are-picked)) |
 
 ### Natural-language filters
@@ -843,13 +843,13 @@ The British page has one product fewer: the *Stillwater 20" Floor Lathe* (SKU `H
 | Try | What you see |
 |---|---|
 | `/en-GB/search?q=centers` | The *Stillwater 12x18 Midi Lathe* and *Choosing a first lathe*, whose British text says "centres": the two-way synonym centres ↔ centers |
-| `/en-GB/shop/lathes-accessories` | The category's products from `HeartwoodUK`, with the price choices Under £40, £40 – £120, £120 – £240 and £240 and up |
+| `/en-GB/shop/lathes-accessories` | The category's 3 products from `HeartwoodUK`, priced in pounds, with the price choices Under £40, £40 – £120, £120 – £240 and £240 and up |
 | Type `lat` in the header on an `/en-GB/` page | Item suggestions from `HeartwoodUK` (`/api/autocomplete/en-gb`) |
 | **Search reports** → index **HeartwoodUK** | The British searches, under the source `Store en-GB` |
 
 ![The en-GB search for centers finds pages whose British text says centres](assets/images/british/search-centers-en-gb.png)
 
-![The en-GB Lathes and accessories category with the pound price choices](assets/images/british/category-pound-prices.png)
+![The en-GB Lathes and Accessories category: three products priced in pounds, with the pound price choices](assets/images/british/category-pound-prices.png)
 
 ## Secured content and the intranet
 

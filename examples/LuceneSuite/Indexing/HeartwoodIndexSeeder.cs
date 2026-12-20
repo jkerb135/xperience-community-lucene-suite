@@ -113,6 +113,8 @@ internal sealed class HeartwoodIndexSeeder(
             StrategyName = HeartwoodIndexingStrategy.StrategyName,
             AnalyzerName = "Standard",
             LanguageNames = [.. languageNames],
+            // A page without a British version must not reach the British index as its English one, priced in dollars.
+            UseLanguageFallbacks = false,
             Channels = [new LuceneIndexChannelConfiguration([path], contentTypes, [.. channels.Get()])],
             ReusableContentTypeNames = [Product.CONTENT_TYPE_NAME]
         };
