@@ -14,18 +14,20 @@ namespace XperienceCommunity.Lucene.Suite.Tests;
 
 /// <summary>Finding the website channel of an indexed page in the test database; only reads.</summary>
 [Collection(DatabaseCollection.Name)]
-public sealed class WebsiteChannelIdsDatabaseTests
+public sealed class WebsiteChannelsDatabaseTests
 {
     // Bug: a page's channel is not found, so no filter by channel lets any page be embedded, or the ID is the channel's instead of the website
-    // channel's, or an email channel passes for a website channel.
+    // channel's, an email channel passes for a website channel, or a filter is told
+    // the name as the page's index item has it, in another letter case than the one it compares with.
     [DatabaseFact]
     public void Find_GivesTheWebsiteChannelsId_AndNothingForAnyOtherName()
     {
-        var channels = Ids();
+        var channels = Websites();
 
         foreach (var website in KenticoServices.Value.GetRequiredService<IInfoProvider<WebsiteChannelInfo>>().Get().ToList())
         {
-            Assert.Equal(website.WebsiteChannelID, channels.Find(Channels().Single(channel => channel.ChannelID == website.WebsiteChannelChannelID).ChannelName));
+            string name = Channels().Single(channel => channel.ChannelID == website.WebsiteChannelChannelID).ChannelName;
+            Assert.Equal(new WebsiteChannel(website.WebsiteChannelID, name), channels.Find(name.ToUpperInvariant()));
         }
 
         Assert.NotNull(channels.Find(Channels().First(channel => channel.ChannelType == ChannelType.Website).ChannelName));
@@ -40,7 +42,7 @@ public sealed class WebsiteChannelIdsDatabaseTests
     {
         var accessor = KenticoServices.Value.GetRequiredService<IHttpContextAccessor>();
         string name = Channels().First(channel => channel.ChannelType == ChannelType.Website).ChannelName;
-        using var services = new ServiceCollection().AddSingleton(accessor).AddSingleton(TestAccess.KenticoChannel(accessor)).AddSingleton(Ids()).BuildServiceProvider();
+        using var services = new ServiceCollection().AddSingleton(accessor).AddSingleton(TestAccess.KenticoChannel(accessor)).AddSingleton(Websites()).BuildServiceProvider();
         (int Read, string Name) seen = default;
 
         AnonymousVisitor.Run(accessor, new RequestlessVisitor(name), services, () =>
@@ -51,6 +53,6 @@ public sealed class WebsiteChannelIdsDatabaseTests
 
     private static List<ChannelInfo> Channels() => [.. KenticoServices.Value.GetRequiredService<IInfoProvider<ChannelInfo>>().Get()];
 
-    private static WebsiteChannelIds Ids() => new(
+    private static WebsiteChannels Websites() => new(
         KenticoServices.Value.GetRequiredService<IInfoProvider<ChannelInfo>>(), KenticoServices.Value.GetRequiredService<IInfoProvider<WebsiteChannelInfo>>());
 }

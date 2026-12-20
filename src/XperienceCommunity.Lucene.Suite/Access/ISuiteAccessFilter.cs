@@ -39,8 +39,9 @@ public sealed class SuiteAccessContext
     public string? LanguageName { get; }
 
     /// <summary>
-    /// Names of the fields at least one document of the index holds, matched exactly; for a document being indexed, also those its class declares
-    /// and those Kentico adds. While an index is built, asking for another field throws, since the index may come to hold it.
+    /// Names of the fields at least one document of the index holds, matched exactly; for a document being indexed, those its class declares
+    /// and those Kentico adds. Asking for another field then throws: only a
+    /// search knows what all documents of the index hold.
     /// </summary>
     public IReadOnlySet<string> Fields { get; }
 }

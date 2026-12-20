@@ -44,7 +44,7 @@ internal static class TestAccess
 
     /// <summary>A site with Kentico's channel service and those website channels, numbered from 1 in that order.</summary>
     public static IServiceCollection AddChannels(this IServiceCollection services, IHttpContextAccessor accessor, params string[] names) =>
-        services.AddSingleton(accessor).AddSingleton(KenticoChannel(accessor)).AddSingleton<WebsiteChannelIds>(new Channels(names));
+        services.AddSingleton(accessor).AddSingleton(KenticoChannel(accessor)).AddSingleton<WebsiteChannels>(new Channels(names));
 
     /// <summary>The index a document is written for, as Kentico passes it.</summary>
     public static LuceneDocumentMappingContext For(string indexName) => new() { IndexName = indexName };
@@ -57,11 +57,12 @@ internal static class TestAccess
     public static IServiceCollection AddSiteAccess(this IServiceCollection services, ILuceneIndexManager? indexes, ILogger<SiteAccessFilters> logger, params RegisterAccessFilterAttribute[] filters) =>
         services.AddSingleton(provider => new SiteAccessFilters(filters, provider.GetRequiredService<IServiceScopeFactory>(), indexes ?? new EveryIndex(), TimeProvider.System, logger));
 
-    /// <summary>Website channels without a database.</summary>
-    private sealed class Channels(string[] names) : WebsiteChannelIds(null!, null!)
+    /// <summary>Website channels without a database, which would ignore the letter case too.</summary>
+    private sealed class Channels(string[] names) : WebsiteChannels(null!, null!)
     {
         /// <inheritdoc/>
-        public override int? Find(string channelName) => Array.IndexOf(names, channelName) is >= 0 and int index ? index + 1 : null;
+        public override WebsiteChannel? Find(string channelName) =>
+            Array.FindIndex(names, name => name.Equals(channelName, StringComparison.OrdinalIgnoreCase)) is >= 0 and int index ? new WebsiteChannel(index + 1, names[index]) : null;
     }
 
     /// <summary>An index manager whose site has every index asked for.</summary>

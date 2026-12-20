@@ -4,7 +4,6 @@ using System.Runtime.CompilerServices;
 
 using Kentico.Xperience.Lucene.Core;
 using Kentico.Xperience.Lucene.Core.Indexing;
-using Kentico.Xperience.Lucene.Core.Search;
 
 using Lucene.Net.Analysis.Core;
 using Lucene.Net.Documents;
@@ -173,7 +172,7 @@ internal sealed class SiteAccessFilters
     /// <param name="document">The document as written so far; it is not changed.</param>
     /// <param name="item">The item Kentico is indexing; Kentico adds its content type, language and GUID to the document later.</param>
     /// <param name="declared">The indexed fields documents of this type can hold.</param>
-    /// <returns>True when every filter lets it through, or none applies; false when one cannot be applied. Runs the site's code; throws when the index cannot be read.</returns>
+    /// <returns>True when every filter lets it through, or none applies; false when one cannot be applied. Runs the site's code.</returns>
     public bool ShowsEveryone(string indexName, Document document, IIndexEventItemModel item, IEnumerable<string> declared)
     {
         ReportMissingIndexes();
@@ -195,15 +194,13 @@ internal sealed class SiteAccessFilters
             known.Add(field);
         }
 
-        var live = LiveFields(indexName);
-        var fields = known.Select(field => field.Name).Concat(declared).Concat(live).Append(BaseDocumentProperties.URL).ToHashSet(StringComparer.Ordinal);
+        var fields = known.Select(field => field.Name).Concat(declared).Append(BaseDocumentProperties.URL).ToHashSet(StringComparer.Ordinal);
         string? channelName = (item as IndexEventWebPageItemModel)?.WebsiteChannelName;
         var all = new BooleanQuery { { new MatchAllDocsQuery(), Occur.MUST } };
         foreach (var registration in applying)
         {
             var visitor = new RequestlessVisitor(channelName);
-            // Without a published index, a field this document does not have may still be one other documents will have.
-            var context = new SuiteAccessContext(indexName, item.LanguageName, live.Count == 0 ? visitor.Fields(fields) : fields);
+            var context = new SuiteAccessContext(indexName, item.LanguageName, visitor.Fields(fields));
             if (Run(registration.Type, context, null, new Dictionary<string, AssumedAccess>(), anonymous: true, visitor).Filter is { } filter)
             {
                 all.Add(filter, Occur.MUST);
@@ -219,19 +216,6 @@ internal sealed class SiteAccessFilters
 
         using var reader = DirectoryReader.Open(directory);
         return new IndexSearcher(reader).Search(all, 1).TotalHits > 0;
-    }
-
-    /// <summary>
-    /// The indexed fields the published index holds, so a filter is told of fields only other document classes of the index have.
-    /// </summary>
-    /// <param name="indexName">The index.</param>
-    /// <returns>The field names; none while the index is built or rebuilt, since nothing is published then. Throws when the index cannot be read.</returns>
-    private IReadOnlyList<string> LiveFields(string indexName)
-    {
-        using var scope = scopes.CreateScope();
-        return scope.ServiceProvider.GetService<ILuceneSearchService>() is { } search && indexes.GetIndex(indexName) is { } index
-            ? search.UseSearcher(index, searcher => MultiFields.GetIndexedFields(searcher.IndexReader).ToList())
-            : [];
     }
 
     /// <summary>Runs one filter in a service scope of its own.</summary>

@@ -1,7 +1,9 @@
 using System.Collections;
+using System.Security.Cryptography.X509Certificates;
 
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.Extensions.Primitives;
 using Microsoft.Net.Http.Headers;
 
@@ -58,100 +60,141 @@ internal sealed class RequestlessVisitor(string? websiteChannelName)
         context.Features.Set<IHttpConnectionFeature>(request);
         context.Features.Set<IRouteValuesFeature>(request);
         context.Features.Set<IEndpointFeature>(request);
+        context.Features.Set<ISessionFeature>(request);
+        context.Features.Set<ITlsConnectionFeature>(request);
+        context.Features.Set<IRequestCultureFeature>(request);
         context.Items = items = new RequestItems(this);
         return context;
     }
 
-    /// <summary>The fields of an index that cannot be read now: asking for one that is not known to exist throws, since the index may hold it.</summary>
+    /// <summary>
+    /// The fields a document being indexed is known to share with its index. Asking for another throws, since only a search knows what all
+    /// documents of the index together hold.
+    /// </summary>
     /// <param name="known">The fields known to exist.</param>
     /// <returns>The fields.</returns>
     public IReadOnlySet<string> Fields(IReadOnlySet<string> known) => new IncompleteFields(this, known);
 
-    /// <summary>Request items: those set in the request, and an exception for any other.</summary>
+    /// <summary>
+    /// Entries of which only those set here are known; asking for another, or for all of them, throws. Not derived from a dictionary, whose own
+    /// members would answer that nothing is there.
+    /// </summary>
     /// <param name="visitor">The visitor.</param>
-    internal sealed class RequestItems(RequestlessVisitor visitor) : Dictionary<object, object?>, IDictionary<object, object?>
+    /// <param name="entries">What the entries are, in words.</param>
+    /// <param name="comparer">Compares keys.</param>
+    internal abstract class UnknownEntries<TKey, TValue>(RequestlessVisitor visitor, string entries, IEqualityComparer<TKey> comparer) : IDictionary<TKey, TValue>
+        where TKey : notnull
     {
-        private const string AnyItem = "an item of the web request";
+        private readonly Dictionary<TKey, TValue> known = new(comparer);
+
+        /// <inheritdoc/>
+        public int Count => throw visitor.Unknown(entries);
+
+        /// <inheritdoc/>
+        public bool IsReadOnly => false;
+
+        /// <inheritdoc/>
+        public ICollection<TKey> Keys => throw visitor.Unknown(entries);
+
+        /// <inheritdoc/>
+        public ICollection<TValue> Values => throw visitor.Unknown(entries);
+
+        /// <summary>An entry; the default value when it is known to be missing.</summary>
+        /// <param name="key">The entry's key.</param>
+        public TValue this[TKey key]
+        {
+            get => TryGetValue(key, out var value) ? value : default!;
+            set => known[key] = value;
+        }
+
+        /// <inheritdoc/>
+        public bool ContainsKey(TKey key) => TryGetValue(key, out _);
+
+        /// <inheritdoc/>
+        public bool TryGetValue(TKey key, out TValue value) =>
+            known.TryGetValue(key, out value!) || (IsMissing(key) ? false : throw visitor.Unknown(Name(key)));
+
+        /// <inheritdoc/>
+        public bool Contains(KeyValuePair<TKey, TValue> item) => TryGetValue(item.Key, out var value) && EqualityComparer<TValue>.Default.Equals(value, item.Value);
+
+        /// <inheritdoc/>
+        public void Add(TKey key, TValue value) => known.Add(key, value);
+
+        /// <inheritdoc/>
+        public void Add(KeyValuePair<TKey, TValue> item) => known.Add(item.Key, item.Value);
+
+        /// <inheritdoc/>
+        public bool Remove(TKey key) => known.Remove(key);
+
+        /// <inheritdoc/>
+        public bool Remove(KeyValuePair<TKey, TValue> item) => Contains(item) && known.Remove(item.Key);
+
+        /// <inheritdoc/>
+        public void Clear() => known.Clear();
+
+        /// <inheritdoc/>
+        public void CopyTo(KeyValuePair<TKey, TValue>[] array, int arrayIndex) => throw visitor.Unknown(entries);
+
+        /// <inheritdoc/>
+        public IEnumerator<KeyValuePair<TKey, TValue>> GetEnumerator() => throw visitor.Unknown(entries);
+
+        /// <inheritdoc/>
+        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+
+        /// <summary>Notes that an unknown value was asked for.</summary>
+        /// <param name="value">The value, in words.</param>
+        /// <returns>The exception to throw.</returns>
+        protected UnknownValueException Unknown(string value) => visitor.Unknown(value);
+
+        /// <summary>Whether an entry that is not set is known to be missing, rather than unknown.</summary>
+        /// <param name="key">The entry's key.</param>
+        /// <returns>True when a visitor who is not signed in has none.</returns>
+        protected abstract bool IsMissing(TKey key);
+
+        /// <summary>What an unknown entry is called in the log.</summary>
+        /// <param name="key">The entry's key.</param>
+        /// <returns>Words that hold nothing of the key.</returns>
+        protected abstract string Name(TKey key);
+    }
+
+    /// <summary>Request items.</summary>
+    /// <param name="visitor">The visitor.</param>
+    internal sealed class RequestItems(RequestlessVisitor visitor)
+        : UnknownEntries<object, object?>(visitor, "an item of the web request", EqualityComparer<object>.Default)
+    {
+        /// <summary>Where Kentico keeps its own view of the request, which it creates when missing: reading the current user needs it.</summary>
+        private const string KenticoRequestKey = "Kentico_HttpContextRetrieverImpl";
 
         /// <summary>Whether everything known is set, so that a missing item is an unknown one.</summary>
         public bool Complete { get; set; }
 
         /// <inheritdoc/>
-        object? IDictionary<object, object?>.this[object key]
-        {
-            get => Known(key) ? this[key] : null;
-            set => this[key] = value;
-        }
+        protected override bool IsMissing(object key) => !Complete || key is KenticoRequestKey;
 
         /// <inheritdoc/>
-        bool IDictionary<object, object?>.ContainsKey(object key) => Known(key);
-
-        /// <inheritdoc/>
-        bool IDictionary<object, object?>.TryGetValue(object key, out object? value)
-        {
-            value = null;
-            return Known(key) && TryGetValue(key, out value);
-        }
-
-        /// <inheritdoc/>
-        IEnumerator<KeyValuePair<object, object?>> IEnumerable<KeyValuePair<object, object?>>.GetEnumerator() => throw visitor.Unknown(AnyItem);
-
-        /// <inheritdoc/>
-        IEnumerator IEnumerable.GetEnumerator() => throw visitor.Unknown(AnyItem);
-
-        /// <summary>Whether the item is set.</summary>
-        /// <param name="key">The item.</param>
-        /// <returns>False only before <see cref="Complete"/> is set; throws for a missing item afterwards.</returns>
-        private bool Known(object key) => ContainsKey(key) || (Complete ? throw visitor.Unknown(
-            key is AnonymousVisitor.ChannelKey ? "the website channel" : AnyItem) : false);
+        protected override string Name(object key) => key is AnonymousVisitor.ChannelKey ? "the website channel" : "an item of the web request";
     }
 
-    /// <summary>Request headers: no cookies and no authorization, and an exception for any other.</summary>
+    /// <summary>Request headers: no cookies and no authorization.</summary>
     /// <param name="visitor">The visitor.</param>
-    private sealed class RequestHeaders(RequestlessVisitor visitor) : HeaderDictionary, IHeaderDictionary
+    private sealed class RequestHeaders(RequestlessVisitor visitor)
+        : UnknownEntries<string, StringValues>(visitor, "the request headers", StringComparer.OrdinalIgnoreCase), IHeaderDictionary
     {
         /// <inheritdoc/>
-        StringValues IHeaderDictionary.this[string key]
-        {
-            get => Known(key) ? this[key] : StringValues.Empty;
-            set => this[key] = value;
-        }
+        public long? ContentLength { get => throw Unknown("a request header"); set => throw new NotSupportedException(); }
 
         /// <inheritdoc/>
-        StringValues IDictionary<string, StringValues>.this[string key]
-        {
-            get => Known(key) ? this[key] : StringValues.Empty;
-            set => this[key] = value;
-        }
+        protected override bool IsMissing(string key) =>
+            key.Equals(HeaderNames.Cookie, StringComparison.OrdinalIgnoreCase) || key.Equals(HeaderNames.Authorization, StringComparison.OrdinalIgnoreCase);
 
         /// <inheritdoc/>
-        bool IDictionary<string, StringValues>.ContainsKey(string key) => Known(key);
-
-        /// <inheritdoc/>
-        bool IDictionary<string, StringValues>.TryGetValue(string key, out StringValues value)
-        {
-            value = StringValues.Empty;
-            return Known(key) && TryGetValue(key, out value);
-        }
-
-        /// <inheritdoc/>
-        IEnumerator<KeyValuePair<string, StringValues>> IEnumerable<KeyValuePair<string, StringValues>>.GetEnumerator() => throw visitor.Unknown("the request headers");
-
-        /// <inheritdoc/>
-        IEnumerator IEnumerable.GetEnumerator() => throw visitor.Unknown("the request headers");
-
-        /// <summary>Whether the header is set.</summary>
-        /// <param name="key">The header's name.</param>
-        /// <returns>False for the headers a visitor who is not signed in lacks; throws for any other that is missing.</returns>
-        private bool Known(string key) => ContainsKey(key)
-            || (key.Equals(HeaderNames.Cookie, StringComparison.OrdinalIgnoreCase) || key.Equals(HeaderNames.Authorization, StringComparison.OrdinalIgnoreCase)
-                ? false
-                : throw visitor.Unknown(key.Equals(HeaderNames.Host, StringComparison.OrdinalIgnoreCase) ? "the host" : "a request header"));
+        protected override string Name(string key) => key.Equals(HeaderNames.Host, StringComparison.OrdinalIgnoreCase) ? "the host" : "a request header";
     }
 
     /// <summary>What ASP.NET Core builds a request from; everything except its headers throws when read.</summary>
     /// <param name="visitor">The visitor.</param>
-    private sealed class UnknownRequest(RequestlessVisitor visitor) : IHttpRequestFeature, IHttpConnectionFeature, IRouteValuesFeature, IEndpointFeature
+    private sealed class UnknownRequest(RequestlessVisitor visitor) : IHttpRequestFeature, IHttpConnectionFeature, IRouteValuesFeature, IEndpointFeature,
+        ISessionFeature, ITlsConnectionFeature, IRequestCultureFeature
     {
         /// <inheritdoc/>
         public string Protocol { get => throw visitor.Unknown("the protocol"); set => throw new NotSupportedException(); }
@@ -200,6 +243,21 @@ internal sealed class RequestlessVisitor(string? websiteChannelName)
 
         /// <inheritdoc/>
         public Endpoint? Endpoint { get => throw visitor.Unknown("the endpoint"); set => throw new NotSupportedException(); }
+
+        /// <inheritdoc/>
+        public ISession Session { get => throw visitor.Unknown("the session"); set => throw new NotSupportedException(); }
+
+        /// <inheritdoc/>
+        public X509Certificate2? ClientCertificate { get => throw visitor.Unknown("the client certificate"); set => throw new NotSupportedException(); }
+
+        /// <inheritdoc/>
+        public Task<X509Certificate2?> GetClientCertificateAsync(CancellationToken cancellationToken) => throw visitor.Unknown("the client certificate");
+
+        /// <inheritdoc/>
+        public RequestCulture RequestCulture => throw visitor.Unknown("the request's culture");
+
+        /// <inheritdoc/>
+        public IRequestCultureProvider? Provider => throw visitor.Unknown("the request's culture");
     }
 
     /// <summary>Fields of which only some are known.</summary>
@@ -248,6 +306,6 @@ internal sealed class RequestlessVisitor(string? websiteChannelName)
 
         /// <summary>Notes that a field was asked for that may exist.</summary>
         /// <returns>The exception to throw.</returns>
-        private UnknownValueException Missing() => visitor.Unknown("a field that other documents of the index may have, while the index is being built");
+        private UnknownValueException Missing() => visitor.Unknown("a field this document's class does not declare, which other documents of the index may have");
     }
 }

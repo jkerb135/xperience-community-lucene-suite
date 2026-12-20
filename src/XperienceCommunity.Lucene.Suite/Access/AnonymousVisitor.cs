@@ -3,6 +3,8 @@ using System.Reflection;
 
 using CMS.Websites.Routing;
 
+using Kentico.Content.Web.Mvc;
+
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -73,7 +75,9 @@ internal static class AnonymousVisitor
     /// <param name="services">The request's services.</param>
     /// <param name="action">Synchronous code; what it throws reaches the caller.</param>
     /// <exception cref="UnknownValueException">When <paramref name="action"/> asked for an unknown value, also when it caught the exception.</exception>
-    /// <exception cref="InvalidOperationException">When the website channel cannot be set, before <paramref name="action"/> runs.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// When the website channel cannot be set, or the site's channel service says something else, before <paramref name="action"/> runs.
+    /// </exception>
     public static void Run(IHttpContextAccessor? accessor, RequestlessVisitor visitor, IServiceProvider services, Action action)
     {
         var channel = services.GetService<IWebsiteChannelContext>();
@@ -90,20 +94,19 @@ internal static class AnonymousVisitor
         }
 
         // Read before the request is replaced: Kentico's data access sees the caller's own.
-        int? channelId = channel is not null && visitor.WebsiteChannelName is { } name ? services.GetService<WebsiteChannelIds>()?.Find(name) : null;
+        var known = channel is not null && visitor.WebsiteChannelName is { } name ? services.GetService<WebsiteChannels>()?.Find(name) : null;
         var context = visitor.CreateContext(services, out var items);
         RunIn(accessor, context, () =>
         {
-            if (channel is not null && channelId is { } id)
+            if (known is not null)
             {
-                Set(channel, nameof(channel.WebsiteChannelID), id);
-                Set(channel, nameof(channel.WebsiteChannelName), visitor.WebsiteChannelName!);
+                SetChannel(accessor, known);
             }
 
             items.Complete = true;
-            if (channel is not null && !IsAsKnown(channel, channelId, visitor.WebsiteChannelName))
+            if (channel is not null && !IsAsKnown(channel, known))
             {
-                throw new InvalidOperationException("The website channel could not be set for the anonymous visitor.");
+                throw visitor.Unknown("the website channel, which the site's own IWebsiteChannelContext does not read from the request,");
             }
 
             visitor.Forget();
@@ -129,32 +132,34 @@ internal static class AnonymousVisitor
         }, null);
     }
 
-    /// <summary>Sets a property Kentico's channel service has beside its interface; does nothing when the site's service has none.</summary>
-    /// <param name="channel">The service.</param>
-    /// <param name="property">The property's name.</param>
-    /// <param name="value">The value.</param>
-    private static void Set(IWebsiteChannelContext channel, string property, object value)
+    /// <summary>
+    /// Makes a channel the current one of the accessor's request with Kentico's own service, so a service of the site that wraps it says the same.
+    /// </summary>
+    /// <param name="accessor">Holds the request.</param>
+    /// <param name="website">The channel.</param>
+    /// <exception cref="InvalidOperationException">When this Kentico version has no such service.</exception>
+    private static void SetChannel(IHttpContextAccessor accessor, WebsiteChannel website)
     {
-        if (channel.GetType().GetProperty(property) is { CanWrite: true } settable)
-        {
-            settable.SetValue(channel, value);
-        }
+        var type = typeof(IWebPageDataContextInitializer).Assembly.GetType("Kentico.Content.Web.Mvc.WebsiteChannelContext")
+            ?? throw new InvalidOperationException("Kentico's website channel service was not found.");
+        object service = Activator.CreateInstance(type, accessor)!;
+        type.GetProperty(nameof(IWebsiteChannelContext.WebsiteChannelID))!.SetValue(service, website.Id);
+        type.GetProperty(nameof(IWebsiteChannelContext.WebsiteChannelName))!.SetValue(service, website.Name);
     }
 
     /// <summary>Whether the channel service says what is known, and throws when the channel is not known.</summary>
     /// <param name="channel">The service.</param>
-    /// <param name="channelId">The known website channel's ID, or null.</param>
-    /// <param name="channelName">The known website channel's code name.</param>
+    /// <param name="known">The known website channel, or null.</param>
     /// <returns>False when a filter would be told another channel, a preview, or that there is none.</returns>
-    private static bool IsAsKnown(IWebsiteChannelContext channel, int? channelId, string? channelName)
+    private static bool IsAsKnown(IWebsiteChannelContext channel, WebsiteChannel? known)
     {
         try
         {
-            return channel.WebsiteChannelID == channelId && channel.WebsiteChannelName == channelName && !channel.IsPreview;
+            return new WebsiteChannel(channel.WebsiteChannelID, channel.WebsiteChannelName) == known && !channel.IsPreview;
         }
         catch (UnknownValueException)
         {
-            return channelId is null;
+            return known is null;
         }
     }
 

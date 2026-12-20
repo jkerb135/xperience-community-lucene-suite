@@ -1,15 +1,14 @@
 using System.Security.Claims;
 
+using CMS.Base.Internal;
+using CMS.Websites.Routing;
+
 using Kentico.Xperience.Lucene.Core.Indexing;
-using Kentico.Xperience.Lucene.Core.Search;
 
 using Lucene.Net.Documents;
-using Lucene.Net.Index;
-using Lucene.Net.Search;
-using Lucene.Net.Store;
-using Lucene.Net.Util;
 
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -125,49 +124,13 @@ public sealed class EmbeddingAccessTests
         Assert.Equal("Sharpening a gouge", written.Get("Title"));
     }
 
-    // Bug: a filter that opens when the index has no such field opens for the documents of a class without it, though other documents of the
-    // same index have it and a search hides these.
-    [Theory]
-    [InlineData(true, 0)]
-    [InlineData(false, 1)]
-    public async Task TheFilter_IsToldOfFieldsOnlyOtherDocumentsOfTheIndexHold(bool indexHasField, int sent)
-    {
-        using var directory = new RAMDirectory();
-        using (var index = new IndexWriter(directory, new IndexWriterConfig(LuceneVersion.LUCENE_48, MemberAccessSearchTests.Analyzer)))
-        {
-            index.AddDocument([new StringField(indexHasField ? "License" : "Other", "pro", Field.Store.NO)]);
-        }
-
-        using var reader = DirectoryReader.Open(directory);
-        var generator = Generator();
-        var services = Box((access, context) => _ = context.Fields.Contains("License") ? access.Field("License", "free") : access.Everything())
-            .AddSingleton<ILuceneSearchService>(new FakeLuceneSearch(new IndexSearcher(reader)));
-
-        await Write(TestAccess.Embeddings(generator, services: services, filters: new RegisterAccessFilterAttribute(typeof(BoxedRule))));
-
-        Assert.Equal(sent, generator.Calls.Count);
-    }
-
-    // Bug: an index that cannot be read passes for one without the field, so a filter that opens without it lets the text out.
-    [Fact]
-    public async Task WhenTheIndexCannotBeRead_NothingIsSent_AndTheDocumentIsWritten()
-    {
-        var generator = Generator();
-        var services = Box((access, context) => _ = context.Fields.Contains("License") ? access.Field("License", "free") : access.Everything())
-            .AddSingleton<ILuceneSearchService>(new FakeLuceneSearch(null));
-
-        var written = await Write(TestAccess.Embeddings(generator, services: services, filters: new RegisterAccessFilterAttribute(typeof(BoxedRule))));
-
-        Assert.Empty(generator.Calls);
-        Assert.Equal("Sharpening a gouge", written.Get("Title"));
-    }
-
     // Bug: a filter that hides one website channel's documents from anonymous visitors and shows everything elsewhere lets that channel's pages be
     // embedded, because indexing knows no channel or takes the publisher's; or no other channel's pages are embedded either. An item without a
     // channel, or of one that no longer exists, may belong to the hidden channel.
     [Theory]
     [InlineData("Intranet", null, 0)]
     [InlineData("Intranet", "Shop", 0)]
+    [InlineData("intranet", null, 0)]
     [InlineData("Shop", null, 1)]
     [InlineData("Shop", "Intranet", 1)]
     [InlineData("Deleted", "Shop", 0)]
@@ -223,9 +186,17 @@ public sealed class EmbeddingAccessTests
         ["query"] = (request => request.Request.Query.ContainsKey("tenant"), "the query string"),
         ["header"] = (request => request.Request.Headers.TryGetValue("X-Tenant", out _), "a request header"),
         ["headers"] = (request => request.Request.Headers.Any(header => header.Key == "X-Tenant"), "the request headers"),
+        ["header names"] = (request => request.Request.Headers.Keys.Contains("X-Tenant"), "the request headers"),
+        ["header count"] = (request => request.Request.Headers.Count > 0, "the request headers"),
+        ["content length"] = (request => request.Request.ContentLength > 0, "a request header"),
         ["address"] = (request => request.Connection.RemoteIpAddress is not null, "the IP address"),
         ["item"] = (request => request.Items.ContainsKey("Tenant"), "an item of the web request"),
         ["items"] = (request => request.Items.Any(item => item.Key is "Tenant"), "an item of the web request"),
+        ["item names"] = (request => request.Items.Keys.Contains("Tenant"), "an item of the web request"),
+        ["item list"] = (request => request.Items.ToList().Count > 0, "an item of the web request"),
+        ["caught session"] = (request => { try { return request.Session.Keys.Any(); } catch (InvalidOperationException) { return false; } }, "the session"),
+        ["certificate"] = (request => request.Connection.ClientCertificate is not null, "the client certificate"),
+        ["culture"] = (request => request.Features.Get<IRequestCultureFeature>()?.RequestCulture.Culture.Name == "de", "the request's culture"),
         ["route value"] = (request => request.Request.RouteValues.ContainsKey("tenant"), "the route values"),
         ["endpoint"] = (request => request.GetEndpoint() is not null, "the endpoint"),
         ["caught"] = (request => { try { return request.Request.Host.Host == "acme.test"; } catch (InvalidOperationException) { return false; } }, "the host"),
@@ -254,29 +225,63 @@ public sealed class EmbeddingAccessTests
         Assert.Contains($"asks for {value},", Assert.Single(logger.Entries).Message);
     }
 
-    // Bug: while an index is built or rebuilt nothing is published, so a filter that opens when the index has no such field opens for every document
-    // written before one that has it; or a filter that asks only for fields the document has is refused as well.
+    // Bug: a filter that opens when the index has no such field opens for a document whose class has none, though other documents of the index have
+    // it and a search hides this one; or a filter that asks only for fields the document has is refused as well.
     [Theory]
     [InlineData("License", false, 0)]
     [InlineData("license", true, 0)]
     [InlineData("Region", false, 1)]
     [InlineData("region", true, 1)]
-    public async Task WhileTheIndexIsBuilt_AFieldNobodyKnowsYet_IsNotMissing(string field, bool ignoreCase, int sent)
+    public async Task AFieldTheDocumentDoesNotDeclare_IsUnknown_NotMissing(string field, bool ignoreCase, int sent)
     {
-        using var directory = new RAMDirectory();
-        new IndexWriter(directory, new IndexWriterConfig(LuceneVersion.LUCENE_48, MemberAccessSearchTests.Analyzer)).Dispose();
-        using var reader = DirectoryReader.Open(directory);
         var generator = Generator();
         var services = Box((access, context) =>
-            {
-                bool has = ignoreCase ? context.Fields.Contains(field, StringComparer.OrdinalIgnoreCase) : context.Fields.Contains(field);
-                _ = has ? access.Field("Region", "EU") : access.Everything();
-            })
-            .AddSingleton<ILuceneSearchService>(new FakeLuceneSearch(new IndexSearcher(reader)));
+        {
+            bool has = ignoreCase ? context.Fields.Contains(field, StringComparer.OrdinalIgnoreCase) : context.Fields.Contains(field);
+            _ = has ? access.Field("Region", "EU") : access.Everything();
+        });
 
         await Write(TestAccess.Embeddings(generator, services: services, filters: new RegisterAccessFilterAttribute(typeof(BoxedRule))));
 
         Assert.Equal(sent, generator.Calls.Count);
+    }
+
+    // Bug: with a channel service of the site's own, a filter is told another channel than the page's and opens, or no page is embedded although
+    // that service only wraps Kentico's.
+    [Theory]
+    [InlineData(true, "Intranet", 0)]
+    [InlineData(true, "Shop", 1)]
+    [InlineData(false, "Intranet", 0)]
+    public async Task WithTheSitesOwnChannelService_APageIsEmbeddedOnlyWhenItSaysThePagesChannel(bool wrapsKenticos, string pageChannel, int sent)
+    {
+        var accessor = new HttpContextAccessor();
+        IWebsiteChannelContext channel = new OwnChannel(wrapsKenticos ? TestAccess.KenticoChannel(accessor) : null);
+        var generator = Generator();
+        var services = Box((access, context) => _ = channel.WebsiteChannelName == "Intranet" ? access.Field("Region", "nobody") : access.Everything())
+            .AddChannels(accessor, "Intranet", "Shop").AddSingleton(channel);
+
+        await Write(TestAccess.Embeddings(generator, services: services, filters: new RegisterAccessFilterAttribute(typeof(BoxedRule))), Page(pageChannel));
+
+        Assert.Equal(sent, generator.Calls.Count);
+    }
+
+    // Bug: a filter that reads the current user through Kentico is refused, because Kentico keeps its view of the request in the request's items.
+    [Fact]
+    public async Task AFilter_CanUseKenticosViewOfTheRequest()
+    {
+        var accessor = new HttpContextAccessor();
+        var kentico = (IHttpContextRetriever)Activator.CreateInstance(
+            System.Reflection.Assembly.Load("Kentico.AspNetCore.Platform").GetType("Kentico.AspNetCore.Platform.HttpContextRetrieverImpl", throwOnError: true)!, accessor)!;
+        var generator = Generator();
+        var services = Box((access, _) =>
+        {
+            Assert.NotNull(kentico.GetContext());
+            access.Everything();
+        }).AddSingleton<IHttpContextAccessor>(accessor);
+
+        await Write(TestAccess.Embeddings(generator, services: services, filters: new RegisterAccessFilterAttribute(typeof(BoxedRule))));
+
+        Assert.Single(generator.Calls);
     }
 
     // Bug: publishing as a signed-in user, or with the publisher's cookies, decides what is embedded; the request is taken away from the code that runs
@@ -347,6 +352,19 @@ public sealed class EmbeddingAccessTests
     private static FakeEmbeddings Generator() => new(_ => [1f, 0f]);
 
     private static IServiceCollection Box(Action<SuiteAccessFilterBuilder, SuiteAccessContext> rule) => new ServiceCollection().AddSingleton(new RuleBox(rule));
+
+    /// <summary>A site's channel service: Kentico's behind it, or one that knows nothing of the request.</summary>
+    private sealed class OwnChannel(IWebsiteChannelContext? kentico) : IWebsiteChannelContext
+    {
+        /// <inheritdoc/>
+        public int WebsiteChannelID => kentico?.WebsiteChannelID ?? 2;
+
+        /// <inheritdoc/>
+        public string WebsiteChannelName => kentico is null ? "Shop" : kentico.WebsiteChannelName;
+
+        /// <inheritdoc/>
+        public bool IsPreview => kentico?.IsPreview ?? false;
+    }
 
     /// <summary>Hides the European guide.</summary>
     private sealed class AmericanOnly : ISuiteAccessFilter
