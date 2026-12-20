@@ -52,20 +52,22 @@ internal sealed record SuiteVisitorAccess(Lazy<IReadOnlyList<string>> Tokens, bo
                 ? SuiteAccess.VisitorTokens(true, visitor.MemberRoles.Value)
                 : SuiteAccess.VisitorTokens(false, [])),
             SecuredIndexed(services),
-            // Only the query tester may assume values; a visitor's search never does, whatever its request holds.
-            fields => services.GetRequiredService<SiteAccessFilters>().Decide(request.IndexName, request.LanguageName, fields, request.IsAdminSearch ? request.AssumedAccess : null));
+            // Only the query tester may assume values; a visitor's search never does, whatever its request holds. An admin search is not the
+            // administrator's own: the filters see a visitor nothing is known about.
+            fields => services.GetRequiredService<SiteAccessFilters>().Decide(request.IndexName, request.LanguageName, fields, request.IsAdminSearch ? request.AssumedAccess : null, request.IsAdminSearch));
     }
 
     /// <summary>
     /// What a visitor who is not signed in may see, failing closed as every search does: the definition of public documents for anything that
-    /// leaves the site or is shown to everyone. The index's registered access filters narrow it, run for the current request.
+    /// leaves the site or is shown to everyone. The index's registered access filters narrow it, asked for a visitor nothing is known about, whoever's
+    /// request this is.
     /// </summary>
     /// <param name="indexName">The index read.</param>
     /// <param name="services">Resolves Kentico Lucene's options and configuration.</param>
     /// <returns>The access of a visitor who is not signed in.</returns>
     public static SuiteVisitorAccess Public(string indexName, IServiceProvider services) =>
         new(new Lazy<IReadOnlyList<string>>(() => SuiteAccess.VisitorTokens(false, [])), SecuredIndexed(services),
-            fields => services.GetRequiredService<SiteAccessFilters>().Decide(indexName, null, fields, null));
+            fields => services.GetRequiredService<SiteAccessFilters>().Decide(indexName, null, fields, null, anonymous: true));
 
     /// <summary>The documents of <paramref name="reader"/>'s index this access may see, as <see cref="Filter(FieldInfos)"/> decides.</summary>
     /// <param name="reader">The index reader.</param>

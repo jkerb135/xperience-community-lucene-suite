@@ -50,7 +50,7 @@ public sealed class HeartwoodAccessScenarioTests
             Article("today", Now.UtcDateTime.Date.AddHours(23)),
             Article("tomorrow", Now.UtcDateTime.Date.AddDays(1)));
 
-        var decision = filters.Decide(indexName, null, MultiFields.GetMergedFieldInfos(searcher.IndexReader), assumed);
+        var decision = filters.Decide(indexName, null, MultiFields.GetMergedFieldInfos(searcher.IndexReader), assumed, anonymous: false);
         Assert.Equal(SiteAccessStatus.Applied, Assert.Single(decision.Rules).Status);
 
         return [.. searcher.Search(decision.Filter!, 10).ScoreDocs.Select(hit => searcher.Doc(hit.Doc).Get("Title")).Order(StringComparer.Ordinal)];

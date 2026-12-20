@@ -36,7 +36,7 @@ public sealed class QueryTesterAccessFilter
     /// <summary>The same with the assumed values in place; null when they change nothing.</summary>
     public string? AssumedRule { get; init; }
 
-    /// <summary>For <c>unknownField</c>: the field no document of the index holds.</summary>
+    /// <summary>For <c>unknownField</c>: the field no document of the index holds, or that is tokenized and compared with an exact value.</summary>
     public string? UnknownField { get; init; }
 
     /// <summary>The fields the filter tests, each once, for which values can be assumed.</summary>
@@ -67,6 +67,9 @@ internal static class QueryTesterAccess
 
     /// <summary>Most conditions of one group written out; the rest are counted.</summary>
     private const int MaxWritten = 20;
+
+    /// <summary>Most characters of a rule's text.</summary>
+    private const int MaxRuleLength = 4000;
 
     /// <summary>Checks the values the client assumes.</summary>
     /// <param name="assumed">The values by field; null for none.</param>
@@ -107,13 +110,18 @@ internal static class QueryTesterAccess
                     SiteAccessStatus.UnknownField => "unknownField",
                     _ => "failed",
                 },
-                Rule = own,
-                AssumedRule = changed == own ? null : changed,
+                Rule = Shortened(own),
+                AssumedRule = changed == own ? null : Shortened(changed),
                 UnknownField = rule.UnknownField,
                 Fields = rule is { Status: SiteAccessStatus.Applied, Rule: { } applied } ? [.. Fields(applied).DistinctBy(field => field.Name)] : [],
             };
         })];
     }
+
+    /// <summary>A rule's text, cut where no one reads on; nested groups multiply its length.</summary>
+    /// <param name="rule">The text, or null.</param>
+    /// <returns>At most <see cref="MaxRuleLength"/> characters and an ellipsis, or null.</returns>
+    private static string? Shortened(string? rule) => rule?.Length > MaxRuleLength ? $"{rule[..MaxRuleLength]}…" : rule;
 
     /// <summary>One field's assumed values, checked.</summary>
     /// <param name="access">The values.</param>

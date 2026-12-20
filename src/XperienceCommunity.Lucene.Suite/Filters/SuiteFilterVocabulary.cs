@@ -150,7 +150,7 @@ internal sealed class SuiteFilterVocabularyBuilder(ISuiteSearchService search, I
             ApplyRules = false,
             // Facet values of documents only some visitors may see are never listed, whoever asks: an admin search sees what a visitor who is not
             // signed in may see, failing closed, and that restriction is applied after OnSearching, so a hook cannot widen it.
-            // The site's registered access filters narrow it for the current visitor.
+            // The site's registered access filters are asked for such a visitor too.
             IsAdminSearch = true,
         }, cancellationToken);
         if (!siteAccess.Any(indexName))

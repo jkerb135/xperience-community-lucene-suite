@@ -1285,7 +1285,7 @@
     <value>Added no condition, so nothing is shown.</value>
   </data>
   <data name="lucenesuite.client.access.unknownfield" xml:space="preserve">
-    <value>Uses the field {{field}}, which no document of the index has, so nothing is shown. Check the name or rebuild the index.</value>
+    <value>Uses the field {{field}}, which no document of the index has or which holds words instead of exact values, so nothing is shown. Check the field, or rebuild the index.</value>
   </data>
   <data name="lucenesuite.client.access.intro" xml:space="preserve">
     <value>The site shows each visitor only what its access filters allow. The query tester searches without a signed-in visitor. Enter other values to see what another visitor gets.</value>

@@ -337,10 +337,12 @@ The attribute is the whole registration. It is read from the site's project and 
 
 `Build` runs on each search, suggestion or Did you mean request. The class is created for that call in a service scope of its own, so its constructor can take scoped services (new instances, not the request's), and it is disposed afterwards when it is disposable. `Build` is synchronous and runs often, so read only what the request already knows or a cached value. The context holds `IndexName`, `LanguageName` (null for every language) and `Fields`, the names of the fields the index holds. It never holds what the visitor typed.
 
+**Admin searches and AI features ask for an anonymous visitor.** In the query tester and the admin's other searches, and for the words, titles and facet values that [chat features](chat-features) send to an AI service, `HttpContext` is an empty request: only the address is kept, without a user, cookies, headers, query string or session. A filter that opens for signed-in users or staff therefore doesn't open for an administrator's search, nor for text that leaves the site. A filter that can't do without one of these, such as one that reads `Session`, throws there, and nothing is shown or sent.
+
 | Builder method | Lets through |
 |---|---|
 | `Field(name, value)` | Documents whose keyword field holds exactly `value`, in the same letter case; for a field with several values, one of them. The field is one your strategy adds untokenized, such as a `[SuiteKeywordField]` property or a `StringField` |
-| `Range(name, from, to)` | Documents whose date field is between the two `DateTime` bounds, both included; null leaves one end open. The field is a `DateTime` property of your [document class](typed-documents). A document without a date is left out |
+| `Range(name, from, to)` | Documents whose date field is between the two `DateTime` bounds, both included; null leaves one end open. The field is a `DateTime` property of your [document class](typed-documents). Dates are compared in UTC: a bound of the kind `Local` is converted, one without a kind is taken as UTC. A document without a date is left out |
 | `AnyOf(any => …)` | Documents that meet at least one of the conditions added inside |
 | `AllOf(all => …)` | Documents that meet every condition added inside, for use within `AnyOf` |
 | `Everything()` | Every document: how a filter says it hides nothing, for example from staff. It doesn't cancel other conditions |
@@ -353,8 +355,9 @@ Nothing is shown, rather than everything. The search, its suggestions and its co
 
 - throws, for example for a blank value;
 - adds no condition at all. Call `Everything()` when nothing is to be hidden;
-- adds a group without conditions, such as `AnyOf` over an empty list of tenants;
+- adds a group without conditions, such as `AnyOf` over an empty list of tenants, or fills a group from an `async` lambda;
 - names a field no document of the index holds. Check the name, letter case included, or rebuild the index;
+- asks with `Field` for a value of a tokenized field, such as a `[SuiteTextField]` property, where one word would be enough to match;
 - adds more conditions to one group than Lucene allows, 1,024 by default.
 
 Except for an empty group, which is a valid answer, the reason is in the site's log as an error with the filter's class name, at most once a minute for each reason. The log has the exception's type but not its message, which may hold visitor data.
@@ -499,7 +502,7 @@ Every `ISuiteSearchService` call then runs through `SiteSearchService`, includin
 
 - **Constructor.** Take `SuiteSearchServiceDependencies` and pass it to the base constructor. Add your own services after it.
 - **Lifetime.** The service is a singleton, shared by all requests. Read per-request data, such as the signed-in member, through `IHttpContextAccessor` in the hook. Do not inject a scoped service: the first request's instance would be used for every later search.
-- **Admin searches.** In the query tester and rule previews, `HttpContext` is the admin's request and no member is signed in, so `OnSearching` must handle an anonymous visitor.
+- **Admin searches.** In the query tester and rule previews, `HttpContext` in `OnSearching` is the admin's request: no member is signed in, but `User` can be the administrator, so don't show more to every authenticated user. [Access filters](#decide-what-visitors-may-see) get an empty request there instead.
 - **Narrow with filters, score with `BuildQuery`.** Did you mean and typo correction count matches without `BuildQuery`. To leave documents out, add `Filters` in `OnSearching`; use `BuildQuery` only to change the order. `OnSearching` doesn't run for suggestions, so what a visitor may not see belongs in an [access filter](#decide-what-visitors-may-see).
 - **Errors.** An exception thrown by a hook reaches the caller; the search is not retried without it. A hook that returns null throws `InvalidOperationException`, and so does an `OnSearching` that changes `IndexName`.
 - **Analytics.** Search reports record the request as the caller sent it, with one exception: the language is the one `OnSearching` returned, the language the search ran in (`SuiteSearchResponse.LanguageName`). Filters added in `OnSearching` are not in its filter count.

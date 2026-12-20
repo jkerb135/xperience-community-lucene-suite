@@ -17,7 +17,7 @@ export interface AccessFilter {
   readonly rule: string | null;
   /** The same with the assumed values in place; null when they change nothing. */
   readonly assumedRule: string | null;
-  /** For "unknownField": the field no document of the index holds. */
+  /** For "unknownField": the field no document of the index holds, or that is tokenized. */
   readonly unknownField: string | null;
   readonly fields: readonly AccessField[];
 }

@@ -1,9 +1,12 @@
+using System.Security.Claims;
+
 using Kentico.Xperience.Lucene.Core.Indexing;
 using Kentico.Xperience.Lucene.Core.Search;
 
 using Lucene.Net.Index;
 using Lucene.Net.Search;
 
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -53,6 +56,13 @@ public sealed class SiteAccessFilterTests
         ["no values among others"] = access => access.Field("Name", "globex").AnyOf(_ => { }),
         ["too many values"] = access => access.AnyOf(any => Enumerable.Range(0, 2000).ToList().ForEach(i => any.Field("Name", i == 0 ? "globex" : $"t{i}"))),
         ["range without bounds"] = access => access.Range("Published", null, null),
+        ["word of a tokenized field"] = access => access.Field("Title", "ledger"),
+        ["async group"] = access => access.AllOf(async all =>
+        {
+            all.Field("Kind", "report");
+            await Task.Yield();
+            all.Field("Name", "globex");
+        }),
         ["range from after to"] = access => access.Range("Published", Today, Today.AddDays(-1)),
     };
 
@@ -191,6 +201,36 @@ public sealed class SiteAccessFilterTests
         Assert.Equal(["acme", "globex"], Names(await Service("jane", [], index: Indexed, access: Rule(access => access.Range("Published", Today, Today.AddDays(1)))).SearchAsync(Request("report"))));
     }
 
+    // Bug: a bound in the server's local time is compared as if it were UTC, so documents show hours early or late.
+    [Fact]
+    public async Task Range_TakesALocalBoundAsTheSameInstant()
+    {
+        Assert.Equal(["globex"], Names(await Service("jane", [], index: Indexed, access: Rule(access => access.Range("Published", null, Today.ToLocalTime()))).SearchAsync(Request("report"))));
+        Assert.Equal(["acme"], Names(await Service("jane", [], index: Indexed, access: Rule(access => access.Range("Published", Today.AddDays(1).ToLocalTime(), null))).SearchAsync(Request("report"))));
+    }
+
+    // Bug: what is sent to an AI service, or shown in the admin as an anonymous visitor's results, holds what the signed-in user of the request
+    // may see; or asking for an anonymous visitor takes the request away from the code that runs after it.
+    [Fact]
+    public async Task PublicTextAndAdminSearches_AskTheFilterForAnAnonymousVisitor_AndLeaveTheRequestAlone()
+    {
+        var context = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("tenant", "acme")], "Admin")) };
+        (context.Request.Host, context.Request.QueryString, context.Request.Headers.Cookie) = (new HostString("shop.test"), new QueryString("?tenant=acme"), "tenant=acme");
+        var accessor = new HttpContextAccessor { HttpContext = context };
+        Action<IServiceCollection> access = services => services.AddSingleton<IHttpContextAccessor>(accessor).AddSiteAccess(new RegisterAccessFilterAttribute(typeof(TenantRule)));
+        var service = Service(null, [], index: Indexed, access: access);
+        var services = new ServiceCollection().AddSingleton(Microsoft.Extensions.Options.Options.Create(new LuceneSearchOptions { IncludeSecuredItems = true }));
+        access(services);
+
+        var sent = Indexed.Searcher.Search(SuiteVisitorAccess.Public(IndexName, services.BuildServiceProvider()).Filter(Indexed.Searcher.IndexReader)!, 10);
+        var admin = await service.SearchAsync(Request("report") with { IsAdminSearch = true });
+
+        Assert.Equal(["globex"], sent.ScoreDocs.Select(hit => Indexed.Searcher.Doc(hit.Doc).Get("Name")));
+        Assert.Equal(["globex"], Names(admin));
+        Assert.Same(context, accessor.HttpContext);
+        Assert.Equal(["acme", "globex"], Names(await service.SearchAsync(Request("report"))));
+    }
+
     // Bug: the filter is kept between visitors, gets services another request still uses, is never disposed, or is told the wrong index or language.
     [Fact]
     public async Task EachCall_CreatesTheFilterInAScopeOfItsOwn_AndTellsItWhatIsSearched()
@@ -271,8 +311,8 @@ public sealed class SiteAccessFilterTests
             .BuildServiceProvider().GetRequiredService<SiteAccessFilters>();
         var fields = MultiFields.GetMergedFieldInfos(Indexed.Searcher.IndexReader);
 
-        filters.Decide(IndexName, null, fields, null);
-        filters.Decide(IndexName, null, fields, null);
+        filters.Decide(IndexName, null, fields, null, anonymous: false);
+        filters.Decide(IndexName, null, fields, null, anonymous: false);
 
         var (level, message) = Assert.Single(logger.Entries);
         Assert.Equal(LogLevel.Error, level);
@@ -341,6 +381,28 @@ public sealed class SiteAccessFilterTests
     {
         /// <inheritdoc/>
         public void Build(SuiteAccessFilterBuilder access, SuiteAccessContext context) => access.AnyOf(any => any.Field("Name", "acme").Field("Name", "staff"));
+    }
+
+    /// <summary>Shows the shop's shared document, and a tenant's own to whoever the request says is of that tenant.</summary>
+    private sealed class TenantRule(IHttpContextAccessor accessor) : ISuiteAccessFilter
+    {
+        /// <inheritdoc/>
+        public void Build(SuiteAccessFilterBuilder access, SuiteAccessContext context)
+        {
+            var request = accessor.HttpContext!.Request;
+            access.AnyOf(any =>
+            {
+                if (request.Host.Host == "shop.test")
+                {
+                    any.Field("Name", "globex");
+                }
+
+                foreach (string? tenant in new string?[] { accessor.HttpContext.User.FindFirst("tenant")?.Value, request.Query["tenant"], request.Cookies["tenant"] }.OfType<string>())
+                {
+                    any.Field("Name", tenant);
+                }
+            });
+        }
     }
 
     /// <summary>A filter that records what it was created with and told.</summary>

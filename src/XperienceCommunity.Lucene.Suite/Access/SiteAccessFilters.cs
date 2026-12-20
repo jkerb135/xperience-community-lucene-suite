@@ -7,6 +7,7 @@ using Kentico.Xperience.Lucene.Core.Indexing;
 using Lucene.Net.Index;
 using Lucene.Net.Search;
 
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -26,7 +27,7 @@ internal enum SiteAccessStatus
     /// <summary>It added no condition; nothing is shown.</summary>
     Empty,
 
-    /// <summary>It names a field no document of the index holds; nothing is shown.</summary>
+    /// <summary>It names a field no document of the index holds, or asks a tokenized field for an exact value; nothing is shown.</summary>
     UnknownField,
 }
 
@@ -34,7 +35,7 @@ internal enum SiteAccessStatus
 /// <param name="Name">The filter's class name.</param>
 /// <param name="Status">What became of it.</param>
 /// <param name="Rule">The conditions it built, before any assumed values; null when it failed or is empty.</param>
-/// <param name="UnknownField">The field the index does not hold, or null.</param>
+/// <param name="UnknownField">The field the index does not hold as the condition needs it, or null.</param>
 internal sealed record SiteAccessRule(string Name, SiteAccessStatus Status, AccessGroupCondition? Rule = null, string? UnknownField = null);
 
 /// <summary>What the registered access filters of an index let the visitor see.</summary>
@@ -128,8 +129,9 @@ internal sealed class SiteAccessFilters
     /// <param name="languageName">The searched language, or null.</param>
     /// <param name="fields">The index's fields.</param>
     /// <param name="assumed">Values the query tester assumes; null or empty for every other search.</param>
+    /// <param name="anonymous">Whether to ask for a visitor nothing is known about instead of the current one.</param>
     /// <returns>The documents every filter lets through, and the filters; runs the site's code.</returns>
-    public SiteAccessDecision Decide(string indexName, string? languageName, FieldInfos fields, IReadOnlyList<AssumedAccess>? assumed)
+    public SiteAccessDecision Decide(string indexName, string? languageName, FieldInfos fields, IReadOnlyList<AssumedAccess>? assumed, bool anonymous)
     {
         ReportMissingIndexes();
         var applying = registrations.FindAll(registration => AppliesTo(registration, indexName));
@@ -139,12 +141,14 @@ internal sealed class SiteAccessFilters
         }
 
         var context = new SuiteAccessContext(indexName, languageName, fields.Where(field => field.IsIndexed).Select(field => field.Name).ToHashSet(StringComparer.Ordinal));
+        // A tokenized field is indexed with word frequencies and positions; an exact value would match any document with that one word.
+        var keywords = fields.Where(field => field.IsIndexed && field.IndexOptions == IndexOptions.DOCS_ONLY).Select(field => field.Name).ToHashSet(StringComparer.Ordinal);
         var values = (assumed ?? []).GroupBy(access => access.Field, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.Last(), StringComparer.Ordinal);
         var rules = new List<SiteAccessRule>();
         var all = new BooleanQuery();
         foreach (var registration in applying)
         {
-            var (rule, filter) = Run(registration.Type, context, values);
+            var (rule, filter) = Run(registration.Type, context, keywords, values, anonymous);
             rules.Add(rule);
             if (filter is not null)
             {
@@ -158,19 +162,35 @@ internal sealed class SiteAccessFilters
     /// <summary>Runs one filter in a service scope of its own.</summary>
     /// <param name="type">The filter.</param>
     /// <param name="context">The searched index.</param>
+    /// <param name="keywords">The index's untokenized fields.</param>
     /// <param name="assumed">The query tester's assumed values by field.</param>
+    /// <param name="anonymous">Whether the filter sees a visitor nothing is known about.</param>
     /// <returns>The filter as applied and its documents: null for every document, a query matching nothing when it could not be applied.</returns>
-    private (SiteAccessRule Rule, Query? Filter) Run(Type type, SuiteAccessContext context, IReadOnlyDictionary<string, AssumedAccess> assumed)
+    private (SiteAccessRule Rule, Query? Filter) Run(
+        Type type, SuiteAccessContext context, HashSet<string> keywords, IReadOnlyDictionary<string, AssumedAccess> assumed, bool anonymous)
     {
         try
         {
             var access = new SuiteAccessFilterBuilder();
             using (var scope = scopes.CreateScope())
             {
-                var filter = (ISuiteAccessFilter)ActivatorUtilities.CreateInstance(scope.ServiceProvider, type);
-                using (filter as IDisposable)
+                var services = scope.ServiceProvider;
+                void Build()
                 {
-                    filter.Build(access, context);
+                    var filter = (ISuiteAccessFilter)ActivatorUtilities.CreateInstance(services, type);
+                    using (filter as IDisposable)
+                    {
+                        filter.Build(access, context);
+                    }
+                }
+
+                if (anonymous)
+                {
+                    AnonymousVisitor.Run(services.GetService<IHttpContextAccessor>(), services, Build);
+                }
+                else
+                {
+                    Build();
                 }
             }
 
@@ -181,7 +201,7 @@ internal sealed class SiteAccessFilters
             }
 
             // A condition on a field no document holds is a typing error or an index to rebuild: beside an alternative it would silently do nothing.
-            if (rule.Fields.FirstOrDefault(field => !context.Fields.Contains(field)) is { } unknown)
+            if ((rule.Fields.FirstOrDefault(field => !context.Fields.Contains(field)) ?? rule.KeywordFields.FirstOrDefault(field => !keywords.Contains(field))) is { } unknown)
             {
                 return Nothing(new SiteAccessRule(type.Name, SiteAccessStatus.UnknownField, rule, unknown), type, context.IndexName, null);
             }
@@ -208,7 +228,7 @@ internal sealed class SiteAccessFilters
             string reason = rule.Status switch
             {
                 SiteAccessStatus.Empty => "it added no condition (call Everything() to show every document)",
-                SiteAccessStatus.UnknownField => $"no document of the index holds the field {rule.UnknownField}",
+                SiteAccessStatus.UnknownField => $"no document of the index holds the field {rule.UnknownField}, or the field is tokenized and cannot be compared with an exact value",
                 _ => "it failed",
             };
             logger.LogWithoutText(LogLevel.Error, exception,

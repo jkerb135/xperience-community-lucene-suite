@@ -19,13 +19,18 @@ internal static class ServerTime
         return new DateTime(Math.Clamp(date.Ticks - offset.Ticks, DateTime.MinValue.Ticks, DateTime.MaxValue.Ticks), DateTimeKind.Utc);
     }
 
+    /// <summary>A date as UTC: one of the Local kind is converted, any other is taken as UTC.</summary>
+    /// <param name="date">The date.</param>
+    /// <returns>The date in UTC.</returns>
+    public static DateTime AsUtc(DateTime date) => date.Kind == DateTimeKind.Local ? date.ToUniversalTime() : date;
+
     /// <summary>A UTC instant as the date to store or show in a form.</summary>
     /// <param name="utc">UTC instant; a date of the Local kind is converted to UTC first; null stays null.</param>
     /// <param name="zone">The server's time zone; null is this machine's, the one Kentico uses.</param>
     public static DateTime? FromUtc(DateTime? utc, TimeZoneInfo? zone = null) =>
         utc is { } date
             ? DateTime.SpecifyKind(
-                TimeZoneInfo.ConvertTimeFromUtc(date.Kind == DateTimeKind.Local ? date.ToUniversalTime() : date, zone ?? TimeZoneInfo.Local),
+                TimeZoneInfo.ConvertTimeFromUtc(AsUtc(date), zone ?? TimeZoneInfo.Local),
                 DateTimeKind.Unspecified)
             : null;
 }

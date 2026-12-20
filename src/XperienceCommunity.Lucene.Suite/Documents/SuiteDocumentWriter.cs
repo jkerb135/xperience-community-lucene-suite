@@ -372,6 +372,5 @@ public sealed class SuiteDocumentWriter<T>
     /// <summary>UTC ticks of <paramref name="date"/>; an unspecified kind is taken as UTC.</summary>
     /// <param name="date">The date.</param>
     /// <returns>The ticks.</returns>
-    private static long UtcTicks(DateTime date) =>
-        (date.Kind == DateTimeKind.Local ? date.ToUniversalTime() : date).Ticks;
+    private static long UtcTicks(DateTime date) => ServerTime.AsUtc(date).Ticks;
 }

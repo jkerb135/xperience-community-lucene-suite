@@ -9,6 +9,9 @@ internal abstract record AccessCondition
     /// <summary>The fields the condition tests, repeats included.</summary>
     public virtual IEnumerable<string> Fields => [];
 
+    /// <summary>Those of <see cref="Fields"/> compared with an exact value.</summary>
+    public virtual IEnumerable<string> KeywordFields => [];
+
     /// <summary>The documents that meet the condition.</summary>
     /// <returns>A new query; scores are not used.</returns>
     /// <exception cref="BooleanQuery.TooManyClausesException">When a group holds more conditions than Lucene allows.</exception>
@@ -29,6 +32,9 @@ internal sealed record AccessFieldCondition(string Field, string Value) : Access
     public override IEnumerable<string> Fields => [Field];
 
     /// <inheritdoc/>
+    public override IEnumerable<string> KeywordFields => Fields;
+
+    /// <inheritdoc/>
     public override Query ToQuery() => new TermQuery(new Term(Field, Value));
 
     /// <inheritdoc/>
@@ -40,8 +46,8 @@ internal sealed record AccessFieldCondition(string Field, string Value) : Access
 
 /// <summary>A date field is between two bounds, both included.</summary>
 /// <param name="Field">The field, holding ticks.</param>
-/// <param name="From">The earliest date, or null.</param>
-/// <param name="To">The latest date, or null.</param>
+/// <param name="From">The earliest date in UTC, or null.</param>
+/// <param name="To">The latest date in UTC, or null.</param>
 internal sealed record AccessRangeCondition(string Field, DateTime? From, DateTime? To) : AccessCondition
 {
     /// <inheritdoc/>
@@ -62,6 +68,9 @@ internal sealed record AccessGroupCondition(bool Any, IReadOnlyList<AccessCondit
 {
     /// <inheritdoc/>
     public override IEnumerable<string> Fields => Conditions.SelectMany(condition => condition.Fields);
+
+    /// <inheritdoc/>
+    public override IEnumerable<string> KeywordFields => Conditions.SelectMany(condition => condition.KeywordFields);
 
     /// <inheritdoc/>
     public override Query ToQuery()
