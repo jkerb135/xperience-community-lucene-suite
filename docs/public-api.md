@@ -59,6 +59,15 @@ Everything else in the package is public only because Kentico's admin discovers 
 |---|---|---|
 | `LuceneSuiteMcpExtensions` | `XperienceCommunity.Lucene.Suite.Mcp` | `AddLuceneSuiteMcp` and `MapLuceneSuiteMcp`, the AI functions as MCP tools behind your policy; see [MCP server](mcp-server) |
 
+## Reporting: `XperienceCommunity.Lucene.Suite.Reporting`
+
+| Type | Namespace | Use |
+|---|---|---|
+| `SuiteReporting`, `SuiteReporting.Fields` | `XperienceCommunity.Lucene.Suite.Reporting` | Identifiers of the package's filter, data sources, widgets, fields and dashboard; see [Search dashboard](search-dashboard) |
+| `SearchOverviewDashboard` | `XperienceCommunity.Lucene.Suite.Reporting` | `Define`, the definition of the **Search overview** dashboard; see [Search dashboard › Create the dashboard](search-dashboard#create-the-dashboard) |
+| `SearchTermsSettings` | `XperienceCommunity.Lucene.Suite.Reporting` | Settings of a **Search terms** tile |
+| `SearchIndexFilter` | `XperienceCommunity.Lucene.Suite.Reporting` | The **Search index** filter; derive from it to [limit which indexes a person sees](search-dashboard#limit-which-indexes-a-person-sees) |
+
 ## Widgets: `XperienceCommunity.Lucene.Suite.Widgets`
 
 | Type | Namespace | Use |
