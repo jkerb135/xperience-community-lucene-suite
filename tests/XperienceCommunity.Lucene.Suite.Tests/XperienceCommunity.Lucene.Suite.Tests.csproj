@@ -63,6 +63,7 @@
     <ProjectReference Include="..\..\src\XperienceCommunity.Lucene.Suite.Admin\XperienceCommunity.Lucene.Suite.Admin.csproj" />
     <ProjectReference Include="..\..\src\XperienceCommunity.Lucene.Suite.Mcp\XperienceCommunity.Lucene.Suite.Mcp.csproj" />
     <ProjectReference Include="..\..\src\XperienceCommunity.Lucene.Suite.Pdf\XperienceCommunity.Lucene.Suite.Pdf.csproj" />
+    <ProjectReference Include="..\..\src\XperienceCommunity.Lucene.Suite.Reporting\XperienceCommunity.Lucene.Suite.Reporting.csproj" />
     <ProjectReference Include="..\..\src\XperienceCommunity.Lucene.Suite.Widgets\XperienceCommunity.Lucene.Suite.Widgets.csproj" />
     <ProjectReference Include="..\..\tools\XperienceCommunity.Lucene.Suite.Seeder\XperienceCommunity.Lucene.Suite.Seeder.csproj" />
   </ItemGroup>
