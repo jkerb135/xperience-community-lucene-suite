@@ -57,7 +57,7 @@ public sealed class SearchDashboardSetup(DashboardProvisioner provisioner)
 | Tile | Shows |
 |---|---|
 | **Searches** | All searches, compared with the previous period |
-| **Searches without results** | The share of searches that found nothing, compared with the previous period |
+| **Searches without results** | The share of searches that found nothing, compared with the previous period. A rising share shows in red |
 | **Click-through rate** | The share of searches with a click on a result, compared with the previous period |
 | **Conversions** | Conversions that followed a search, compared with the previous period |
 | **Searches over time** | Searches and searches without results per day |
@@ -137,7 +137,7 @@ public sealed class StoreIndexFilter(ILuceneIndexManager indexes) : SearchIndexF
 
 The tiles need the **Marketing data** permission of the **Dashboards** application, not a permission of **Site search**. Someone with it sees search terms on a dashboard without being able to open Search reports.
 
-**Search terms** lists a term only when Search reports would name it: by default after 5 searches on 2 different days, counted per index over all kept days, whatever range the dashboard shows. Terms that reach the threshold only when several indexes are added up stay out. You change the threshold for both at once, with [`LuceneSuite:Analytics:Surfacing`](configuration#analytics). No assistant in the administration can read the data of this package's tiles.
+**Search terms** lists a term only when Search reports would name it: by default after 5 searches on 2 different days, counted per index over all kept days, whatever range the dashboard shows. Terms that reach the threshold only when several indexes are added up stay out. When no term qualifies, the tables say that a term is listed once visitors have searched for it often enough. You change the threshold for both at once, with [`LuceneSuite:Analytics:Surfacing`](configuration#analytics). No assistant in the administration can read the data of this package's tiles.
 
 ## Known limits
 
@@ -145,8 +145,6 @@ The tiles need the **Marketing data** permission of the **Dashboards** applicati
 - **Days are UTC days.** The dashboard's range follows the server's time zone. On a server in another time zone, searches near midnight can fall on the day before or after.
 - **No warning about a partial previous period.** When the previous period starts before the first day with data, the change looks larger than it is. Search reports hides the change then.
 - **Terms below the threshold aren't summed.** Search reports adds them up as *(other)*; here they are missing, so the terms don't add up to **Searches**.
-- **Empty term tables suggest a longer range.** When an index has only terms below the threshold, both tables say there is no data and suggest a longer range. That doesn't help: the threshold already counts every kept day.
-- **More searches without results shows in green.** Reporting colors every increase green and every decrease red, also for **Searches without results**, where an increase is bad.
 - **The funnel's last step isn't part of the step before it.** A conversion counts with or without a click, so **Converted** can be larger than **Clicked**. Read its share of the first step, not of the previous one.
 - **A deleted index** keeps its bar in **Searches by index** while its searches are kept, but it is no longer a choice of the filter, so it can't be selected.
 - **Top clicked items** isn't available on a dashboard. See it in [Search reports](search-reports#top-clicked-items).

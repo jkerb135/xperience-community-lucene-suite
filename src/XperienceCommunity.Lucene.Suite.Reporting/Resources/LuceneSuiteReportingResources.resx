@@ -69,6 +69,9 @@
   <data name="lucenesuite.reporting.sources.searchterms.description" xml:space="preserve">
     <value>What visitors search for. Rare terms are left out, as in Search reports, because they can be private.</value>
   </data>
+  <data name="lucenesuite.reporting.sources.searchterms.emptyhint" xml:space="preserve">
+    <value>A term is listed once visitors have searched for it often enough.</value>
+  </data>
   <data name="lucenesuite.reporting.sources.searchterms.onlywithoutresults.label" xml:space="preserve">
     <value>Only terms without results</value>
   </data>

@@ -32,7 +32,9 @@ internal static class SearchDaily
         .FilterBy<SearchDailyInfo>(SuiteReporting.IndexFilter, d => d.IndexName)
         .Sum<SearchDailyInfo>(SuiteReporting.Fields.Searches, "{$lucenesuite.reporting.fields.searches$}", d => d.Searches, ReportFormat.Number)
         .Sum<SearchDailyInfo>(SuiteReporting.Fields.NoResultSearches, "{$lucenesuite.reporting.fields.noresultsearches$}", d => d.ZeroResultSearches, ReportFormat.Number)
+        .LowerIsBetter()
         .RateOfSearches(SuiteReporting.Fields.NoResultRate, "{$lucenesuite.reporting.fields.noresultrate$}", nameof(SearchDailyInfo.ZeroResultSearches))
+        .LowerIsBetter()
         .RateOfSearches(SuiteReporting.Fields.ClickThroughRate, "{$lucenesuite.reporting.fields.clickthroughrate$}", nameof(SearchDailyInfo.ClickedSearches))
         .Sum<SearchDailyInfo>(SuiteReporting.Fields.Conversions, "{$lucenesuite.reporting.fields.conversions$}", d => d.Conversions, ReportFormat.Number);
 

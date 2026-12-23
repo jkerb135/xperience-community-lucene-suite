@@ -36,6 +36,7 @@ internal sealed class SearchTermsSource(IOptions<SuiteSearchOptions> options) : 
     /// <param name="source">Collects the tables and fields.</param>
     public override void Describe(SqlReportDataSourceBuilder source) => source
         .DescribeSearches()
+        .EmptyHint("{$lucenesuite.reporting.sources.searchterms.emptyhint$}")
         .Dimension<SearchDailyInfo>(SuiteReporting.Fields.Term, "{$lucenesuite.reporting.fields.term$}", d => d.QueryText,
             // Visitors who open a results page without typing anything search for ''.
             labels: term => LuceneSuiteReportingResources.Label(term, "lucenesuite.reporting.term.browse"));
