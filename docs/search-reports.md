@@ -12,6 +12,10 @@ A developer can look up how the totals are made and compared.
 [How the numbers are computed](analytics-from-code#how-the-numbers-are-computed)
 {: .developer }
 
+A developer can also put these numbers on a dashboard beside the site's other reports.
+[Set up the search dashboard](search-dashboard#install)
+{: .developer }
+
 ## Days and ranges
 
 - A report covers one index and an inclusive range of **UTC days**. The UTC day is the one on which a logical search started.

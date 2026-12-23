@@ -28,8 +28,27 @@ internal static class Surfacing
             .WhereNotNull(nameof(SearchDailyInfo.QueryText))
             .ExceptSources(excludedSources)
             .GroupBy(nameof(SearchDailyInfo.QueryText))
-            // A day has one row per source and language, so days are counted distinctly; otherwise a query would surface before the privacy threshold. Values are validated ints.
-            .Having(string.Create(CultureInfo.InvariantCulture, $"SUM([Searches]) >= {surfacing.MinSearches} AND COUNT(DISTINCT [Day]) >= {surfacing.MinDistinctDays}"));
+            .Having(Threshold(surfacing));
+
+    /// <summary>
+    /// The same rule as a SQL condition on rows of several indexes: a row's query must meet the threshold in the row's own index, so indexes
+    /// never meet it together.
+    /// </summary>
+    /// <param name="surfacing">The threshold.</param>
+    /// <param name="alias">The alias of the daily KPI rows in the outer query; trusted SQL.</param>
+    /// <returns>The condition.</returns>
+    public static string Condition(SuiteSurfacingOptions surfacing, string alias) => $"""
+        EXISTS (SELECT 1 FROM (
+            SELECT IndexName, QueryText FROM LuceneSuite_SearchDaily WHERE SegmentID = 0 GROUP BY IndexName, QueryText HAVING {Threshold(surfacing)}
+        ) surfaced WHERE surfaced.IndexName = {alias}.IndexName AND surfaced.QueryText = {alias}.QueryText)
+        """;
+
+    /// <summary>The threshold over the daily KPI rows of one query on one index.</summary>
+    /// <param name="surfacing">The threshold.</param>
+    /// <returns>The HAVING condition.</returns>
+    private static string Threshold(SuiteSurfacingOptions surfacing) =>
+        // A day has one row per source and language, so days are counted distinctly; otherwise a query would surface before the privacy threshold. Values are validated ints.
+        string.Create(CultureInfo.InvariantCulture, $"SUM([Searches]) >= {surfacing.MinSearches} AND COUNT(DISTINCT [Day]) >= {surfacing.MinDistinctDays}");
 
     /// <summary>Leaves out the daily rows recorded under any of <paramref name="sources"/>; page searches (no source) are always kept.</summary>
     /// <typeparam name="TWhere">The query or condition type, over a daily table with an <c>Endpoint</c> column.</typeparam>

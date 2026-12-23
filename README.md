@@ -42,7 +42,7 @@ dotnet add package XperienceCommunity.Lucene.Suite.Widgets --prerelease
 dotnet add package XperienceCommunity.Lucene.Suite.Admin --prerelease
 ```
 
-To search the text of PDF files in the Content hub, also add `XperienceCommunity.Lucene.Suite.Pdf`. To let an AI assistant read search reports, synonyms and rules over MCP, add `XperienceCommunity.Lucene.Suite.Mcp`.
+To search the text of PDF files in the Content hub, also add `XperienceCommunity.Lucene.Suite.Pdf`. To let an AI assistant read search reports, synonyms and rules over MCP, add `XperienceCommunity.Lucene.Suite.Mcp`. To show search numbers on dashboards of `XperienceCommunity.Reporting`, add `XperienceCommunity.Lucene.Suite.Reporting`.
 
 | Package | Install into |
 | ------- | ------------ |
@@ -51,6 +51,7 @@ To search the text of PDF files in the Content hub, also add `XperienceCommunity
 | `XperienceCommunity.Lucene.Suite.Admin` | the project that hosts the administration |
 | `XperienceCommunity.Lucene.Suite.Pdf` | every project that indexes PDF files, optional ([Searching PDF documents](https://jkerb135.github.io/xperience-community-lucene-suite/documents-index)) |
 | `XperienceCommunity.Lucene.Suite.Mcp` | the project that serves the MCP endpoint, optional ([MCP server](https://jkerb135.github.io/xperience-community-lucene-suite/mcp-server)) |
+| `XperienceCommunity.Lucene.Suite.Reporting` | the project that hosts the administration, optional; needs `XperienceCommunity.Reporting` ([Search dashboard](https://jkerb135.github.io/xperience-community-lucene-suite/search-dashboard)) |
 
 ## Quick Start
 
