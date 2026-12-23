@@ -16,7 +16,7 @@ All of them are stored per index in the database, edited in the **Site search** 
 
 ## Authoring in the admin
 
-Open **Site search → Indexes → (index) → Rules**, **→ Synonyms** or **→ Stopwords**. Kentico's own Lucene index listing also has a **Search tuning** row action that opens the same section.
+Open **Site search → Indexes → (index) → Rules**, **→ Synonyms** or **→ Stopwords**. Kentico's own Lucene index listing also has a **Search tuning** row action that opens the same section, and a **Search reports** one that opens the index's [Search reports](search-reports).
 
 | Action | Permission |
 |---|---|
