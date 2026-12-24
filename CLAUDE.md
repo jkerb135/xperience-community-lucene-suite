@@ -22,6 +22,7 @@ Exemplars:
 - options provider `src/XperienceCommunity.Lucene.Suite.Widgets/PageBuilder/LuceneSuiteSearchOptionsProvider.cs`
 - rendering tests `tests/XperienceCommunity.Lucene.Suite.Tests/SuiteSearchComponentsTests.cs` and goldens `SuiteSearchGoldenMarkupTests.cs`
 Assets: TypeScript and SCSS sources in `src/XperienceCommunity.Lucene.Suite.Widgets/Client/src`, compiled per file by `npm run build` in `Client` (and by every build except Debug without `Client/node_modules`) to plain ES modules, typings and CSS in `src/XperienceCommunity.Lucene.Suite.Widgets/wwwroot` (no bundler; committed, never edited by hand), served from `~/_content/XperienceCommunity.Lucene.Suite.Widgets/`; node tests in `src/XperienceCommunity.Lucene.Suite.Widgets/Client/test/*.test.ts`
+Admin UI: @docs/design-system.md governs `src/XperienceCommunity.Lucene.Suite.Admin/Client/src` (rule `.claude/rules/ui-standards.md`); run `/design-review` after every change there. Not the Widgets client.
 Public API: `PublicAPI.Shipped.txt` / `PublicAPI.Unshipped.txt` per project; new public members go in Unshipped
 Docs: `docs/` (GitHub Pages); the `update-docs` skill maps each change to its page (widget changes span `widgets`, `components`, `suggestions-ui` and `endpoints`)
 Limitations: `project-sidecar/docs/KNOWN-LIMITATIONS.md` (not in source control)
