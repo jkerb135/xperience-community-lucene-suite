@@ -6,10 +6,14 @@ nav_order: 70
 
 # Search reports
 
-What the numbers on the **Search reports** tab of the **Site search** application mean. Once a day is over, the site adds up its searches, clicks and conversions into daily totals per query and, for the [top clicked items](#top-clicked-items), per item. The reports read only those totals.
+What the numbers on the **Search reports** tab of the **Site search** application mean. Open it from **Site search → Indexes → (index)**, or with the **Search reports** row action on Kentico's own Lucene index listing. Once a day is over, the site adds up its searches, clicks and conversions into daily totals per query and, for the [top clicked items](#top-clicked-items), per item. The reports read only those totals.
 
 A developer can look up how the totals are made and compared.
 [How the numbers are computed](analytics-from-code#how-the-numbers-are-computed)
+{: .developer }
+
+A developer can also put these numbers on a dashboard beside the site's other reports.
+[Set up the search dashboard](search-dashboard#install)
 {: .developer }
 
 ## Days and ranges

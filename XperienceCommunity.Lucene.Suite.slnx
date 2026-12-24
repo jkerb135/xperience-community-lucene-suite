@@ -8,6 +8,7 @@
     <Project Path="src/XperienceCommunity.Lucene.Suite/XperienceCommunity.Lucene.Suite.csproj" />
     <Project Path="src/XperienceCommunity.Lucene.Suite.Mcp/XperienceCommunity.Lucene.Suite.Mcp.csproj" />
     <Project Path="src/XperienceCommunity.Lucene.Suite.Pdf/XperienceCommunity.Lucene.Suite.Pdf.csproj" />
+    <Project Path="src/XperienceCommunity.Lucene.Suite.Reporting/XperienceCommunity.Lucene.Suite.Reporting.csproj" />
     <Project Path="src/XperienceCommunity.Lucene.Suite.Widgets/XperienceCommunity.Lucene.Suite.Widgets.csproj" />
   </Folder>
   <Folder Name="/tests/">
