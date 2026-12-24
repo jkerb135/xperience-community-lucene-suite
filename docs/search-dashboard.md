@@ -148,3 +148,7 @@ The tiles need the **Marketing data** permission of the **Dashboards** applicati
 - **The funnel's last step isn't part of the step before it.** A conversion counts with or without a click, so **Converted** can be larger than **Clicked**. Read its share of the first step, not of the previous one.
 - **A deleted index** keeps its bar in **Searches by index** while its searches are kept, but it is no longer a choice of the filter, so it can't be selected.
 - **Top clicked items** isn't available on a dashboard. See it in [Search reports](search-reports#top-clicked-items).
+
+## Related projects
+
+The dashboard, its tiles and its filter are built with [XperienceCommunity.Reporting](https://github.com/jkerb135/xperience-community-reporting-suite), a separate community project that is also in preview. Its repository has the source code and the issue list.

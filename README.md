@@ -61,6 +61,10 @@ See [Getting started](https://jkerb135.github.io/xperience-community-lucene-suit
 
 View the [documentation site](https://jkerb135.github.io/xperience-community-lucene-suite/) for configuration, widgets, analytics, samples and the public API.
 
+## Related Projects
+
+- [XperienceCommunity.Reporting](https://github.com/jkerb135/xperience-community-reporting-suite) (preview): dashboards and reports for the Xperience administration. The **Search overview** dashboard and the search tiles in `XperienceCommunity.Lucene.Suite.Reporting` are built with it.
+
 ## Contributing
 
 Instructions and technical details for contributing to this project can be found in [Contributing Setup](./docs/Contributing-Setup.md).
