@@ -506,7 +506,7 @@ public sealed class SuiteLanguageScopeTests
     private static SuiteSearchRequest Request(string query = "chisel") => new() { IndexName = Index, Query = query, TrackAnalytics = false, PageSize = 20 };
 
     private static RuleDefinition Pin(Guid item, int position, bool respectFilters, int id = 1) =>
-        new(id, Index, id, true, null, null, [], new RuleActions([new RulePin(item, position)], [], [], null, respectFilters));
+        new(id, Index, id, Publication.Always, [], new RuleActions([new RulePin(item, position)], [], [], null, respectFilters));
 
     private static SuiteSearchResponse Search(SuiteSearchRequest request, params RuleDefinition[] rules) =>
         Service(rules).SearchWithRules(request, executor => executor.Search(request, Analyzer, Faceted.Searcher, Faceted.DrillSideways, Faceted.Config));

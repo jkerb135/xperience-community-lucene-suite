@@ -20,6 +20,7 @@ using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Lucene.Suite.Activities;
 using XperienceCommunity.Lucene.Suite.Admin.Rules;
+using XperienceCommunity.Lucene.Suite.Admin.Publishing;
 using XperienceCommunity.Lucene.Suite.Admin.Stopwords;
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
 using XperienceCommunity.Lucene.Suite.Analytics;
@@ -48,37 +49,43 @@ public sealed class StopwordAdminDatabaseTests
         {
             Assert.False(provider.GetStopwords(Index).Contains("buy"));
 
-            var create = new StopwordSetCreatePage(null!, null!, new OneIndex(), sets, null!, links) { IndexIdentifier = IndexId };
-            var created = Assert.IsType<NavigateResponse>(await Save(create, new StopwordSetEditModel { Name = " Shop words ", Words = """["Buy","cheap!"]""", Enabled = true }));
+            var create = new StopwordSetCreatePage(null!, null!, new OneIndex(), sets, new Permission(true), links) { IndexIdentifier = IndexId };
+            var created = Assert.IsType<NavigateResponse>(await Save(create, new StopwordSetEditModel { Name = " Shop words ", Words = """["Buy","cheap!"]""" }));
 
             var stored = Assert.Single(Rows(sets, Index));
             Assert.Equal((EditPath(links, stored.StopwordSetID), false, "Stopword set created."), (created.NavigationUrl, created.RefetchAll, Messages(created)));
-            Assert.Equal(("Shop words", """["buy","cheap"]""", true), (stored.Name, stored.Words, stored.Enabled));
+            Assert.Equal(("Shop words", """["buy","cheap"]""", (DateTime?)null), (stored.Name, stored.Words, stored.PublishedFromUtc));
 
-            // The save touched the cache dependency, so the next search sees the words.
-            Assert.True(provider.GetStopwords(Index).Contains("buy"));
-
-            var edit = new StopwordSetEditPage(null!, null!, new OneIndex(), sets, null!, links) { IndexIdentifier = IndexId, StopwordSetId = stored.StopwordSetID };
-            string? token = LoadedModel(edit).LoadedVersion;
-            var saved = Assert.IsType<NavigateResponse>(await Save(edit, new StopwordSetEditModel { Name = "Shop words", Words = """["buy","sale"]""", Enabled = false, LoadedVersion = token }));
-
-            Assert.Equal((EditPath(links, stored.StopwordSetID), true, "Stopword set saved."), (saved.NavigationUrl, saved.RefetchAll, Messages(saved)));
-            Assert.Equal(("""["buy","sale"]""", false), (Row(sets, stored.StopwordSetID).Words, Row(sets, stored.StopwordSetID).Enabled));
+            // A new set is a draft: searches don't use it until it is published.
             Assert.False(provider.GetStopwords(Index).Contains("buy"));
 
+            var edit = new StopwordSetEditPage(null!, null!, new OneIndex(), sets, new Permission(true), links) { IndexIdentifier = IndexId, StopwordSetId = stored.StopwordSetID };
+            var published = await edit.Publish(new PublishArguments { Action = "Publish", Version = PublishCommand.VersionOf(Row(sets, stored.StopwordSetID).LastModified) });
+            Assert.Equal((EditPath(links, stored.StopwordSetID), "Published."), (Assert.IsType<NavigateResponse>(published).NavigationUrl, Messages(published)));
+
+            // The publish touched the cache dependency, so the next search sees the words.
+            Assert.True(provider.GetStopwords(Index).Contains("buy"));
+            string? token = LoadedModel(edit).LoadedVersion;
+            var saved = Assert.IsType<NavigateResponse>(await Save(edit, new StopwordSetEditModel { Name = "Shop words", Words = """["buy","sale"]""", LoadedVersion = token }));
+
+            Assert.Equal((EditPath(links, stored.StopwordSetID), true, "Stopword set saved."), (saved.NavigationUrl, saved.RefetchAll, Messages(saved)));
+            // Saving keeps the set published.
+            Assert.Equal("""["buy","sale"]""", Row(sets, stored.StopwordSetID).Words);
+            Assert.True(provider.GetStopwords(Index).Contains("sale"));
+
             // Another editor saves: the open form's token is stale and nothing changes.
-            string? stale = new StopwordSetEditPage(null!, null!, new OneIndex(), sets, null!, links) { IndexIdentifier = IndexId, StopwordSetId = stored.StopwordSetID } is var reloaded
+            string? stale = new StopwordSetEditPage(null!, null!, new OneIndex(), sets, new Permission(true), links) { IndexIdentifier = IndexId, StopwordSetId = stored.StopwordSetID } is var reloaded
                 ? LoadedModel(reloaded).LoadedVersion
                 : null;
             Execute($"UPDATE LuceneSuite_StopwordSet SET LastModified = DATEADD(second, 1, LastModified) WHERE StopwordSetID = {stored.StopwordSetID}");
-            var refused = (ICommandResponse<FormSubmissionResult>)await Save(edit, new StopwordSetEditModel { Name = "Mine", Words = """["mine"]""", Enabled = true, LoadedVersion = stale });
+            var refused = (ICommandResponse<FormSubmissionResult>)await Save(edit, new StopwordSetEditModel { Name = "Mine", Words = """["mine"]""", LoadedVersion = stale });
 
             Assert.Equal((FormSubmissionStatus.ValidationFailure, StopwordSetEditPageBase.ConcurrencyMessage), (refused.Result.Status, Messages(refused)));
             Assert.Equal(("Shop words", """["buy","sale"]"""), (Row(sets, stored.StopwordSetID).Name, Row(sets, stored.StopwordSetID).Words));
 
             // Invalid words are refused at save too, whatever the client sent.
-            string? fresh = LoadedModel(new StopwordSetEditPage(null!, null!, new OneIndex(), sets, null!, links) { IndexIdentifier = IndexId, StopwordSetId = stored.StopwordSetID }).LoadedVersion;
-            var invalid = (ICommandResponse<FormSubmissionResult>)await Save(edit, new StopwordSetEditModel { Name = "Shop words", Words = """["buy now"]""", Enabled = true, LoadedVersion = fresh });
+            string? fresh = LoadedModel(new StopwordSetEditPage(null!, null!, new OneIndex(), sets, new Permission(true), links) { IndexIdentifier = IndexId, StopwordSetId = stored.StopwordSetID }).LoadedVersion;
+            var invalid = (ICommandResponse<FormSubmissionResult>)await Save(edit, new StopwordSetEditModel { Name = "Shop words", Words = """["buy now"]""", LoadedVersion = fresh });
             Assert.Equal(FormSubmissionStatus.ValidationFailure, invalid.Result.Status);
             Assert.Contains("words[0]: One word only.", Messages(invalid), StringComparison.Ordinal);
             Assert.Equal("""["buy","sale"]""", Row(sets, stored.StopwordSetID).Words);
@@ -96,14 +103,14 @@ public sealed class StopwordAdminDatabaseTests
         Cleanup();
         try
         {
-            var foreign = new StopwordSetInfo { IndexName = OtherIndex, Name = "Other", Words = """["matrix"]""", Enabled = true };
+            var foreign = new StopwordSetInfo { IndexName = OtherIndex, Name = "Other", Words = """["matrix"]""", PublishedFromUtc = DateTime.UnixEpoch };
             sets.Set(foreign);
 
-            var edit = new StopwordSetEditPage(null!, null!, new OneIndex(), sets, null!, links) { IndexIdentifier = IndexId, StopwordSetId = foreign.StopwordSetID };
+            var edit = new StopwordSetEditPage(null!, null!, new OneIndex(), sets, new Permission(true), links) { IndexIdentifier = IndexId, StopwordSetId = foreign.StopwordSetID };
             var validation = await edit.ValidatePage();
             Assert.Equal((false, SearchTuningSectionPage.IndexMissingMessageKey), (validation.IsValid, validation.ErrorMessageKey));
 
-            var refused = (ICommandResponse<FormSubmissionResult>)await Save(edit, new StopwordSetEditModel { Name = "Mine", Words = """["mine"]""", Enabled = true, LoadedVersion = "x" });
+            var refused = (ICommandResponse<FormSubmissionResult>)await Save(edit, new StopwordSetEditModel { Name = "Mine", Words = """["mine"]""", LoadedVersion = "x" });
             Assert.Equal((FormSubmissionStatus.ValidationFailure, StopwordSetEditPageBase.MissingMessage), (refused.Result.Status, Messages(refused)));
 
             var listing = new StopwordSetListingPage(new OneIndex(), sets, null!) { IndexIdentifier = IndexId };
@@ -129,7 +136,7 @@ public sealed class StopwordAdminDatabaseTests
         Cleanup();
         try
         {
-            var set = new StopwordSetInfo { IndexName = Index, Name = "Doomed", Words = """["buy"]""", Enabled = true };
+            var set = new StopwordSetInfo { IndexName = Index, Name = "Doomed", Words = """["buy"]""", PublishedFromUtc = DateTime.UnixEpoch };
             sets.Set(set);
 
             var listing = new StopwordSetListingPage(new OneIndex(), sets, null!) { IndexIdentifier = IndexId };
@@ -152,7 +159,7 @@ public sealed class StopwordAdminDatabaseTests
         Cleanup();
         try
         {
-            var create = new StopwordSetCreatePage(null!, null!, new OneIndex(), sets, null!, links) { IndexIdentifier = IndexId };
+            var create = new StopwordSetCreatePage(null!, null!, new OneIndex(), sets, new Permission(true), links) { IndexIdentifier = IndexId };
 
             var unknown = (ICommandResponse<FormSubmissionResult>)await Save(create, new StopwordSetEditModel { StartFrom = StopwordSetEditModel.FromPreset, Language = "xx", PresetName = "Bogus" });
             Assert.Equal((FormSubmissionStatus.ValidationFailure, StopwordPresetValidationRule.UnknownMessage), (unknown.Result.Status, Messages(unknown)));
@@ -169,23 +176,22 @@ public sealed class StopwordAdminDatabaseTests
                 PresetName = " ",
                 Name = "Typed before choosing the preset",
                 Words = """["posted"]""",
-                Enabled = false,
             }));
 
             var stored = Assert.Single(Rows(sets, Index));
             Assert.Equal((EditPath(links, stored.StopwordSetID), "Stopword set created."), (response.NavigationUrl, Messages(response)));
-            Assert.Equal(("German stopwords", false), (stored.Name, stored.Enabled));
+            Assert.Equal(("German stopwords", (DateTime?)null), (stored.Name, stored.PublishedFromUtc));
             string[] words = [.. StopwordSerializer.ReadWords(stored.Words)!.Select(word => word!)];
             Assert.Equal(GermanAnalyzer.DefaultStopSet.Count, words.Length);
             Assert.Equal(words.Order(StringComparer.Ordinal), words);
             Assert.All(words, word => Assert.True(GermanAnalyzer.DefaultStopSet.Contains(word), word));
 
-            var named = Assert.IsType<NavigateResponse>(await Save(create, new StopwordSetEditModel { StartFrom = StopwordSetEditModel.FromPreset, Language = "en", PresetName = "Shop English", Enabled = true }));
+            var named = Assert.IsType<NavigateResponse>(await Save(create, new StopwordSetEditModel { StartFrom = StopwordSetEditModel.FromPreset, Language = "en", PresetName = "Shop English" }));
             Assert.Equal("Stopword set created.", Messages(named));
             Assert.Contains(Rows(sets, Index), set => set.Name == "Shop English");
 
             // The edit page opens the copied words as chips, and an edit never starts over from a preset, whatever is posted.
-            var edit = new StopwordSetEditPage(null!, null!, new OneIndex(), sets, null!, links) { IndexIdentifier = IndexId, StopwordSetId = stored.StopwordSetID };
+            var edit = new StopwordSetEditPage(null!, null!, new OneIndex(), sets, new Permission(true), links) { IndexIdentifier = IndexId, StopwordSetId = stored.StopwordSetID };
             var loaded = LoadedModel(edit);
             Assert.Equal(stored.Words, loaded.Words);
             Assert.IsType<NavigateResponse>(await Save(edit, new StopwordSetEditModel
@@ -194,7 +200,6 @@ public sealed class StopwordAdminDatabaseTests
                 Language = "en",
                 Name = "German stopwords",
                 Words = """["buy"]""",
-                Enabled = true,
                 LoadedVersion = loaded.LoadedVersion,
             }));
             Assert.Equal(("German stopwords", """["buy"]"""), (Row(sets, stored.StopwordSetID).Name, Row(sets, stored.StopwordSetID).Words));
@@ -205,18 +210,57 @@ public sealed class StopwordAdminDatabaseTests
         }
     }
 
+    // Bug: the toolbar offers Publish on the create page (nothing is saved to publish), to an editor without the manage permission, or
+    // not at all, or with the wrong status, on a saved set.
     [DatabaseFact]
-    public async Task TheCreateForm_ShowsLanguageAndAnOptionalNameForAPreset_AndTheEditFormOnlyNameWordsAndEnabled()
+    public async Task TheToolbar_OffersPublish_OnlyForASavedSet_ToAnEditorWhoMayManageIt()
     {
         var (sets, links) = Install();
         var services = KenticoServices.Value;
-        var create = new StopwordSetCreatePage(services.GetRequiredService<IFormItemCollectionProvider>(), services.GetRequiredService<IFormDataBinder>(), new OneIndex(), sets, null!, links) { IndexIdentifier = IndexId };
+        StopwordSetEditPage Edit(int setId, bool granted) => new(
+            services.GetRequiredService<IFormItemCollectionProvider>(), services.GetRequiredService<IFormDataBinder>(), new OneIndex(), sets, new Permission(granted), links)
+        {
+            IndexIdentifier = IndexId,
+            StopwordSetId = setId,
+        };
+        Cleanup();
+        try
+        {
+            var create = new StopwordSetCreatePage(services.GetRequiredService<IFormItemCollectionProvider>(), services.GetRequiredService<IFormDataBinder>(), new OneIndex(), sets, new Permission(true), links) { IndexIdentifier = IndexId };
+            Assert.Empty(await Toolbar(create));
 
-        Assert.Equal(["StartFrom", "Name", "Words", "Enabled"], await VisibleFields(create, StopwordSetEditModel.FromEmpty));
-        Assert.Equal(["StartFrom", "Language", "PresetName", "Enabled"], await VisibleFields(create, StopwordSetEditModel.FromPreset));
+            await Save(create, new StopwordSetEditModel { Name = "Shop words", Words = """["buy"]""" });
+            var stored = Assert.Single(Rows(sets, Index));
+            var action = Assert.Single(await Toolbar(Edit(stored.StopwordSetID, granted: true)));
+            Assert.Equal(("Draft", PublishCommand.VersionOf(stored.LastModified)), (action.Status, action.Version));
+
+            Assert.Empty(await Toolbar(Edit(stored.StopwordSetID, granted: false)));
+        }
+        finally
+        {
+            Cleanup();
+        }
+    }
+
+    // The publish buttons the page puts in its toolbar.
+    private static async Task<PublishEditTemplateAction[]> Toolbar(StopwordSetEditPageBase page)
+    {
+        await page.ConfigurePage();
+        return page.PageConfiguration.AdditionalActions.OfType<PublishEditTemplateAction>().ToArray();
+    }
+
+    [DatabaseFact]
+    public async Task TheCreateForm_ShowsLanguageAndAnOptionalNameForAPreset_AndTheEditFormOnlyStatusNameAndWords()
+    {
+        var (sets, links) = Install();
+        var services = KenticoServices.Value;
+        var create = new StopwordSetCreatePage(services.GetRequiredService<IFormItemCollectionProvider>(), services.GetRequiredService<IFormDataBinder>(), new OneIndex(), sets, new Permission(true), links) { IndexIdentifier = IndexId };
+
+        Assert.Equal(["Status", "StartFrom", "Name", "Words"], await VisibleFields(create, StopwordSetEditModel.FromEmpty));
+        Assert.Equal(["Status", "StartFrom", "Language", "PresetName"], await VisibleFields(create, StopwordSetEditModel.FromPreset));
 
         // The edit form carries the loaded version, which hides the start choice, so Name and Words stay whatever start is posted.
-        Assert.Equal(["Name", "Words", "Enabled"], await VisibleFields(create, StopwordSetEditModel.FromEmpty, loadedVersion: "2026-01-01T00:00:00.0000000"));
+        Assert.Equal(["Status", "Name", "Words"], await VisibleFields(create, StopwordSetEditModel.FromEmpty, loadedVersion: "2026-01-01T00:00:00.0000000"));
     }
 
     // The fields a form change shows, as the browser renders them (hidden carrier fields excluded).
@@ -242,23 +286,23 @@ public sealed class StopwordAdminDatabaseTests
             const string raw = """{"buy":true}""";
             Execute(
                 $"""
-                INSERT INTO LuceneSuite_StopwordSet (StopwordSetGuid, IndexName, Name, Words, Enabled, LastModified)
-                VALUES (NEWID(), '{Index}', '<b>Legacy</b>', '{raw}', 1, SYSUTCDATETIME())
+                INSERT INTO LuceneSuite_StopwordSet (StopwordSetGuid, IndexName, Name, Words, PublishedFromUtc, LastModified)
+                VALUES (NEWID(), '{Index}', '<b>Legacy</b>', '{raw}', '1970-01-01', SYSUTCDATETIME())
                 """);
             var row = Assert.Single(Rows(sets, Index));
 
             Assert.Equal(StopwordSetListingPage.InvalidWordsSummary, StopwordSetListingPage.Summary(row.Words));
 
-            var edit = new StopwordSetEditPage(null!, null!, new OneIndex(), sets, null!, links) { IndexIdentifier = IndexId, StopwordSetId = row.StopwordSetID };
+            var edit = new StopwordSetEditPage(null!, null!, new OneIndex(), sets, new Permission(true), links) { IndexIdentifier = IndexId, StopwordSetId = row.StopwordSetID };
             var model = LoadedModel(edit);
             Assert.Equal((string.Empty, raw, "<b>Legacy</b>"), (model.Words, model.UnreadableWords, model.Name));
 
             // An empty save is refused and leaves the stored text alone.
-            var empty = (ICommandResponse<FormSubmissionResult>)await Save(edit, new StopwordSetEditModel { Name = model.Name, Words = model.Words, Enabled = true, LoadedVersion = model.LoadedVersion, UnreadableWords = model.UnreadableWords });
+            var empty = (ICommandResponse<FormSubmissionResult>)await Save(edit, new StopwordSetEditModel { Name = model.Name, Words = model.Words, LoadedVersion = model.LoadedVersion, UnreadableWords = model.UnreadableWords });
             Assert.Equal(FormSubmissionStatus.ValidationFailure, empty.Result.Status);
             Assert.Equal(raw, Row(sets, row.StopwordSetID).Words);
 
-            var saved = Assert.IsType<NavigateResponse>(await Save(edit, new StopwordSetEditModel { Name = model.Name, Words = """["buy"]""", Enabled = true, LoadedVersion = model.LoadedVersion, UnreadableWords = model.UnreadableWords }));
+            var saved = Assert.IsType<NavigateResponse>(await Save(edit, new StopwordSetEditModel { Name = model.Name, Words = """["buy"]""", LoadedVersion = model.LoadedVersion, UnreadableWords = model.UnreadableWords }));
             Assert.Equal("Stopword set saved.", Messages(saved));
             Assert.Equal(("""["buy"]""", "<b>Legacy</b>"), (Row(sets, row.StopwordSetID).Words, Row(sets, row.StopwordSetID).Name));
         }

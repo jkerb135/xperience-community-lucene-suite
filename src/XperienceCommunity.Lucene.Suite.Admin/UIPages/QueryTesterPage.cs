@@ -485,16 +485,22 @@ public sealed class QueryTesterPage(
     private List<StopwordSetInfo> EnabledStopwordSets(IReadOnlyList<string> removed, string indexName) =>
         removed.Count == 0 ? [] : EnabledStopwordSets(stopwordSets, indexName);
 
-    /// <summary>Reads the enabled stopword sets of an index (one query).</summary>
+    /// <summary>Reads the stopword sets of an index that are published now (one query).</summary>
     /// <param name="sets">Kentico provider of stopword set rows.</param>
     /// <param name="indexName">Index whose sets are read.</param>
     /// <returns>The sets' ID, index, name and words.</returns>
-    internal static List<StopwordSetInfo> EnabledStopwordSets(IInfoProvider<StopwordSetInfo> sets, string indexName) =>
-        sets.Get()
+    internal static List<StopwordSetInfo> EnabledStopwordSets(IInfoProvider<StopwordSetInfo> sets, string indexName)
+    {
+        var now = DateTime.UtcNow;
+        return [.. sets.Get()
             .WhereEquals(nameof(StopwordSetInfo.IndexName), indexName)
-            .WhereTrue(nameof(StopwordSetInfo.Enabled))
-            .Columns(nameof(StopwordSetInfo.StopwordSetID), nameof(StopwordSetInfo.IndexName), nameof(StopwordSetInfo.Name), nameof(StopwordSetInfo.Words))
-            .ToList();
+            .WhereNotNull(nameof(StopwordSetInfo.PublishedFromUtc))
+            .Columns(
+                nameof(StopwordSetInfo.StopwordSetID), nameof(StopwordSetInfo.IndexName), nameof(StopwordSetInfo.Name), nameof(StopwordSetInfo.Words),
+                nameof(StopwordSetInfo.PublishedFromUtc), nameof(StopwordSetInfo.PublishedUntilUtc))
+            .AsEnumerable()
+            .Where(set => set.Publication().IsLiveAt(now))];
+    }
 
     /// <summary>Admin path of a stopword set's edit page in the searched index; the page needs only View, like the tester.</summary>
     /// <param name="setId">Identifier of the set.</param>

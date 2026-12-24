@@ -95,24 +95,24 @@ Besides the queries visitors searched, an index can have its own list of suggest
 - **Each text once.** A popular query that equals a suggestion from the list, ignoring case, extra spaces and punctuation at the ends of words, is not shown a second time.
 - **They need no searches.** An index without any recorded searches still suggests them.
 - **The blocklist wins.** A suggestion that a [blocklist](#blocklist) entry matches is never shown.
-- **Disabled ones are never shown.** A popular query with the same text still is, when it passes the [rules for popular queries](#which-queries-are-suggested).
+- **Only published ones are shown.** A draft, scheduled or unpublished suggestion is not ([Rules and synonyms › Publishing](rules-and-synonyms#publishing)). A popular query with the same text still is, when it passes the [rules for popular queries](#which-queries-are-suggested).
 - **The index's limits cover the whole list.** **Suggestions shown** counts them together with the popular queries, so with 8 shown and 8 matching suggestions from the list, no popular query appears. **Start suggesting after (characters)** applies to them too.
-- **At most 100 per index are used:** the first 100 in the list's order, enabled and disabled together. **Add suggestion** refuses a 101st. An index can still hold more, for example after a deployment brings in suggestions from another environment; the ones past the first 100 are never shown, and the list marks them **Not offered (past 100)**.
+- **At most 100 per index are used:** the first 100 in the list's order, whatever their status. **Add suggestion** refuses a 101st. An index can still hold more, for example after a deployment brings in suggestions from another environment; the ones past the first 100 are never shown, and the list marks them **Not offered (past 100)**.
 - **Did you mean never offers them.** It picks among popular queries by how often they were searched, which suggestions you add do not have.
 
 On an index with several languages, each suggestion is either for every language or for one language. A visitor is offered the suggestions for every language and those for the language of the page; a text added for both is shown once. Requests that name no language get every suggestion of the index.
 
-Every change to the list is written to the Kentico event log (source `LuceneSuite`, event codes `CURATED_SUGGESTION_CREATE`, `CURATED_SUGGESTION_UPDATE` and `CURATED_SUGGESTION_DELETE`), naming the index, the id, the text, its language, whether it is enabled and its place, and kept as long as the [blocklist's entries](#blocking-suggestions-in-the-admin).
+Every change to the list is written to the Kentico event log (source `LuceneSuite`, event codes `CURATED_SUGGESTION_CREATE`, `CURATED_SUGGESTION_UPDATE` and `CURATED_SUGGESTION_DELETE`), naming the index, the id, the text, its language, its publication (`draft`, `published from 2026-01-01 00:00:00Z` or `published from … until …`) and its place, and kept as long as the [blocklist's entries](#blocking-suggestions-in-the-admin).
 
 A change to the list applies as fast as a block: at once on the server, and in visitors' browsers up to 60 seconds later with the default settings ([How fast a block applies](#how-fast-a-block-applies)).
 
 ### Managing suggestions in the admin
 
-Open **Site search → Indexes → (index) → Suggestions**, the tab above **Blocked suggestions**. Anyone with Site search → View sees the list and opens a suggestion read-only. Adding, editing, moving and deleting need Site search → **Manage synonyms, stopwords and suggestions**; without it the list has no **Add suggestion** button and no row actions.
+Open **Site search → Indexes → (index) → Suggestions**, the tab above **Blocked suggestions**. Anyone with Site search → View sees the list and opens a suggestion read-only. Adding, editing, publishing, moving and deleting need Site search → **Manage synonyms, stopwords and suggestions**; without it the list has no **Add suggestion** button and no row actions.
 
 The list shows the suggestions in the order visitors get them:
 
-![The Suggestions tab of the Heartwood index: Add suggestion, a search box, and three suggestions in order, 1 steady rest for Every language, 2 maple bowl blank in English and 3 schwarznuss-rohling in Deutsch, all Active, each with Move to top, Move up, Move down and a menu of more actions; Move to top and Move up are dimmed on the first row and Move down on the last]({{ "/assets/images/admin/suggestions-list.png" | relative_url }})
+![The Suggestions tab of the Heartwood index: Add suggestion, a search box, and three suggestions in order, 1 steady rest for Every language, 2 maple bowl blank in English and 3 schwarznuss-rohling in Deutsch, all Published, each with Move to top, Move up, Move down and a menu of more actions; Move to top and Move up are dimmed on the first row and Move down on the last]({{ "/assets/images/admin/suggestions-list.png" | relative_url }})
 
 
 | Column | Shows |
@@ -120,7 +120,7 @@ The list shows the suggestions in the order visitors get them:
 | Order | The suggestion's place, from 1 |
 | Text | The text visitors see. Search the list by it |
 | Language | **Every language** or the language's name. Only on an index with several languages |
-| Status | **Active**; **Disabled** when it is switched off; **Blocked** when a [blocklist](#blocklist) entry keeps it back; **Not offered (past 100)** past the first 100 |
+| Status | **Draft**, **Scheduled**, **Published** or **Unpublished** ([Publishing](rules-and-synonyms#publishing)). A published suggestion shows **Blocked** instead when a [blocklist](#blocklist) entry keeps it back, and **Not offered (past 100)** past the first 100 |
 | Last modified (UTC) | When it was last saved or moved |
 
 An index without suggestions shows a tip that suggestions added here come first, and that visitors still get suggestions from popular searches without any.
@@ -130,15 +130,15 @@ An index without suggestions shows a tip that suggestions added here come first,
 1. Select **Add suggestion**.
 2. Type the **Text**: at most 100 characters, with at least one letter or digit, and no email address or long number (what [Search reports](search-reports) record as `{email}` or `{number}`: 7 or more digits after `+`, 10 or more digits, or 7 or more digits separated by punctuation). `Stillwater 12x18` and `4-jaw` are fine.
 3. Choose the **Language**: **Every language**, the default, or one of the index's languages.
-4. Leave **Enabled** selected for visitors to get it, or clear it to keep it back for now.
-5. Select **Save**. The list opens with *Suggestion added.*, and the new suggestion is last.
+4. Select **Save**. The list opens with *Suggestion added.*, and the new suggestion is last, as a **Draft**.
+5. Open it and select **Publish** beside **Save** for visitors to get it, or **Publish and schedule…** to choose when ([Rules and synonyms › Publishing](rules-and-synonyms#publishing)).
 
-![The Add suggestion form: an empty Text field with the note that it is shown in the search box's suggestions and holds at most 100 characters, Language set to Every language, and Enabled selected, under the Save button]({{ "/assets/images/admin/suggestion-create.png" | relative_url }})
+![The Add suggestion form: the status Draft with the note Save to publish, an empty Text field that holds at most 100 characters, and Language set to Every language, under the Save button]({{ "/assets/images/admin/suggestion-create.png" | relative_url }})
 
 
 **Change the order:** the row actions **Move to top**, **Move up** and **Move down** move a suggestion one place, or to the top, and number the list again from 1. **Move to top** and **Move up** are disabled on the first row, **Move down** on the last. They work with the keyboard: Tab to the action and press Enter.
 
-**Edit a suggestion:** select its row, change it and select **Save**. The page shows *Suggestion saved.* Its place stays the same.
+**Edit a suggestion:** select its row, change it and select **Save**. The page shows *Suggestion saved.* Its place stays the same, and a published suggestion changes for visitors at once. To stop offering it without deleting it, select **Unpublish**.
 
 **Delete a suggestion:** the delete action on its row, then confirm. The other suggestions keep their order.
 
@@ -154,7 +154,7 @@ An index without suggestions shows a tip that suggestions added here come first,
 
 **A text that finds nothing is saved with a warning:** *"(text)" finds no results today, so visitors who pick it see none. Check the spelling, or add content or a synonym.* Visitors still get the suggestion. To give them results, correct its text (**Edit a suggestion** above) or add a [synonym](rules-and-synonyms#the-synonym-form) that links its words to words of the content. The check searches the suggestion's language and is not recorded in Search reports. When the check itself fails, the suggestion is saved without a warning.
 
-**From Search reports:** **Search terms → Add as suggestion** (the light bulb on a query's row) opens **Add suggestion** with the query already in **Text**. Choose the language and select **Save**; nothing is saved before. The button is disabled, with the reason in its tooltip, for the browse row, for `{email}`/`{number}` rows and without **Manage synonyms, stopwords and suggestions**. The **Did you mean** view does not have it.
+**From Search reports:** **Search terms → Add as suggestion** (the light bulb on a query's row) opens **Add suggestion** with the query already in **Text**. Choose the language and select **Save**; nothing is saved before. The suggestion is saved as a **Draft**: publish it as above. The button is disabled, with the reason in its tooltip, for the browse row, for `{email}`/`{number}` rows and without **Manage synonyms, stopwords and suggestions**. The **Did you mean** view does not have it.
 
 ![The Search terms card of Search reports in the Top view, titled Most searched queries: each query row ends with five actions, the light bulb, Add as suggestion, fourth; on the (browse – no query text) row the light bulb is dimmed]({{ "/assets/images/admin/search-reports-add-as-suggestion.png" | relative_url }})
 

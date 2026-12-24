@@ -135,7 +135,7 @@ public sealed class CuratedSuggestionAdminDatabaseTests
 
             var (added, error) = CuratedSuggestionStore.Save(Provider, blocks, Index, null, null, Values("Gift  cards"));
             Assert.Null(error);
-            Assert.Equal(("Gift  cards", "gift cards", 8, true, null), (added!.Text, added.MatchKey, added.SortOrder, added.Enabled, added.LanguageName));
+            Assert.Equal(("Gift  cards", "gift cards", 8, (DateTime?)null, null), (added!.Text, added.MatchKey, added.SortOrder, added.PublishedFromUtc, added.LanguageName));
 
             // Same language (every language), other case and punctuation: a duplicate. Another language: a different suggestion.
             Assert.Equal(CuratedSuggestionStore.DuplicateMessage, CuratedSuggestionStore.Save(Provider, blocks, Index, null, null, Values("GIFT cards!")).Error);
@@ -171,9 +171,9 @@ public sealed class CuratedSuggestionAdminDatabaseTests
             string token = CuratedSuggestionStore.VersionOf(Stored(ids["alpha"]));
 
             Assert.Null(CuratedSuggestionStore.Move(Provider, Index, ids["alpha"], CuratedSuggestionMove.Down));
-            var (saved, error) = CuratedSuggestionStore.Save(Provider, [], Index, ids["alpha"], token, Values("ALPHA", enabled: false));
+            var (saved, error) = CuratedSuggestionStore.Save(Provider, [], Index, ids["alpha"], token, Values("ALPHA"));
             Assert.Null(error);
-            Assert.Equal(("ALPHA", false, 2), (saved!.Text, saved.Enabled, saved.SortOrder));
+            Assert.Equal(("ALPHA", 2), (saved!.Text, saved.SortOrder));
 
             // The token the form loaded before that save is now out of date.
             Assert.Equal(CuratedSuggestionStore.ConcurrencyMessage, CuratedSuggestionStore.Save(Provider, [], Index, ids["alpha"], token, Values("alpha 2")).Error);
@@ -250,8 +250,8 @@ public sealed class CuratedSuggestionAdminDatabaseTests
 
     private static IInfoProvider<BlockedSuggestionInfo> Blocklist => KenticoServices.Value.GetRequiredService<IInfoProvider<BlockedSuggestionInfo>>();
 
-    private static CuratedSuggestionValues Values(string text, string? language = null, bool enabled = true) =>
-        new(text.Trim(), SynonymEngine.MatchKey(text), language, enabled);
+    private static CuratedSuggestionValues Values(string text, string? language = null) =>
+        new(text.Trim(), SynonymEngine.MatchKey(text), language);
 
     private static CuratedSuggestionInfo Stored(int id) => Provider.Get().WhereEquals(nameof(CuratedSuggestionInfo.CuratedSuggestionID), id).First();
 
@@ -260,18 +260,18 @@ public sealed class CuratedSuggestionAdminDatabaseTests
         Execute(string.Join(";", Enumerable.Range(1, count).Select(i => InsertSql(index, $"text {i}", i))));
 
     private static string InsertSql(string index, string text, int sortOrder) =>
-        $"INSERT INTO LuceneSuite_CuratedSuggestion (CuratedSuggestionGuid, IndexName, LanguageName, Text, MatchKey, Enabled, SortOrder, LastModified) "
-        + $"VALUES (NEWID(), '{index}', NULL, '{text}', '{text}', 1, {sortOrder}, GETDATE())";
+        $"INSERT INTO LuceneSuite_CuratedSuggestion (CuratedSuggestionGuid, IndexName, LanguageName, Text, MatchKey, PublishedFromUtc, SortOrder, LastModified) "
+        + $"VALUES (NEWID(), '{index}', NULL, '{text}', '{text}', '1970-01-01', {sortOrder}, GETDATE())";
 
     private static IInfoProvider<CuratedSuggestionInfo> Provider => KenticoServices.Value.GetRequiredService<IInfoProvider<CuratedSuggestionInfo>>();
 
-    /// <summary>Stores enabled rows for every language and returns their identifiers by text.</summary>
+    /// <summary>Stores published rows for every language and returns their identifiers by text.</summary>
     private static Dictionary<string, int> Add(string index, params (string Text, int SortOrder)[] rows)
     {
         var ids = new Dictionary<string, int>();
         foreach (var (text, sortOrder) in rows)
         {
-            var info = new CuratedSuggestionInfo { IndexName = index, Text = text, MatchKey = SynonymEngine.MatchKey(text), Enabled = true, SortOrder = sortOrder };
+            var info = new CuratedSuggestionInfo { IndexName = index, Text = text, MatchKey = SynonymEngine.MatchKey(text), PublishedFromUtc = DateTime.UnixEpoch, SortOrder = sortOrder };
             Provider.Set(info);
             ids[text] = info.CuratedSuggestionID;
         }

@@ -230,7 +230,7 @@ public abstract class TestEditPageBase(
         return Task.FromResult(ResponseFrom(new RuleJsonValidationResult(TestEditMapping.Localized(found))));
     }
 
-    /// <summary>The index's enabled or disabled rules whose name contains the search text, for a variant's rule pickers.</summary>
+    /// <summary>The index's rules that are live now, or not, whose name contains the search text, for a variant's rule pickers.</summary>
     /// <param name="arguments">The search text and which rules to list.</param>
     /// <returns>Up to <see cref="MaxRuleMatches"/> rules by name.</returns>
     [PageCommand(Permission = SiteSearchPermissions.MANAGE_TESTS)]
@@ -238,17 +238,17 @@ public abstract class TestEditPageBase(
     {
         var query = rules.Get()
             .WhereEquals(nameof(RuleInfo.IndexName), IndexName())
-            .WhereEquals(nameof(RuleInfo.Enabled), arguments.Enabled)
-            .Columns(nameof(RuleInfo.RuleID), nameof(RuleInfo.RuleGuid), nameof(RuleInfo.DisplayName), nameof(RuleInfo.Enabled))
-            .OrderBy(nameof(RuleInfo.DisplayName))
-            .TopN(MaxRuleMatches);
+            .Columns(RuleColumns)
+            .OrderBy(nameof(RuleInfo.DisplayName));
         string search = RuleListing.NormalizeQuery(arguments.Search);
         if (search.Length > 0)
         {
             query = query.WhereContains(nameof(RuleInfo.DisplayName), search);
         }
 
-        return Task.FromResult(ResponseFrom(new TestRuleSearchResult { Rules = [.. query.ToList().Select(RuleOption)] }));
+        var now = DateTime.UtcNow;
+        var found = query.ToList().Where(rule => rule.Publication().IsLiveAt(now) == arguments.Enabled).Take(MaxRuleMatches);
+        return Task.FromResult(ResponseFrom(new TestRuleSearchResult { Rules = [.. found.Select(RuleOption)] }));
     }
 
     /// <summary>
@@ -551,7 +551,7 @@ public abstract class TestEditPageBase(
                 : [.. rules.Get()
                     .WhereEquals(nameof(RuleInfo.IndexName), indexName)
                     .WhereIn(nameof(RuleInfo.RuleGuid), named)
-                    .Columns(nameof(RuleInfo.RuleID), nameof(RuleInfo.RuleGuid), nameof(RuleInfo.DisplayName), nameof(RuleInfo.Enabled))
+                    .Columns(RuleColumns)
                     .ToList()
                     .Select(RuleOption)],
             HasRules = rules.Get().WhereEquals(nameof(RuleInfo.IndexName), indexName).Column(nameof(RuleInfo.RuleID)).TopN(1).Any(),
@@ -567,11 +567,15 @@ public abstract class TestEditPageBase(
         };
     }
 
+    /// <summary>The rule columns the pickers read.</summary>
+    private static readonly string[] RuleColumns =
+        [nameof(RuleInfo.RuleID), nameof(RuleInfo.RuleGuid), nameof(RuleInfo.DisplayName), nameof(RuleInfo.PublishedFromUtc), nameof(RuleInfo.PublishedUntilUtc)];
+
     /// <summary>A rule as the pickers show it.</summary>
     /// <param name="rule">The rule row.</param>
     /// <returns>The option, with the path of its edit page.</returns>
     private TestRuleOption RuleOption(RuleInfo rule) =>
-        new(rule.RuleGuid, rule.DisplayName, rule.Enabled, QueryTesterPage.RuleEditUrl(pageLinkGenerator, IndexIdentifier, rule.RuleID));
+        new(rule.RuleGuid, rule.DisplayName, rule.Publication().IsLiveAt(DateTime.UtcNow), QueryTesterPage.RuleEditUrl(pageLinkGenerator, IndexIdentifier, rule.RuleID));
 
     /// <summary>The index's rules and the registered ranking methods, which a Draft's variants are checked with.</summary>
     /// <returns>The context.</returns>
@@ -580,9 +584,9 @@ public abstract class TestEditPageBase(
         var registry = serviceProvider.GetRequiredService<RankingMethodRegistry>();
         var indexRules = rules.Get()
             .WhereEquals(nameof(RuleInfo.IndexName), IndexName())
-            .Columns(nameof(RuleInfo.RuleGuid), nameof(RuleInfo.Enabled))
+            .Columns(nameof(RuleInfo.RuleGuid), nameof(RuleInfo.PublishedFromUtc), nameof(RuleInfo.PublishedUntilUtc))
             .ToList()
-            .ToDictionary(rule => rule.RuleGuid, rule => rule.Enabled);
+            .ToDictionary(rule => rule.RuleGuid, rule => rule.Publication().IsLiveAt(DateTime.UtcNow));
         return new TestChangeContext(indexRules, identifier => registry.Find(identifier) is not null);
     }
 

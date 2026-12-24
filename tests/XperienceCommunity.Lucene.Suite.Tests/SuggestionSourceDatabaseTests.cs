@@ -516,7 +516,7 @@ public sealed class SuggestionSourceDatabaseTests
         LanguageName = language,
         Text = text,
         MatchKey = SynonymEngine.MatchKey(text),
-        Enabled = enabled,
+        PublishedFromUtc = enabled ? DateTime.UnixEpoch : null,
         SortOrder = sortOrder,
     };
 

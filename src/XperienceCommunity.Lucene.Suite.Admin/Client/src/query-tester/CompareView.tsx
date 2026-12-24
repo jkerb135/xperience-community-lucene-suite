@@ -50,6 +50,7 @@ import { openTarget } from "../reports/QueryTable";
 import { visuallyHidden } from "../reports/dashboard";
 import { formatCount, text } from "../text.ts";
 import { CONTROL, keyLabel } from "../tests/variants.ts";
+import { FontSize } from "../layout.ts";
 
 /** The results per column the Rows select offers; the first page of each column is compared. */
 export const COMPARE_ROWS = [10, 20, 50];
@@ -120,7 +121,7 @@ const Moved = ({ change, againstControl }: { change: RankChange; againstControl:
       }}
     >
       {moved && (
-        <span aria-hidden="true" style={{ display: "inline-flex", fontSize: "12px" }}>
+        <span aria-hidden="true" style={{ display: "inline-flex", fontSize: FontSize.S }}>
           <Icon name={change.kind === "up" ? "xp-arrow-up" : "xp-arrow-down"} />
         </span>
       )}

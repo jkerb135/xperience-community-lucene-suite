@@ -7,8 +7,8 @@
     <![CDATA[[{"anchoring":"contains","pattern":"gift","facets":[],"contexts":[]}]]]>
   </Conditions>
   <DisplayName>Gift searches: pin the Diamond Hone Set</DisplayName>
-  <Enabled>True</Enabled>
   <IndexName>Heartwood</IndexName>
   <Priority>10</Priority>
+  <PublishedFromUtc>2026-01-01 00:00:00Z</PublishedFromUtc>
   <RuleGuid>fa9b46fa-ecb6-41cd-aad3-4a889eba35e0</RuleGuid>
 </lucenesuite.rule>

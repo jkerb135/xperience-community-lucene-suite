@@ -12,7 +12,7 @@ using XperienceCommunity.Lucene.Suite.Rules;
 namespace XperienceCommunity.Lucene.Suite.Rules;
 
 /// <summary>A stored search rule; conditions and actions are JSON validated by <see cref="RuleSerializer"/>.</summary>
-public class RuleInfo : AbstractInfo<RuleInfo, IInfoProvider<RuleInfo>>
+public class RuleInfo : AbstractInfo<RuleInfo, IInfoProvider<RuleInfo>>, IPublishable
 {
     /// <summary>Object type identifier.</summary>
     public const string OBJECT_TYPE = "lucenesuite.rule";
@@ -103,14 +103,6 @@ public class RuleInfo : AbstractInfo<RuleInfo, IInfoProvider<RuleInfo>>
         set => SetValue(nameof(Description), value);
     }
 
-    /// <summary>Whether the rule can fire.</summary>
-    [DatabaseField]
-    public virtual bool Enabled
-    {
-        get => ValidationHelper.GetBoolean(GetValue(nameof(Enabled)), false, CultureInfo.InvariantCulture);
-        set => SetValue(nameof(Enabled), value);
-    }
-
     /// <summary>1 runs first.</summary>
     [DatabaseField]
     public virtual int Priority
@@ -119,23 +111,23 @@ public class RuleInfo : AbstractInfo<RuleInfo, IInfoProvider<RuleInfo>>
         set => SetValue(nameof(Priority), value);
     }
 
-    /// <summary>The time zone of the server whose dates the two validity columns hold; null is this machine's.</summary>
+    /// <summary>The time zone of the server whose dates the two publish columns hold; null is this machine's.</summary>
     internal TimeZoneInfo? ServerZone { get; set; }
 
-    /// <summary>Inclusive UTC start of the validity window; null is unbounded. The column holds server-local time, as Kentico's forms and CI/CD expect.</summary>
+    /// <summary>When the rule went or goes live, in UTC; null for a draft. The column holds server-local time, as Kentico's forms and CI/CD expect.</summary>
     [DatabaseField]
-    public virtual DateTime? ValidFromUtc
+    public virtual DateTime? PublishedFromUtc
     {
-        get => ServerTime.ToUtc(GetValue(nameof(ValidFromUtc)) as DateTime?, ServerZone);
-        set => SetValue(nameof(ValidFromUtc), ServerTime.FromUtc(value, ServerZone));
+        get => ServerTime.ToUtc(GetValue(nameof(PublishedFromUtc)) as DateTime?, ServerZone);
+        set => SetValue(nameof(PublishedFromUtc), ServerTime.FromUtc(value, ServerZone));
     }
 
-    /// <summary>Exclusive UTC end of the validity window; null is unbounded. The column holds server-local time, as Kentico's forms and CI/CD expect.</summary>
+    /// <summary>When the rule stopped or stops being live, in UTC; null while it stays live. The column holds server-local time.</summary>
     [DatabaseField]
-    public virtual DateTime? ValidUntilUtc
+    public virtual DateTime? PublishedUntilUtc
     {
-        get => ServerTime.ToUtc(GetValue(nameof(ValidUntilUtc)) as DateTime?, ServerZone);
-        set => SetValue(nameof(ValidUntilUtc), ServerTime.FromUtc(value, ServerZone));
+        get => ServerTime.ToUtc(GetValue(nameof(PublishedUntilUtc)) as DateTime?, ServerZone);
+        set => SetValue(nameof(PublishedUntilUtc), ServerTime.FromUtc(value, ServerZone));
     }
 
     /// <summary>Conditions JSON (array).</summary>
@@ -165,7 +157,7 @@ public class RuleInfo : AbstractInfo<RuleInfo, IInfoProvider<RuleInfo>>
     /// <summary>Parses this row; invalid stored JSON yields errors, never an exception.</summary>
     internal RuleParseResult ToDefinition()
     {
-        var result = RuleSerializer.Parse(new RuleMetadata(RuleID, IndexName, Priority, Enabled, ValidFromUtc, ValidUntilUtc), Conditions, Actions);
+        var result = RuleSerializer.Parse(new RuleMetadata(RuleID, IndexName, Priority, this.Publication()), Conditions, Actions);
         return result.Definition is { } definition ? result with { Definition = definition with { Guid = RuleGuid } } : result;
     }
 }

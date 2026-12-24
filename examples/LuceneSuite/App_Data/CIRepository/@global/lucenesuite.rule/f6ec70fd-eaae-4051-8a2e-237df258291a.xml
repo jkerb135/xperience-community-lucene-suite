@@ -7,8 +7,8 @@
     <![CDATA[[{"anchoring":"contains","pattern":"gouge","facets":[],"contexts":[]}]]]>
   </Conditions>
   <DisplayName>Gouge searches: free sharpening banner</DisplayName>
-  <Enabled>True</Enabled>
   <IndexName>Heartwood</IndexName>
   <Priority>10</Priority>
+  <PublishedFromUtc>2026-01-01 00:00:00Z</PublishedFromUtc>
   <RuleGuid>f6ec70fd-eaae-4051-8a2e-237df258291a</RuleGuid>
 </lucenesuite.rule>

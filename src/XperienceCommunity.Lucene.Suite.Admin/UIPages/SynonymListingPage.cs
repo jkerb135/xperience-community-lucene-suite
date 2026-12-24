@@ -6,6 +6,7 @@ using Kentico.Xperience.Admin.Base;
 using Kentico.Xperience.Lucene.Core.Indexing;
 
 using XperienceCommunity.Lucene.Suite.Admin;
+using XperienceCommunity.Lucene.Suite.Admin.Publishing;
 using XperienceCommunity.Lucene.Suite.Admin.Resources;
 using XperienceCommunity.Lucene.Suite.Admin.Rules;
 using XperienceCommunity.Lucene.Suite.Admin.Synonyms;
@@ -51,7 +52,7 @@ public sealed class SynonymListingPage(
             .AddColumn(nameof(SynonymInfo.Terms), LuceneSuiteAdminResources.Get("lucenesuite.admin.synonyms.column.terms"), searchable: true, sortable: false, maxWidth: 60, formatter: (_, row) => Summary(row))
             .AddColumn(nameof(SynonymInfo.Input), LuceneSuiteAdminResources.Get("lucenesuite.admin.synonyms.column.input"), visible: false, searchable: true)
             .AddColumn(nameof(SynonymInfo.Kind), LuceneSuiteAdminResources.Get("lucenesuite.admin.synonyms.column.kind"), formatter: (value, _) => SynonymSummaries.Kind(value as string))
-            .AddColumn(nameof(SynonymInfo.Enabled), LuceneSuiteAdminResources.Get("lucenesuite.admin.common.enabled"), formatter: (value, _) => value is true ? LuceneSuiteAdminResources.Get("lucenesuite.admin.common.yes") : LuceneSuiteAdminResources.Get("lucenesuite.admin.common.no"))
+            .AddPublishStatusColumn()
             .AddColumn(nameof(SynonymInfo.LastModified), LuceneSuiteAdminResources.Get("lucenesuite.admin.common.lastmodifiedutc"), defaultSortDirection: SortTypeEnum.Desc, formatter: (value, _) => RuleListing.Date(ServerTime.ToUtc(value as DateTime?)));
 
         PageConfiguration.QueryModifiers.AddModifier((query, _) => query.WhereEquals(nameof(SynonymInfo.IndexName), indexName));

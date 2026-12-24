@@ -204,7 +204,7 @@ Rule output says what synonyms and stopwords did to the search, and carries the 
    ```
 
    Or with the HTML helper: `@await Html.LuceneSuite().RuleOutputAsync("Store")`.
-2. Open a search that holds a stopword, such as `/search?q=the+gouge` when `the` is in an enabled stopword set ([Managing stopword sets](rules-and-synonyms#managing-stopword-sets)). The line "Ignored: the" shows above the hits; a word a [synonym](rules-and-synonyms#synonyms) adds shows as "Also searched: …".
+2. Open a search that holds a stopword, such as `/search?q=the+gouge` when `the` is in a published stopword set ([Managing stopword sets](rules-and-synonyms#managing-stopword-sets)). The line "Ignored: the" shows above the hits; a word a [synonym](rules-and-synonyms#synonyms) adds shows as "Also searched: …".
 
 | Tag | HTML helper | Attributes |
 |---|---|---|

@@ -7,8 +7,8 @@ import { AddButton, InlineError, RemoveButton, useFocusTargets } from "./shared"
 import { limitText, removeAt, type RuleItem } from "./state";
 import { text } from "../text.ts";
 
-/** Lines text up with an input that has a label above it: below the label (26 px), as tall as the input box. */
-const BESIDE_INPUT = { display: "flex", alignItems: "center", gap: Spacing.M, minHeight: Spacing.XXXL, marginTop: `calc(${Spacing.XL} + ${Spacing.XXS})` } as const;
+/** Centers a part of a pin row on the Position input's line: as tall as the input box, so an error under the input never moves it. */
+const ON_INPUT_LINE = { display: "flex", alignItems: "center", gap: Spacing.M, minHeight: Spacing.XXXL } as const;
 
 /**
  * The pin card's body: each pinned item with its title and a Position input, the "must match the applied filters" checkbox, and Pin items,
@@ -87,7 +87,7 @@ export const PinsAction = ({
             }}
           >
             {/* The title always stays readable: it wraps rather than shrinking away, and the tag moves below it when the row is narrow. */}
-            <div style={{ ...BESIDE_INPUT, flex: 1, minWidth: 0, flexWrap: "wrap", rowGap: Spacing.XS }}>
+            <div style={{ ...ON_INPUT_LINE, flex: 1, minWidth: 0, flexWrap: "wrap", rowGap: Spacing.XS }}>
               <span aria-hidden="true" style={{ display: "inline-flex", color: "var(--color-text-default-on-light)" }}>
                 <Icon name="xp-pin" />
               </span>
@@ -98,10 +98,13 @@ export const PinsAction = ({
                 {item === null ? <Tag label={text("lucenesuite.client.rules.pins.notinindex")} /> : item?.contentType && <Tag label={item.contentType} />}
               </span>
             </div>
+            {/* The label sits beside its input, on the row's one line, rather than above it. */}
+            <label htmlFor={id(entry.key, "position")} style={{ ...ON_INPUT_LINE, flexShrink: 0, color: "var(--color-text-default-on-light)" }}>
+              {text("lucenesuite.client.rules.pins.position")}
+            </label>
             <div style={{ width: "120px", flexShrink: 0 }}>
               <Input
                 id={id(entry.key, "position")}
-                label={text("lucenesuite.client.rules.pins.position")}
                 type="number"
                 min={1}
                 max={maxPosition}
@@ -115,7 +118,7 @@ export const PinsAction = ({
               />
             </div>
             {editable && (
-              <div id={id(entry.key, "remove")} style={BESIDE_INPUT}>
+              <div id={id(entry.key, "remove")} style={ON_INPUT_LINE}>
                 <RemoveButton label={text("lucenesuite.client.rules.pins.remove", { number: p + 1 })} onClick={() => remove(p)} />
               </div>
             )}

@@ -200,7 +200,7 @@ Each review is one chat request with a JSON schema response format:
 | Review | Sent | Answer kept |
 |---|---|---|
 | No-result searches | The period's searches with no-result searches, most first, and their counts | A kind from `typo`, `missing_synonym`, `missing_content`, `out_of_scope` for a search that was sent |
-| Synonym ideas | The period's searches without results, then those with the lowest CTR; the index's enabled synonyms (at most 200); the 200 most frequent words of the searched fields in public documents | A synonym that helps a search that was sent, passes the synonym editor's checks (at most 20 terms, 100 characters and 5 words a term), has at most `LuceneSuite:Chat:MaxSynonymTerms` terms, and is not one the index has |
+| Synonym ideas | The period's searches without results, then those with the lowest CTR; the index's published synonyms (at most 200); the 200 most frequent words of the searched fields in public documents | A synonym that helps a search that was sent, passes the synonym editor's checks (at most 20 terms, 100 characters and 5 words a term), has at most `LuceneSuite:Chat:MaxSynonymTerms` terms, and is not one the index has |
 | Suggestions to block | The index's unblocked suggestion candidates in the report's language, most searched first | A reason from `offensive`, `personal_data`, `sensitive_topic` for a suggestion that was sent |
 
 At most `LuceneSuite:Chat:ReviewMaxItems` searches or suggestions are sent. When the chat client fails, takes longer than `LuceneSuite:Chat:ReviewTimeout`, or answers something other than the JSON asked for, the panel shows a generic message and a warning is logged (the exception's type only, at most once a minute). Nothing is saved by a review.

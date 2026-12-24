@@ -66,7 +66,7 @@ The cookie level for A/B tests is a site setting, and what the cookie holds is d
 5. Set each variant's changes. The control has none: it searches with the index as it is now.
    - **Ranking method**: how the variant scores results. **Standard ranking** is the one the index uses today; the list also holds the methods your developers registered, each with its description. With only the standard ranking, the field says *Your developers can add ranking methods to compare.*
    - **Index settings**: select **Change a setting**, choose the setting and type its value. *This index: …* next to it shows the index's value now. A variant can change these settings, with the ranges of the [Index settings](index-settings) page: **Field weights**, **Typo tolerance**, **Words this long get one typo**, **Words this long get two typos**, **Typo match strength**, **Synonym match strength**, **Most synonym variants per search**, **Strongest rule boost**, **Suggestions shown**, **Start suggesting after (characters)**, **Offer Did you mean below (results)** and **Values per filter**. Each setting once per variant; the × removes it. Settings you don't change stay as the index has them.
-   - **Rules**: in **Turn off for this variant**, find an enabled rule of the index by name; it doesn't fire for the variant's visitors. In **Turn on for this variant only**, find a disabled rule; it fires for the variant's visitors and stays disabled for everyone else. Each picker lists up to 20 rules whose name contains the text you type.
+   - **Rules**: in **Turn off for this variant**, find a published rule of the index by name; it doesn't fire for the variant's visitors. In **Turn on for this variant only**, find a rule that is not published (a draft, scheduled or unpublished rule); it fires for the variant's visitors and stays unpublished for everyone else. Each picker lists up to 20 rules whose name contains the text you type.
 
    A variant without changes searches like the control, and the form says so: such a test (an A/A test) checks that the split is even.
 6. Select **Save**. The page shows *Test created.* and opens the test's **Settings**, with the status **Draft**.
@@ -80,8 +80,8 @@ Nothing is saved when a field has a problem. The page shows *The test wasn't sav
 | *Enter a name for the test.* | Type a name. |
 | *The traffic must add up to 100% (it adds up to 90%).* | Change the traffic, or select **Split evenly**. |
 | *This ranking method is not registered on the site. Choose another, or ask a developer to register (identifier).* | The method was removed from the site. Choose another. |
-| *This rule is no longer enabled, so it can't be turned off. Remove it from this list.* | Someone disabled the rule since. Remove it from **Turn off for this variant**. |
-| *This rule is now enabled for everyone, so it can't be turned on for this variant only. Remove it from this list.* | Someone enabled the rule since. Remove it from **Turn on for this variant only**. |
+| *This rule is no longer published, so it can't be turned off. Remove it from this list.* | Someone unpublished the rule since, or its unpublish date passed. Remove it from **Turn off for this variant**. |
+| *This rule is now published for everyone, so it can't be turned on for this variant only. Remove it from this list.* | Someone published the rule since, or its scheduled publish date came. Remove it from **Turn on for this variant only**. |
 | *This rule is in both lists. Remove it from one.* | Keep the rule in one picker. |
 | *This rule was deleted. Remove it from this list.* | Remove the rule. |
 
@@ -109,7 +109,7 @@ These searches give nobody a variant and are never counted. While a test runs, y
 2. The dialog **Start "(test)"?** states the split and the cookie level, for example *Visitors are split between the variants: Control 50%, B "Titles first" 50%. Visitors whose cookie level is below Visitor (the site's default level counts for visitors who never chose) get the control and aren't counted. While the test runs, its variants and traffic split are locked. The test starts as it was last saved.* Select **Start test**.
 3. The page shows *Test started.* and the status **Running since (date) (UTC)**.
 
-Changes you haven't saved are not started: save first. Only one test can run on an index at a time. When another one runs, the test doesn't start, and the page says *"(other test)" is already running on this index. Only one test can run on an index at a time; stop it before starting this one.* with a button that opens it. When a saved variant is no longer valid, for example because a rule it turns off was disabled since, the test doesn't start: the page shows *The test can't start. Fix the fields marked below, save, and start again.* with the reasons under the fields.
+Changes you haven't saved are not started: save first. Only one test can run on an index at a time. When another one runs, the test doesn't start, and the page says *"(other test)" is already running on this index. Only one test can run on an index at a time; stop it before starting this one.* with a button that opens it. When a saved variant is no longer valid, for example because a rule it turns off was unpublished since, the test doesn't start: the page shows *The test can't start. Fix the fields marked below, save, and start again.* with the reasons under the fields.
 
 **While the test runs**, its variants and traffic split are locked, because changing them would mix results from different setups. You can still change the test's name and description and the variants' names. In **Rules**, each rule the test turns off or on has an *In test: (test)* tag ([The rules list](rules-and-synonyms#the-rules-list)).
 
@@ -157,8 +157,8 @@ The note under the table says what significant means: *Significant means a diffe
 | Warning | What it means |
 |---|---|
 | *Variant B's ranking method "(identifier)" is not registered on the site. Its searches use the standard ranking and aren't counted.* | The method was removed from the site, so the variant now searches like the control. |
-| *Rule "(rule)", which variant B turns off, is now disabled for everyone, so B and the control no longer differ in it.* | Someone disabled the rule after the test started. |
-| *Rule "(rule)", which variant B turns on, is now enabled for everyone, so B and the control no longer differ in it.* | Someone enabled the rule after the test started. |
+| *Rule "(rule)", which variant B turns off, is no longer published, so B and the control no longer differ in it.* | Someone unpublished the rule after the test started, or its unpublish date passed. |
+| *Rule "(rule)", which variant B turns on, is now published for everyone, so B and the control no longer differ in it.* | Someone published the rule after the test started, or its scheduled publish date came. |
 | *A rule that variant B changes was deleted.* | The rule no longer exists. |
 
 ## Stop the test
@@ -186,9 +186,9 @@ Applying copies a variant's changes to the index for every visitor and ends the 
 
 - **Index settings**: each setting the variant changes is saved on the index's [Index settings](index-settings) page, as if you had saved it there; the other settings stay as they are.
 - **Ranking method**: the index's [Ranking method](index-settings#ranking) becomes the variant's.
-- **Rules**: a rule the variant turns off is disabled for everyone, and a rule it turns on is enabled for everyone. The rule's **Enabled** switch shows it.
+- **Rules**: a rule the variant turns off is unpublished now, and a rule it turns on is published now, for everyone. The rule's **Status** shows it ([Rules and synonyms › Publishing](rules-and-synonyms#publishing)).
 
-To undo an applied variant, change the setting back on **Index settings**, or switch the rule's **Enabled** back on its [rule form](rules-and-synonyms#the-rule-form). Each apply is written to the Kentico event log (source `LuceneSuite`, event code `TEST_APPLY`) with the values before and after. Creating and saving (`TEST_SAVE`), starting (`TEST_START`), stopping (`TEST_STOP`) and deleting (`TEST_DELETE`) a test are written there too, each as one line naming the test, its ID and its index.
+To undo an applied variant, change the setting back on **Index settings**, or publish or unpublish the rule again on its [rule form](rules-and-synonyms#publishing). Each apply is written to the Kentico event log (source `LuceneSuite`, event code `TEST_APPLY`) with the values before and after. Creating and saving (`TEST_SAVE`), starting (`TEST_START`), stopping (`TEST_STOP`) and deleting (`TEST_DELETE`) a test are written there too, each as one line naming the test, its ID and its index.
 
 **Permissions.** Applying needs the permissions of what it changes, as editing it directly would: **Manage index settings** for settings and the ranking method, **Manage rules** for rules, on top of **Manage A/B tests**. Without them, the button is disabled and its tooltip names what's missing, for example *Requires Site search → Manage index settings*. When a permission was taken away after the page loaded, applying is refused with *You don't have the permissions this variant's changes need. Nothing was applied.*
 

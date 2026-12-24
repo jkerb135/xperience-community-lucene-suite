@@ -244,7 +244,7 @@ public sealed class RuleSearchTests(ITestOutputHelper output)
             .AddSingleton<MemberRoleReader>(_ => throw new InvalidOperationException("the member was read"))
             .BuildServiceProvider();
 
-        var plain = Service(new FixedRules([Rule(3), Rule(7, conditions: [Gold]) with { Enabled = false }]), NullLogger<SuiteSearchService>.Instance, unreadable)
+        var plain = Service(new FixedRules([Rule(3), Rule(7, conditions: [Gold]) with { Publication = Publication.Draft }]), NullLogger<SuiteSearchService>.Instance, unreadable)
             .SearchWithRules(Request("espresso"), executor => executor.Search(Request("espresso"), Analyzer, searcher));
         var targeted = Service(new FixedRules([Rule(3), Rule(5, conditions: [SignedIn])]), NullLogger<SuiteSearchService>.Instance, unreadable)
             .SearchWithRules(Request("espresso"), executor => executor.Search(Request("espresso"), Analyzer, searcher));
@@ -616,7 +616,7 @@ public sealed class RuleSearchTests(ITestOutputHelper output)
         string? userData = null,
         RulePin[]? pins = null,
         bool respectFilters = true) =>
-        new(id, Index, priority, true, null, null, conditions ?? [],
+        new(id, Index, priority, Publication.Always, conditions ?? [],
             new RuleActions(pins ?? [], hides ?? [], boosts ?? [], userData is null ? null : JsonDocument.Parse(userData).RootElement.Clone(), respectFilters));
 
     private static (IndexSearcher Searcher, Guid Machine, Guid Grinder) PlainIndex()

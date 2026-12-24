@@ -12,11 +12,39 @@
 
 Search tuning, analytics and ready-made widgets for Xperience by Kentico sites that already use [Kentico.Xperience.Lucene](https://github.com/Kentico/xperience-by-kentico-lucene). The Suite searches the Kentico Lucene indexes you already have; it does not index anything itself, but gives your indexing strategies typed documents and, with the PDF package, the text of PDF files.
 
-- **Search tuning**: rules (pin, boost, bury, hide), synonyms, stopwords, per-index field weights and typo tolerance.
-- **Analytics**: search and click capture, daily rollups, search reports and insights in the administration.
-- **Suggestions**: autocomplete from your own search traffic, with a blocklist.
-- **Widgets**: search box, results and filters as tag helpers and Page Builder widgets over a declared search.
-- **Administration**: a **Site search** application with a query tester for all of the above.
+## Overview
+
+The screenshots show Heartwood Supply, the [example store](https://jkerb135.github.io/xperience-community-lucene-suite/example-store) in this repository.
+
+### Search on the live site
+
+Search box, results, filters, sorting and pagination come as tag helpers and as Page Builder widgets. See [Widgets](https://jkerb135.github.io/xperience-community-lucene-suite/widgets) and [Server components](https://jkerb135.github.io/xperience-community-lucene-suite/components).
+
+![A search for "lathe" on the example store: Section and Price filters on the left, 8 product and journal results on the right](https://raw.githubusercontent.com/jkerb135/xperience-community-lucene-suite/main/docs/assets/images/example-store/filter-search-desktop.png)
+
+[Autocomplete](https://jkerb135.github.io/xperience-community-lucene-suite/autocomplete) offers searches from your own traffic and suggestions you add yourself, next to matching products and pages. A [blocklist](https://jkerb135.github.io/xperience-community-lucene-suite/suggestions) keeps unwanted ones out.
+
+![The header autocomplete after typing "bow": suggested searches on the left, products with image and price and matching pages on the right](https://raw.githubusercontent.com/jkerb135/xperience-community-lucene-suite/main/docs/assets/images/example-store/autocomplete-desktop.png)
+
+### Search tuning
+
+Editors change results in the administration, without a deployment: [rules](https://jkerb135.github.io/xperience-community-lucene-suite/rules-and-synonyms) that pin, boost, bury or hide items, synonyms, stopwords, and [field weights and typo tolerance](https://jkerb135.github.io/xperience-community-lucene-suite/index-settings) per index. Rules, synonyms, stopwords and suggestions start as drafts and can be published now or on a schedule.
+
+![The actions of a rule: an article pinned at position 1, and custom data with the text of a banner](https://raw.githubusercontent.com/jkerb135/xperience-community-lucene-suite/main/docs/assets/images/admin/rule-editor-action-cards.png)
+
+The query tester runs a search as a visitor would and shows which synonyms, stopwords and rules applied.
+
+![The query tester after a search for "chisel": two fired rules above the two results with their scores](https://raw.githubusercontent.com/jkerb135/xperience-community-lucene-suite/main/docs/assets/images/admin/query-tester-developer-rule.png)
+
+### Reports and insights
+
+[Search reports](https://jkerb135.github.io/xperience-community-lucene-suite/search-reports) show what visitors search for, what they click and which searches find nothing, for any period, source, segment and language.
+
+![The Search reports tab: metric cards, the no-result rate per day and the search funnel](https://raw.githubusercontent.com/jkerb135/xperience-community-lucene-suite/main/docs/assets/images/admin/search-reports-overview.png)
+
+[Insights](https://jkerb135.github.io/xperience-community-lucene-suite/insights) rank the queries to fix first, each with buttons for the fixes that suit it.
+
+![The Fix these first table: queries with their issue, the share of searches affected, the rules that already apply and the actions](https://raw.githubusercontent.com/jkerb135/xperience-community-lucene-suite/main/docs/assets/images/admin/search-insights.png)
 
 ## Requirements
 

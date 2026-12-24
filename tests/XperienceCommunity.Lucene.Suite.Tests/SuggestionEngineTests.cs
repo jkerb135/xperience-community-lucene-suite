@@ -13,10 +13,10 @@ public sealed class SuggestionEngineTests
     private static IReadOnlyList<string> Match(IReadOnlyList<SuggestionCandidate> candidates, string? input, int max = 8, params SuggestionBlock[] blocks) =>
         SuggestionEngine.Match([], candidates, blocks, input, 2, max);
 
-    /// <summary>Matches with curated rows (text, enabled, sort order) before the candidates, minimum input length 2.</summary>
+    /// <summary>Matches with curated rows (text, sort order) before the candidates, minimum input length 2.</summary>
     private static IReadOnlyList<string> Merge(
-        (string Text, bool Enabled, int SortOrder)[] curated, IReadOnlyList<SuggestionCandidate> candidates, string? input, int max = 8, params SuggestionBlock[] blocks) =>
-        SuggestionEngine.Match(SuggestionEngine.Curated(curated.Select(row => new CuratedRow(row.Text, row.Enabled, row.SortOrder))), candidates, blocks, input, 2, max);
+        (string Text, int SortOrder)[] curated, IReadOnlyList<SuggestionCandidate> candidates, string? input, int max = 8, params SuggestionBlock[] blocks) =>
+        SuggestionEngine.Match(SuggestionEngine.Curated(curated.Select(row => new CuratedRow(row.Text, row.SortOrder))), candidates, blocks, input, 2, max);
 
     [Fact]
     public void Candidates_DropBrowseOtherPlaceholdersRareAndMostlyEmptyTexts()
@@ -124,7 +124,7 @@ public sealed class SuggestionEngineTests
     public void Curated_ComeFirstInTheirOrder_TiesByText_AndThePopularCopyOfTheirKeyIsLeftOut()
     {
         var candidates = Candidates(("coffee grinder", 90, 0), ("COFFEE BEANS!", 80, 0), ("best coffee", 70, 0));
-        (string, bool, int)[] curated = [("Coffee mugs", true, 2), ("decaf coffee", true, 1), ("coffee beans", true, 2), ("tea", true, 0)];
+        (string, int)[] curated = [("Coffee mugs", 2), ("decaf coffee", 1), ("coffee beans", 2), ("tea", 0)];
 
         Assert.Equal(["decaf coffee", "Coffee mugs", "coffee beans", "coffee grinder", "best coffee"], Merge(curated, candidates, "coffee"));
     }
@@ -133,19 +133,9 @@ public sealed class SuggestionEngineTests
     [Fact]
     public void Blocklist_WinsOverCurated_ByExactEntryAndByWord()
     {
-        (string, bool, int)[] curated = [("coffee acme", true, 1), ("Coffee!", true, 2), ("coffee mugs", true, 3)];
+        (string, int)[] curated = [("coffee acme", 1), ("Coffee!", 2), ("coffee mugs", 3)];
 
         Assert.Equal(["coffee mugs"], Merge(curated, [], "cof", blocks: [new SuggestionBlock("acme", true), new SuggestionBlock("coffee", false)]));
-    }
-
-    // Bug: a disabled suggestion is offered, or it also hides its text's popular copy.
-    [Fact]
-    public void Disabled_IsNeverOffered_ButItsTextCanStillBePopular()
-    {
-        var candidates = Candidates(("coffee beans", 10, 0));
-
-        Assert.Equal(["coffee beans"], Merge([("Coffee beans", false, 1)], candidates, "coffee"));
-        Assert.Empty(Merge([("coffee mugs", false, 1)], [], "coffee"));
     }
 
     // Bug: maximum results or minimum input length apply to the popular part only; no candidates at all hides the curated list.
@@ -153,7 +143,7 @@ public sealed class SuggestionEngineTests
     public void MaxResultsAndMinInputLength_ApplyToTheWholeList_AndNoCandidatesStillSuggestsCurated()
     {
         var candidates = Candidates(("coffee grinder", 90, 0));
-        (string, bool, int)[] curated = [("coffee a", true, 1), ("coffee b", true, 2), ("coffee c", true, 3)];
+        (string, int)[] curated = [("coffee a", 1), ("coffee b", 2), ("coffee c", 3)];
 
         Assert.Equal(["coffee a", "coffee b"], Merge(curated, candidates, "coffee", max: 2));
         Assert.Empty(Merge(curated, candidates, "c"));
@@ -164,7 +154,7 @@ public sealed class SuggestionEngineTests
     [Fact]
     public void OneMatchKeyStoredTwice_IsOfferedOnce_AtItsFirstPlace()
     {
-        (string, bool, int)[] curated = [("coffee mugs", true, 5), ("Coffee Mugs!", true, 1), ("coffee beans", true, 3)];
+        (string, int)[] curated = [("coffee mugs", 5), ("Coffee Mugs!", 1), ("coffee beans", 3)];
 
         Assert.Equal(["Coffee Mugs!", "coffee beans"], Merge(curated, [], "coffee"));
     }

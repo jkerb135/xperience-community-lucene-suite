@@ -97,7 +97,7 @@ public sealed class RelatedItemsTests
     {
         Item securedSource = Source with { Name = "secured-source", ItemGuid = Guid.NewGuid(), Access = SuiteAccess.Roles(["HR"]) };
         var index = await IndexAsync([.. Catalog, Secret, Toy, Hidden, securedSource]);
-        RuleDefinition[] rules = [new(1, HybridSearchTests.Index, 1, true, null, null, [], new RuleActions([], [Hidden.ItemGuid], [], null))];
+        RuleDefinition[] rules = [new(1, HybridSearchTests.Index, 1, Publication.Always, [], new RuleActions([], [Hidden.ItemGuid], [], null))];
         var service = Service(index, Standard, null, rules: rules);
         var tools = new TermQuery(new Term("Kind", "tools"));
 

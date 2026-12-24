@@ -109,7 +109,7 @@ internal static partial class RuleSerializer
     public static RuleParseResult Parse(RuleMetadata metadata, string? conditionsJson, string? actionsJson, Func<RuleNames>? names = null)
     {
         var errors = new List<RuleError>();
-        var (validFrom, validUntil) = ValidateMetadata(metadata, errors);
+        var publication = ValidateMetadata(metadata, errors);
         var named = new List<NamedList>();
         var (match, groups) = StartsWith(conditionsJson, '{') ? ParseGroups(conditionsJson!, errors, named) : ParseConditionList(conditionsJson, errors, named);
         if (names is not null && named.Count > 0)
@@ -140,9 +140,7 @@ internal static partial class RuleSerializer
             metadata.Id,
             metadata.IndexName,
             metadata.Priority,
-            metadata.Enabled,
-            validFrom,
-            validUntil,
+            publication,
             match,
             groups,
             actions,
@@ -293,7 +291,7 @@ internal static partial class RuleSerializer
     private static string MapPath(string root, string? path) =>
         string.IsNullOrEmpty(path) || path == "$" ? root : (root + path[1..]).TrimStart('.');
 
-    private static (DateTime? From, DateTime? Until) ValidateMetadata(RuleMetadata metadata, List<RuleError> errors)
+    private static Publication ValidateMetadata(RuleMetadata metadata, List<RuleError> errors)
     {
         if (string.IsNullOrWhiteSpace(metadata.IndexName) || metadata.IndexName.Length > RuleLimits.IndexNameLength)
         {
@@ -305,14 +303,15 @@ internal static partial class RuleSerializer
             errors.Add(ValidationTexts.PriorityMin.At("metadata.priority"));
         }
 
-        var from = AsUtc(metadata.ValidFromUtc, "metadata.validFromUtc", errors);
-        var until = AsUtc(metadata.ValidUntilUtc, "metadata.validUntilUtc", errors);
-        if (from >= until)
+        var publication = new Publication(
+            AsUtc(metadata.Publication.FromUtc, "metadata.publishedFromUtc", errors),
+            AsUtc(metadata.Publication.UntilUtc, "metadata.publishedUntilUtc", errors));
+        if (publication.Error() is { } error)
         {
-            errors.Add(ValidationTexts.ValidUntilAfterFrom.At("metadata.validUntilUtc"));
+            errors.Add(error.At("metadata.publishedUntilUtc"));
         }
 
-        return (from, until);
+        return publication;
     }
 
     private static DateTime? AsUtc(DateTime? value, string path, List<RuleError> errors)

@@ -11,7 +11,6 @@ import {
   kindsOf,
   limitReason,
   listMessages,
-  moveRow,
   parseFilters,
   parseShowOnly,
   parseSorts,
@@ -34,14 +33,6 @@ import {
 
 const year: FieldOption = { name: "Year", displayName: "Year", kinds: ["values", "range", "sort"], isDate: false };
 const topic: FieldOption = { name: "Topic", displayName: "Topic", kinds: ["values"], isDate: false };
-
-// Bug: reordering scrambles the filters or drops one.
-test("moveRow swaps only the moved row with its neighbor and ignores moves past either end", () => {
-  assert.deepEqual(moveRow(["a", "b", "c"], 2, -1), ["a", "c", "b"]);
-  assert.deepEqual(moveRow(["a", "b", "c"], 0, 1), ["b", "a", "c"]);
-  assert.deepEqual(moveRow(["a", "b", "c"], 0, -1), ["a", "b", "c"]);
-  assert.deepEqual(moveRow(["a", "b", "c"], 2, 1), ["a", "b", "c"]);
-});
 
 // Bug: after a move focus lands on a disabled button (lost to the page) or on another row.
 test("focusAfterMove follows the moved row and switches buttons when it reaches an end", () => {

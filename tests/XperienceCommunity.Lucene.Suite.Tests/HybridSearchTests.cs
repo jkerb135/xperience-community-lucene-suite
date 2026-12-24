@@ -123,7 +123,7 @@ public sealed class HybridSearchTests
     public async Task Hybrid_KeepsHidesAccessShowOnlyAndPins()
     {
         var index = await BuildAsync(Boiler, Toy);
-        RuleDefinition[] rules = [new(1, Index, 1, true, null, null, [], new RuleActions([new RulePin(Hose.ItemGuid, 1)], [Boiler.ItemGuid], [], null))];
+        RuleDefinition[] rules = [new(1, Index, 1, Publication.Always, [], new RuleActions([new RulePin(Hose.ItemGuid, 1)], [Boiler.ItemGuid], [], null))];
 
         var response = await Service(index, Hybrid, Embeddings(), rules: rules).SearchAsync(Request("water") with { ShowOnly = new TermQuery(new Term("Kind", "tools")) });
 

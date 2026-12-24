@@ -149,6 +149,7 @@ export const RowBlock = ({
   count,
   editable,
   buttonRef,
+  dragHandle,
   onMove,
   onRemove,
   onBlur,
@@ -162,6 +163,8 @@ export const RowBlock = ({
   readonly count: number;
   readonly editable: boolean;
   readonly buttonRef: (name: string) => RefObject<HTMLButtonElement>;
+  /** The row's drag handle from SortableList, shown before the heading; omitted for rows that are not dragged. */
+  readonly dragHandle?: ReactNode;
   /** Omitted for rows whose order doesn't matter. */
   readonly onMove?: (delta: -1 | 1) => void;
   readonly onRemove: () => void;
@@ -170,8 +173,11 @@ export const RowBlock = ({
 }) => (
   <div role="group" aria-labelledby={`${id}-title`} onBlur={onBlur} style={BLOCK}>
     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: Spacing.S, marginBottom: Spacing.L }}>
-      <div role="heading" aria-level={3} id={`${id}-title`} style={TEXT}>
-        <Headline size={HeadlineSize.S}>{title}</Headline>
+      <div style={{ display: "flex", alignItems: "center", gap: Spacing.XS, minWidth: 0 }}>
+        {dragHandle}
+        <div role="heading" aria-level={3} id={`${id}-title`} style={TEXT}>
+          <Headline size={HeadlineSize.S}>{title}</Headline>
+        </div>
       </div>
       {editable && (
         <div style={{ display: "flex", flexWrap: "nowrap", gap: Spacing.XS }}>

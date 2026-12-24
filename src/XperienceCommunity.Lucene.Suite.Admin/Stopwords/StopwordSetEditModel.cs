@@ -2,6 +2,7 @@ using System.Globalization;
 
 using Kentico.Xperience.Admin.Base.FormAnnotations;
 
+using XperienceCommunity.Lucene.Suite.Admin.Publishing;
 using XperienceCommunity.Lucene.Suite.Admin.Resources;
 using XperienceCommunity.Lucene.Suite.Admin.Rules;
 using XperienceCommunity.Lucene.Suite.Rules;
@@ -11,10 +12,14 @@ namespace XperienceCommunity.Lucene.Suite.Admin.Stopwords;
 
 /// <summary>
 /// The stopword set form. A new set starts from an empty list or from a language preset; an existing set (which carries
-/// <see cref="LoadedVersion"/>) shows only its name, words and Enabled.
+/// <see cref="LoadedVersion"/>) shows only its name and words.
 /// </summary>
 public sealed class StopwordSetEditModel
 {
+    /// <summary>Display only: the publish status and its actions above the form. Never mapped to or from the stored set.</summary>
+    [PublishStatusComponent(Label = "{$lucenesuite.admin.publish.field.status$}", Order = 0)]
+    public string? Status { get; set; }
+
     /// <summary>The <see cref="StartFrom"/> value of a set that starts with no words.</summary>
     public const string FromEmpty = "empty";
 
@@ -63,27 +68,22 @@ public sealed class StopwordSetEditModel
     [VisibleIfNotEqualTo(nameof(StartFrom), FromPreset)]
     [StopwordWordsComponent(Label = "{$lucenesuite.admin.stopwords.column.words$}", ExplanationText = "{$lucenesuite.admin.stopwords.field.words.explanation$}", Order = 6)]
     public string Words { get; set; } = string.Empty;
-
-    /// <summary>Whether searches use the set.</summary>
-    [CheckBoxComponent(Label = "{$lucenesuite.admin.common.enabled$}", Order = 7)]
-    public bool Enabled { get; set; } = true;
 }
 
 /// <summary>The stored fields of a stopword set, decoupled from <see cref="StopwordSetInfo"/> (which needs a running Kentico instance).</summary>
 /// <param name="StopwordSetId">Primary key; 0 for an unsaved set.</param>
 /// <param name="Name">Name shown to marketers.</param>
 /// <param name="Words">Stored words JSON, as written.</param>
-/// <param name="Enabled">Whether searches use the set.</param>
 /// <param name="LastModified">Last change, the concurrency token.</param>
-internal sealed record StoredStopwordSet(int StopwordSetId, string Name, string Words, bool Enabled, DateTime LastModified)
+internal sealed record StoredStopwordSet(int StopwordSetId, string Name, string Words, DateTime LastModified)
 {
     /// <summary>An unsaved set.</summary>
-    public static StoredStopwordSet New { get; } = new(0, string.Empty, "[]", true, default);
+    public static StoredStopwordSet New { get; } = new(0, string.Empty, "[]", default);
 
     /// <summary>Reads the stored fields of a row.</summary>
     /// <param name="set">The row.</param>
     /// <returns>Its stored fields.</returns>
-    public static StoredStopwordSet From(StopwordSetInfo set) => new(set.StopwordSetID, set.Name, set.Words, set.Enabled, set.LastModified);
+    public static StoredStopwordSet From(StopwordSetInfo set) => new(set.StopwordSetID, set.Name, set.Words, set.LastModified);
 
     /// <summary>Writes these fields to a row (in memory; the caller saves it).</summary>
     /// <param name="set">The row to update.</param>
@@ -91,7 +91,6 @@ internal sealed record StoredStopwordSet(int StopwordSetId, string Name, string 
     {
         set.Name = Name;
         set.Words = Words;
-        set.Enabled = Enabled;
     }
 }
 
@@ -131,7 +130,6 @@ internal static class StopwordSetEditMapping
         {
             Name = set.Name,
             Words = !readable || string.IsNullOrWhiteSpace(set.Words) || set.Words.Trim() == "[]" ? string.Empty : set.Words,
-            Enabled = set.Enabled,
             LoadedVersion = VersionOf(set),
             UnreadableWords = readable ? null : Clip(set.Words),
         };
@@ -185,15 +183,14 @@ internal static class StopwordSetEditMapping
         : name.Trim().Length > StopwordSetInfo.NameMaxLength ? [new RuleError("name", LuceneSuiteAdminResources.Format("lucenesuite.admin.stopwords.field.name.toolong", StopwordSetInfo.NameMaxLength))]
         : [];
 
-    /// <summary>The row's new values: validated name, normalized words and the Enabled flag.</summary>
+    /// <summary>The row's new values: validated name and normalized words.</summary>
     /// <param name="result">A valid <see cref="Validate"/> result.</param>
-    /// <param name="enabled">Whether searches use the set.</param>
     /// <param name="stored">The row before the change.</param>
     /// <returns>The new stored fields.</returns>
     /// <exception cref="ArgumentException"><paramref name="result"/> is invalid.</exception>
-    public static StoredStopwordSet Apply(StopwordSetEditResult result, bool enabled, StoredStopwordSet stored) =>
+    public static StoredStopwordSet Apply(StopwordSetEditResult result, StoredStopwordSet stored) =>
         result is { Name: { } name, Words: { } words }
-            ? stored with { Name = name, Words = StopwordSerializer.SerializeWords(words), Enabled = enabled }
+            ? stored with { Name = name, Words = StopwordSerializer.SerializeWords(words) }
             : throw new ArgumentException("Only a valid result can be applied.", nameof(result));
 
     /// <summary>Clips stored text for display.</summary>

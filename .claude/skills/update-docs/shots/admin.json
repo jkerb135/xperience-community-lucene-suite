@@ -211,7 +211,7 @@
     },
     "steps": [
       {
-        "waitFor": "#chartdiv canvas, #chartdiv svg"
+        "waitFor": "[role=\"img\"] canvas"
       },
       {
         "click": "[aria-label=\"Quality metrics\"] button"
@@ -226,6 +226,7 @@
     ],
     "scale": 0.75
   },
+  {"name": "search-insights", "url": "http://heartwood.localhost:41413/admin/site-search/indexes/2/reports", "path": "docs/assets/images/admin/search-insights.png", "viewport": {"width": 1440, "height": 2000}, "steps": [{"waitFor": "section[aria-label=\"Top findings\"] [data-testid^=\"table-cell-\"]"}, {"scrollTo": "[class*=\"card___\"]:has(section[aria-label=\"Top findings\"])"}], "clip": {"selector": "[class*=\"card___\"]:has(section[aria-label=\"Top findings\"])", "padding": 8}, "redact": ["[data-testid=\"account-panel\"]"]},
   {
     "name": "search-reports-source",
     "url": "http://heartwood.localhost:41413/admin/site-search/indexes/2/reports",
@@ -258,7 +259,7 @@
     },
     "steps": [
       {
-        "waitFor": "#chartdiv canvas, #chartdiv svg"
+        "waitFor": "[role=\"img\"] canvas"
       },
       {
         "click": "button[data-testid=\"DidYouMean\"]"
@@ -289,7 +290,7 @@
     },
     "steps": [
       {
-        "waitFor": "#chartdiv canvas, #chartdiv svg"
+        "waitFor": "[role=\"img\"] canvas"
       },
       {
         "waitFor": "button[aria-label$=\"as a suggestion\"]"
@@ -612,7 +613,7 @@
     },
     "steps": [
       {
-        "waitFor": "#chartdiv canvas, #chartdiv svg"
+        "waitFor": "[role=\"img\"] canvas"
       },
       {
         "click": "button[aria-label=\"Review with AI\"]"
@@ -724,5 +725,6 @@
       "[data-testid=\"account-panel\"]"
     ],
     "scale": 0.75
-  }
+  },
+  {"name": "rule-editor-action-cards", "url": "http://heartwood.localhost:41413/admin/site-search/indexes/2/rules/11", "path": "docs/assets/images/admin/rule-editor-action-cards.png", "viewport": {"width": 1440, "height": 2200}, "steps": [{"waitFor": "form [data-testid=\"Actions\"] input[id$=\"position\"]"}], "clip": {"selector": "form [data-testid=\"Actions\"]", "padding": 8}, "redact": ["[data-testid=\"account-panel\"]"]}
 ]

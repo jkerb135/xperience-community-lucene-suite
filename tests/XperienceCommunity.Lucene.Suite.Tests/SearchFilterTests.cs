@@ -202,7 +202,7 @@ public sealed class SearchFilterTests(ITestOutputHelper output)
         var index = Build(Products);
         var request = Request("product") with { Filters = [SuiteFilter.Equal("Kind", "tools")] };
         var hidden = Products[2].Guid;
-        var rule = new RuleDefinition(1, Index, 1, true, null, null, [],
+        var rule = new RuleDefinition(1, Index, 1, Publication.Always, [],
             new RuleActions([], [hidden], [new RuleBoost("Title", "8", 100)], null, true));
 
         var response = Search(index, request, rule);
@@ -329,7 +329,7 @@ public sealed class SearchFilterTests(ITestOutputHelper output)
     private static SuiteSearchRequest Request(string? query) => new() { IndexName = Index, Query = query, TrackAnalytics = false, PageSize = 20 };
 
     private static RuleDefinition Rule(Guid pin, bool respectFilters = true, int id = 1, int position = 1) =>
-        new(id, Index, id, true, null, null, [], new RuleActions([new RulePin(pin, position)], [], [], null, respectFilters));
+        new(id, Index, id, Publication.Always, [], new RuleActions([new RulePin(pin, position)], [], [], null, respectFilters));
 
     private static int FacetCount(SuiteSearchResponse response, string label) =>
         response.Facets.Single(facet => facet.Dimension == Category).Values.SingleOrDefault(value => value.Label == label)?.Count ?? 0;

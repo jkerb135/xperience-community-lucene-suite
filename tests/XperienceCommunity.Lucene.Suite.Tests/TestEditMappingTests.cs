@@ -11,8 +11,8 @@ public sealed class TestEditMappingTests
     [InlineData("tests.variants.sum", "The traffic must add up to 100% (it adds up to 90%).", 90)]
     [InlineData("tests.variants.count", "A test needs 2 to 4 variants, control included.", 2, 4)]
     [InlineData("tests.ranking.unregistered", "This ranking method is not registered on the site. Choose another, or ask a developer to register Acme.Rank.", "Acme.Rank")]
-    [InlineData("tests.rules.notenabled", "This rule is no longer enabled, so it can't be turned off. Remove it from this list.")]
-    [InlineData("tests.rules.notdisabled", "This rule is now enabled for everyone, so it can't be turned on for this variant only. Remove it from this list.")]
+    [InlineData("tests.rules.notenabled", "This rule is no longer published, so it can't be turned off. Remove it from this list.")]
+    [InlineData("tests.rules.notdisabled", "This rule is now published for everyone, so it can't be turned on for this variant only. Remove it from this list.")]
     [InlineData("tests.rules.both", "This rule is in both lists. Remove it from one.")]
     [InlineData("rule.unknown", "This rule was deleted. Remove it from this list.")]
     public void RewordedReasons_UseTheTestEditorsWording(string code, string expected, params object[] arguments)

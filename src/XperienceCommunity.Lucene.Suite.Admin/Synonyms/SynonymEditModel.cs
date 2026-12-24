@@ -2,6 +2,7 @@ using System.Globalization;
 
 using Kentico.Xperience.Admin.Base.FormAnnotations;
 
+using XperienceCommunity.Lucene.Suite.Admin.Publishing;
 using XperienceCommunity.Lucene.Suite.Admin.Rules;
 using XperienceCommunity.Lucene.Suite.Synonyms;
 
@@ -10,6 +11,10 @@ namespace XperienceCommunity.Lucene.Suite.Admin.Synonyms;
 /// <summary>The synonym editor form.</summary>
 public sealed class SynonymEditModel
 {
+    /// <summary>Display only: the publish status and its actions above the form. Never mapped to or from the stored synonym.</summary>
+    [PublishStatusComponent(Label = "{$lucenesuite.admin.publish.field.status$}", Order = 0)]
+    public string? Status { get; set; }
+
     /// <summary>Stored kind: <see cref="SynonymSerializer.TwoWay"/> or <see cref="SynonymSerializer.OneWay"/>.</summary>
     [SynonymKindValidationRule]
     [RadioGroupComponent(
@@ -32,30 +37,28 @@ public sealed class SynonymEditModel
     [SynonymTermsComponent(Label = "{$lucenesuite.admin.synonyms.column.terms$}", ExplanationText = "{$lucenesuite.admin.synonyms.field.terms.explanation$}", Order = 3)]
     public string Terms { get; set; } = string.Empty;
 
-    /// <summary>Whether searches use the synonym.</summary>
-    [CheckBoxComponent(Label = "{$lucenesuite.admin.common.enabled$}", Order = 4)]
-    public bool Enabled { get; set; } = true;
-
     /// <summary>The stored row's LastModified when the form was loaded; a mismatch at save means someone else changed the synonym.</summary>
     [RuleHiddenComponent(Order = 5)]
     public string? LoadedVersion { get; set; }
 }
 
-/// <summary>The stored fields of a synonym, decoupled from <see cref="SynonymInfo"/> (which needs a running Kentico instance).</summary>
-internal sealed record StoredSynonym(int SynonymId, string Kind, string Input, string Terms, bool Enabled, DateTime LastModified)
+/// <summary>
+/// The stored fields of a synonym a save writes, decoupled from <see cref="SynonymInfo"/> (which needs a running Kentico instance); its
+/// publication is changed only by the publish commands.
+/// </summary>
+internal sealed record StoredSynonym(int SynonymId, string Kind, string Input, string Terms, DateTime LastModified)
 {
     /// <summary>An unsaved synonym.</summary>
-    public static StoredSynonym New { get; } = new(0, SynonymSerializer.TwoWay, string.Empty, "[]", true, default);
+    public static StoredSynonym New { get; } = new(0, SynonymSerializer.TwoWay, string.Empty, "[]", default);
 
     public static StoredSynonym From(SynonymInfo synonym) =>
-        new(synonym.SynonymID, synonym.Kind, synonym.Input, synonym.Terms, synonym.Enabled, synonym.LastModified);
+        new(synonym.SynonymID, synonym.Kind, synonym.Input, synonym.Terms, synonym.LastModified);
 
     public void CopyTo(SynonymInfo synonym)
     {
         synonym.Kind = Kind;
         synonym.Input = Input;
         synonym.Terms = Terms;
-        synonym.Enabled = Enabled;
     }
 }
 
@@ -73,7 +76,6 @@ internal static class SynonymEditMapping
         Kind = synonym.Kind,
         Input = string.IsNullOrEmpty(synonym.Input) ? null : synonym.Input,
         Terms = synonym.Terms is null or "" or "[]" ? string.Empty : synonym.Terms,
-        Enabled = synonym.Enabled,
         LoadedVersion = VersionOf(synonym),
     };
 
@@ -82,11 +84,10 @@ internal static class SynonymEditMapping
         SynonymSerializer.Parse(id, indexName, kind, kind == SynonymSerializer.OneWay ? input : null, terms);
 
     /// <summary>The row's new values: normalized terms, and Input only for one-way synonyms.</summary>
-    public static StoredSynonym Apply(SynonymDefinition definition, bool enabled, StoredSynonym stored) => stored with
+    public static StoredSynonym Apply(SynonymDefinition definition, StoredSynonym stored) => stored with
     {
         Kind = definition.Kind == SynonymKind.OneWay ? SynonymSerializer.OneWay : SynonymSerializer.TwoWay,
         Input = definition.Input ?? string.Empty,
         Terms = SynonymSerializer.SerializeTerms(definition.Terms),
-        Enabled = enabled,
     };
 }

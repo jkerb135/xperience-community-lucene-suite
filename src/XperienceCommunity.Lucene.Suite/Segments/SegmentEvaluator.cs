@@ -143,7 +143,7 @@ internal class SegmentEvaluator(
     /// from CI/CD could hold it).
     /// </returns>
     internal static RuleDefinition? Parse(int segmentId, string conditions) =>
-        RuleSerializer.Parse(new RuleMetadata(segmentId, "segment", 1, true, null, null), conditions, NoActions).Definition is { } definition
+        RuleSerializer.Parse(new RuleMetadata(segmentId, "segment", 1, Publication.Always), conditions, NoActions).Definition is { } definition
         && !definition.Groups.Any(group => group.Typed.Any(entry => string.Equals(entry.Type, RulePresets.QueryMatchesField, StringComparison.OrdinalIgnoreCase)))
             ? definition
             : null;

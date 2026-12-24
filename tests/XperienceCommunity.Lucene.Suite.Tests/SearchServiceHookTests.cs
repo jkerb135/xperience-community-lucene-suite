@@ -38,7 +38,7 @@ public sealed class SearchServiceHookTests
     public async Task OnSearching_ChangesWhatRulesThePinsAndTheSearchSee()
     {
         // The rule on the query "product" boosts "product 8" and pins a toy; only the hook sets that query and the tools-only filter.
-        var rule = new RuleDefinition(1, Index, 1, true, null, null, [new RuleQueryCondition(RuleAnchoring.Is, "product", [], null)],
+        var rule = new RuleDefinition(1, Index, 1, Publication.Always, [new RuleQueryCondition(RuleAnchoring.Is, "product", [], null)],
             new RuleActions([new RulePin(Items[1], 1)], [], [new RuleBoost("Title", "8", 100)], null, true));
         var service = Service([rule]);
         service.Searching = request => request with { Query = "product", Filters = [SuiteFilter.Equal("Kind", "tools")] };
@@ -85,7 +85,7 @@ public sealed class SearchServiceHookTests
     public async Task BuildQuery_CannotWidenPastFiltersAccessOrHides_NorDropPins()
     {
         // tools with Stock <= 7 are 0, 2, 4, 6; the rule hides 2 and pins 4 first, so 0, 4 and 6 remain.
-        var rule = new RuleDefinition(1, Index, 1, true, null, null, [],
+        var rule = new RuleDefinition(1, Index, 1, Publication.Always, [],
             new RuleActions([new RulePin(Items[4], 1)], [Items[2]], [], null, true));
         var request = Request("product") with { Filters = [SuiteFilter.IntRange("Stock", null, 7)] };
         Action<IServiceCollection> toolsOnly = services => services.AddSiteAccess(new RegisterAccessFilterAttribute(typeof(ToolsOnly)));
@@ -111,7 +111,7 @@ public sealed class SearchServiceHookTests
     public async Task FallbackSearch_AlsoUsesBuildQuery()
     {
         // The first query build fails with a rule fired, so the Suite searches again without rules; that search still runs the hook.
-        var rule = new RuleDefinition(1, Index, 1, true, null, null, [], new RuleActions([], [], [new RuleBoost("Title", "8", 100)], null, true));
+        var rule = new RuleDefinition(1, Index, 1, Publication.Always, [], new RuleActions([], [], [new RuleBoost("Title", "8", 100)], null, true));
         var service = Service([rule], new FailFirst());
         service.Build = (ranked, _) => new BoostingQuery(ranked, new TermQuery(new Term("Title", "3")), 100f);
 
@@ -125,7 +125,7 @@ public sealed class SearchServiceHookTests
     [Fact]
     public async Task FailingBuildQuery_ReachesTheCaller_OnceAndWithoutARulesWarning()
     {
-        var rule = new RuleDefinition(1, Index, 1, true, null, null, [], new RuleActions([], [], [new RuleBoost("Title", "8", 100)], null, true));
+        var rule = new RuleDefinition(1, Index, 1, Publication.Always, [], new RuleActions([], [], [new RuleBoost("Title", "8", 100)], null, true));
         var logger = new RecordingLogger<SuiteSearchService>();
         var service = Service([rule], logger: logger);
 
@@ -171,7 +171,7 @@ public sealed class SearchServiceHookTests
     public async Task ShowOnly_HidesAPinOutsideIt_EvenWhenItsRuleIgnoresFilters()
     {
         // The rule pins a toy and turns "Pins respect filters" off, so a typed filter alone would still show it.
-        var rule = new RuleDefinition(1, Index, 1, true, null, null, [], new RuleActions([new RulePin(Items[1], 1)], [], [], null, false));
+        var rule = new RuleDefinition(1, Index, 1, Publication.Always, [], new RuleActions([new RulePin(Items[1], 1)], [], [], null, false));
         var filtered = await Service([rule]).SearchAsync(Request("product") with { Filters = [SuiteFilter.Equal("Kind", "tools")] });
 
         var scoped = await Service([rule]).SearchAsync(Request("product") with { ShowOnly = Kind("tools") });

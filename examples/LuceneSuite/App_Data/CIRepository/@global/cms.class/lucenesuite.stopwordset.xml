@@ -8,8 +8,9 @@
       <field column="IndexName" columnsize="200" columntype="text" enabled="true" guid="97cf09d9-a073-4881-961c-97bd72f952b1" visible="true" />
       <field column="Name" columnsize="200" columntype="text" enabled="true" guid="d5ed9573-3ec1-461b-9d9b-583b807749ef" visible="true" />
       <field column="Words" columntype="longtext" enabled="true" guid="0c83fbb9-a3bc-4101-bdda-f39ced9d7c03" visible="true" />
-      <field column="Enabled" columntype="boolean" enabled="true" guid="8a262146-0642-4707-963e-2e9e0ca0a14f" visible="true" />
       <field column="LastModified" columntype="datetime" enabled="true" guid="56b9e369-f8b4-45f8-a894-dc558b1942fd" visible="true" />
+      <field allowempty="true" column="PublishedFromUtc" columntype="datetime" enabled="true" guid="2a425e17-83e3-43f8-8f0c-7ebbd1de451e" visible="true" />
+      <field allowempty="true" column="PublishedUntilUtc" columntype="datetime" enabled="true" guid="e5eda64a-3880-41f8-8dfe-07bf9ab4e247" visible="true" />
     </form>
   </ClassFormDefinition>
   <ClassGUID>d06a3e0d-c0cd-42c1-afef-76d374dd5d6d</ClassGUID>

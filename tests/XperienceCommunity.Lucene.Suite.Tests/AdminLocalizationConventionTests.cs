@@ -94,7 +94,6 @@ public sealed partial class AdminLocalizationConventionTests
         ["RuleListing.cs: $\"Index: {indexName}. {action}: {changes.Count} changed, {failed.Count} failed.\""] = "Event log entry.",
         ["RuleListing.cs: \"Failed:\""] = "Event log entry.",
         ["RuleListing.cs: $\"{header} (part {i + 1} of {parts.Count}){part}\""] = "Event log entry.",
-        ["RuleListing.cs: $\"{before.Id} · {before.Name} · deleted (priority {before.Priority}, enabled {before.Enabled}, valid from {Date(before.ValidFromUtc)}, valid until {Date(before.ValidUntilUtc)})\""] = "Event log entry.",
         ["QueryTesterAccess.cs: \"yyyy-MM-dd HH:mm\""] = "Date format of an access filter's rule, with UTC.",
         ["RuleListing.cs: \"yyyy-MM-dd HH:mm\""] = "Date format of the event log entry.",
         ["TestListingPage.cs: \"Variants\""] = "Column name the listing sorts and loads by, not shown.",

@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
-import { Headline, HeadlineSize, Spacing } from "@kentico/xperience-admin-components";
+import { BorderRadius, Headline, HeadlineSize, Spacing } from "@kentico/xperience-admin-components";
+import { FontSize, LineHeight, Shadow } from "../layout.ts";
 import type { Tone } from "./report.ts";
 import { text } from "../text.ts";
 
@@ -64,3 +65,31 @@ export const DeltaText = ({ text, tone, onAccent }: { text: string; tone: Tone; 
 
 // Module-level so the callback ref is stable: it focuses a panel's content once, when it mounts.
 export const focusOnMount = (element: HTMLElement | null) => element?.focus();
+
+/** The surface of a figure card: rounded, bordered paper with a light lift. A selected card overrides its border, background and shadow. */
+export const CARD: CSSProperties = {
+  display: "flex",
+  flexDirection: "column",
+  gap: Spacing.S,
+  padding: Spacing.L,
+  borderRadius: BorderRadius.RadiusL,
+  border: BORDER,
+  background: "var(--color-paper-background)",
+  boxShadow: Shadow.XS,
+  color: "var(--color-text-default-on-light)",
+};
+
+/** The headline figure of a card. */
+export const FIGURE: CSSProperties = { fontSize: FontSize.XL, lineHeight: LineHeight.XXL, fontWeight: 700, fontVariantNumeric: "tabular-nums" };
+
+/** The explaining line under a card's figure. */
+export const CARD_NOTE: CSSProperties = { fontSize: FontSize.S, lineHeight: LineHeight.L, color: "var(--color-text-low-emphasis)" };
+
+/** A card that only shows a figure: its caption, the value and what the value means. */
+export const StatCard = ({ caption, value, description }: { caption: string; value: string; description: string }) => (
+  <div style={CARD}>
+    <Eyebrow>{caption}</Eyebrow>
+    <span style={FIGURE}>{value}</span>
+    <span style={CARD_NOTE}>{description}</span>
+  </div>
+);

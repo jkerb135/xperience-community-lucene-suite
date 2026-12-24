@@ -473,7 +473,7 @@ public sealed class RuleEvaluationSearchTests
 
     private static RuleDefinition Rule(int id, string? conditions, string? actions)
     {
-        var result = RuleSerializer.Parse(new RuleMetadata(id, Index, 1, true, null, null), conditions, actions);
+        var result = RuleSerializer.Parse(new RuleMetadata(id, Index, 1, Publication.Always), conditions, actions);
         Assert.Empty(result.Errors);
         return result.Definition!;
     }

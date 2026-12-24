@@ -12,7 +12,7 @@ using XperienceCommunity.Lucene.Suite.Synonyms;
 namespace XperienceCommunity.Lucene.Suite.Synonyms;
 
 /// <summary>A two-way synonym group or a one-way synonym of one Lucene index, stored in module class <c>LuceneSuite.Synonym</c>.</summary>
-public class SynonymInfo : AbstractInfo<SynonymInfo, IInfoProvider<SynonymInfo>>
+public class SynonymInfo : AbstractInfo<SynonymInfo, IInfoProvider<SynonymInfo>>, IPublishable
 {
     /// <summary>Object type identifier.</summary>
     public const string OBJECT_TYPE = "lucenesuite.synonym";
@@ -111,12 +111,20 @@ public class SynonymInfo : AbstractInfo<SynonymInfo, IInfoProvider<SynonymInfo>>
         set => SetValue(nameof(Terms), value);
     }
 
-    /// <summary>Whether searches use the synonym.</summary>
+    /// <summary>When the synonym went or goes live, in UTC; null for a draft. The column holds server-local time, as Kentico's forms and CI/CD expect.</summary>
     [DatabaseField]
-    public virtual bool Enabled
+    public virtual DateTime? PublishedFromUtc
     {
-        get => ValidationHelper.GetBoolean(GetValue(nameof(Enabled)), false, CultureInfo.InvariantCulture);
-        set => SetValue(nameof(Enabled), value);
+        get => ServerTime.ToUtc(GetValue(nameof(PublishedFromUtc)) as DateTime?);
+        set => SetValue(nameof(PublishedFromUtc), ServerTime.FromUtc(value));
+    }
+
+    /// <summary>When the synonym stopped or stops being live, in UTC; null while it stays live. The column holds server-local time.</summary>
+    [DatabaseField]
+    public virtual DateTime? PublishedUntilUtc
+    {
+        get => ServerTime.ToUtc(GetValue(nameof(PublishedUntilUtc)) as DateTime?);
+        set => SetValue(nameof(PublishedUntilUtc), ServerTime.FromUtc(value));
     }
 
     /// <summary>Last change, maintained by Kentico.</summary>

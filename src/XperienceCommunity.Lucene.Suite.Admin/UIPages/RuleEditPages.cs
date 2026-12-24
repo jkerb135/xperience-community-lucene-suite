@@ -10,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using XperienceCommunity.Lucene.Suite.AbTesting;
 using XperienceCommunity.Lucene.Suite.Admin;
+using XperienceCommunity.Lucene.Suite.Admin.Publishing;
 using XperienceCommunity.Lucene.Suite.Admin.Resources;
 using XperienceCommunity.Lucene.Suite.Admin.Rules;
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
@@ -118,12 +119,15 @@ public abstract class RuleEditPageBase(
     /// <inheritdoc />
     public override async Task ConfigurePage()
     {
-        if (!(await permissionEvaluator.Evaluate(SiteSearchPermissions.MANAGE_RULES)).Succeeded)
+        bool canManage = (await permissionEvaluator.Evaluate(SiteSearchPermissions.MANAGE_RULES)).Succeeded;
+        if (!canManage)
         {
             PageConfiguration.EditMode = FormEditMode.ReadOnly;
             PageConfiguration.SubmitConfiguration.Visible = false;
         }
 
+        // Publish sits beside Save in the toolbar, like in the content hub.
+        PublishEditTemplateAction.AddTo(PageConfiguration, EditedRuleId is { } id ? FindRule(id) : null, canManage, DateTime.UtcNow);
         await base.ConfigurePage();
     }
 
@@ -141,13 +145,16 @@ public abstract class RuleEditPageBase(
             component.IndexIdentifier = IndexIdentifier;
         }
 
+        var rule = EditedRuleId is { } id ? FindRule(id) : null;
+        PublishStatusFormComponent.Configure(items, rule, DateTime.UtcNow);
+
         // Saving stays allowed while a test changes the rule; the callout says what the test does with it.
-        if (EditedRuleId is { } id && FindRule(id) is { } rule
+        if (rule is not null
             && serviceProvider.GetRequiredService<TestProvider>().RulesInRunningTest(rule.IndexName).TryGetValue(rule.RuleGuid, out var changes))
         {
-            foreach (var status in items.OfType<RuleStatusFormComponent>())
+            foreach (var status in items.OfType<PublishStatusFormComponent>())
             {
-                status.InTest = RuleStatusFormComponent.InTestLines(changes);
+                status.Notices = InTestLines(changes);
             }
         }
 
@@ -183,11 +190,24 @@ public abstract class RuleEditPageBase(
         return ResponseFrom(new RuleJsonValidationResult(LuceneSuiteAdminResources.Localized(errors)));
     }
 
-    /// <summary>The status of the form's current (unsaved) Enabled and validity values, now; display only, so read-only viewers get it too.</summary>
-    [PageCommand(Permission = SystemPermissions.VIEW)]
-    public Task<ICommandResponse<RuleStatusResult>> RuleStatus(RuleStatusArguments arguments) =>
-        Task.FromResult(ResponseFrom(RuleStatusFormComponent.Describe(
-            arguments.Enabled, RuleStatusFormComponent.ParseUtc(arguments.ValidFromUtc), RuleStatusFormComponent.ParseUtc(arguments.ValidUntilUtc), DateTime.UtcNow)));
+    /// <summary>Publishes, schedules or unpublishes the saved rule.</summary>
+    /// <param name="arguments">The action, the version the page loaded and the dates of a schedule.</param>
+    /// <returns>A reload of the page with a success message; why nothing changed, shown by the toolbar's publish button.</returns>
+    [PageCommand(Permission = SiteSearchPermissions.MANAGE_RULES)]
+    public Task<ICommandResponse> Publish(PublishArguments arguments)
+    {
+        var rule = EditedRuleId is { } id ? FindRule(id) : null;
+        var outcome = PublishCommand.Run(rule, arguments, DateTime.UtcNow, () => rules.Set(rule!));
+        return Task.FromResult<ICommandResponse>(outcome.Refused is { } refused ? ResponseFrom(refused) : NavigateTo(EditUrl(rule!.RuleID), refetchAllTemplates: true).AddSuccessMessage(outcome.Message!));
+    }
+
+    /// <summary>What a running test's variants do with a rule, as the rule form's tip says it.</summary>
+    /// <param name="changes">Each variant's change of the rule.</param>
+    /// <returns>One line per change: "Variant B of "{test}" turns this rule off for its visitors while the test runs."</returns>
+    internal static IReadOnlyList<string> InTestLines(IEnumerable<TestRuleChange> changes) => [.. changes.Select(change => LuceneSuiteAdminResources.Format(
+        change.TurnsOn ? "lucenesuite.admin.rules.intest.on" : "lucenesuite.admin.rules.intest.off",
+        change.VariantKey.ToUpperInvariant(),
+        change.TestName))];
 
     /// <summary>Every registered condition and action type with its name, description and icon in the editor's admin language; display only, so read-only viewers get it too.</summary>
     [PageCommand(Permission = SystemPermissions.VIEW)]
@@ -235,7 +255,7 @@ public abstract class RuleEditPageBase(
         var stored = EditedRuleId is null ? StoredRule.New : StoredRule.From(rule);
         if (EditedRuleId is not null && RuleEditMapping.IsStale(model.LoadedVersion, stored))
         {
-            formItems.OfType<RuleStatusFormComponent>().Single().Conflict = true;
+            formItems.OfType<PublishStatusFormComponent>().Single().Conflict = true;
             return await Failure(formItems, ConcurrencyMessage);
         }
 
@@ -252,15 +272,18 @@ public abstract class RuleEditPageBase(
         rules.Set(rule);
 
         // Kentico's client ignores the items of a successful submit, so an edit reloads the page (refetched even at the same URL) to get the new version token.
-        string url = pageLinkGenerator.GetPath<RuleEditPage>(new PageParameterValues
-        {
-            { typeof(SearchTuningSectionPage), IndexIdentifier },
-            { typeof(RuleEditPage), rule.RuleID },
-        });
-        return NavigateTo(url, refetchAllTemplates: EditedRuleId is not null).AddSuccessMessage(EditedRuleId is null
+        return NavigateTo(EditUrl(rule.RuleID), refetchAllTemplates: EditedRuleId is not null).AddSuccessMessage(EditedRuleId is null
             ? LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.edit.created")
             : LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.edit.saved"));
     }
+
+    /// <summary>The edit page of a rule of this page's index.</summary>
+    /// <param name="ruleId">The rule.</param>
+    private string EditUrl(int ruleId) => pageLinkGenerator.GetPath<RuleEditPage>(new PageParameterValues
+    {
+        { typeof(SearchTuningSectionPage), IndexIdentifier },
+        { typeof(RuleEditPage), ruleId },
+    });
 
     /// <summary>The registered condition and action types.</summary>
     private RuleTypeRegistry Registry => serviceProvider.GetRequiredService<RuleTypeRegistry>();

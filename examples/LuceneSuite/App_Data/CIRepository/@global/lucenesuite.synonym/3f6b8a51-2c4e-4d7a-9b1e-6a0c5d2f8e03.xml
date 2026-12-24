@@ -1,0 +1,11 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<lucenesuite.synonym>
+  <IndexName>HeartwoodUK</IndexName>
+  <Input />
+  <Kind>twoWay</Kind>
+  <PublishedFromUtc>2026-01-01 00:00:00Z</PublishedFromUtc>
+  <SynonymGuid>3f6b8a51-2c4e-4d7a-9b1e-6a0c5d2f8e03</SynonymGuid>
+  <Terms>
+    <![CDATA[["centre","center"]]]>
+  </Terms>
+</lucenesuite.synonym>

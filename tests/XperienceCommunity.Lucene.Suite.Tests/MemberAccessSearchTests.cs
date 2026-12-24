@@ -71,7 +71,7 @@ public sealed class MemberAccessSearchTests
     public async Task PinsTotalsAndFacetCounts_LeaveOutWhatTheVisitorMayNotSee()
     {
         var billing = Documents.Single(document => document.Name == "billing").ItemGuid;
-        var pin = new RuleDefinition(1, Index, 1, true, null, null, [new RuleQueryCondition(RuleAnchoring.Is, "report", [], null)],
+        var pin = new RuleDefinition(1, Index, 1, Publication.Always, [new RuleQueryCondition(RuleAnchoring.Is, "report", [], null)],
             new RuleActions([new RulePin(billing, 1)], [], [], null, false));
 
         var response = await Service("jane", ["HR"], rules: [pin]).SearchAsync(Request());

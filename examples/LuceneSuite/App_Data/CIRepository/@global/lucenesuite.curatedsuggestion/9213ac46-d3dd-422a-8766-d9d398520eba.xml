@@ -1,10 +1,10 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <lucenesuite.curatedsuggestion>
   <CuratedSuggestionGuid>9213ac46-d3dd-422a-8766-d9d398520eba</CuratedSuggestionGuid>
-  <Enabled>True</Enabled>
   <IndexName>Heartwood</IndexName>
   <LanguageName>de</LanguageName>
   <MatchKey>schwarznuss-rohling</MatchKey>
+  <PublishedFromUtc>2026-01-01 00:00:00Z</PublishedFromUtc>
   <SortOrder>4</SortOrder>
   <Text>schwarznuss-rohling</Text>
 </lucenesuite.curatedsuggestion>

@@ -94,7 +94,7 @@ public sealed class QueryTesterDatabaseTests
         StopwordCleanup();
         try
         {
-            var shopping = new StopwordSetInfo { IndexName = index, Name = "Shopping", Words = """["buy","cheap"]""", Enabled = true };
+            var shopping = new StopwordSetInfo { IndexName = index, Name = "Shopping", Words = """["buy","cheap"]""", PublishedFromUtc = DateTime.UnixEpoch };
             sets.Set(shopping);
             SuiteSearchResponse Run(bool applyStopwords)
             {
@@ -142,13 +142,13 @@ public sealed class QueryTesterDatabaseTests
         try
         {
             // "A disabled" sorts first but is disabled; "Shop words" and "Zebra" both hold "buy" and are enabled.
-            sets.Set(new StopwordSetInfo { IndexName = index, Name = "A disabled", Words = """["buy","shoes"]""", Enabled = false });
-            var zebra = new StopwordSetInfo { IndexName = index, Name = "Zebra", Words = """["buy","online"]""", Enabled = true };
+            sets.Set(new StopwordSetInfo { IndexName = index, Name = "A disabled", Words = """["buy","shoes"]""", PublishedFromUtc = null });
+            var zebra = new StopwordSetInfo { IndexName = index, Name = "Zebra", Words = """["buy","online"]""", PublishedFromUtc = DateTime.UnixEpoch };
             sets.Set(zebra);
-            var shop = new StopwordSetInfo { IndexName = index, Name = "Shop words", Words = """["BUY","cheap"]""", Enabled = true };
+            var shop = new StopwordSetInfo { IndexName = index, Name = "Shop words", Words = """["BUY","cheap"]""", PublishedFromUtc = DateTime.UnixEpoch };
             sets.Set(shop);
-            sets.Set(new StopwordSetInfo { IndexName = index, Name = "Broken", Words = """["sale","sale"]""", Enabled = true });
-            sets.Set(new StopwordSetInfo { IndexName = index + "-other", Name = "Another index", Words = """["shoes"]""", Enabled = true });
+            sets.Set(new StopwordSetInfo { IndexName = index, Name = "Broken", Words = """["sale","sale"]""", PublishedFromUtc = DateTime.UnixEpoch });
+            sets.Set(new StopwordSetInfo { IndexName = index + "-other", Name = "Another index", Words = """["shoes"]""", PublishedFromUtc = DateTime.UnixEpoch });
 
             var rows = QueryTesterPage.EnabledStopwordSets(sets, index);
             Assert.Equal(["Broken", "Shop words", "Zebra"], rows.Select(row => row.Name).Order(StringComparer.Ordinal));
@@ -165,7 +165,7 @@ public sealed class QueryTesterDatabaseTests
                 resolved);
 
             // Same name: the lower ID wins.
-            var twin = new StopwordSetInfo { IndexName = index, Name = "Shop words", Words = """["buy"]""", Enabled = true };
+            var twin = new StopwordSetInfo { IndexName = index, Name = "Shop words", Words = """["buy"]""", PublishedFromUtc = DateTime.UnixEpoch };
             sets.Set(twin);
             Assert.Equal($"/set/{shop.StopwordSetID}", QueryTesterPage.RemovedStopwords(["buy"], QueryTesterPage.EnabledStopwordSets(sets, index), id => $"/set/{id}")[0].EditUrl);
 

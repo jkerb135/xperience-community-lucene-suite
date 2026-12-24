@@ -1,4 +1,4 @@
-import { DASH, barRatio, formatPosition, formatRate, percentileLabel, type Percentile, type Tone } from "./report.ts";
+import { barRatio, formatPosition, formatRate, percentileLabel, type Percentile, type Tone } from "./report.ts";
 import { formatCount, text } from "../text.ts";
 
 export type InsightKind = "ContentGap" | "RelevanceMiss" | "BuriedAnswer" | "SlowQuery" | "Regression";
@@ -107,13 +107,6 @@ export const evidence = (row: InsightRow, bounds: readonly number[], locale: str
   }
 };
 
-/** Findings grouped in the fixed kind order; kinds without findings are left out. Server order is kept within a kind. */
-export const groupByKind = (rows: readonly InsightRow[]) =>
-  KINDS.map((kind) => ({ kind, rows: rows.filter((row) => row.kind === kind) })).filter((group) => group.rows.length > 0);
-
-/** The first findings in server order (most affected searches first). */
-export const topFindings = (rows: readonly InsightRow[], count: number) => rows.slice(0, count);
-
 /** Edit links of the synonyms and rules that already apply; paths are admin-root relative (use adminHref). */
 export const fixLinks = (row: InsightRow) => [
   ...row.appliedSynonyms.map((synonym, i) => ({
@@ -145,29 +138,11 @@ export interface FindingBar {
   readonly label: string;
 }
 
-/** A finding's bar for a rate: its share of the full width, in the bad tone, labeled with the rate. */
-const rateBar = (rate: number | null, locale: string | undefined): FindingBar => ({ ratio: barRatio(rate), tone: "bad", label: formatRate(rate, locale) });
-
-/** Worsening of a rate in points (positive = worse), or null without both values. */
-const worsening = (previous: number | null, current: number | null, higherIsWorse: boolean) =>
-  previous == null || current == null ? null : higherIsWorse ? current - previous : previous - current;
-
-/** The data bar of a finding: the figure its kind is about, as a 0–1 share (average position as a share of 10). */
+/**
+ * The data bar of a finding: the share of the query's searches the finding is about (searches without results, without a click,
+ * clicked deep, slow, or with the rate that got worse), so a longer bar always means a bigger problem.
+ */
 export const findingBar = (row: InsightRow, locale: string | undefined): FindingBar => {
-  switch (row.kind) {
-    case "ContentGap":
-      return rateBar(row.noResultRate, locale);
-    case "RelevanceMiss":
-      return rateBar(row.ctr, locale);
-    case "BuriedAnswer":
-      return { ratio: barRatio(row.avgClickPosition, 10), tone: "neutral", label: formatPosition(row.avgClickPosition, locale) };
-    case "SlowQuery":
-      return rateBar(row.searches > 0 ? row.affected / row.searches : null, locale);
-    case "Regression": {
-      // The rate that got worse by more points, as the server's affected count does.
-      const rise = worsening(row.previousNoResultRate, row.noResultRate, true) ?? 0;
-      const fall = worsening(row.previousCtr, row.ctr, false) ?? 0;
-      return rise <= 0 && fall <= 0 ? { ratio: 0, tone: "neutral", label: DASH } : rateBar(rise >= fall ? row.noResultRate : row.ctr, locale);
-    }
-  }
+  const share = row.searches > 0 ? row.affected / row.searches : null;
+  return { ratio: barRatio(share), tone: "bad", label: formatRate(share, locale) };
 };

@@ -29,9 +29,9 @@ const row = (id: number, name = `Rule ${id}`): RuleListItem => ({
   id,
   name,
   priority: id,
-  status: "Active",
-  validFromUtc: "",
-  validUntilUtc: "",
+  status: "Published",
+  publishedFromUtc: "",
+  publishedUntilUtc: "",
   conditions: "",
   actions: "",
   editPath: `/site-search/indexes/4/rules/${id}`,
@@ -48,7 +48,7 @@ const selectedOnPage3: ViewState = {
 test("search, filter and page size go back to page 1 and clear the selection", () => {
   for (const action of [
     { type: "query", query: "coffee" },
-    { type: "status", status: "Active" },
+    { type: "status", status: "Published" },
     { type: "pageSize", pageSize: 50 },
     { type: "clearFilters" },
   ] as const) {
@@ -74,7 +74,7 @@ test("range text and labels use thousands separators", () => {
   const { from, to } = pageRange(41, 25, 1234);
   assert.equal(rangeText(from, to, 1234, "rules", "en-US"), "1,001–1,025 of 1,234 rules");
   assert.deepEqual(pageRange(1, 25, 0), { from: 0, to: 0 });
-  assert.equal(statusLabel("Active", 1412, "en-US"), "Active 1,412");
+  assert.equal(statusLabel("Published", 1412, "en-US"), "Published 1,412");
   assert.equal(statusLabel("All", undefined, "en-US"), "All");
 });
 
@@ -86,9 +86,9 @@ test("the delete dialog lists three names, then the rest as a count", () => {
 });
 
 test("the target is the rules with their versions, or the filter with the expected count", () => {
-  const state = { ...initialView, query: "coffee", status: "Active" as const, selected: [{ id: 3, name: "x", version: "v3" }] };
+  const state = { ...initialView, query: "coffee", status: "Published" as const, selected: [{ id: 3, name: "x", version: "v3" }] };
   assert.deepEqual(bulkTarget(state, 120), { items: [{ id: 3, version: "v3" }] });
-  assert.deepEqual(bulkTarget({ ...state, allMatching: true }, 120), { filter: { query: "coffee", status: "Active", expectedCount: 120 } });
+  assert.deepEqual(bulkTarget({ ...state, allMatching: true }, 120), { filter: { query: "coffee", status: "Published", expectedCount: 120 } });
 });
 
 test("priority must be a whole int, and Set to at least 1", () => {
@@ -103,18 +103,18 @@ test("priority must be a whole int, and Set to at least 1", () => {
 
 test("a partial failure names the first reason and the count", () => {
   assert.equal(
-    partialFailureText("Disable", [{ id: 2, name: "B", reason: "it was changed by someone else" }], "en-US"),
-    "1 rule could not be disabled: it was changed by someone else. Reload and try again.",
+    partialFailureText("Unpublish", [{ id: 2, name: "B", reason: "it was changed by someone else" }], "en-US"),
+    "1 rule could not be unpublished: it was changed by someone else. Reload and try again.",
   );
   assert.match(partialFailureText("Delete", [{ id: 1, name: "", reason: "not in this index" }, { id: 2, name: "", reason: "x" }], "en-US")!, /^2 rules could not be deleted: not in this index\./);
-  assert.equal(partialFailureText("Enable", [], "en-US"), null);
+  assert.equal(partialFailureText("Publish", [], "en-US"), null);
 });
 
 test("the view is saved per index without the selection, and bad state falls back to the defaults", () => {
   const storage = memory();
-  saveView("4", { ...selectedOnPage3, query: "coffee", status: "Expired", sort: "name", descending: true, pageSize: 50 }, storage);
+  saveView("4", { ...selectedOnPage3, query: "coffee", status: "Unpublished", sort: "name", descending: true, pageSize: 50 }, storage);
 
-  assert.deepEqual(loadView("4", storage), { ...initialView, query: "coffee", status: "Expired", sort: "name", descending: true, page: 3, pageSize: 50 });
+  assert.deepEqual(loadView("4", storage), { ...initialView, query: "coffee", status: "Unpublished", sort: "name", descending: true, page: 3, pageSize: 50 });
   assert.deepEqual(loadView("5", storage), initialView);
 
   storage.setItem(viewKey("6"), JSON.stringify({ query: "", status: "Live", sort: "name", descending: false, page: 1, pageSize: 25 }));

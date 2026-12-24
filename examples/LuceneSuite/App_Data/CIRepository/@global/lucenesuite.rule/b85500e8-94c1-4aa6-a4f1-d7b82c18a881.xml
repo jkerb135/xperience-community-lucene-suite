@@ -7,8 +7,8 @@
     <![CDATA[[{"anchoring":"contains","pattern":"lathe","facets":[],"contexts":[]}]]]>
   </Conditions>
   <DisplayName>Lathe searches: bury journal articles</DisplayName>
-  <Enabled>True</Enabled>
   <IndexName>Heartwood</IndexName>
   <Priority>10</Priority>
+  <PublishedFromUtc>2026-01-01 00:00:00Z</PublishedFromUtc>
   <RuleGuid>b85500e8-94c1-4aa6-a4f1-d7b82c18a881</RuleGuid>
 </lucenesuite.rule>

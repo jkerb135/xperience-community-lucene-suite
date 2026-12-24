@@ -208,6 +208,7 @@ internal sealed class SuiteTestAdmin(
         }
 
         var skipped = new List<Guid>();
+        var now = timeProvider.GetUtcNow().UtcDateTime;
         foreach (var (guid, enabled) in changes.RulesOff.Select(guid => (guid, false)).Concat(changes.RulesOn.Select(guid => (guid, true))))
         {
             var rule = rules.Get()
@@ -222,10 +223,12 @@ internal sealed class SuiteTestAdmin(
                 continue;
             }
 
-            log.Add($"Rule {rule.RuleID} '{rule.DisplayName}': {(rule.Enabled ? "enabled" : "disabled")} -> {(enabled ? "enabled" : "disabled")}.");
-            if (rule.Enabled != enabled)
+            // Turning a rule on publishes it now; turning it off unpublishes it now. A rule already in that state keeps its dates.
+            var publication = rule.Publication();
+            log.Add($"Rule {rule.RuleID} '{rule.DisplayName}': {SuiteChangeLog.Describe(publication)} -> {(enabled ? "published" : "unpublished")}.");
+            if (publication.IsLiveAt(now) != enabled)
             {
-                rule.Enabled = enabled;
+                rule.SetPublication(enabled ? new Publication(now, null) : publication with { UntilUtc = now });
                 rules.Set(rule);
             }
         }
@@ -370,9 +373,9 @@ internal sealed class SuiteTestAdmin(
     private TestChangeContext Context(string indexName) => new(
         rules.Get()
             .WhereEquals(nameof(RuleInfo.IndexName), indexName)
-            .Columns(nameof(RuleInfo.RuleGuid), nameof(RuleInfo.Enabled))
+            .Columns(nameof(RuleInfo.RuleGuid), nameof(RuleInfo.PublishedFromUtc), nameof(RuleInfo.PublishedUntilUtc))
             .GetEnumerableTypedResult()
-            .ToDictionary(rule => rule.RuleGuid, rule => rule.Enabled),
+            .ToDictionary(rule => rule.RuleGuid, rule => rule.Publication().IsLiveAt(timeProvider.GetUtcNow().UtcDateTime)),
         identifier => rankingMethods.Find(identifier) is not null);
 
     /// <summary>

@@ -1,81 +1,122 @@
-import { useCallback, useEffect, useId, useState, type RefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useGlobalization, usePageCommandProvider } from "@kentico/xperience-admin-base";
 import {
-  Button,
-  ButtonColor,
-  ButtonSize,
-  Headline,
-  HeadlineSize,
+  Colors,
   Link,
   NotificationBarAlert,
   NotificationBarInfo,
+  Pagination,
+  OptionalTooltip,
   Spacing,
   Stack,
+  Table,
+  Tag,
+  type TableRow,
 } from "@kentico/xperience-admin-components";
 import { formatCount, text } from "../text.ts";
 import { adminHref, latestRequest } from "../query-tester/state.ts";
-import { BORDER, Eyebrow } from "./dashboard.tsx";
-import { evidence, findingBar, fixLinks, groupByKind, kindInfo, summary, topFindings, type InsightRow, type InsightsResult } from "./insights.ts";
+import { BORDER } from "./dashboard.tsx";
+import { evidence, findingBar, fixLinks, kindInfo, summary, type InsightKind, type InsightRow, type InsightsResult } from "./insights.ts";
 import { DataBar, LoadFailed, Loading, Stale } from "./patterns.tsx";
-import { RowActions, type QueriesResult, type QueryRow, type RowActionsProps } from "./QueryTable.tsx";
-import { formatRate, type ReportScope } from "./report.ts";
+import { RowActions, cell, column, type QueriesResult, type QueryRow, type RowActionsProps } from "./QueryTable.tsx";
+import { componentCell } from "../query-tester/ResultParts.tsx";
+import { DASH, formatRate, type ReportScope } from "./report.ts";
 
-/** The row-action settings shared by the card, the panel and the fallback list. */
+/** The row-action settings shared by the findings table and the fallback list. */
 export type ActionProps = Omit<RowActionsProps, "row" | "actions">;
 
 export interface NeedsAttentionProps extends ActionProps {
   /** The range and source every command of this component is scoped to. */
   readonly range: ReportScope;
   readonly bucketBounds: readonly number[];
-  /** The last loaded findings; owned by the template so the all-insights panel shows the same data. */
-  readonly insights: InsightsResult | undefined;
-  readonly onInsights: (result: InsightsResult) => void;
-  readonly onShowAll: () => void;
-  readonly showAllButton: RefObject<HTMLButtonElement>;
 }
 
-const SHOWN = 5;
+/** Findings per page, and the most no-result queries the fallback lists. */
+const SHOWN = 10;
 const LOW = "var(--color-text-low-emphasis)";
 
-/** Finding items with their kind, evidence, existing fixes and the kind's actions; ids are unique per list instance. */
-export const FindingList = ({ rows, label, bounds, actions }: { rows: readonly InsightRow[]; label: string; bounds: readonly number[]; actions: ActionProps }) => {
-  const id = useId();
+/** The tag color of each finding kind; the kind's name is always the tag's text, so the color never carries meaning alone. */
+const KIND_COLOR: Record<InsightKind, Colors> = {
+  ContentGap: Colors.BackgroundTagRose,
+  RelevanceMiss: Colors.BackgroundTagYellow,
+  BuriedAnswer: Colors.BackgroundTagSkyBlue,
+  SlowQuery: Colors.BackgroundTagWarmGrey,
+  Regression: Colors.BackgroundTagKenticoOrange,
+};
+
+const findingColumns = () => [
+  column("query", text("lucenesuite.client.queries.column.query"), 18, 8),
+  column("issue", text("lucenesuite.client.insights.column.issue"), 14, 12),
+  column("affected", text("lucenesuite.client.insights.column.affected"), 12, 9, text("lucenesuite.client.insights.column.affected.tooltip")),
+  column("details", text("lucenesuite.client.insights.column.details"), 32, 18),
+  column("applies", text("lucenesuite.client.insights.column.applies"), 18, 8),
+  column("actions", text("lucenesuite.client.common.actions"), 12, 9),
+];
+
+/** One table line that ends in an ellipsis when it does not fit; the whole text then shows as a tooltip. */
+const ONE_LINE = { display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } as const;
+
+/** What the finding saw, on one line. */
+const Details = ({ row, bounds }: { row: InsightRow; bounds: readonly number[] }) => {
   const { uiLocale: locale } = useGlobalization();
+  const line = evidence(row, bounds, locale);
   return (
-    <ol aria-label={label} style={{ listStyle: "none", margin: 0, padding: 0 }}>
-      {rows.map((row, i) => {
+    <OptionalTooltip text={line}>
+      <span style={ONE_LINE}>{line}</span>
+    </OptionalTooltip>
+  );
+};
+
+/** The rules and synonyms that already apply to the query, each linked to its editor, or a dash when none do. */
+const Applies = ({ row }: { row: InsightRow }) => {
+  const links = fixLinks(row);
+  return links.length === 0 ? (
+    <span style={{ color: LOW }}>{DASH}</span>
+  ) : (
+    <span style={{ ...ONE_LINE, display: "flex", gap: Spacing.S }}>
+      {links.map((link) => (
+        <Link key={link.key} href={adminHref(link.editUrl, window.location.pathname)} text={link.label} />
+      ))}
+    </span>
+  );
+};
+
+/**
+ * Findings as a table, one line per finding: the query, its kind as a tag, the share of its searches the finding is about, what was
+ * seen, the rules and synonyms that already apply, and the kind's actions.
+ */
+export const FindingList = ({ rows, label, bounds, actions }: { rows: readonly InsightRow[]; label: string; bounds: readonly number[]; actions: ActionProps }) => {
+  const { uiLocale: locale } = useGlobalization();
+  // The parent passes a new actions object on every render; read through a ref so the cells keep their identity (and focus).
+  const latestActions = useRef(actions);
+  latestActions.current = actions;
+  // The npm ComponentCell renders `component` as a component type: each is built from the row's data only, inside the memo.
+  const tableRows = useMemo(
+    (): TableRow[] =>
+      rows.map((row, i) => {
         const info = kindInfo(row.kind);
-        const links = fixLinks(row);
         const bar = findingBar(row, locale);
-        const queryId = `${id}-${i}`;
-        return (
-          <li key={`${row.kind}-${row.queryText}`} aria-labelledby={queryId} style={{ borderTop: i === 0 ? undefined : BORDER, padding: `${Spacing.S} 0` }}>
-            <Stack spacing={Spacing.XS}>
-              <Eyebrow>{info.label}</Eyebrow>
-              <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: Spacing.S }}>
-                <span id={queryId} style={{ minWidth: 0, fontWeight: 600, color: "var(--color-text-default-on-light)", overflowWrap: "anywhere" }}>
-                  {row.queryText}
-                </span>
-                <span style={{ flexShrink: 0, fontSize: "smaller", color: LOW, fontVariantNumeric: "tabular-nums" }}>
-                  {text("lucenesuite.client.insights.searches", { count: row.searches, searches: formatCount(row.searches, locale) })}
-                </span>
-              </div>
-              <DataBar value={bar.label} ratio={bar.ratio} tone={bar.tone} width={160} />
-              <span style={{ fontSize: "smaller", color: LOW }}>{evidence(row, bounds, locale)}</span>
-              {links.length > 0 && (
-                <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", columnGap: Spacing.S, fontSize: "smaller", color: LOW }}>
-                  <span>{text("lucenesuite.client.insights.applies")}</span>
-                  {links.map((link) => (
-                    <Link key={link.key} href={adminHref(link.editUrl, window.location.pathname)} text={link.label} />
-                  ))}
-                </div>
-              )}
-              <RowActions row={{ queryText: row.queryText, isBrowse: false, hasPlaceholder: row.hasPlaceholder }} actions={info.actions} {...actions} />
-            </Stack>
-          </li>
-        );
-      })}
-    </ol>
+        return {
+          identifier: i,
+          disabled: false,
+          cells: [
+            cell(row.queryText, "query"),
+            componentCell("issue", () => <Tag label={info.label} tooltipText={info.explanation} background={{ color: KIND_COLOR[row.kind] }} />),
+            componentCell("affected", () => <DataBar value={bar.label} ratio={bar.ratio} tone={bar.tone} />),
+            componentCell("details", () => <Details row={row} bounds={bounds} />),
+            componentCell("applies", () => <Applies row={row} />),
+            componentCell("actions", () => (
+              <RowActions row={{ queryText: row.queryText, isBrowse: false, hasPlaceholder: row.hasPlaceholder }} actions={info.actions} {...latestActions.current} />
+            )),
+          ],
+        };
+      }),
+    [rows, locale, bounds],
+  );
+  return (
+    <section aria-label={label}>
+      <Table columns={findingColumns()} rows={tableRows} />
+    </section>
   );
 };
 
@@ -85,28 +126,6 @@ const InsightSummary = ({ result }: { result: InsightsResult }) => {
     <Stack spacing={Spacing.S}>
       <span style={{ color: LOW }}>{summary(result, locale)}</span>
       {result.annotationsFailed && <NotificationBarInfo>{text("lucenesuite.client.insights.annotationsfailed")}</NotificationBarInfo>}
-    </Stack>
-  );
-};
-
-/** Every returned finding, grouped by kind (content of the all-insights side panel). */
-export const AllInsights = ({ result, bounds, actions }: { result: InsightsResult; bounds: readonly number[]; actions: ActionProps }) => {
-  const { uiLocale: locale } = useGlobalization();
-  return (
-    <Stack spacing={Spacing.XL}>
-      <InsightSummary result={result} />
-      {groupByKind(result.findings).map((group) => {
-        const info = kindInfo(group.kind);
-        return (
-          <Stack key={group.kind} spacing={Spacing.S}>
-            <div role="heading" aria-level={3}>
-              <Headline size={HeadlineSize.S}>{text("lucenesuite.client.common.labelcount", { label: info.label, number: formatCount(group.rows.length, locale) })}</Headline>
-            </div>
-            <p style={{ margin: 0, color: LOW }}>{info.explanation}</p>
-            <FindingList rows={group.rows} label={info.label} bounds={bounds} actions={actions} />
-          </Stack>
-        );
-      })}
     </Stack>
   );
 };
@@ -179,9 +198,12 @@ const NoResultQueries = ({ range, actions }: { range: ReportScope; actions: Acti
   );
 };
 
-/** The top insight findings, each one click from its fixes; falls back to the queries without results when there are none. */
+/** The insight findings as a paged table, each one click from its fixes; falls back to the queries without results when there are none. */
 export const NeedsAttention = (props: NeedsAttentionProps) => {
-  const { range, bucketBounds, insights, onInsights, onShowAll, showAllButton, ...actions } = props;
+  const { range, bucketBounds, ...actions } = props;
+  // The last loaded findings; a failed or rejected reload keeps them on screen.
+  const [insights, setInsights] = useState<InsightsResult>();
+  const [page, setPage] = useState(1);
   const { executeCommand } = usePageCommandProvider();
   const [request] = useState(latestRequest);
   // A failed request (no answer) offers Retry; a rejected one shows the server's text.
@@ -200,9 +222,10 @@ export const NeedsAttention = (props: NeedsAttentionProps) => {
     setRejection(value?.error ?? undefined);
     // A failed or rejected request keeps the last findings.
     if (value !== undefined && !value.error) {
-      onInsights(value);
+      setInsights(value);
+      setPage(1);
     }
-  }, [executeCommand, request, range, onInsights]);
+  }, [executeCommand, request, range]);
 
   useEffect(() => {
     void load();
@@ -219,18 +242,14 @@ export const NeedsAttention = (props: NeedsAttentionProps) => {
         ) : (
           <>
             <InsightSummary result={insights} />
-            <FindingList rows={topFindings(insights.findings, SHOWN)} label={text("lucenesuite.client.insights.top")} bounds={bucketBounds} actions={actions} />
-            {(insights.findings.length > SHOWN || insights.omitted > 0) && (
-              <div>
-                <Button
-                  label={text("lucenesuite.client.insights.showall")}
-                  icon="xp-list"
-                  size={ButtonSize.S}
-                  color={ButtonColor.Tertiary}
-                  buttonRef={showAllButton}
-                  onClick={onShowAll}
-                />
-              </div>
+            <FindingList
+              rows={insights.findings.slice((page - 1) * SHOWN, page * SHOWN)}
+              label={text("lucenesuite.client.insights.top")}
+              bounds={bucketBounds}
+              actions={actions}
+            />
+            {insights.findings.length > SHOWN && (
+              <Pagination selectedPage={page} totalPages={Math.ceil(insights.findings.length / SHOWN)} onPageChange={setPage} />
             )}
           </>
         )}

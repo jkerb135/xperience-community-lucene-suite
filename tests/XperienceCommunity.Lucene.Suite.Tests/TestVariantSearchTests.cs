@@ -148,32 +148,32 @@ public sealed class TestVariantSearchTests
         where T : RankingMethod =>
         new(typeof(RegisterRankingMethodAttribute<T>).GetConstructor([typeof(string), typeof(string)])!, [identifier, "Name"]);
 
-    // Bug: a variant's rule changes reach the control (or the cached rules), a turned-off rule still fires, or a turned-on rule skips its own
-    // validity window.
+    // Bug: a variant's rule changes reach the control (or the cached rules), a turned-off rule still fires, or a turned-on draft or unpublished
+    // rule stays off.
     [Fact]
-    public void VariantRules_TurnEnabledRulesOff_AndDisabledRulesOn_ForTheVariantOnly()
+    public void VariantRules_TurnPublishedRulesOff_AndOtherRulesOn_ForTheVariantOnly()
     {
         var hideMachine = Guid.Parse("eeeeeeee-0000-0000-0000-000000000021");
         var pinDecaf = Guid.Parse("eeeeeeee-0000-0000-0000-000000000022");
         var expired = Guid.Parse("eeeeeeee-0000-0000-0000-000000000023");
         RuleDefinition[] rules =
         [
-            Rule(1, enabled: true, new RuleActions([], [Machine], [], null)) with { Guid = hideMachine },
-            Rule(2, enabled: false, new RuleActions([new RulePin(Decaf, 1)], [], [], null)) with { Guid = pinDecaf },
-            Rule(3, enabled: false, new RuleActions([new RulePin(Grinder, 1)], [], [], null), validUntilUtc: DateTime.UtcNow.AddDays(-1)) with { Guid = expired },
+            Rule(1, Publication.Always, new RuleActions([], [Machine], [], null)) with { Guid = hideMachine },
+            Rule(2, Publication.Draft, new RuleActions([new RulePin(Decaf, 1)], [], [], null)) with { Guid = pinDecaf },
+            Rule(3, new Publication(DateTime.UtcNow.AddDays(-7), DateTime.UtcNow.AddDays(-1)), new RuleActions([new RulePin(Grinder, 2)], [], [], null)) with { Guid = expired },
         ];
         var service = Service(rules);
 
         Assert.Empty(Hits(service, "espresso", Control()));
         Assert.Equal([Machine], Hits(service, "espresso", Variant($$"""{"rulesOff":["{{hideMachine}}"]}""")));
-        Assert.Equal([Decaf], Hits(service, "espresso", Variant($$"""{"rulesOn":["{{pinDecaf}}","{{expired}}"]}""")));
+        Assert.Equal([Decaf, Grinder], Hits(service, "espresso", Variant($$"""{"rulesOn":["{{pinDecaf}}","{{expired}}"]}""")));
         Assert.Empty(Hits(service, "espresso", Control()));
-        Assert.False(rules[1].Enabled);
+        Assert.Equal(Publication.Draft, rules[1].Publication);
     }
 
     /// <summary>A rule on the test index without conditions (fires on every search).</summary>
-    private static RuleDefinition Rule(int id, bool enabled, RuleActions actions, DateTime? validUntilUtc = null) =>
-        new(id, Index, id, enabled, null, validUntilUtc, [], actions);
+    private static RuleDefinition Rule(int id, Publication publication, RuleActions actions) =>
+        new(id, Index, id, publication, [], actions);
 
     /// <summary>A visitor in the test's control.</summary>
     private static SuiteTestVariant Control() => new(Test, TestValidator.Control, Included: true);

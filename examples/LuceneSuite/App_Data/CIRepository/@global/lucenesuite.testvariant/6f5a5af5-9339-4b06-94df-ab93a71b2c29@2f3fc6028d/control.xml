@@ -1,0 +1,10 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<lucenesuite.testvariant>
+  <DisplayName>Control</DisplayName>
+  <TestID>
+    <GUID>6f5a5af5-9339-4b06-94df-ab93a71b2c29</GUID>
+    <ObjectType>lucenesuite.test</ObjectType>
+  </TestID>
+  <TrafficPercent>50</TrafficPercent>
+  <VariantKey>control</VariantKey>
+</lucenesuite.testvariant>

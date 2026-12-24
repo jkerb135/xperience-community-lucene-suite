@@ -139,7 +139,7 @@ public sealed partial class SuiteAiFunctionsTests
             Rule(2, visitor, new RuleQueryCondition(RuleAnchoring.Contains, "lathe", [], ["vip"])),
             Rule(3, Guid.NewGuid(), new RuleQueryCondition(RuleAnchoring.Contains, "chisel", [], null)),
             Rule(4, Guid.NewGuid(), new RuleQueryCondition(RuleAnchoring.Contains, "chisel", [], ["vip"])),
-            Rule(5, Guid.NewGuid(), new RuleQueryCondition(RuleAnchoring.Contains, "lathe", [], null)) with { Enabled = false },
+            Rule(5, Guid.NewGuid(), new RuleQueryCondition(RuleAnchoring.Contains, "lathe", [], null)) with { Publication = Publication.Draft },
         ]);
         var functions = Functions(
             ruleService: new NamedRules(new() { [fires] = "Lathe pin", [visitor] = "VIP lathe" }),
@@ -186,7 +186,7 @@ public sealed partial class SuiteAiFunctionsTests
     }
 
     private static RuleDefinition Rule(int id, Guid guid, RuleQueryCondition condition) =>
-        new(id, Index, id, true, null, null, [condition], new RuleActions([], [], [], null)) { Guid = guid };
+        new(id, Index, id, Publication.Always, [condition], new RuleActions([], [], [], null)) { Guid = guid };
 
     /// <summary>Lists rules with only a GUID and a name, as the rule table would.</summary>
     private sealed class NamedRules(Dictionary<Guid, string> names) : ISuiteRuleService

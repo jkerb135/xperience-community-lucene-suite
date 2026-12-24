@@ -153,10 +153,14 @@ internal sealed class AnalyticsModuleInstaller(
 
         // Version 4: search rules.
         EnsureClass(resource, RuleInfo.TYPEINFO, "Lucene Suite search rule", RuleForm());
+        PublishEnabledRows(RuleInfo.CLASS_NAME, withValidity: true);
+        RemoveFields(RuleInfo.CLASS_NAME, "Enabled", "ValidFromUtc", "ValidUntilUtc");
         CreateAscendingIndex(RuleIndexName, RuleInfo.CLASS_NAME, false, nameof(RuleInfo.IndexName));
 
         // Version 5: synonyms.
         EnsureClass(resource, SynonymInfo.TYPEINFO, "Lucene Suite synonym", SynonymForm());
+        PublishEnabledRows(SynonymInfo.CLASS_NAME, withValidity: false);
+        RemoveFields(SynonymInfo.CLASS_NAME, "Enabled");
         CreateAscendingIndex(SynonymIndexName, SynonymInfo.CLASS_NAME, false, nameof(SynonymInfo.IndexName));
 
         // Version 6: suggestion blocklist.
@@ -209,6 +213,8 @@ internal sealed class AnalyticsModuleInstaller(
 
         // Version 9: stopword sets.
         EnsureClass(resource, StopwordSetInfo.TYPEINFO, "Lucene Suite stopword set", StopwordSetForm());
+        PublishEnabledRows(StopwordSetInfo.CLASS_NAME, withValidity: false);
+        RemoveFields(StopwordSetInfo.CLASS_NAME, "Enabled");
         CreateAscendingIndex(StopwordSetIndexName, StopwordSetInfo.CLASS_NAME, false, nameof(StopwordSetInfo.IndexName));
 
         // Version 10: per-index settings, at most one row per index.
@@ -238,6 +244,8 @@ internal sealed class AnalyticsModuleInstaller(
         // Version 18: curated suggestions. SQL Server treats two NULL languages as equal in the unique key, so one text cannot be added twice
         // for every language either.
         EnsureClass(resource, CuratedSuggestionInfo.TYPEINFO, "Lucene Suite curated suggestion", CuratedSuggestionForm());
+        PublishEnabledRows(CuratedSuggestionInfo.CLASS_NAME, withValidity: false);
+        RemoveFields(CuratedSuggestionInfo.CLASS_NAME, "Enabled");
         CreateAscendingIndex(
             CuratedSuggestionIndexName,
             CuratedSuggestionInfo.CLASS_NAME,
@@ -411,7 +419,8 @@ internal sealed class AnalyticsModuleInstaller(
         Add(form, nameof(SynonymInfo.Kind), FieldDataType.Text, SynonymInfo.KindMaxLength);
         Add(form, nameof(SynonymInfo.Input), FieldDataType.Text, SynonymLimits.TermLength, allowEmpty: true);
         Add(form, nameof(SynonymInfo.Terms), FieldDataType.LongText);
-        Add(form, nameof(SynonymInfo.Enabled), FieldDataType.Boolean);
+        Add(form, nameof(SynonymInfo.PublishedFromUtc), FieldDataType.DateTime, allowEmpty: true);
+        Add(form, nameof(SynonymInfo.PublishedUntilUtc), FieldDataType.DateTime, allowEmpty: true);
         Add(form, nameof(SynonymInfo.LastModified), FieldDataType.DateTime);
         return form;
     }
@@ -438,7 +447,8 @@ internal sealed class AnalyticsModuleInstaller(
         Add(form, nameof(StopwordSetInfo.IndexName), FieldDataType.Text, RuleLimits.IndexNameLength);
         Add(form, nameof(StopwordSetInfo.Name), FieldDataType.Text, StopwordSetInfo.NameMaxLength);
         Add(form, nameof(StopwordSetInfo.Words), FieldDataType.LongText);
-        Add(form, nameof(StopwordSetInfo.Enabled), FieldDataType.Boolean);
+        Add(form, nameof(StopwordSetInfo.PublishedFromUtc), FieldDataType.DateTime, allowEmpty: true);
+        Add(form, nameof(StopwordSetInfo.PublishedUntilUtc), FieldDataType.DateTime, allowEmpty: true);
         Add(form, nameof(StopwordSetInfo.LastModified), FieldDataType.DateTime);
         return form;
     }
@@ -491,7 +501,8 @@ internal sealed class AnalyticsModuleInstaller(
         Add(form, nameof(CuratedSuggestionInfo.LanguageName), FieldDataType.Text, SearchEventInfo.LanguageNameMaxLength, allowEmpty: true);
         Add(form, nameof(CuratedSuggestionInfo.Text), FieldDataType.Text, CuratedSuggestionInfo.TextMaxLength);
         Add(form, nameof(CuratedSuggestionInfo.MatchKey), FieldDataType.Text, CuratedSuggestionInfo.TextMaxLength);
-        Add(form, nameof(CuratedSuggestionInfo.Enabled), FieldDataType.Boolean);
+        Add(form, nameof(CuratedSuggestionInfo.PublishedFromUtc), FieldDataType.DateTime, allowEmpty: true);
+        Add(form, nameof(CuratedSuggestionInfo.PublishedUntilUtc), FieldDataType.DateTime, allowEmpty: true);
         Add(form, nameof(CuratedSuggestionInfo.SortOrder), FieldDataType.Integer);
         Add(form, nameof(CuratedSuggestionInfo.LastModified), FieldDataType.DateTime);
         return form;
@@ -504,10 +515,9 @@ internal sealed class AnalyticsModuleInstaller(
         Add(form, nameof(RuleInfo.IndexName), FieldDataType.Text, RuleLimits.IndexNameLength);
         Add(form, nameof(RuleInfo.DisplayName), FieldDataType.Text, RuleInfo.DisplayNameMaxLength);
         Add(form, nameof(RuleInfo.Description), FieldDataType.LongText, allowEmpty: true);
-        Add(form, nameof(RuleInfo.Enabled), FieldDataType.Boolean);
         Add(form, nameof(RuleInfo.Priority), FieldDataType.Integer);
-        Add(form, nameof(RuleInfo.ValidFromUtc), FieldDataType.DateTime, allowEmpty: true);
-        Add(form, nameof(RuleInfo.ValidUntilUtc), FieldDataType.DateTime, allowEmpty: true);
+        Add(form, nameof(RuleInfo.PublishedFromUtc), FieldDataType.DateTime, allowEmpty: true);
+        Add(form, nameof(RuleInfo.PublishedUntilUtc), FieldDataType.DateTime, allowEmpty: true);
         Add(form, nameof(RuleInfo.Conditions), FieldDataType.LongText);
         Add(form, nameof(RuleInfo.Actions), FieldDataType.LongText);
         Add(form, nameof(RuleInfo.LastModified), FieldDataType.DateTime);
@@ -783,6 +793,55 @@ internal sealed class AnalyticsModuleInstaller(
         {
             DataClassInfoProvider.SetDataClassInfo(dataClass);
         }
+    }
+
+    /// <summary>
+    /// Publishes the rows an older version had enabled, before their Enabled column (and a rule's validity window) is removed: an enabled
+    /// row is published from its old start, or else from its last change, and until its old end. Does nothing once Enabled is gone.
+    /// </summary>
+    /// <param name="className">The class whose table holds the rows.</param>
+    /// <param name="withValidity">Whether the table also has the rule's ValidFromUtc and ValidUntilUtc columns.</param>
+    private static void PublishEnabledRows(string className, bool withValidity)
+    {
+        var form = new FormInfo(DataClassInfoProvider.GetDataClassInfo(className).ClassFormDefinition);
+        if (form.GetFormField("Enabled") is null)
+        {
+            return;
+        }
+
+        // The dates stay in the server-local time the columns hold. A start left open becomes the last change, moved before an old end
+        // that has already passed, so the publish date always precedes the unpublish date.
+        string from = withValidity
+            ? "COALESCE([ValidFromUtc], CASE WHEN [ValidUntilUtc] <= [LastModified] THEN DATEADD(second, -1, [ValidUntilUtc]) ELSE [LastModified] END)"
+            : "[LastModified]";
+        string until = withValidity ? "[ValidUntilUtc]" : "NULL";
+        ConnectionHelper.ExecuteNonQuery(
+            $"UPDATE [{className.Replace('.', '_')}] SET [PublishedFromUtc] = {from}, [PublishedUntilUtc] = {until} WHERE [Enabled] = 1 AND [PublishedFromUtc] IS NULL",
+            null,
+            QueryTypeEnum.SQLQuery);
+    }
+
+    /// <summary>Drops the named columns of an installed class with their data; columns it doesn't have are skipped.</summary>
+    /// <param name="className">Class whose table is altered.</param>
+    /// <param name="fieldNames">Columns the class no longer declares.</param>
+    /// <remarks>Saves the class only when a column was there, which makes Kentico alter the table.</remarks>
+    private static void RemoveFields(string className, params string[] fieldNames)
+    {
+        var dataClass = DataClassInfoProvider.GetDataClassInfo(className);
+        var form = new FormInfo(dataClass.ClassFormDefinition);
+        var present = fieldNames.Where(name => form.GetFormField(name) is not null).ToList();
+        if (present.Count == 0)
+        {
+            return;
+        }
+
+        foreach (string name in present)
+        {
+            form.RemoveFormField(name);
+        }
+
+        dataClass.ClassFormDefinition = form.GetXmlDefinition();
+        DataClassInfoProvider.SetDataClassInfo(dataClass);
     }
 
     /// <summary>Lets the named columns of an installed class store NULL; columns that already allow it are left alone, and existing values are kept.</summary>

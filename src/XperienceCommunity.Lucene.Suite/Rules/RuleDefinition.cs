@@ -7,9 +7,7 @@ namespace XperienceCommunity.Lucene.Suite.Rules;
 /// <param name="Id">Rule id; tie-break after <paramref name="Priority"/>.</param>
 /// <param name="IndexName">Kentico Lucene index the rule targets (case-insensitive).</param>
 /// <param name="Priority">1 runs first; earlier rules win pin conflicts.</param>
-/// <param name="Enabled">Whether the rule can fire.</param>
-/// <param name="ValidFromUtc">Inclusive start of the validity window; null is unbounded.</param>
-/// <param name="ValidUntilUtc">Exclusive end of the validity window; null is unbounded.</param>
+/// <param name="Publication">When the rule is live; it fires only then.</param>
 /// <param name="Match">Whether any or all of <paramref name="Groups"/> must match.</param>
 /// <param name="Groups">Condition groups; empty fires on every search of the index.</param>
 /// <param name="Actions">What the built-in actions do when the rule fires.</param>
@@ -18,9 +16,7 @@ internal sealed record RuleDefinition(
     int Id,
     string IndexName,
     int Priority,
-    bool Enabled,
-    DateTime? ValidFromUtc,
-    DateTime? ValidUntilUtc,
+    Publication Publication,
     RuleMatch Match,
     IReadOnlyList<RuleGroup> Groups,
     RuleActions Actions,
@@ -33,21 +29,17 @@ internal sealed record RuleDefinition(
     /// <param name="id">Rule id.</param>
     /// <param name="indexName">Targeted index.</param>
     /// <param name="priority">1 runs first.</param>
-    /// <param name="enabled">Whether the rule can fire.</param>
-    /// <param name="validFromUtc">Inclusive start; null is unbounded.</param>
-    /// <param name="validUntilUtc">Exclusive end; null is unbounded.</param>
+    /// <param name="publication">When the rule is live.</param>
     /// <param name="conditions">OR'd conditions; empty fires on every search of the index.</param>
     /// <param name="actions">What the rule does when it fires.</param>
     public RuleDefinition(
         int id,
         string indexName,
         int priority,
-        bool enabled,
-        DateTime? validFromUtc,
-        DateTime? validUntilUtc,
+        Publication publication,
         IReadOnlyList<RuleQueryCondition> conditions,
         RuleActions actions)
-        : this(id, indexName, priority, enabled, validFromUtc, validUntilUtc, RuleMatch.Any,
+        : this(id, indexName, priority, publication, RuleMatch.Any,
             [.. conditions.Select(condition => new RuleGroup(RuleMatch.All, [condition], []))], actions, [])
     {
     }
@@ -81,10 +73,8 @@ internal sealed record RuleTypedEntry(string Type, JsonElement? Properties);
 /// <param name="Id">Rule id.</param>
 /// <param name="IndexName">Targeted index.</param>
 /// <param name="Priority">1 runs first.</param>
-/// <param name="Enabled">Whether the rule can fire.</param>
-/// <param name="ValidFromUtc">Inclusive start; Unspecified kind is read as UTC.</param>
-/// <param name="ValidUntilUtc">Exclusive end; Unspecified kind is read as UTC.</param>
-internal sealed record RuleMetadata(int Id, string IndexName, int Priority, bool Enabled, DateTime? ValidFromUtc, DateTime? ValidUntilUtc);
+/// <param name="Publication">When the rule is live; dates of the Unspecified kind are read as UTC.</param>
+internal sealed record RuleMetadata(int Id, string IndexName, int Priority, Publication Publication);
 
 /// <summary>A built-in condition; every present part must match.</summary>
 /// <param name="Anchoring">How <paramref name="Pattern"/> is compared; null together with a null pattern means any query.</param>

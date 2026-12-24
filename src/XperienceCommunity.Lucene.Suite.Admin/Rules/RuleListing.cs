@@ -1,30 +1,30 @@
 using System.Globalization;
 using System.Text;
 
+using XperienceCommunity.Lucene.Suite.Admin.Publishing;
 using XperienceCommunity.Lucene.Suite.Admin.Resources;
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
 
 namespace XperienceCommunity.Lucene.Suite.Admin.Rules;
 
-/// <summary>Status of a rule derived from Enabled and its validity window at a moment.</summary>
-internal enum RuleStatus
-{
-    Active,
-    Scheduled,
-    Expired,
-    Disabled,
-}
-
+/// <summary>What a bulk command of the rules listing does.</summary>
 internal enum RuleBulkAction
 {
-    Enable,
-    Disable,
+    /// <summary>Publishes now every rule that is not live; a scheduled rule keeps its unpublish date.</summary>
+    Publish,
+
+    /// <summary>Unpublishes every live rule now and turns every scheduled one back into a draft.</summary>
+    Unpublish,
+
+    /// <summary>Shifts or sets the priority.</summary>
     ChangePriority,
+
+    /// <summary>Deletes the rules.</summary>
     Delete,
 }
 
 /// <summary>The lightweight columns of a stored rule the listing works on.</summary>
-internal sealed record RuleListRow(int Id, string Name, bool Enabled, int Priority, DateTime? ValidFromUtc, DateTime? ValidUntilUtc, DateTime LastModified);
+internal sealed record RuleListRow(int Id, string Name, int Priority, Publication Publication, DateTime LastModified);
 
 /// <summary>One listing page; <see cref="Counts"/> are over the searched rules before the status filter.</summary>
 internal sealed record RuleListSlice(IReadOnlyList<RuleListRow> Rows, int Total, int Page, int PageSize, RuleStatusCounts Counts);
@@ -69,17 +69,13 @@ internal static class RuleListing
     /// <summary>Refuses a priority change that is neither Shift by nor Set to.</summary>
     private static string ChooseMode => LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.bulk.choosemode");
 
-    /// <summary>Disabled, else Scheduled (from in the future), else Expired (until is exclusive), else Active; the engine's window.</summary>
-    public static RuleStatus Of(bool enabled, DateTime? fromUtc, DateTime? untilUtc, DateTime nowUtc) =>
-        !enabled ? RuleStatus.Disabled
-        : fromUtc > nowUtc ? RuleStatus.Scheduled
-        : untilUtc <= nowUtc ? RuleStatus.Expired
-        : RuleStatus.Active;
-
-    public static RuleStatus Of(RuleListRow row, DateTime nowUtc) => Of(row.Enabled, row.ValidFromUtc, row.ValidUntilUtc, nowUtc);
+    /// <summary>The publish status of a listed rule at a moment, as the search engine applies it.</summary>
+    /// <param name="row">The rule.</param>
+    /// <param name="nowUtc">The moment.</param>
+    public static PublishStatus Of(RuleListRow row, DateTime nowUtc) => row.Publication.StatusAt(nowUtc);
 
     /// <summary>Null, empty or "All" is no filter (<paramref name="status"/> null); false for an unknown name.</summary>
-    public static bool TryStatus(string? value, out RuleStatus? status)
+    public static bool TryStatus(string? value, out PublishStatus? status)
     {
         status = null;
         if (string.IsNullOrEmpty(value) || string.Equals(value, "All", StringComparison.OrdinalIgnoreCase))
@@ -88,7 +84,7 @@ internal static class RuleListing
         }
 
         // Enum.TryParse also accepts numbers; only the names are part of the contract.
-        if (!int.TryParse(value, out _) && Enum.TryParse<RuleStatus>(value, ignoreCase: true, out var parsed) && Enum.IsDefined(parsed))
+        if (!int.TryParse(value, out _) && Enum.TryParse<PublishStatus>(value, ignoreCase: true, out var parsed) && Enum.IsDefined(parsed))
         {
             status = parsed;
             return true;
@@ -104,21 +100,21 @@ internal static class RuleListing
     }
 
     /// <summary>Rules whose name contains the query (case-insensitive) and that have the status (null = any).</summary>
-    public static List<RuleListRow> Matching(IEnumerable<RuleListRow> rows, string? query, RuleStatus? status, DateTime nowUtc) =>
+    public static List<RuleListRow> Matching(IEnumerable<RuleListRow> rows, string? query, PublishStatus? status, DateTime nowUtc) =>
         Search(rows, query).Where(row => status is null || Of(row, nowUtc) == status).ToList();
 
     public static RuleListSlice Apply(
-        IEnumerable<RuleListRow> rows, string? query, RuleStatus? status, string? sort, bool descending, int page, int pageSize, DateTime nowUtc)
+        IEnumerable<RuleListRow> rows, string? query, PublishStatus? status, string? sort, bool descending, int page, int pageSize, DateTime nowUtc)
     {
         var searched = Search(rows, query).Select(row => (Row: row, Status: Of(row, nowUtc))).ToList();
-        int Count(RuleStatus s) => searched.Count(x => x.Status == s);
+        int Count(PublishStatus s) => searched.Count(x => x.Status == s);
         var counts = new RuleStatusCounts
         {
             All = searched.Count,
-            Active = Count(RuleStatus.Active),
-            Scheduled = Count(RuleStatus.Scheduled),
-            Expired = Count(RuleStatus.Expired),
-            Disabled = Count(RuleStatus.Disabled),
+            Draft = Count(PublishStatus.Draft),
+            Scheduled = Count(PublishStatus.Scheduled),
+            Published = Count(PublishStatus.Published),
+            Unpublished = Count(PublishStatus.Unpublished),
         };
 
         var matching = Sort(searched.Where(x => status is null || x.Status == status).Select(x => x.Row), sort, descending).ToList();
@@ -256,7 +252,7 @@ internal static class RuleListing
                     after = row with { Priority = next!.Value };
                     break;
                 default:
-                    after = row with { Enabled = action == RuleBulkAction.Enable };
+                    after = row with { Publication = Bulk(action, row.Publication, nowUtc) };
                     break;
             }
 
@@ -273,6 +269,19 @@ internal static class RuleListing
         return new RuleBulkPlan(changes, unchanged, failed, null);
     }
 
+    /// <summary>The publication a bulk Publish or Unpublish leaves; unchanged when the rule is already in the requested state.</summary>
+    /// <param name="action">Publish or Unpublish.</param>
+    /// <param name="current">The rule's publication.</param>
+    /// <param name="nowUtc">The moment of the change.</param>
+    internal static Publication Bulk(RuleBulkAction action, Publication current, DateTime nowUtc)
+    {
+        var status = current.StatusAt(nowUtc);
+        var single = action == RuleBulkAction.Publish ? PublishAction.Publish
+            : status == PublishStatus.Scheduled ? PublishAction.CancelSchedule
+            : PublishAction.Unpublish;
+        return PublishCommand.Apply(current, single, null, null, nowUtc).Next ?? current;
+    }
+
     /// <summary>Refuses a status filter that is not one of the statuses.</summary>
     /// <param name="status">The status as sent.</param>
     /// <returns>The message.</returns>
@@ -287,10 +296,10 @@ internal static class RuleListing
         string number = count.ToString("N0", CultureInfo.InvariantCulture);
         return (action, count == 1) switch
         {
-            (RuleBulkAction.Enable, true) => LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.bulk.enabled.one"),
-            (RuleBulkAction.Enable, false) => LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.bulk.enabled.other", number),
-            (RuleBulkAction.Disable, true) => LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.bulk.disabled.one"),
-            (RuleBulkAction.Disable, false) => LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.bulk.disabled.other", number),
+            (RuleBulkAction.Publish, true) => LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.bulk.published.one"),
+            (RuleBulkAction.Publish, false) => LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.bulk.published.other", number),
+            (RuleBulkAction.Unpublish, true) => LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.bulk.unpublished.one"),
+            (RuleBulkAction.Unpublish, false) => LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.bulk.unpublished.other", number),
             (RuleBulkAction.Delete, true) => LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.bulk.deleted.one"),
             (RuleBulkAction.Delete, false) => LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.bulk.deleted.other", number),
             (_, true) => LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.bulk.priority.one"),
@@ -337,8 +346,8 @@ internal static class RuleListing
     {
         var (before, after) = change;
         return after is null
-            ? $"{before.Id} · {before.Name} · deleted (priority {before.Priority}, enabled {before.Enabled}, valid from {Date(before.ValidFromUtc)}, valid until {Date(before.ValidUntilUtc)})"
-            : $"{before.Id} · {before.Name} · enabled {before.Enabled} → {after.Enabled}, priority {before.Priority} → {after.Priority}";
+            ? $"{before.Id} · {before.Name} · deleted (priority {before.Priority}, {SuiteChangeLog.Describe(before.Publication)})"
+            : $"{before.Id} · {before.Name} · {SuiteChangeLog.Describe(before.Publication)} → {SuiteChangeLog.Describe(after.Publication)}, priority {before.Priority} → {after.Priority}";
     }
 
     /// <summary>A UTC instant as "yyyy-MM-dd HH:mm"; empty for none.</summary>
@@ -354,8 +363,8 @@ internal static class RuleListing
     private static IOrderedEnumerable<RuleListRow> Sort(IEnumerable<RuleListRow> rows, string? sort, bool descending) => sort switch
     {
         "name" => By(rows, row => row.Name, StringComparer.OrdinalIgnoreCase, descending),
-        "validFrom" => By(rows, row => row.ValidFromUtc, null, descending),
-        "validUntil" => By(rows, row => row.ValidUntilUtc, null, descending),
+        "publishedFrom" => By(rows, row => row.Publication.FromUtc, null, descending),
+        "publishedUntil" => By(rows, row => row.Publication.UntilUtc, null, descending),
         _ => By(rows, row => row.Priority, null, descending),
     };
 

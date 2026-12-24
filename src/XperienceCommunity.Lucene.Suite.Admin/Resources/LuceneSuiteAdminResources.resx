@@ -105,18 +105,6 @@
   <data name="lucenesuite.admin.rules.bulk.target.expectedcount" xml:space="preserve">
     <value>The expected count must be 0 or more.</value>
   </data>
-  <data name="lucenesuite.admin.rules.bulk.enabled.one" xml:space="preserve">
-    <value>1 rule enabled.</value>
-  </data>
-  <data name="lucenesuite.admin.rules.bulk.enabled.other" xml:space="preserve">
-    <value>{0} rules enabled.</value>
-  </data>
-  <data name="lucenesuite.admin.rules.bulk.disabled.one" xml:space="preserve">
-    <value>1 rule disabled.</value>
-  </data>
-  <data name="lucenesuite.admin.rules.bulk.disabled.other" xml:space="preserve">
-    <value>{0} rules disabled.</value>
-  </data>
   <data name="lucenesuite.admin.rules.bulk.deleted.one" xml:space="preserve">
     <value>1 rule deleted.</value>
   </data>
@@ -252,15 +240,6 @@
   <data name="lucenesuite.admin.common.lastmodifiedutc" xml:space="preserve">
     <value>Last modified (UTC)</value>
   </data>
-  <data name="lucenesuite.admin.common.enabled" xml:space="preserve">
-    <value>Enabled</value>
-  </data>
-  <data name="lucenesuite.admin.common.yes" xml:space="preserve">
-    <value>Yes</value>
-  </data>
-  <data name="lucenesuite.admin.common.no" xml:space="preserve">
-    <value>No</value>
-  </data>
   <data name="lucenesuite.admin.synonyms.name" xml:space="preserve">
     <value>Synonyms</value>
   </data>
@@ -390,17 +369,11 @@
   <data name="lucenesuite.admin.suggestions.movedown" xml:space="preserve">
     <value>Move down</value>
   </data>
-  <data name="lucenesuite.admin.suggestions.status.disabled" xml:space="preserve">
-    <value>Disabled</value>
-  </data>
   <data name="lucenesuite.admin.suggestions.status.blocked" xml:space="preserve">
     <value>Blocked</value>
   </data>
   <data name="lucenesuite.admin.suggestions.status.notoffered" xml:space="preserve">
     <value>Not offered (past {0})</value>
-  </data>
-  <data name="lucenesuite.admin.suggestions.status.active" xml:space="preserve">
-    <value>Active</value>
   </data>
   <data name="lucenesuite.admin.suggestions.create.done" xml:space="preserve">
     <value>Suggestion added.</value>
@@ -702,9 +675,6 @@
   <data name="lucenesuite.admin.rules.category.actions.tooltip" xml:space="preserve">
     <value>What happens to the results when the rule fires.</value>
   </data>
-  <data name="lucenesuite.admin.rules.field.status" xml:space="preserve">
-    <value>Status</value>
-  </data>
   <data name="lucenesuite.admin.rules.field.name.required" xml:space="preserve">
     <value>Enter a name.</value>
   </data>
@@ -714,47 +684,17 @@
   <data name="lucenesuite.admin.rules.field.description" xml:space="preserve">
     <value>Description</value>
   </data>
-  <data name="lucenesuite.admin.rules.field.enabled" xml:space="preserve">
-    <value>Enabled</value>
-  </data>
   <data name="lucenesuite.admin.rules.field.priority" xml:space="preserve">
     <value>Priority</value>
   </data>
   <data name="lucenesuite.admin.rules.field.priority.explanation" xml:space="preserve">
     <value>Lower numbers run first. When two rules pin to the same position, the earlier rule wins.</value>
   </data>
-  <data name="lucenesuite.admin.rules.field.validfrom" xml:space="preserve">
-    <value>Valid from</value>
-  </data>
-  <data name="lucenesuite.admin.rules.field.validfrom.explanation" xml:space="preserve">
-    <value>In your local time; the status line above shows it in UTC. Leave empty to start immediately.</value>
-  </data>
-  <data name="lucenesuite.admin.rules.field.validuntil" xml:space="preserve">
-    <value>Valid until</value>
-  </data>
-  <data name="lucenesuite.admin.rules.field.validuntil.explanation" xml:space="preserve">
-    <value>In your local time; the status line above shows it in UTC. Leave empty to run indefinitely.</value>
-  </data>
   <data name="lucenesuite.admin.rules.facetvaluesfailed" xml:space="preserve">
     <value>Facet values could not be loaded.</value>
   </data>
-  <data name="lucenesuite.admin.rules.status.active.detail" xml:space="preserve">
-    <value>fires on matching searches</value>
-  </data>
-  <data name="lucenesuite.admin.rules.status.scheduled.detail" xml:space="preserve">
-    <value>starts {0} UTC</value>
-  </data>
-  <data name="lucenesuite.admin.rules.status.expired.detail" xml:space="preserve">
-    <value>ended {0} UTC</value>
-  </data>
   <data name="lucenesuite.admin.rules.validation.json" xml:space="preserve">
     <value>Valid rule JSON</value>
-  </data>
-  <data name="lucenesuite.admin.rules.validation.validity" xml:space="preserve">
-    <value>Must be later than Valid from.</value>
-  </data>
-  <data name="lucenesuite.admin.rules.validation.validity.description" xml:space="preserve">
-    <value>Valid until is later than Valid from</value>
   </data>
   <data name="lucenesuite.admin.rules.items.indexmissing" xml:space="preserve">
     <value>This index no longer exists.</value>
@@ -866,12 +806,6 @@
   </data>
   <data name="lucenesuite.admin.suggestions.field.language.explanation" xml:space="preserve">
     <value>Visitors of this language get the suggestion.</value>
-  </data>
-  <data name="lucenesuite.admin.suggestions.field.enabled" xml:space="preserve">
-    <value>Enabled</value>
-  </data>
-  <data name="lucenesuite.admin.suggestions.field.enabled.explanation" xml:space="preserve">
-    <value>Visitors get only enabled suggestions.</value>
   </data>
   <data name="lucenesuite.admin.suggestions.validation.description" xml:space="preserve">
     <value>Valid suggestion</value>
@@ -1118,9 +1052,6 @@
   </data>
   <data name="lucenesuite.admin.validation.prioritymin" xml:space="preserve">
     <value>Must be 1 or greater.</value>
-  </data>
-  <data name="lucenesuite.admin.validation.validuntil" xml:space="preserve">
-    <value>Must be later than validFromUtc.</value>
   </data>
   <data name="lucenesuite.admin.validation.notutc" xml:space="preserve">
     <value>Must be UTC, not local time.</value>
@@ -1399,10 +1330,10 @@
     <value>{0} is not registered with RegisterRankingMethod.</value>
   </data>
   <data name="lucenesuite.admin.validation.tests.rules.notenabled" xml:space="preserve">
-    <value>Only an enabled rule of this index can be turned off.</value>
+    <value>Only a published rule of this index can be turned off.</value>
   </data>
   <data name="lucenesuite.admin.validation.tests.rules.notdisabled" xml:space="preserve">
-    <value>Only a disabled rule of this index can be turned on for a variant.</value>
+    <value>Only a rule of this index that is not published can be turned on for a variant.</value>
   </data>
   <data name="lucenesuite.admin.validation.tests.rules.both" xml:space="preserve">
     <value>A rule cannot be both turned on and turned off.</value>
@@ -1699,10 +1630,10 @@
     <value>Variant {0}'s ranking method "{1}" is not registered on the site. Its searches use the standard ranking and aren't counted.</value>
   </data>
   <data name="lucenesuite.admin.tests.results.warning.nowdisabled" xml:space="preserve">
-    <value>Rule "{0}", which variant {1} turns off, is now disabled for everyone, so {1} and the control no longer differ in it.</value>
+    <value>Rule "{0}", which variant {1} turns off, is no longer published, so {1} and the control no longer differ in it.</value>
   </data>
   <data name="lucenesuite.admin.tests.results.warning.nowenabled" xml:space="preserve">
-    <value>Rule "{0}", which variant {1} turns on, is now enabled for everyone, so {1} and the control no longer differ in it.</value>
+    <value>Rule "{0}", which variant {1} turns on, is now published for everyone, so {1} and the control no longer differ in it.</value>
   </data>
   <data name="lucenesuite.admin.tests.results.warning.deleted" xml:space="preserve">
     <value>A rule that variant {0} changes was deleted.</value>
@@ -1765,10 +1696,10 @@
     <value>This ranking method is not registered on the site. Choose another, or ask a developer to register {0}.</value>
   </data>
   <data name="lucenesuite.admin.tests.error.notenabled" xml:space="preserve">
-    <value>This rule is no longer enabled, so it can't be turned off. Remove it from this list.</value>
+    <value>This rule is no longer published, so it can't be turned off. Remove it from this list.</value>
   </data>
   <data name="lucenesuite.admin.tests.error.notdisabled" xml:space="preserve">
-    <value>This rule is now enabled for everyone, so it can't be turned on for this variant only. Remove it from this list.</value>
+    <value>This rule is now published for everyone, so it can't be turned on for this variant only. Remove it from this list.</value>
   </data>
   <data name="lucenesuite.admin.tests.error.both" xml:space="preserve">
     <value>This rule is in both lists. Remove it from one.</value>
@@ -1880,5 +1811,74 @@
   </data>
   <data name="lucenesuite.admin.relevance.toomany" xml:space="preserve">
     <value>Pick at most {0} searches at a time.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.unpublishafterpublish" xml:space="preserve">
+    <value>Must be later than publishedFromUtc.</value>
+  </data>
+  <data name="lucenesuite.admin.validation.unpublishwithoutpublish" xml:space="preserve">
+    <value>Needs publishedFromUtc.</value>
+  </data>
+  <data name="lucenesuite.admin.publish.field.status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="lucenesuite.admin.publish.status.draft" xml:space="preserve">
+    <value>Draft</value>
+  </data>
+  <data name="lucenesuite.admin.publish.status.scheduled" xml:space="preserve">
+    <value>Scheduled</value>
+  </data>
+  <data name="lucenesuite.admin.publish.status.published" xml:space="preserve">
+    <value>Published</value>
+  </data>
+  <data name="lucenesuite.admin.publish.status.unpublished" xml:space="preserve">
+    <value>Unpublished</value>
+  </data>
+  <data name="lucenesuite.admin.publish.done.publish" xml:space="preserve">
+    <value>Published.</value>
+  </data>
+  <data name="lucenesuite.admin.publish.done.schedule" xml:space="preserve">
+    <value>Publishing scheduled.</value>
+  </data>
+  <data name="lucenesuite.admin.publish.done.cancelschedule" xml:space="preserve">
+    <value>Schedule canceled. It is a draft again.</value>
+  </data>
+  <data name="lucenesuite.admin.publish.done.unpublish" xml:space="preserve">
+    <value>Unpublished.</value>
+  </data>
+  <data name="lucenesuite.admin.publish.done.scheduleunpublish" xml:space="preserve">
+    <value>Unpublish date saved.</value>
+  </data>
+  <data name="lucenesuite.admin.publish.error.missing" xml:space="preserve">
+    <value>This item no longer exists. It may have been deleted.</value>
+  </data>
+  <data name="lucenesuite.admin.publish.error.changed" xml:space="preserve">
+    <value>Someone else changed this item. Reload to see the latest version, then try again.</value>
+  </data>
+  <data name="lucenesuite.admin.publish.error.action" xml:space="preserve">
+    <value>Choose Publish, Publish and schedule, or Unpublish.</value>
+  </data>
+  <data name="lucenesuite.admin.publish.error.wrongstate" xml:space="preserve">
+    <value>The status changed since this page loaded. Reload to see it.</value>
+  </data>
+  <data name="lucenesuite.admin.publish.error.fromrequired" xml:space="preserve">
+    <value>Choose when it goes live.</value>
+  </data>
+  <data name="lucenesuite.admin.publish.error.untilpast" xml:space="preserve">
+    <value>Unpublish on must be in the future.</value>
+  </data>
+  <data name="lucenesuite.admin.publish.error.untilafterfrom" xml:space="preserve">
+    <value>Unpublish on must be later than Publish on.</value>
+  </data>
+  <data name="lucenesuite.admin.rules.bulk.published.one" xml:space="preserve">
+    <value>1 rule published.</value>
+  </data>
+  <data name="lucenesuite.admin.rules.bulk.published.other" xml:space="preserve">
+    <value>{0} rules published.</value>
+  </data>
+  <data name="lucenesuite.admin.rules.bulk.unpublished.one" xml:space="preserve">
+    <value>1 rule unpublished.</value>
+  </data>
+  <data name="lucenesuite.admin.rules.bulk.unpublished.other" xml:space="preserve">
+    <value>{0} rules unpublished.</value>
   </data>
 </root>

@@ -7,9 +7,8 @@
     <![CDATA[[{"anchoring":"contains","pattern":"burl","facets":[],"contexts":[]}]]]>
   </Conditions>
   <DisplayName>Scheduled 2099: pin the Maple Burl Cap for burl</DisplayName>
-  <Enabled>True</Enabled>
   <IndexName>Heartwood</IndexName>
   <Priority>10</Priority>
+  <PublishedFromUtc>2099-01-01 00:00:00Z</PublishedFromUtc>
   <RuleGuid>a542bdc0-747c-4179-b43c-d776f2033a6b</RuleGuid>
-  <ValidFromUtc>2099-01-01 00:00:00Z</ValidFromUtc>
 </lucenesuite.rule>

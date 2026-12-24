@@ -40,7 +40,18 @@ internal static class SuiteChangeLog
     internal static string DescribeCuratedSuggestion(CuratedSuggestionInfo suggestion) =>
         string.Create(
             CultureInfo.InvariantCulture,
-            $"Curated suggestion {suggestion.CuratedSuggestionID} '{suggestion.Text}' ({suggestion.LanguageName ?? "every language"}, {(suggestion.Enabled ? "enabled" : "disabled")}, order {suggestion.SortOrder}) on index '{suggestion.IndexName}'.");
+            $"Curated suggestion {suggestion.CuratedSuggestionID} '{suggestion.Text}' ({suggestion.LanguageName ?? "every language"}, {Describe(suggestion.Publication())}, order {suggestion.SortOrder}) on index '{suggestion.IndexName}'.");
+
+    /// <summary>Describes when an item is live, for the event log; dates in UTC.</summary>
+    /// <param name="publication">The item's publication.</param>
+    /// <returns>"draft", "published from {date}" or "published from {date} until {date}".</returns>
+    internal static string Describe(Publication publication) =>
+        publication switch
+        {
+            { FromUtc: null } => "draft",
+            { FromUtc: { } from, UntilUtc: null } => string.Create(CultureInfo.InvariantCulture, $"published from {from:u}"),
+            { FromUtc: { } from, UntilUtc: { } until } => string.Create(CultureInfo.InvariantCulture, $"published from {from:u} until {until:u}"),
+        };
 
     /// <summary>Describes a stopword set with its words, so a change that hid a term from search can be traced.</summary>
     /// <param name="set">The created, updated or deleted set.</param>

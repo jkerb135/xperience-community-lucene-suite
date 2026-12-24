@@ -42,8 +42,11 @@ internal static class ValidationTexts
     /// <summary>A rule priority is below 1.</summary>
     public static readonly ValidationText PriorityMin = new("prioritymin", "Must be 1 or greater.");
 
-    /// <summary>A rule ends before it starts.</summary>
-    public static readonly ValidationText ValidUntilAfterFrom = new("validuntil", "Must be later than validFromUtc.");
+    /// <summary>An item's unpublish date is not later than its publish date.</summary>
+    public static readonly ValidationText UnpublishAfterPublish = new("unpublishafterpublish", "Must be later than publishedFromUtc.");
+
+    /// <summary>An item has an unpublish date but no publish date.</summary>
+    public static readonly ValidationText UnpublishWithoutPublish = new("unpublishwithoutpublish", "Needs publishedFromUtc.");
 
     /// <summary>A rule date is in local time.</summary>
     public static readonly ValidationText NotUtc = new("notutc", "Must be UTC, not local time.");
@@ -333,11 +336,11 @@ internal static class ValidationTexts
     /// <summary>A variant names a ranking method nobody registered; takes the identifier.</summary>
     public static readonly ValidationText TestRankingUnregistered = new("tests.ranking.unregistered", "{0} is not registered with RegisterRankingMethod.");
 
-    /// <summary>A variant turns off a rule that is disabled.</summary>
-    public static readonly ValidationText TestRuleNotEnabled = new("tests.rules.notenabled", "Only an enabled rule of this index can be turned off.");
+    /// <summary>A variant turns off a rule that is not published.</summary>
+    public static readonly ValidationText TestRuleNotEnabled = new("tests.rules.notenabled", "Only a published rule of this index can be turned off.");
 
-    /// <summary>A variant turns on a rule that is already enabled.</summary>
-    public static readonly ValidationText TestRuleNotDisabled = new("tests.rules.notdisabled", "Only a disabled rule of this index can be turned on for a variant.");
+    /// <summary>A variant turns on a rule that is already published.</summary>
+    public static readonly ValidationText TestRuleNotDisabled = new("tests.rules.notdisabled", "Only a rule of this index that is not published can be turned on for a variant.");
 
     /// <summary>A variant lists one rule both on and off.</summary>
     public static readonly ValidationText TestRuleOnAndOff = new("tests.rules.both", "A rule cannot be both turned on and turned off.");

@@ -8,6 +8,7 @@ using Kentico.Xperience.Admin.Base.Forms.Internal;
 using Kentico.Xperience.Lucene.Core.Indexing;
 
 using XperienceCommunity.Lucene.Suite.Admin;
+using XperienceCommunity.Lucene.Suite.Admin.Publishing;
 using XperienceCommunity.Lucene.Suite.Admin.Resources;
 using XperienceCommunity.Lucene.Suite.Admin.Suggestions;
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
@@ -131,7 +132,6 @@ public abstract class CuratedSuggestionEditPageBase(
         {
             Text = suggestion.Text,
             LanguageName = suggestion.LanguageName ?? CuratedSuggestionEditModel.EveryLanguage,
-            Enabled = suggestion.Enabled,
             LoadedVersion = CuratedSuggestionStore.VersionOf(suggestion),
         }
         : new CuratedSuggestionEditModel();
@@ -153,12 +153,15 @@ public abstract class CuratedSuggestionEditPageBase(
     /// <returns>A task completing when the page is configured.</returns>
     public override async Task ConfigurePage()
     {
-        if (!(await permissionEvaluator.Evaluate(SiteSearchPermissions.MANAGE_SYNONYMS)).Succeeded)
+        bool canManage = (await permissionEvaluator.Evaluate(SiteSearchPermissions.MANAGE_SYNONYMS)).Succeeded;
+        if (!canManage)
         {
             PageConfiguration.EditMode = FormEditMode.ReadOnly;
             PageConfiguration.SubmitConfiguration.Visible = false;
         }
 
+        // Publish sits beside Save in the toolbar, like in the content hub.
+        PublishEditTemplateAction.AddTo(PageConfiguration, EditedSuggestionId is { } id ? Find(id) : null, canManage, DateTime.UtcNow);
         await base.ConfigurePage();
     }
 
@@ -195,7 +198,22 @@ public abstract class CuratedSuggestionEditPageBase(
             component.AddValidationRule(new CuratedSuggestionTextValidationRule(TextError));
         }
 
+        PublishStatusFormComponent.Configure(
+            items, EditedSuggestionId is { } id ? Find(id) : null, DateTime.UtcNow);
         return items;
+    }
+
+    /// <summary>Publishes, schedules or unpublishes the saved suggestion.</summary>
+    /// <param name="arguments">The action, the version the page loaded and the dates of a schedule.</param>
+    /// <returns>A reload of the page with a success message; why nothing changed, shown by the toolbar's publish button.</returns>
+    [PageCommand(Permission = SiteSearchPermissions.MANAGE_SYNONYMS)]
+    public Task<ICommandResponse> Publish(PublishArguments arguments)
+    {
+        var item = EditedSuggestionId is { } id ? Find(id) : null;
+        var outcome = PublishCommand.Run(item, arguments, DateTime.UtcNow, () => suggestions.Set(item!));
+        return Task.FromResult<ICommandResponse>(outcome.Refused is { } refused
+            ? ResponseFrom(refused)
+            : NavigateTo(EditUrl(item!.CuratedSuggestionID), refetchAllTemplates: true).AddSuccessMessage(outcome.Message!));
     }
 
     /// <summary>Stores the suggestion after every check, under a lock, then opens the listing (after adding) or reloads the edit page.</summary>
@@ -213,7 +231,7 @@ public abstract class CuratedSuggestionEditPageBase(
             return await Failure(formItems, BlockedSuggestionValidation.IndexMissingMessage);
         }
 
-        var (values, error) = CuratedSuggestionStore.Validate(model.Text, model.LanguageName, index.LanguageNames, model.Enabled);
+        var (values, error) = CuratedSuggestionStore.Validate(model.Text, model.LanguageName, index.LanguageNames);
         if (values is null)
         {
             return await Failure(formItems, error!);
@@ -230,13 +248,7 @@ public abstract class CuratedSuggestionEditPageBase(
         // Kentico's client ignores the items of a successful submit, so an edit reloads the page (refetched even at the same URL) to get the new version token.
         var response = EditedSuggestionId is null
             ? NavigateTo(pageLinkGenerator.GetPath<CuratedSuggestionListingPage>(section)).AddSuccessMessage(LuceneSuiteAdminResources.Get("lucenesuite.admin.suggestions.create.done"))
-            : NavigateTo(
-                pageLinkGenerator.GetPath<CuratedSuggestionEditPage>(new PageParameterValues
-                {
-                    { typeof(SearchTuningSectionPage), IndexIdentifier },
-                    { typeof(CuratedSuggestionEditPage), saved.CuratedSuggestionID },
-                }),
-                refetchAllTemplates: true).AddSuccessMessage(LuceneSuiteAdminResources.Get("lucenesuite.admin.suggestions.edit.saved"));
+            : NavigateTo(EditUrl(saved.CuratedSuggestionID), refetchAllTemplates: true).AddSuccessMessage(LuceneSuiteAdminResources.Get("lucenesuite.admin.suggestions.edit.saved"));
         return await CuratedSuggestionStore.FindsNothingAsync(searchService, index.IndexName, values)
             ? response.AddWarningMessage(CuratedSuggestionStore.NoResultsMessage(values.Text))
             : response;
@@ -276,7 +288,7 @@ public abstract class CuratedSuggestionEditPageBase(
             return BlockedSuggestionValidation.IndexMissingMessage;
         }
 
-        var (values, error) = CuratedSuggestionStore.Validate(text, language, index.LanguageNames, enabled: true);
+        var (values, error) = CuratedSuggestionStore.Validate(text, language, index.LanguageNames);
         if (values is null)
         {
             var (checkedText, textError) = SuggestionText.Check(text, CuratedSuggestionInfo.TextMaxLength);
@@ -291,6 +303,14 @@ public abstract class CuratedSuggestionEditPageBase(
     /// <returns>The blocklist as suggestions read it.</returns>
     private async Task<IReadOnlyCollection<SuggestionBlock>> Blocks(string indexName) =>
         blocks ??= await SuggestionSource.LoadBlocks(blocklist, indexName, CancellationToken.None);
+
+    /// <summary>The edit page of a suggestion of this page's index.</summary>
+    /// <param name="id">Identifier of the suggestion.</param>
+    private string EditUrl(int id) => pageLinkGenerator.GetPath<CuratedSuggestionEditPage>(new PageParameterValues
+    {
+        { typeof(SearchTuningSectionPage), IndexIdentifier },
+        { typeof(CuratedSuggestionEditPage), id },
+    });
 
     /// <summary>Loads a suggestion of the section's index.</summary>
     /// <param name="id">Identifier of the suggestion.</param>

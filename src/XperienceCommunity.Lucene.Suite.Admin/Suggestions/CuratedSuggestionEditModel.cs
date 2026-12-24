@@ -1,6 +1,8 @@
 using CMS.Core;
 
 using Kentico.Xperience.Admin.Base.FormAnnotations;
+
+using XperienceCommunity.Lucene.Suite.Admin.Publishing;
 using Kentico.Xperience.Admin.Base.Forms;
 
 using XperienceCommunity.Lucene.Suite.Admin.Resources;
@@ -11,6 +13,10 @@ namespace XperienceCommunity.Lucene.Suite.Admin.Suggestions;
 /// <summary>The form of a curated suggestion: its text, the language whose visitors get it, and whether it is offered.</summary>
 public sealed class CuratedSuggestionEditModel
 {
+    /// <summary>Display only: the publish status and its actions above the form. Never mapped to or from the stored suggestion.</summary>
+    [PublishStatusComponent(Label = "{$lucenesuite.admin.publish.field.status$}", Order = 0)]
+    public string? Status { get; set; }
+
     /// <summary>The <see cref="LanguageName"/> value of a suggestion for every language; never a language code name.</summary>
     public const string EveryLanguage = "*";
 
@@ -30,10 +36,6 @@ public sealed class CuratedSuggestionEditModel
     [RequiredValidationRule(ErrorMessage = "{$lucenesuite.admin.suggestions.field.language.required$}")]
     [DropDownComponent(Label = "{$lucenesuite.admin.suggestions.field.language$}", ExplanationText = "{$lucenesuite.admin.suggestions.field.language.explanation$}", Order = 2)]
     public string LanguageName { get; set; } = EveryLanguage;
-
-    /// <summary>Whether visitors are offered the suggestion.</summary>
-    [CheckBoxComponent(Label = "{$lucenesuite.admin.suggestions.field.enabled$}", ExplanationText = "{$lucenesuite.admin.suggestions.field.enabled.explanation$}", Order = 3)]
-    public bool Enabled { get; set; } = true;
 }
 
 /// <summary>

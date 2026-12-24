@@ -178,13 +178,6 @@ export const facetValueOptions = (dimension: string, value: string, facets: read
   { value: TYPED, primary: text("lucenesuite.client.rules.facet.other"), secondary: undefined },
 ];
 
-/** The Status command's arguments from the form's values: a picked Date as its instant, a server string untouched (the server knows its time zone). */
-export const statusArguments = (values: Readonly<Record<string, unknown>> | undefined) => {
-  const raw = (name: string) => values?.[Object.keys(values).find((k) => k.toLowerCase() === name.toLowerCase()) ?? ""];
-  const date = (value: unknown) => (value instanceof Date ? (isNaN(value.getTime()) ? null : value.toISOString()) : typeof value === "string" && value !== "" ? value : null);
-  return { enabled: raw("Enabled") === true, validFromUtc: date(raw("ValidFrom")), validUntilUtc: date(raw("ValidUntil")) };
-};
-
 /** Input types whose Enter key is a button press, not a form submission. */
 const BUTTON_TYPES = new Set(["button", "submit", "reset", "image"]);
 

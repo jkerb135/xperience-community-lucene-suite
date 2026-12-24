@@ -1,13 +1,13 @@
 import type { StorageLike } from "../reports/handoff.ts";
 import { formatCount, text } from "../text.ts";
 
-export const STATUSES = ["All", "Active", "Scheduled", "Expired", "Disabled"] as const;
+export const STATUSES = ["All", "Draft", "Scheduled", "Published", "Unpublished"] as const;
 export type StatusFilter = (typeof STATUSES)[number];
 export type RuleStatus = Exclude<StatusFilter, "All">;
 export const PAGE_SIZES = [25, 50, 100] as const;
 export const SORTS = ["name", "priority"] as const;
 export type RuleSort = (typeof SORTS)[number];
-export type BulkAction = "Enable" | "Disable" | "Delete" | "ChangePriority";
+export type BulkAction = "Publish" | "Unpublish" | "Delete" | "ChangePriority";
 export type PriorityMode = "shift" | "set";
 
 export interface RuleListItem {
@@ -15,8 +15,8 @@ export interface RuleListItem {
   readonly name: string;
   readonly priority: number;
   readonly status: RuleStatus;
-  readonly validFromUtc: string;
-  readonly validUntilUtc: string;
+  readonly publishedFromUtc: string;
+  readonly publishedUntilUtc: string;
   readonly conditions: string;
   readonly actions: string;
   readonly editPath: string;
@@ -35,7 +35,7 @@ export interface RuleListResult {
   readonly total: number;
   readonly page: number;
   readonly pageSize: number;
-  readonly counts: { readonly all: number; readonly active: number; readonly scheduled: number; readonly expired: number; readonly disabled: number };
+  readonly counts: { readonly all: number; readonly draft: number; readonly scheduled: number; readonly published: number; readonly unpublished: number };
 }
 
 export interface BulkFailure {
@@ -148,14 +148,14 @@ export const statusName = (status: StatusFilter): string => {
   switch (status) {
     case "All":
       return text("lucenesuite.client.rules.status.all");
-    case "Active":
-      return text("lucenesuite.client.rules.status.active");
+    case "Draft":
+      return text("lucenesuite.client.rules.status.draft");
     case "Scheduled":
       return text("lucenesuite.client.rules.status.scheduled");
-    case "Expired":
-      return text("lucenesuite.client.rules.status.expired");
-    case "Disabled":
-      return text("lucenesuite.client.rules.status.disabled");
+    case "Published":
+      return text("lucenesuite.client.rules.status.published");
+    case "Unpublished":
+      return text("lucenesuite.client.rules.status.unpublished");
   }
 };
 
@@ -164,7 +164,7 @@ export const statusLabel = (status: StatusFilter, count: number | undefined, loc
   count === undefined ? statusName(status) : text("lucenesuite.client.rules.status.count", { status: statusName(status), number: formatCount(count, locale) });
 
 export const statusCounts = (counts: RuleListResult["counts"] | undefined): StatusCounts | undefined =>
-  counts && { All: counts.all, Active: counts.active, Scheduled: counts.scheduled, Expired: counts.expired, Disabled: counts.disabled };
+  counts && { All: counts.all, Draft: counts.draft, Scheduled: counts.scheduled, Published: counts.published, Unpublished: counts.unpublished };
 
 /** Up to three names, then "and {n} more" for the rest of `total`. */
 export const deleteDialogNames = (names: readonly string[], total: number, locale: string | undefined): string[] => {
@@ -194,17 +194,17 @@ export const parsePriority = (text: string, mode: PriorityMode): number | null =
   return value < INT_MIN || value > INT_MAX || (mode === "set" && value < 1) ? null : value;
 };
 
-/** "1 rule could not be disabled: it was changed by someone else. Reload and try again." */
+/** "1 rule could not be unpublished: it was changed by someone else. Reload and try again." */
 export const partialFailureText = (action: BulkAction, failed: readonly BulkFailure[], locale: string | undefined) => {
   if (failed.length === 0) {
     return null;
   }
   const [count, rules, reason] = [failed.length, formatCount(failed.length, locale), failed[0].reason];
   switch (action) {
-    case "Enable":
-      return text("lucenesuite.client.rules.partial.enable", { count, rules, reason });
-    case "Disable":
-      return text("lucenesuite.client.rules.partial.disable", { count, rules, reason });
+    case "Publish":
+      return text("lucenesuite.client.rules.partial.publish", { count, rules, reason });
+    case "Unpublish":
+      return text("lucenesuite.client.rules.partial.unpublish", { count, rules, reason });
     case "Delete":
       return text("lucenesuite.client.rules.partial.delete", { count, rules, reason });
     case "ChangePriority":
@@ -215,10 +215,10 @@ export const partialFailureText = (action: BulkAction, failed: readonly BulkFail
 /** Why a bulk change could not reach the server, so nothing is known to have changed. */
 export const transportFailureText = (action: BulkAction) => {
   switch (action) {
-    case "Enable":
-      return text("lucenesuite.client.rules.transport.enable");
-    case "Disable":
-      return text("lucenesuite.client.rules.transport.disable");
+    case "Publish":
+      return text("lucenesuite.client.rules.transport.publish");
+    case "Unpublish":
+      return text("lucenesuite.client.rules.transport.unpublish");
     case "Delete":
       return text("lucenesuite.client.rules.transport.delete");
     case "ChangePriority":
@@ -233,13 +233,13 @@ export const selectedText = (count: number, locale: string | undefined) => text(
 export const doneText = (count: number, locale: string | undefined) => text("lucenesuite.client.rules.done", { count, rules: formatCount(count, locale) });
 
 /** The heading of a bulk change's dialog, naming how many rules it changes. */
-export const dialogHeadline = (kind: "Delete" | "Disable" | "ChangePriority", count: number, locale: string | undefined) => {
+export const dialogHeadline = (kind: "Delete" | "Unpublish" | "ChangePriority", count: number, locale: string | undefined) => {
   const rules = formatCount(count, locale);
   switch (kind) {
     case "Delete":
       return text("lucenesuite.client.rules.dialog.delete", { count, rules });
-    case "Disable":
-      return text("lucenesuite.client.rules.dialog.disable", { count, rules });
+    case "Unpublish":
+      return text("lucenesuite.client.rules.dialog.unpublish", { count, rules });
     case "ChangePriority":
       return text("lucenesuite.client.rules.dialog.priority", { count, rules });
   }

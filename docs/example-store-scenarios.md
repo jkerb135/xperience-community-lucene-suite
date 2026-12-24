@@ -70,7 +70,7 @@ The repository holds a curated set of tuning, restored with the database. Each i
 | any | Rule with no condition: hide the Hook-and-Loop Sanding Kit | The kit never appears, even for `sanding` |
 | `bowl` | Rule: boost Brand = Ironbark Tool Co. by 50 | Ironbark products first |
 | `lathe` | Rule: bury Type = Journal by 40 | Products above journal articles |
-| `burl` | Rule scheduled to start on 2099-01-01: pin the Maple Burl Cap | No pin yet; the Rules listing shows it as Scheduled |
+| `burl` | Rule scheduled to go live on 2099-01-01: pin the Maple Burl Cap | No pin yet; the Rules listing shows it as Scheduled |
 | `gouge` | Rule with custom data `{"banner":"Free sharpening with every gouge"}` | The banner "Free sharpening with every gouge" above the result count ([Rule output on results](#rule-output-on-results)) |
 | filter Brand = Copperleaf Finishing | Rule with a facet condition: pin the Walnut Oil Finish | The Walnut Oil Finish first |
 | `billet` | Two-way synonym blank ↔ billet | Turning blanks |
@@ -598,7 +598,7 @@ Sign in to `/admin` and open **Site search** → **Heartwood**. Each row is one 
 |---|---|---|
 | **Rules** → *Returning searchers: sharpening guide* | Change **Priority** and select **Save** | *Rule saved.* If you [turned on Continuous Integration](example-store#restore-the-example-database), the change is written to the repository file of the rule at once |
 | **Development** → **Event log** | Filter by source `LuceneSuite` | A `RULE_UPDATE` entry with the signed-in user, the index and the rule name ([audit trail](rules-and-synonyms#authoring-in-the-admin)) |
-| **Search reports** → **Fix these first** | Read the card, then **Show all insights** | Findings grouped as *No results*, *Results not clicked* and *Got worse*, from the example's search history; `steay`, `stedy`, `stady` and `seady` are misspellings of `steady` ([Insights](insights)) |
+| **Search reports** → **Fix these first** | Read the table | Findings tagged *No results*, *Results not clicked* and *Got worse*, from the example's search history; `steay`, `stedy`, `stady` and `seady` are misspellings of `steady` ([Insights](insights)) |
 | **Search reports** → any finding or query row | **Create rule for "…"** | A new rule with a *Query text* condition *Is* and the query, not saved until **Save** |
 | **Search reports** → **Top clicked items** | **Pin "Steady Rest" in a new rule** | A new rule with *Steady Rest* on the **Pin** card at position 1 and no conditions, not saved until **Save** |
 | **Query tester** | `gogue bowel`, then **Search settings** → **Search steps** → turn on **Apply typo tolerance** → **Apply** | Off: 0 results and *Did you mean gouge bowl?*. On: 11 results, and the **Corrections: 2** step lists `gogue → gouge`, `bowel → bowl`, and a note that typo tolerance is off for this index ([Typo tolerance](rules-and-synonyms#typo-tolerance)) |
@@ -630,7 +630,7 @@ The Heartwood index has three suggestions of its own, in **Suggestions**:
 | 2 | `maple bowl blank` | English | Offered on English pages only |
 | 3 | `schwarznuss-rohling` | Deutsch | Offered on German pages only |
 
-They are not in the repository. To add them, open **Site search** → **Heartwood** → **Suggestions** as a user with **Manage synonyms, stopwords and suggestions**, select **Add suggestion** for each row in the order of the table, and save ([Managing suggestions in the admin](suggestions#managing-suggestions-in-the-admin)).
+They are in the example's CI repository (`App_Data/CIRepository/@global/lucenesuite.curatedsuggestion/`), so [restoring the example database](example-store#restore-the-example-database) brings them back. To add one of your own, see [Managing suggestions in the admin](suggestions#managing-suggestions-in-the-admin).
 
 | Where | Do | What you see |
 |---|---|---|

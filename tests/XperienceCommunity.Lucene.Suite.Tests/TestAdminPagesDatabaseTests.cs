@@ -173,8 +173,8 @@ public sealed class TestAdminPagesDatabaseTests
         try
         {
             var rules = services.GetRequiredService<IInfoProvider<RuleInfo>>();
-            var changed = new RuleInfo { RuleGuid = Guid.NewGuid(), IndexName = Index, DisplayName = "Changed", Enabled = true, Priority = 1, Conditions = "[]", Actions = "[]" };
-            var untouched = new RuleInfo { RuleGuid = Guid.NewGuid(), IndexName = Index, DisplayName = "Untouched", Enabled = true, Priority = 2, Conditions = "[]", Actions = "[]" };
+            var changed = new RuleInfo { RuleGuid = Guid.NewGuid(), IndexName = Index, DisplayName = "Changed", PublishedFromUtc = DateTime.UnixEpoch, Priority = 1, Conditions = "[]", Actions = "[]" };
+            var untouched = new RuleInfo { RuleGuid = Guid.NewGuid(), IndexName = Index, DisplayName = "Untouched", PublishedFromUtc = DateTime.UnixEpoch, Priority = 2, Conditions = "[]", Actions = "[]" };
             rules.Set(changed);
             rules.Set(untouched);
             await Save(Create(services, links), Form("Rules off", Variants(("control", 50, null), ("b", 50, $$"""{"rulesOff":["{{changed.RuleGuid}}"]}"""))));
@@ -190,7 +190,7 @@ public sealed class TestAdminPagesDatabaseTests
             Assert.Null(marked["Untouched"].InTest);
             Assert.Equal(
                 ["Variant B of \"Rules off\" turns this rule off for its visitors while the test runs."],
-                Admin.Rules.RuleStatusFormComponent.InTestLines(services.GetRequiredService<TestProvider>().RulesInRunningTest(Index)[changed.RuleGuid]));
+                Admin.UIPages.RuleEditPageBase.InTestLines(services.GetRequiredService<TestProvider>().RulesInRunningTest(Index)[changed.RuleGuid]));
         }
         finally
         {
@@ -220,9 +220,9 @@ public sealed class TestAdminPagesDatabaseTests
             // What changed on the site since the start: a method the variant names is unregistered, a rule deleted, one disabled and one enabled for everyone.
             Execute($$"""UPDATE LuceneSuite_TestVariant SET Changes = '{"settings":{"synonymWeight":0.4},"rankingMethod":"Tests.Missing","rulesOff":["{{deleted.RuleGuid}}","{{nowOff.RuleGuid}}","{{stillOn.RuleGuid}}"],"rulesOn":["{{promo.RuleGuid}}"]}' WHERE TestID = {{id}} AND VariantKey = 'b'""");
             rules.Delete(deleted);
-            nowOff.Enabled = false;
+            nowOff.PublishedFromUtc = null;
             rules.Set(nowOff);
-            promo.Enabled = true;
+            promo.PublishedFromUtc = DateTime.UnixEpoch;
             rules.Set(promo);
 
             var testGuid = services.GetRequiredService<IInfoProvider<TestInfo>>().Get().WhereEquals(nameof(TestInfo.TestID), id).First().TestGuid;
@@ -257,8 +257,8 @@ public sealed class TestAdminPagesDatabaseTests
                 [
                     "Variant B's ranking method \"Tests.Missing\" is not registered on the site. Its searches use the standard ranking and aren't counted.",
                     "A rule that variant B changes was deleted.",
-                    "Rule \"Now off\", which variant B turns off, is now disabled for everyone, so B and the control no longer differ in it.",
-                    "Rule \"Promo\", which variant B turns on, is now enabled for everyone, so B and the control no longer differ in it.",
+                    "Rule \"Now off\", which variant B turns off, is no longer published, so B and the control no longer differ in it.",
+                    "Rule \"Promo\", which variant B turns on, is now published for everyone, so B and the control no longer differ in it.",
                 ],
                 report.Warnings);
             Assert.Equal(
@@ -302,13 +302,13 @@ public sealed class TestAdminPagesDatabaseTests
 
             var stale = (ICommandResponse<TestCommandResult>)await Results(services, links, id, Now.AddDays(1)).Apply(new TestApplyArguments { VariantKey = "b", Version = "stale" });
             Assert.Equal(("Someone else already ended this test. Reload to see it.", true), (stale.Result.Alert, stale.Result.Reload));
-            Assert.Equal((1, "Running"), (Scalar($"SELECT CAST(Enabled AS int) FROM LuceneSuite_Rule WHERE RuleID = {seasonal.RuleID}"), Status(id)));
+            Assert.Equal((1, "Running"), ((services.GetRequiredService<IInfoProvider<RuleInfo>>().Get().WhereEquals(nameof(RuleInfo.RuleID), seasonal.RuleID).First().Publication().IsLiveAt(Now.UtcDateTime) ? 1 : 0), Status(id)));
 
             var applied = Assert.IsType<NavigateResponse>(await Results(services, links, id, Now.AddDays(1)).Apply(new TestApplyArguments { VariantKey = "b", Version = loaded.Version }));
             Assert.Equal(
                 (ResultsPath(links, id), true, "Variant B applied. The index now searches with its changes, and the test has ended."),
                 (applied.NavigationUrl, applied.RefetchAll, Messages(applied)));
-            Assert.Equal((0, "Applied"), (Scalar($"SELECT CAST(Enabled AS int) FROM LuceneSuite_Rule WHERE RuleID = {seasonal.RuleID}"), Status(id)));
+            Assert.Equal((0, "Applied"), ((services.GetRequiredService<IInfoProvider<RuleInfo>>().Get().WhereEquals(nameof(RuleInfo.RuleID), seasonal.RuleID).First().Publication().IsLiveAt(Now.UtcDateTime) ? 1 : 0), Status(id)));
             Assert.Equal(40, Scalar($"SELECT CAST(ROUND(SynonymWeight * 100, 0) AS int) FROM LuceneSuite_IndexSettings WHERE IndexName = '{Index}'"));
 
             var ended = (await Results(services, links, id, Now.AddDays(2)).Load()).Result;
@@ -445,7 +445,7 @@ public sealed class TestAdminPagesDatabaseTests
 
     private static RuleInfo Rule(IInfoProvider<RuleInfo> rules, string name, bool enabled)
     {
-        var rule = new RuleInfo { RuleGuid = Guid.NewGuid(), IndexName = Index, DisplayName = name, Enabled = enabled, Priority = 1, Conditions = "[]", Actions = "[]" };
+        var rule = new RuleInfo { RuleGuid = Guid.NewGuid(), IndexName = Index, DisplayName = name, PublishedFromUtc = enabled ? DateTime.UnixEpoch : null, Priority = 1, Conditions = "[]", Actions = "[]" };
         rules.Set(rule);
         return rule;
     }
@@ -605,11 +605,5 @@ public sealed class TestAdminPagesDatabaseTests
     private sealed class Denying(string[] denied) : IUIPermissionEvaluator
     {
         public Task<UIPermissionEvaluationResult> Evaluate(string permission) => Task.FromResult(new UIPermissionEvaluationResult(!denied.Contains(permission)));
-    }
-
-    /// <summary>Grants every permission.</summary>
-    private sealed class Permission(bool granted) : IUIPermissionEvaluator
-    {
-        public Task<UIPermissionEvaluationResult> Evaluate(string permission) => Task.FromResult(new UIPermissionEvaluationResult(granted));
     }
 }

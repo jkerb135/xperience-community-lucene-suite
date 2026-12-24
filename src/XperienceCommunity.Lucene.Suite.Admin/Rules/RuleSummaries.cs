@@ -9,7 +9,7 @@ namespace XperienceCommunity.Lucene.Suite.Admin.Rules;
 internal static class RuleSummaries
 {
     // Each side is read on its own, so a placeholder stands in for the other and for the fields outside the JSON.
-    private static readonly RuleMetadata Placeholder = new(0, "summary", 1, true, null, null);
+    private static readonly RuleMetadata Placeholder = new(0, "summary", 1, Publication.Draft);
     private const string PlaceholderActions = """{"userData":{}}""";
 
     /// <summary>The summary of stored JSON that cannot be read.</summary>

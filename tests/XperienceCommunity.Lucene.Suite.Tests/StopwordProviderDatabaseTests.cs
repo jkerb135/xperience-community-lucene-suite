@@ -55,8 +55,8 @@ public sealed class StopwordProviderDatabaseTests
             // A raw insert bypasses Kentico, so the cached set stays until the dependency is touched.
             Execute(
                 $"""
-                INSERT INTO LuceneSuite_StopwordSet (StopwordSetGuid, IndexName, Name, Words, Enabled, LastModified)
-                VALUES (NEWID(), '{Index}', 'Broken', '["a","b c"]', 1, SYSUTCDATETIME())
+                INSERT INTO LuceneSuite_StopwordSet (StopwordSetGuid, IndexName, Name, Words, PublishedFromUtc, LastModified)
+                VALUES (NEWID(), '{Index}', 'Broken', '["a","b c"]', '1970-01-01', SYSUTCDATETIME())
                 """);
             int invalidId = Scalar($"SELECT MAX(StopwordSetID) FROM LuceneSuite_StopwordSet WHERE IndexName = '{Index}'");
             Assert.DoesNotContain(logger.Entries, entry => entry.Level == LogLevel.Warning);
@@ -96,7 +96,7 @@ public sealed class StopwordProviderDatabaseTests
 
             Assert.NotEqual(Guid.Empty, stored.StopwordSetGuid);
             Assert.NotEqual(default, stored.LastModified);
-            Assert.Equal((Index, "Shopping", """["buy"]""", true), (stored.IndexName, stored.Name, stored.Words, stored.Enabled));
+            Assert.Equal((Index, "Shopping", """["buy"]""", (DateTime?)DateTime.UnixEpoch), (stored.IndexName, stored.Name, stored.Words, stored.PublishedFromUtc));
             Assert.Equal(["buy"], stored.ToWords().Words);
         }
         finally
@@ -110,7 +110,7 @@ public sealed class StopwordProviderDatabaseTests
         IndexName = index,
         Name = name,
         Words = words,
-        Enabled = enabled,
+        PublishedFromUtc = enabled ? DateTime.UnixEpoch : null,
     };
 
     // The set exposes membership only, so the words are probed by name.

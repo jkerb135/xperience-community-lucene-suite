@@ -26,7 +26,7 @@ public sealed class RuleTypeTests
     public void ConditionContext_Words_AreWhatAnIsConditionMatches(string? query, string[] expected)
     {
         var context = new RuleConditionContext("articles", null, query, new Dictionary<string, IReadOnlyList<string>>(), new Lazy<IReadOnlySet<string>>(new HashSet<string>()), 1);
-        var rule = new RuleDefinition(1, "articles", 1, true, null, null,
+        var rule = new RuleDefinition(1, "articles", 1, Publication.Always,
             [new RuleQueryCondition(RuleAnchoring.Is, string.Join(' ', context.Words), [], null)], new RuleActions([], [A], [], null));
 
         var outcome = RuleEngine.Evaluate([rule], new RuleInput("articles", query, new Dictionary<string, IReadOnlyList<string>>(), new Lazy<IReadOnlySet<string>>(new HashSet<string>()), DateTime.UtcNow, new Lazy<bool>(() => false), new Lazy<IReadOnlySet<string>>(new HashSet<string>())));

@@ -12,7 +12,7 @@ using XperienceCommunity.Lucene.Suite.Stopwords;
 namespace XperienceCommunity.Lucene.Suite.Stopwords;
 
 /// <summary>A named set of words removed from the query text of one Lucene index, stored in module class <c>LuceneSuite.StopwordSet</c>.</summary>
-public class StopwordSetInfo : AbstractInfo<StopwordSetInfo, IInfoProvider<StopwordSetInfo>>
+public class StopwordSetInfo : AbstractInfo<StopwordSetInfo, IInfoProvider<StopwordSetInfo>>, IPublishable
 {
     /// <summary>Object type identifier.</summary>
     public const string OBJECT_TYPE = "lucenesuite.stopwordset";
@@ -104,12 +104,20 @@ public class StopwordSetInfo : AbstractInfo<StopwordSetInfo, IInfoProvider<Stopw
         set => SetValue(nameof(Words), value);
     }
 
-    /// <summary>Whether searches use the set.</summary>
+    /// <summary>When the set went or goes live, in UTC; null for a draft. The column holds server-local time, as Kentico's forms and CI/CD expect.</summary>
     [DatabaseField]
-    public virtual bool Enabled
+    public virtual DateTime? PublishedFromUtc
     {
-        get => ValidationHelper.GetBoolean(GetValue(nameof(Enabled)), false, CultureInfo.InvariantCulture);
-        set => SetValue(nameof(Enabled), value);
+        get => ServerTime.ToUtc(GetValue(nameof(PublishedFromUtc)) as DateTime?);
+        set => SetValue(nameof(PublishedFromUtc), ServerTime.FromUtc(value));
+    }
+
+    /// <summary>When the set stopped or stops being live, in UTC; null while it stays live. The column holds server-local time.</summary>
+    [DatabaseField]
+    public virtual DateTime? PublishedUntilUtc
+    {
+        get => ServerTime.ToUtc(GetValue(nameof(PublishedUntilUtc)) as DateTime?);
+        set => SetValue(nameof(PublishedUntilUtc), ServerTime.FromUtc(value));
     }
 
     /// <summary>Last change, maintained by Kentico.</summary>

@@ -195,7 +195,7 @@ public sealed class SearchReportsPageDatabaseTests
         SearchInsightDatabaseTests.CleanupFixes();
         try
         {
-            var synonym = new SynonymInfo { IndexName = SearchInsightDatabaseTests.Index, Kind = SynonymSerializer.TwoWay, Input = string.Empty, Terms = """["alpha","alfa"]""", Enabled = true };
+            var synonym = new SynonymInfo { IndexName = SearchInsightDatabaseTests.Index, Kind = SynonymSerializer.TwoWay, Input = string.Empty, Terms = """["alpha","alfa"]""", PublishedFromUtc = DateTime.UnixEpoch };
             services.GetRequiredService<IInfoProvider<SynonymInfo>>().Set(synonym);
             var rule = SearchInsightDatabaseTests.Rule("Alpha fix", """[{"anchoring":"contains","pattern":"alpha"}]""");
             services.GetRequiredService<IInfoProvider<RuleInfo>>().Set(rule);

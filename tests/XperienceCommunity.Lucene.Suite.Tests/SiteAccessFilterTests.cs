@@ -75,7 +75,7 @@ public sealed class SiteAccessFilterTests
     public async Task HitsPinsTotalAndFacetCounts_LeaveOutWhatTheRuleHides()
     {
         var acme = Documents[1].ItemGuid;
-        var pin = new RuleDefinition(1, IndexName, 1, true, null, null, [new RuleQueryCondition(RuleAnchoring.Is, "report", [], null)],
+        var pin = new RuleDefinition(1, IndexName, 1, Publication.Always, [new RuleQueryCondition(RuleAnchoring.Is, "report", [], null)],
             new RuleActions([new RulePin(acme, 1)], [], [], null, false));
 
         var open = await Service(null, [], rules: [pin], index: Indexed).SearchAsync(Request("report"));

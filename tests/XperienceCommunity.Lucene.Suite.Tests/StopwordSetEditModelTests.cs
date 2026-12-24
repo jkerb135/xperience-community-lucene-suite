@@ -10,7 +10,7 @@ namespace XperienceCommunity.Lucene.Suite.Tests;
 public sealed class StopwordSetEditModelTests
 {
     private static StoredStopwordSet Stored(string words, string name = "Shop words") =>
-        new(7, name, words, true, new DateTime(2026, 11, 16, 9, 0, 0, 250, DateTimeKind.Utc));
+        new(7, name, words, new DateTime(2026, 11, 16, 9, 0, 0, 250, DateTimeKind.Utc));
 
     [Fact]
     public void Set_RoundTripsThroughTheForm()
@@ -19,7 +19,7 @@ public sealed class StopwordSetEditModelTests
 
         var model = StopwordSetEditMapping.FromSet(stored);
         var result = StopwordSetEditMapping.Validate(model.Name, model.Words, "shop");
-        var saved = StopwordSetEditMapping.Apply(result, model.Enabled, stored);
+        var saved = StopwordSetEditMapping.Apply(result, stored);
 
         Assert.Equal(stored, saved);
         Assert.Null(model.UnreadableWords);
@@ -32,10 +32,10 @@ public sealed class StopwordSetEditModelTests
     public void Apply_NormalizesWordsAndTrimsTheName()
     {
         var result = StopwordSetEditMapping.Validate("  Shop ", """[" Buy ","CHEAP!","für"]""", "shop");
-        var saved = StopwordSetEditMapping.Apply(result, enabled: false, Stored("[]"));
+        var saved = StopwordSetEditMapping.Apply(result, Stored("[]"));
 
-        Assert.Equal(("Shop", """["buy","cheap","für"]""", false), (saved.Name, saved.Words, saved.Enabled));
-        Assert.Throws<ArgumentException>(() => StopwordSetEditMapping.Apply(StopwordSetEditMapping.Validate("", "[]", "shop"), true, Stored("[]")));
+        Assert.Equal(("Shop", """["buy","cheap","für"]"""), (saved.Name, saved.Words));
+        Assert.Throws<ArgumentException>(() => StopwordSetEditMapping.Apply(StopwordSetEditMapping.Validate("", "[]", "shop"), Stored("[]")));
     }
 
     [Theory]

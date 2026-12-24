@@ -79,7 +79,7 @@ public sealed class HeartwoodRuleScenarioTests
         string file = Path.Combine(LocalizationConventionTests.RepositoryRoot(), "examples", "LuceneSuite", "App_Data", "CIRepository", "@global",
             "lucenesuite.rule", "8d6d638a-ece2-4fba-bbdd-ba6a86192358.xml");
         var stored = XDocument.Load(file).Root!;
-        var parsed = RuleSerializer.Parse(new RuleMetadata(1, "Heartwood", 5, true, null, null),
+        var parsed = RuleSerializer.Parse(new RuleMetadata(1, "Heartwood", 5, Publication.Always),
             stored.Element("Conditions")!.Value.Trim(), stored.Element("Actions")!.Value.Trim());
         Assert.Empty(parsed.Errors);
         IReadOnlySet<string> groups = group is null ? new HashSet<string>() : new HashSet<string> { group };
@@ -101,7 +101,7 @@ public sealed class HeartwoodRuleScenarioTests
         string file = Path.Combine(LocalizationConventionTests.RepositoryRoot(), "examples", "LuceneSuite", "App_Data", "CIRepository", "@global",
             "lucenesuite.rule", "f6ec70fd-eaae-4051-8a2e-237df258291a.xml");
         var stored = XDocument.Load(file).Root!;
-        var parsed = RuleSerializer.Parse(new RuleMetadata(1, "Heartwood", 10, true, null, null),
+        var parsed = RuleSerializer.Parse(new RuleMetadata(1, "Heartwood", 10, Publication.Always),
             stored.Element("Conditions")!.Value.Trim(), stored.Element("Actions")!.Value.Trim());
         Assert.Empty(parsed.Errors);
 

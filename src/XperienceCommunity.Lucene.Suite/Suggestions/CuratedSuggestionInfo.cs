@@ -15,7 +15,7 @@ namespace XperienceCommunity.Lucene.Suite.Suggestions;
 /// A query text a marketer adds to the suggestions of one Lucene index, offered before the texts of past searches; stored in module class
 /// <c>LuceneSuite.CuratedSuggestion</c>.
 /// </summary>
-public class CuratedSuggestionInfo : AbstractInfo<CuratedSuggestionInfo, IInfoProvider<CuratedSuggestionInfo>>
+public class CuratedSuggestionInfo : AbstractInfo<CuratedSuggestionInfo, IInfoProvider<CuratedSuggestionInfo>>, IPublishable
 {
     /// <summary>Object type identifier.</summary>
     public const string OBJECT_TYPE = "lucenesuite.curatedsuggestion";
@@ -125,12 +125,20 @@ public class CuratedSuggestionInfo : AbstractInfo<CuratedSuggestionInfo, IInfoPr
         set => SetValue(nameof(MatchKey), value);
     }
 
-    /// <summary>Whether visitors are offered the suggestion.</summary>
+    /// <summary>When the suggestion went or goes live, in UTC; null for a draft. The column holds server-local time, as Kentico's forms and CI/CD expect.</summary>
     [DatabaseField]
-    public virtual bool Enabled
+    public virtual DateTime? PublishedFromUtc
     {
-        get => ValidationHelper.GetBoolean(GetValue(nameof(Enabled)), false, CultureInfo.InvariantCulture);
-        set => SetValue(nameof(Enabled), value);
+        get => ServerTime.ToUtc(GetValue(nameof(PublishedFromUtc)) as DateTime?);
+        set => SetValue(nameof(PublishedFromUtc), ServerTime.FromUtc(value));
+    }
+
+    /// <summary>When the suggestion stopped or stops being live, in UTC; null while it stays live. The column holds server-local time.</summary>
+    [DatabaseField]
+    public virtual DateTime? PublishedUntilUtc
+    {
+        get => ServerTime.ToUtc(GetValue(nameof(PublishedUntilUtc)) as DateTime?);
+        set => SetValue(nameof(PublishedUntilUtc), ServerTime.FromUtc(value));
     }
 
     /// <summary>Place in the index's list, lowest first; equal values are ordered by <see cref="Text"/>.</summary>

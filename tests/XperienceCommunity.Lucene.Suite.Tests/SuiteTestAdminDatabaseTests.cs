@@ -203,7 +203,7 @@ public sealed class SuiteTestAdminDatabaseTests
         {
             var rule = Rule(rules, "Promote", enabled: true);
             var test = admin.Save(new TestEdit(null, Index, "Without promo", null, [V("control", 50), V("b", 50, $$"""{"rulesOff":["{{rule.RuleGuid}}"]}""")]), null).Test!;
-            rule.Enabled = false;
+            rule.PublishedFromUtc = null;
             rules.Set(rule);
 
             var result = admin.Start(test.TestID, test.Version);
@@ -315,13 +315,15 @@ public sealed class SuiteTestAdminDatabaseTests
     /// <summary>A rule of the index without conditions or actions.</summary>
     private static RuleInfo Rule(IInfoProvider<RuleInfo> rules, string name, bool enabled)
     {
-        var rule = new RuleInfo { RuleGuid = Guid.NewGuid(), IndexName = Index, DisplayName = name, Enabled = enabled, Priority = 1, Conditions = "[]", Actions = "[]" };
+        var rule = new RuleInfo { RuleGuid = Guid.NewGuid(), IndexName = Index, DisplayName = name, PublishedFromUtc = enabled ? DateTime.UnixEpoch : null, Priority = 1, Conditions = "[]", Actions = "[]" };
         rules.Set(rule);
         return rule;
     }
 
     /// <summary>Whether a rule is enabled in the database.</summary>
-    private static bool Enabled(RuleInfo rule) => Scalar($"SELECT CAST(Enabled AS int) FROM LuceneSuite_Rule WHERE RuleID = {rule.RuleID}") == 1;
+    /// <summary>Whether the stored rule is live at the test's clock.</summary>
+    private static bool Enabled(RuleInfo rule) =>
+        KenticoServices.Value.GetRequiredService<IInfoProvider<RuleInfo>>().Get().WhereEquals(nameof(RuleInfo.RuleID), rule.RuleID).First().Publication().IsLiveAt(Now.UtcDateTime);
 
     /// <summary>A test as stored.</summary>
     private static TestInfo Read(int testId) =>

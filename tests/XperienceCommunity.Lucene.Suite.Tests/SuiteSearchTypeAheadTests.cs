@@ -75,7 +75,7 @@ public sealed class SuiteSearchTypeAheadTests
     public async Task PinsHidesAndFilters_ApplyToPrefixMatches_AsOnTheSearchEndpoint()
     {
         // Fires on every search: pins the thermometer first and hides the sharpener.
-        var rule = new RuleDefinition(1, Index, 1, true, null, null, [],
+        var rule = new RuleDefinition(1, Index, 1, Publication.Always, [],
             new RuleActions([new RulePin(Thermometer.ItemGuid, 1)], [Sharpener.ItemGuid], [], null));
         await using var host = await Start(services => services.AddSingleton<RuleProvider>(new FixedRules([rule])));
 

@@ -380,8 +380,9 @@ builder.Services.AddHostedService<WinterSaleRuleSeeder>();
 - **Once per GUID:** the fixed `Guid` makes the seeding idempotent. `GetAsync` finds the rule after the first start, so a marketer's later edits stay. A deleted rule is created again on the next start.
 - **The GUID is kept:** `CreateAsync` saves the rule under the `Guid` you set, or a new one when it is `Guid.Empty`. A GUID another rule already has is refused with `rule.guidtaken`, also when several instances of a web farm create it at the same time: the database keeps one rule per GUID.
 - **Never fail startup:** the seeder logs a refused or failed save and lets the site start.
+- **Created as a draft:** the rule sets no `PublishedFromUtc`, so it is saved as a **Draft** and fires only once an editor publishes it ([Rules and synonyms › Publishing](rules-and-synonyms#publishing)). Set `PublishedFromUtc = DateTime.UtcNow` to create it live, or a future date to schedule it.
 
-**What you see when it worked:** the log says *Created the rule Winter workshop sale: feature Ironbark.* on the first start, and the rule is in **Site search → Indexes → Heartwood → Rules**.
+**What you see when it worked:** the log says *Created the rule Winter workshop sale: feature Ironbark.* on the first start, and the rule is in **Site search → Indexes → Heartwood → Rules** with the status **Draft**.
 
 ### The rule model
 
@@ -393,10 +394,9 @@ builder.Services.AddHostedService<WinterSaleRuleSeeder>();
 | `IndexName` | empty | The Kentico Lucene index the rule applies to, ignoring case |
 | `Name` | empty | Required, at most 200 characters. Shown in the admin. |
 | `Description` | null | Notes |
-| `Enabled` | `true` | Whether the rule can fire |
 | `Priority` | `10` | 1 or greater; 1 runs first, and earlier rules win pin conflicts |
-| `ValidFromUtc` | null | Inclusive start in UTC; null has no start. A `DateTime` of kind `Local` is refused (`notutc`); `Unspecified` is read as UTC. |
-| `ValidUntilUtc` | null | Exclusive end in UTC, later than `ValidFromUtc`; null has no end. Same kinds as `ValidFromUtc`. |
+| `PublishedFromUtc` | null | When the rule goes live (inclusive), in UTC. Null keeps it a draft that never fires; a date in the future schedules it. A `DateTime` of kind `Local` is refused (`notutc`); `Unspecified` is read as UTC. |
+| `PublishedUntilUtc` | null | When the rule stops firing (exclusive), in UTC; null keeps it live. Needs `PublishedFromUtc` (*Needs publishedFromUtc.*, `unpublishwithoutpublish`) and must be later than it (*Must be later than publishedFromUtc.*, `unpublishafterpublish`). Same kinds as `PublishedFromUtc`. |
 | `Match` | `RuleMatch.Any` | Whether any or all of the groups must match |
 | `Groups` | none | `SuiteRuleGroup`s. No groups fires the rule on every search of the index. |
 | `Actions` | none | `SuiteRuleAction`s; at least one is required |
@@ -440,14 +440,14 @@ public sealed class SaleRuleMaintenance(ISuiteRuleService rules)
     public async Task<IReadOnlyList<string>> ProblemsAsync(SuiteRule rule, CancellationToken cancellationToken) =>
         [.. (await rules.ValidateAsync(rule, cancellationToken)).Select(error => $"{error.Path}: {error.Message} ({error.Code})")];
 
-    public async Task<bool> SetEnabledAsync(bool enabled, CancellationToken cancellationToken)
+    public async Task<bool> ScheduleAsync(DateTime fromUtc, DateTime? untilUtc, CancellationToken cancellationToken)
     {
         if (await rules.GetAsync(SaleRule, cancellationToken) is not { } rule)
         {
             return false;
         }
 
-        var result = await rules.UpdateAsync(rule with { Enabled = enabled }, cancellationToken);
+        var result = await rules.UpdateAsync(rule with { PublishedFromUtc = fromUtc, PublishedUntilUtc = untilUtc }, cancellationToken);
         return result.Succeeded;
     }
 
@@ -469,7 +469,7 @@ Register it with `builder.Services.AddSingleton<SaleRuleMaintenance>();` (`ISuit
 | `ListAsync(indexName)` | The index's rules by priority, then by id; empty when it has none. The index name ignores case. Stored rules that are not valid are left out, as searches leave them out. | |
 | `DeleteAsync(guid)` | `true` when the rule was deleted; `false` when no rule has the GUID | |
 
-Every method takes an optional `CancellationToken`. To change a rule, read it, change it with a `with` expression and pass it to `UpdateAsync`, as `SetEnabledAsync` does: entries of types that are no longer registered then go back unchanged ([Types that are no longer registered](#types-that-are-no-longer-registered)).
+Every method takes an optional `CancellationToken`. To change a rule, read it, change it with a `with` expression and pass it to `UpdateAsync`, as `ScheduleAsync` does: entries of types that are no longer registered then go back unchanged ([Types that are no longer registered](#types-that-are-no-longer-registered)).
 
 ### Errors
 

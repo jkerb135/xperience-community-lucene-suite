@@ -235,7 +235,7 @@ internal class SuggestionSource(
             return [];
         }
 
-        return await cache.LoadAsync(
+        var published = await cache.LoadAsync(
             (cacheSettings, token) =>
             {
                 cacheSettings.CacheDependency = CacheHelper.GetCacheDependency($"{CuratedSuggestionInfo.OBJECT_TYPE}|all");
@@ -243,6 +243,7 @@ internal class SuggestionSource(
             },
             new CacheSettings(options.Value.Suggestions.CacheMinutes, "lucenesuite", "curatedsuggestions", indexName.ToLowerInvariant(), language?.ToLowerInvariant() ?? string.Empty),
             cancellationToken);
+        return published.At(clock.GetUtcNow().UtcDateTime);
     }
 
     /// <summary>The last <see cref="SuiteSuggestionOptions.WindowDays"/> complete UTC days, ending yesterday.</summary>
@@ -321,20 +322,27 @@ internal class SuggestionSource(
     /// <param name="indexName">The index.</param>
     /// <param name="languageName">Rows of this language and rows for every language are kept; null keeps every row.</param>
     /// <param name="cancellationToken">Cancels the database read.</param>
-    /// <returns>The enabled suggestions in their order, each match key once.</returns>
-    private async Task<IReadOnlyList<CuratedSuggestion>> LoadCurated(string indexName, string? languageName, CancellationToken cancellationToken)
+    /// <returns>The published and scheduled rows, which give the suggestions live at a moment in their order, each match key once.</returns>
+    private async Task<PublishedSet<CuratedRow, IReadOnlyList<CuratedSuggestion>>> LoadCurated(string indexName, string? languageName, CancellationToken cancellationToken)
     {
         // The cap is taken over the whole index before the language filter, so every language reads from the same first rows; rows past it,
         // as a restore or a race between two adds can leave, are never suggested.
         var rows = await curated.Get()
             .WhereEquals(nameof(CuratedSuggestionInfo.IndexName), indexName)
-            .Columns(nameof(CuratedSuggestionInfo.LanguageName), nameof(CuratedSuggestionInfo.Text), nameof(CuratedSuggestionInfo.Enabled), nameof(CuratedSuggestionInfo.SortOrder))
+            .Columns(
+                nameof(CuratedSuggestionInfo.LanguageName),
+                nameof(CuratedSuggestionInfo.Text),
+                nameof(CuratedSuggestionInfo.PublishedFromUtc),
+                nameof(CuratedSuggestionInfo.PublishedUntilUtc),
+                nameof(CuratedSuggestionInfo.SortOrder))
             .OrderByAscending(nameof(CuratedSuggestionInfo.SortOrder), nameof(CuratedSuggestionInfo.Text))
             .TopN(CuratedSuggestionInfo.MaxPerIndex)
             .GetEnumerableTypedResultAsync(cancellationToken: cancellationToken);
-        return SuggestionEngine.Curated(rows
-            .Where(row => languageName is null || row.LanguageName is null || string.Equals(row.LanguageName, languageName, StringComparison.OrdinalIgnoreCase))
-            .Select(row => new CuratedRow(row.Text, row.Enabled, row.SortOrder)));
+        return new PublishedSet<CuratedRow, IReadOnlyList<CuratedSuggestion>>(
+            [.. rows
+                .Where(row => languageName is null || row.LanguageName is null || string.Equals(row.LanguageName, languageName, StringComparison.OrdinalIgnoreCase))
+                .Select(row => (row.Publication(), new CuratedRow(row.Text, row.SortOrder)))],
+            SuggestionEngine.Curated);
     }
 
     /// <summary>Reads an index's blocklist from the database, uncached; suggestions and the admin's checks read the same list.</summary>
