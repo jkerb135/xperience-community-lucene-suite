@@ -52,7 +52,7 @@ public sealed class SearchDashboardSetup(DashboardProvisioner provisioner)
 
 ## What is on the dashboard
 
-![The Search overview dashboard for the last 30 days: four number tiles with 2,873 searches and 13.2% without results, the daily chart beside the search funnel, the tables Top search terms and Terms without results, and the bars Searches by index and Response times]({{ "/assets/images/admin/search-dashboard.png" | relative_url }})
+![The Search overview dashboard for the last 30 days: four number tiles with 2,110 searches and 14% without results, the daily chart beside the search funnel, the tables Top search terms and Terms without results, the bars Searches by index and Response times, and the round Filter button at the bottom left]({{ "/assets/images/admin/search-dashboard.png" | relative_url }})
 
 | Tile | Shows |
 |---|---|
@@ -67,7 +67,7 @@ public sealed class SearchDashboardSetup(DashboardProvisioner provisioner)
 | **Searches by index** | Searches per Lucene index. Select a bar to filter the dashboard to that index. |
 | **Response times** | How many searches took how long |
 
-The **Search index** filter narrows every tile. The numbers mean the same as in [Search reports](search-reports#counts).
+The **Search index** filter narrows every tile. Open it with **Filter**, the round button with a funnel at the bottom left. The numbers mean the same as in [Search reports](search-reports#counts).
 
 ## Build your own tiles
 
