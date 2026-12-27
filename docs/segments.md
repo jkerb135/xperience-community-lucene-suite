@@ -59,7 +59,7 @@ Every recorded search is matched against the enabled segments once it is answere
 ## Read a segment's numbers
 
 1. Open **Site search → Indexes → (index) → Search reports**.
-2. Choose the segment in **Segment**, after **Source**. A disabled segment is listed as *Name (off)*.
+2. Select the round filter button at the bottom left, choose the segment in **Segment**, and select **Apply**. A disabled segment is listed as *Name (off)*.
 3. The tiles, chart, funnel, response times, search terms, top clicked items and **Fix these first** now count only the segment's searches.
 
 A narrow segment can be a handful of visitors, so its lists name only rows enough of its searches share: a search term (with its *Did you mean* text) or a **Fix these first** finding needs at least 5 of the segment's searches in the period, and a top clicked item at least 5 of its clicked searches. Smaller search terms count in *(other)*, smaller items are left out of the list, and the tiles and totals still count everything. Set the minimum with `LuceneSuite:Analytics:MinSegmentRowSearches` (see [Configuration](configuration)). The view of all searches is not affected.

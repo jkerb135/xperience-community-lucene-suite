@@ -117,9 +117,9 @@ To follow searches that failed, use **Search without results** as the first stag
 
 ### Why the numbers differ from the Search funnel
 
-The [Search funnel](search-reports#search-funnel) card in Search reports and a customer journey look alike but count different things. Do not compare their numbers.
+The [Search funnel](search-reports#search-funnel) tile in Search reports and a customer journey look alike but count different things. Do not compare their numbers.
 
-| | Search funnel card | Customer journey |
+| | Search funnel tile | Customer journey |
 |---|---|---|
 | Counts | Searches | Contacts, each counted once per stage however often they searched |
 | Who is included | Every search, without identifying anyone | Only contacts Kentico tracks, with consent; anonymous and essential-cookie visitors are missing |

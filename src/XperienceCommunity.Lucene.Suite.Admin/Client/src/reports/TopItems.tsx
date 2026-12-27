@@ -4,7 +4,6 @@ import {
   Button,
   ButtonColor,
   ButtonSize,
-  Card,
   CellType,
   ColumnContentType,
   NotificationBarAlert,
@@ -23,7 +22,8 @@ import {
 import { latestRequest } from "../query-tester/state.ts";
 import { returnFocus } from "../query-tester/focus.ts";
 import { QUERY_PAGE_SIZES } from "./handoff.ts";
-import { SectionTitle, focusOnMount } from "./dashboard.tsx";
+import { focusOnMount } from "./dashboard.tsx";
+import { ReportTile } from "./ReportTile.tsx";
 import { DataBar, LoadFailed, Loading, RangeFooter, Stale } from "./patterns.tsx";
 import { ItemActions } from "./ItemActions.tsx";
 import { DASH, ITEM_SORTS, barRatio, formatPosition, itemActionReason, itemSortOf, metricById, type ReportScope } from "./report.ts";
@@ -306,8 +306,8 @@ export const TopItems = ({ range, canManageRules, ruleCreatePath }: TopItemsProp
 
   return (
     <>
-      <Card
-        headline={<SectionTitle eyebrow={text("lucenesuite.client.items.eyebrow")} title={text("lucenesuite.client.items.title")} />}
+      <ReportTile
+        title={text("lucenesuite.client.items.title")}
         description={
           result !== undefined &&
           result.totalCount > 0 &&
@@ -318,7 +318,7 @@ export const TopItems = ({ range, canManageRules, ruleCreatePath }: TopItemsProp
             conversions: formatCount(result.conversions, locale),
           })
         }
-        footer={
+        tools={
           result !== undefined &&
           result.totalCount > 0 && (
             <Button
@@ -336,7 +336,7 @@ export const TopItems = ({ range, canManageRules, ruleCreatePath }: TopItemsProp
         <Stack spacing={Spacing.M}>
           <ItemsView state={card} onSort={setSort} actions={actions} />
         </Stack>
-      </Card>
+      </ReportTile>
       <SidePanel
         headline={text("lucenesuite.client.items.allpanel")}
         size={SidePanelSize.Stackable}

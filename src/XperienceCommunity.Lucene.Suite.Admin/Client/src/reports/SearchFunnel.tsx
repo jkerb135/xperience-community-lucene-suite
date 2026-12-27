@@ -1,12 +1,13 @@
 import { useGlobalization } from "@kentico/xperience-admin-base";
 import { useContext, useEffect, useMemo, useRef } from "react";
-import * as am5 from "@amcharts/amcharts5";
-import * as am5xy from "@amcharts/amcharts5/xy";
-import { BorderRadius, Card, CellType, Spacing, ColumnContentType, Table, type StringCell, type TableColumn } from "@kentico/xperience-admin-components";
-import { SectionTitle, visuallyHidden } from "./dashboard.tsx";
+import * as am5percent from "@amcharts/amcharts5/percent";
+import { BorderRadius, CellType, Spacing, ColumnContentType, Table, type StringCell, type TableColumn } from "@kentico/xperience-admin-components";
+import { downloadCsv } from "./csv.ts";
 import { STALE_OPACITY, Stale } from "./patterns.tsx";
+import { ReportTile } from "./ReportTile.tsx";
 import { DASH, funnelStages, type KpiTotals } from "./report.ts";
-import { BAR, chartRoot, tokenColor } from "./TrendChart.tsx";
+import { PALETTE, chartRoot, plain, tokenColor } from "./TrendChart.tsx";
+import { FontSize } from "../layout.ts";
 import { formatCount, text } from "../text.ts";
 
 const column = (name: string, caption: string): TableColumn => ({
@@ -23,80 +24,65 @@ const column = (name: string, caption: string): TableColumn => ({
 const cell = (value: string, columnName: string): StringCell => ({ type: CellType.String, value, columnName });
 
 /**
- * The Search funnel Card: searches that found results, got a click and converted, as one compact bar per stage with its count
- * and the share that reached it from the stage before; hovering a bar explains the step. The chart is canvas, so it is hidden
- * from assistive technology and a visually hidden table carries the same stages. Renders nothing when the period has no searches.
+ * The funnel's canvas, hidden from assistive technology. It is a component of its own so that it draws again whenever the tile switches back from its table.
+ * It keeps a least width because amCharts leaves its logo out of a chart narrower than 150 px, and the free license requires the logo.
+ * @param draw Draws into the element and returns what disposes the drawing.
+ * @param shown What the drawing shows; a change draws it again.
  */
-export const SearchFunnel = ({ totals }: { totals: KpiTotals }) => {
+const Drawing = ({ draw, shown }: { draw: (element: HTMLDivElement) => () => void; shown: string }) => {
+  const container = useRef<HTMLDivElement>(null);
+  useEffect(() => (container.current ? draw(container.current) : undefined), [shown]);
+  return <div ref={container} aria-hidden="true" style={{ flex: "1 1 50%", minWidth: "10rem", height: "14rem" }} />;
+};
+
+/**
+ * The Search funnel tile: searches that found results, got a click and converted, as a funnel beside a list with each step's count and the
+ * share that reached it. The list carries everything the chart shows, so the canvas is hidden from assistive technology. Renders nothing
+ * when the period has no searches.
+ */
+export const SearchFunnel = ({ totals, fileName }: { totals: KpiTotals; fileName: string }) => {
   const stale = useContext(Stale);
   const { uiLocale: locale } = useGlobalization();
   const stages = useMemo(() => funnelStages(totals, locale), [totals, locale]);
-  const container = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const element = container.current;
-    if (!element || stages.length === 0) {
-      return;
-    }
-    // "[" and "{" are amCharts markup; the texts are shown as they are.
-    const escape = (value: string) => value.replace(/\[/g, "[[").replace(/\{/g, "{{");
-    const rows = stages.map((stage, i) => {
-      const step = stages[i - 1]?.toNext;
-      const count = formatCount(stage.count, locale);
-      return {
+  const draw = (element: HTMLDivElement) => {
+    const root = chartRoot(element);
+    const chart = root.container.children.push(am5percent.SlicedChart.new(root, { paddingTop: 0, paddingBottom: 0, paddingLeft: 0, paddingRight: 0 }));
+    const series = chart.series.push(
+      am5percent.FunnelSeries.new(root, { valueField: "count", categoryField: "label", orientation: "vertical", bottomRatio: 1, opacity: stale ? STALE_OPACITY : 1 }),
+    );
+    series.labels.template.set("forceHidden", true);
+    series.ticks.template.set("forceHidden", true);
+    series.links.template.set("height", parseFloat(Spacing.XS));
+    series.slices.template.setAll({ templateField: "sliceSettings", tooltipText: "{tip}" });
+    series.data.setAll(
+      stages.map((stage, i) => ({
         label: stage.label,
         count: stage.count,
-        end: escape(step ? `${count} · ${step.label}` : count),
-        tip: escape(
-          [text("lucenesuite.client.funnel.columntooltip", { count: stage.count, stage: stage.label, searches: count }), stage.description, step?.tooltip]
+        tip: plain(
+          [
+            text("lucenesuite.client.funnel.columntooltip", { count: stage.count, stage: stage.label, searches: formatCount(stage.count, locale) }),
+            stage.description,
+            stages[i - 1]?.toNext?.tooltip,
+          ]
             .filter(Boolean)
             .join("\n"),
         ),
-      };
-    });
-
-    const root = chartRoot(element);
-    const chart = root.container.children.push(
-      am5xy.XYChart.new(root, { panX: false, panY: false, wheelX: "none", wheelY: "none", paddingLeft: 0, paddingTop: 0, paddingBottom: 0 }),
+        sliceSettings: { fill: tokenColor(element, PALETTE[i]), stroke: tokenColor(element, PALETTE[i]) },
+      })),
     );
-    // The first stage on top; one row per stage.
-    const yRenderer = am5xy.AxisRendererY.new(root, { inversed: true, minGridDistance: 1, cellStartLocation: 0.15, cellEndLocation: 0.85 });
-    yRenderer.grid.template.set("forceHidden", true);
-    yRenderer.labels.template.setAll({ fill: tokenColor(element, "var(--color-text-default-on-light)"), fontWeight: "600" });
-    const yAxis = chart.yAxes.push(am5xy.CategoryAxis.new(root, { categoryField: "label", renderer: yRenderer }));
-    yAxis.data.setAll(rows);
-    const xRenderer = am5xy.AxisRendererX.new(root, {});
-    xRenderer.grid.template.set("forceHidden", true);
-    xRenderer.labels.template.set("forceHidden", true);
-    // Room right of the longest bar for its label.
-    const xAxis = chart.xAxes.push(am5xy.ValueAxis.new(root, { min: 0, extraMax: 0.45, renderer: xRenderer }));
-
-    const opacity = stale ? STALE_OPACITY : 1;
-    const color = tokenColor(element, BAR);
-    const series = chart.series.push(am5xy.ColumnSeries.new(root, { xAxis, yAxis, valueXField: "count", categoryYField: "label", fill: color, stroke: color }));
-    const radius = parseFloat(BorderRadius.RadiusS);
-    series.columns.template.setAll({ height: am5.percent(100), cornerRadiusTR: radius, cornerRadiusBR: radius, strokeOpacity: 0, opacity, tooltipText: "{tip}" });
-    series.bullets.push(() =>
-      am5.Bullet.new(root, {
-        locationX: 1,
-        sprite: am5.Label.new(root, { text: "{end}", populateText: true, centerY: am5.p50, paddingLeft: parseFloat(Spacing.S), fill: tokenColor(element, "var(--color-text-default-on-light)") }),
-      }),
-    );
-    series.data.setAll(rows);
     return () => root.dispose();
-  }, [stages, stale, locale]);
+  };
 
   if (stages.length === 0) {
     return null;
   }
 
   return (
-    <Card
-      headline={<SectionTitle eyebrow={text("lucenesuite.client.funnel.eyebrow")} title={text("lucenesuite.client.funnel.title")} />}
+    <ReportTile
+      title={text("lucenesuite.client.funnel.title")}
       description={text("lucenesuite.client.funnel.description")}
-    >
-      <div ref={container} aria-hidden="true" style={{ width: "100%", height: `${stages.length * 2.5}rem` }} />
-      <div style={visuallyHidden}>
+      table={() => (
         <Table
           columns={[
             column("stage", text("lucenesuite.client.funnel.stage")),
@@ -113,7 +99,28 @@ export const SearchFunnel = ({ totals }: { totals: KpiTotals }) => {
             ],
           }))}
         />
+      )}
+      onExport={() =>
+        downloadCsv(fileName, [
+          [text("lucenesuite.client.funnel.stage"), text("lucenesuite.client.reports.metric.searches")],
+          ...stages.map((stage) => [stage.label, stage.count]),
+        ])
+      }
+    >
+      <div style={{ display: "flex", alignItems: "stretch", gap: Spacing.L }}>
+        <Drawing draw={draw} shown={JSON.stringify([stages, stale])} />
+        <ol style={{ flex: "1 1 50%", display: "flex", flexDirection: "column", justifyContent: "space-between", gap: Spacing.S, listStyle: "none", margin: 0, padding: 0 }}>
+          {stages.map((stage, i) => (
+            <li key={stage.id} style={{ display: "flex", gap: Spacing.S, color: "var(--color-text-default-on-light)", fontSize: FontSize.M }}>
+              <span aria-hidden="true" style={{ flexShrink: 0, width: Spacing.M, height: Spacing.M, marginTop: Spacing.XS, borderRadius: BorderRadius.RadiusS, background: PALETTE[i] }} />
+              <span>
+                {stage.label} <strong style={{ fontVariantNumeric: "tabular-nums" }}>{formatCount(stage.count, locale)}</strong>
+                {stages[i - 1]?.toNext && <span style={{ display: "block", fontSize: FontSize.S, color: "var(--color-text-low-emphasis)" }}>{stages[i - 1].toNext?.label}</span>}
+              </span>
+            </li>
+          ))}
+        </ol>
       </div>
-    </Card>
+    </ReportTile>
   );
 };

@@ -2,7 +2,9 @@ import "../test-english.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  NO_FILTERS,
   addDays,
+  appliedFilters,
   blockSuggestionReason,
   bucketLabels,
   countDelta,
@@ -24,6 +26,7 @@ import {
   presetOf,
   presetRange,
   previousRange,
+  rangeProblem,
   rateDelta,
   segmentGapNote,
   segmentSince,
@@ -257,4 +260,27 @@ test("tiles with a matching Search terms view name it; the others leave the tabl
     didYouMeanHelped: "DidYouMean",
     sessionDays: "Searches",
   });
+});
+
+test("the filters in use are named with their values, All is none, and one taken out leaves the others", () => {
+  const choices = {
+    endpoints: ["Burl"],
+    segments: [{ id: 7, name: "Members", enabled: false, recordedSince: null }],
+    languages: [{ name: "de", displayName: "Deutsch" }],
+    hasSearchesWithoutLanguage: true,
+  };
+  const labels = (filters: Partial<typeof NO_FILTERS>) => appliedFilters({ ...NO_FILTERS, ...filters }, choices).map(({ name, value }) => `${name}: ${value}`);
+  const inUse = { source: { kind: "endpoint", endpoint: "Burl" }, segment: "7", language: { kind: "language", name: "de" } } as const;
+
+  assert.deepEqual(labels({}), []);
+  assert.deepEqual(labels(inUse), ["Source: Burl", "Segment: Members (off)", "Language: Deutsch"]);
+  assert.deepEqual(labels({ ...inUse, segment: NO_FILTERS.segment }), ["Source: Burl", "Language: Deutsch"]);
+  assert.deepEqual(labels({ source: { kind: "pages" }, language: { kind: "none" } }), ["Source: Page searches", "Language: No language recorded"]);
+});
+
+test("a refused custom range says why, and one the server accepts has no problem", () => {
+  assert.equal(rangeProblem({ from: "2030-02-20", to: TODAY }, TODAY, 10), null);
+  assert.match(rangeProblem({ from: "2030-02-20", to: "2030-02-19" }, TODAY, 10) ?? "", /before its start/);
+  assert.match(rangeProblem({ from: "2030-02-25", to: "2030-03-02" }, TODAY, 10) ?? "", /today at the latest/);
+  assert.match(rangeProblem({ from: "2030-02-01", to: TODAY }, TODAY, 10) ?? "", /10 days at most/);
 });

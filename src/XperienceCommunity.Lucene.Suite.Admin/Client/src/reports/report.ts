@@ -222,6 +222,16 @@ export const previousRange = (range: DayRange): DayRange => {
 export const isAllowed = (range: DayRange, today: Day, maxDays: number): boolean =>
   isDay(range.from) && isDay(range.to) && range.from <= range.to && range.to <= today && lengthOf(range) <= maxDays;
 
+/** Why the server would refuse a range, as text for the user; null when it accepts the range. */
+export const rangeProblem = (range: DayRange, today: Day, maxDays: number): string | null =>
+  isAllowed(range, today, maxDays)
+    ? null
+    : range.from > range.to
+      ? text("lucenesuite.client.reports.customrange.order")
+      : range.to > today
+        ? text("lucenesuite.client.reports.customrange.future")
+        : text("lucenesuite.client.reports.customrange.long", { count: maxDays });
+
 /** The preset a range equals, or CUSTOM. */
 export const presetOf = (range: DayRange, today: Day, maxDays: number): string =>
   PRESETS.find((p) => {
@@ -829,4 +839,41 @@ export const funnelStages = (t: KpiTotals, locale: string | undefined): FunnelSt
     });
   }
   return stages;
+};
+
+/** What the report counts: the searches of one source, segment and language, or all of them. */
+export type ReportFilters = Pick<ReportScope, "source" | "segment" | "language">;
+
+/** Every search: no filter in use. */
+export const NO_FILTERS: ReportFilters = { source: ALL_SEARCHES, segment: ALL_SEGMENTS, language: ALL_LANGUAGES };
+
+/** The values each filter offers. */
+export interface FilterChoices {
+  readonly endpoints: readonly string[];
+  readonly segments: readonly SegmentChoice[];
+  readonly languages: readonly LanguageChoice[];
+  readonly hasSearchesWithoutLanguage: boolean;
+}
+
+/** The filters in use, in the panel's order, with the name of each and of its value; "All" is not in use. */
+export const appliedFilters = ({ source, segment, language }: ReportFilters, choices: FilterChoices): { id: keyof ReportFilters; name: string; value: string }[] => {
+  const chosen = choices.segments.find((choice) => String(choice.id) === segment);
+  return [
+    ...(source.kind === "all"
+      ? []
+      : [{ id: "source" as const, name: text("lucenesuite.client.reports.source"), value: source.kind === "endpoint" ? (source.endpoint ?? "") : text("lucenesuite.client.reports.source.pages") }]),
+    ...(chosen ? [{ id: "segment" as const, name: text("lucenesuite.client.reports.segment"), value: segmentLabel(chosen) }] : []),
+    ...(language.kind === "all"
+      ? []
+      : [
+          {
+            id: "language" as const,
+            name: text("lucenesuite.client.common.language"),
+            value:
+              language.kind === "none"
+                ? text("lucenesuite.client.reports.language.none")
+                : (choices.languages.find((choice) => choice.name === language.name)?.displayName ?? language.name ?? ""),
+          },
+        ]),
+  ];
 };
