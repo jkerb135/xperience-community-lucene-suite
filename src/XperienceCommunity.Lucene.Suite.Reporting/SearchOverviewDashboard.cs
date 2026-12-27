@@ -32,7 +32,11 @@ public static class SearchOverviewDashboard
 
         new(SuiteReporting.SearchesSource, Text("byindex"), 0, 11, 6, 4) { View = ReportView.Bar(Fields.Index, Fields.Searches) },
         new(SuiteReporting.ResponseTimesWidget, Text("responsetimes"), 6, 11, 6, 4),
-    ]);
+    ])
+    {
+        // A dashboard offers only the filters named here, even when its tiles can follow others.
+        Filters = [SuiteReporting.IndexFilter],
+    };
 
     /// <summary>Gives a text of the dashboard.</summary>
     /// <param name="key">The end of its key.</param>

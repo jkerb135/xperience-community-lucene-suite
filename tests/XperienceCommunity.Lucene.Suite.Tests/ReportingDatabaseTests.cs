@@ -150,7 +150,7 @@ public sealed class ReportingDatabaseTests
         Assert.All(cells, cell => Assert.InRange(cell.X, 0, 11));
     }
 
-    // Bug: a data source or widget of the dashboard doesn't declare the index filter, so its tile keeps showing every index.
+    // Bug: the dashboard doesn't offer the index filter, or one of its data sources or widgets doesn't declare it, so a tile keeps showing every index.
     [DatabaseFact]
     public void SearchOverviewDashboard_EveryTileFollowsTheIndexFilter()
     {
@@ -160,7 +160,9 @@ public sealed class ReportingDatabaseTests
             .Where(component => component.Filters.Contains(SuiteReporting.IndexFilter))
             .Select(component => component.Identifier)];
 
-        Assert.All(SearchOverviewDashboard.Define().Tiles, tile =>
+        var definition = SearchOverviewDashboard.Define();
+        Assert.Contains(SuiteReporting.IndexFilter, definition.Filters);
+        Assert.All(definition.Tiles, tile =>
         {
             Assert.Contains(tile.ComponentIdentifier, following);
             Assert.Empty(tile.Filters);
