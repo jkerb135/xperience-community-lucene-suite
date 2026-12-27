@@ -13,7 +13,7 @@ using XperienceCommunity.Lucene.Suite.Admin.UIPages;
 
 namespace XperienceCommunity.Lucene.Suite.Admin.UIPages;
 
-/// <summary>Adds a "Search tuning" shortcut into the Site search app to each row of the Lucene index listing; hidden for users without Site search → View.</summary>
+/// <summary>Adds the shortcuts "Search tuning" and "Search reports" into the Site search app to each row of the Lucene index listing; both hidden for users without Site search → View.</summary>
 public sealed class IndexListingPageExtender(
     IAuthenticatedUserAccessor userAccessor,
     IApplicationPermissionEvaluator applicationPermissionEvaluator) : PageExtender<IndexListingPage>
@@ -25,14 +25,22 @@ public sealed class IndexListingPageExtender(
 
         // Kentico activates extenders per request, so this evaluates once per listing request, not per row.
         var canViewSiteSearch = new Lazy<Task<bool>>(CanViewSiteSearch);
-        string label = LuceneSuiteAdminResources.Get("lucenesuite.admin.tuning.name");
-        Page.PageConfiguration.TableActions.AddLink<SearchTuningSectionPage>(new AddLinkParameters(label)
+        AddIndexLink<SearchTuningSectionPage>("lucenesuite.admin.tuning.name", Icons.Cogwheel);
+        AddIndexLink<SearchReportsPage>("lucenesuite.admin.reports.name", Icons.Graph);
+
+        // Both pages take the index from the Search tuning section in their path.
+        void AddIndexLink<TPage>(string labelKey, string icon)
+            where TPage : IPage
         {
-            Icon = Icons.Cogwheel,
-            Title = label,
-            PageParameterValues = new PageParameterValues { { typeof(SearchTuningSectionPage), ActionConfiguration.ROW_IDENTIFIER_PLACEHOLDER } },
-            ActionStateEvaluator = VisibleWhen(canViewSiteSearch),
-        });
+            string label = LuceneSuiteAdminResources.Get(labelKey);
+            Page.PageConfiguration.TableActions.AddLink<TPage>(new AddLinkParameters(label)
+            {
+                Icon = icon,
+                Title = label,
+                PageParameterValues = new PageParameterValues { { typeof(SearchTuningSectionPage), ActionConfiguration.ROW_IDENTIFIER_PLACEHOLDER } },
+                ActionStateEvaluator = VisibleWhen(canViewSiteSearch),
+            });
+        }
     }
 
     internal static Func<ActionConfiguration, IDataContainer, CancellationToken, Task> VisibleWhen(Lazy<Task<bool>> permitted) =>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Trans } from "react-i18next";
 import { useGlobalization, usePageCommandProvider } from "@kentico/xperience-admin-base";
 import {
@@ -9,25 +9,18 @@ import {
   Callout,
   CalloutPlacementType,
   CalloutType,
-  Card,
   CellType,
   ColumnContentType,
-  DateTimeRangeInput,
-  FormItemWrapper,
   Headline,
   HeadlineSize,
-  MenuItem,
   NameToggleButtons,
   NotificationBarAlert,
   NotificationBarInfo,
   Pagination,
-  Select,
   SidePanel,
   SidePanelSize,
   Spacing,
   Stack,
-  Switch,
-  SwitchSize,
   Table,
   TextWithLabel,
   type StringCell,
@@ -37,15 +30,10 @@ import {
 import { adminHref, latestRequest } from "../query-tester/state.ts";
 import { returnFocus } from "../query-tester/focus.ts";
 import {
-  ALL_LANGUAGES,
-  ALL_SEARCHES,
-  ALL_SEGMENTS,
   CUSTOM,
-  NO_LANGUAGE,
   METRICS,
-  PAGE_SEARCHES,
   PRESETS,
-  addDays,
+  appliedFilters,
   bucketLabels,
   dayLabel,
   defaultRange,
@@ -56,8 +44,6 @@ import {
   formatRate,
   insights,
   isAllowed,
-  languageFromValue,
-  languageValue,
   lengthOf,
   measuredSinceNote,
   metricById,
@@ -74,28 +60,30 @@ import {
   rollingAverage,
   segmentGapNote,
   segmentLabel,
-  segmentSince,
   series,
   shiftRange,
-  sourceFromValue,
-  sourceValue,
   trendSummary,
-  toDay,
-  toPickerDate,
   valueOf,
   type DayRange,
+  type FilterChoices,
   type KpiDay,
   type KpiTotals,
-  type Language,
   type LanguageChoice,
   type Metric,
   type Percentile,
+  type ReportFilters,
   type ReportScope,
   type SegmentChoice,
-  type Source,
 } from "./report.ts";
 import { ACCENT, BORDER, CARD, CARD_NOTE, DeltaText, FIGURE, StatCard, Eyebrow, SectionTitle, TONE_COLOR, focusOnMount } from "./dashboard.tsx";
-import { BarChart } from "./TrendChart.tsx";
+import { AppliedFilters } from "./AppliedFilters.tsx";
+import { BarChart } from "./BarChart.tsx";
+import { CustomRange } from "./CustomRange.tsx";
+import { FilterButton } from "./FilterButton.tsx";
+import { FiltersPanel } from "./FiltersPanel.tsx";
+import { ReportTile } from "./ReportTile.tsx";
+import { TrendChart } from "./TrendChart.tsx";
+import { downloadCsv } from "./csv.ts";
 import { LoadFailed, Loading, PageBusy, Sparkline, Stale } from "./patterns.tsx";
 import { indexFromPath, loadReportState, saveReportState } from "./handoff.ts";
 import { NeedsAttention, type ActionProps } from "./NeedsAttention.tsx";
@@ -185,7 +173,13 @@ const QUALITY = METRICS.filter((m) => m.kind !== "count");
  * Equal tile tracks: four per row (seven tiles fill rows of four and three), fewer only when a track would get narrower
  * than a tile's content needs.
  */
-const TILE_GRID = `repeat(auto-fill, minmax(max(9.5rem, calc((100% - 3 * ${Spacing.S}) / 4)), 1fr))`;
+const TILE_GRID = `repeat(auto-fill, minmax(max(9.5rem, calc((100% - 3 * ${Spacing.L}) / 4)), 1fr))`;
+
+/** A row of tiles. Each tile names the least width it needs; those that don't fit side by side wrap onto their own row. */
+const ROW: CSSProperties = { display: "flex", flexWrap: "wrap", gap: Spacing.L };
+
+/** A tile's place in a row: its share of the free width and the least width it needs. A grid, so the tile fills the row's height. */
+const place = (share: number, least: string): CSSProperties => ({ flex: `${share} 1 ${least}`, display: "grid", minWidth: 0 });
 
 const column = (name: string, caption: string): TableColumn => ({
   name,
@@ -288,23 +282,23 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
   const [page, setPage] = useState(() => saved?.page ?? 1);
   const [pageSize, setPageSize] = useState<number>(() => saved?.pageSize ?? 25);
   const [metric, setMetric] = useState<Metric>(() => metricById(saved?.metric));
-  // A saved endpoint that no longer has searches in the retention window falls back to All searches.
-  const [source, setSource] = useState<Source>(() => offeredSource(saved?.source, props.endpoints));
-  // Kept like the source: a saved language no longer recorded in the retention window falls back to All languages.
-  const [language, setLanguage] = useState<Language>(() => offeredLanguage(saved?.language, props.languages, props.hasSearchesWithoutLanguage));
-  // Kept like the source: a saved segment that was deleted falls back to All searches.
-  const [segment, setSegment] = useState(() => offeredSegment(saved?.segment, props.segments));
-  // One object per range, source, language and segment: the report's sections reload when it changes.
-  const scope = useMemo<ReportScope>(() => ({ ...range, source, language, segment }), [range, source, language, segment]);
+  // A saved endpoint or language without searches in the retention window, or a deleted segment, falls back to all searches.
+  const [filters, setFilters] = useState<ReportFilters>(() => ({
+    source: offeredSource(saved?.source, props.endpoints),
+    language: offeredLanguage(saved?.language, props.languages, props.hasSearchesWithoutLanguage),
+    segment: offeredSegment(saved?.segment, props.segments),
+  }));
+  // The Filters panel's working copy; undefined while the panel is closed.
+  const [draft, setDraft] = useState<ReportFilters>();
+  // One object per range and filters: the report's sections reload when it changes.
+  const scope = useMemo<ReportScope>(() => ({ ...range, ...filters }), [range, filters]);
   // The caption of the tile that switched Search terms to its view, until the view is changed another way.
   const [viewFrom, setViewFrom] = useState<string | null>(null);
   const [result, setResult] = useState<ReportResult>();
   const [error, setError] = useState<string>();
   const [failed, setFailed] = useState(false);
   const [inProgress, setInProgress] = useState(false);
-  const [trendTable, setTrendTable] = useState(false);
   const [trendPage, setTrendPage] = useState(1);
-  const [latencyTable, setLatencyTable] = useState(false);
   const [panel, setPanel] = useState<"breakdown" | "aiReview">();
   // A ref, not state: re-rendering the table while a request runs would remount the pressed button and drop focus.
   const blocking = useRef(false);
@@ -313,6 +307,7 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
   const [undoing, setUndoing] = useState(false);
   const breakdownButton = useRef<HTMLButtonElement>(null);
   const aiReviewButton = useRef<HTMLButtonElement>(null);
+  const filterButton = useRef<HTMLButtonElement>(null);
 
   const load = useCallback(
     async (target: ReportScope) => {
@@ -386,8 +381,8 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
   );
 
   useEffect(() => {
-    saveReportState(index, { from: range.from, to: range.to, preset, sort, page, metric: metric.id, pageSize, source, language, segment });
-  }, [index, range, preset, sort, page, metric, pageSize, source, language, segment]);
+    saveReportState(index, { from: range.from, to: range.to, preset, sort, page, metric: metric.id, pageSize, ...filters });
+  }, [index, range, preset, sort, page, metric, pageSize, filters]);
 
   useEffect(() => {
     void load(scope);
@@ -406,36 +401,22 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
     }
   };
 
-  const chooseCustom = (value: { from: Date; to: Date } | null) => {
-    if (!value) {
-      return;
-    }
-    const picked = { from: toDay(value.from), to: toDay(value.to) };
-    if (isAllowed(picked, today, maxDays)) {
-      setRange(picked);
-      setPage(1);
-    }
+  const chooseCustom = (picked: DayRange) => {
+    setRange(picked);
+    setPage(1);
   };
 
-  const chooseSource = (value: string | undefined) => {
-    if (value) {
-      setSource(sourceFromValue(value));
-      setPage(1);
-    }
+  const chooseFilters = (next: ReportFilters) => {
+    setFilters(next);
+    setPage(1);
   };
 
-  const chooseLanguage = (value: string | undefined) => {
-    if (value) {
-      setLanguage(languageFromValue(value));
-      setPage(1);
+  const closeFilters = (apply: boolean) => {
+    if (apply && draft) {
+      chooseFilters(draft);
     }
-  };
-
-  const chooseSegment = (value: string | undefined) => {
-    if (value) {
-      setSegment(value);
-      setPage(1);
-    }
+    setDraft(undefined);
+    returnFocus(() => filterButton.current);
   };
 
   const step = (direction: -1 | 1) => {
@@ -462,8 +443,9 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
     returnFocus(() => opener.current);
   };
 
-  const minDay = addDays(today, 1 - maxDays);
-  const chosenSegment = props.segments.find((choice) => String(choice.id) === segment);
+  const choices: FilterChoices = props;
+  const hasFilters = props.endpoints.length > 0 || props.segments.length > 0 || offersLanguages(props.languages, props.hasSearchesWithoutLanguage);
+  const chosenSegment = props.segments.find((choice) => String(choice.id) === filters.segment);
   const segmentNote = segmentGapNote(chosenSegment, range, locale);
   // A failed or rejected request leaves the last report on screen: its graphics fade, its text keeps full contrast.
   const stale = failed || error !== undefined;
@@ -476,6 +458,7 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
   const rolling = rollingAverage(values);
   const facts = result && insights(result.days, metric, result.current, result.previous, partial);
   const format = (value: number | null) => formatMetric(metric, value, locale);
+  const csvName = (tile: string) => `${index}-${tile}-${range.from}-${range.to}.csv`;
   const actions: ActionProps = {
     canManageRules: props.canManageRules,
     canManageSynonyms: props.canManageSynonyms,
@@ -484,7 +467,7 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
     synonymCreatePath: props.synonymCreatePath,
     onBlock: block,
     // Open in query tester searches the language the report is filtered to; the query tester checks it against the index's languages.
-    language: language.kind === "language" ? language.name : undefined,
+    language: filters.language.kind === "language" ? filters.language.name : undefined,
   };
   const tile = (m: Metric) =>
     result && (
@@ -499,7 +482,7 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
     );
 
   return (
-    <div style={pageStyle}>
+    <div style={{ ...pageStyle, paddingBottom: Spacing.XL }}>
       <Stack spacing={Spacing.XL}>
         <div role="heading" aria-level={1}>
           <Headline size={HeadlineSize.M}>{text("lucenesuite.client.reports.title")}</Headline>
@@ -539,79 +522,21 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
               onClick={() => step(1)}
             />
           </div>
-          {/* The filters align to the top, so their labels stay on one line when one of them shows explanation text below it. */}
-          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: Spacing.M }}>
-            {props.endpoints.length > 0 && (
-              <div style={{ minWidth: "14rem" }}>
-                <Select label={text("lucenesuite.client.reports.source")} value={sourceValue(source)} onChange={chooseSource}>
-                  <MenuItem primaryLabel={text("lucenesuite.client.reports.source.all")} value={sourceValue(ALL_SEARCHES)} selected={source.kind === "all"} />
-                  <MenuItem primaryLabel={text("lucenesuite.client.reports.source.pages")} value={sourceValue(PAGE_SEARCHES)} selected={source.kind === "pages"} />
-                  {props.endpoints.map((endpoint) => (
-                    <MenuItem
-                      key={endpoint}
-                      primaryLabel={endpoint}
-                      value={sourceValue({ kind: "endpoint", endpoint })}
-                      selected={source.kind === "endpoint" && source.endpoint === endpoint}
-                    />
-                  ))}
-                </Select>
-              </div>
-            )}
-            {props.segments.length > 0 && (
-              <div style={{ minWidth: "14rem" }}>
-                <Select
-                  label={text("lucenesuite.client.reports.segment")}
-                  value={segment}
-                  onChange={chooseSegment}
-                  explanationText={segmentSince(chosenSegment, locale) ?? undefined}
-                >
-                  <MenuItem primaryLabel={text("lucenesuite.client.reports.segment.all")} value={ALL_SEGMENTS} selected={segment === ALL_SEGMENTS} />
-                  {props.segments.map((choice) => (
-                    <MenuItem key={choice.id} primaryLabel={segmentLabel(choice)} value={String(choice.id)} selected={segment === String(choice.id)} />
-                  ))}
-                </Select>
-              </div>
-            )}
-            {offersLanguages(props.languages, props.hasSearchesWithoutLanguage) && (
-              <div style={{ minWidth: "14rem" }}>
-                <Select label={text("lucenesuite.client.common.language")} value={languageValue(language)} onChange={chooseLanguage}>
-                  <MenuItem primaryLabel={text("lucenesuite.client.common.language.all")} value={languageValue(ALL_LANGUAGES)} selected={language.kind === "all"} />
-                  {props.languages.map((choice) => (
-                    <MenuItem
-                      key={choice.name}
-                      primaryLabel={choice.displayName}
-                      value={languageValue({ kind: "language", name: choice.name })}
-                      selected={language.kind === "language" && language.name === choice.name}
-                    />
-                  ))}
-                  {props.hasSearchesWithoutLanguage && (
-                    <MenuItem primaryLabel={text("lucenesuite.client.reports.language.none")} value={languageValue(NO_LANGUAGE)} selected={language.kind === "none"} />
-                  )}
-                </Select>
-              </div>
-            )}
-          </div>
+          {preset === CUSTOM && <CustomRange range={range} today={today} maxDays={maxDays} onRange={chooseCustom} />}
           {inProgress && result !== undefined && <Loading label={text("lucenesuite.client.reports.loading")} />}
           {props.aiReview && (
-            <Button
-              label={text("lucenesuite.client.aireview.open")}
-              icon="xp-magic-edit"
-              color={ButtonColor.Secondary}
-              buttonRef={aiReviewButton}
-              onClick={() => setPanel("aiReview")}
-            />
+            <div style={{ marginLeft: "auto" }}>
+              <Button
+                label={text("lucenesuite.client.aireview.open")}
+                icon="xp-magic-edit"
+                color={ButtonColor.Secondary}
+                buttonRef={aiReviewButton}
+                onClick={() => setPanel("aiReview")}
+              />
+            </div>
           )}
         </div>
-        {preset === CUSTOM && (
-          <FormItemWrapper label={text("lucenesuite.client.reports.customrange")}>
-            <DateTimeRangeInput
-              value={{ from: toPickerDate(range.from), to: toPickerDate(range.to) }}
-              minDate={toPickerDate(minDay)}
-              maxDate={toPickerDate(today)}
-              onChange={chooseCustom}
-            />
-          </FormItemWrapper>
-        )}
+        <AppliedFilters choices={choices} filters={filters} onFilters={chooseFilters} filterButton={filterButton} />
         {segmentNote && (
           <Callout type={CalloutType.QuickTip} placement={CalloutPlacementType.OnDesk}>
             {segmentNote}
@@ -686,11 +611,12 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
               )
             ) : (
               <>
-                <Card
-                  headline={<SectionTitle title={text("lucenesuite.client.reports.keymetrics")} />}
-                  description={text("lucenesuite.client.reports.keymetrics.description")}
-                >
-                  <div style={{ display: "grid", gridTemplateColumns: TILE_GRID, columnGap: Spacing.S, rowGap: Spacing.XS }}>
+                <Stack spacing={Spacing.M}>
+                  <div>
+                    <SectionTitle title={text("lucenesuite.client.reports.keymetrics")} size={HeadlineSize.S} />
+                    <span style={{ fontSize: FontSize.S, color: "var(--color-text-low-emphasis)" }}>{text("lucenesuite.client.reports.keymetrics.description")}</span>
+                  </div>
+                  <div style={{ display: "grid", gridTemplateColumns: TILE_GRID, columnGap: Spacing.L, rowGap: Spacing.XS }}>
                     <MetricGroup label={text("lucenesuite.client.reports.volume")} name={text("lucenesuite.client.reports.volume.group")} metrics={VOLUME}>
                       {tile}
                     </MetricGroup>
@@ -698,25 +624,40 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
                       {tile}
                     </MetricGroup>
                   </div>
-                </Card>
-                <Card
-                  headline={<SectionTitle eyebrow={text("lucenesuite.client.reports.trend")} title={text("lucenesuite.client.reports.trend.title", { metric: metric.caption })} />}
-                  description={metric.definition}
-                >
-                  <Stack spacing={Spacing.L}>
-                    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: Spacing.M }}>
-                      <Switch label={text("lucenesuite.client.reports.showastable")} size={SwitchSize.M} value={trendTable} onChange={setTrendTable} />
-                      <Button
-                        label={text("lucenesuite.client.reports.showbreakdown")}
-                        icon="xp-list"
-                        size={ButtonSize.S}
-                        color={ButtonColor.Secondary}
-                        buttonRef={breakdownButton}
-                        aria-label={metric.breakdown}
-                        onClick={() => setPanel("breakdown")}
-                      />
-                    </div>
-                    {trendTable ? (
+                </Stack>
+                <div style={ROW}>
+                  <div style={place(2, "32rem")}>
+                    <ReportTile
+                      title={text("lucenesuite.client.reports.trend.title", { metric: metric.caption })}
+                      description={metric.definition}
+                      tools={
+                        <Button
+                          label={text("lucenesuite.client.reports.showbreakdown")}
+                          icon="xp-list"
+                          size={ButtonSize.S}
+                          color={ButtonColor.Secondary}
+                          buttonRef={breakdownButton}
+                          aria-label={metric.breakdown}
+                          onClick={() => setPanel("breakdown")}
+                        />
+                      }
+                      onExport={() =>
+                        downloadCsv(csvName(metric.id), [
+                          [
+                            text("lucenesuite.client.reports.trend.day"),
+                            metric.caption,
+                            text("lucenesuite.client.reports.trend.average"),
+                            text("lucenesuite.client.reports.trend.final"),
+                          ],
+                          ...result.days.map((day, i) => [
+                            day.day,
+                            values[i],
+                            rolling[i],
+                            day.isComplete ? text("lucenesuite.client.reports.trend.final.yes") : text("lucenesuite.client.reports.trend.final.notyet"),
+                          ]),
+                        ])
+                      }
+                      table={() => (
                       <Stack spacing={Spacing.M}>
                         <Table
                           columns={[
@@ -746,63 +687,30 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
                           <Pagination selectedPage={trendPage} totalPages={Math.ceil(result.days.length / TREND_PAGE)} onPageChange={setTrendPage} />
                         )}
                       </Stack>
-                    ) : (
-                      <BarChart
-                        bars={result.days.map((day, i) => ({ label: dayLabel(day.day, locale, true), value: values[i] ?? 0, muted: !day.isComplete }))}
-                        line={rolling}
-                        lineLabel={text("lucenesuite.client.reports.trend.rollingaverage")}
+                      )}
+                    >
+                      <TrendChart
+                        points={result.days.map((day, i) => ({ day: day.day, label: dayLabel(day.day, locale, true), value: values[i], average: rolling[i], partial: !day.isComplete }))}
                         fractional={metric.kind !== "count"}
                         summary={trendSummary(metric.caption, rangeLabel(range, locale), format(facts.value), facts.peak ? { day: dayLabel(facts.peak.day, locale), value: format(facts.peak.value) } : null, notFinal)}
                         valueLabel={metric.caption}
-                        mutedLabel={text("lucenesuite.client.reports.trend.notfinalyet")}
+                        averageLabel={text("lucenesuite.client.reports.trend.rollingaverage")}
+                        partialLabel={text("lucenesuite.client.reports.trend.notfinalyet")}
                         formatValue={(v) => format(v)}
                       />
-                    )}
-                  </Stack>
-                </Card>
-                <SearchFunnel totals={current} />
-                <Card headline={<SectionTitle eyebrow={text("lucenesuite.client.reports.attention")} title={text("lucenesuite.client.reports.attention.title")} />}>
+                    </ReportTile>
+                  </div>
+                  <div style={place(1, "20rem")}>
+                    <SearchFunnel totals={current} fileName={csvName("funnel")} />
+                  </div>
+                </div>
+                <ReportTile title={text("lucenesuite.client.reports.attention.title")}>
                   <NeedsAttention
                     range={scope}
                     bucketBounds={bounds}
                     {...actions}
                   />
-                </Card>
-                <Card
-                  headline={<SectionTitle eyebrow={text("lucenesuite.client.reports.performance")} title={text("lucenesuite.client.reports.responsetime")} />}
-                  description={text("lucenesuite.client.reports.latency.description", { range: rangeLabel(range, locale) })}
-                >
-                  <Stack spacing={Spacing.L}>
-                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(12rem, 1fr))", gap: Spacing.S }}>
-                      <StatCard caption={text("lucenesuite.client.reports.median")} value={percentileLabel(result.latency.p50, bounds, locale)} description={text("lucenesuite.client.reports.median.description")} />
-                      <StatCard caption="p95" value={percentileLabel(result.latency.p95, bounds, locale)} description={text("lucenesuite.client.reports.p95.description")} />
-                      <StatCard caption="p99" value={percentileLabel(result.latency.p99, bounds, locale)} description={text("lucenesuite.client.reports.p99.description")} />
-                    </div>
-                    <Switch label={text("lucenesuite.client.reports.showastable")} size={SwitchSize.M} value={latencyTable} onChange={setLatencyTable} />
-                    {latencyTable ? (
-                      <Table
-                        columns={[column("bucket", text("lucenesuite.client.reports.responsetime")), column("searches", text("lucenesuite.client.reports.metric.searches"))]}
-                        rows={bucketLabels(bounds, locale).map(
-                          (label, i): TableRow => ({
-                            identifier: i,
-                            disabled: false,
-                            cells: [cell(label, "bucket"), cell(formatCount(result.latency.buckets[i] ?? 0, locale), "searches")],
-                          }),
-                        )}
-                      />
-                    ) : (
-                      <BarChart
-                        bars={bucketLabels(bounds, locale).map((label, i) => ({ label, value: result.latency.buckets[i] ?? 0 }))}
-                        summary={text("lucenesuite.client.reports.latency.summary", {
-                          median: percentileLabel(result.latency.p50, bounds, locale),
-                          p95: percentileLabel(result.latency.p95, bounds, locale),
-                        })}
-                        valueLabel={text("lucenesuite.client.reports.metric.searches")}
-                        formatValue={(value) => formatCount(value, locale)}
-                      />
-                    )}
-                  </Stack>
-                </Card>
+                </ReportTile>
                 <QueryTable
                   range={scope}
                   sort={sort}
@@ -831,7 +739,52 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
                   onBlock={block}
                   language={actions.language}
                 />
-                <TopItems range={scope} canManageRules={props.canManageRules} ruleCreatePath={props.ruleCreatePath} />
+                <div style={ROW}>
+                  <div style={place(1, "22rem")}>
+                    <ReportTile
+                      title={text("lucenesuite.client.reports.responsetime")}
+                      description={text("lucenesuite.client.reports.latency.description", { range: rangeLabel(range, locale) })}
+                      onExport={() =>
+                        downloadCsv(csvName("response-time"), [
+                          [text("lucenesuite.client.reports.responsetime"), text("lucenesuite.client.reports.metric.searches")],
+                          ...bucketLabels(bounds, locale).map((label, i) => [label, result.latency.buckets[i] ?? 0]),
+                        ])
+                      }
+                      table={() => (
+                        <Table
+                          columns={[column("bucket", text("lucenesuite.client.reports.responsetime")), column("searches", text("lucenesuite.client.reports.metric.searches"))]}
+                          rows={bucketLabels(bounds, locale).map(
+                            (label, i): TableRow => ({
+                              identifier: i,
+                              disabled: false,
+                              cells: [cell(label, "bucket"), cell(formatCount(result.latency.buckets[i] ?? 0, locale), "searches")],
+                            }),
+                          )}
+                        />
+                      )}
+                    >
+                      <Stack spacing={Spacing.L}>
+                        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: Spacing.S }}>
+                          <StatCard caption={text("lucenesuite.client.reports.median")} value={percentileLabel(result.latency.p50, bounds, locale)} description={text("lucenesuite.client.reports.median.description")} />
+                          <StatCard caption="p95" value={percentileLabel(result.latency.p95, bounds, locale)} description={text("lucenesuite.client.reports.p95.description")} />
+                          <StatCard caption="p99" value={percentileLabel(result.latency.p99, bounds, locale)} description={text("lucenesuite.client.reports.p99.description")} />
+                        </div>
+                        <BarChart
+                          bars={bucketLabels(bounds, locale).map((label, i) => ({ label, value: result.latency.buckets[i] ?? 0 }))}
+                          summary={text("lucenesuite.client.reports.latency.summary", {
+                            median: percentileLabel(result.latency.p50, bounds, locale),
+                            p95: percentileLabel(result.latency.p95, bounds, locale),
+                          })}
+                          valueLabel={text("lucenesuite.client.reports.metric.searches")}
+                          formatValue={(value) => formatCount(value, locale)}
+                        />
+                      </Stack>
+                    </ReportTile>
+                  </div>
+                  <div style={place(2, "42rem")}>
+                    <TopItems range={scope} canManageRules={props.canManageRules} ruleCreatePath={props.ruleCreatePath} />
+                  </div>
+                </div>
                 <SidePanel
                   headline={text("lucenesuite.client.reports.breakdown.title", { metric: metric.caption })}
                   size={SidePanelSize.Stackable}
@@ -936,7 +889,9 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
             onBlock={block}
           />
         )}
+        <FiltersPanel choices={choices} draft={draft} locale={locale} onChange={setDraft} onClose={closeFilters} />
       </Stack>
+      {hasFilters && <FilterButton count={appliedFilters(filters, choices).length} buttonRef={filterButton} onClick={() => setDraft(filters)} />}
     </div>
   );
 };

@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="lucenesuite.reporting.filters.index.name" xml:space="preserve">
+    <value>Search index</value>
+  </data>
+  <data name="lucenesuite.reporting.fields.day" xml:space="preserve">
+    <value>Day</value>
+  </data>
+  <data name="lucenesuite.reporting.fields.term" xml:space="preserve">
+    <value>Search term</value>
+  </data>
+  <data name="lucenesuite.reporting.fields.index" xml:space="preserve">
+    <value>Index</value>
+  </data>
+  <data name="lucenesuite.reporting.fields.language" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="lucenesuite.reporting.fields.source" xml:space="preserve">
+    <value>Source</value>
+  </data>
+  <data name="lucenesuite.reporting.fields.searches" xml:space="preserve">
+    <value>Searches</value>
+  </data>
+  <data name="lucenesuite.reporting.fields.noresultsearches" xml:space="preserve">
+    <value>Searches without results</value>
+  </data>
+  <data name="lucenesuite.reporting.fields.noresultrate" xml:space="preserve">
+    <value>No-result rate</value>
+  </data>
+  <data name="lucenesuite.reporting.fields.clickthroughrate" xml:space="preserve">
+    <value>Click-through rate</value>
+  </data>
+  <data name="lucenesuite.reporting.fields.conversions" xml:space="preserve">
+    <value>Conversions</value>
+  </data>
+  <data name="lucenesuite.reporting.language.none" xml:space="preserve">
+    <value>No language recorded</value>
+  </data>
+  <data name="lucenesuite.reporting.source.pages" xml:space="preserve">
+    <value>Page searches</value>
+  </data>
+  <data name="lucenesuite.reporting.term.browse" xml:space="preserve">
+    <value>(browse – no search term)</value>
+  </data>
+  <data name="lucenesuite.reporting.nosearches" xml:space="preserve">
+    <value>No searches in this period.</value>
+  </data>
+  <data name="lucenesuite.reporting.sources.searches.name" xml:space="preserve">
+    <value>Searches</value>
+  </data>
+  <data name="lucenesuite.reporting.sources.searches.description" xml:space="preserve">
+    <value>Searches on the site by index, language and source: how many found nothing, were clicked and converted.</value>
+  </data>
+  <data name="lucenesuite.reporting.sources.searchterms.name" xml:space="preserve">
+    <value>Search terms</value>
+  </data>
+  <data name="lucenesuite.reporting.sources.searchterms.description" xml:space="preserve">
+    <value>What visitors search for. Rare terms are left out, as in Search reports, because they can be private.</value>
+  </data>
+  <data name="lucenesuite.reporting.sources.searchterms.emptyhint" xml:space="preserve">
+    <value>A term is listed once visitors have searched for it often enough.</value>
+  </data>
+  <data name="lucenesuite.reporting.sources.searchterms.onlywithoutresults.label" xml:space="preserve">
+    <value>Only terms without results</value>
+  </data>
+  <data name="lucenesuite.reporting.sources.searchterms.onlywithoutresults.explain" xml:space="preserve">
+    <value>Lists the terms that found nothing at least once in the period.</value>
+  </data>
+  <data name="lucenesuite.reporting.widgets.funnel.name" xml:space="preserve">
+    <value>Search funnel</value>
+  </data>
+  <data name="lucenesuite.reporting.widgets.funnel.description" xml:space="preserve">
+    <value>How many searches found something, had a click on a result and converted.</value>
+  </data>
+  <data name="lucenesuite.reporting.widgets.funnel.searches" xml:space="preserve">
+    <value>Searches</value>
+  </data>
+  <data name="lucenesuite.reporting.widgets.funnel.withresults" xml:space="preserve">
+    <value>With results</value>
+  </data>
+  <data name="lucenesuite.reporting.widgets.funnel.clicked" xml:space="preserve">
+    <value>Clicked</value>
+  </data>
+  <data name="lucenesuite.reporting.widgets.funnel.converted" xml:space="preserve">
+    <value>Converted</value>
+  </data>
+  <data name="lucenesuite.reporting.widgets.responsetimes.name" xml:space="preserve">
+    <value>Search response times</value>
+  </data>
+  <data name="lucenesuite.reporting.widgets.responsetimes.description" xml:space="preserve">
+    <value>How many searches took how long.</value>
+  </data>
+  <data name="lucenesuite.reporting.widgets.responsetimes.range" xml:space="preserve">
+    <value>{0:N0}–{1:N0} ms</value>
+  </data>
+  <data name="lucenesuite.reporting.widgets.responsetimes.over" xml:space="preserve">
+    <value>Over {0:N0} ms</value>
+  </data>
+  <data name="lucenesuite.reporting.dashboard.name" xml:space="preserve">
+    <value>Search overview</value>
+  </data>
+  <data name="lucenesuite.reporting.dashboard.searches" xml:space="preserve">
+    <value>Searches</value>
+  </data>
+  <data name="lucenesuite.reporting.dashboard.noresults" xml:space="preserve">
+    <value>Searches without results</value>
+  </data>
+  <data name="lucenesuite.reporting.dashboard.clickthroughrate" xml:space="preserve">
+    <value>Click-through rate</value>
+  </data>
+  <data name="lucenesuite.reporting.dashboard.conversions" xml:space="preserve">
+    <value>Conversions</value>
+  </data>
+  <data name="lucenesuite.reporting.dashboard.overtime" xml:space="preserve">
+    <value>Searches over time</value>
+  </data>
+  <data name="lucenesuite.reporting.dashboard.funnel" xml:space="preserve">
+    <value>Search funnel</value>
+  </data>
+  <data name="lucenesuite.reporting.dashboard.topterms" xml:space="preserve">
+    <value>Top search terms</value>
+  </data>
+  <data name="lucenesuite.reporting.dashboard.termswithoutresults" xml:space="preserve">
+    <value>Terms without results</value>
+  </data>
+  <data name="lucenesuite.reporting.dashboard.byindex" xml:space="preserve">
+    <value>Searches by index</value>
+  </data>
+  <data name="lucenesuite.reporting.dashboard.responsetimes" xml:space="preserve">
+    <value>Response times</value>
+  </data>
+</root>

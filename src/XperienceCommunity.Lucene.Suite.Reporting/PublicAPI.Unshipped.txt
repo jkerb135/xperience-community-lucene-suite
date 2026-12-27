@@ -1,0 +1,28 @@
+#nullable enable
+XperienceCommunity.Lucene.Suite.Reporting.SearchIndexFilter
+XperienceCommunity.Lucene.Suite.Reporting.SearchIndexFilter.SearchIndexFilter(Kentico.Xperience.Lucene.Core.Indexing.ILuceneIndexManager! indexes) -> void
+XperienceCommunity.Lucene.Suite.Reporting.SearchOverviewDashboard
+XperienceCommunity.Lucene.Suite.Reporting.SearchTermsSettings
+XperienceCommunity.Lucene.Suite.Reporting.SearchTermsSettings.OnlyWithoutResults.get -> bool
+XperienceCommunity.Lucene.Suite.Reporting.SearchTermsSettings.OnlyWithoutResults.set -> void
+XperienceCommunity.Lucene.Suite.Reporting.SearchTermsSettings.SearchTermsSettings() -> void
+XperienceCommunity.Lucene.Suite.Reporting.SuiteReporting
+XperienceCommunity.Lucene.Suite.Reporting.SuiteReporting.Fields
+const XperienceCommunity.Lucene.Suite.Reporting.SuiteReporting.Fields.ClickThroughRate = "ClickThroughRate" -> string!
+const XperienceCommunity.Lucene.Suite.Reporting.SuiteReporting.Fields.Conversions = "Conversions" -> string!
+const XperienceCommunity.Lucene.Suite.Reporting.SuiteReporting.Fields.Day = "Day" -> string!
+const XperienceCommunity.Lucene.Suite.Reporting.SuiteReporting.Fields.Index = "Index" -> string!
+const XperienceCommunity.Lucene.Suite.Reporting.SuiteReporting.Fields.Language = "Language" -> string!
+const XperienceCommunity.Lucene.Suite.Reporting.SuiteReporting.Fields.NoResultRate = "NoResultRate" -> string!
+const XperienceCommunity.Lucene.Suite.Reporting.SuiteReporting.Fields.NoResultSearches = "NoResultSearches" -> string!
+const XperienceCommunity.Lucene.Suite.Reporting.SuiteReporting.Fields.Searches = "Searches" -> string!
+const XperienceCommunity.Lucene.Suite.Reporting.SuiteReporting.Fields.Source = "Source" -> string!
+const XperienceCommunity.Lucene.Suite.Reporting.SuiteReporting.Fields.Term = "Term" -> string!
+const XperienceCommunity.Lucene.Suite.Reporting.SuiteReporting.IndexFilter = "LuceneSuite.Index" -> string!
+const XperienceCommunity.Lucene.Suite.Reporting.SuiteReporting.ResponseTimesWidget = "LuceneSuite.ResponseTimes" -> string!
+const XperienceCommunity.Lucene.Suite.Reporting.SuiteReporting.SearchFunnelWidget = "LuceneSuite.SearchFunnel" -> string!
+const XperienceCommunity.Lucene.Suite.Reporting.SuiteReporting.SearchOverviewDashboard = "LuceneSuite.SearchOverview" -> string!
+const XperienceCommunity.Lucene.Suite.Reporting.SuiteReporting.SearchTermsSource = "LuceneSuite.SearchTerms" -> string!
+const XperienceCommunity.Lucene.Suite.Reporting.SuiteReporting.SearchesSource = "LuceneSuite.Searches" -> string!
+override XperienceCommunity.Lucene.Suite.Reporting.SearchIndexFilter.GetOptions(XperienceCommunity.Reporting.ReportFilterContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<XperienceCommunity.Reporting.ReportFilterOption!>!>!
+static XperienceCommunity.Lucene.Suite.Reporting.SearchOverviewDashboard.Define() -> XperienceCommunity.Reporting.DashboardDefinition!

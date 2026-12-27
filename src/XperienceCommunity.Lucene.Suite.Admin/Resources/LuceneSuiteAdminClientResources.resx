@@ -441,11 +441,47 @@
   <data name="lucenesuite.client.reports.language.none" xml:space="preserve">
     <value>No language recorded</value>
   </data>
+  <data name="lucenesuite.client.reports.filters" xml:space="preserve">
+    <value>Filters</value>
+  </data>
+  <data name="lucenesuite.client.reports.filters.open" xml:space="preserve">
+    <value>Filter</value>
+  </data>
+  <data name="lucenesuite.client.reports.filters.open.inuse" xml:space="preserve">
+    <value>Filter ({{number}} in use)</value>
+  </data>
+  <data name="lucenesuite.client.reports.filters.applied" xml:space="preserve">
+    <value>Applied filters:</value>
+  </data>
+  <data name="lucenesuite.client.reports.filters.tag" xml:space="preserve">
+    <value>{{name}}: {{value}}</value>
+  </data>
+  <data name="lucenesuite.client.reports.filters.clear" xml:space="preserve">
+    <value>Clear all</value>
+  </data>
+  <data name="lucenesuite.client.reports.filters.cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="lucenesuite.client.reports.filters.apply" xml:space="preserve">
+    <value>Apply</value>
+  </data>
   <data name="lucenesuite.client.reports.loading" xml:space="preserve">
     <value>Loading search reports</value>
   </data>
   <data name="lucenesuite.client.reports.customrange" xml:space="preserve">
     <value>Custom range</value>
+  </data>
+  <data name="lucenesuite.client.reports.customrange.order" xml:space="preserve">
+    <value>The end of the range is before its start.</value>
+  </data>
+  <data name="lucenesuite.client.reports.customrange.future" xml:space="preserve">
+    <value>The range can end today at the latest.</value>
+  </data>
+  <data name="lucenesuite.client.reports.customrange.long_one" xml:space="preserve">
+    <value>A range can cover {{count}} day at most.</value>
+  </data>
+  <data name="lucenesuite.client.reports.customrange.long_other" xml:space="preserve">
+    <value>A range can cover {{count}} days at most.</value>
   </data>
   <data name="lucenesuite.client.reports.stale" xml:space="preserve">
     <value>Showing the last loaded report.</value>
@@ -495,14 +531,17 @@
   <data name="lucenesuite.client.reports.quality.group" xml:space="preserve">
     <value>Quality metrics</value>
   </data>
-  <data name="lucenesuite.client.reports.trend" xml:space="preserve">
-    <value>Trend</value>
-  </data>
   <data name="lucenesuite.client.reports.trend.title" xml:space="preserve">
     <value>{{metric}} per day</value>
   </data>
   <data name="lucenesuite.client.reports.showastable" xml:space="preserve">
     <value>Show as table</value>
+  </data>
+  <data name="lucenesuite.client.reports.showaschart" xml:space="preserve">
+    <value>Show as chart</value>
+  </data>
+  <data name="lucenesuite.client.reports.exportcsv" xml:space="preserve">
+    <value>Export as CSV</value>
   </data>
   <data name="lucenesuite.client.reports.showbreakdown" xml:space="preserve">
     <value>Show breakdown</value>
@@ -528,14 +567,8 @@
   <data name="lucenesuite.client.reports.trend.notfinalyet" xml:space="preserve">
     <value>Not final yet</value>
   </data>
-  <data name="lucenesuite.client.reports.attention" xml:space="preserve">
-    <value>Needs attention</value>
-  </data>
   <data name="lucenesuite.client.reports.attention.title" xml:space="preserve">
     <value>Fix these first</value>
-  </data>
-  <data name="lucenesuite.client.reports.performance" xml:space="preserve">
-    <value>Performance</value>
   </data>
   <data name="lucenesuite.client.reports.responsetime" xml:space="preserve">
     <value>Response time</value>
@@ -834,9 +867,6 @@
   <data name="lucenesuite.client.items.perpage" xml:space="preserve">
     <value>Items per page</value>
   </data>
-  <data name="lucenesuite.client.items.eyebrow" xml:space="preserve">
-    <value>Popular content</value>
-  </data>
   <data name="lucenesuite.client.items.title" xml:space="preserve">
     <value>Top clicked items</value>
   </data>
@@ -893,9 +923,6 @@
   </data>
   <data name="lucenesuite.client.funnel.columntooltip_other" xml:space="preserve">
     <value>{{stage}}: {{searches}} searches</value>
-  </data>
-  <data name="lucenesuite.client.funnel.eyebrow" xml:space="preserve">
-    <value>Drop-off</value>
   </data>
   <data name="lucenesuite.client.funnel.title" xml:space="preserve">
     <value>Search funnel</value>

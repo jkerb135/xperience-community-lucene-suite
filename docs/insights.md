@@ -21,7 +21,7 @@ Open **Site search → Indexes → (index) → Search reports**. The **Fix these
 - **Already applies:** the synonyms and rules already in place for the query, each linked to its editor. Not listed: rules that apply to every search, and rules that need a filter or a contact group. The [Query tester](rules-and-synonyms#testing-in-the-admin) shows every rule that fires for a search;
 - **Actions:** buttons for the fixes that suit it.
 
-![The Fix these first card: 19 findings from 56 queries checked, in a table with the columns Query, Issue, Affected, Details, Already applies and Actions. bowl is first with Results not clicked at 97.5% and a link to the rule that already applies, lathe got worse at 28.2%, and pages 1 and 2 are under the table]({{ "/assets/images/admin/search-insights.png" | relative_url }})
+![The Fix these first card: 13 findings from 39 queries checked, in a table with the columns Query, Issue, Affected, Details, Already applies and Actions. bowl is first with Results not clicked at 97.5% and a link to the rule that already applies, lathe got worse at 28.1%, and pages 1 and 2 are under the table]({{ "/assets/images/admin/search-insights.png" | relative_url }})
 
 | Finding | Buttons |
 |---|---|

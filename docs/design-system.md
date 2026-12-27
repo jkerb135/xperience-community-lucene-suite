@@ -61,13 +61,15 @@ Never use `--palette-*` or `--grey-*` primitives directly.
 ## Shared composites
 - `SortableList.tsx`: the only ordering pattern for lists whose order matters (field weights, search filters, sort options). Drag handle with keyboard dragging and announcements; keep the ▲/▼ buttons beside it as the single-pointer alternative. A value that is an absolute slot (pin positions) stays a number input.
 - `reports/dashboard.tsx`: `CARD`, `FIGURE`, `CARD_NOTE`, `StatCard` for figure cards; `MetricTile` is the selectable variant.
-- `reports/TrendChart.tsx`: `BarChart`, `chartRoot`, `tokenColor` for charts.
+- `reports/ReportTile.tsx`: a tile of a report page, with title, "Show as table" and "Export as CSV" buttons.
+- `reports/TrendChart.tsx`: `TrendChart` (daily line with its average), and `chartRoot`, `tokenColor`, `PALETTE`, `plain` for every chart. `reports/BarChart.tsx`: horizontal bars.
+- `reports/FilterButton.tsx`, `FiltersPanel.tsx`, `AppliedFilters.tsx`: the filter pattern: round sticky button, side panel that edits a draft, removable tags for the filters in use.
 
 ## Charts
 - amCharts 5 (free linkware license; its logo stays visible; its license is in `THIRD-PARTY-NOTICES.md`, packed with the Admin package). Build every chart through `chartRoot` and color it with `tokenColor(element, "var(--color-*)")`.
-- A canvas chart is one image to assistive technology: give it `role="img"` plus a summary, or `aria-hidden` plus a visually hidden `Table`, and a "Show as table" `Switch` where the exact values matter.
+- A canvas chart is one image to assistive technology: give it `role="img"` plus a summary, or `aria-hidden` plus a visually hidden `Table`, and a table view (`ReportTile` `table`) where the exact values matter.
 - Hover tooltips on every bar and point, in the caller's number format.
-- Keep charts short: 14rem for a column chart, 2.5rem per row for a bar chart.
+- Keep charts short: 14rem for a line chart or funnel, 1.75rem per row for a bar chart. A chart needs at least 150 px of width, or amCharts leaves out its logo.
 
 ## Components
 

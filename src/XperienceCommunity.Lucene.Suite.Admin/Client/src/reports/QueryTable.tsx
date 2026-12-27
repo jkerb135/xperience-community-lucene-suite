@@ -5,7 +5,6 @@ import {
   Button,
   ButtonColor,
   ButtonSize,
-  Card,
   CellType,
   ColumnContentType,
   LabelWithTooltip,
@@ -22,7 +21,8 @@ import {
 import { adminHref, latestRequest } from "../query-tester/state.ts";
 import { QUERY_PAGE_SIZES, give, type HandoffTarget } from "./handoff.ts";
 import type { RowAction } from "./insights.ts";
-import { SectionTitle, visuallyHidden } from "./dashboard.tsx";
+import { visuallyHidden } from "./dashboard.tsx";
+import { ReportTile } from "./ReportTile.tsx";
 import { DataBar, LoadFailed, Loading, RangeFooter, Stale, TextLink } from "./patterns.tsx";
 import {
   DASH,
@@ -472,8 +472,9 @@ export const QueryTable = (props: QueryTableProps) => {
 
   // The title follows the loaded view, so it always matches the columns below, also while another view loads or after it fails.
   return (
-    <Card
-      headline={<SectionTitle eyebrow={text("lucenesuite.client.queries.title")} title={SORTS.find((s) => s.id === view)?.title ?? SORTS[0].title} />}
+    <ReportTile
+      eyebrow={text("lucenesuite.client.queries.title")}
+      title={SORTS.find((s) => s.id === view)?.title ?? SORTS[0].title}
       footer={
         result !== undefined &&
         result.totalCount > 0 && (
@@ -523,6 +524,6 @@ export const QueryTable = (props: QueryTableProps) => {
           />
         )}
       </Stack>
-    </Card>
+    </ReportTile>
   );
 };

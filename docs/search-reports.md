@@ -6,23 +6,27 @@ nav_order: 70
 
 # Search reports
 
-What the numbers on the **Search reports** tab of the **Site search** application mean. Once a day is over, the site adds up its searches, clicks and conversions into daily totals per query and, for the [top clicked items](#top-clicked-items), per item. The reports read only those totals.
+What the numbers on the **Search reports** tab of the **Site search** application mean. Open it from **Site search → Indexes → (index)**, or with the **Search reports** row action on Kentico's own Lucene index listing. Once a day is over, the site adds up its searches, clicks and conversions into daily totals per query and, for the [top clicked items](#top-clicked-items), per item. The reports read only those totals.
 
 A developer can look up how the totals are made and compared.
 [How the numbers are computed](analytics-from-code#how-the-numbers-are-computed)
+{: .developer }
+
+A developer can also put these numbers on a dashboard beside the site's other reports.
+[Set up the search dashboard](search-dashboard#install)
 {: .developer }
 
 ## Days and ranges
 
 - A report covers one index and an inclusive range of **UTC days**. The UTC day is the one on which a logical search started.
 - The last day of the range may not be after today (UTC).
-- **Presets** (7 days, 30 days, 90 days, 12 months) end yesterday (UTC). To include today, choose **Custom** and end the range today.
+- **Presets** (7 days, 30 days, 90 days, 12 months) end yesterday (UTC). To include today, choose **Custom** and end the range today. A custom range loads shortly after you stop typing; one the reports can't show stays in the field with the reason under it.
 - **When a day appears:** a day's searches reach the reports once the day is complete: with the default settings, between 02:05 and 02:20 UTC the next day. Until then the day shows no searches, so today's searches never appear today, whatever range you choose.
 - The range may not be longer than the daily history the site keeps (default 25 months).
 - **Previous period:** the range of equal length that ends the day before the range's first day. For example, 1–31 March compares with 29 January – 28 February.
 - **Completeness:**
   - A day is final once its totals are in the reports.
-  - Days that are not final yet, including today, are hatched in the trend chart (*Not final yet*), and a note above the numbers says *Recent days are not final*.
+  - Days that are not final yet, including today, are dashed in the trend chart (*Not final yet*), and a note above the numbers says *Recent days are not final*.
 - **Partial previous period:**
   - The first data day is the earliest day with any data for the index.
   - When the previous period starts before that day, the previous period is partial: a note says *No comparison*, and so does every tile instead of its change. A half-covered period would otherwise show growth that isn't real.
@@ -100,7 +104,7 @@ When a search finds too few results, the results page can offer one corrected se
 
 ## Response times
 
-The **Response time** card shows how long searches took, as three cards and a chart of the searches in each step:
+The **Response time** tile shows how long searches took, as three figures and a chart of the searches in each step:
 
 | Number | Meaning |
 |---|---|
@@ -109,17 +113,19 @@ The **Response time** card shows how long searches took, as three cards and a ch
 | **p99** | 99 of 100 searches took at most this long |
 
 - **Steps:** times are counted in steps, so a number is one of *≤ 10 ms*, *≤ 25 ms*, *≤ 50 ms*, *≤ 100 ms*, *≤ 250 ms*, *≤ 500 ms*, *≤ 1 s*, *≤ 2.5 s*, *≤ 5 s* or *over 5 s*. A p95 of *≤ 250 ms* means that 95 of 100 searches took 250 ms or less.
-- **Chart:** the column chart under the cards counts the searches in each step; hover a column for its count, or turn on **Show as table**.
+- **Chart:** the bars under the figures count the searches in each step.
 - **Per query:** the **p95** column of **Search terms** shows it for each query.
-- **No times:** the card shows **—** when the period has no searches with a known response time.
+- **No times:** the tile shows **—** when the period has no searches with a known response time.
 
 ## On the report page
 
 **Site search → Indexes → (index) → Search reports** shows these numbers for the chosen period.
 
-![The Search reports tab for the last 30 days: the Source, Segment and Language filters, the Key metrics tiles with No-result rate selected, the Trend card with its daily chart, and the Search funnel from 2,701 searches to 54 converted]({{ "/assets/images/admin/search-reports-overview.png" | relative_url }})
+![The Search reports tab for the last 30 days: the date range with its comparison period, the Key metrics tiles with No-result rate selected, the line chart of the rate per day beside the Search funnel from 2,247 searches to 38 converted, and the round filter button at the bottom left]({{ "/assets/images/admin/search-reports-overview.png" | relative_url }})
 
-- **Key metrics:** each tile shows a metric, what it measures, its change from the previous period and a sparkline of its daily values in the period. Hover a day in the **Trend** chart for its value. The **Volume** tiles are **Searches** and **Session-days**; the **Quality** tiles are the [rates](#rates-and-deltas). Select a tile to chart that metric in the **Trend** card, where **Show as table** lists each day's value and **Show breakdown** compares the days of the period. Some tiles also [list the queries behind the number](#from-a-tile-to-its-queries). The **Did you mean helped** tile is described [below](#did-you-mean-helped-tile).
+- **Filter:** the round button with a funnel at the bottom left opens the **Filters** panel with [Source](#source), [Segment](#segment) and [Language](#language). Nothing changes until you select **Apply**. The filters in use are listed under the date range; select the cross on one to take it out, or **Clear all**. The button shows only when the index has something to choose between.
+- **Table and CSV:** the chart tiles have two small buttons. **Show as table** lists the chart's numbers, and **Export as CSV** downloads them for the chosen period and filters. In the file a rate is a fraction, so 12.9 % is `0.129`.
+- **Key metrics:** each tile shows a metric, what it measures, its change from the previous period and a sparkline of its daily values in the period. Hover a day in the chart below the tiles for its value and the 7-day rolling average. The **Volume** tiles are **Searches** and **Session-days**; the **Quality** tiles are the [rates](#rates-and-deltas). Select a tile to chart that metric per day, where **Show breakdown** compares the days of the period. Some tiles also [list the queries behind the number](#from-a-tile-to-its-queries). The **Did you mean helped** tile is described [below](#did-you-mean-helped-tile).
 - **Search terms:** the query table. **Top**, **No results**, **Lowest CTR**, **Slowest** and **Did you mean** choose the [sort order](#queries-and-other). **Did you mean** also changes the columns; see [The Did you mean view](#the-did-you-mean-view). The Searches, No results and CTR columns show a data bar next to the number: Searches is relative to the largest count on the page; No results and CTR are rates from 0 to 100 %.
 - **Search funnel:** how many searches reach each step; see [Search funnel](#search-funnel).
 - **Source:** counts only the searches of one search or search box; see [Source](#source).
@@ -145,7 +151,7 @@ A line above the table then names the tile, for example **Showing queries for: N
 
 ### Search funnel
 
-The **Search funnel** card shows where searches stop, as one bar per step:
+The **Search funnel** tile shows where searches stop, step by step:
 
 | Step | Searches counted |
 |---|---|
@@ -154,13 +160,13 @@ The **Search funnel** card shows where searches stop, as one bar per step:
 | **Clicked** | Searches with at least one result click |
 | **Converted** | Searches followed by a conversion; shown only when the period has one |
 
-- **Share that went on:** the label after each bar gives the count and the share that reached it from the step before, such as **2,755 · 87.1% found results**. Hovering the bar gives the number that did not.
+- **Share that went on:** the list beside the funnel gives each step's count and the share that reached it from the step before, such as **With results 1,945**, *86.6% found results*. Hover a step of the funnel for the number that did not.
 - **Converted is a share of all searches**, not of the clicked ones: a conversion counts for its search with or without a click.
 - **Period, source and language:** the funnel follows all three, like the tiles.
 
 ### Source
 
-![The Search reports tab with the Source menu open: All searches is selected, then Page searches, Burl, Header search, JavaScript search, Journal finder, Journal sections, Shop sections and Store]({{ "/assets/images/admin/search-reports-source.png" | relative_url }})
+![The Filters panel, with Clear all, Cancel and Apply at the bottom, and the Source menu open: All searches is selected, then Page searches, Burl, Header search, JavaScript search, Journal finder, Journal sections, Shop sections and Store]({{ "/assets/images/admin/search-reports-source.png" | relative_url }})
 
 Every recorded search keeps the name of the search that answered it, and **Source** lists those names in alphabetical order:
 
@@ -225,7 +231,7 @@ The **Did you mean helped** tile, in the **Quality** group, shows the share of s
 
 Select **Did you mean** in **Search terms** to list the queries that showed a suggestion in the period (card title *Queries that got a Did you mean*), most shown first.
 
-![The Search terms card in the Did you mean view, titled Queries that got a Did you mean: the columns Query, Suggested, Shown, Accepted, Helped and Actions, gogue suggested as gouge in 20 shown searches at the top, rows under 10 shown searches with counts such as 2 of 8 instead of bars, four actions on each row, and the (other) line under the table]({{ "/assets/images/admin/search-reports-did-you-mean.png" | relative_url }})
+![The Search terms card in the Did you mean view, titled Queries that got a Did you mean: the columns Query, Suggested, Shown, Accepted, Helped and Actions, gogue suggested as gouge in 20 shown searches at the top, rows under 10 shown searches with counts such as 1 of 8 instead of bars, four actions on each row, and the (other) line under the table]({{ "/assets/images/admin/search-reports-did-you-mean.png" | relative_url }})
 
 | Column | Meaning |
 |---|---|

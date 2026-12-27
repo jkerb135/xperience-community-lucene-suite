@@ -207,7 +207,7 @@
     "path": "docs/assets/images/admin/search-reports-overview.png",
     "viewport": {
       "width": 1440,
-      "height": 1893
+      "height": 1240
     },
     "steps": [
       {
@@ -226,22 +226,31 @@
     ],
     "scale": 0.75
   },
-  {"name": "search-insights", "url": "http://heartwood.localhost:41413/admin/site-search/indexes/2/reports", "path": "docs/assets/images/admin/search-insights.png", "viewport": {"width": 1440, "height": 2000}, "steps": [{"waitFor": "section[aria-label=\"Top findings\"] [data-testid^=\"table-cell-\"]"}, {"scrollTo": "[class*=\"card___\"]:has(section[aria-label=\"Top findings\"])"}], "clip": {"selector": "[class*=\"card___\"]:has(section[aria-label=\"Top findings\"])", "padding": 8}, "redact": ["[data-testid=\"account-panel\"]"]},
+  {"name": "search-insights", "url": "http://heartwood.localhost:41413/admin/site-search/indexes/2/reports", "path": "docs/assets/images/admin/search-insights.png", "viewport": {"width": 1440, "height": 2000}, "steps": [{"waitFor": "section[aria-label=\"Top findings\"] [data-testid^=\"table-cell-\"]"}, {"scrollTo": "[class*=\"paper___\"]:has(section[aria-label=\"Top findings\"])"}], "clip": {"selector": "[class*=\"paper___\"]:has(section[aria-label=\"Top findings\"])", "padding": 8}, "redact": ["[data-testid=\"account-panel\"]"]},
   {
     "name": "search-reports-source",
     "url": "http://heartwood.localhost:41413/admin/site-search/indexes/2/reports",
     "path": "docs/assets/images/admin/search-reports-source.png",
-    "viewport": "desktop",
+    "viewport": {
+      "width": 1440,
+      "height": 760
+    },
     "steps": [
       {
-        "click": "input[role=\"combobox\"]"
+        "waitFor": "[role=\"img\"] canvas"
+      },
+      {
+        "click": "button[title=\"Filter\"]"
+      },
+      {
+        "click": "[role=\"dialog\"] input[role=\"combobox\"]"
       },
       {
         "waitFor": "[id$=\"-menu\"]"
       }
     ],
     "clip": {
-      "selector": "header[data-testid=\"Header\"] + div",
+      "selector": "[role=\"dialog\"][class*=\"side-panel___\"]",
       "descendants": false
     },
     "redact": [
@@ -268,11 +277,11 @@
         "waitFor": "[data-testid=\"table-cell-suggested\"]"
       },
       {
-        "scrollTo": "[class*=\"card___\"]:has(button[data-testid=\"DidYouMean\"])"
+        "scrollTo": "[class*=\"paper___\"]:has(button[data-testid=\"DidYouMean\"])"
       }
     ],
     "clip": {
-      "selector": "[class*=\"card___\"]:has(button[data-testid=\"DidYouMean\"])",
+      "selector": "[class*=\"paper___\"]:has(button[data-testid=\"DidYouMean\"])",
       "padding": 8
     },
     "redact": [
@@ -296,11 +305,11 @@
         "waitFor": "button[aria-label$=\"as a suggestion\"]"
       },
       {
-        "scrollTo": "[class*=\"card___\"]:has(button[data-testid=\"DidYouMean\"])"
+        "scrollTo": "[class*=\"paper___\"]:has(button[data-testid=\"DidYouMean\"])"
       }
     ],
     "clip": {
-      "selector": "[class*=\"card___\"]:has(button[data-testid=\"DidYouMean\"])",
+      "selector": "[class*=\"paper___\"]:has(button[data-testid=\"DidYouMean\"])",
       "padding": 8
     },
     "redact": [

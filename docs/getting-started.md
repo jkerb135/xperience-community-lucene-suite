@@ -343,7 +343,7 @@ A **Site search** application in the *Digital marketing* category:
   - **Suggestions** and **Blocked suggestions**: see [Query suggestions](suggestions#managing-suggestions-in-the-admin).
   - **Index settings**: the index's field weights and tuning values; empty fields use the appsettings defaults. See [Per-index settings](configuration#per-index-settings).
   - **Searches**: searches set up in the admin for the Page Builder widgets; see [Searches](searches).
-- A **Search tuning** row action on Kentico's own Lucene index listing, shown to users who have Site search → View.
+- **Search tuning** and **Search reports** row actions on Kentico's own Lucene index listing, shown to users who have Site search → View.
 
 Permissions, assignable per role in **Roles**:
 

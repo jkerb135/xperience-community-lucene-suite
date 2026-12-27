@@ -2,39 +2,41 @@ import { useContext, useEffect, useRef } from "react";
 import * as am5 from "@amcharts/amcharts5";
 import * as am5xy from "@amcharts/amcharts5/xy";
 import am5themes_Animated from "@amcharts/amcharts5/themes/Animated";
-import { BorderRadius, Spacing } from "@kentico/xperience-admin-components";
+import { Spacing } from "@kentico/xperience-admin-components";
 import { STALE_OPACITY, Stale } from "./patterns.tsx";
 import { FontSize } from "../layout.ts";
 
-export interface Bar {
+/** A day of the trend; null values leave a gap in their line. */
+export interface TrendPoint {
+  /** The day as yyyy-MM-dd; unique, unlike its label, which has no year. */
+  readonly day: string;
   readonly label: string;
-  readonly value: number;
-  /** Drawn over the bar from the baseline (a subset of value, e.g. no-result searches). */
-  readonly overlay?: number;
-  /** Not final yet: drawn hatched and listed in the legend. */
-  readonly muted?: boolean;
+  readonly value: number | null;
+  readonly average: number | null;
+  /** Not final yet: its part of the line is dashed. */
+  readonly partial: boolean;
 }
 
-interface BarChartProps {
-  readonly bars: readonly Bar[];
+interface TrendChartProps {
+  readonly points: readonly TrendPoint[];
   /** Screen-reader summary; the chart itself is an image. */
   readonly summary: string;
   readonly valueLabel: string;
-  readonly overlayLabel?: string;
-  readonly mutedLabel?: string;
+  readonly averageLabel: string;
+  readonly partialLabel: string;
   readonly formatValue: (value: number) => string;
-  /** A line over the bars (e.g. a rolling average); null breaks the line. */
-  readonly line?: readonly (number | null)[];
-  readonly lineLabel?: string;
   /** Fractional axis steps for rates and positions (counts use whole numbers). */
-  readonly fractional?: boolean;
+  readonly fractional: boolean;
 }
 
-// Only tokens the admin runtime defines (the kit repo has newer ones, e.g. --color-background-primary, that resolve to nothing here).
-export const BAR = "var(--color-icon-highlighted)";
-const MUTED = "var(--color-background-selected)";
-const LINE = "var(--color-info-text)";
-const OVERLAY = "var(--color-alert-icon)";
+/** Series colors in order, from the semantic tokens the admin runtime defines; the design system has no chart palette. */
+export const PALETTE = ["var(--color-product)", "var(--color-info-text)", "var(--color-success-text)", "var(--color-warning-background-high-emphasis)"] as const;
+
+/** Most points drawn with a marker each; a longer line would be all markers. */
+const MARKED_POINTS = 62;
+
+/** Text as amCharts shows it literally: "[" and "{" are its markup. */
+export const plain = (value: string) => value.replace(/\[/g, "[[").replace(/\{/g, "{{");
 
 /**
  * The color a CSS custom property of the admin has at an element, as amCharts needs a real color rather than var(...). The admin
@@ -66,109 +68,93 @@ export const chartRoot = (element: HTMLElement) => {
 };
 
 /**
- * Column chart drawn with the free amCharts 5 (its logo stays visible, as its license requires) in admin tokens; pair it with a
- * table view for exact values, as the canvas is one image to assistive technology. A muted (not final) bar is hatched, an overlay is
- * drawn over its bar from the baseline, and the optional line shows point markers. Redraws when its data changes.
+ * A line of daily values with its rolling average, drawn with the free amCharts 5 (its logo stays visible, as its license requires) in
+ * admin tokens; pair it with a table view for exact values, as the canvas is one image to assistive technology. Moving over the chart
+ * shows the day's numbers; the part that is not final yet is dashed. Redraws when its data changes.
  */
-export const BarChart = ({ bars, summary, valueLabel, overlayLabel, mutedLabel, formatValue, line, lineLabel, fractional }: BarChartProps) => {
+export const TrendChart = ({ points, summary, valueLabel, averageLabel, partialLabel, formatValue, fractional }: TrendChartProps) => {
   const container = useRef<HTMLDivElement>(null);
-  const hasMuted = bars.some((bar) => bar.muted);
-  // After a failed request the bars and line fade; axis text keeps its contrast.
+  // After a failed request the lines fade; axis text keeps its contrast.
   const opacity = useContext(Stale) ? STALE_OPACITY : 1;
-  // Callers build bars and the formatter afresh on every render, so the chart redraws only when what it shows changes.
+  // Callers build the points and the formatter afresh on every render, so the chart redraws only when what it shows changes.
   const format = useRef(formatValue);
   format.current = formatValue;
-  const labels = useRef({ valueLabel, overlayLabel, lineLabel });
-  labels.current = { valueLabel, overlayLabel, lineLabel };
-  const shown = JSON.stringify([bars, line, fractional, opacity]);
+  const shown = JSON.stringify([points, valueLabel, averageLabel, fractional, opacity]);
 
   useEffect(() => {
-    if (!container.current) {
+    const element = container.current;
+    if (!element) {
       return;
     }
-    const element = container.current;
-    const resolve = (token: string) => tokenColor(element, token);
     const root = chartRoot(element);
-
     const chart = root.container.children.push(am5xy.XYChart.new(root, { panX: false, panY: false, wheelX: "none", wheelY: "none", paddingLeft: 0 }));
-    const xRenderer = am5xy.AxisRendererX.new(root, { minGridDistance: 40 });
+    const xRenderer = am5xy.AxisRendererX.new(root, { minGridDistance: 60 });
     xRenderer.grid.template.set("forceHidden", true);
-    const xAxis = chart.xAxes.push(am5xy.CategoryAxis.new(root, { categoryField: "label", renderer: xRenderer }));
+    const labels = new Map(points.map((point) => [point.day, point.label]));
+    xRenderer.labels.template.adapters.add("text", (label, target) => labels.get((target.dataItem?.dataContext as TrendPoint | undefined)?.day ?? "") ?? label);
+    const xAxis = chart.xAxes.push(am5xy.CategoryAxis.new(root, { categoryField: "day", renderer: xRenderer }));
+    xAxis.data.setAll([...points]);
     const yRenderer = am5xy.AxisRendererY.new(root, {});
-    yRenderer.grid.template.setAll({ stroke: resolve("var(--color-border-default)"), strokeOpacity: 0.6, strokeDasharray: [4, 4] });
-    // Axis numbers in the caller's format (counts, rates, milliseconds), so they read like the table and the tiles.
-    yRenderer.labels.template.adapters.add("text", (text, target) => {
+    yRenderer.grid.template.setAll({ stroke: tokenColor(element, "var(--color-border-default)"), strokeOpacity: 0.6, strokeDasharray: [4, 4] });
+    // Axis numbers in the caller's format (counts, rates, positions), so they read like the table and the tiles.
+    yRenderer.labels.template.adapters.add("text", (label, target) => {
       const value = target.dataItem?.get("value" as never) as number | undefined;
-      return value === undefined ? text : format.current(value);
+      return value === undefined ? label : format.current(value);
     });
-    const yAxis = chart.yAxes.push(am5xy.ValueAxis.new(root, { min: 0, strictMinMax: false, maxPrecision: fractional ? 2 : 0, renderer: yRenderer }));
+    const yAxis = chart.yAxes.push(am5xy.ValueAxis.new(root, { min: 0, maxPrecision: fractional ? 2 : 0, renderer: yRenderer }));
 
-    const data = bars.map((bar, i) => ({ label: bar.label, value: bar.value, overlay: bar.overlay ?? null, muted: !!bar.muted, line: line?.[i] ?? null }));
-    xAxis.data.setAll(data);
-
-    // Hover text: the category, the series and its value in the caller's format; "[" is escaped as amCharts reads it as markup.
-    const escape = (value: string) => value.replace(/\[/g, "[[");
-    const hover = (target: am5.Sprite, field: "value" | "overlay" | "line", name: string | undefined) => {
-      const row = target.dataItem?.dataContext as Record<string, unknown> | undefined;
-      const value = row?.[field];
-      return row && typeof value === "number" ? escape(`${row.label}\n${name ?? ""}: ${format.current(value)}`) : "";
-    };
-    const radius = parseFloat(BorderRadius.RadiusS);
-    const columns = (field: "value" | "overlay", color: string, name: () => string | undefined) => {
+    // A segment's stroke settings apply from its point onward, so the last final day starts the dashed part.
+    const firstPartial = points.findIndex((point) => point.partial);
+    const dashedFrom = firstPartial < 0 ? -1 : Math.max(0, firstPartial - 1);
+    const draw = (field: "value" | "average", name: string, token: string) => {
+      const color = tokenColor(element, token);
       const series = chart.series.push(
-        am5xy.ColumnSeries.new(root, { xAxis, yAxis, valueYField: field, categoryXField: "label", clustered: false, fill: resolve(color), stroke: resolve(color) }),
+        am5xy.LineSeries.new(root, { name, xAxis, yAxis, valueYField: field, categoryXField: "day", stroke: color, fill: color, connect: false, opacity }),
       );
-      series.columns.template.setAll({ width: am5.percent(70), cornerRadiusTL: radius, cornerRadiusTR: radius, strokeOpacity: 0, opacity, tooltipText: " " });
-      series.columns.template.adapters.add("tooltipText", (_, target) => hover(target, field, name()));
-      return series;
-    };
-    const values = columns("value", BAR, () => labels.current.valueLabel);
-    const hatch = am5.LinePattern.new(root, { color: resolve(BAR), colorOpacity: 1, fill: resolve(MUTED), fillOpacity: 1, rotation: 45, strokeWidth: 2, gap: 4 });
-    values.columns.template.adapters.add("fillPattern", (pattern, target) => ((target.dataItem?.dataContext as { muted?: boolean })?.muted ? hatch : pattern));
-    values.data.setAll(data);
-    if (bars.some((bar) => bar.overlay)) {
-      columns("overlay", OVERLAY, () => labels.current.overlayLabel).data.setAll(data);
-    }
-
-    if (line) {
-      const lineSeries = chart.series.push(
-        am5xy.LineSeries.new(root, { xAxis, yAxis, valueYField: "line", categoryXField: "label", stroke: resolve(LINE), fill: resolve(LINE) }),
-      );
-      lineSeries.strokes.template.setAll({ strokeWidth: 3, opacity });
-      lineSeries.bullets.push(() => {
-        const point = am5.Circle.new(root, { radius: 4, fill: resolve("var(--color-paper-background)"), stroke: resolve(LINE), strokeWidth: 2, opacity, tooltipText: " " });
-        point.adapters.add("tooltipText", (_, target) => hover(target, "line", labels.current.lineLabel));
-        return am5.Bullet.new(root, { sprite: point });
+      series.strokes.template.setAll({ strokeWidth: 2, templateField: "strokeSettings" });
+      const tooltip = am5.Tooltip.new(root, {});
+      tooltip.label.adapters.add("text", (_, target) => {
+        const point = target.dataItem?.dataContext as TrendPoint | undefined;
+        const value = point?.[field];
+        return point && value != null ? plain(`${point.label}\n${name}: ${format.current(value)}`) : "";
       });
-      lineSeries.data.setAll(data);
-    }
+      series.set("tooltip", tooltip);
+      if (field === "value") {
+        series.bullets.push((_, __, dataItem) => {
+          const index = points.findIndex((point) => point.day === (dataItem.dataContext as TrendPoint).day);
+          // A day between two gaps has no line, so it keeps its marker in a long period too.
+          const alone = points[index - 1]?.value == null && points[index + 1]?.value == null;
+          return points.length <= MARKED_POINTS || alone
+            ? am5.Bullet.new(root, { sprite: am5.Circle.new(root, { radius: 3, fill: tokenColor(element, "var(--color-paper-background)"), stroke: color, strokeWidth: 2 }) })
+            : undefined;
+        });
+      }
+      series.data.setAll(points.map((point, i) => ({ ...point, strokeSettings: i === dashedFrom ? { strokeDasharray: [4, 3] } : undefined })));
+    };
+    draw("average", averageLabel, PALETTE[1]);
+    draw("value", valueLabel, PALETTE[0]);
+    const cursor = chart.set("cursor", am5xy.XYCursor.new(root, { behavior: "none" }));
+    cursor.lineY.set("visible", false);
     return () => root.dispose();
-    // `shown` stands for bars, line, fractional and opacity.
+    // `shown` stands for everything the chart draws.
   }, [shown]);
 
   return (
     <div>
       <div ref={container} role="img" aria-label={summary} style={{ width: "100%", height: "14rem" }} />
-      <ul aria-hidden="true" style={{ display: "flex", gap: Spacing.L, listStyle: "none", margin: 0, padding: 0, color: "var(--color-text-default-on-light)", fontSize: FontSize.S }}>
-        <LegendItem fill={BAR} label={valueLabel} />
-        {overlayLabel && <LegendItem fill={OVERLAY} label={overlayLabel} />}
-        {hasMuted && mutedLabel && <LegendItem fill={MUTED} label={mutedLabel} hatched />}
-        {line && lineLabel && <LegendItem fill={LINE} label={lineLabel} />}
+      <ul aria-hidden="true" style={{ display: "flex", flexWrap: "wrap", gap: Spacing.L, listStyle: "none", margin: 0, padding: 0, color: "var(--color-text-low-emphasis)", fontSize: FontSize.S }}>
+        <LegendLine color={PALETTE[0]} label={valueLabel} />
+        <LegendLine color={PALETTE[1]} label={averageLabel} />
+        {points.some((point) => point.partial) && <LegendLine color={PALETTE[0]} label={partialLabel} dashed />}
       </ul>
     </div>
   );
 };
 
-const LegendItem = ({ fill, label, hatched }: { fill: string; label: string; hatched?: boolean }) => (
+/** A legend entry: a short piece of the line and its name. */
+const LegendLine = ({ color, label, dashed }: { color: string; label: string; dashed?: boolean }) => (
   <li style={{ display: "flex", alignItems: "center", gap: Spacing.XS }}>
-    <span
-      style={{
-        display: "inline-block",
-        width: Spacing.M,
-        height: Spacing.M,
-        background: hatched ? `repeating-linear-gradient(45deg, ${BAR} 0 2px, ${MUTED} 2px 5px)` : fill,
-      }}
-    />
+    <span style={{ display: "inline-block", width: Spacing.L, borderTop: `${Spacing.XXS} ${dashed ? "dashed" : "solid"} ${color}` }} />
     {label}
   </li>
 );
