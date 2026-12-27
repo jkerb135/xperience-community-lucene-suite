@@ -1,0 +1,34 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.contentitemcommondata>
+  <ContentItemCommonDataContentItemID>
+    <CodeName>BlackWalnutBlank-tozbfrjn</CodeName>
+    <GUID>72b03089-fb49-490a-ab17-54072fb62d95</GUID>
+    <ObjectType>cms.contentitem</ObjectType>
+  </ContentItemCommonDataContentItemID>
+  <ContentItemCommonDataContentLanguageID>
+    <CodeName>en-GB</CodeName>
+    <GUID>76abf403-9c47-4d03-be86-5103a180fab3</GUID>
+    <ObjectType>cms.contentlanguage</ObjectType>
+  </ContentItemCommonDataContentLanguageID>
+  <ContentItemCommonDataFirstPublishedWhen>2026-12-20 04:09:43Z</ContentItemCommonDataFirstPublishedWhen>
+  <ContentItemCommonDataGUID>e6048a14-2d16-41a9-b48f-0000ae760403</ContentItemCommonDataGUID>
+  <ContentItemCommonDataIsLatest>True</ContentItemCommonDataIsLatest>
+  <ContentItemCommonDataIsMainVariation>True</ContentItemCommonDataIsMainVariation>
+  <ContentItemCommonDataLastPublishedWhen>2026-12-20 04:09:43Z</ContentItemCommonDataLastPublishedWhen>
+  <ContentItemCommonDataVersionStatus>2</ContentItemCommonDataVersionStatus>
+  <ContentItemReferences>
+    <cms.contentitemreference>
+      <ContentItemReferenceGroupGUID>6431a602-46ab-4645-b343-f1ff59accb1a</ContentItemReferenceGroupGUID>
+      <ContentItemReferenceGUID>d33a443a-b1ec-4ac8-b83e-cc44a85e614f</ContentItemReferenceGUID>
+      <ContentItemReferenceSourceCommonDataID>
+        <GUID>e6048a14-2d16-41a9-b48f-0000ae760403</GUID>
+        <ObjectType>cms.contentitemcommondata</ObjectType>
+      </ContentItemReferenceSourceCommonDataID>
+      <ContentItemReferenceTargetItemID>
+        <CodeName>ProductBlackWalnutBlank</CodeName>
+        <GUID>09294651-f962-4f7d-a510-9e57dda7cec6</GUID>
+        <ObjectType>cms.contentitem</ObjectType>
+      </ContentItemReferenceTargetItemID>
+    </cms.contentitemreference>
+  </ContentItemReferences>
+</cms.contentitemcommondata>

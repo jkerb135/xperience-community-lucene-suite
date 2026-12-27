@@ -1,0 +1,57 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.contentitemlanguagemetadata>
+  <ContentItemLanguageMetadataContentItemID>
+    <CodeName>ProductMicrocrystallineWax</CodeName>
+    <GUID>e35e7e12-c87f-4ba4-8576-5ce9a26dd160</GUID>
+    <ObjectType>cms.contentitem</ObjectType>
+  </ContentItemLanguageMetadataContentItemID>
+  <ContentItemLanguageMetadataContentLanguageID>
+    <CodeName>en-GB</CodeName>
+    <GUID>76abf403-9c47-4d03-be86-5103a180fab3</GUID>
+    <ObjectType>cms.contentlanguage</ObjectType>
+  </ContentItemLanguageMetadataContentLanguageID>
+  <ContentItemLanguageMetadataCreatedByUserID>
+    <CodeName>kentico-system-service</CodeName>
+    <GUID>87fb6822-3c7a-4207-a03f-e8d20d850ab2</GUID>
+    <ObjectType>cms.user</ObjectType>
+  </ContentItemLanguageMetadataCreatedByUserID>
+  <ContentItemLanguageMetadataCreatedWhen>2026-12-20 04:09:43Z</ContentItemLanguageMetadataCreatedWhen>
+  <ContentItemLanguageMetadataDisplayName>Microcrystalline Wax</ContentItemLanguageMetadataDisplayName>
+  <ContentItemLanguageMetadataGUID>9bcb68d7-1495-41fe-9d0c-4f20bf03454d</ContentItemLanguageMetadataGUID>
+  <ContentItemLanguageMetadataHasImageAsset>True</ContentItemLanguageMetadataHasImageAsset>
+  <ContentItemLanguageMetadataLatestVersionStatus>2</ContentItemLanguageMetadataLatestVersionStatus>
+  <ContentItemLanguageMetadataModifiedByUserID>
+    <CodeName>kentico-system-service</CodeName>
+    <GUID>87fb6822-3c7a-4207-a03f-e8d20d850ab2</GUID>
+    <ObjectType>cms.user</ObjectType>
+  </ContentItemLanguageMetadataModifiedByUserID>
+  <ContentItemTags>
+    <cms.contentitemtag>
+      <ContentItemTagContentItemLanguageMetadataID>
+        <GUID>9bcb68d7-1495-41fe-9d0c-4f20bf03454d</GUID>
+        <ObjectType>cms.contentitemlanguagemetadata</ObjectType>
+      </ContentItemTagContentItemLanguageMetadataID>
+      <ContentItemTagFieldGUID>6b20f258-64d9-4edf-b86c-a3bf47e4459a</ContentItemTagFieldGUID>
+      <ContentItemTagGUID>82f1e94e-f65b-4cf0-b763-c6d70b5e5d24</ContentItemTagGUID>
+      <ContentItemTagTagGUID>5e33c45a-5858-48a7-b524-41cd54431392</ContentItemTagTagGUID>
+    </cms.contentitemtag>
+    <cms.contentitemtag>
+      <ContentItemTagContentItemLanguageMetadataID>
+        <GUID>9bcb68d7-1495-41fe-9d0c-4f20bf03454d</GUID>
+        <ObjectType>cms.contentitemlanguagemetadata</ObjectType>
+      </ContentItemTagContentItemLanguageMetadataID>
+      <ContentItemTagFieldGUID>6b20f258-64d9-4edf-b86c-a3bf47e4459a</ContentItemTagFieldGUID>
+      <ContentItemTagGUID>0523d5a6-cf09-4b92-a398-d18a3e5c7333</ContentItemTagGUID>
+      <ContentItemTagTagGUID>03eecc5f-25ac-4a68-84e3-dd5191537d08</ContentItemTagTagGUID>
+    </cms.contentitemtag>
+    <cms.contentitemtag>
+      <ContentItemTagContentItemLanguageMetadataID>
+        <GUID>9bcb68d7-1495-41fe-9d0c-4f20bf03454d</GUID>
+        <ObjectType>cms.contentitemlanguagemetadata</ObjectType>
+      </ContentItemTagContentItemLanguageMetadataID>
+      <ContentItemTagFieldGUID>f6171b9b-9cab-4db8-b3ff-b75d340e89ee</ContentItemTagFieldGUID>
+      <ContentItemTagGUID>19e28301-37ba-40af-ba43-b80354000421</ContentItemTagGUID>
+      <ContentItemTagTagGUID>8d4f1680-9627-432f-84e1-07ef206595e0</ContentItemTagTagGUID>
+    </cms.contentitemtag>
+  </ContentItemTags>
+</cms.contentitemlanguagemetadata>

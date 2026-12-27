@@ -1,0 +1,34 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.contentitemcommondata>
+  <ContentItemCommonDataContentItemID>
+    <CodeName>SteelFaceplate4-egan2ofs</CodeName>
+    <GUID>0c089314-8956-4153-b2e9-ae298c7cd250</GUID>
+    <ObjectType>cms.contentitem</ObjectType>
+  </ContentItemCommonDataContentItemID>
+  <ContentItemCommonDataContentLanguageID>
+    <CodeName>en-GB</CodeName>
+    <GUID>76abf403-9c47-4d03-be86-5103a180fab3</GUID>
+    <ObjectType>cms.contentlanguage</ObjectType>
+  </ContentItemCommonDataContentLanguageID>
+  <ContentItemCommonDataFirstPublishedWhen>2026-12-20 04:09:42Z</ContentItemCommonDataFirstPublishedWhen>
+  <ContentItemCommonDataGUID>8933e2fb-dde9-408a-8c71-a3bd2e1e05cf</ContentItemCommonDataGUID>
+  <ContentItemCommonDataIsLatest>True</ContentItemCommonDataIsLatest>
+  <ContentItemCommonDataIsMainVariation>True</ContentItemCommonDataIsMainVariation>
+  <ContentItemCommonDataLastPublishedWhen>2026-12-20 04:09:42Z</ContentItemCommonDataLastPublishedWhen>
+  <ContentItemCommonDataVersionStatus>2</ContentItemCommonDataVersionStatus>
+  <ContentItemReferences>
+    <cms.contentitemreference>
+      <ContentItemReferenceGroupGUID>6431a602-46ab-4645-b343-f1ff59accb1a</ContentItemReferenceGroupGUID>
+      <ContentItemReferenceGUID>727a2a3d-7d39-4692-b1cb-55590b707044</ContentItemReferenceGUID>
+      <ContentItemReferenceSourceCommonDataID>
+        <GUID>8933e2fb-dde9-408a-8c71-a3bd2e1e05cf</GUID>
+        <ObjectType>cms.contentitemcommondata</ObjectType>
+      </ContentItemReferenceSourceCommonDataID>
+      <ContentItemReferenceTargetItemID>
+        <CodeName>ProductSteelFaceplate4</CodeName>
+        <GUID>08cf575a-f6f7-4667-bb9e-b0d8c4411ba2</GUID>
+        <ObjectType>cms.contentitem</ObjectType>
+      </ContentItemReferenceTargetItemID>
+    </cms.contentitemreference>
+  </ContentItemReferences>
+</cms.contentitemcommondata>

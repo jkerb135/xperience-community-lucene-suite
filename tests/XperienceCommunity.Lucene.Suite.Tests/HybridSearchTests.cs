@@ -123,7 +123,7 @@ public sealed class HybridSearchTests
     public async Task Hybrid_KeepsHidesAccessShowOnlyAndPins()
     {
         var index = await BuildAsync(Boiler, Toy);
-        RuleDefinition[] rules = [new(1, Index, 1, true, null, null, [], new RuleActions([new RulePin(Hose.ItemGuid, 1)], [Boiler.ItemGuid], [], null))];
+        RuleDefinition[] rules = [new(1, Index, 1, Publication.Always, [], new RuleActions([new RulePin(Hose.ItemGuid, 1)], [Boiler.ItemGuid], [], null))];
 
         var response = await Service(index, Hybrid, Embeddings(), rules: rules).SearchAsync(Request("water") with { ShowOnly = new TermQuery(new Term("Kind", "tools")) });
 
@@ -276,6 +276,7 @@ public sealed class HybridSearchTests
         var services = new ServiceCollection()
             .AddSingleton<HybridStrategy>()
             .AddSingleton<MemberRoleReader>(new StubMember([], context))
+            .AddSiteAccess()
             .AddSingleton(Microsoft.Extensions.Options.Options.Create(new LuceneSearchOptions { IncludeSecuredItems = true }))
             .AddSingleton(Microsoft.Extensions.Options.Options.Create(options))
             .AddSingleton<IConfiguration>(new ConfigurationBuilder().Build())
@@ -318,8 +319,7 @@ public sealed class HybridSearchTests
         // Secured documents are embedded too, so the access tests see them as candidates by meaning.
         var writer = new SuiteDocumentWriter<HybridDocument>
         {
-            Embeddings = new FakeEmbeddings(text => vectors[text], model: model),
-            Semantic = new SuiteSemanticOptions { EmbedSecuredDocuments = true },
+            Embeddings = TestAccess.Embeddings(new FakeEmbeddings(text => vectors[text], model: model), new SuiteSemanticOptions { EmbedSecuredDocuments = true }),
         };
         return IndexAsync(writer, all.Select(entry => (
             new HybridDocument { Title = entry.Title, Name = entry.Name, Kind = entry.Kind, Access = entry.Access },
@@ -343,7 +343,7 @@ public sealed class HybridSearchTests
         {
             foreach (var (source, item) in documents)
             {
-                var document = await writer.WriteAsync(source, item);
+                var document = await writer.WriteAsync(source, item, TestAccess.For(Index));
                 document.Add(new StringField(BaseDocumentProperties.ITEM_GUID, item.ItemGuid.ToString(), Field.Store.YES));
                 document.Add(new StringField(BaseDocumentProperties.LANGUAGE_NAME, item.LanguageName, Field.Store.YES));
                 document.Add(new StringField(BaseDocumentProperties.CONTENT_TYPE_NAME, item.ContentTypeName, Field.Store.YES));

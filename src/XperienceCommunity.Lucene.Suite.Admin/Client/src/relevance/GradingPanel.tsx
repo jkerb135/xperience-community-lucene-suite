@@ -221,7 +221,7 @@ const ResultRow = ({
   readonly onConfirm: () => void;
 }) => {
   return (
-    <li style={{ padding: `${Spacing.M} 0`, borderBottom: "1px solid var(--color-border-default)" }}>
+    <li style={{ padding: `${Spacing.M} 0`, borderBottom: `${Spacing.Micro} solid var(--color-border-default)` }}>
       <Stack spacing={Spacing.S}>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: Spacing.S }}>
           <span style={{ color: "var(--color-text-low-emphasis)", fontVariantNumeric: "tabular-nums" }}>{position}.</span>

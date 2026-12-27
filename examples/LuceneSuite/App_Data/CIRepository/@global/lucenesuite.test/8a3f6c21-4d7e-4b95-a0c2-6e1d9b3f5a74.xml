@@ -1,0 +1,12 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<lucenesuite.test>
+  <Description>
+    <![CDATA[Sample results seeded by the example site, so the report has data to show.]]>
+  </Description>
+  <DisplayName>Demo: titles first</DisplayName>
+  <IndexName>Heartwood</IndexName>
+  <StartedUtc>2026-11-26 20:14:28Z</StartedUtc>
+  <Status>Stopped</Status>
+  <StoppedUtc>2026-12-10 20:14:28Z</StoppedUtc>
+  <TestGuid>8a3f6c21-4d7e-4b95-a0c2-6e1d9b3f5a74</TestGuid>
+</lucenesuite.test>

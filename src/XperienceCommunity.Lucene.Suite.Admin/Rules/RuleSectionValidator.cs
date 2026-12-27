@@ -22,7 +22,7 @@ public enum RuleJsonSection
 /// <summary>Validates one field's JSON with <see cref="RuleSerializer"/>, so the editor and the engine share one set of rules.</summary>
 internal static class RuleSectionValidator
 {
-    private static readonly RuleMetadata Placeholder = new(0, "validation", 1, true, null, null);
+    private static readonly RuleMetadata Placeholder = new(0, "validation", 1, Publication.Draft);
 
     /// <summary>Errors under the section's own path; paths are as <see cref="RuleSerializer"/> reports them.</summary>
     /// <param name="section">The section the JSON holds.</param>

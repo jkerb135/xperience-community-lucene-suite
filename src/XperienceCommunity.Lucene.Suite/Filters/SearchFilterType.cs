@@ -27,7 +27,7 @@ public sealed class RegisterSearchFilterAttribute(string identifier, Type type, 
 
 /// <summary>
 /// What a bound filter adds to a <see cref="SuiteSearchRequest"/>. The Suite adds it to the request's own filters, facet selections and
-/// filter query; it never replaces the request's access filter.
+/// filter query; it never changes what the visitor may see.
 /// </summary>
 public sealed record SearchFilterContribution
 {

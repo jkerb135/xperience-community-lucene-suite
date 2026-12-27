@@ -144,15 +144,15 @@ public sealed record SuiteAiSynonymList(IReadOnlyList<SuiteAiSynonym> Synonyms, 
 /// <param name="Kind"><c>twoWay</c> (every term finds the others) or <c>oneWay</c> (the input also finds the terms).</param>
 /// <param name="Input">The one-way input; null for two-way.</param>
 /// <param name="Terms">The terms.</param>
-/// <param name="Enabled">Whether searches use it.</param>
+/// <param name="Status"><c>draft</c>, <c>scheduled</c>, <c>published</c> (searches use it now) or <c>unpublished</c>.</param>
 /// <param name="Valid">False for a stored synonym that no longer passes validation; searches skip it.</param>
-public sealed record SuiteAiSynonym(string Kind, string? Input, IReadOnlyList<string> Terms, bool Enabled, bool Valid);
+public sealed record SuiteAiSynonym(string Kind, string? Input, IReadOnlyList<string> Terms, string Status, bool Valid);
 
 /// <summary>A stopword set of an index.</summary>
 /// <param name="Name">The set's name.</param>
-/// <param name="Enabled">Whether searches use it.</param>
+/// <param name="Status"><c>draft</c>, <c>scheduled</c>, <c>published</c> (searches use it now) or <c>unpublished</c>.</param>
 /// <param name="Words">Its words; empty when the stored set is not valid.</param>
-public sealed record SuiteAiStopwordSet(string Name, bool Enabled, IReadOnlyList<string> Words);
+public sealed record SuiteAiStopwordSet(string Name, string Status, IReadOnlyList<string> Words);
 
 /// <summary>The rules of an index.</summary>
 /// <param name="Rules">The rules, by priority.</param>
@@ -164,8 +164,8 @@ public sealed record SuiteAiRuleList(IReadOnlyList<SuiteAiRule> Rules, bool Trun
 /// <param name="IndexName">Its index.</param>
 /// <param name="Name">Its name.</param>
 /// <param name="Description">Its description.</param>
-/// <param name="ValidFromUtc">When it starts to fire; null for always.</param>
-/// <param name="ValidUntilUtc">When it stops firing; null for never.</param>
+/// <param name="PublishedFromUtc">When it goes live, in UTC; null for a draft that never fires, which is what a proposal is saved as.</param>
+/// <param name="PublishedUntilUtc">When it stops firing, in UTC; null while it stays live.</param>
 /// <param name="Match"><c>any</c> or <c>all</c> of the groups must match.</param>
 /// <param name="Groups">The condition groups; none fires on every search.</param>
 /// <param name="Actions">What it does when it fires.</param>
@@ -174,15 +174,12 @@ public sealed record SuiteAiRule(
     string IndexName,
     string Name,
     string? Description,
-    DateTime? ValidFromUtc,
-    DateTime? ValidUntilUtc,
+    DateTime? PublishedFromUtc,
+    DateTime? PublishedUntilUtc,
     string Match,
     IReadOnlyList<SuiteAiRuleGroup> Groups,
     IReadOnlyList<SuiteAiRuleEntry> Actions)
 {
-    /// <summary>Whether it can fire; true when a proposal leaves it out.</summary>
-    public bool Enabled { get; init; } = true;
-
     /// <summary>Lower runs first; 10 when a proposal leaves it out.</summary>
     public int Priority { get; init; } = 10;
 }

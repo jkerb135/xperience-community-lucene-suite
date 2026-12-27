@@ -1,0 +1,31 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.webpageurlpath>
+  <WebPageUrlPath>en-GB/shop/turning-blanks/maple-bowl-blank-10</WebPageUrlPath>
+  <WebPageUrlPathContentLanguageID>
+    <CodeName>en-GB</CodeName>
+    <GUID>76abf403-9c47-4d03-be86-5103a180fab3</GUID>
+    <ObjectType>cms.contentlanguage</ObjectType>
+  </WebPageUrlPathContentLanguageID>
+  <WebPageUrlPathGUID>5afd181a-6ecf-45f4-a3fe-43c4de99c1ae</WebPageUrlPathGUID>
+  <WebPageUrlPathHash>
+    <![CDATA[E98195041BB535BFDC01EEFB336A43E961D46961848940141638AE21DA187183]]>
+  </WebPageUrlPathHash>
+  <WebPageUrlPathIsCanonical>True</WebPageUrlPathIsCanonical>
+  <WebPageUrlPathIsDraft>False</WebPageUrlPathIsDraft>
+  <WebPageUrlPathIsLatest>True</WebPageUrlPathIsLatest>
+  <WebPageUrlPathType>0</WebPageUrlPathType>
+  <WebPageUrlPathWebPageItemID>
+    <CodeName>MapleBowlBlank10-k0fgtyhn</CodeName>
+    <GUID>4b294159-6ddd-4d4a-b6c9-242d1343aa07</GUID>
+    <ObjectType>cms.webpageitem</ObjectType>
+  </WebPageUrlPathWebPageItemID>
+  <WebPageUrlPathWebsiteChannelID>
+    <GUID>e24065d3-53cf-4191-a152-72b1d08b79ee</GUID>
+    <ObjectType>cms.websitechannel</ObjectType>
+    <Parent>
+      <CodeName>Heartwood</CodeName>
+      <GUID>80d8de16-7846-4292-919e-63af058df877</GUID>
+      <ObjectType>cms.channel</ObjectType>
+    </Parent>
+  </WebPageUrlPathWebsiteChannelID>
+</cms.webpageurlpath>

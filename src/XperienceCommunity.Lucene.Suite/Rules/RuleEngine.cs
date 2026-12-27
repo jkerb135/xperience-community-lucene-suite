@@ -135,17 +135,17 @@ internal sealed record FiredRule(RuleDefinition Rule, RuleActions Actions, IRead
 internal static class RuleEngine
 {
     /// <summary>
-    /// The rules an A/B test variant searches with: without the rules it turns off, and with the disabled rules it turns on enabled. Their
-    /// validity windows, priorities and conditions still apply. The given list (the cached rules) is not changed.
+    /// The rules an A/B test variant searches with: without the rules it turns off, and with the rules it turns on live at every moment. Their
+    /// priorities and conditions still apply. The given list (the cached rules) is not changed.
     /// </summary>
     /// <param name="rules">The index's rules.</param>
     /// <param name="off">GUIDs of the rules the variant turns off.</param>
-    /// <param name="on">GUIDs of the disabled rules the variant turns on.</param>
+    /// <param name="on">GUIDs of the rules the variant turns on.</param>
     /// <returns>The variant's rules; <paramref name="rules"/> itself when the variant changes none.</returns>
     public static IReadOnlyList<RuleDefinition> ForVariant(IReadOnlyList<RuleDefinition> rules, IReadOnlyList<Guid> off, IReadOnlyList<Guid> on) =>
         off.Count == 0 && on.Count == 0
             ? rules
-            : [.. rules.Where(rule => !off.Contains(rule.Guid)).Select(rule => on.Contains(rule.Guid) && !rule.Enabled ? rule with { Enabled = true } : rule)];
+            : [.. rules.Where(rule => !off.Contains(rule.Guid)).Select(rule => on.Contains(rule.Guid) ? rule with { Publication = Publication.Always } : rule)];
 
     /// <summary>Returns the rules that fire for <paramref name="input"/> and their resolved outcome.</summary>
     public static RuleOutcome Evaluate(IEnumerable<RuleDefinition> rules, RuleInput input)
@@ -243,12 +243,10 @@ internal static class RuleEngine
         return false;
     }
 
-    /// <summary>Whether the rule is enabled, targets the searched index and is inside its validity window.</summary>
+    /// <summary>Whether the rule is live at the search's moment and targets the searched index.</summary>
     internal static bool Applies(RuleDefinition rule, RuleInput input) =>
-        rule.Enabled
-        && string.Equals(rule.IndexName, input.IndexName, StringComparison.OrdinalIgnoreCase)
-        && (rule.ValidFromUtc is null || input.NowUtc >= rule.ValidFromUtc)
-        && (rule.ValidUntilUtc is null || input.NowUtc < rule.ValidUntilUtc);
+        rule.Publication.IsLiveAt(input.NowUtc)
+        && string.Equals(rule.IndexName, input.IndexName, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Whether an empty group, or any or all of its built-in conditions (as the group says), match.</summary>
     private static bool Matches(RuleGroup group, Func<RuleQueryCondition, bool> matches)

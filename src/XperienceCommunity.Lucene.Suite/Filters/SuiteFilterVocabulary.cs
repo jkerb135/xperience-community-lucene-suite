@@ -4,6 +4,7 @@ using Kentico.Xperience.Lucene.Core.Indexing;
 
 using Microsoft.Extensions.Options;
 
+using XperienceCommunity.Lucene.Suite.Access;
 using XperienceCommunity.Lucene.Suite.Documents;
 using XperienceCommunity.Lucene.Suite.Search;
 
@@ -49,18 +50,21 @@ public sealed record SuiteFilterVocabularyEntry(string Name, string Label, Suite
 
 /// <summary>
 /// Lists the Facet, Boolean, Range and Sort filters of a search with the values a chat client or agent may set them to. Facet values come from a
-/// search of the index's public documents, cached per index and language for 10 minutes.
+/// search of the index's public documents, cached per index and language for 10 minutes unless the site registered an access filter for the
+/// index.
 /// </summary>
 /// <param name="search">Runs the search that lists the facet values.</param>
 /// <param name="options">The <c>LuceneSuite:Chat</c> limit on values per filter.</param>
 /// <param name="timeProvider">Times the facet values cache.</param>
 /// <param name="indexes">Lists the languages of each index, the only ones facet values are listed and cached for.</param>
-internal sealed class SuiteFilterVocabularyBuilder(ISuiteSearchService search, IOptions<SuiteSearchOptions> options, TimeProvider timeProvider, ILuceneIndexManager indexes)
+/// <param name="siteAccess">Says whether what is public differs between visitors, whose facet values are then not shared.</param>
+internal sealed class SuiteFilterVocabularyBuilder(ISuiteSearchService search, IOptions<SuiteSearchOptions> options, TimeProvider timeProvider, ILuceneIndexManager indexes, SiteAccessFilters siteAccess)
 {
     /// <summary>How long the facet values of an index and language are reused.</summary>
     private static readonly TimeSpan FacetValuesLifetime = TimeSpan.FromMinutes(10);
 
-    // Keyed by index and language only: the values come from public documents, so every caller may see them.
+    // Keyed by index and language only: the values come from public documents, so every caller may see them. Indexes with a registered access
+    // filter never get here, since it may show each visitor other public documents.
     private readonly ConcurrentDictionary<(string Index, string? Language), (DateTimeOffset Expires, IReadOnlyList<SuiteFacet> Facets)> publicFacets = new();
 
     /// <summary>
@@ -121,7 +125,8 @@ internal sealed class SuiteFilterVocabularyBuilder(ISuiteSearchService search, I
     };
 
     /// <summary>
-    /// The facet values of the index's public documents in <paramref name="languageName"/>, from a search of every document; reused for 10 minutes.
+    /// The facet values of the index's public documents in <paramref name="languageName"/>, from a search of every document; reused for 10 minutes
+    /// unless the site registered an access filter for the index.
     /// </summary>
     /// <param name="indexName">The index.</param>
     /// <param name="languageName">The language as the index lists it, or null for every language.</param>
@@ -145,9 +150,15 @@ internal sealed class SuiteFilterVocabularyBuilder(ISuiteSearchService search, I
             ApplyRules = false,
             // Facet values of documents only some visitors may see are never listed, whoever asks: an admin search sees what a visitor who is not
             // signed in may see, failing closed, and that restriction is applied after OnSearching, so a hook cannot widen it.
+            // The site's registered access filters are asked for such a visitor too.
             IsAdminSearch = true,
+            IsForAiService = true,
         }, cancellationToken);
-        publicFacets[key] = (now + FacetValuesLifetime, response.Facets);
+        if (!siteAccess.Any(indexName))
+        {
+            publicFacets[key] = (now + FacetValuesLifetime, response.Facets);
+        }
+
         return response.Facets;
     }
 }

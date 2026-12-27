@@ -115,12 +115,12 @@ public sealed class SearchFilterRegistrationTests
     [Fact]
     public void Bind_BuildsAnOrdinaryRequest_ThatSearchesCorrectly()
     {
-        var baseRequest = Request() with { Query = "", Page = 1, AccessFilter = new MatchAllDocsQuery() };
+        var baseRequest = Request() with { Query = "", Page = 1, ShowOnly = new MatchAllDocsQuery() };
 
         var bound = Binder().Bind(Products, Values(("Brand", "Hart"), ("price", "40..130"), ("instock", "false"), ("sort", "price"), ("unknown", "x")), baseRequest);
         var request = bound.Request;
 
-        Assert.Same(baseRequest.AccessFilter, request.AccessFilter);
+        Assert.Same(baseRequest.ShowOnly, request.ShowOnly);
         Assert.Empty(bound.Rejected);
         Assert.Equal(["Hart"], request.Facets["Brand"]);
         Assert.Equal(2, request.Filters.Count);

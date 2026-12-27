@@ -60,6 +60,7 @@ public sealed class SuiteRuleServiceDatabaseTests
             {
                 IndexName = Index,
                 Name = "Grinder first",
+                PublishedFromUtc = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc),
                 Match = RuleMatch.All,
                 Groups =
                 [

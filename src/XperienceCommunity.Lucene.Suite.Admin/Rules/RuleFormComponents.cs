@@ -131,84 +131,6 @@ public sealed class RuleFacetValuesResult
 /// <param name="Readable">False when the index could not be read, so the editor asks for the field name instead.</param>
 public sealed record RuleIndexFieldsResult(IReadOnlyList<string> Fields, bool Readable);
 
-/// <summary>Display-only status of the edited rule, worked out on the server like the rules listing; never stored.</summary>
-[ComponentAttribute(typeof(RuleStatusComponentAttribute))]
-public sealed class RuleStatusFormComponent : FormComponent<RuleStatusClientProperties, string>
-{
-    /// <inheritdoc />
-    public override string ClientComponentName => "@xperience-community/lucene-suite/RuleStatus";
-
-    /// <summary>Set by the rule edit page when a save was refused because someone else changed the rule.</summary>
-    internal bool Conflict { get; set; }
-
-    /// <summary>What the running test does with the rule; set by the rule edit page.</summary>
-    internal IReadOnlyList<string> InTest { get; set; } = [];
-
-    /// <inheritdoc />
-    protected override Task ConfigureClientProperties(RuleStatusClientProperties clientProperties)
-    {
-        clientProperties.Conflict = Conflict;
-        clientProperties.InTest = InTest;
-        return base.ConfigureClientProperties(clientProperties);
-    }
-
-    /// <summary>What a running test's variants do with a rule, as the rule form's callout says it.</summary>
-    /// <param name="changes">Each variant's change of the rule.</param>
-    /// <returns>One line per change: "Variant B of "{test}" turns this rule off for its visitors while the test runs."</returns>
-    internal static IReadOnlyList<string> InTestLines(IEnumerable<TestRuleChange> changes) => [.. changes.Select(change => LuceneSuiteAdminResources.Format(
-        change.TurnsOn ? "lucenesuite.admin.rules.intest.on" : "lucenesuite.admin.rules.intest.off",
-        change.VariantKey.ToUpperInvariant(),
-        change.TestName))];
-
-    internal static RuleStatusResult Describe(bool enabled, DateTime? fromUtc, DateTime? untilUtc, DateTime nowUtc)
-    {
-        var status = RuleListing.Of(enabled, fromUtc, untilUtc, nowUtc);
-        return new RuleStatusResult
-        {
-            Status = status.ToString(),
-            Detail = status switch
-            {
-                RuleStatus.Active => LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.status.active.detail"),
-                RuleStatus.Scheduled => LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.status.scheduled.detail", RuleListing.Date(fromUtc)),
-                RuleStatus.Expired => LuceneSuiteAdminResources.Format("lucenesuite.admin.rules.status.expired.detail", RuleListing.Date(untilUtc)),
-                _ => null,
-            },
-        };
-    }
-
-    /// <summary>A form date as a UTC instant.</summary>
-    /// <param name="value">ISO 8601 date; without an offset it is in the server's local time, as Kentico reads it when saving.</param>
-    /// <param name="serverZone">Time zone of a date without an offset; null is this machine's.</param>
-    /// <returns>The instant, or null for an empty or unreadable value.</returns>
-    internal static DateTime? ParseUtc(string? value, TimeZoneInfo? serverZone = null) =>
-        !DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var date) ? null
-        : date.Kind == DateTimeKind.Unspecified ? ServerTime.ToUtc(date, serverZone)
-        : date.ToUniversalTime();
-}
-
-/// <summary>Arguments of the rule edit pages' RuleStatus command: the form's current values as the client holds them.</summary>
-public sealed class RuleStatusArguments
-{
-    /// <summary>Whether the rule is enabled.</summary>
-    public bool Enabled { get; set; }
-
-    /// <summary>Valid from as an ISO 8601 string; empty for none.</summary>
-    public string? ValidFromUtc { get; set; }
-
-    /// <summary>Valid until as an ISO 8601 string; empty for none.</summary>
-    public string? ValidUntilUtc { get; set; }
-}
-
-/// <summary>Result of the RuleStatus command.</summary>
-public sealed class RuleStatusResult
-{
-    /// <summary>Active, Scheduled, Expired or Disabled.</summary>
-    public string Status { get; init; } = string.Empty;
-
-    /// <summary>What the status means for this rule, or null.</summary>
-    public string? Detail { get; init; }
-}
-
 /// <summary>Carries a value through the form without rendering anything.</summary>
 [ComponentAttribute(typeof(RuleHiddenComponentAttribute))]
 public sealed class RuleHiddenFormComponent : FormComponent<RuleHiddenClientProperties, string>
@@ -220,24 +142,11 @@ public sealed class RuleHiddenFormComponent : FormComponent<RuleHiddenClientProp
 /// <summary>Client properties of <see cref="RuleHiddenFormComponent"/>.</summary>
 public sealed class RuleHiddenClientProperties : FormComponentClientProperties<string>;
 
-/// <summary>Client properties of <see cref="RuleStatusFormComponent"/>.</summary>
-public sealed class RuleStatusClientProperties : FormComponentClientProperties<string>
-{
-    /// <summary>Whether the last save was refused because someone else changed the rule.</summary>
-    public bool Conflict { get; set; }
-
-    /// <summary>What the index's running test does with this rule, one line per variant that changes it; empty when no running test does.</summary>
-    public IReadOnlyList<string> InTest { get; set; } = [];
-}
-
 /// <summary>Edits the property with <see cref="RuleConditionsFormComponent"/>.</summary>
 public sealed class RuleConditionsComponentAttribute : FormComponentAttribute;
 
 /// <summary>Carries the property with <see cref="RuleHiddenFormComponent"/>.</summary>
 public sealed class RuleHiddenComponentAttribute : FormComponentAttribute;
-
-/// <summary>Shows the property with <see cref="RuleStatusFormComponent"/>.</summary>
-public sealed class RuleStatusComponentAttribute : FormComponentAttribute;
 
 /// <summary>Client properties of the server-only rules below.</summary>
 public sealed class ServerValidatedClientProperties : ValidationRuleClientProperties;
@@ -291,31 +200,3 @@ public sealed class RuleJsonValidationRuleAttribute(RuleJsonSection section) : V
     /// <summary>The section the property holds.</summary>
     public RuleJsonSection Section { get; } = section;
 }
-
-/// <summary>Requires Valid until to be later than Valid from.</summary>
-[ValidationRuleAttribute(typeof(RuleValidityValidationRuleAttribute))]
-public sealed class RuleValidityValidationRule : ValidationRule<RuleValidityValidationRuleProperties, ServerValidatedClientProperties, DateTime?>
-{
-    /// <inheritdoc />
-    public override string ClientRuleName => RuleJsonValidationRule.ServerOnlyClientRule;
-
-    /// <inheritdoc />
-    public override Task<ValidationResult> Validate(DateTime? value, IFormFieldValueProvider formFieldValueProvider)
-    {
-        bool valid = value is null
-            || !formFieldValueProvider.TryGet<DateTime?>(nameof(RuleEditModel.ValidFrom), out var from)
-            || from is null
-            || from < value;
-        return valid ? ValidationResult.SuccessResult() : ValidationResult.FailResult(LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.validation.validity"));
-    }
-}
-
-/// <summary>Properties of <see cref="RuleValidityValidationRule"/>.</summary>
-public sealed class RuleValidityValidationRuleProperties : ValidationRuleProperties
-{
-    /// <inheritdoc />
-    public override string GetDescriptionText(ILocalizationService localizationService) => LuceneSuiteAdminResources.Get("lucenesuite.admin.rules.validation.validity.description");
-}
-
-/// <summary>Applies <see cref="RuleValidityValidationRule"/> to a model property.</summary>
-public sealed class RuleValidityValidationRuleAttribute : ValidationRuleAttribute;

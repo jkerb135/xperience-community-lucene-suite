@@ -17,6 +17,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using XperienceCommunity.Lucene.Suite.Activities;
+using XperienceCommunity.Lucene.Suite.Admin.Publishing;
 using XperienceCommunity.Lucene.Suite.Admin.Rules;
 using XperienceCommunity.Lucene.Suite.Admin.Segments;
 using XperienceCommunity.Lucene.Suite.Admin.Synonyms;
@@ -52,7 +53,7 @@ public sealed class EditPageSaveDatabaseTests
             {
                 IndexName = Index,
                 DisplayName = "Coffee",
-                Enabled = true,
+                PublishedFromUtc = DateTime.UnixEpoch,
                 Priority = 1,
                 Conditions = """[{"anchoring":"contains","pattern":"coffee"}]""",
                 Actions = """{"boosts":[{"field":"Type","value":"Article","strength":40}]}""",
@@ -82,7 +83,7 @@ public sealed class EditPageSaveDatabaseTests
 
                 Assert.Equal((FormSubmissionStatus.ValidationFailure, RuleEditPageBase.ConcurrencyMessage), (response.Result.Status, Messages(response)));
                 Assert.Equal(stale, Token(items));
-                Assert.True(Assert.Single(items.OfType<RuleStatusClientProperties>()).Conflict);
+                Assert.True(Assert.Single(items.OfType<PublishStatusClientProperties>()).Conflict);
                 Assert.Equal("Coffee 4", Stored(rules, rule.RuleID).DisplayName);
                 stale = Token(items);
             }
@@ -130,7 +131,7 @@ public sealed class EditPageSaveDatabaseTests
             Actions = Actions,
         };
 
-        static ICollection<IFormItem> Items() => [Named(new RuleStatusFormComponent(), nameof(RuleEditModel.Status), null)];
+        static ICollection<IFormItem> Items() => [Named(new PublishStatusFormComponent(), nameof(RuleEditModel.Status), null)];
     }
 
     // In the order a save writes them: pins, hides, boosts, custom data, then other types.
@@ -208,15 +209,16 @@ public sealed class EditPageSaveDatabaseTests
         try
         {
             var rule = new RuleInfo { IndexName = Index, ServerZone = zone };
-            (StoredRule.New with { DisplayName = "Dates", ValidFromUtc = from, Actions = """{"userData":{}}""" }).CopyTo(rule);
+            (StoredRule.New with { DisplayName = "Dates", Actions = """{"userData":{}}""" }).CopyTo(rule);
+            rule.PublishedFromUtc = from;
             rules.Set(rule);
 
             var stored = Stored(rules, rule.RuleID);
             stored.ServerZone = zone;
 
-            Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM LuceneSuite_Rule WHERE RuleID = {rule.RuleID} AND ValidFromUtc = '{from.AddHours(offsetHours):s}' AND ValidUntilUtc IS NULL"));
-            Assert.Equal(from, stored.ToDefinition().Definition!.ValidFromUtc);
-            Assert.Equal((from, null), (stored.ValidFromUtc, stored.ValidUntilUtc));
+            Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM LuceneSuite_Rule WHERE RuleID = {rule.RuleID} AND PublishedFromUtc = '{from.AddHours(offsetHours):s}' AND PublishedUntilUtc IS NULL"));
+            Assert.Equal(new Publication(from, null), stored.ToDefinition().Definition!.Publication);
+            Assert.Equal((from, null), (stored.PublishedFromUtc, stored.PublishedUntilUtc));
         }
         finally
         {
@@ -233,7 +235,7 @@ public sealed class EditPageSaveDatabaseTests
         Cleanup();
         try
         {
-            var synonym = new SynonymInfo { IndexName = Index, Kind = SynonymSerializer.TwoWay, Input = string.Empty, Terms = """["grinder","mill"]""", Enabled = true };
+            var synonym = new SynonymInfo { IndexName = Index, Kind = SynonymSerializer.TwoWay, Input = string.Empty, Terms = """["grinder","mill"]""", PublishedFromUtc = DateTime.UnixEpoch };
             synonyms.Set(synonym);
             var page = new SynonymEditPage(null!, null!, new OneIndex(), synonyms, null!, links) { IndexIdentifier = IndexId, SynonymId = synonym.SynonymID };
             string editPath = links.GetPath<SynonymEditPage>(new PageParameterValues { { typeof(SearchTuningSectionPage), IndexId }, { typeof(SynonymEditPage), synonym.SynonymID } });
@@ -393,7 +395,7 @@ public sealed class EditPageSaveDatabaseTests
         ICollection<IFormItem> items =
         [
             new FormCategory { Title = "General", Order = 1 },
-            Named(new RuleStatusFormComponent(), nameof(RuleEditModel.Status), null),
+            Named(new PublishStatusFormComponent(), nameof(RuleEditModel.Status), null),
             new FormCategory { Title = "Custom data", Order = 30 },
             Named(new RuleHiddenFormComponent(), nameof(RuleEditModel.LoadedVersion), token),
         ];
@@ -402,7 +404,7 @@ public sealed class EditPageSaveDatabaseTests
 
     private static Task<ICommandResponse> SaveSynonym(SynonymEditPage page, string terms, string? token)
     {
-        var model = new SynonymEditModel { Kind = SynonymSerializer.TwoWay, Terms = terms, Enabled = true, LoadedVersion = token };
+        var model = new SynonymEditModel { Kind = SynonymSerializer.TwoWay, Terms = terms, LoadedVersion = token };
         return Process(page, model, [Named(new RuleHiddenFormComponent(), nameof(SynonymEditModel.LoadedVersion), token)]);
     }
 

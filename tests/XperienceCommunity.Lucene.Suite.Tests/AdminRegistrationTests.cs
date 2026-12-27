@@ -10,6 +10,7 @@ using Kentico.Xperience.Lucene.Admin;
 using XperienceCommunity.Lucene.Suite.Admin;
 using XperienceCommunity.Lucene.Suite.Admin.AbTesting;
 using XperienceCommunity.Lucene.Suite.Admin.IndexSettings;
+using XperienceCommunity.Lucene.Suite.Admin.Publishing;
 using XperienceCommunity.Lucene.Suite.Admin.Rules;
 using XperienceCommunity.Lucene.Suite.Admin.Searches;
 using XperienceCommunity.Lucene.Suite.Admin.Stopwords;
@@ -196,7 +197,7 @@ public class AdminRegistrationTests
         const string manageRules = "LuceneSuite.ManageRules";
 
         Assert.Equal(manageRules, typeof(RuleCreatePage).GetCustomAttribute<UIEvaluatePermissionAttribute>()?.Permission);
-        foreach (string bulk in new[] { nameof(RuleListingPage.Enable), nameof(RuleListingPage.Disable), nameof(RuleListingPage.ChangePriority), nameof(RuleListingPage.Delete) })
+        foreach (string bulk in new[] { nameof(RuleListingPage.Publish), nameof(RuleListingPage.Unpublish), nameof(RuleListingPage.ChangePriority), nameof(RuleListingPage.Delete) })
         {
             Assert.Equal(manageRules, Command(typeof(RuleListingPage), bulk));
         }
@@ -208,8 +209,8 @@ public class AdminRegistrationTests
             Assert.Equal(manageRules, Command(page, nameof(RuleEditPageBase.Change)));
             Assert.Equal(manageRules, Command(page, nameof(RuleEditPageBase.ValidateSection)));
             Assert.Equal(manageRules, Command(page, nameof(RuleEditPageBase.RuleEntryValidate)));
+            Assert.Equal(manageRules, Command(page, nameof(RuleEditPageBase.Publish)));
             // Display only, and shown to read-only viewers of the edit page.
-            Assert.Equal(SystemPermissions.VIEW, Command(page, nameof(RuleEditPageBase.RuleStatus)));
             Assert.Equal(SystemPermissions.VIEW, Command(page, nameof(RuleEditPageBase.RuleTypes)));
             Assert.Equal(SystemPermissions.VIEW, Command(page, nameof(RuleEditPageBase.RuleEntryForm)));
             Assert.Equal(SystemPermissions.VIEW, Command(page, nameof(RuleEditPageBase.IndexFields)));
@@ -224,7 +225,7 @@ public class AdminRegistrationTests
     {
         // The names must match the exports registered in Client/src/entry.tsx; the components need no state to answer.
         Assert.Equal("@xperience-community/lucene-suite/RuleConditions", Uninitialized<RuleConditionsFormComponent>().ClientComponentName);
-        Assert.Equal("@xperience-community/lucene-suite/RuleStatus", Uninitialized<RuleStatusFormComponent>().ClientComponentName);
+        Assert.Equal("@xperience-community/lucene-suite/PublishStatus", Uninitialized<PublishStatusFormComponent>().ClientComponentName);
 
         static T Uninitialized<T>() => (T)RuntimeHelpers.GetUninitializedObject(typeof(T));
     }
@@ -254,6 +255,12 @@ public class AdminRegistrationTests
             Assert.Equal(manageSynonyms, Command(page, nameof(SynonymEditPageBase.Submit)));
             Assert.Equal(manageSynonyms, Command(page, nameof(SynonymEditPageBase.Change)));
             Assert.Equal(manageSynonyms, Command(page, nameof(SynonymEditPageBase.ValidateTerms)));
+        }
+
+        // Publishing a synonym, stopword set or suggestion changes searches like saving it.
+        foreach (var page in new[] { typeof(SynonymEditPage), typeof(StopwordSetEditPage), typeof(CuratedSuggestionEditPage) })
+        {
+            Assert.Equal(manageSynonyms, Command(page, "Publish"));
         }
 
         static string? Command(Type page, string method) =>

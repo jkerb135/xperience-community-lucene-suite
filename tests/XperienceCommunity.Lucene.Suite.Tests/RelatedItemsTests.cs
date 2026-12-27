@@ -97,7 +97,7 @@ public sealed class RelatedItemsTests
     {
         Item securedSource = Source with { Name = "secured-source", ItemGuid = Guid.NewGuid(), Access = SuiteAccess.Roles(["HR"]) };
         var index = await IndexAsync([.. Catalog, Secret, Toy, Hidden, securedSource]);
-        RuleDefinition[] rules = [new(1, HybridSearchTests.Index, 1, true, null, null, [], new RuleActions([], [Hidden.ItemGuid], [], null))];
+        RuleDefinition[] rules = [new(1, HybridSearchTests.Index, 1, Publication.Always, [], new RuleActions([], [Hidden.ItemGuid], [], null))];
         var service = Service(index, Standard, null, rules: rules);
         var tools = new TermQuery(new Term("Kind", "tools"));
 
@@ -150,8 +150,9 @@ public sealed class RelatedItemsTests
         // Secured items are embedded too, so the access test sees them as candidates by meaning.
         var writer = new SuiteDocumentWriter<HybridDocument>
         {
-            Embeddings = vectors.Count > 0 ? new FakeEmbeddings(text => vectors[text], model: model) : null,
-            Semantic = new SuiteSemanticOptions { EmbedSecuredDocuments = true },
+            Embeddings = vectors.Count > 0
+                ? TestAccess.Embeddings(new FakeEmbeddings(text => vectors[text], model: model), new SuiteSemanticOptions { EmbedSecuredDocuments = true })
+                : null,
         };
         return HybridSearchTests.IndexAsync(writer, items.Select(item => (
             new HybridDocument { Title = item.Title, Name = item.Name, Kind = item.Kind, Access = item.Access },

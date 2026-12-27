@@ -1,0 +1,60 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.contentitemcommondata>
+  <ContentItemCommonDataContentItemID>
+    <CodeName>ReadingTheGrainInABurl-iyb6lxmz</CodeName>
+    <GUID>2ce02f72-7386-4418-8688-04e049d280e9</GUID>
+    <ObjectType>cms.contentitem</ObjectType>
+  </ContentItemCommonDataContentItemID>
+  <ContentItemCommonDataContentLanguageID>
+    <CodeName>en-GB</CodeName>
+    <GUID>76abf403-9c47-4d03-be86-5103a180fab3</GUID>
+    <ObjectType>cms.contentlanguage</ObjectType>
+  </ContentItemCommonDataContentLanguageID>
+  <ContentItemCommonDataFirstPublishedWhen>2026-12-20 04:09:44Z</ContentItemCommonDataFirstPublishedWhen>
+  <ContentItemCommonDataGUID>ac790d1d-223e-483e-88de-f9c4a144d635</ContentItemCommonDataGUID>
+  <ContentItemCommonDataIsLatest>True</ContentItemCommonDataIsLatest>
+  <ContentItemCommonDataIsMainVariation>True</ContentItemCommonDataIsMainVariation>
+  <ContentItemCommonDataLastPublishedWhen>2026-12-20 04:09:44Z</ContentItemCommonDataLastPublishedWhen>
+  <ContentItemCommonDataVersionStatus>2</ContentItemCommonDataVersionStatus>
+  <ContentItemReferences>
+    <cms.contentitemreference>
+      <ContentItemReferenceGroupGUID>2fa34ae4-b446-40fa-b797-546f520f367c</ContentItemReferenceGroupGUID>
+      <ContentItemReferenceGUID>85dbdc62-c95a-425d-b445-25f8369b2fb6</ContentItemReferenceGUID>
+      <ContentItemReferenceSourceCommonDataID>
+        <GUID>ac790d1d-223e-483e-88de-f9c4a144d635</GUID>
+        <ObjectType>cms.contentitemcommondata</ObjectType>
+      </ContentItemReferenceSourceCommonDataID>
+      <ContentItemReferenceTargetItemID>
+        <CodeName>ImageArtBurl</CodeName>
+        <GUID>b241a8f7-da66-458a-833a-53ce39752a7e</GUID>
+        <ObjectType>cms.contentitem</ObjectType>
+      </ContentItemReferenceTargetItemID>
+    </cms.contentitemreference>
+    <cms.contentitemreference>
+      <ContentItemReferenceGroupGUID>173e32f7-6966-4426-b204-d4d6dd0ef690</ContentItemReferenceGroupGUID>
+      <ContentItemReferenceGUID>928bc3c0-e8f3-4741-8da5-43117b4d733a</ContentItemReferenceGUID>
+      <ContentItemReferenceSourceCommonDataID>
+        <GUID>ac790d1d-223e-483e-88de-f9c4a144d635</GUID>
+        <ObjectType>cms.contentitemcommondata</ObjectType>
+      </ContentItemReferenceSourceCommonDataID>
+      <ContentItemReferenceTargetItemID>
+        <CodeName>ProductColeJawSet</CodeName>
+        <GUID>abc0f14e-13e0-4a17-afaf-7a8c12c462bb</GUID>
+        <ObjectType>cms.contentitem</ObjectType>
+      </ContentItemReferenceTargetItemID>
+    </cms.contentitemreference>
+    <cms.contentitemreference>
+      <ContentItemReferenceGroupGUID>173e32f7-6966-4426-b204-d4d6dd0ef690</ContentItemReferenceGroupGUID>
+      <ContentItemReferenceGUID>78c71a15-907d-4d1a-badb-83930a1c0db5</ContentItemReferenceGUID>
+      <ContentItemReferenceSourceCommonDataID>
+        <GUID>ac790d1d-223e-483e-88de-f9c4a144d635</GUID>
+        <ObjectType>cms.contentitemcommondata</ObjectType>
+      </ContentItemReferenceSourceCommonDataID>
+      <ContentItemReferenceTargetItemID>
+        <CodeName>ProductMapleBurlCap</CodeName>
+        <GUID>0414aa14-bcc0-4a43-a8f5-79a5537dc935</GUID>
+        <ObjectType>cms.contentitem</ObjectType>
+      </ContentItemReferenceTargetItemID>
+    </cms.contentitemreference>
+  </ContentItemReferences>
+</cms.contentitemcommondata>

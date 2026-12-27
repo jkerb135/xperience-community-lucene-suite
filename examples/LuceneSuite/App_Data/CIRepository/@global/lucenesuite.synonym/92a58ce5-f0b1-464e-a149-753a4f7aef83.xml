@@ -1,9 +1,9 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <lucenesuite.synonym>
-  <Enabled>True</Enabled>
   <IndexName>Heartwood</IndexName>
   <Input>finish</Input>
   <Kind>oneWay</Kind>
+  <PublishedFromUtc>2026-01-01 00:00:00Z</PublishedFromUtc>
   <SynonymGuid>92a58ce5-f0b1-464e-a149-753a4f7aef83</SynonymGuid>
   <Terms>
     <![CDATA[["oil","wax"]]]>

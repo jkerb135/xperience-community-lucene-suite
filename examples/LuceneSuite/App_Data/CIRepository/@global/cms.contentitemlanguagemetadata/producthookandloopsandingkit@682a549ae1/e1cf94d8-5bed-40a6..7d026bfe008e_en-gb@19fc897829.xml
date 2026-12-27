@@ -1,0 +1,57 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.contentitemlanguagemetadata>
+  <ContentItemLanguageMetadataContentItemID>
+    <CodeName>ProductHookAndLoopSandingKit</CodeName>
+    <GUID>ae08af9c-1a0c-41e5-8c71-1155ee194ea7</GUID>
+    <ObjectType>cms.contentitem</ObjectType>
+  </ContentItemLanguageMetadataContentItemID>
+  <ContentItemLanguageMetadataContentLanguageID>
+    <CodeName>en-GB</CodeName>
+    <GUID>76abf403-9c47-4d03-be86-5103a180fab3</GUID>
+    <ObjectType>cms.contentlanguage</ObjectType>
+  </ContentItemLanguageMetadataContentLanguageID>
+  <ContentItemLanguageMetadataCreatedByUserID>
+    <CodeName>kentico-system-service</CodeName>
+    <GUID>87fb6822-3c7a-4207-a03f-e8d20d850ab2</GUID>
+    <ObjectType>cms.user</ObjectType>
+  </ContentItemLanguageMetadataCreatedByUserID>
+  <ContentItemLanguageMetadataCreatedWhen>2026-12-20 04:09:43Z</ContentItemLanguageMetadataCreatedWhen>
+  <ContentItemLanguageMetadataDisplayName>Hook-and-Loop Sanding Kit</ContentItemLanguageMetadataDisplayName>
+  <ContentItemLanguageMetadataGUID>e1cf94d8-5bed-40a6-b615-7d026bfe008e</ContentItemLanguageMetadataGUID>
+  <ContentItemLanguageMetadataHasImageAsset>True</ContentItemLanguageMetadataHasImageAsset>
+  <ContentItemLanguageMetadataLatestVersionStatus>2</ContentItemLanguageMetadataLatestVersionStatus>
+  <ContentItemLanguageMetadataModifiedByUserID>
+    <CodeName>kentico-system-service</CodeName>
+    <GUID>87fb6822-3c7a-4207-a03f-e8d20d850ab2</GUID>
+    <ObjectType>cms.user</ObjectType>
+  </ContentItemLanguageMetadataModifiedByUserID>
+  <ContentItemTags>
+    <cms.contentitemtag>
+      <ContentItemTagContentItemLanguageMetadataID>
+        <GUID>e1cf94d8-5bed-40a6-b615-7d026bfe008e</GUID>
+        <ObjectType>cms.contentitemlanguagemetadata</ObjectType>
+      </ContentItemTagContentItemLanguageMetadataID>
+      <ContentItemTagFieldGUID>6b20f258-64d9-4edf-b86c-a3bf47e4459a</ContentItemTagFieldGUID>
+      <ContentItemTagGUID>e2797699-2c54-4c21-924d-7be713543b52</ContentItemTagGUID>
+      <ContentItemTagTagGUID>22bcd9f5-58a4-4426-bde5-8b8f08da46aa</ContentItemTagTagGUID>
+    </cms.contentitemtag>
+    <cms.contentitemtag>
+      <ContentItemTagContentItemLanguageMetadataID>
+        <GUID>e1cf94d8-5bed-40a6-b615-7d026bfe008e</GUID>
+        <ObjectType>cms.contentitemlanguagemetadata</ObjectType>
+      </ContentItemTagContentItemLanguageMetadataID>
+      <ContentItemTagFieldGUID>6b20f258-64d9-4edf-b86c-a3bf47e4459a</ContentItemTagFieldGUID>
+      <ContentItemTagGUID>ad6c4875-d5df-4738-9fda-9926d7b6881d</ContentItemTagGUID>
+      <ContentItemTagTagGUID>5e33c45a-5858-48a7-b524-41cd54431392</ContentItemTagTagGUID>
+    </cms.contentitemtag>
+    <cms.contentitemtag>
+      <ContentItemTagContentItemLanguageMetadataID>
+        <GUID>e1cf94d8-5bed-40a6-b615-7d026bfe008e</GUID>
+        <ObjectType>cms.contentitemlanguagemetadata</ObjectType>
+      </ContentItemTagContentItemLanguageMetadataID>
+      <ContentItemTagFieldGUID>f6171b9b-9cab-4db8-b3ff-b75d340e89ee</ContentItemTagFieldGUID>
+      <ContentItemTagGUID>f26e1b16-65bd-42ca-9fe0-0e50f1391c00</ContentItemTagGUID>
+      <ContentItemTagTagGUID>8d4f1680-9627-432f-84e1-07ef206595e0</ContentItemTagTagGUID>
+    </cms.contentitemtag>
+  </ContentItemTags>
+</cms.contentitemlanguagemetadata>

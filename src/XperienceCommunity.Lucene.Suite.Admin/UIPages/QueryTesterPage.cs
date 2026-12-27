@@ -8,10 +8,14 @@ using CMS.Membership.Internal;
 using Kentico.Xperience.Admin.Base;
 using Kentico.Xperience.Admin.Base.Authentication;
 using Kentico.Xperience.Lucene.Core.Indexing;
+using Kentico.Xperience.Lucene.Core.Search;
+
+using Lucene.Net.Index;
 
 using Microsoft.Extensions.DependencyInjection;
 
 using XperienceCommunity.Lucene.Suite.AbTesting;
+using XperienceCommunity.Lucene.Suite.Access;
 using XperienceCommunity.Lucene.Suite.Activities;
 using XperienceCommunity.Lucene.Suite.Admin.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Admin.Resources;
@@ -103,8 +107,20 @@ public sealed class QueryTesterPage(
 
         // The Suite's test reads are internal, so they are resolved here; a host without them offers no Test variant choice.
         properties.RunningTest = serviceProvider.GetService<TestProvider>()?.GetRunning(index.IndexName) is { } running ? QueryTesterTest.Of(running) : null;
+        properties.AccessFilters = fields.Readable ? AccessFilters(index) : [];
         return properties;
     }
+
+    /// <summary>The site's access filters for an index, run as for a search with nothing assumed.</summary>
+    /// <param name="index">The index, whose files can be read.</param>
+    /// <returns>The filters; empty when it has none.</returns>
+    private IReadOnlyList<QueryTesterAccessFilter> AccessFilters(LuceneIndex index) =>
+        serviceProvider.GetRequiredService<SiteAccessFilters>().Any(index.IndexName)
+            ? QueryTesterAccess.Describe(
+                serviceProvider.GetRequiredService<ILuceneSearchService>()
+                    .UseSearcher(index, searcher => SuiteVisitorAccess.Public(index.IndexName, serviceProvider, shownInAdminOnly: true).Site(MultiFields.GetMergedFieldInfos(searcher.IndexReader)))
+                    .Rules, [])
+            : [];
 
     /// <summary>
     /// Searches the index; invalid input comes back as <see cref="QueryTesterResult.Error"/> instead of a server error.
@@ -180,6 +196,7 @@ public sealed class QueryTesterPage(
                 DidYouMean = response.DidYouMean is { } didYouMean ? new QueryTesterDidYouMean(didYouMean.Text, SourceName(didYouMean.Source)) : null,
                 DidYouMeanFailed = response.DidYouMeanFailed,
                 VariantRankingFailed = response.TestRankingFailed,
+                AccessFilters = QueryTesterAccess.Describe(response.SiteAccess, request.AssumedAccess ?? []),
             });
         }
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
@@ -333,9 +350,9 @@ public sealed class QueryTesterPage(
     public async Task<ICommandResponse<QueryTesterContactGroups>> ContactGroups() =>
         ResponseFrom(await ContactGroupAccess.Get(serviceProvider.GetRequiredService<CustomerDataPlatformGuard>(), userAccessor, applicationPermissionEvaluator, contactGroups));
 
-    /// <summary>Builds the suite request; the tester never records analytics. Developer filter rows marked Access form the access filter.</summary>
+    /// <summary>Builds the suite request; the tester never records analytics.</summary>
     /// <exception cref="ArgumentOutOfRangeException">PageSize is outside 1–<see cref="MaxPageSize"/>.</exception>
-    /// <exception cref="ArgumentException">A filter row, the sort or an assumed condition is invalid; the message names the field.</exception>
+    /// <exception cref="ArgumentException">A filter row, the sort, an assumed condition or an assumed access value is invalid; the message names the field.</exception>
     internal static SuiteSearchRequest Request(QueryTesterArguments arguments, string indexName)
     {
         if (arguments.PageSize is < 1 or > MaxPageSize)
@@ -343,12 +360,10 @@ public sealed class QueryTesterPage(
             throw new ArgumentOutOfRangeException(nameof(arguments), arguments.PageSize, $"PageSize must be between 1 and {MaxPageSize}.");
         }
 
-        var (filters, access) = QueryTesterFilters.Map(arguments.Filters);
         return new SuiteSearchRequest
         {
             IndexName = indexName,
-            Filters = filters,
-            AccessFilter = access,
+            Filters = QueryTesterFilters.Map(arguments.Filters),
             Sort = QueryTesterFilters.MapSort(arguments.Sort),
             Query = arguments.Query,
             Facets = (arguments.Facets ?? []).ToDictionary(f => f.Key, f => (IReadOnlyList<string>)(f.Value ?? [])),
@@ -365,6 +380,7 @@ public sealed class QueryTesterPage(
                 .ToHashSet(StringComparer.Ordinal),
             // Conditions the simulated visitor is treated as meeting; the request is an admin search, the only kind that applies them.
             AssumedConditions = AssumedConditions(arguments.AssumedConditions),
+            AssumedAccess = QueryTesterAccess.Map(arguments.AssumedAccess),
         };
     }
 
@@ -469,16 +485,22 @@ public sealed class QueryTesterPage(
     private List<StopwordSetInfo> EnabledStopwordSets(IReadOnlyList<string> removed, string indexName) =>
         removed.Count == 0 ? [] : EnabledStopwordSets(stopwordSets, indexName);
 
-    /// <summary>Reads the enabled stopword sets of an index (one query).</summary>
+    /// <summary>Reads the stopword sets of an index that are published now (one query).</summary>
     /// <param name="sets">Kentico provider of stopword set rows.</param>
     /// <param name="indexName">Index whose sets are read.</param>
     /// <returns>The sets' ID, index, name and words.</returns>
-    internal static List<StopwordSetInfo> EnabledStopwordSets(IInfoProvider<StopwordSetInfo> sets, string indexName) =>
-        sets.Get()
+    internal static List<StopwordSetInfo> EnabledStopwordSets(IInfoProvider<StopwordSetInfo> sets, string indexName)
+    {
+        var now = DateTime.UtcNow;
+        return [.. sets.Get()
             .WhereEquals(nameof(StopwordSetInfo.IndexName), indexName)
-            .WhereTrue(nameof(StopwordSetInfo.Enabled))
-            .Columns(nameof(StopwordSetInfo.StopwordSetID), nameof(StopwordSetInfo.IndexName), nameof(StopwordSetInfo.Name), nameof(StopwordSetInfo.Words))
-            .ToList();
+            .WhereNotNull(nameof(StopwordSetInfo.PublishedFromUtc))
+            .Columns(
+                nameof(StopwordSetInfo.StopwordSetID), nameof(StopwordSetInfo.IndexName), nameof(StopwordSetInfo.Name), nameof(StopwordSetInfo.Words),
+                nameof(StopwordSetInfo.PublishedFromUtc), nameof(StopwordSetInfo.PublishedUntilUtc))
+            .AsEnumerable()
+            .Where(set => set.Publication().IsLiveAt(now))];
+    }
 
     /// <summary>Admin path of a stopword set's edit page in the searched index; the page needs only View, like the tester.</summary>
     /// <param name="setId">Identifier of the set.</param>
@@ -581,6 +603,9 @@ public sealed class QueryTesterClientProperties : TemplateClientProperties
 
     /// <summary>The index's running A/B test, which the Test variant choice offers; null when none runs.</summary>
     public QueryTesterTest? RunningTest { get; set; }
+
+    /// <summary>The site's access filters for the index, so their fields can be assumed before the first search; empty when it has none.</summary>
+    public IReadOnlyList<QueryTesterAccessFilter> AccessFilters { get; set; } = [];
 }
 
 /// <summary>An A/B test whose variants the query tester can search as.</summary>
@@ -644,6 +669,11 @@ public sealed class QueryTesterArguments
     /// <summary>Conditions the simulated visitor is assumed to meet, at most 10; null or empty assumes none.</summary>
     public List<QueryTesterAssumedCondition?>? AssumedConditions { get; set; }
 
+    /// <summary>
+    /// Values that replace the site's access filters' own, at most 10 fields; null or empty assumes none. Kentico's member access always applies.
+    /// </summary>
+    public List<QueryTesterAssumedAccess?>? AssumedAccess { get; set; }
+
     /// <summary>Hits per page, 1–50.</summary>
     public int PageSize { get; set; } = 10;
 
@@ -656,7 +686,7 @@ public sealed class QueryTesterArguments
     /// </summary>
     public bool? ApplyTypoTolerance { get; set; }
 
-    /// <summary>Developer filter rows (at most 20); rows with <see cref="QueryTesterFilter.Access"/> form the access filter. Null for none.</summary>
+    /// <summary>Developer filter rows (at most 20). Null for none.</summary>
     public List<QueryTesterFilter?>? Filters { get; set; }
 
     /// <summary>The sort; null or a blank field sorts by relevance.</summary>
@@ -753,6 +783,9 @@ public sealed class QueryTesterResult
 
     /// <summary>True when the viewed variant's own ranking method failed, so this search used the standard ranking.</summary>
     public bool VariantRankingFailed { get; init; }
+
+    /// <summary>The site's registered access filters as this search applied them, in registration order; empty when the index has none.</summary>
+    public IReadOnlyList<QueryTesterAccessFilter> AccessFilters { get; init; } = [];
 }
 
 /// <summary>A "Did you mean" correction proposed by a query tester search.</summary>

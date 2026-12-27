@@ -56,8 +56,8 @@ public sealed class SynonymProviderDatabaseTests
             // A raw insert bypasses Kentico, so the cached set stays until the dependency is touched.
             Execute(
                 $"""
-                INSERT INTO LuceneSuite_Synonym (SynonymGuid, IndexName, Kind, Input, Terms, Enabled, LastModified)
-                VALUES (NEWID(), '{Index}', 'replace', '', '["a","b"]', 1, SYSUTCDATETIME())
+                INSERT INTO LuceneSuite_Synonym (SynonymGuid, IndexName, Kind, Input, Terms, PublishedFromUtc, LastModified)
+                VALUES (NEWID(), '{Index}', 'replace', '', '["a","b"]', '1970-01-01', SYSUTCDATETIME())
                 """);
             int invalidId = Scalar($"SELECT MAX(SynonymID) FROM LuceneSuite_Synonym WHERE IndexName = '{Index}'");
             Assert.DoesNotContain(logger.Entries, entry => entry.Level == LogLevel.Warning);
@@ -112,7 +112,7 @@ public sealed class SynonymProviderDatabaseTests
         Kind = kind,
         Input = input ?? string.Empty,
         Terms = terms,
-        Enabled = enabled,
+        PublishedFromUtc = enabled ? DateTime.UnixEpoch : null,
     };
 
     private static string[] Alternatives(SynonymSet set, string term) =>

@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.productpage>
+  <ContentItemDataCommonDataID>
+    <GUID>4f4f8ca6-6ce4-44f9-9529-a7e6423565fc</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>SteadyRest-gp71nbsy</CodeName>
+      <GUID>ec4b1546-71ea-487c-b89b-027076a3b759</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>a7b28189-7a26-463f-b899-76a8a4de5373</ContentItemDataGUID>
+  <ProductPageProduct>
+    <![CDATA[[{"Identifier":"f722e2d2-1f4e-4448-a461-33e7341910be"}]]]>
+  </ProductPageProduct>
+</contentitemdata.heartwood.productpage>

@@ -62,8 +62,8 @@ public sealed class RuleProviderDatabaseTests
             // A raw insert bypasses Kentico, so the cached set stays until the dependency is touched.
             Execute(
                 $$"""
-                INSERT INTO LuceneSuite_Rule (RuleGuid, IndexName, DisplayName, Enabled, Priority, Conditions, Actions, LastModified)
-                VALUES (NEWID(), '{{Index}}', 'Hand-edited', 1, 1, '[]', '{"pins":[{"itemGuid":', SYSUTCDATETIME())
+                INSERT INTO LuceneSuite_Rule (RuleGuid, IndexName, DisplayName, PublishedFromUtc, Priority, Conditions, Actions, LastModified)
+                VALUES (NEWID(), '{{Index}}', 'Hand-edited', '1970-01-01', 1, '[]', '{"pins":[{"itemGuid":', SYSUTCDATETIME())
                 """);
             int invalidId = Scalar($"SELECT MAX(RuleID) FROM LuceneSuite_Rule WHERE IndexName = '{Index}'");
             Assert.Equal([first.RuleID], Ids(provider.GetRules(Index)));
@@ -114,7 +114,7 @@ public sealed class RuleProviderDatabaseTests
     {
         IndexName = index,
         DisplayName = $"{index} {priority}",
-        Enabled = true,
+        PublishedFromUtc = DateTime.UnixEpoch,
         Priority = priority,
         Conditions = "[]",
         Actions = $$"""{"hides":["{{Guid.NewGuid()}}"]}""",

@@ -1,0 +1,60 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.contentitemcommondata>
+  <ContentItemCommonDataContentItemID>
+    <CodeName>ChoosingAFirstLathe-vbveuxa6</CodeName>
+    <GUID>785487ba-b245-41e6-91f9-b523b8fc6d4c</GUID>
+    <ObjectType>cms.contentitem</ObjectType>
+  </ContentItemCommonDataContentItemID>
+  <ContentItemCommonDataContentLanguageID>
+    <CodeName>en-GB</CodeName>
+    <GUID>76abf403-9c47-4d03-be86-5103a180fab3</GUID>
+    <ObjectType>cms.contentlanguage</ObjectType>
+  </ContentItemCommonDataContentLanguageID>
+  <ContentItemCommonDataFirstPublishedWhen>2026-12-20 04:09:44Z</ContentItemCommonDataFirstPublishedWhen>
+  <ContentItemCommonDataGUID>8d7a1356-3fdf-49e5-858c-5382ccacfa3b</ContentItemCommonDataGUID>
+  <ContentItemCommonDataIsLatest>True</ContentItemCommonDataIsLatest>
+  <ContentItemCommonDataIsMainVariation>True</ContentItemCommonDataIsMainVariation>
+  <ContentItemCommonDataLastPublishedWhen>2026-12-20 04:09:44Z</ContentItemCommonDataLastPublishedWhen>
+  <ContentItemCommonDataVersionStatus>2</ContentItemCommonDataVersionStatus>
+  <ContentItemReferences>
+    <cms.contentitemreference>
+      <ContentItemReferenceGroupGUID>2fa34ae4-b446-40fa-b797-546f520f367c</ContentItemReferenceGroupGUID>
+      <ContentItemReferenceGUID>52ca2624-b014-4e8b-a0f8-b4aa6b56b495</ContentItemReferenceGUID>
+      <ContentItemReferenceSourceCommonDataID>
+        <GUID>8d7a1356-3fdf-49e5-858c-5382ccacfa3b</GUID>
+        <ObjectType>cms.contentitemcommondata</ObjectType>
+      </ContentItemReferenceSourceCommonDataID>
+      <ContentItemReferenceTargetItemID>
+        <CodeName>ImageArtLathe</CodeName>
+        <GUID>c7f86bf0-1f51-4d08-bf79-1d231a4266c9</GUID>
+        <ObjectType>cms.contentitem</ObjectType>
+      </ContentItemReferenceTargetItemID>
+    </cms.contentitemreference>
+    <cms.contentitemreference>
+      <ContentItemReferenceGroupGUID>173e32f7-6966-4426-b204-d4d6dd0ef690</ContentItemReferenceGroupGUID>
+      <ContentItemReferenceGUID>c1ef2a69-baa6-40c0-a2d1-4028fa8648b0</ContentItemReferenceGUID>
+      <ContentItemReferenceSourceCommonDataID>
+        <GUID>8d7a1356-3fdf-49e5-858c-5382ccacfa3b</GUID>
+        <ObjectType>cms.contentitemcommondata</ObjectType>
+      </ContentItemReferenceSourceCommonDataID>
+      <ContentItemReferenceTargetItemID>
+        <CodeName>ProductStillwater12x18MidiLathe</CodeName>
+        <GUID>18350709-4aed-47f3-99ac-049bc80ba72a</GUID>
+        <ObjectType>cms.contentitem</ObjectType>
+      </ContentItemReferenceTargetItemID>
+    </cms.contentitemreference>
+    <cms.contentitemreference>
+      <ContentItemReferenceGroupGUID>173e32f7-6966-4426-b204-d4d6dd0ef690</ContentItemReferenceGroupGUID>
+      <ContentItemReferenceGUID>a8a3e134-b095-47aa-93ad-640b818a68df</ContentItemReferenceGUID>
+      <ContentItemReferenceSourceCommonDataID>
+        <GUID>8d7a1356-3fdf-49e5-858c-5382ccacfa3b</GUID>
+        <ObjectType>cms.contentitemcommondata</ObjectType>
+      </ContentItemReferenceSourceCommonDataID>
+      <ContentItemReferenceTargetItemID>
+        <CodeName>ProductStillwater20FloorLathe</CodeName>
+        <GUID>40d2862e-3963-44dd-a4d0-9c58595a429d</GUID>
+        <ObjectType>cms.contentitem</ObjectType>
+      </ContentItemReferenceTargetItemID>
+    </cms.contentitemreference>
+  </ContentItemReferences>
+</cms.contentitemcommondata>

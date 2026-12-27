@@ -24,6 +24,10 @@
     <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all" />
     <AdditionalFiles Include="PublicAPI.Shipped.txt;PublicAPI.Unshipped.txt" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- The admin client bundles amCharts, whose license must ship with it. -->
+    <None Include="..\..\THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="" Visible="false" />
+  </ItemGroup>
 
   <ItemGroup>
     <AdminClientPath Include="Client\dist\**" Exclude="$(SuiteClientStamp)">

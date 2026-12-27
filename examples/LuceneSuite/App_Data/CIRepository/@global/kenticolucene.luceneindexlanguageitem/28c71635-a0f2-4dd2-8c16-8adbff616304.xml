@@ -1,0 +1,10 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<kenticolucene.luceneindexlanguageitem>
+  <LuceneIndexLanguageItemGuid>28c71635-a0f2-4dd2-8c16-8adbff616304</LuceneIndexLanguageItemGuid>
+  <LuceneIndexLanguageItemIndexItemId>
+    <CodeName>HeartwoodUK</CodeName>
+    <GUID>320dcde5-3a6e-4548-a1ac-aa7425f901ab</GUID>
+    <ObjectType>kenticolucene.luceneindexitem</ObjectType>
+  </LuceneIndexLanguageItemIndexItemId>
+  <LuceneIndexLanguageItemName>en-GB</LuceneIndexLanguageItemName>
+</kenticolucene.luceneindexlanguageitem>

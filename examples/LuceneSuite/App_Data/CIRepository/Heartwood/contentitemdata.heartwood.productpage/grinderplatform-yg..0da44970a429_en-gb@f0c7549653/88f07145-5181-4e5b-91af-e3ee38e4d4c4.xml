@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.productpage>
+  <ContentItemDataCommonDataID>
+    <GUID>fcab6319-4983-4dd1-8ae5-0da44970a429</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>GrinderPlatform-ygtlq428</CodeName>
+      <GUID>3163bc9b-b125-4ad7-ace0-341d26fe4933</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>88f07145-5181-4e5b-91af-e3ee38e4d4c4</ContentItemDataGUID>
+  <ProductPageProduct>
+    <![CDATA[[{"Identifier":"c8e1804b-0d58-4413-866e-2eeb97c2a31e"}]]]>
+  </ProductPageProduct>
+</contentitemdata.heartwood.productpage>

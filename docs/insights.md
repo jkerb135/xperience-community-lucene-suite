@@ -12,14 +12,16 @@ Insights use the same data and the same date range as the [search reports](searc
 
 ## Where you see them
 
-Open **Site search → Indexes → (index) → Search reports**. The **Fix these first** card lists the five findings that affect the most searches. Each shows:
+Open **Site search → Indexes → (index) → Search reports**. The **Fix these first** card lists the findings in a table, those that affect the most searches first, 10 to a page. Each row shows:
 
-- the kind of finding;
-- the query, with its number of searches in the range ("{n} searches");
-- a bar with the figure the finding is about: the no-result rate (**No results**), the CTR (**Results not clicked**), the average click position on a scale of 10 (**Answer buried**), the share of slow searches (**Slow**), or, for **Got worse**, whichever of the no-result rate and the CTR got worse by more points;
-- one line with the numbers behind it;
-- any synonyms and rules already in place for the query, after **Already applies:**. Not listed: rules that apply to every search, and rules that need a filter or a contact group. The [Query tester](rules-and-synonyms#testing-in-the-admin) shows every rule that fires for a search;
-- buttons for the fixes that suit it.
+- **Query:** the query the finding is about;
+- **Issue:** the kind of finding as a colored tag; hover it for what the kind means;
+- **Affected:** a bar with the share of the query's searches the finding is about: without results (**No results**), with results but no click (**Results not clicked**), clicked far down the list (**Answer buried**), slow (**Slow**), or with the rate that got worse (**Got worse**). A longer bar is always a bigger problem;
+- **Details:** one line with the numbers behind it; hover a cut-off line for all of it;
+- **Already applies:** the synonyms and rules already in place for the query, each linked to its editor. Not listed: rules that apply to every search, and rules that need a filter or a contact group. The [Query tester](rules-and-synonyms#testing-in-the-admin) shows every rule that fires for a search;
+- **Actions:** buttons for the fixes that suit it.
+
+![The Fix these first card: 19 findings from 56 queries checked, in a table with the columns Query, Issue, Affected, Details, Already applies and Actions. bowl is first with Results not clicked at 97.5% and a link to the rule that already applies, lathe got worse at 28.2%, and pages 1 and 2 are under the table]({{ "/assets/images/admin/search-insights.png" | relative_url }})
 
 | Finding | Buttons |
 |---|---|
@@ -33,9 +35,9 @@ The buttons work like the ones in the query table. *Add synonym* and *Create rul
 
 Findings follow the page's **Source**, **Segment** and **Language** choices: with a [segment](search-reports#segment) chosen, they look only at that segment's searches.
 
-When there are more than five findings, **Show all insights** opens the **All insights** side panel with every finding, grouped by kind.
+When there are more than 10 findings, the pages under the table show the rest.
 
-When there is no finding, for example on a small site or a short date range, the card says *No findings at your thresholds. Top queries without results:* and lists up to 5 queries. When no query went without results either, it says *Nothing needs attention in this period.*
+When there is no finding, for example on a small site or a short date range, the card says *No findings at your thresholds. Top queries without results:* and lists up to 10 queries. When no query went without results either, it says *Nothing needs attention in this period.*
 
 ## What insights look for
 

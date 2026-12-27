@@ -109,13 +109,13 @@ public sealed class SuiteAiFunctions
             Function(nameof(SearchInsights), "search_insights",
                 "Queries of an index worth acting on over a UTC date range: content gaps (searches find nothing), relevance misses (results rarely clicked), buried answers (clicks on low positions), slow queries and regressions against the previous range, with their numbers and the rules and synonyms that already apply."),
             Function(nameof(ListSynonyms), "list_synonyms",
-                "The synonyms of an index: kind (twoWay: every term finds the others; oneWay: the input also finds the terms), input, terms, and whether each is enabled and valid. Returns at most 200."),
+                "The synonyms of an index: kind (twoWay: every term finds the others; oneWay: the input also finds the terms), input, terms, status (draft, scheduled, published or unpublished) and whether each is valid. Returns at most 200."),
             Function(nameof(ListStopwords), "list_stopwords",
-                "The stopword sets of an index: name, whether enabled, and the words searches ignore."),
+                "The stopword sets of an index: name, status (draft, scheduled, published or unpublished), and the words searches ignore."),
             Function(nameof(ListRulesAsync), "list_rules",
                 "The search rules of an index by priority (lower runs first), in the JSON shape validate_rule takes: conditions in groups (query text, facet, contact group, signed-in member, member role and custom types) and actions (pin, hide, boost, custom data and custom types). Returns at most 200."),
             Function(nameof(ExplainQueryAsync), "explain_query",
-                "What applies to a query on an index now: the synonym substitutions, the stopwords removed, and the enabled rules that fire. A rule whose conditions depend on facets, the visitor's contact groups or member sign-in, or that has a custom condition or action, is listed as not_evaluated with the reason."),
+                "What applies to a query on an index now: the synonym substitutions, the stopwords removed, and the published rules that fire. A rule whose conditions depend on facets, the visitor's contact groups or member sign-in, or that has a custom condition or action, is listed as not_evaluated with the reason."),
             Function(nameof(ValidateSynonym), "validate_synonym",
                 "Checks a proposed synonym as the admin would, without saving it; the user saves synonyms in the admin. Returns whether it is valid, the errors with their field paths, and the synonym normalized as it would be saved. Limits: at most 20 terms, 100 characters and 5 words per term."),
             Function(nameof(ValidateRuleAsync), "validate_rule", RuleDescription()),
@@ -336,7 +336,7 @@ public sealed class SuiteAiFunctions
                 .WhereEquals(nameof(StopwordSetInfo.IndexName), indexName)
                 .OrderBy(nameof(StopwordSetInfo.Name))
                 .GetEnumerableTypedResult()
-                .Select(set => new SuiteAiStopwordSet(set.Name, set.Enabled, set.ToWords().Words ?? [])),
+                .Select(set => new SuiteAiStopwordSet(set.Name, Status(set), set.ToWords().Words ?? [])),
         ];
     }
 
@@ -420,7 +420,7 @@ public sealed class SuiteAiFunctions
         cancellationToken.ThrowIfCancellationRequested();
         var result = SynonymSerializer.Parse(0, Registered(index), kind, input, JsonSerializer.Serialize(terms ?? []));
         return result.Definition is { } definition
-            ? new SuiteAiSynonymValidation(true, [], new SuiteAiSynonym(kind, definition.Input, definition.Terms, Enabled: true, Valid: true))
+            ? new SuiteAiSynonymValidation(true, [], new SuiteAiSynonym(kind, definition.Input, definition.Terms, Status: "draft", Valid: true))
             : new SuiteAiSynonymValidation(false, [.. result.Errors.Select(error => new SuiteAiValidationError(error.Path, error.Message))], null);
     }
 
@@ -464,10 +464,9 @@ public sealed class SuiteAiFunctions
             IndexName = proposal.IndexName ?? string.Empty,
             Name = proposal.Name ?? string.Empty,
             Description = proposal.Description,
-            Enabled = proposal.Enabled,
             Priority = proposal.Priority,
-            ValidFromUtc = proposal.ValidFromUtc,
-            ValidUntilUtc = proposal.ValidUntilUtc,
+            PublishedFromUtc = proposal.PublishedFromUtc,
+            PublishedUntilUtc = proposal.PublishedUntilUtc,
             Match = match,
             Groups = groups,
             Actions = actions,
@@ -511,10 +510,15 @@ public sealed class SuiteAiFunctions
         where TEnum : struct, Enum => JsonNamingPolicy.SnakeCaseLower.ConvertName(value.ToString());
 
     /// <summary>A stored synonym as a result; one that no longer validates keeps its kind and input, without terms.</summary>
-    private static SuiteAiSynonym Synonym(SynonymInfo row) =>
+    private SuiteAiSynonym Synonym(SynonymInfo row) =>
         row.ToDefinition().Definition is { } definition
-            ? new SuiteAiSynonym(row.Kind, definition.Input, definition.Terms, row.Enabled, Valid: true)
-            : new SuiteAiSynonym(row.Kind, string.IsNullOrEmpty(row.Input) ? null : row.Input, [], row.Enabled, Valid: false);
+            ? new SuiteAiSynonym(row.Kind, definition.Input, definition.Terms, Status(row), Valid: true)
+            : new SuiteAiSynonym(row.Kind, string.IsNullOrEmpty(row.Input) ? null : row.Input, [], Status(row), Valid: false);
+
+    /// <summary>An item's publish status now, as the functions name it.</summary>
+    /// <param name="item">The stored item.</param>
+    /// <returns><c>draft</c>, <c>scheduled</c>, <c>published</c> or <c>unpublished</c>.</returns>
+    private string Status(IPublishable item) => SnakeCase(item.Publication().StatusAt(clock.GetUtcNow().UtcDateTime));
 
     /// <summary>A rule as a result, its conditions and actions as type identifiers with settings JSON.</summary>
     private static SuiteAiRule Rule(SuiteRule rule) => new(
@@ -522,13 +526,12 @@ public sealed class SuiteAiFunctions
         rule.IndexName,
         rule.Name,
         rule.Description,
-        rule.ValidFromUtc,
-        rule.ValidUntilUtc,
+        rule.PublishedFromUtc,
+        rule.PublishedUntilUtc,
         SnakeCase(rule.Match),
         [.. rule.Groups.Select(group => new SuiteAiRuleGroup(SnakeCase(group.Match), [.. group.Conditions.Select(condition => Entry(condition.Identifier, condition.Properties))]))],
         [.. rule.Actions.Select(action => Entry(action.Identifier, action.Properties))])
     {
-        Enabled = rule.Enabled,
         Priority = rule.Priority,
     };
 
@@ -606,7 +609,7 @@ public sealed class SuiteAiFunctions
                 ? $"{registration.Identifier} {AIJsonUtilities.CreateJsonSchema(propertiesType, serializerOptions: schemaOptions).GetRawText()}"
                 : $"{registration.Identifier} (no properties)"));
         return $$"""
-            Checks a proposed search rule as the admin would, without saving it; the user saves rules in the admin. Takes the rule as JSON object text in the shape list_rules returns: {"indexName", "name", "description", "enabled", "priority" (lower runs first, default 10), "validFromUtc", "validUntilUtc", "match" ("any" or "all" of the groups), "groups": [{"match" ("any" or "all" of the conditions), "conditions": [{"type", "properties"}]}], "actions": [{"type", "properties"}]}. A rule without groups fires on every search. Condition types and their properties: {{Types(RuleTypeKind.Condition)}}. Action types and their properties: {{Types(RuleTypeKind.Action)}}. Returns whether it is valid and the errors with their paths.
+            Checks a proposed search rule as the admin would, without saving it; the user saves rules in the admin. Takes the rule as JSON object text in the shape list_rules returns: {"indexName", "name", "description", "priority" (lower runs first, default 10), "publishedFromUtc" (UTC; empty keeps it a draft that never fires), "publishedUntilUtc" (UTC, after publishedFromUtc), "match" ("any" or "all" of the groups), "groups": [{"match" ("any" or "all" of the conditions), "conditions": [{"type", "properties"}]}], "actions": [{"type", "properties"}]}. A rule without groups fires on every search. Condition types and their properties: {{Types(RuleTypeKind.Condition)}}. Action types and their properties: {{Types(RuleTypeKind.Action)}}. Returns whether it is valid and the errors with their paths.
             """;
     }
 

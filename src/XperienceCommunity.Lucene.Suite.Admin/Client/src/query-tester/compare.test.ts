@@ -79,13 +79,13 @@ test("each column sends its typo tolerance switch explicitly, on or off, with th
 test("both columns send the shared developer filters and sort", () => {
   const sides = defaultSides(true, true, false);
   const developer = {
-    rows: [{ key: 1, field: "Audience", condition: "equals" as const, type: "text" as const, value: "public", from: "", to: "", access: true }],
+    rows: [{ key: 1, field: "Audience", condition: "equals" as const, type: "text" as const, value: "public", from: "", to: "" }],
     sort: { field: "Price", type: "double" as const, descending: false },
   };
 
   for (const side of [sides.baseline, sides.tuned]) {
     const args = columnArguments("bowl", {}, 20, side, [], null, developer);
-    assert.deepEqual(args.filters, [{ field: "Audience", condition: "equals", type: null, value: "public", from: null, to: null, access: true }]);
+    assert.deepEqual(args.filters, [{ field: "Audience", condition: "equals", type: null, value: "public", from: null, to: null }]);
     assert.deepEqual(args.sort, { field: "Price", type: "double", descending: false });
   }
 });

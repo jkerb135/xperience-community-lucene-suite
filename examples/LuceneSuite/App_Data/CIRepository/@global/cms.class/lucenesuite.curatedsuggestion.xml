@@ -9,9 +9,10 @@
       <field allowempty="true" column="LanguageName" columnsize="200" columntype="text" enabled="true" guid="9a351b40-441a-4f07-ada6-dc6d0ba7300b" visible="true" />
       <field column="Text" columnsize="100" columntype="text" enabled="true" guid="d10a1909-b32e-4167-9f51-620ec4a97101" visible="true" />
       <field column="MatchKey" columnsize="100" columntype="text" enabled="true" guid="b1bf4b0b-fbc7-4003-b4eb-f4f3817e3978" visible="true" />
-      <field column="Enabled" columntype="boolean" enabled="true" guid="a4d0cbe5-8578-4204-adc9-eb41157a1253" visible="true" />
       <field column="SortOrder" columntype="integer" enabled="true" guid="fe65f3bf-41d2-4065-9e5d-accc8982996f" visible="true" />
       <field column="LastModified" columntype="datetime" enabled="true" guid="6ac4c7c2-be27-4bd9-838e-384de869d29e" visible="true" />
+      <field allowempty="true" column="PublishedFromUtc" columntype="datetime" enabled="true" guid="dbbdd07b-0c66-42ed-8dbc-24f3fb308649" visible="true" />
+      <field allowempty="true" column="PublishedUntilUtc" columntype="datetime" enabled="true" guid="1d284deb-c99f-41ec-ae79-1a3badadeb5e" visible="true" />
     </form>
   </ClassFormDefinition>
   <ClassGUID>4b75354d-0e83-451b-b1d5-efbf21702195</ClassGUID>

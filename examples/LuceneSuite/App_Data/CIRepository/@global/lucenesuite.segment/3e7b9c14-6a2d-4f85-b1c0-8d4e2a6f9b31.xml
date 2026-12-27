@@ -1,0 +1,10 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<lucenesuite.segment>
+  <Conditions>
+    <![CDATA[{"match":"any","groups":[{"match":"all","conditions":[{"type":"LuceneSuite.SignedInMember"}]}]}]]>
+  </Conditions>
+  <DisplayName>Signed-in members</DisplayName>
+  <Enabled>True</Enabled>
+  <RecordedSinceUtc>2026-11-20 00:00:00Z</RecordedSinceUtc>
+  <SegmentGuid>3e7b9c14-6a2d-4f85-b1c0-8d4e2a6f9b31</SegmentGuid>
+</lucenesuite.segment>

@@ -10,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using XperienceCommunity.Lucene.Suite.AbTesting;
 using XperienceCommunity.Lucene.Suite.Admin;
+using XperienceCommunity.Lucene.Suite.Admin.Publishing;
 using XperienceCommunity.Lucene.Suite.Admin.Resources;
 using XperienceCommunity.Lucene.Suite.Admin.Rules;
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
@@ -90,8 +91,8 @@ public sealed class RuleListingPage(
                     Name = row.Name,
                     Priority = row.Priority,
                     Status = RuleListing.Of(row, now).ToString(),
-                    ValidFromUtc = RuleListing.Date(row.ValidFromUtc),
-                    ValidUntilUtc = RuleListing.Date(row.ValidUntilUtc),
+                    PublishedFromUtc = RuleListing.Date(row.Publication.FromUtc),
+                    PublishedUntilUtc = RuleListing.Date(row.Publication.UntilUtc),
                     Conditions = RuleSummaries.Conditions(json.GetValueOrDefault(row.Id)?.Conditions, registry),
                     Actions = RuleSummaries.Actions(json.GetValueOrDefault(row.Id)?.Actions, registry),
                     EditPath = QueryTesterPage.RuleEditUrl(pageLinkGenerator, IndexIdentifier, row.Id),
@@ -118,13 +119,13 @@ public sealed class RuleListingPage(
         }
     }
 
-    /// <summary>Enables the target rules of this index.</summary>
+    /// <summary>Publishes now the target rules of this index that are not live.</summary>
     [PageCommand(Permission = SiteSearchPermissions.MANAGE_RULES)]
-    public Task<ICommandResponse<RuleBulkResult>> Enable(RuleBulkTarget target) => Bulk(RuleBulkAction.Enable, target, null);
+    public Task<ICommandResponse<RuleBulkResult>> Publish(RuleBulkTarget target) => Bulk(RuleBulkAction.Publish, target, null);
 
-    /// <summary>Disables the target rules of this index.</summary>
+    /// <summary>Unpublishes the live target rules of this index now and turns the scheduled ones back into drafts.</summary>
     [PageCommand(Permission = SiteSearchPermissions.MANAGE_RULES)]
-    public Task<ICommandResponse<RuleBulkResult>> Disable(RuleBulkTarget target) => Bulk(RuleBulkAction.Disable, target, null);
+    public Task<ICommandResponse<RuleBulkResult>> Unpublish(RuleBulkTarget target) => Bulk(RuleBulkAction.Unpublish, target, null);
 
     /// <summary>Deletes the target rules of this index.</summary>
     [PageCommand(Permission = SiteSearchPermissions.MANAGE_RULES)]
@@ -207,7 +208,7 @@ public sealed class RuleListingPage(
                     }
                     else
                     {
-                        rule.Enabled = change.After.Enabled;
+                        rule.SetPublication(change.After.Publication);
                         rule.Priority = change.After.Priority;
                         rules.Set(rule);
                     }
@@ -244,10 +245,9 @@ public sealed class RuleListingPage(
             .Columns(
                 nameof(RuleInfo.RuleID),
                 nameof(RuleInfo.DisplayName),
-                nameof(RuleInfo.Enabled),
                 nameof(RuleInfo.Priority),
-                nameof(RuleInfo.ValidFromUtc),
-                nameof(RuleInfo.ValidUntilUtc),
+                nameof(RuleInfo.PublishedFromUtc),
+                nameof(RuleInfo.PublishedUntilUtc),
                 nameof(RuleInfo.LastModified));
         if (ids is not null)
         {
@@ -255,7 +255,7 @@ public sealed class RuleListingPage(
         }
 
         return query.AsEnumerable()
-            .Select(rule => new RuleListRow(rule.RuleID, rule.DisplayName, rule.Enabled, rule.Priority, rule.ValidFromUtc, rule.ValidUntilUtc, rule.LastModified))
+            .Select(rule => new RuleListRow(rule.RuleID, rule.DisplayName, rule.Priority, rule.Publication(), rule.LastModified))
             .ToList();
     }
 
@@ -301,10 +301,10 @@ public sealed class RuleListArguments
     /// <summary>Text the rule name contains (case-insensitive, at most 200 characters are used).</summary>
     public string? Query { get; set; }
 
-    /// <summary>All (or empty), Active, Scheduled, Expired or Disabled.</summary>
+    /// <summary>All (or empty), Draft, Scheduled, Published or Unpublished.</summary>
     public string? Status { get; set; }
 
-    /// <summary>name, priority, validFrom or validUntil; anything else sorts by priority.</summary>
+    /// <summary>name, priority, publishedFrom or publishedUntil; anything else sorts by priority.</summary>
     public string? Sort { get; set; }
 
     /// <summary>Sort descending.</summary>
@@ -351,14 +351,14 @@ public sealed class RuleListItem
     /// <summary>Lower runs first.</summary>
     public int Priority { get; set; }
 
-    /// <summary>Active, Scheduled, Expired or Disabled at the time of the request.</summary>
+    /// <summary>Draft, Scheduled, Published or Unpublished at the time of the request.</summary>
     public string Status { get; set; } = string.Empty;
 
-    /// <summary>Inclusive start (yyyy-MM-dd HH:mm, UTC); empty when unbounded.</summary>
-    public string ValidFromUtc { get; set; } = string.Empty;
+    /// <summary>When it goes or went live (yyyy-MM-dd HH:mm, UTC); empty for a draft.</summary>
+    public string PublishedFromUtc { get; set; } = string.Empty;
 
-    /// <summary>Exclusive end (yyyy-MM-dd HH:mm, UTC); empty when unbounded.</summary>
-    public string ValidUntilUtc { get; set; } = string.Empty;
+    /// <summary>When it stops or stopped being live (yyyy-MM-dd HH:mm, UTC); empty when it stays live.</summary>
+    public string PublishedUntilUtc { get; set; } = string.Empty;
 
     /// <summary>One-line summary of the conditions.</summary>
     public string Conditions { get; set; } = string.Empty;
@@ -385,17 +385,17 @@ public sealed class RuleStatusCounts
     /// <summary>Every rule counted.</summary>
     public int All { get; set; }
 
-    /// <summary>Enabled and inside the validity window.</summary>
-    public int Active { get; set; }
+    /// <summary>Never published.</summary>
+    public int Draft { get; set; }
 
-    /// <summary>Enabled, valid from in the future.</summary>
+    /// <summary>Goes live at a later date.</summary>
     public int Scheduled { get; set; }
 
-    /// <summary>Enabled, valid until passed.</summary>
-    public int Expired { get; set; }
+    /// <summary>Live now.</summary>
+    public int Published { get; set; }
 
-    /// <summary>Not enabled.</summary>
-    public int Disabled { get; set; }
+    /// <summary>Was live; no longer.</summary>
+    public int Unpublished { get; set; }
 }
 
 /// <summary>The rules a bulk command changes: either <see cref="Items"/> or <see cref="Filter"/>.</summary>

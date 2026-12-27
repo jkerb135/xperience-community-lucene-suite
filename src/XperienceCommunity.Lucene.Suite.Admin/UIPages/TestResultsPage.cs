@@ -270,7 +270,7 @@ public sealed class TestResultsPage(
             {
                 yield return LuceneSuiteAdminResources.Format("lucenesuite.admin.tests.results.warning.deleted", key);
             }
-            else if (rule.Enabled == on)
+            else if (rule.Publication().IsLiveAt(DateTime.UtcNow) == on)
             {
                 yield return LuceneSuiteAdminResources.Format(on ? "lucenesuite.admin.tests.results.warning.nowenabled" : "lucenesuite.admin.tests.results.warning.nowdisabled", rule.DisplayName, key);
             }
@@ -374,7 +374,7 @@ public sealed class TestResultsPage(
     /// <returns>The rules, with their names and states. Reads the database.</returns>
     private Dictionary<Guid, RuleInfo> IndexRules() => rules.Get()
         .WhereEquals(nameof(RuleInfo.IndexName), IndexName())
-        .Columns(nameof(RuleInfo.RuleGuid), nameof(RuleInfo.DisplayName), nameof(RuleInfo.Enabled))
+        .Columns(nameof(RuleInfo.RuleGuid), nameof(RuleInfo.DisplayName), nameof(RuleInfo.PublishedFromUtc), nameof(RuleInfo.PublishedUntilUtc))
         .ToList()
         .ToDictionary(rule => rule.RuleGuid);
 

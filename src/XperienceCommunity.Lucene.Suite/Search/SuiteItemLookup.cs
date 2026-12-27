@@ -54,7 +54,7 @@ internal sealed class SuiteItemLookup(ILuceneIndexManager indexManager, ILuceneS
 
         var index = indexManager.GetIndex(indexName) ?? throw new ArgumentException($"Lucene index '{indexName}' does not exist.", nameof(indexName));
         string? titleField = TitleField(indexName);
-        var access = publicOnly ? SuiteVisitorAccess.Public(services) : null;
+        var access = publicOnly ? SuiteVisitorAccess.Public(indexName, services) : null;
         return searchService.UseSearcher(index, searcher => Describe(searcher, distinct, titleField, access));
     }
 

@@ -348,7 +348,7 @@ public sealed class RuleEvaluationSearchTests
             [Rule(1, Group(MatchesField(field)), Pin(Grinder, 1))],
             query,
             new IndexSearcher(DirectoryReader.Open(directory)),
-            request => request with { LanguageName = "en", AccessFilter = new TermQuery(new Term("Access", "public")) });
+            request => request with { LanguageName = "en", VisitorAccess = TestAccess.Only(new TermQuery(new Term("Access", "public"))) });
 
         Assert.Equal(fires ? [1] : [], response.FiredRuleIds);
     }
@@ -473,7 +473,7 @@ public sealed class RuleEvaluationSearchTests
 
     private static RuleDefinition Rule(int id, string? conditions, string? actions)
     {
-        var result = RuleSerializer.Parse(new RuleMetadata(id, Index, 1, true, null, null), conditions, actions);
+        var result = RuleSerializer.Parse(new RuleMetadata(id, Index, 1, Publication.Always), conditions, actions);
         Assert.Empty(result.Errors);
         return result.Definition!;
     }

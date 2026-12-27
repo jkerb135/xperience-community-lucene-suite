@@ -7,7 +7,6 @@ import {
   deltaOf,
   deltaTone,
   formatMetric,
-  fractionTicks,
   insights,
   measuredSinceNote,
   presetForLength,
@@ -133,13 +132,6 @@ test("an unknown or missing stored metric falls back to Searches", () => {
   assert.equal(metricById("nope"), SEARCHES);
   assert.equal(metricById(undefined), SEARCHES);
   assert.equal(metricById("ctr").id, "ctr");
-});
-
-test("fractional ticks cover rates and positions without float noise", () => {
-  assert.deepEqual(fractionTicks(0.135), [0, 0.05, 0.1, 0.15]);
-  assert.deepEqual(fractionTicks(2.4), [0, 1, 2, 3]);
-  assert.deepEqual(fractionTicks(0.2), [0, 0.05, 0.1, 0.15, 0.2]);
-  assert.deepEqual(fractionTicks(0), [0, 1]);
 });
 
 test("a range steps by its own length, never past today or before retention", () => {

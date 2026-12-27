@@ -13,8 +13,8 @@ internal sealed record SuggestionCandidate(string Text, string Key, long Searche
 /// <summary>A blocklist entry by match key; <see cref="Word"/> blocks every candidate containing the key as whole words, otherwise only an equal key.</summary>
 internal sealed record SuggestionBlock(string Key, bool Word);
 
-/// <summary>A stored curated suggestion as loaded: its text, whether it is offered, and its place in the index's list.</summary>
-internal sealed record CuratedRow(string Text, bool Enabled, int SortOrder);
+/// <summary>A live curated suggestion as loaded: its text and its place in the index's list.</summary>
+internal sealed record CuratedRow(string Text, int SortOrder);
 
 /// <summary>An offered curated suggestion: its text and the match key it is compared by.</summary>
 internal sealed record CuratedSuggestion(string Text, string Key);
@@ -47,14 +47,13 @@ internal static class SuggestionEngine
             .ToList();
 
     /// <summary>
-    /// Drops disabled suggestions and texts without a match key, orders the rest by sort order, then text, and keeps the first of each match
+    /// Drops texts without a match key, orders the rest by sort order, then text, and keeps the first of each match
     /// key, so a text stored for every language and for one language is offered once.
     /// </summary>
-    /// <param name="rows">The curated rows of an index that apply to the requested language.</param>
+    /// <param name="rows">The live curated rows of an index that apply to the requested language.</param>
     /// <returns>The offered curated suggestions in the order visitors get them.</returns>
     public static IReadOnlyList<CuratedSuggestion> Curated(IEnumerable<CuratedRow> rows) =>
         rows
-            .Where(row => row.Enabled)
             .Select(row => new { row.Text, Key = SynonymEngine.MatchKey(row.Text), row.SortOrder })
             .Where(row => row.Key.Length > 0)
             .OrderBy(row => row.SortOrder)

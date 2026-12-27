@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Button, ButtonColor, ButtonSize, Headline, HeadlineSize, NotificationBarWarning, Spacing, Stack } from "@kentico/xperience-admin-components";
+import { AccessFilterList } from "./AccessRules";
 import type { SearchResult } from "./compare";
 import { CorrectionTags, RuleChips, SkippedRuleChips, StopwordTags, SynonymTags } from "./ResultParts";
 import { firedRuleRows, stepFailed, stepText, type StepId, type TraceStep } from "./state";
@@ -34,6 +35,9 @@ const stepDetail = (id: StepId): { readonly heading: string; readonly off: strin
         off: text("lucenesuite.client.querytester.trace.corrections.off"),
         none: text("lucenesuite.client.querytester.trace.corrections.none"),
       };
+    case "access":
+      // Never off, and there only when the index has filters.
+      return { heading: text("lucenesuite.client.querytester.trace.access"), off: "", none: "" };
   }
 };
 
@@ -89,6 +93,8 @@ const stepChanges = (id: StepId, result: SearchResult): ReactNode => {
       return <RulesDetail rules={result.firedRules} skipped={result.skippedRules} />;
     case "corrections":
       return <CorrectionTags corrections={result.appliedCorrections} />;
+    case "access":
+      return <AccessFilterList filters={result.accessFilters ?? []} />;
   }
 };
 
@@ -135,8 +141,8 @@ export const SearchTrace = ({ result, steps }: { result: SearchResult; steps: re
                 {open.state === "ran" ? text("lucenesuite.client.common.labelcount", { label: detail.heading, number: open.count }) : detail.heading}
               </Headline>
             </div>
-            {/* Skipped rules are listed even when no rule fired, so the editor sees why an expected rule did not. */}
-            {open.state === "ran" && (open.count > 0 || (open.id === "rules" && result.skippedRules.length > 0)) ? (
+            {/* Skipped rules are listed even when no rule fired, and access filters even when one failed, so the editor sees why. */}
+            {open.id === "access" || (open.state === "ran" && (open.count > 0 || (open.id === "rules" && result.skippedRules.length > 0))) ? (
               stepChanges(open.id, result)
             ) : (
               <span style={LOW_EMPHASIS}>{open.state === "off" ? detail.off : open.state === "failed" ? stepFailed(open.id) : detail.none}</span>

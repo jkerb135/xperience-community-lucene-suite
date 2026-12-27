@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.productpage>
+  <ContentItemDataCommonDataID>
+    <GUID>88b10843-d046-4d37-8937-08218047ded9</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>Talon4-JawScrollChuck-5192o9rk</CodeName>
+      <GUID>95d9f206-c71d-40c5-a07a-b732a5ea3d93</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>6e3b3735-bea0-4658-958c-5de276a26b07</ContentItemDataGUID>
+  <ProductPageProduct>
+    <![CDATA[[{"Identifier":"bebaa060-c308-429d-b0d3-96a9c5990db0"}]]]>
+  </ProductPageProduct>
+</contentitemdata.heartwood.productpage>

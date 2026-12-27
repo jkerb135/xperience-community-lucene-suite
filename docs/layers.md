@@ -60,7 +60,7 @@ public sealed class HeartwoodIndexingStrategy(
     IContentRetriever contentRetriever,
     IContentQueryExecutor executor,
     ITaxonomyRetriever taxonomy,
-    IEmbeddingGenerator<string, Embedding<float>>? embeddings = null) : DefaultLuceneIndexingStrategy
+    SuiteDocumentEmbeddings embeddings) : DefaultLuceneIndexingStrategy
 {
     private readonly SuiteDocumentWriter<HeartwoodDocument> writer = new() { IncludeContentTypeFacet = true, Embeddings = embeddings };
 
@@ -77,7 +77,7 @@ public sealed class HeartwoodIndexingStrategy(
         return page.ContentTypeName switch
         {
             ArticlePage.CONTENT_TYPE_NAME => await GetPage<ArticlePage>(page, cancellationToken) is { } article
-                ? await writer.WriteAsync(await MapArticle(article, page.LanguageName, cancellationToken), item, cancellationToken)
+                ? await writer.WriteAsync(await MapArticle(article, page.LanguageName, cancellationToken), item, context, cancellationToken)
                 : null,
             _ => null
         };
@@ -94,7 +94,7 @@ services.AddKenticoLucene(builder => builder
     configuration);
 ```
 
-The writer's options and the errors it raises: [Typed documents › Write documents in your indexing strategy](typed-documents#write-documents-in-your-indexing-strategy). The embeddings of the `Semantic` fields, written when the site registers an embedding generator: [Semantic search](semantic-search).
+The writer's options and the errors it raises: [Typed documents › Write documents in your indexing strategy](typed-documents#write-documents-in-your-indexing-strategy). The embeddings of the `Semantic` fields, written when the site registers an embedding generator, for documents a visitor who is not signed in may see: [Semantic search](semantic-search).
 
 ## Registered filters
 

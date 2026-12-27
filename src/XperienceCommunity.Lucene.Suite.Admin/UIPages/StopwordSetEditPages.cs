@@ -7,6 +7,7 @@ using Kentico.Xperience.Admin.Base.Forms.Internal;
 using Kentico.Xperience.Lucene.Core.Indexing;
 
 using XperienceCommunity.Lucene.Suite.Admin;
+using XperienceCommunity.Lucene.Suite.Admin.Publishing;
 using XperienceCommunity.Lucene.Suite.Admin.Resources;
 using XperienceCommunity.Lucene.Suite.Admin.Rules;
 using XperienceCommunity.Lucene.Suite.Admin.Stopwords;
@@ -129,12 +130,15 @@ public abstract class StopwordSetEditPageBase(
     /// <returns>A task completing when the page is configured.</returns>
     public override async Task ConfigurePage()
     {
-        if (!(await permissionEvaluator.Evaluate(SiteSearchPermissions.MANAGE_SYNONYMS)).Succeeded)
+        bool canManage = (await permissionEvaluator.Evaluate(SiteSearchPermissions.MANAGE_SYNONYMS)).Succeeded;
+        if (!canManage)
         {
             PageConfiguration.EditMode = FormEditMode.ReadOnly;
             PageConfiguration.SubmitConfiguration.Visible = false;
         }
 
+        // Publish sits beside Save in the toolbar, like in the content hub.
+        PublishEditTemplateAction.AddTo(PageConfiguration, EditedSetId is { } id ? FindSet(id) : null, canManage, DateTime.UtcNow);
         await base.ConfigurePage();
     }
 
@@ -156,6 +160,29 @@ public abstract class StopwordSetEditPageBase(
     [PageCommand(Permission = SiteSearchPermissions.MANAGE_SYNONYMS)]
     public Task<ICommandResponse<RuleJsonValidationResult>> ValidateWords(StopwordWordsValidationArguments arguments) =>
         Task.FromResult(ResponseFrom(new RuleJsonValidationResult(StopwordFieldErrors.Words(arguments.Value))));
+
+    /// <summary>Gives the status line the edited set.</summary>
+    /// <returns>The form items.</returns>
+    protected override async Task<ICollection<IFormItem>> GetFormItems()
+    {
+        var items = await base.GetFormItems();
+        PublishStatusFormComponent.Configure(
+            items, EditedSetId is { } id ? FindSet(id) : null, DateTime.UtcNow);
+        return items;
+    }
+
+    /// <summary>Publishes, schedules or unpublishes the saved set.</summary>
+    /// <param name="arguments">The action, the version the page loaded and the dates of a schedule.</param>
+    /// <returns>A reload of the page with a success message; why nothing changed, shown by the toolbar's publish button.</returns>
+    [PageCommand(Permission = SiteSearchPermissions.MANAGE_SYNONYMS)]
+    public Task<ICommandResponse> Publish(PublishArguments arguments)
+    {
+        var item = EditedSetId is { } id ? FindSet(id) : null;
+        var outcome = PublishCommand.Run(item, arguments, DateTime.UtcNow, () => sets.Set(item!));
+        return Task.FromResult<ICommandResponse>(outcome.Refused is { } refused
+            ? ResponseFrom(refused)
+            : NavigateTo(StopwordSetEditUrl(pageLinkGenerator, IndexIdentifier, item!.StopwordSetID), refetchAllTemplates: true).AddSuccessMessage(outcome.Message!));
+    }
 
     /// <summary>Stores the set after the ownership, concurrency and validation checks, then opens its edit page.</summary>
     /// <param name="model">Bound form values.</param>
@@ -189,7 +216,7 @@ public abstract class StopwordSetEditPageBase(
             return await Failure(formItems, string.Join(" ", result.Errors.Select(error => LuceneSuiteAdminResources.Format("lucenesuite.admin.common.patherror", error.Path, LuceneSuiteAdminResources.Message(error)))));
         }
 
-        StopwordSetEditMapping.Apply(result, model.Enabled, stored).CopyTo(set);
+        StopwordSetEditMapping.Apply(result, stored).CopyTo(set);
         sets.Set(set);
 
         // Kentico's client ignores the items of a successful submit, so an edit reloads the page (refetched even at the same URL) to get the new version token.

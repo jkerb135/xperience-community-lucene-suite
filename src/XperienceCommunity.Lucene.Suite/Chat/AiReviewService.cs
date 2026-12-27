@@ -279,16 +279,17 @@ internal sealed class AiReviewService(IServiceProvider services, SearchReportSer
             .Where(row => row.ZeroResultSearches > 0 && !row.IsBrowse && !string.IsNullOrEmpty(row.QueryText))
             .Select(row => new AiReviewQuery(row.QueryText!, row.ZeroResultSearches))];
 
-    /// <summary>The index's enabled, valid synonyms, oldest first.</summary>
+    /// <summary>The index's valid synonyms live now, oldest first.</summary>
     /// <param name="indexName">The index.</param>
     /// <returns>At most <see cref="MaxExistingSynonyms"/>; reads the synonym table.</returns>
     private IReadOnlyList<SynonymDefinition> ExistingSynonyms(string indexName) =>
         [.. synonyms.Get()
             .WhereEquals(nameof(SynonymInfo.IndexName), indexName)
-            .WhereTrue(nameof(SynonymInfo.Enabled))
+            .WhereNotNull(nameof(SynonymInfo.PublishedFromUtc))
             .OrderBy(nameof(SynonymInfo.SynonymID))
-            .TopN(MaxExistingSynonyms)
             .GetEnumerableTypedResult()
+            .Where(row => row.Publication().IsLiveAt(timeProvider.GetUtcNow().UtcDateTime))
+            .Take(MaxExistingSynonyms)
             .Select(row => row.ToDefinition().Definition)
             .OfType<SynonymDefinition>()];
 
@@ -303,7 +304,7 @@ internal sealed class AiReviewService(IServiceProvider services, SearchReportSer
         }
 
         IReadOnlyList<string> fields = [.. indexSettings.GetOrDefaults(indexName).FieldWeights.Select(field => field.Key)];
-        var access = SuiteVisitorAccess.Public(services);
+        var access = SuiteVisitorAccess.Public(indexName, services);
         return searchService.UseSearcher(index, searcher => PublicTerms(searcher.IndexReader, access, fields, MaxTerms));
     }
 

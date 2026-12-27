@@ -75,7 +75,7 @@ const chipStyle: CSSProperties = {
   alignItems: "center",
   gap: Spacing.XS,
   maxWidth: "100%",
-  padding: "4px 10px",
+  padding: `${Spacing.XS} 10px`,
   border: `${Spacing.Micro} solid var(--color-border-default)`,
   borderRadius: BorderRadius.RadiusM,
   color: "var(--color-product-hover)",

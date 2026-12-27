@@ -14,8 +14,7 @@ namespace XperienceCommunity.Lucene.Suite.Admin.Suggestions;
 /// <param name="Text">The trimmed text.</param>
 /// <param name="MatchKey">The text's match key.</param>
 /// <param name="LanguageName">The language as the index lists it; null for every language.</param>
-/// <param name="Enabled">Whether visitors are offered it.</param>
-internal sealed record CuratedSuggestionValues(string Text, string MatchKey, string? LanguageName, bool Enabled);
+internal sealed record CuratedSuggestionValues(string Text, string MatchKey, string? LanguageName);
 
 /// <summary>Where a move puts a curated suggestion in its index's list.</summary>
 internal enum CuratedSuggestionMove
@@ -61,9 +60,8 @@ internal static class CuratedSuggestionStore
     /// <param name="text">The text as entered.</param>
     /// <param name="languageName">The chosen language value.</param>
     /// <param name="indexLanguages">The languages the index lists.</param>
-    /// <param name="enabled">Whether visitors are offered it.</param>
     /// <returns>The values to store and no error, or no values and the message to show.</returns>
-    public static (CuratedSuggestionValues? Values, string? Error) Validate(string? text, string? languageName, IEnumerable<string> indexLanguages, bool enabled)
+    public static (CuratedSuggestionValues? Values, string? Error) Validate(string? text, string? languageName, IEnumerable<string> indexLanguages)
     {
         var (checkedText, error) = SuggestionText.Check(text, CuratedSuggestionInfo.TextMaxLength);
         if (checkedText is null)
@@ -86,7 +84,7 @@ internal static class CuratedSuggestionStore
             }
         }
 
-        return (new CuratedSuggestionValues(checkedText.Text, checkedText.MatchKey, listed, enabled), null);
+        return (new CuratedSuggestionValues(checkedText.Text, checkedText.MatchKey, listed), null);
     }
 
     /// <summary>Why saving these values would be refused for reasons that need the database: a duplicate in the same language, or the blocklist.</summary>
@@ -114,7 +112,7 @@ internal static class CuratedSuggestionStore
         : null;
 
     /// <summary>
-    /// Adds a suggestion at the end of the index's list, or changes an existing one's text, language and Enabled flag, in one transaction that
+    /// Adds a suggestion at the end of the index's list, or changes an existing one's text and language, in one transaction that
     /// holds an update lock on the index's rows: an add is refused at <see cref="CuratedSuggestionInfo.MaxPerIndex"/> rows, so two adds at one
     /// below the limit never both pass, and every check is repeated under the lock.
     /// </summary>
@@ -167,7 +165,6 @@ internal static class CuratedSuggestionStore
         info.Text = values.Text;
         info.MatchKey = values.MatchKey;
         info.LanguageName = values.LanguageName;
-        info.Enabled = values.Enabled;
         suggestions.Set(info);
         scope.Commit();
         return (info, null);
@@ -287,12 +284,12 @@ internal static class CuratedSuggestionStore
     }
 
     /// <summary>
-    /// The version token an edit form carries: the fields the form edits. A move changes only the order, so it never makes an open form out of date.
+    /// The version token an edit form carries: the fields the form edits and the publish dates. A move changes only the order, so it never makes an open form out of date.
     /// </summary>
     /// <param name="suggestion">The stored suggestion.</param>
     /// <returns>The token.</returns>
     public static string VersionOf(CuratedSuggestionInfo suggestion) =>
-        $"{suggestion.Enabled}|{suggestion.LanguageName}|{suggestion.Text}";
+        $"{suggestion.PublishedFromUtc:O}|{suggestion.PublishedUntilUtc:O}|{suggestion.LanguageName}|{suggestion.Text}";
 
     /// <summary>
     /// Takes an update lock on the index's entries of the unique (index, language, match key) key, and on the range a new row of the index would

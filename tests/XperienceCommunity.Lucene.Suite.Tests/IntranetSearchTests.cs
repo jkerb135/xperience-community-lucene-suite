@@ -17,6 +17,7 @@ using Lucene.Net.Store;
 using Lucene.Net.Util;
 
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -101,6 +102,7 @@ public sealed class IntranetSearchTests
                         RequestServices = new ServiceCollection().BuildServiceProvider(),
                     };
                     services.AddSingleton<MemberRoleReader>(new StubMember(roles, context));
+                    services.AddSingleton<IStartupFilter>(new SignedIn(context.User));
                 }
 
                 // The Suite's own query factory and index settings, as AddLuceneSuite registers them, with no field weights saved in the admin:
@@ -112,13 +114,29 @@ public sealed class IntranetSearchTests
             },
             map: map);
 
+    /// <summary>Signs every request in as <paramref name="user"/>, as the intranet's cookie does.</summary>
+    /// <param name="user">The member.</param>
+    private sealed class SignedIn(ClaimsPrincipal user) : IStartupFilter
+    {
+        /// <inheritdoc/>
+        public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
+        {
+            app.Use((context, following) =>
+            {
+                context.User = user;
+                return following(context);
+            });
+            next(app);
+        };
+    }
+
     /// <summary>The intranet pages strategy as Kentico resolves it, with secured items indexed.</summary>
     private static IntranetIndexingStrategy PagesStrategy() =>
         new(null!, Options.Create(new LuceneSearchOptions { IncludeSecuredItems = true }), NullLogger<IntranetIndexingStrategy>.Instance);
 
     /// <summary>The intranet documents strategy as Kentico resolves it, with secured items indexed; its file reader is never used here.</summary>
     private static DocumentsIndexingStrategy DocumentsStrategy() =>
-        new(null!, null!, Options.Create(new LuceneSearchOptions { IncludeSecuredItems = true }), NullLogger<DocumentsIndexingStrategy>.Instance);
+        new(null!, null!, Options.Create(new LuceneSearchOptions { IncludeSecuredItems = true }), TestAccess.Embeddings(null), NullLogger<DocumentsIndexingStrategy>.Instance);
 
     /// <summary>One public intranet page, written by the pages strategy.</summary>
     private static IndexSearcher Pages() => Searcher(writer =>
@@ -149,7 +167,8 @@ public sealed class IntranetSearchTests
                 SystemFields = new ContentItemFields { ContentItemIsSecured = true, ContentItemRequiredMemberRoleNames = roles },
             };
             var item = new IndexEventReusableItemModel(1, Guid.NewGuid(), "en", StaffDocument.CONTENT_TYPE_NAME, name, true, 1, 1);
-            writer.AddDocument(DocumentsStrategy().Map(staffDocument, text, item));
+            // Without a generator nothing is awaited, so the task is complete.
+            writer.AddDocument(DocumentsStrategy().Map(staffDocument, text, item, TestAccess.For(DocumentsIndexingStrategy.IndexName)).GetAwaiter().GetResult());
         }
     });
 

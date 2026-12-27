@@ -8,8 +8,10 @@ public sealed class RuleListingTests
     private static readonly DateTime Now = new(2026, 10, 12, 10, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime Modified = new(2026, 10, 1, 8, 30, 15, 123, DateTimeKind.Utc);
 
-    private static RuleListRow Rule(int id, string name = "Rule", int priority = 10, bool enabled = true, DateTime? from = null, DateTime? until = null) =>
-        new(id, name, enabled, priority, from, until, Modified);
+    private static readonly Publication Live = new(Now.AddDays(-30), null);
+
+    private static RuleListRow Rule(int id, string name = "Rule", int priority = 10, Publication? publication = null) =>
+        new(id, name, priority, publication ?? Live, Modified);
 
     private static RuleBulkItem Item(RuleListRow row) => new() { Id = row.Id, Version = RuleEditMapping.VersionOf(row.LastModified) };
 
@@ -17,30 +19,19 @@ public sealed class RuleListingTests
         ids => ids is null ? rows : rows.Where(row => ids.Contains(row.Id)).ToList();
 
     [Fact]
-    public void Status_AtTheBoundaries()
-    {
-        Assert.Equal(RuleStatus.Disabled, RuleListing.Of(false, Now.AddDays(-1), Now.AddDays(1), Now));
-        Assert.Equal(RuleStatus.Disabled, RuleListing.Of(false, Now.AddMinutes(1), null, Now));
-        Assert.Equal(RuleStatus.Scheduled, RuleListing.Of(true, Now.AddMinutes(1), null, Now));
-        Assert.Equal(RuleStatus.Expired, RuleListing.Of(true, null, Now, Now));
-        Assert.Equal(RuleStatus.Active, RuleListing.Of(true, Now, null, Now));
-        Assert.Equal(RuleStatus.Active, RuleListing.Of(true, null, Now.AddTicks(1), Now));
-    }
-
-    [Fact]
     public void Counts_AddUpToAll_OverTheSearchedRules()
     {
         var rows = new[]
         {
-            Rule(1, "Coffee a"), Rule(2, "Coffee b", enabled: false), Rule(3, "Coffee c", from: Now.AddDays(1)),
-            Rule(4, "Coffee d", until: Now.AddDays(-1)), Rule(5, "Tea"),
+            Rule(1, "Coffee a"), Rule(2, "Coffee b", publication: Publication.Draft), Rule(3, "Coffee c", publication: new(Now.AddDays(1), null)),
+            Rule(4, "Coffee d", publication: new(Now.AddDays(-9), Now.AddDays(-1))), Rule(5, "Tea"),
         };
 
-        var slice = RuleListing.Apply(rows, "  COFFEE ", RuleStatus.Active, null, false, 1, 25, Now);
+        var slice = RuleListing.Apply(rows, "  COFFEE ", PublishStatus.Published, null, false, 1, 25, Now);
         var c = slice.Counts;
 
-        Assert.Equal((4, 1, 1, 1, 1), (c.All, c.Active, c.Scheduled, c.Expired, c.Disabled));
-        Assert.Equal(c.All, c.Active + c.Scheduled + c.Expired + c.Disabled);
+        Assert.Equal((4, 1, 1, 1, 1), (c.All, c.Published, c.Scheduled, c.Unpublished, c.Draft));
+        Assert.Equal(c.All, c.Published + c.Scheduled + c.Unpublished + c.Draft);
         Assert.Equal([1], slice.Rows.Select(r => r.Id));
         Assert.Equal(1, slice.Total);
     }
@@ -49,12 +40,12 @@ public sealed class RuleListingTests
     public void FiveHundredRules_SearchFilterSortDescendingAndPage()
     {
         var rows = Enumerable.Range(1, 500)
-            .Select(i => Rule(i, i % 2 == 0 ? $"Coffee {i}" : $"Tea {i}", priority: i, enabled: i % 10 != 0))
+            .Select(i => Rule(i, i % 2 == 0 ? $"Coffee {i}" : $"Tea {i}", priority: i, publication: i % 10 != 0 ? Live : Publication.Draft))
             .ToList();
 
-        var slice = RuleListing.Apply(rows, "coffee", RuleStatus.Active, "priority", descending: true, page: 1, pageSize: 50, Now);
+        var slice = RuleListing.Apply(rows, "coffee", PublishStatus.Published, "priority", descending: true, page: 1, pageSize: 50, Now);
 
-        // 250 coffee rules, 50 of them disabled (multiples of 10).
+        // 250 coffee rules, 50 of them drafts (multiples of 10).
         Assert.Equal(200, slice.Total);
         Assert.Equal(50, slice.Rows.Count);
         Assert.Equal(498, slice.Rows[0].Priority);
@@ -91,9 +82,10 @@ public sealed class RuleListingTests
     {
         Assert.True(RuleListing.TryStatus(null, out var none) && none is null);
         Assert.True(RuleListing.TryStatus("all", out var all) && all is null);
-        Assert.True(RuleListing.TryStatus("scheduled", out var scheduled) && scheduled == RuleStatus.Scheduled);
+        Assert.True(RuleListing.TryStatus("scheduled", out var scheduled) && scheduled == PublishStatus.Scheduled);
         Assert.False(RuleListing.TryStatus("1", out _));
         Assert.False(RuleListing.TryStatus("Live", out _));
+        Assert.False(RuleListing.TryStatus("Active", out _));
     }
 
     [Fact]
@@ -124,11 +116,11 @@ public sealed class RuleListingTests
     }
 
     [Fact]
-    public void Disable_ForeignMissingAndStaleIdsFail_OthersApply()
+    public void Unpublish_ForeignMissingAndStaleIdsFail_OthersApply()
     {
         var a = Rule(1, "A");
         var b = Rule(2, "B");
-        var c = Rule(3, "C", enabled: false);
+        var c = Rule(3, "C", publication: Publication.Draft);
         var target = new RuleBulkTarget
         {
             Items =
@@ -141,11 +133,11 @@ public sealed class RuleListingTests
             ],
         };
 
-        var plan = RuleListing.Plan(RuleBulkAction.Disable, target, null, Now, Index(a, b, c));
+        var plan = RuleListing.Plan(RuleBulkAction.Unpublish, target, null, Now, Index(a, b, c));
 
         Assert.Null(plan.Error);
         Assert.Equal([1], plan.Changes.Select(change => change.Before.Id));
-        Assert.False(plan.Changes[0].After!.Enabled);
+        Assert.Equal(PublishStatus.Unpublished, plan.Changes[0].After!.Publication.StatusAt(Now));
         Assert.Equal(1, plan.Unchanged);
         Assert.Equal(
             [(2, "B", RuleListing.ChangedBySomeoneElse), (77, "", RuleListing.NotInIndex)],
@@ -155,18 +147,36 @@ public sealed class RuleListingTests
     [Fact]
     public void Filter_IsReappliedOnTheServer_AndAChangedCountRefusesEverything()
     {
-        var rows = Enumerable.Range(1, 120).Select(i => Rule(i, $"Coffee {i}", enabled: false))
-            .Append(Rule(500, "Tea", enabled: false)).ToArray();
-        var filter = new RuleBulkFilter { Query = "coffee", Status = "Disabled", ExpectedCount = 120 };
+        var rows = Enumerable.Range(1, 120).Select(i => Rule(i, $"Coffee {i}", publication: Publication.Draft))
+            .Append(Rule(500, "Tea", publication: Publication.Draft)).ToArray();
+        var filter = new RuleBulkFilter { Query = "coffee", Status = "Draft", ExpectedCount = 120 };
 
-        var plan = RuleListing.Plan(RuleBulkAction.Enable, new RuleBulkTarget { Filter = filter }, null, Now, Index(rows));
+        var plan = RuleListing.Plan(RuleBulkAction.Publish, new RuleBulkTarget { Filter = filter }, null, Now, Index(rows));
         Assert.Null(plan.Error);
         Assert.Equal(120, plan.Changes.Count);
         Assert.DoesNotContain(plan.Changes, change => change.Before.Id == 500);
+        Assert.All(plan.Changes, change => Assert.Equal(new Publication(Now, null), change.After!.Publication));
 
-        var drifted = RuleListing.Plan(RuleBulkAction.Delete, new RuleBulkTarget { Filter = filter }, null, Now, Index([.. rows, Rule(121, "Coffee new", enabled: false)]));
+        var drifted = RuleListing.Plan(RuleBulkAction.Delete, new RuleBulkTarget { Filter = filter }, null, Now, Index([.. rows, Rule(121, "Coffee new", publication: Publication.Draft)]));
         Assert.Equal(RuleListing.MatchingChanged, drifted.Error);
         Assert.Empty(drifted.Changes);
+    }
+
+    // Bug: a bulk Publish restarts a published rule's date or changes a scheduled one's end, or a bulk Unpublish turns a scheduled rule
+    // into an unpublished one (it has never been live) or touches a draft.
+    [Fact]
+    public void BulkPublishAndUnpublish_ChangeOnlyRulesNotAlreadyInTheState()
+    {
+        var scheduled = new Publication(Now.AddDays(1), Now.AddDays(5));
+        var ended = new Publication(Now.AddDays(-9), Now.AddDays(-1));
+
+        Assert.Equal(Live, RuleListing.Bulk(RuleBulkAction.Publish, Live, Now));
+        Assert.Equal(new Publication(Now, Now.AddDays(5)), RuleListing.Bulk(RuleBulkAction.Publish, scheduled, Now));
+        Assert.Equal(new Publication(Now, null), RuleListing.Bulk(RuleBulkAction.Publish, ended, Now));
+        Assert.Equal(new Publication(Live.FromUtc, Now), RuleListing.Bulk(RuleBulkAction.Unpublish, Live, Now));
+        Assert.Equal(Publication.Draft, RuleListing.Bulk(RuleBulkAction.Unpublish, scheduled, Now));
+        Assert.Equal(Publication.Draft, RuleListing.Bulk(RuleBulkAction.Unpublish, Publication.Draft, Now));
+        Assert.Equal(ended, RuleListing.Bulk(RuleBulkAction.Unpublish, ended, Now));
     }
 
     [Fact]
@@ -184,16 +194,16 @@ public sealed class RuleListingTests
     public void Audit_RecordsBeforeAndAfterPerRule_AndFailures_SplitIntoParts()
     {
         var a = Rule(1, "Coffee promo", priority: 10);
-        var d = Rule(2, "Old banner", priority: 3, from: new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+        var d = Rule(2, "Old banner", priority: 3, publication: new(new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc), null));
         var failure = new RuleBulkFailure { Id = 9, Name = "Busy", Reason = RuleListing.ChangedBySomeoneElse };
 
         string priority = Assert.Single(RuleListing.AuditParts(RuleBulkAction.ChangePriority, "site", [new RuleBulkChange(a, a with { Priority = 5 })], [failure]));
         Assert.Contains("Index: site", priority, StringComparison.Ordinal);
-        Assert.Contains("1 · Coffee promo · enabled True → True, priority 10 → 5", priority, StringComparison.Ordinal);
+        Assert.Contains("1 · Coffee promo · published from 2026-09-12 10:00:00Z → published from 2026-09-12 10:00:00Z, priority 10 → 5", priority, StringComparison.Ordinal);
         Assert.Contains("9 · Busy · it was changed by someone else", priority, StringComparison.Ordinal);
 
         string deleted = Assert.Single(RuleListing.AuditParts(RuleBulkAction.Delete, "site", [new RuleBulkChange(d, null)], []));
-        Assert.Contains("2 · Old banner · deleted (priority 3, enabled True, valid from 2026-01-01 00:00, valid until )", deleted, StringComparison.Ordinal);
+        Assert.Contains("2 · Old banner · deleted (priority 3, published from 2026-01-01 00:00:00Z)", deleted, StringComparison.Ordinal);
 
         var many = Enumerable.Range(1, 50).Select(i => new RuleBulkChange(Rule(i, $"Rule {i}"), null)).ToList();
         var parts = RuleListing.AuditParts(RuleBulkAction.Delete, "site", many, [], maxLength: 600);
@@ -206,7 +216,8 @@ public sealed class RuleListingTests
     [Fact]
     public void SuccessMessages()
     {
-        Assert.Equal("3 rules disabled.", RuleListing.SuccessMessage(RuleBulkAction.Disable, 3));
+        Assert.Equal("3 rules unpublished.", RuleListing.SuccessMessage(RuleBulkAction.Unpublish, 3));
+        Assert.Equal("1 rule published.", RuleListing.SuccessMessage(RuleBulkAction.Publish, 1));
         Assert.Equal("1 rule deleted.", RuleListing.SuccessMessage(RuleBulkAction.Delete, 1));
         Assert.Equal("Priority changed for 1,200 rules.", RuleListing.SuccessMessage(RuleBulkAction.ChangePriority, 1200));
     }

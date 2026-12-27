@@ -7,8 +7,8 @@
     <![CDATA[[{"anchoring":"contains","pattern":"bowl","facets":[],"contexts":[]}]]]>
   </Conditions>
   <DisplayName>Bowl searches: boost Ironbark Tool Co.</DisplayName>
-  <Enabled>True</Enabled>
   <IndexName>Heartwood</IndexName>
   <Priority>10</Priority>
+  <PublishedFromUtc>2026-01-01 00:00:00Z</PublishedFromUtc>
   <RuleGuid>260fb25f-47d8-402a-a3cb-07ee2b71bd32</RuleGuid>
 </lucenesuite.rule>

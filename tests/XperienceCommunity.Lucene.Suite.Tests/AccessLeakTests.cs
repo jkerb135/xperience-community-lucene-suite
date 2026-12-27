@@ -66,20 +66,6 @@ public sealed class AccessLeakTests
         Assert.Equal(["annual quarterly", "annual ledger"], billing);
     }
 
-    // Bug: on an index without the access field, a host's AccessFilter hides documents from the results, but typo correction still treats
-    // their words as spelled right and corrects to them.
-    [Fact]
-    public async Task HostAccessFilterAlone_LimitsCorrections_OnAnIndexWithoutTheAccessField()
-    {
-        var options = Options();
-        options.Typos.Enabled = true;
-        var service = Service(null, [], searching: request => request with { AccessFilter = new TermQuery(new Term("Name", "public")) },
-            index: WithoutAccess, securedItems: false, options: options);
-
-        Assert.Empty((await service.SearchAsync(Request("quartrly"))).AppliedCorrections);
-        Assert.Equal([new SuiteAppliedCorrection("lodger", "ledger")], (await service.SearchAsync(Request("lodger"))).AppliedCorrections);
-    }
-
     // Bug: Did you mean asked on its own (the did-you-mean endpoint) proposes a word only hidden documents contain, riding along with a visible one.
     [Fact]
     public async Task StandaloneDidYouMean_ProposesOnlyWordsTheVisitorMaySee()

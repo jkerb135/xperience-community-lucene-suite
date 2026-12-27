@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
+using XperienceCommunity.Lucene.Suite.Access;
 using XperienceCommunity.Lucene.Suite.Analytics;
 using XperienceCommunity.Lucene.Suite.Documents;
 using XperienceCommunity.Lucene.Suite.Suggestions;
@@ -280,6 +281,22 @@ public sealed class SuiteSuggestEndpointTests
         }
     }
 
+    // Bug: an index whose registered access filter tells anonymous visitors apart, such as by region, sends answers a shared cache serves to all.
+    [Fact]
+    public async Task AnswersOfAnIndexWithAnAccessFilter_AreNeverStored_OtherIndexesKeepTheirs()
+    {
+        foreach (var (index, expected) in new[] { ("dancinggoatsample", "no-store, private"), ("other", "public, max-age=60") })
+        {
+            await using var host = await Host.Start(access: new RegisterAccessFilterAttribute(typeof(SiteAccessFilterTests.BoxedRule)) { IndexName = index });
+            foreach (string path in new[] { Url, Url + "/did-you-mean" })
+            {
+                var response = await host.Client.GetAsync(path + "?index=DancingGoatSample&q=coff");
+
+                Assert.Equal((HttpStatusCode.OK, expected), (response.StatusCode, response.Headers.CacheControl?.ToString()));
+            }
+        }
+    }
+
     // Bug: the did-you-mean endpoint answers from every document, so it proposes a word only a role's documents contain.
     [Fact]
     public async Task DidYouMean_ProposesOnlyWordsTheVisitorMaySee()
@@ -326,10 +343,11 @@ public sealed class SuiteSuggestEndpointTests
 
         /// <summary>
         /// Starts the endpoint over <paramref name="index"/> listing <paramref name="languages"/> (none when null), answering from
-        /// <paramref name="source"/> when given, else from <see cref="Suggestions"/>; every request is signed in when <paramref name="signedIn"/>.
+        /// <paramref name="source"/> when given, else from <see cref="Suggestions"/>; every request is signed in when <paramref name="signedIn"/>;
+        /// <paramref name="access"/> is the site's registered access filter.
         /// </summary>
         public static async Task<Host> Start(Action<SuiteWidgetsOptions>? configure = null, string[]? languages = null, ISuiteSuggestions? source = null, string index = "DancingGoatSample",
-            bool signedIn = false)
+            bool signedIn = false, RegisterAccessFilterAttribute? access = null)
         {
             var builder = WebApplication.CreateSlimBuilder();
             builder.WebHost.UseTestServer();
@@ -337,6 +355,7 @@ public sealed class SuiteSuggestEndpointTests
             var logger = new NoInteractions();
             builder.Services.AddSingleton<ISearchInteractionLogger>(logger);
             builder.Services.AddSingleton(source ?? suggestions);
+            builder.Services.AddSiteAccess(access is null ? [] : [access]);
             builder.Services.AddSingleton<SuiteStoredSearches>(provider => new FixedStoredSearches(provider, () => []));
             builder.Services.AddSingleton<ILuceneIndexManager>(new SuiteLanguageScopeTests.LanguageIndexes(index, languages ?? []));
             builder.Services.AddSingleton<ISuiteContentLanguages>(new SuiteLanguageScopeTests.FixedLanguages());

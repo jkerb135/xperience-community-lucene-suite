@@ -55,7 +55,7 @@ internal static class HeartwoodEvaluationSet
     internal static async Task<EvaluationIndex> BuildAsync(IEmbeddingGenerator<string, Embedding<float>> embeddings)
     {
         var ids = Corpus().ToDictionary(_ => Guid.NewGuid());
-        var writer = new SuiteDocumentWriter<HeartwoodDocument> { Embeddings = embeddings };
+        var writer = new SuiteDocumentWriter<HeartwoodDocument> { Embeddings = TestAccess.Embeddings(embeddings) };
         var parts = await HybridSearchTests.IndexAsync(writer, ids.Select(pair => (
             new HeartwoodDocument { Title = pair.Value.Title, Body = pair.Value.Body },
             (IIndexEventItemModel)new IndexEventReusableItemModel(1, pair.Key, "en", "Heartwood.Evaluation", pair.Value.Id, false, 1, 1))));

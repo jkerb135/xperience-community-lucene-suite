@@ -24,3 +24,6 @@ callouts:
   warning:
     title: Warning
     color: red
+# Agent reference for the Admin client, not a user guide page.
+exclude:
+  - design-system.md

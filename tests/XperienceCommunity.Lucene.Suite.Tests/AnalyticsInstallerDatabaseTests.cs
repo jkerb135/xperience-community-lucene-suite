@@ -155,6 +155,7 @@ internal static class DatabaseTestHost
         builder.Services.AddKenticoLucene();
         // Kentico's admin form engine reads the request context, so admin pages can build their forms here.
         builder.Services.AddHttpContextAccessor();
+        builder.Services.AddSiteAccess();
         CMSApplication.PreInit(false);
         Service.MergeDescriptors(builder.Services);
         var host = builder.Build();
@@ -446,7 +447,7 @@ public sealed class AnalyticsInstallerDatabaseTests
             Strings("SELECT name FROM sys.indexes WHERE name LIKE 'IX[_]LuceneSuite[_]%'").Order(StringComparer.Ordinal));
         Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_Class WHERE ClassName = '{StopwordSetInfo.CLASS_NAME}' AND ClassDisplayName = 'Lucene Suite stopword set'"));
         Assert.Equal(
-            "Enabled:bit,IndexName:nvarchar,LastModified:datetime2,Name:nvarchar,StopwordSetGuid:uniqueidentifier,StopwordSetID:int,Words:nvarchar",
+            "IndexName:nvarchar,LastModified:datetime2,Name:nvarchar,StopwordSetGuid:uniqueidentifier,StopwordSetID:int,Words:nvarchar",
             string.Join(',', Strings(
                 """
                 SELECT c.name + ':' + t.name FROM sys.columns c JOIN sys.types t ON t.user_type_id = c.user_type_id
@@ -821,9 +822,8 @@ public sealed class AnalyticsInstallerDatabaseTests
         {
             IndexName = "rule-test",
             DisplayName = "Pin the grinder guide",
-            Enabled = true,
             Priority = 2,
-            ValidFromUtc = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc),
+            PublishedFromUtc = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc),
             Conditions = """[{"anchoring":"contains","pattern":"Coffee Grinder"}]""",
             Actions = $$"""{"pins":[{"itemGuid":"{{pinned}}","position":1}]}""",
         };
@@ -834,12 +834,12 @@ public sealed class AnalyticsInstallerDatabaseTests
 
         Assert.NotEqual(Guid.Empty, stored.RuleGuid);
         Assert.Null(stored.Description);
-        Assert.Null(stored.ValidUntilUtc);
+        Assert.Null(stored.PublishedUntilUtc);
         Assert.Empty(result.Errors);
         var definition = Assert.IsType<RuleDefinition>(result.Definition);
-        Assert.Equal((rule.RuleID, "rule-test", 2, true), (definition.Id, definition.IndexName, definition.Priority, definition.Enabled));
-        Assert.Equal(new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc), definition.ValidFromUtc);
-        Assert.Equal(DateTimeKind.Utc, definition.ValidFromUtc!.Value.Kind);
+        Assert.Equal((rule.RuleID, "rule-test", 2), (definition.Id, definition.IndexName, definition.Priority));
+        Assert.Equal(new Publication(new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc), null), definition.Publication);
+        Assert.Equal(DateTimeKind.Utc, definition.Publication.FromUtc!.Value.Kind);
         Assert.Equal("coffee grinder", Assert.Single(Assert.Single(definition.Groups).Conditions).Pattern);
         Assert.Equal(new RulePin(pinned, 1), Assert.Single(definition.Actions.Pins));
         Execute("DELETE FROM LuceneSuite_Rule WHERE IndexName = 'rule-test'");
@@ -854,8 +854,8 @@ public sealed class AnalyticsInstallerDatabaseTests
         Execute("DELETE FROM LuceneSuite_Rule WHERE IndexName = 'rule-test'");
         Execute(
             """
-            INSERT INTO LuceneSuite_Rule (RuleGuid, IndexName, DisplayName, Enabled, Priority, Conditions, Actions, LastModified)
-            VALUES (NEWID(), 'rule-test', 'Hand-edited', 1, 1, '[]', '{"pins":[{"itemGuid":', SYSUTCDATETIME())
+            INSERT INTO LuceneSuite_Rule (RuleGuid, IndexName, DisplayName, PublishedFromUtc, Priority, Conditions, Actions, LastModified)
+            VALUES (NEWID(), 'rule-test', 'Hand-edited', '1970-01-01', 1, '[]', '{"pins":[{"itemGuid":', SYSUTCDATETIME())
             """);
 
         var stored = rules.Get().WhereEquals(nameof(RuleInfo.IndexName), "rule-test").First();
@@ -1184,7 +1184,7 @@ public sealed class AnalyticsInstallerDatabaseTests
         Assert.Equal(1, Scalar("SELECT COUNT(*) FROM LuceneSuite_BlockedSuggestion WHERE IndexName = 'upgrade-test' AND MatchKey = 'kept'"));
         Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_Class WHERE ClassName = '{CuratedSuggestionInfo.CLASS_NAME}' AND ClassDisplayName = 'Lucene Suite curated suggestion'"));
         Assert.Equal(
-            "CuratedSuggestionGuid:uniqueidentifier:0,CuratedSuggestionID:int:0,Enabled:bit:0,IndexName:nvarchar:0,LanguageName:nvarchar:1,LastModified:datetime2:0,MatchKey:nvarchar:0,SortOrder:int:0,Text:nvarchar:0",
+            "CuratedSuggestionGuid:uniqueidentifier:0,CuratedSuggestionID:int:0,IndexName:nvarchar:0,LanguageName:nvarchar:1,LastModified:datetime2:0,MatchKey:nvarchar:0,PublishedFromUtc:datetime2:1,PublishedUntilUtc:datetime2:1,SortOrder:int:0,Text:nvarchar:0",
             string.Join(',', Strings(
                 """
                 SELECT c.name + ':' + t.name + ':' + CAST(c.is_nullable AS nvarchar(1)) FROM sys.columns c JOIN sys.types t ON t.user_type_id = c.user_type_id
@@ -1216,8 +1216,8 @@ public sealed class AnalyticsInstallerDatabaseTests
     /// <summary>An INSERT of the curated suggestion 'Kept' on 'upgrade-test'; <paramref name="languageName"/> is a SQL literal, or null for every language.</summary>
     private static string CuratedInsert(string? languageName) =>
         $"""
-        INSERT INTO LuceneSuite_CuratedSuggestion (CuratedSuggestionGuid, IndexName, LanguageName, Text, MatchKey, Enabled, SortOrder, LastModified)
-        VALUES (NEWID(), 'upgrade-test', {languageName ?? "NULL"}, 'Kept', 'kept', 1, 1, SYSUTCDATETIME());
+        INSERT INTO LuceneSuite_CuratedSuggestion (CuratedSuggestionGuid, IndexName, LanguageName, Text, MatchKey, PublishedFromUtc, SortOrder, LastModified)
+        VALUES (NEWID(), 'upgrade-test', {languageName ?? "NULL"}, 'Kept', 'kept', '1970-01-01', 1, SYSUTCDATETIME());
         """;
 
     // Bug: a version 18 database holding one GUID twice keeps both rules (or the unique key fails to install and the start fails), the rule
@@ -1237,8 +1237,8 @@ public sealed class AnalyticsInstallerDatabaseTests
         var guid = Guid.NewGuid();
         string Insert(string name, string lastModified) =>
             $$"""
-            INSERT INTO LuceneSuite_Rule (RuleGuid, IndexName, DisplayName, Enabled, Priority, Conditions, Actions, LastModified)
-            VALUES ('{{guid}}', 'upgrade-test', '{{name}}', 1, 1, '[]', '{"hides":[]}', '{{lastModified}}');
+            INSERT INTO LuceneSuite_Rule (RuleGuid, IndexName, DisplayName, PublishedFromUtc, Priority, Conditions, Actions, LastModified)
+            VALUES ('{{guid}}', 'upgrade-test', '{{name}}', '1970-01-01', 1, '[]', '{"hides":[]}', '{{lastModified}}');
             """;
 
         // The second row is the latest edit; the third was saved last but edited before it.
@@ -1272,8 +1272,8 @@ public sealed class AnalyticsInstallerDatabaseTests
         const string legacy = """[{"anchoring":"is","pattern":"tea","facets":[],"contexts":["vip"]}]""";
         string Insert(string name, string conditions) =>
             $$"""
-            INSERT INTO LuceneSuite_Rule (RuleGuid, IndexName, DisplayName, Enabled, Priority, Conditions, Actions, LastModified)
-            VALUES (NEWID(), 'upgrade-test', '{{name}}', 1, 1, '{{conditions.Replace("'", "''")}}', '{"hides":[]}', '2026-01-01');
+            INSERT INTO LuceneSuite_Rule (RuleGuid, IndexName, DisplayName, PublishedFromUtc, Priority, Conditions, Actions, LastModified)
+            VALUES (NEWID(), 'upgrade-test', '{{name}}', '1970-01-01', 1, '{{conditions.Replace("'", "''")}}', '{"hides":[]}', '2026-01-01');
             """;
         Execute(Insert("Visitor", visitor) + Insert("Grouped", grouped) + Insert("Legacy", legacy));
         string Conditions(string name) => Strings($"SELECT Conditions FROM LuceneSuite_Rule WHERE IndexName = 'upgrade-test' AND DisplayName = '{name}'").Single();
@@ -1431,6 +1431,45 @@ public sealed class AnalyticsInstallerDatabaseTests
         Assert.Contains("NaturalLanguageFilters:bit:1", Columns("LuceneSuite_IndexSettings"));
         Assert.Equal(1, Scalar("SELECT COUNT(*) FROM LuceneSuite_IndexSettings WHERE IndexName = 'upgrade-test' AND SynonymWeight = 0.5 AND NaturalLanguageFilters IS NULL"));
         Execute("DELETE FROM LuceneSuite_IndexSettings WHERE IndexName = 'upgrade-test'");
+    }
+
+    // Bug: an upgrade drops Enabled and a rule's validity window without publishing what was enabled, so every existing rule, synonym,
+    // stopword set and suggestion stops affecting searches; or a disabled one goes live, or an expired rule comes back.
+    [DatabaseFact]
+    public void EnabledRows_ArePublished_ForTheirOldWindow_WhenEnabledIsRemoved()
+    {
+        var services = KenticoServices.Value;
+        CreateInstaller(services).Install();
+        Execute("DELETE FROM LuceneSuite_Rule WHERE IndexName = 'upgrade-test'; DELETE FROM LuceneSuite_Synonym WHERE IndexName = 'upgrade-test';");
+        AddLegacyColumns(RuleInfo.CLASS_NAME, ("Enabled", FieldDataType.Boolean, "bit"), ("ValidFromUtc", FieldDataType.DateTime, "datetime2"), ("ValidUntilUtc", FieldDataType.DateTime, "datetime2"));
+        AddLegacyColumns(SynonymInfo.CLASS_NAME, ("Enabled", FieldDataType.Boolean, "bit"));
+        string Rule(string name, int enabled, string from, string until) =>
+            $$"""
+            INSERT INTO LuceneSuite_Rule (RuleGuid, IndexName, DisplayName, Enabled, ValidFromUtc, ValidUntilUtc, Priority, Conditions, Actions, LastModified)
+            VALUES (NEWID(), 'upgrade-test', '{{name}}', {{enabled}}, {{from}}, {{until}}, 1, '[]', '{"hides":[]}', '2026-03-01');
+            """;
+        Execute(
+            Rule("Always", 1, "NULL", "NULL")
+            + Rule("Window", 1, "'2026-04-01'", "'2026-05-01'")
+            + Rule("Expired", 1, "NULL", "'2026-02-01'")
+            + Rule("Off", 0, "'2026-04-01'", "NULL")
+            + """
+            INSERT INTO LuceneSuite_Synonym (SynonymGuid, IndexName, Kind, Input, Terms, Enabled, LastModified)
+            VALUES (NEWID(), 'upgrade-test', 'twoWay', NULL, '["a","b"]', 1, '2026-03-01'), (NEWID(), 'upgrade-test', 'twoWay', NULL, '["c","d"]', 0, '2026-03-01');
+            """);
+
+        CreateInstaller(services).Install();
+        CreateInstaller(services).Install();
+
+        string Window(string table, string where) =>
+            Strings($"SELECT CONCAT(CONVERT(varchar(19), PublishedFromUtc, 120), '|', CONVERT(varchar(19), PublishedUntilUtc, 120)) FROM {table} WHERE IndexName = 'upgrade-test' AND {where}").Single();
+        Assert.Equal(
+            ["2026-03-01 00:00:00|", "2026-04-01 00:00:00|2026-05-01 00:00:00", "2026-01-31 23:59:59|2026-02-01 00:00:00", "|"],
+            new[] { "Always", "Window", "Expired", "Off" }.Select(name => Window("LuceneSuite_Rule", $"DisplayName = '{name}'")));
+        Assert.Equal(["2026-03-01 00:00:00|", "|"], new[] { "a", "c" }.Select(term => Window("LuceneSuite_Synonym", $"Terms LIKE '[[]\"{term}\"%'")));
+        Assert.DoesNotContain(Columns("LuceneSuite_Rule"), column => column.StartsWith("Enabled:") || column.StartsWith("ValidFromUtc:") || column.StartsWith("ValidUntilUtc:"));
+        Assert.DoesNotContain(Columns("LuceneSuite_Synonym"), column => column.StartsWith("Enabled:"));
+        Execute("DELETE FROM LuceneSuite_Rule WHERE IndexName = 'upgrade-test'; DELETE FROM LuceneSuite_Synonym WHERE IndexName = 'upgrade-test';");
     }
 
     // Bug: a version 26 database gets no AI review column (saving index settings fails), or an existing row is turned on.
@@ -1596,6 +1635,28 @@ public sealed class AnalyticsInstallerDatabaseTests
     }
 
     /// <summary>Puts a class back in an older shape: the columns gone from both its table and its class definition.</summary>
+    // Puts back columns an older version declared, with the SQL type given, so the next install upgrades from them.
+    private static void AddLegacyColumns(string className, params (string Name, string DataType, string SqlType)[] columns)
+    {
+        var form = new FormInfo(ClassDefinition(className));
+        foreach (var (name, dataType, sqlType) in columns)
+        {
+            form.AddFormItem(new FormFieldInfo { Name = name, DataType = dataType, AllowEmpty = true, Enabled = true });
+            Execute($"ALTER TABLE [{className.Replace('.', '_')}] ADD [{name}] {sqlType} NULL;");
+        }
+
+        using (var connection = Open())
+        using (var command = new SqlCommand("UPDATE CMS_Class SET ClassFormDefinition = @definition WHERE ClassName = @className", connection))
+        {
+            command.Parameters.AddWithValue("@definition", form.GetXmlDefinition());
+            command.Parameters.AddWithValue("@className", className);
+            command.ExecuteNonQuery();
+        }
+
+        ClassStructureInfo.Remove(className, false);
+        ProviderHelper.ClearHashtables(DataClassInfo.OBJECT_TYPE, false);
+    }
+
     private static void DropColumns(string className, params string[] columns)
     {
         var form = new FormInfo(ClassDefinition(className));

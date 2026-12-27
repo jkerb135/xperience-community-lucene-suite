@@ -1,14 +1,14 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <lucenesuite.rule>
   <Actions>
-    <![CDATA[{"pins":[{"itemGuid":"ae78dcee-4bc3-4ee8-b6d8-52c0c09ebece","position":1}],"hides":[],"boosts":[],"userData":{"banner":"Back again? Our sharpening guide keeps your gouges keen."},"pinsRespectFilters":true}]]>
+    <![CDATA[[{"type":"LuceneSuite.Pin","properties":{"itemGuid":"ae78dcee-4bc3-4ee8-b6d8-52c0c09ebece","position":1,"respectFilters":true}},{"type":"LuceneSuite.CustomData","properties":{"data":{"banner":"Back again? Our sharpening guide keeps your gouges keen."}}}]]]>
   </Actions>
   <Conditions>
-    <![CDATA[[{"anchoring":"contains","pattern":"gouge","facets":[],"contexts":["HeartwoodSearchers"]}]]]>
+    <![CDATA[{"match":"any","groups":[{"match":"all","conditions":[{"type":"LuceneSuite.QueryText","properties":{"anchoring":"contains","pattern":"gouge"}},{"type":"LuceneSuite.ContactGroup","properties":{"contactGroups":["HeartwoodSearchers"]}}]}]}]]>
   </Conditions>
   <DisplayName>Returning searchers: sharpening guide</DisplayName>
-  <Enabled>True</Enabled>
   <IndexName>Heartwood</IndexName>
   <Priority>5</Priority>
+  <PublishedFromUtc>2026-12-24 05:00:00Z</PublishedFromUtc>
   <RuleGuid>8d6d638a-ece2-4fba-bbdd-ba6a86192358</RuleGuid>
 </lucenesuite.rule>

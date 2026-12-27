@@ -19,7 +19,6 @@ import {
   facetFromSelect,
   facetSelectValue,
   facetValueOptions,
-  statusArguments,
 } from "./state.ts";
 
 test("server errors land on their controls, through an alias when given; the rest are listed", () => {
@@ -136,19 +135,6 @@ test("facet options: values with counts, a stale value labelled, Other value las
 
 test("the option sentinel can never be a stored facet value (the server rejects whitespace-only)", () => {
   assert.equal(TYPED.trim(), "");
-});
-
-test("status arguments carry picked dates as UTC instants and server strings untouched, whatever the time zone", () => {
-  // Run under TZ=America/New_York too: neither value may shift by the browser's offset.
-  const picked = new Date(Date.UTC(2026, 9, 13, 0, 0));
-  assert.deepEqual(statusArguments({ enabled: true, validFrom: picked, ValidUntil: "2026-10-20T00:00:00" }), {
-    enabled: true,
-    validFromUtc: "2026-10-13T00:00:00.000Z",
-    validUntilUtc: "2026-10-20T00:00:00",
-  });
-  assert.deepEqual(statusArguments({ Enabled: false, ValidFrom: "", ValidUntil: null }), { enabled: false, validFromUtc: null, validUntilUtc: null });
-  assert.deepEqual(statusArguments(undefined), { enabled: false, validFromUtc: null, validUntilUtc: null });
-  assert.equal(statusArguments({ validFrom: new Date(NaN) }).validFromUtc, null);
 });
 
 // Bug: Enter in a form component's input (a search label, the Preview or item picker search box) submits the edit form and saves it.

@@ -55,11 +55,11 @@ Dates are UTC days as `yyyy-MM-dd`. A range ends today at the latest and spans a
 | `top_searches` | `index`, `from`, `to`, `sort`, `take`, `language`, `segment` | Queries with searches, no-result searches, click-through rate, average click position, and median and 95th percentile response times in milliseconds. `sort` is `searches` (default), `no_results`, `lowest_ctr`, `slowest` or `did_you_mean` |
 | `top_items` | `index`, `from`, `to`, `take`, `language`, `segment` | The most clicked items with their title and content type in the index, clicked searches, conversions and average click position. Only items a visitor who is not signed in may see, still in the index, are listed, without a total: a count of every clicked item would tell how many secured items were clicked |
 | `search_insights` | `index`, `from`, `to`, `language`, `segment` | The [insights](insights): `content_gap`, `relevance_miss`, `buried_answer`, `slow_query` or `regression`, with the query, its numbers, the rules that fire for it and whether a synonym applies |
-| `list_synonyms` | `index` | Up to 200 synonyms: kind (`twoWay` or `oneWay`), input, terms, enabled, valid |
-| `list_stopwords` | `index` | The stopword sets with their words |
+| `list_synonyms` | `index` | Up to 200 synonyms: kind (`twoWay` or `oneWay`), input, terms, `status` and valid. `status` is `draft`, `scheduled`, `published` (searches use it now) or `unpublished` |
+| `list_stopwords` | `index` | The stopword sets with their name, `status` (as for `list_synonyms`) and words |
 | `list_rules` | `index` | Up to 200 rules by priority, in the JSON shape `validate_rule` takes |
 | `explain_query` | `index`, `query` | The synonym substitutions, the stopwords removed and the rules that fire for the query now |
-| `validate_synonym` | `index`, `kind`, `terms`, `input` | Whether the admin would accept the synonym, the errors with their field paths, and the terms as they would be saved |
+| `validate_synonym` | `index`, `kind`, `terms`, `input` | Whether the admin would accept the synonym, the errors with their field paths, and the synonym as it would be saved, with `status` `draft` |
 | `validate_rule` | `rule` (JSON text) | Whether the admin would accept the rule, and the errors with their paths in the JSON |
 | `relevance_baseline` | `index`, `method`, `language` | The [relevance grades](relevance-grades) baseline: the ranking method measured, the mean NDCG@10 and each graded search with its NDCG@10 and confirmed grades. `method` is a ranking method identifier, such as `LuceneSuite.Hybrid`; without it the index's own method is measured. `language` reads that language's grades; without it, the grades kept for all languages. The searches run again without being recorded |
 
@@ -74,6 +74,8 @@ Dates are UTC days as `yyyy-MM-dd`. A range ends today at the latest and spans a
   "indexName": "SiteSearch",
   "name": "Lathe guide first",
   "priority": 10,
+  "publishedFromUtc": "2026-01-01T00:00:00Z",
+  "publishedUntilUtc": null,
   "match": "any",
   "groups": [
     { "match": "all", "conditions": [ { "type": "LuceneSuite.QueryText", "properties": { "anchoring": "contains", "pattern": "lathe" } } ] }
@@ -84,7 +86,7 @@ Dates are UTC days as `yyyy-MM-dd`. A range ends today at the latest and spans a
 }
 ```
 
-`type` is the identifier a condition or action is registered under, built-in or [your own](rules-in-code#custom-rule-types). The function's description lists every registered identifier with the JSON schema of its properties, so the model sees your types too. `enabled` defaults to `true` and `priority` to 10. The checks are the ones `ISuiteRuleService.ValidateAsync` runs ([Rules in code › Manage rules from code](rules-in-code#manage-rules-from-code)), plus an error for a `type` that is not registered and for properties that do not fit their type.
+`type` is the identifier a condition or action is registered under, built-in or [your own](rules-in-code#custom-rule-types). The function's description lists every registered identifier with the JSON schema of its properties, so the model sees your types too. `priority` defaults to 10. `publishedFromUtc` is when the rule goes live and `publishedUntilUtc` when it stops, both in UTC ([Rules in code › The rule model](rules-in-code#the-rule-model)); a proposal without `publishedFromUtc` is a draft, which an editor saves and publishes in the admin ([Rules and synonyms › Publishing](rules-and-synonyms#publishing)). An unpublish date without a publish date returns *Needs publishedFromUtc.*, and one that is not later returns *Must be later than publishedFromUtc.*, both at `publishedUntilUtc`. The checks are the ones `ISuiteRuleService.ValidateAsync` runs ([Rules in code › Manage rules from code](rules-in-code#manage-rules-from-code)), plus an error for a `type` that is not registered and for properties that do not fit their type.
 
 ### What explain_query cannot decide
 

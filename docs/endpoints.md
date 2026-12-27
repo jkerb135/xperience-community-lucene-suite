@@ -66,7 +66,7 @@ Cache-Control: public, max-age=60
 
 | Case | Status | Body | Cache-Control |
 |---|---|---|---|
-| Suggestions (possibly none) | 200 | JSON array of strings | `public, max-age={SuggestionsMaxAgeSeconds}` (`no-store` when 0); `private, no-store` for a signed-in user or in Kentico's preview |
+| Suggestions (possibly none) | 200 | JSON array of strings | `public, max-age={SuggestionsMaxAgeSeconds}` (`no-store` when 0); `private, no-store` for a signed-in user, in Kentico's preview or on an index with an [access filter](custom-search-code#decide-what-visitors-may-see) |
 | `q` missing or empty | 200 | `[]` | as above |
 | `index` not in `SuggestionIndexes` | 404 | | `no-store` |
 | `q` longer than 100 characters | 400 | | `no-store` |

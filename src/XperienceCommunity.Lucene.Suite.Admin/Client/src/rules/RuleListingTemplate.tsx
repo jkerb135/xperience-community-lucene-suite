@@ -26,11 +26,11 @@ import {
   RadioGroup,
   Select,
   SimpleStatusDefault,
-  SimpleStatusError,
   SimpleStatusSuccess,
-  SimpleStatusWarning,
+  SimpleStatusSize,
   SortType,
   Spacing,
+  Zindex,
   Spinner,
   Stack,
   Table,
@@ -107,8 +107,8 @@ const columns = () => [
   column("name", text("lucenesuite.client.rules.column.name"), 40, 14, true, true),
   column("priority", text("lucenesuite.client.rules.column.priority"), 12, 8, true),
   column("status", text("lucenesuite.client.rules.column.status"), 14, 12, false, true),
-  column("validFrom", text("lucenesuite.client.rules.column.validfrom"), 18, 17),
-  column("validUntil", text("lucenesuite.client.rules.column.validuntil"), 18, 17),
+  column("publishedFrom", text("lucenesuite.client.rules.column.publishedfrom"), 18, 17),
+  column("publishedUntil", text("lucenesuite.client.rules.column.publisheduntil"), 18, 17),
   column("conditions", text("lucenesuite.client.rules.column.conditions"), 30, 12),
   column("actions", text("lucenesuite.client.common.actions"), 22, 9),
   // npm Table shows the column name for an empty caption; native listings leave the row-action header blank.
@@ -117,21 +117,21 @@ const columns = () => [
 
 // Below this table width the date columns are hidden (the status already says whether a rule is live) so headers never truncate.
 const DATES_MIN_WIDTH = 1100;
-const DATE_COLUMNS = new Set(["validFrom", "validUntil"]);
+const DATE_COLUMNS = new Set(["publishedFrom", "publishedUntil"]);
 
 const cell = (value: string, columnName: string): StringCell => ({ type: CellType.String, value, columnName, tooltipText: value || undefined });
 
-/** A rule's status as Kentico's simple status: the status name with an icon, colored by severity. Shared with the rule edit page. */
-export const StatusText = ({ status }: { readonly status: RuleStatus }) => {
+/** A rule's publish status as the content hub shows it: Published as success with a check circle; Draft, Scheduled and Unpublished in the default color with their icons. */
+const StatusText = ({ status }: { readonly status: RuleStatus }) => {
   switch (status) {
-    case "Active":
-      return <SimpleStatusSuccess content={{ label: statusName(status), iconName: "xp-check-circle" }} />;
+    case "Published":
+      return <SimpleStatusSuccess size={SimpleStatusSize.XS} content={{ label: statusName(status), iconName: "xp-check-circle" }} />;
     case "Scheduled":
-      return <SimpleStatusWarning content={{ label: statusName(status), iconName: "xp-clock" }} />;
-    case "Expired":
-      return <SimpleStatusError content={{ label: statusName(status) }} />;
-    case "Disabled":
-      return <SimpleStatusDefault content={{ label: statusName(status), iconName: "xp-minus-circle" }} />;
+      return <SimpleStatusDefault size={SimpleStatusSize.XS} content={{ label: statusName(status), iconName: "xp-clock" }} />;
+    case "Unpublished":
+      return <SimpleStatusDefault size={SimpleStatusSize.XS} content={{ label: statusName(status), iconName: "xp-minus-circle" }} />;
+    case "Draft":
+      return <SimpleStatusDefault size={SimpleStatusSize.XS} content={{ label: statusName(status), iconName: "xp-edit" }} />;
   }
 };
 
@@ -201,7 +201,7 @@ const useAriaLabel = (ref: RefObject<HTMLInputElement>, label: string) =>
     ref.current?.setAttribute("aria-label", label);
   });
 
-type DialogKind = "Disable" | "Delete" | "ChangePriority";
+type DialogKind = "Unpublish" | "Delete" | "ChangePriority";
 
 /**
  * The rules listing of one index: search, status filter, sorting, paging and bulk changes for managers; an empty listing points to
@@ -341,8 +341,8 @@ export const RuleListingTemplate = ({ canManage, createPath, reportsPath }: Rule
           } satisfies ComponentCell,
           cell(String(row.priority), "priority"),
           { type: CellType.Component, columnName: "status", component: () => <StatusText status={row.status} /> } satisfies ComponentCell,
-          cell(row.validFromUtc, "validFrom"),
-          cell(row.validUntilUtc, "validUntil"),
+          cell(row.publishedFromUtc, "publishedFrom"),
+          cell(row.publishedUntilUtc, "publishedUntil"),
           cell(row.conditions, "conditions"),
           cell(row.actions, "actions"),
           {
@@ -448,7 +448,7 @@ export const RuleListingTemplate = ({ canManage, createPath, reportsPath }: Rule
           {notice?.kind === "warning" && <NotificationBarWarning onDismiss={() => setNotice(undefined)}>{notice.text}</NotificationBarWarning>}
           {notice?.kind === "alert" && <NotificationBarAlert onDismiss={() => setNotice(undefined)}>{notice.text}</NotificationBarAlert>}
           {/* The bulk bar takes the toolbar's place (same minimum height), so selecting a row never shifts the table. */}
-          <div style={canManage && count > 0 ? { position: "sticky", top: Spacing.S, zIndex: 5 } : undefined}>
+          <div style={canManage && count > 0 ? { position: "sticky", top: Spacing.S, zIndex: Number(Zindex.StickyHeader) } : undefined}>
             <div aria-live="polite" style={visuallyHidden}>
               {announcement || (canManage && count > 0 ? selectedText(count, locale) : "")}
             </div>
@@ -490,18 +490,18 @@ export const RuleListingTemplate = ({ canManage, createPath, reportsPath }: Rule
                     size={ButtonSize.S}
                     color={ButtonColor.Secondary}
                     icon="xp-check-circle"
-                    label={text("lucenesuite.client.rules.enable")}
+                    label={text("lucenesuite.client.rules.publish")}
                     inProgress={busy && !dialog}
                     disabled={busy}
-                    onClick={() => void run("Enable")}
+                    onClick={() => void run("Publish")}
                   />
                   <Button
                     size={ButtonSize.S}
                     color={ButtonColor.Secondary}
                     icon="xp-minus-circle"
-                    label={text("lucenesuite.client.rules.disable")}
+                    label={text("lucenesuite.client.rules.unpublish")}
                     disabled={busy}
-                    onClick={() => openDialog("Disable")}
+                    onClick={() => openDialog("Unpublish")}
                   />
                   <Button
                     size={ButtonSize.S}
@@ -635,16 +635,16 @@ export const RuleListingTemplate = ({ canManage, createPath, reportsPath }: Rule
           </Stack>
         </ConfirmDialog>
         <ConfirmDialog
-          isOpen={dialog === "Disable"}
-          headline={dialogHeadline("Disable", count, locale)}
-          confirmLabel={text("lucenesuite.client.rules.disable")}
+          isOpen={dialog === "Unpublish"}
+          headline={dialogHeadline("Unpublish", count, locale)}
+          confirmLabel={text("lucenesuite.client.rules.unpublish")}
           busy={busy}
           error={dialogError}
           returnFocus={returnToOpener}
-          onConfirm={() => void run("Disable")}
+          onConfirm={() => void run("Unpublish")}
           onClose={closeDialog}
         >
-          {text("lucenesuite.client.rules.dialog.disable.text")}
+          {text("lucenesuite.client.rules.dialog.unpublish.text")}
         </ConfirmDialog>
         <ConfirmDialog
           isOpen={dialog === "ChangePriority"}

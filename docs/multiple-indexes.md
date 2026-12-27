@@ -34,12 +34,12 @@ Heartwood sells in US English (`en`) and German (`de`) in dollars, and in Britis
 |---|---|
 | The market of each language: its index, currency symbol, price, price buckets and languages | `Indexing/HeartwoodMarket.cs` |
 | The strategy, which prices each page in its language's market | `Indexing/HeartwoodIndexingStrategy.cs` |
-| The indexes, created at startup with their markets' languages | `Indexing/HeartwoodIndexSeeder.cs` |
+| The indexes, created at startup with their markets' languages when the database has none | `Indexing/HeartwoodIndexSeeder.cs` |
 | The searched fields, the declared search `Store en-GB`, the suggestion indexes, the projectors | `Features/Search/Setup/HeartwoodSearchRegistration.cs`, `Program.cs` |
 | The header's type-ahead endpoint for `en-GB` pages | `Program.cs`, `Features/Search/Setup/HeartwoodSearches.cs` (`HeaderApiPathFor`) |
 | The British spelling synonyms of `HeartwoodUK` | `Features/Search/Synonyms/BritishSpellingSynonymSeeder.cs` |
 | The language switch, which keeps the search text | `Features/Pages/LanguageSwitch/` |
-| The language, the `en-GB` variants with British spellings and GBP prices, the `en-GB` search page | `seed/british.py`, `seed/data.py` (`BRITISH_SPELLINGS`, `GBP_PRICES`), `seed/pagebuilder.py` |
+| The language, the `en-GB` variants with British spellings and GBP prices, the `en-GB` search page | `App_Data/CIRepository`, restored with the database; first created by `seed/british.py` |
 
 1. One strategy writes both indexes. Each page's language picks its market: an `en-GB` product page is written with its product's `ProductPriceGBP` as the price, bucketed in pounds (Under £40, £40 – £119, £120 – £239, £240 and up); every other language is priced in dollars. A product without a GBP price is not sold in the UK, so `HeartwoodUK` leaves it out. Prices are never converted.
 
@@ -56,15 +56,8 @@ Heartwood sells in US English (`en`) and German (`de`) in dollars, and in Britis
 
 To try it:
 
-1. With Heartwood running and `XBYK_MANAGEMENT_SECRET` set (see the example's README), run the seed scripts that add the GBP price field to the product type, then the language and the `en-GB` variants:
-
-   ```powershell
-   cd examples/LuceneSuite/seed
-   python model.py
-   python british.py
-   ```
-
-2. Restart Heartwood. Its start creates `HeartwoodUK` over `en-GB`, builds it, and adds the British spelling synonyms.
+1. Create the example database ([Example store › Run it](example-store#run-it)). It includes the British store. If yours is from before the example included it, [restore it again](example-store#restore-the-example-database).
+2. Start Heartwood. Its start builds `HeartwoodUK` and adds the British spelling synonyms.
 3. Open `/search?q=gouge` and select **English (UK)** in the footer. The page becomes `/en-GB/search?q=gouge`, with prices and price choices in pounds.
 
 ## Federated search

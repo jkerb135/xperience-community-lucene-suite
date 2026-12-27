@@ -45,15 +45,15 @@ public sealed class ChangeLogDatabaseTests
         Cleanup(start);
         try
         {
-            var rule = new RuleInfo { IndexName = Index, DisplayName = "Audit rule", Enabled = true, Priority = 1, Conditions = "[]", Actions = """{"hides":[]}""" };
+            var rule = new RuleInfo { IndexName = Index, DisplayName = "Audit rule", PublishedFromUtc = DateTime.UnixEpoch, Priority = 1, Conditions = "[]", Actions = """{"hides":[]}""" };
             rules.Set(rule);
             rule.DisplayName = "Audit rule renamed";
             rules.Set(rule);
             rules.Delete(rule);
 
-            var synonym = new SynonymInfo { IndexName = Index, Kind = SynonymSerializer.TwoWay, Terms = """["grinder","mill"]""", Enabled = true };
+            var synonym = new SynonymInfo { IndexName = Index, Kind = SynonymSerializer.TwoWay, Terms = """["grinder","mill"]""", PublishedFromUtc = DateTime.UnixEpoch };
             synonyms.Set(synonym);
-            synonym.Enabled = false;
+            synonym.PublishedFromUtc = null;
             synonyms.Set(synonym);
             synonyms.Delete(synonym);
 
@@ -63,14 +63,14 @@ public sealed class ChangeLogDatabaseTests
             blocks.Set(block);
             blocks.Delete(block);
 
-            var curated = new CuratedSuggestionInfo { IndexName = Index, Text = "Gift cards", MatchKey = "gift cards", Enabled = true, SortOrder = 1 };
+            var curated = new CuratedSuggestionInfo { IndexName = Index, Text = "Gift cards", MatchKey = "gift cards", PublishedFromUtc = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc), SortOrder = 1 };
             curatedSuggestions.Set(curated);
             curated.LanguageName = "de";
-            curated.Enabled = false;
+            curated.PublishedFromUtc = null;
             curatedSuggestions.Set(curated);
             curatedSuggestions.Delete(curated);
 
-            var muted = new RuleInfo { IndexName = Index, DisplayName = "Muted rule", Enabled = true, Priority = 2, Conditions = "[]", Actions = """{"hides":[]}""" };
+            var muted = new RuleInfo { IndexName = Index, DisplayName = "Muted rule", PublishedFromUtc = DateTime.UnixEpoch, Priority = 2, Conditions = "[]", Actions = """{"hides":[]}""" };
             using (new CMSActionContext { LogEvents = false })
             {
                 rules.Set(muted);
@@ -78,20 +78,20 @@ public sealed class ChangeLogDatabaseTests
             }
 
             string longTerms = $"[{string.Join(",", Enumerable.Range(0, 20).Select(i => $"\"{new string((char)('a' + i), 100)}\""))}]";
-            var longSynonym = new SynonymInfo { IndexName = Index, Kind = SynonymSerializer.TwoWay, Terms = longTerms, Enabled = true };
+            var longSynonym = new SynonymInfo { IndexName = Index, Kind = SynonymSerializer.TwoWay, Terms = longTerms, PublishedFromUtc = DateTime.UnixEpoch };
             synonyms.Set(longSynonym);
 
-            var set = new StopwordSetInfo { IndexName = Index, Name = "Shopping", Words = """["buy","cheap"]""", Enabled = true };
+            var set = new StopwordSetInfo { IndexName = Index, Name = "Shopping", Words = """["buy","cheap"]""", PublishedFromUtc = DateTime.UnixEpoch };
             stopwords.Set(set);
             set.Words = """["buy","cheap","shoes"]""";
             stopwords.Set(set);
             stopwords.Delete(set);
 
-            var broken = new StopwordSetInfo { IndexName = Index, Name = "Broken", Words = "[\"buy\",", Enabled = true };
+            var broken = new StopwordSetInfo { IndexName = Index, Name = "Broken", Words = "[\"buy\",", PublishedFromUtc = DateTime.UnixEpoch };
             stopwords.Set(broken);
 
             string manyWords = $"[{string.Join(",", Enumerable.Range(0, 200).Select(i => $"\"word{i}\""))}]";
-            var longSet = new StopwordSetInfo { IndexName = Index, Name = "Long", Words = manyWords, Enabled = true };
+            var longSet = new StopwordSetInfo { IndexName = Index, Name = "Long", Words = manyWords, PublishedFromUtc = DateTime.UnixEpoch };
             stopwords.Set(longSet);
 
             var settings = new IndexSettingsInfo { IndexName = Index, SynonymWeight = 0.5 };
@@ -120,8 +120,8 @@ public sealed class ChangeLogDatabaseTests
             Assert.Equal(["SYNONYM_CREATE", "SYNONYM_UPDATE", "SYNONYM_DELETE"], Codes(entries, $"Synonym {synonym.SynonymID} "));
             Assert.Equal(["BLOCKED_SUGGESTION_CREATE", "BLOCKED_SUGGESTION_UPDATE", "BLOCKED_SUGGESTION_DELETE"], Codes(entries, $"Blocked suggestion {block.BlockedSuggestionID} "));
             Assert.Equal(["CURATED_SUGGESTION_CREATE", "CURATED_SUGGESTION_UPDATE", "CURATED_SUGGESTION_DELETE"], Codes(entries, $"Curated suggestion {curated.CuratedSuggestionID} "));
-            Assert.Contains(entries, entry => entry.Code == "CURATED_SUGGESTION_CREATE" && entry.Description == $"Curated suggestion {curated.CuratedSuggestionID} 'Gift cards' (every language, enabled, order 1) on index '{Index}'.");
-            Assert.Contains(entries, entry => entry.Code == "CURATED_SUGGESTION_UPDATE" && entry.Description == $"Curated suggestion {curated.CuratedSuggestionID} 'Gift cards' (de, disabled, order 1) on index '{Index}'.");
+            Assert.Contains(entries, entry => entry.Code == "CURATED_SUGGESTION_CREATE" && entry.Description == $"Curated suggestion {curated.CuratedSuggestionID} 'Gift cards' (every language, published from 2026-01-01 00:00:00Z, order 1) on index '{Index}'.");
+            Assert.Contains(entries, entry => entry.Code == "CURATED_SUGGESTION_UPDATE" && entry.Description == $"Curated suggestion {curated.CuratedSuggestionID} 'Gift cards' (de, draft, order 1) on index '{Index}'.");
             Assert.Empty(Codes(entries, $"Rule {muted.RuleID} "));
             Assert.Contains(entries, entry => entry.Description == $"Rule {rule.RuleID} 'Audit rule renamed' on index '{Index}'.");
             Assert.Contains(entries, entry => entry.Description == $"Blocked suggestion {block.BlockedSuggestionID} 'Coffee' (word) on index '{Index}'.");

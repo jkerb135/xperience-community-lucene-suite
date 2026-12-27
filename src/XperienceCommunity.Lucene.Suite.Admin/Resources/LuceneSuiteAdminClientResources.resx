@@ -210,6 +210,33 @@
   <data name="lucenesuite.client.common.retry" xml:space="preserve">
     <value>Retry</value>
   </data>
+  <data name="lucenesuite.client.common.drag" xml:space="preserve">
+    <value>Drag to reorder</value>
+  </data>
+  <data name="lucenesuite.client.common.drag.name" xml:space="preserve">
+    <value>Drag {{name}} to reorder</value>
+  </data>
+  <data name="lucenesuite.client.common.drag.instructions" xml:space="preserve">
+    <value>Press Space to pick up the row. Use the up and down arrow keys to move it, Space to drop it, or Escape to cancel.</value>
+  </data>
+  <data name="lucenesuite.client.common.drag.lifted" xml:space="preserve">
+    <value>Picked up {{name}}, position {{position}} of {{count}}.</value>
+  </data>
+  <data name="lucenesuite.client.common.drag.moved" xml:space="preserve">
+    <value>{{name}} moved to position {{position}} of {{count}}.</value>
+  </data>
+  <data name="lucenesuite.client.common.drag.outside" xml:space="preserve">
+    <value>{{name}} is outside the list. Dropping it here cancels the move.</value>
+  </data>
+  <data name="lucenesuite.client.common.drag.dropped" xml:space="preserve">
+    <value>Dropped {{name}} at position {{position}} of {{count}}.</value>
+  </data>
+  <data name="lucenesuite.client.common.drag.canceled" xml:space="preserve">
+    <value>Move canceled. {{name}} stays at position {{position}} of {{count}}.</value>
+  </data>
+  <data name="lucenesuite.client.common.pageerror" xml:space="preserve">
+    <value>This page could not be shown because of an unexpected error. Retry, or reload the page if it happens again.</value>
+  </data>
   <data name="lucenesuite.client.common.perpage" xml:space="preserve">
     <value>{{count}} per page</value>
   </data>
@@ -454,7 +481,7 @@
     <value>Key metrics</value>
   </data>
   <data name="lucenesuite.client.reports.keymetrics.description" xml:space="preserve">
-    <value>Select a metric to chart it below. The info icon on a tile explains the metric.</value>
+    <value>Select a metric to chart it below.</value>
   </data>
   <data name="lucenesuite.client.reports.volume" xml:space="preserve">
     <value>Volume</value>
@@ -513,11 +540,17 @@
   <data name="lucenesuite.client.reports.responsetime" xml:space="preserve">
     <value>Response time</value>
   </data>
-  <data name="lucenesuite.client.reports.responsetime.details" xml:space="preserve">
-    <value>Response-time details</value>
-  </data>
   <data name="lucenesuite.client.reports.median" xml:space="preserve">
     <value>Median</value>
+  </data>
+  <data name="lucenesuite.client.reports.median.description" xml:space="preserve">
+    <value>Half of the searches finished in this time or less.</value>
+  </data>
+  <data name="lucenesuite.client.reports.p95.description" xml:space="preserve">
+    <value>95 of every 100 searches finished in this time or less.</value>
+  </data>
+  <data name="lucenesuite.client.reports.p99.description" xml:space="preserve">
+    <value>99 of every 100 searches finished in this time or less; the slowest searches.</value>
   </data>
   <data name="lucenesuite.client.reports.breakdown.title" xml:space="preserve">
     <value>{{metric}}: period breakdown</value>
@@ -587,9 +620,6 @@
   </data>
   <data name="lucenesuite.client.reports.latency.summary" xml:space="preserve">
     <value>Searches by response time: median {{median}}, p95 {{p95}}. Use "Show as table" for each bucket.</value>
-  </data>
-  <data name="lucenesuite.client.reports.allinsights" xml:space="preserve">
-    <value>All insights</value>
   </data>
   <data name="lucenesuite.client.queries.view.searches" xml:space="preserve">
     <value>Top</value>
@@ -882,14 +912,20 @@
   <data name="lucenesuite.client.funnel.next.value" xml:space="preserve">
     <value>{{label}}. {{tooltip}}</value>
   </data>
-  <data name="lucenesuite.client.insights.searches_one" xml:space="preserve">
-    <value>{{searches}} search</value>
+  <data name="lucenesuite.client.insights.column.issue" xml:space="preserve">
+    <value>Issue</value>
   </data>
-  <data name="lucenesuite.client.insights.searches_other" xml:space="preserve">
-    <value>{{searches}} searches</value>
+  <data name="lucenesuite.client.insights.column.affected" xml:space="preserve">
+    <value>Affected</value>
   </data>
-  <data name="lucenesuite.client.insights.applies" xml:space="preserve">
-    <value>Already applies:</value>
+  <data name="lucenesuite.client.insights.column.affected.tooltip" xml:space="preserve">
+    <value>Share of the query's searches the issue is about: without results, without a click, clicked far down, slow, or with the rate that got worse.</value>
+  </data>
+  <data name="lucenesuite.client.insights.column.applies" xml:space="preserve">
+    <value>Already applies</value>
+  </data>
+  <data name="lucenesuite.client.insights.column.details" xml:space="preserve">
+    <value>Details</value>
   </data>
   <data name="lucenesuite.client.insights.annotationsfailed" xml:space="preserve">
     <value>Existing fixes could not be checked.</value>
@@ -920,9 +956,6 @@
   </data>
   <data name="lucenesuite.client.insights.top" xml:space="preserve">
     <value>Top findings</value>
-  </data>
-  <data name="lucenesuite.client.insights.showall" xml:space="preserve">
-    <value>Show all insights</value>
   </data>
   <data name="lucenesuite.client.common.apply" xml:space="preserve">
     <value>Apply</value>
@@ -1260,6 +1293,72 @@
   <data name="lucenesuite.client.querytester.trace.corrections.none" xml:space="preserve">
     <value>No words corrected in this search.</value>
   </data>
+  <data name="lucenesuite.client.querytester.step.access" xml:space="preserve">
+    <value>Access</value>
+  </data>
+  <data name="lucenesuite.client.querytester.failed.access" xml:space="preserve">
+    <value>An access filter could not be applied, so this search shows nothing.</value>
+  </data>
+  <data name="lucenesuite.client.querytester.status.failed.access" xml:space="preserve">
+    <value>access filter failed</value>
+  </data>
+  <data name="lucenesuite.client.querytester.trace.access" xml:space="preserve">
+    <value>Access filters</value>
+  </data>
+  <data name="lucenesuite.client.access.applied" xml:space="preserve">
+    <value>Shows {{rule}}.</value>
+  </data>
+  <data name="lucenesuite.client.access.assumed" xml:space="preserve">
+    <value>With your assumed values: {{rule}}.</value>
+  </data>
+  <data name="lucenesuite.client.access.failed" xml:space="preserve">
+    <value>Failed, so nothing is shown. The event log says why.</value>
+  </data>
+  <data name="lucenesuite.client.access.empty" xml:space="preserve">
+    <value>Added no condition, so nothing is shown.</value>
+  </data>
+  <data name="lucenesuite.client.access.unknownfield" xml:space="preserve">
+    <value>Uses the field {{field}}, which no document of the index has or which holds words instead of exact values, so nothing is shown. Check the field, or rebuild the index.</value>
+  </data>
+  <data name="lucenesuite.client.access.intro" xml:space="preserve">
+    <value>The site shows each visitor only what its access filters allow. The query tester searches without a signed-in visitor. Enter other values to see what another visitor gets.</value>
+  </data>
+  <data name="lucenesuite.client.access.values" xml:space="preserve">
+    <value>Values assumed for {{field}}</value>
+  </data>
+  <data name="lucenesuite.client.access.values.hint" xml:space="preserve">
+    <value>One per line, exactly as indexed. Leave empty to keep the filter's own.</value>
+  </data>
+  <data name="lucenesuite.client.access.from" xml:space="preserve">
+    <value>{{field}} from</value>
+  </data>
+  <data name="lucenesuite.client.access.to" xml:space="preserve">
+    <value>{{field}} to</value>
+  </data>
+  <data name="lucenesuite.client.access.dates.hint" xml:space="preserve">
+    <value>Whole days in UTC. Leave both empty to keep the filter's own dates.</value>
+  </data>
+  <data name="lucenesuite.client.access.error.order" xml:space="preserve">
+    <value>This must not be before the start.</value>
+  </data>
+  <data name="lucenesuite.client.access.error.toomany" xml:space="preserve">
+    <value>Enter at most {{max}} values.</value>
+  </data>
+  <data name="lucenesuite.client.access.error.toolong" xml:space="preserve">
+    <value>Each value can have at most {{max}} characters.</value>
+  </data>
+  <data name="lucenesuite.client.access.chip.values" xml:space="preserve">
+    <value>Assumed access: {{field}} = {{values}}</value>
+  </data>
+  <data name="lucenesuite.client.access.chip.between" xml:space="preserve">
+    <value>Assumed access: {{field}} {{from}} to {{to}}</value>
+  </data>
+  <data name="lucenesuite.client.access.chip.from" xml:space="preserve">
+    <value>Assumed access: {{field}} from {{from}}</value>
+  </data>
+  <data name="lucenesuite.client.access.chip.to" xml:space="preserve">
+    <value>Assumed access: {{field}} up to {{to}}</value>
+  </data>
   <data name="lucenesuite.client.querytester.status.failed" xml:space="preserve">
     <value>Search failed</value>
   </data>
@@ -1374,12 +1473,6 @@
   <data name="lucenesuite.client.filters.to.placeholder" xml:space="preserve">
     <value>No maximum</value>
   </data>
-  <data name="lucenesuite.client.filters.access" xml:space="preserve">
-    <value>Visitor access (applies to pinned items too)</value>
-  </data>
-  <data name="lucenesuite.client.filters.access.tooltip" xml:space="preserve">
-    <value>Visitor access: also applies to pinned items</value>
-  </data>
   <data name="lucenesuite.client.filters.add" xml:space="preserve">
     <value>Add filter</value>
   </data>
@@ -1433,9 +1526,6 @@
   </data>
   <data name="lucenesuite.client.filters.tag.exists" xml:space="preserve">
     <value>Has {{field}}</value>
-  </data>
-  <data name="lucenesuite.client.filters.tag.access" xml:space="preserve">
-    <value>Access: {{filter}}</value>
   </data>
   <data name="lucenesuite.client.filters.sort.az" xml:space="preserve">
     <value>Sort: {{field}}, A to Z</value>
@@ -1851,17 +1941,8 @@
   <data name="lucenesuite.client.rules.status.all" xml:space="preserve">
     <value>All</value>
   </data>
-  <data name="lucenesuite.client.rules.status.active" xml:space="preserve">
-    <value>Active</value>
-  </data>
   <data name="lucenesuite.client.rules.status.scheduled" xml:space="preserve">
     <value>Scheduled</value>
-  </data>
-  <data name="lucenesuite.client.rules.status.expired" xml:space="preserve">
-    <value>Expired</value>
-  </data>
-  <data name="lucenesuite.client.rules.status.disabled" xml:space="preserve">
-    <value>Disabled</value>
   </data>
   <data name="lucenesuite.client.rules.status.count" xml:space="preserve">
     <value>{{status}} {{number}}</value>
@@ -1874,12 +1955,6 @@
   </data>
   <data name="lucenesuite.client.rules.column.status" xml:space="preserve">
     <value>Status</value>
-  </data>
-  <data name="lucenesuite.client.rules.column.validfrom" xml:space="preserve">
-    <value>Valid from (UTC)</value>
-  </data>
-  <data name="lucenesuite.client.rules.column.validuntil" xml:space="preserve">
-    <value>Valid until (UTC)</value>
   </data>
   <data name="lucenesuite.client.rules.column.conditions" xml:space="preserve">
     <value>Conditions</value>
@@ -1916,12 +1991,6 @@
   </data>
   <data name="lucenesuite.client.rules.selectall" xml:space="preserve">
     <value>Select all {{total}} matching</value>
-  </data>
-  <data name="lucenesuite.client.rules.enable" xml:space="preserve">
-    <value>Enable</value>
-  </data>
-  <data name="lucenesuite.client.rules.disable" xml:space="preserve">
-    <value>Disable</value>
   </data>
   <data name="lucenesuite.client.rules.priority" xml:space="preserve">
     <value>Change priority</value>
@@ -1968,12 +2037,6 @@
   <data name="lucenesuite.client.rules.dialog.delete_other" xml:space="preserve">
     <value>Delete {{rules}} rules?</value>
   </data>
-  <data name="lucenesuite.client.rules.dialog.disable_one" xml:space="preserve">
-    <value>Disable {{rules}} rule?</value>
-  </data>
-  <data name="lucenesuite.client.rules.dialog.disable_other" xml:space="preserve">
-    <value>Disable {{rules}} rules?</value>
-  </data>
   <data name="lucenesuite.client.rules.dialog.priority_one" xml:space="preserve">
     <value>Change priority of {{rules}} rule</value>
   </data>
@@ -1985,9 +2048,6 @@
   </data>
   <data name="lucenesuite.client.rules.dialog.delete.text_other" xml:space="preserve">
     <value>These rules will be permanently deleted. Searches stop using them immediately.</value>
-  </data>
-  <data name="lucenesuite.client.rules.dialog.disable.text" xml:space="preserve">
-    <value>Disabled rules stay in the list but stop affecting searches. You can enable them again at any time.</value>
   </data>
   <data name="lucenesuite.client.rules.priority.mode" xml:space="preserve">
     <value>Change</value>
@@ -2013,18 +2073,6 @@
   <data name="lucenesuite.client.rules.priority.error.shift" xml:space="preserve">
     <value>Enter a whole number.</value>
   </data>
-  <data name="lucenesuite.client.rules.partial.enable_one" xml:space="preserve">
-    <value>{{rules}} rule could not be enabled: {{reason}}. Reload and try again.</value>
-  </data>
-  <data name="lucenesuite.client.rules.partial.enable_other" xml:space="preserve">
-    <value>{{rules}} rules could not be enabled: {{reason}}. Reload and try again.</value>
-  </data>
-  <data name="lucenesuite.client.rules.partial.disable_one" xml:space="preserve">
-    <value>{{rules}} rule could not be disabled: {{reason}}. Reload and try again.</value>
-  </data>
-  <data name="lucenesuite.client.rules.partial.disable_other" xml:space="preserve">
-    <value>{{rules}} rules could not be disabled: {{reason}}. Reload and try again.</value>
-  </data>
   <data name="lucenesuite.client.rules.partial.delete_one" xml:space="preserve">
     <value>{{rules}} rule could not be deleted: {{reason}}. Reload and try again.</value>
   </data>
@@ -2036,12 +2084,6 @@
   </data>
   <data name="lucenesuite.client.rules.partial.priority_other" xml:space="preserve">
     <value>{{rules}} rules could not be changed: {{reason}}. Reload and try again.</value>
-  </data>
-  <data name="lucenesuite.client.rules.transport.enable" xml:space="preserve">
-    <value>The rules could not be enabled. Check the connection and try again.</value>
-  </data>
-  <data name="lucenesuite.client.rules.transport.disable" xml:space="preserve">
-    <value>The rules could not be disabled. Check the connection and try again.</value>
   </data>
   <data name="lucenesuite.client.rules.transport.delete" xml:space="preserve">
     <value>The rules could not be deleted. Check the connection and try again.</value>
@@ -2208,20 +2250,8 @@
   <data name="lucenesuite.client.rules.reload" xml:space="preserve">
     <value>Reload</value>
   </data>
-  <data name="lucenesuite.client.rules.reload.name" xml:space="preserve">
-    <value>Reload the rule</value>
-  </data>
-  <data name="lucenesuite.client.rules.reload.headline" xml:space="preserve">
-    <value>Reload the rule?</value>
-  </data>
   <data name="lucenesuite.client.rules.reload.text" xml:space="preserve">
     <value>Your unsaved changes are lost.</value>
-  </data>
-  <data name="lucenesuite.client.rules.conflict" xml:space="preserve">
-    <value>This rule was changed by someone else.</value>
-  </data>
-  <data name="lucenesuite.client.rules.status.failed" xml:space="preserve">
-    <value>The status could not be worked out.</value>
   </data>
   <data name="lucenesuite.client.items.unknown" xml:space="preserve">
     <value>Unknown item</value>
@@ -2707,10 +2737,10 @@
     <value>Deleted rule</value>
   </data>
   <data name="lucenesuite.client.tests.rules.disabled" xml:space="preserve">
-    <value>Disabled</value>
+    <value>Not published</value>
   </data>
   <data name="lucenesuite.client.tests.rules.enabled" xml:space="preserve">
-    <value>Enabled</value>
+    <value>Published</value>
   </data>
   <data name="lucenesuite.client.tests.rules.failed" xml:space="preserve">
     <value>The rules could not be loaded. Try again.</value>
@@ -2728,13 +2758,13 @@
     <value>Turn off for this variant</value>
   </data>
   <data name="lucenesuite.client.tests.rulesoff.empty" xml:space="preserve">
-    <value>Every enabled rule fires, as for the control.</value>
+    <value>Every published rule fires, as for the control.</value>
   </data>
   <data name="lucenesuite.client.tests.ruleson" xml:space="preserve">
     <value>Turn on for this variant only</value>
   </data>
   <data name="lucenesuite.client.tests.ruleson.explanation" xml:space="preserve">
-    <value>The rule stays disabled for everyone else.</value>
+    <value>The rule stays unpublished for everyone else.</value>
   </data>
   <data name="lucenesuite.client.tests.setting" xml:space="preserve">
     <value>Setting</value>
@@ -3260,5 +3290,152 @@
   </data>
   <data name="lucenesuite.client.relevance.view.row" xml:space="preserve">
     <value>View grades</value>
+  </data>
+  <data name="lucenesuite.client.rules.status.draft" xml:space="preserve">
+    <value>Draft</value>
+  </data>
+  <data name="lucenesuite.client.rules.status.published" xml:space="preserve">
+    <value>Published</value>
+  </data>
+  <data name="lucenesuite.client.rules.status.unpublished" xml:space="preserve">
+    <value>Unpublished</value>
+  </data>
+  <data name="lucenesuite.client.rules.column.publishedfrom" xml:space="preserve">
+    <value>Published from (UTC)</value>
+  </data>
+  <data name="lucenesuite.client.rules.column.publisheduntil" xml:space="preserve">
+    <value>Unpublish on (UTC)</value>
+  </data>
+  <data name="lucenesuite.client.rules.publish" xml:space="preserve">
+    <value>Publish</value>
+  </data>
+  <data name="lucenesuite.client.rules.unpublish" xml:space="preserve">
+    <value>Unpublish</value>
+  </data>
+  <data name="lucenesuite.client.rules.dialog.unpublish_one" xml:space="preserve">
+    <value>Unpublish {{rules}} rule?</value>
+  </data>
+  <data name="lucenesuite.client.rules.dialog.unpublish_other" xml:space="preserve">
+    <value>Unpublish {{rules}} rules?</value>
+  </data>
+  <data name="lucenesuite.client.rules.dialog.unpublish.text" xml:space="preserve">
+    <value>Published rules stop affecting searches now, and scheduled rules go back to drafts. Rules stay in the list, and you can publish them again at any time.</value>
+  </data>
+  <data name="lucenesuite.client.rules.partial.publish_one" xml:space="preserve">
+    <value>{{rules}} rule could not be published: {{reason}}. Reload and try again.</value>
+  </data>
+  <data name="lucenesuite.client.rules.partial.publish_other" xml:space="preserve">
+    <value>{{rules}} rules could not be published: {{reason}}. Reload and try again.</value>
+  </data>
+  <data name="lucenesuite.client.rules.partial.unpublish_one" xml:space="preserve">
+    <value>{{rules}} rule could not be unpublished: {{reason}}. Reload and try again.</value>
+  </data>
+  <data name="lucenesuite.client.rules.partial.unpublish_other" xml:space="preserve">
+    <value>{{rules}} rules could not be unpublished: {{reason}}. Reload and try again.</value>
+  </data>
+  <data name="lucenesuite.client.rules.transport.publish" xml:space="preserve">
+    <value>The rules could not be published. Check the connection and try again.</value>
+  </data>
+  <data name="lucenesuite.client.rules.transport.unpublish" xml:space="preserve">
+    <value>The rules could not be unpublished. Check the connection and try again.</value>
+  </data>
+  <data name="lucenesuite.client.publish.status.draft" xml:space="preserve">
+    <value>Draft</value>
+  </data>
+  <data name="lucenesuite.client.publish.status.scheduled" xml:space="preserve">
+    <value>Scheduled</value>
+  </data>
+  <data name="lucenesuite.client.publish.status.published" xml:space="preserve">
+    <value>Published</value>
+  </data>
+  <data name="lucenesuite.client.publish.status.unpublished" xml:space="preserve">
+    <value>Unpublished</value>
+  </data>
+  <data name="lucenesuite.client.publish.detail.golive" xml:space="preserve">
+    <value>Goes live {{date}}</value>
+  </data>
+  <data name="lucenesuite.client.publish.detail.since" xml:space="preserve">
+    <value>Since {{date}}</value>
+  </data>
+  <data name="lucenesuite.client.publish.detail.until" xml:space="preserve">
+    <value>until {{date}}</value>
+  </data>
+  <data name="lucenesuite.client.publish.action.publish" xml:space="preserve">
+    <value>Publish</value>
+  </data>
+  <data name="lucenesuite.client.publish.action.publishnow" xml:space="preserve">
+    <value>Publish now</value>
+  </data>
+  <data name="lucenesuite.client.publish.action.schedule" xml:space="preserve">
+    <value>Publish and schedule…</value>
+  </data>
+  <data name="lucenesuite.client.publish.action.changeschedule" xml:space="preserve">
+    <value>Change schedule…</value>
+  </data>
+  <data name="lucenesuite.client.publish.action.cancelschedule" xml:space="preserve">
+    <value>Cancel schedule</value>
+  </data>
+  <data name="lucenesuite.client.publish.action.unpublish" xml:space="preserve">
+    <value>Unpublish</value>
+  </data>
+  <data name="lucenesuite.client.publish.action.scheduleunpublish" xml:space="preserve">
+    <value>Schedule unpublish…</value>
+  </data>
+  <data name="lucenesuite.client.publish.more" xml:space="preserve">
+    <value>More publish options</value>
+  </data>
+  <data name="lucenesuite.client.publish.refused" xml:space="preserve">
+    <value>Nothing changed</value>
+  </data>
+  <data name="lucenesuite.client.publish.savefirst" xml:space="preserve">
+    <value>Save to publish.</value>
+  </data>
+  <data name="lucenesuite.client.publish.conflict" xml:space="preserve">
+    <value>This item was changed by someone else.</value>
+  </data>
+  <data name="lucenesuite.client.publish.reload.name" xml:space="preserve">
+    <value>Reload the item</value>
+  </data>
+  <data name="lucenesuite.client.publish.reload.headline" xml:space="preserve">
+    <value>Reload the item?</value>
+  </data>
+  <data name="lucenesuite.client.publish.unpublish.headline" xml:space="preserve">
+    <value>Unpublish now?</value>
+  </data>
+  <data name="lucenesuite.client.publish.unpublish.text" xml:space="preserve">
+    <value>Searches stop using it right away. You can publish it again at any time.</value>
+  </data>
+  <data name="lucenesuite.client.publish.dialog.schedule" xml:space="preserve">
+    <value>Publish and schedule</value>
+  </data>
+  <data name="lucenesuite.client.publish.dialog.changeschedule" xml:space="preserve">
+    <value>Change schedule</value>
+  </data>
+  <data name="lucenesuite.client.publish.dialog.scheduleunpublish" xml:space="preserve">
+    <value>Schedule unpublish</value>
+  </data>
+  <data name="lucenesuite.client.publish.dialog.confirm" xml:space="preserve">
+    <value>Schedule</value>
+  </data>
+  <data name="lucenesuite.client.publish.dialog.from" xml:space="preserve">
+    <value>Publish on</value>
+  </data>
+  <data name="lucenesuite.client.publish.dialog.until" xml:space="preserve">
+    <value>Unpublish on</value>
+  </data>
+  <data name="lucenesuite.client.publish.dialog.untilexplanation" xml:space="preserve">
+    <value>Leave empty to keep it published.</value>
+  </data>
+  <data name="lucenesuite.client.publish.dialog.localtime" xml:space="preserve">
+    <value>In your local time.</value>
+  </data>
+  <data name="lucenesuite.client.publish.error.fromrequired" xml:space="preserve">
+    <value>Choose when it goes live.</value>
+  </data>
+  <data name="lucenesuite.client.publish.error.untilafterfrom" xml:space="preserve">
+    <value>Unpublish on must be later than Publish on.</value>
+  </data>
+  <data name="lucenesuite.client.publish.error.untilpast" xml:space="preserve">
+    <value>Unpublish on must be in the future.</value>
   </data>
 </root>

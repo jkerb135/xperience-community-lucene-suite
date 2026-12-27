@@ -7,6 +7,7 @@ using Kentico.Xperience.Admin.Base;
 using Kentico.Xperience.Lucene.Core.Indexing;
 
 using XperienceCommunity.Lucene.Suite.Admin;
+using XperienceCommunity.Lucene.Suite.Admin.Publishing;
 using XperienceCommunity.Lucene.Suite.Admin.Resources;
 using XperienceCommunity.Lucene.Suite.Admin.Rules;
 using XperienceCommunity.Lucene.Suite.Admin.UIPages;
@@ -64,7 +65,7 @@ public sealed class StopwordSetListingPage(
         PageConfiguration.ColumnConfigurations
             .AddColumn(nameof(StopwordSetInfo.Name), LuceneSuiteAdminResources.Get("lucenesuite.admin.common.name"), searchable: true, maxWidth: 30)
             .AddColumn(nameof(StopwordSetInfo.Words), LuceneSuiteAdminResources.Get("lucenesuite.admin.stopwords.column.words"), searchable: true, sortable: false, maxWidth: 50, formatter: (value, _) => Summary(value as string))
-            .AddColumn(nameof(StopwordSetInfo.Enabled), LuceneSuiteAdminResources.Get("lucenesuite.admin.common.enabled"), formatter: (value, _) => value is true ? LuceneSuiteAdminResources.Get("lucenesuite.admin.common.yes") : LuceneSuiteAdminResources.Get("lucenesuite.admin.common.no"))
+            .AddPublishStatusColumn()
             .AddColumn(nameof(StopwordSetInfo.LastModified), LuceneSuiteAdminResources.Get("lucenesuite.admin.common.lastmodifiedutc"), defaultSortDirection: SortTypeEnum.Desc, formatter: (value, _) => RuleListing.Date(ServerTime.ToUtc(value as DateTime?)));
 
         PageConfiguration.QueryModifiers.AddModifier((query, _) => query.WhereEquals(nameof(StopwordSetInfo.IndexName), indexName));

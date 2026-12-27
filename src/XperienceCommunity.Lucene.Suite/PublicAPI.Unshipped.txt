@@ -234,8 +234,6 @@ virtual XperienceCommunity.Lucene.Suite.Rules.RuleInfo.Description.get -> string
 virtual XperienceCommunity.Lucene.Suite.Rules.RuleInfo.Description.set -> void
 virtual XperienceCommunity.Lucene.Suite.Rules.RuleInfo.DisplayName.get -> string!
 virtual XperienceCommunity.Lucene.Suite.Rules.RuleInfo.DisplayName.set -> void
-virtual XperienceCommunity.Lucene.Suite.Rules.RuleInfo.Enabled.get -> bool
-virtual XperienceCommunity.Lucene.Suite.Rules.RuleInfo.Enabled.set -> void
 virtual XperienceCommunity.Lucene.Suite.Rules.RuleInfo.IndexName.get -> string!
 virtual XperienceCommunity.Lucene.Suite.Rules.RuleInfo.IndexName.set -> void
 virtual XperienceCommunity.Lucene.Suite.Rules.RuleInfo.LastModified.get -> System.DateTime
@@ -246,10 +244,6 @@ virtual XperienceCommunity.Lucene.Suite.Rules.RuleInfo.RuleGuid.get -> System.Gu
 virtual XperienceCommunity.Lucene.Suite.Rules.RuleInfo.RuleGuid.set -> void
 virtual XperienceCommunity.Lucene.Suite.Rules.RuleInfo.RuleID.get -> int
 virtual XperienceCommunity.Lucene.Suite.Rules.RuleInfo.RuleID.set -> void
-virtual XperienceCommunity.Lucene.Suite.Rules.RuleInfo.ValidFromUtc.get -> System.DateTime?
-virtual XperienceCommunity.Lucene.Suite.Rules.RuleInfo.ValidFromUtc.set -> void
-virtual XperienceCommunity.Lucene.Suite.Rules.RuleInfo.ValidUntilUtc.get -> System.DateTime?
-virtual XperienceCommunity.Lucene.Suite.Rules.RuleInfo.ValidUntilUtc.set -> void
 virtual XperienceCommunity.Lucene.Suite.Suggestions.BlockedSuggestionInfo.BlockedSuggestionGuid.get -> System.Guid
 virtual XperienceCommunity.Lucene.Suite.Suggestions.BlockedSuggestionInfo.BlockedSuggestionGuid.set -> void
 virtual XperienceCommunity.Lucene.Suite.Suggestions.BlockedSuggestionInfo.BlockedSuggestionID.get -> int
@@ -264,8 +258,6 @@ virtual XperienceCommunity.Lucene.Suite.Suggestions.BlockedSuggestionInfo.MatchM
 virtual XperienceCommunity.Lucene.Suite.Suggestions.BlockedSuggestionInfo.MatchMode.set -> void
 virtual XperienceCommunity.Lucene.Suite.Suggestions.BlockedSuggestionInfo.Text.get -> string!
 virtual XperienceCommunity.Lucene.Suite.Suggestions.BlockedSuggestionInfo.Text.set -> void
-virtual XperienceCommunity.Lucene.Suite.Synonyms.SynonymInfo.Enabled.get -> bool
-virtual XperienceCommunity.Lucene.Suite.Synonyms.SynonymInfo.Enabled.set -> void
 virtual XperienceCommunity.Lucene.Suite.Synonyms.SynonymInfo.IndexName.get -> string!
 virtual XperienceCommunity.Lucene.Suite.Synonyms.SynonymInfo.IndexName.set -> void
 virtual XperienceCommunity.Lucene.Suite.Synonyms.SynonymInfo.Input.get -> string!
@@ -580,8 +572,6 @@ const XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.CLASS_NAME = "Lu
 const XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.NameMaxLength = 200 -> int
 const XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.OBJECT_TYPE = "lucenesuite.stopwordset" -> string!
 static readonly XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.TYPEINFO -> CMS.DataEngine.ObjectTypeInfo!
-virtual XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.Enabled.get -> bool
-virtual XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.Enabled.set -> void
 virtual XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.IndexName.get -> string!
 virtual XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.IndexName.set -> void
 virtual XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.LastModified.get -> System.DateTime
@@ -773,8 +763,6 @@ XperienceCommunity.Lucene.Suite.Search.SuiteRangeFilter<T>.Max.get -> T?
 XperienceCommunity.Lucene.Suite.Search.SuiteRangeFilter<T>.MaxInclusive.get -> bool
 XperienceCommunity.Lucene.Suite.Search.SuiteRangeFilter<T>.Min.get -> T?
 XperienceCommunity.Lucene.Suite.Search.SuiteRangeFilter<T>.MinInclusive.get -> bool
-XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.AccessFilter.get -> Lucene.Net.Search.Query?
-XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.AccessFilter.init -> void
 XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.FilterQuery.get -> Lucene.Net.Search.Query?
 XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.FilterQuery.init -> void
 XperienceCommunity.Lucene.Suite.Search.SuiteSearchRequest.Filters.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Search.SuiteFilter!>!
@@ -1453,8 +1441,6 @@ virtual XperienceCommunity.Lucene.Suite.Suggestions.CuratedSuggestionInfo.Curate
 virtual XperienceCommunity.Lucene.Suite.Suggestions.CuratedSuggestionInfo.CuratedSuggestionGuid.set -> void
 virtual XperienceCommunity.Lucene.Suite.Suggestions.CuratedSuggestionInfo.CuratedSuggestionID.get -> int
 virtual XperienceCommunity.Lucene.Suite.Suggestions.CuratedSuggestionInfo.CuratedSuggestionID.set -> void
-virtual XperienceCommunity.Lucene.Suite.Suggestions.CuratedSuggestionInfo.Enabled.get -> bool
-virtual XperienceCommunity.Lucene.Suite.Suggestions.CuratedSuggestionInfo.Enabled.set -> void
 virtual XperienceCommunity.Lucene.Suite.Suggestions.CuratedSuggestionInfo.IndexName.get -> string!
 virtual XperienceCommunity.Lucene.Suite.Suggestions.CuratedSuggestionInfo.IndexName.set -> void
 virtual XperienceCommunity.Lucene.Suite.Suggestions.CuratedSuggestionInfo.LanguageName.get -> string?
@@ -1717,8 +1703,6 @@ XperienceCommunity.Lucene.Suite.Rules.SuiteRule.Actions.get -> System.Collection
 XperienceCommunity.Lucene.Suite.Rules.SuiteRule.Actions.init -> void
 XperienceCommunity.Lucene.Suite.Rules.SuiteRule.Description.get -> string?
 XperienceCommunity.Lucene.Suite.Rules.SuiteRule.Description.init -> void
-XperienceCommunity.Lucene.Suite.Rules.SuiteRule.Enabled.get -> bool
-XperienceCommunity.Lucene.Suite.Rules.SuiteRule.Enabled.init -> void
 XperienceCommunity.Lucene.Suite.Rules.SuiteRule.Equals(XperienceCommunity.Lucene.Suite.Rules.SuiteRule? other) -> bool
 XperienceCommunity.Lucene.Suite.Rules.SuiteRule.Groups.get -> System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Rules.SuiteRuleGroup!>!
 XperienceCommunity.Lucene.Suite.Rules.SuiteRule.Groups.init -> void
@@ -1733,10 +1717,6 @@ XperienceCommunity.Lucene.Suite.Rules.SuiteRule.Name.init -> void
 XperienceCommunity.Lucene.Suite.Rules.SuiteRule.Priority.get -> int
 XperienceCommunity.Lucene.Suite.Rules.SuiteRule.Priority.init -> void
 XperienceCommunity.Lucene.Suite.Rules.SuiteRule.SuiteRule() -> void
-XperienceCommunity.Lucene.Suite.Rules.SuiteRule.ValidFromUtc.get -> System.DateTime?
-XperienceCommunity.Lucene.Suite.Rules.SuiteRule.ValidFromUtc.init -> void
-XperienceCommunity.Lucene.Suite.Rules.SuiteRule.ValidUntilUtc.get -> System.DateTime?
-XperienceCommunity.Lucene.Suite.Rules.SuiteRule.ValidUntilUtc.init -> void
 XperienceCommunity.Lucene.Suite.Rules.SuiteRuleAction
 XperienceCommunity.Lucene.Suite.Rules.SuiteRuleAction.<Clone>$() -> XperienceCommunity.Lucene.Suite.Rules.SuiteRuleAction!
 XperienceCommunity.Lucene.Suite.Rules.SuiteRuleAction.Equals(XperienceCommunity.Lucene.Suite.Rules.SuiteRuleAction? other) -> bool
@@ -1991,11 +1971,8 @@ XperienceCommunity.Lucene.Suite.Search.SuiteAssetTextOptions.MaxDecodedBytes.get
 XperienceCommunity.Lucene.Suite.Search.SuiteAssetTextOptions.MaxDecodedBytes.set -> void
 XperienceCommunity.Lucene.Suite.Search.SuiteAssetTextOptions.Timeout.get -> System.TimeSpan
 XperienceCommunity.Lucene.Suite.Search.SuiteAssetTextOptions.Timeout.set -> void
-XperienceCommunity.Lucene.Suite.Documents.SuiteDocumentWriter<T>.Embeddings.get -> Microsoft.Extensions.AI.IEmbeddingGenerator<string!, Microsoft.Extensions.AI.Embedding<float>!>?
-XperienceCommunity.Lucene.Suite.Documents.SuiteDocumentWriter<T>.Embeddings.init -> void
 XperienceCommunity.Lucene.Suite.Documents.SuiteDocumentWriter<T>.MaxEmbeddingCharacters.get -> int
 XperienceCommunity.Lucene.Suite.Documents.SuiteDocumentWriter<T>.MaxEmbeddingCharacters.init -> void
-XperienceCommunity.Lucene.Suite.Documents.SuiteDocumentWriter<T>.WriteAsync(T! document, Kentico.Xperience.Lucene.Core.Indexing.IIndexEventItemModel! item, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Lucene.Net.Documents.Document!>!
 XperienceCommunity.Lucene.Suite.Documents.SuiteTextFieldAttribute.Semantic.get -> bool
 XperienceCommunity.Lucene.Suite.Documents.SuiteTextFieldAttribute.Semantic.set -> void
 XperienceCommunity.Lucene.Suite.Semantic.SuiteEmbedding
@@ -2237,26 +2214,18 @@ XperienceCommunity.Lucene.Suite.Ai.SuiteAiSegment.Name.init -> void
 XperienceCommunity.Lucene.Suite.Ai.SuiteAiSegment.SuiteAiSegment(int Id, string! Name, bool Enabled) -> void
 XperienceCommunity.Lucene.Suite.Ai.SuiteAiStopwordSet
 XperienceCommunity.Lucene.Suite.Ai.SuiteAiStopwordSet.<Clone>$() -> XperienceCommunity.Lucene.Suite.Ai.SuiteAiStopwordSet!
-XperienceCommunity.Lucene.Suite.Ai.SuiteAiStopwordSet.Deconstruct(out string! Name, out bool Enabled, out System.Collections.Generic.IReadOnlyList<string!>! Words) -> void
-XperienceCommunity.Lucene.Suite.Ai.SuiteAiStopwordSet.Enabled.get -> bool
-XperienceCommunity.Lucene.Suite.Ai.SuiteAiStopwordSet.Enabled.init -> void
 XperienceCommunity.Lucene.Suite.Ai.SuiteAiStopwordSet.Equals(XperienceCommunity.Lucene.Suite.Ai.SuiteAiStopwordSet? other) -> bool
 XperienceCommunity.Lucene.Suite.Ai.SuiteAiStopwordSet.Name.get -> string!
 XperienceCommunity.Lucene.Suite.Ai.SuiteAiStopwordSet.Name.init -> void
-XperienceCommunity.Lucene.Suite.Ai.SuiteAiStopwordSet.SuiteAiStopwordSet(string! Name, bool Enabled, System.Collections.Generic.IReadOnlyList<string!>! Words) -> void
 XperienceCommunity.Lucene.Suite.Ai.SuiteAiStopwordSet.Words.get -> System.Collections.Generic.IReadOnlyList<string!>!
 XperienceCommunity.Lucene.Suite.Ai.SuiteAiStopwordSet.Words.init -> void
 XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonym
 XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonym.<Clone>$() -> XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonym!
-XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonym.Deconstruct(out string! Kind, out string? Input, out System.Collections.Generic.IReadOnlyList<string!>! Terms, out bool Enabled, out bool Valid) -> void
-XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonym.Enabled.get -> bool
-XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonym.Enabled.init -> void
 XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonym.Equals(XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonym? other) -> bool
 XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonym.Input.get -> string?
 XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonym.Input.init -> void
 XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonym.Kind.get -> string!
 XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonym.Kind.init -> void
-XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonym.SuiteAiSynonym(string! Kind, string? Input, System.Collections.Generic.IReadOnlyList<string!>! Terms, bool Enabled, bool Valid) -> void
 XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonym.Terms.get -> System.Collections.Generic.IReadOnlyList<string!>!
 XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonym.Terms.init -> void
 XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonym.Valid.get -> bool
@@ -2456,11 +2425,8 @@ static XperienceCommunity.Lucene.Suite.Ai.SuiteAiValidationError.operator !=(Xpe
 static XperienceCommunity.Lucene.Suite.Ai.SuiteAiValidationError.operator ==(XperienceCommunity.Lucene.Suite.Ai.SuiteAiValidationError? left, XperienceCommunity.Lucene.Suite.Ai.SuiteAiValidationError? right) -> bool
 XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.<Clone>$() -> XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule!
 XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.Actions.init -> void
-XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.Deconstruct(out System.Guid Guid, out string! IndexName, out string! Name, out string? Description, out System.DateTime? ValidFromUtc, out System.DateTime? ValidUntilUtc, out string! Match, out System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleGroup!>! Groups, out System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleEntry!>! Actions) -> void
 XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.Description.get -> string?
 XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.Description.init -> void
-XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.Enabled.get -> bool
-XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.Enabled.init -> void
 XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.Equals(XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule? other) -> bool
 XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.Groups.init -> void
 XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.Guid.get -> System.Guid
@@ -2473,11 +2439,6 @@ XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.Name.get -> string!
 XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.Name.init -> void
 XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.Priority.get -> int
 XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.Priority.init -> void
-XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.SuiteAiRule(System.Guid Guid, string! IndexName, string! Name, string? Description, System.DateTime? ValidFromUtc, System.DateTime? ValidUntilUtc, string! Match, System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleGroup!>! Groups, System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleEntry!>! Actions) -> void
-XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.ValidFromUtc.get -> System.DateTime?
-XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.ValidFromUtc.init -> void
-XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.ValidUntilUtc.get -> System.DateTime?
-XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.ValidUntilUtc.init -> void
 override XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.Equals(object? obj) -> bool
 override XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.GetHashCode() -> int
 override XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.ToString() -> string!
@@ -2598,8 +2559,6 @@ virtual XperienceCommunity.Lucene.Suite.Relevance.RelevanceGradeInfo.RelevanceGr
 virtual XperienceCommunity.Lucene.Suite.Relevance.RelevanceGradeInfo.RelevanceGradeID.get -> int
 virtual XperienceCommunity.Lucene.Suite.Relevance.RelevanceGradeInfo.RelevanceGradeID.set -> void
 XperienceCommunity.Lucene.Suite.Ai.SuiteAiFunctions.RelevanceBaselineAsync(string! index, string? method = null, string? language = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<XperienceCommunity.Lucene.Suite.Relevance.SuiteRelevanceMeasure!>!
-XperienceCommunity.Lucene.Suite.Documents.SuiteDocumentWriter<T>.Semantic.get -> XperienceCommunity.Lucene.Suite.Search.SuiteSemanticOptions?
-XperienceCommunity.Lucene.Suite.Documents.SuiteDocumentWriter<T>.Semantic.init -> void
 XperienceCommunity.Lucene.Suite.Search.SuiteSemanticOptions.EmbedSecuredDocuments.get -> bool
 XperienceCommunity.Lucene.Suite.Search.SuiteSemanticOptions.EmbedSecuredDocuments.set -> void
 const XperienceCommunity.Lucene.Suite.Semantic.SuiteEmbedding.ModelFieldName = "LuceneSuiteEmbeddingModel" -> string!
@@ -2650,3 +2609,58 @@ static XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyValue.operat
 static XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyValue.operator ==(XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyValue? left, XperienceCommunity.Lucene.Suite.Filters.SuiteFilterVocabularyValue? right) -> bool
 XperienceCommunity.Lucene.Suite.Search.SuiteSuggestionOptions.ExcludedSources.get -> string![]!
 XperienceCommunity.Lucene.Suite.Search.SuiteSuggestionOptions.ExcludedSources.set -> void
+XperienceCommunity.Lucene.Suite.Access.ISuiteAccessFilter
+XperienceCommunity.Lucene.Suite.Access.ISuiteAccessFilter.Build(XperienceCommunity.Lucene.Suite.Access.SuiteAccessFilterBuilder! access, XperienceCommunity.Lucene.Suite.Access.SuiteAccessContext! context) -> void
+XperienceCommunity.Lucene.Suite.Access.RegisterAccessFilterAttribute
+XperienceCommunity.Lucene.Suite.Access.RegisterAccessFilterAttribute.IndexName.get -> string?
+XperienceCommunity.Lucene.Suite.Access.RegisterAccessFilterAttribute.IndexName.set -> void
+XperienceCommunity.Lucene.Suite.Access.RegisterAccessFilterAttribute.RegisterAccessFilterAttribute(System.Type! type) -> void
+XperienceCommunity.Lucene.Suite.Access.RegisterAccessFilterAttribute.Type.get -> System.Type!
+XperienceCommunity.Lucene.Suite.Access.SuiteAccessContext
+XperienceCommunity.Lucene.Suite.Access.SuiteAccessContext.Fields.get -> System.Collections.Generic.IReadOnlySet<string!>!
+XperienceCommunity.Lucene.Suite.Access.SuiteAccessContext.IndexName.get -> string!
+XperienceCommunity.Lucene.Suite.Access.SuiteAccessContext.LanguageName.get -> string?
+XperienceCommunity.Lucene.Suite.Access.SuiteAccessFilterBuilder
+XperienceCommunity.Lucene.Suite.Access.SuiteAccessFilterBuilder.AllOf(System.Action<XperienceCommunity.Lucene.Suite.Access.SuiteAccessFilterBuilder!>! conditions) -> XperienceCommunity.Lucene.Suite.Access.SuiteAccessFilterBuilder!
+XperienceCommunity.Lucene.Suite.Access.SuiteAccessFilterBuilder.AnyOf(System.Action<XperienceCommunity.Lucene.Suite.Access.SuiteAccessFilterBuilder!>! conditions) -> XperienceCommunity.Lucene.Suite.Access.SuiteAccessFilterBuilder!
+XperienceCommunity.Lucene.Suite.Access.SuiteAccessFilterBuilder.Everything() -> XperienceCommunity.Lucene.Suite.Access.SuiteAccessFilterBuilder!
+XperienceCommunity.Lucene.Suite.Access.SuiteAccessFilterBuilder.Field(string! field, string! value) -> XperienceCommunity.Lucene.Suite.Access.SuiteAccessFilterBuilder!
+XperienceCommunity.Lucene.Suite.Access.SuiteAccessFilterBuilder.Range(string! field, System.DateTime? from, System.DateTime? to) -> XperienceCommunity.Lucene.Suite.Access.SuiteAccessFilterBuilder!
+XperienceCommunity.Lucene.Suite.Documents.SuiteDocumentWriter<T>.Embeddings.get -> XperienceCommunity.Lucene.Suite.Semantic.SuiteDocumentEmbeddings?
+XperienceCommunity.Lucene.Suite.Documents.SuiteDocumentWriter<T>.Embeddings.init -> void
+XperienceCommunity.Lucene.Suite.Documents.SuiteDocumentWriter<T>.WriteAsync(T! document, Kentico.Xperience.Lucene.Core.Indexing.IIndexEventItemModel! item, Kentico.Xperience.Lucene.Core.Indexing.LuceneDocumentMappingContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Lucene.Net.Documents.Document!>!
+XperienceCommunity.Lucene.Suite.Semantic.SuiteDocumentEmbeddings
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.Deconstruct(out System.Guid Guid, out string! IndexName, out string! Name, out string? Description, out System.DateTime? PublishedFromUtc, out System.DateTime? PublishedUntilUtc, out string! Match, out System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleGroup!>! Groups, out System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleEntry!>! Actions) -> void
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.PublishedFromUtc.get -> System.DateTime?
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.PublishedFromUtc.init -> void
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.PublishedUntilUtc.get -> System.DateTime?
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.PublishedUntilUtc.init -> void
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiRule.SuiteAiRule(System.Guid Guid, string! IndexName, string! Name, string? Description, System.DateTime? PublishedFromUtc, System.DateTime? PublishedUntilUtc, string! Match, System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleGroup!>! Groups, System.Collections.Generic.IReadOnlyList<XperienceCommunity.Lucene.Suite.Ai.SuiteAiRuleEntry!>! Actions) -> void
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiStopwordSet.Deconstruct(out string! Name, out string! Status, out System.Collections.Generic.IReadOnlyList<string!>! Words) -> void
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiStopwordSet.Status.get -> string!
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiStopwordSet.Status.init -> void
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiStopwordSet.SuiteAiStopwordSet(string! Name, string! Status, System.Collections.Generic.IReadOnlyList<string!>! Words) -> void
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonym.Deconstruct(out string! Kind, out string? Input, out System.Collections.Generic.IReadOnlyList<string!>! Terms, out string! Status, out bool Valid) -> void
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonym.Status.get -> string!
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonym.Status.init -> void
+XperienceCommunity.Lucene.Suite.Ai.SuiteAiSynonym.SuiteAiSynonym(string! Kind, string? Input, System.Collections.Generic.IReadOnlyList<string!>! Terms, string! Status, bool Valid) -> void
+XperienceCommunity.Lucene.Suite.Rules.SuiteRule.PublishedFromUtc.get -> System.DateTime?
+XperienceCommunity.Lucene.Suite.Rules.SuiteRule.PublishedFromUtc.init -> void
+XperienceCommunity.Lucene.Suite.Rules.SuiteRule.PublishedUntilUtc.get -> System.DateTime?
+XperienceCommunity.Lucene.Suite.Rules.SuiteRule.PublishedUntilUtc.init -> void
+virtual XperienceCommunity.Lucene.Suite.Rules.RuleInfo.PublishedFromUtc.get -> System.DateTime?
+virtual XperienceCommunity.Lucene.Suite.Rules.RuleInfo.PublishedFromUtc.set -> void
+virtual XperienceCommunity.Lucene.Suite.Rules.RuleInfo.PublishedUntilUtc.get -> System.DateTime?
+virtual XperienceCommunity.Lucene.Suite.Rules.RuleInfo.PublishedUntilUtc.set -> void
+virtual XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.PublishedFromUtc.get -> System.DateTime?
+virtual XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.PublishedFromUtc.set -> void
+virtual XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.PublishedUntilUtc.get -> System.DateTime?
+virtual XperienceCommunity.Lucene.Suite.Stopwords.StopwordSetInfo.PublishedUntilUtc.set -> void
+virtual XperienceCommunity.Lucene.Suite.Suggestions.CuratedSuggestionInfo.PublishedFromUtc.get -> System.DateTime?
+virtual XperienceCommunity.Lucene.Suite.Suggestions.CuratedSuggestionInfo.PublishedFromUtc.set -> void
+virtual XperienceCommunity.Lucene.Suite.Suggestions.CuratedSuggestionInfo.PublishedUntilUtc.get -> System.DateTime?
+virtual XperienceCommunity.Lucene.Suite.Suggestions.CuratedSuggestionInfo.PublishedUntilUtc.set -> void
+virtual XperienceCommunity.Lucene.Suite.Synonyms.SynonymInfo.PublishedFromUtc.get -> System.DateTime?
+virtual XperienceCommunity.Lucene.Suite.Synonyms.SynonymInfo.PublishedFromUtc.set -> void
+virtual XperienceCommunity.Lucene.Suite.Synonyms.SynonymInfo.PublishedUntilUtc.get -> System.DateTime?
+virtual XperienceCommunity.Lucene.Suite.Synonyms.SynonymInfo.PublishedUntilUtc.set -> void

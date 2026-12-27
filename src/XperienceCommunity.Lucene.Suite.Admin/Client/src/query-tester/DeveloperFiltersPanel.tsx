@@ -3,7 +3,6 @@ import {
   Button,
   ButtonColor,
   ButtonSize,
-  Checkbox,
   Headline,
   HeadlineSize,
   Inline,
@@ -100,7 +99,7 @@ const TypePicker = ({ label, value, onChange }: { readonly label: string; readon
 );
 
 /**
- * The Developer filters side panel: filter rows (field, condition, values, visitor access) and one sort, edited as a draft.
+ * The Developer filters side panel: filter rows (field, condition, values) and one sort, edited as a draft.
  * Problems are shown under their fields after the first Apply; Apply closes the panel only when every row is valid.
  */
 export const DeveloperFiltersPanel = ({ draft, fields, fieldsReadable, maxFilters, onChange, onClose }: DeveloperFiltersPanelProps) => {
@@ -222,11 +221,6 @@ export const DeveloperFiltersPanel = ({ draft, fields, fieldsReadable, maxFilter
                             />
                           </div>
                         )}
-                        <Checkbox
-                          label={text("lucenesuite.client.filters.access")}
-                          checked={row.access}
-                          onChange={(_, checked) => update(row.key, { access: checked })}
-                        />
                       </Stack>
                     </div>
                   );

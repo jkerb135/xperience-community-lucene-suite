@@ -17,8 +17,6 @@ export interface FilterRow {
   readonly value: string;
   readonly from: string;
   readonly to: string;
-  /** True sends the row as part of the access filter, which also binds pins. */
-  readonly access: boolean;
 }
 
 /** The sort; an empty field sorts by relevance. */
@@ -81,7 +79,7 @@ export const valueTypes: readonly { readonly value: ValueType; readonly label: s
 ];
 
 /** A new, empty row: "equals" on no field yet. */
-export const emptyRow = (key: number): FilterRow => ({ key, field: "", condition: "equals", type: "text", value: "", from: "", to: "", access: false });
+export const emptyRow = (key: number): FilterRow => ({ key, field: "", condition: "equals", type: "text", value: "", from: "", to: "" });
 
 /** A key no row of <paramref name="rows"/> uses. */
 export const nextKey = (rows: readonly FilterRow[]) => Math.max(0, ...rows.map((row) => row.key)) + 1;
@@ -164,26 +162,23 @@ export const toArguments = ({ rows, sort }: DeveloperFilters) => ({
     value: row.condition === "equals" ? row.value : null,
     from: row.condition === "between" ? row.from.trim() : null,
     to: row.condition === "between" ? row.to.trim() : null,
-    access: row.access,
   })),
   sort: sort.field.trim() === "" ? null : { field: sort.field.trim(), type: sort.type, descending: sort.descending },
 });
 
-/** A tag's text: "Price 10–50", "Stock ≥ 1", "Has Summary", "Kind = tools"; access rows start with "Access:". */
+/** A tag's text: "Price 10–50", "Stock ≥ 1", "Has Summary", "Kind = tools". */
 export const tagLabel = (row: FilterRow) => {
   const from = row.from.trim();
   const to = row.to.trim();
-  const label =
-    row.condition === "equals"
-      ? `${row.field} = ${row.value}`
-      : row.condition === "exists"
-        ? text("lucenesuite.client.filters.tag.exists", { field: row.field })
-        : from && to
-          ? `${row.field} ${from}–${to}`
-          : from
-            ? `${row.field} ≥ ${from}`
-            : `${row.field} ≤ ${to}`;
-  return row.access ? text("lucenesuite.client.filters.tag.access", { filter: label }) : label;
+  return row.condition === "equals"
+    ? `${row.field} = ${row.value}`
+    : row.condition === "exists"
+      ? text("lucenesuite.client.filters.tag.exists", { field: row.field })
+      : from && to
+        ? `${row.field} ${from}–${to}`
+        : from
+          ? `${row.field} ≥ ${from}`
+          : `${row.field} ≤ ${to}`;
 };
 
 /** The sort tag's text, in words so it reads the same aloud: "Sort: Price, high to low". */
@@ -263,6 +258,8 @@ const stepFailedStatus = (id: TraceStep["id"]): string => {
       return text("lucenesuite.client.querytester.status.failed.rules");
     case "corrections":
       return text("lucenesuite.client.querytester.status.failed.corrections");
+    case "access":
+      return text("lucenesuite.client.querytester.status.failed.access");
   }
 };
 

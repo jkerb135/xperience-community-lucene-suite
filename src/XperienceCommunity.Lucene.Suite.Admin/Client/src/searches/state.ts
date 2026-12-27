@@ -139,16 +139,6 @@ export const serializeSorts = (rows: readonly SortRow[]): string =>
     })),
   );
 
-/** The rows with the one at `index` moved `delta` places (-1 up, 1 down); unchanged when it would leave the list. */
-export const moveRow = <T>(rows: readonly T[], index: number, delta: -1 | 1): T[] => {
-  const target = index + delta;
-  if (index < 0 || index >= rows.length || target < 0 || target >= rows.length) {
-    return [...rows];
-  }
-  const next = [...rows];
-  [next[index], next[target]] = [next[target], next[index]];
-  return next;
-};
 
 /**
  * The button to focus after a move, so focus stays on the moved row: the same direction's button at the row's new place, or the other

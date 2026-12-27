@@ -157,7 +157,7 @@ public sealed class RuleEngineTests
     {
         var typedCondition = Rule(1) with { Groups = [new RuleGroup(RuleMatch.Any, [Condition()], [new RuleTypedEntry("Acme.Cart", null)])] };
         var typedAction = Rule(2) with { TypedActions = [new RuleTypedEntry("Acme.Promote", null)] };
-        var disabled = typedAction with { Id = 4, Enabled = false };
+        var disabled = typedAction with { Id = 4, Publication = Publication.Draft };
 
         var outcome = Evaluate([typedCondition, typedAction, Rule(3), disabled]);
 
@@ -189,7 +189,7 @@ public sealed class RuleEngineTests
     [MemberData(nameof(ConditionsWithoutGroups))]
     public void StoredWithoutGroups_AndWrittenWithGroups_FireOnTheSameSearches(string conditions)
     {
-        var metadata = new RuleMetadata(1, Index, 1, true, null, null);
+        var metadata = new RuleMetadata(1, Index, 1, Publication.Always);
         var stored = RuleSerializer.Parse(metadata, conditions, """{"hides":["aaaaaaaa-0000-0000-0000-000000000000"]}""").Definition!;
         var written = RuleSerializer.Write(stored);
         var grouped = RuleSerializer.Parse(metadata, written.Conditions, written.Actions).Definition!;
@@ -218,18 +218,18 @@ public sealed class RuleEngineTests
     }
 
     [Fact]
-    public void ValidityWindow_IsFromInclusive_UntilExclusive()
+    public void PublishWindow_IsFromInclusive_UntilExclusive()
     {
-        Assert.True(Fired(Evaluate([Rule(1) with { ValidFromUtc = Now }])));
-        Assert.False(Fired(Evaluate([Rule(1) with { ValidFromUtc = Now.AddTicks(1) }])));
-        Assert.False(Fired(Evaluate([Rule(1) with { ValidUntilUtc = Now }])));
-        Assert.True(Fired(Evaluate([Rule(1) with { ValidUntilUtc = Now.AddTicks(1) }])));
+        Assert.True(Fired(Evaluate([Rule(1) with { Publication = new(Now, null) }])));
+        Assert.False(Fired(Evaluate([Rule(1) with { Publication = new(Now.AddTicks(1), null) }])));
+        Assert.False(Fired(Evaluate([Rule(1) with { Publication = new(Now.AddDays(-1), Now) }])));
+        Assert.True(Fired(Evaluate([Rule(1) with { Publication = new(Now.AddDays(-1), Now.AddTicks(1)) }])));
     }
 
     [Fact]
     public void DisabledRulesAndOtherIndexes_DoNotFire_IndexIsCaseInsensitive()
     {
-        Assert.False(Fired(Evaluate([Rule(1) with { Enabled = false }])));
+        Assert.False(Fired(Evaluate([Rule(1) with { Publication = Publication.Draft }])));
         Assert.False(Fired(Evaluate([Rule(1) with { IndexName = "products" }])));
         Assert.True(Fired(Evaluate([Rule(1) with { IndexName = "ARTICLES" }])));
     }
@@ -366,9 +366,7 @@ public sealed class RuleEngineTests
             id,
             Index,
             priority,
-            true,
-            null,
-            null,
+            Publication.Always,
             conditions ?? [],
             new RuleActions(pins ?? [], hides ?? [], boosts ?? [], userData is null ? null : JsonDocument.Parse(userData).RootElement.Clone(), respectFilters));
 

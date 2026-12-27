@@ -13,7 +13,8 @@ namespace Heartwood.Features.Search;
 /// <summary>
 /// "Popular searches" for an empty search page: the most searched queries of the last 30 complete UTC days from the Suite's
 /// search reports, counting only the searches suggestions are made from (not those of <c>LuceneSuite:Suggestions:ExcludedSources</c>), kept only when the Suite would also suggest them, so blocked suggestions and the suggestion floor apply.
-/// Suggestions show only searches that find something the visitor may see, so the anonymous list is cached for an hour and shared, while a
+/// Suggestions show only searches that find something the visitor may see, so the anonymous list is cached for an hour and shared (the store's
+/// access filter, <c>PublishedArticles</c>, gives every anonymous visitor the same answer; one that does not would rule this out), while a
 /// signed-in visitor or a preview gets a list read for them each time. When it cannot be read the component renders nothing.
 /// </summary>
 /// <param name="metrics">Reads the daily search report rows.</param>

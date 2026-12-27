@@ -17,7 +17,9 @@ import {
 import { ROW_ACTION_STYLE, RemoveButton, isEditable, useFocusTargets, useTouched } from "../rules/shared";
 import { clear as clearHandoff, peek } from "../reports/handoff";
 import { openTarget } from "../reports/QueryTable";
-import { addRow, isSendable, moveRow, parseWeights, removeRow, replaceRow, rowErrors, serializeWeights, type WeightLimits, type WeightRow } from "./weights";
+import { addRow, isSendable, parseWeights, removeRow, replaceRow, rowErrors, serializeWeights, type WeightLimits, type WeightRow } from "./weights";
+import { moveTo } from "../order.ts";
+import { SortableList } from "../SortableList";
 import { text } from "../text.ts";
 
 /** Props the server sends to the field weights component (FieldWeightsClientProperties). */
@@ -106,7 +108,7 @@ export const FieldWeightsFormComponent = (props: FieldWeightsFormComponentProps)
     focus("add");
   };
   const move = (index: number, delta: number) => {
-    update(moveRow(rows, index, delta));
+    update(moveTo(rows, index, index + delta));
     focus(`move-${delta < 0 ? "up" : "down"}-${index + delta}`);
   };
 
@@ -146,17 +148,27 @@ export const FieldWeightsFormComponent = (props: FieldWeightsFormComponentProps)
             </Callout>
           )}
           {rows.length === 0 && !unreadable && <span style={LOW_EMPHASIS}>{text("lucenesuite.client.weights.none")}</span>}
-          {rows.map((row, index) => {
+          <SortableList
+            items={rows}
+            editable={editable}
+            spacing={Spacing.M}
+            name={(index) => fieldName(rows[index], index)}
+            onMove={(from, to) => {
+              update(moveTo(rows, from, to));
+              focus(`field-${to}`);
+            }}
+          >
+          {(row, index, handle) => {
             const rowError = errors[index];
             const shown = visible(`row-${index}`);
             // A saved field the index no longer has stays listed, so the error about it makes sense.
             const options = row.field && !available.includes(row.field) ? [...available, row.field] : available;
             return (
               <div
-                key={index}
                 onBlur={leaveGroup(`row-${index}`)}
-                style={{ display: "grid", gridTemplateColumns: "minmax(0,6fr) minmax(0,2fr) auto auto auto", gap: Spacing.L, alignItems: "start" }}
+                style={{ display: "grid", gridTemplateColumns: `${handle ? "auto " : ""}minmax(0,6fr) minmax(0,2fr) auto auto auto`, gap: Spacing.L, alignItems: "start" }}
               >
+                {handle && <div style={ROW_ACTION_STYLE}>{handle}</div>}
                 <Select
                   label={text("lucenesuite.client.filters.field", { number: index + 1 })}
                   value={row.field}
@@ -228,7 +240,8 @@ export const FieldWeightsFormComponent = (props: FieldWeightsFormComponentProps)
                 )}
               </div>
             );
-          })}
+          }}
+          </SortableList>
           {editable && (
             <div style={{ display: "flex", alignItems: "center", gap: Spacing.M }}>
               <Button

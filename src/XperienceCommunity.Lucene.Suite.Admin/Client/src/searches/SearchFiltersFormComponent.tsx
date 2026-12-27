@@ -1,10 +1,12 @@
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { FormItemWrapper, Input, MenuItem, Select, Spacing, Stack } from "@kentico/xperience-admin-components";
 import { InlineError, isEditable, keepEnterInside } from "../rules/shared";
 import { partitionErrors, removeAt, replaceAt } from "../rules/state";
 import { DateBoundInput } from "./DateBoundInput";
 import { AddRow, LOW_EMPHASIS, RowBlock, STACKING, UnregisteredCallout, grid, useRowErrors, useRowFocus, useVisibleErrors, type SearchRowsProps }  from "./shared";
-import { defaultKind, fieldOptions, listMessages, rowMessages, filterLimit, kindsOf, moveRow, parseFilters, rowName, rowTitle, serializeFilters, type FilterKind, type FilterRow } from "./state";
+import { defaultKind, fieldOptions, listMessages, rowMessages, filterLimit, kindsOf, parseFilters, rowName, rowTitle, serializeFilters, type FilterKind, type FilterRow } from "./state";
+import { moveTo } from "../order.ts";
+import { SortableList } from "../SortableList";
 import { text } from "../text.ts";
 
 const CONTROLS = ["field", "kind", "label", "min", "max"] as const;
@@ -36,7 +38,7 @@ export const SearchFiltersFormComponent = (props: SearchRowsProps) => {
     return { invalid: shown, validationMessage: shown ? byPath.get(path) : undefined, onBlur: () => touch(path) };
   };
 
-  const row = (item: FilterRow, i: number) => {
+  const row = (item: FilterRow, i: number, handle: ReactNode) => {
     const path = `filters[${i}]`;
     const field = props.fields.find((f) => f.name === item.field);
     const name = rowName("filter", i, item.field, props.fields, item.label);
@@ -52,9 +54,10 @@ export const SearchFiltersFormComponent = (props: SearchRowsProps) => {
         count={rows.length}
         editable={editable}
         buttonRef={buttonRef}
+        dragHandle={handle}
         onBlur={leaveGroup(path)}
         onMove={(delta) => {
-          update(moveRow(rows, i, delta));
+          update(moveTo(rows, i, i + delta));
           afterMove(i, delta, rows.length);
         }}
         onRemove={() => {
@@ -145,7 +148,18 @@ export const SearchFiltersFormComponent = (props: SearchRowsProps) => {
           <InlineError id={id("errors")}>
             {visible("") || visible("filters") ? listMessages(unmatched) : ""}
           </InlineError>
-          {rows.map(row)}
+          <SortableList
+            items={rows}
+            editable={editable}
+            spacing={Spacing.M}
+            name={(i) => rowName("filter", i, rows[i].field, props.fields, rows[i].label)}
+            onMove={(from, to) => {
+              update(moveTo(rows, from, to));
+              focus(`field-${to}`);
+            }}
+          >
+            {row}
+          </SortableList>
           {editable && (
             <AddRow
               label={text("lucenesuite.client.filters.add")}

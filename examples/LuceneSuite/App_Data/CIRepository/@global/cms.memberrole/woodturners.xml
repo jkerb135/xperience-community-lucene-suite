@@ -1,0 +1,7 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.memberrole>
+  <MemberRoleDescription>Created by the example on startup.</MemberRoleDescription>
+  <MemberRoleDisplayName>Woodturners</MemberRoleDisplayName>
+  <MemberRoleGUID>019001a9-8225-437c-9ee2-77287ec7ae3c</MemberRoleGUID>
+  <MemberRoleName>Woodturners</MemberRoleName>
+</cms.memberrole>

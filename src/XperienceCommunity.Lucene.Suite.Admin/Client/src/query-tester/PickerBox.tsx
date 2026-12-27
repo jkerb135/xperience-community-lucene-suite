@@ -41,7 +41,7 @@ export const PickerBox = ({ id, label, selectLabel, selectRef, onSelect, lead, c
         gap: Spacing.M,
         padding: Spacing.L,
         // Same border as the kit's dashed condition-builder box; the installed admin defines no border-radius token.
-        border: "1px dashed var(--color-border-default)",
+        border: `${Spacing.Micro} dashed var(--color-border-default)`,
         borderRadius: Spacing.S,
       }}
     >

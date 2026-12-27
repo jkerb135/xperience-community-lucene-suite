@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<lucenesuite.testvariant>
+  <Changes>
+    <![CDATA[{"rankingMethod":"Heartwood.TitleFirst"}]]>
+  </Changes>
+  <DisplayName>Titles first</DisplayName>
+  <TestID>
+    <GUID>8a3f6c21-4d7e-4b95-a0c2-6e1d9b3f5a74</GUID>
+    <ObjectType>lucenesuite.test</ObjectType>
+  </TestID>
+  <TrafficPercent>50</TrafficPercent>
+  <VariantKey>b</VariantKey>
+</lucenesuite.testvariant>

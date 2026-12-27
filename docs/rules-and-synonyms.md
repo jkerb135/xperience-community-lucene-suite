@@ -21,9 +21,9 @@ Open **Site search → Indexes → (index) → Rules**, **→ Synonyms** or **�
 | Action | Permission |
 |---|---|
 | See the lists and open a rule or synonym read-only | Site search → View |
-| Create, edit and delete rules | Site search → **Manage rules** |
-| Create, edit and delete synonyms | Site search → **Manage synonyms, stopwords and suggestions** |
-| Create, edit and delete stopword sets | Site search → **Manage synonyms, stopwords and suggestions** |
+| Create, edit, publish and delete rules | Site search → **Manage rules** |
+| Create, edit, publish and delete synonyms | Site search → **Manage synonyms, stopwords and suggestions** |
+| Create, edit, publish and delete stopword sets | Site search → **Manage synonyms, stopwords and suggestions** |
 
 Shortcuts from **Search reports**:
 
@@ -34,7 +34,7 @@ The query tester has the same shortcuts for the query you searched, and **Pin fo
 
 A shortcut only fills the new form; nothing is saved until you save it.
 
-If someone else saved the same rule or synonym after you opened it, your save is refused, so their change is not lost silently. On a rule, the status line at the top of the form then shows **This rule was changed by someone else.** with a **Reload** button. Reload asks first, because your unsaved changes are lost, and then loads their version.
+If someone else saved the same rule or synonym after you opened it, your save is refused, so their change is not lost silently. On a rule, **Status** at the top of the form then shows *This item was changed by someone else.* with a **Reload** button. Reload asks first, because your unsaved changes are lost, and then loads their version.
 
 After a successful save the rule form reloads with the saved rule, so you can keep editing and save again.
 
@@ -57,21 +57,21 @@ Without **Manage synonyms, stopwords and suggestions** you see the entries, the 
 
 ### The rules list
 
-**Rules** lists the index's rules with their Name, Priority, Status, Valid from (UTC), Valid until (UTC), Conditions and Actions. On a narrow screen the two date columns are hidden. The status is worked out when the list loads, checked in this order:
+**Rules** lists the index's rules with their Name, Priority, Status, **Published from (UTC)**, **Unpublish on (UTC)**, Conditions and Actions. On a narrow screen the two date columns are hidden. The status is worked out when the list loads:
 
 | Status | When |
 |---|---|
-| Disabled | **Enabled** is off |
-| Scheduled | Enabled, and **Valid from** is in the future |
-| Expired | Enabled, and **Valid until** has passed |
-| Active | Enabled and inside its validity window: the rule fires on matching searches |
+| Draft | Never published: the rule has no publish date and never fires |
+| Scheduled | Its publish date is in the future |
+| Published | Live: its publish date has passed and its unpublish date, if any, has not. The rule fires on matching searches |
+| Unpublished | Its unpublish date has passed, or it was unpublished |
 
-Each status shows as its name with its own icon, here and on the rule form.
+Each status shows as its name with its own icon, here and on the rule form: **Published** with a green check circle, **Draft** with a pencil, **Scheduled** with a clock and **Unpublished** with a minus circle. How a rule moves between them is described in [Publishing](#publishing).
 
 A rule that the index's running [A/B test](ab-tests) turns off or on for a variant has an *In test: (test)* tag after its name. Select the tag to open the test's results. The rule's own status doesn't change: the test turns it off or on only for that variant's visitors.
 
 - **Search by name** keeps the rules whose name contains the text, not case-sensitive.
-- The status buttons (**All**, **Active**, **Scheduled**, **Expired**, **Disabled**) filter by status. Each shows how many of the searched rules have that status.
+- The status buttons (**All**, **Draft**, **Scheduled**, **Published**, **Unpublished**) filter by status. Each shows how many of the searched rules have that status.
 - Click the **Name** or **Priority** header to sort. The default is priority, lowest first; ties are broken by rule id.
 - Show 25, 50 or 100 rules per page.
 - The search, status, sort, page and page size are kept per index for the browser tab's session, so returning from a rule shows the list as you left it. The selection is not kept.
@@ -80,18 +80,86 @@ With **Manage rules**, select rules with the row checkboxes to act on them toget
 
 | Bulk action | What it does |
 |---|---|
-| **Enable** | Enables the rules at once |
-| **Disable** | Asks first, then disables the rules. Disabled rules stay in the list. |
+| **Publish** | Drafts and unpublished rules go live now. Scheduled rules go live now and keep their unpublish date. Published rules are unchanged. Reports, for example, *3 rules published.* |
+| **Unpublish** | Asks first: *Published rules stop affecting searches now, and scheduled rules go back to drafts. Rules stay in the list, and you can publish them again at any time.* Then unpublishes them, for example *1 rule unpublished.* Drafts and unpublished rules are unchanged. |
 | **Change priority** | **Shift by** adds a whole number to each rule's priority (negative moves rules earlier). **Set to** gives every rule the same priority, 1 or more. Select **Apply** to change them. |
 | **Delete** | Asks first, naming up to three of the rules, then deletes them permanently |
 
-Each rule is changed on its own. A rule that someone else changed since the list loaded, that is no longer in the index, or whose shifted priority would drop below 1, is left unchanged; the page then reports how many rules could not be changed, with the first reason, for example *1 rule could not be disabled: it was changed by someone else. Reload and try again.* The other rules are changed. With **Select all … matching**, nothing is changed when the number of matching rules differs from the one you saw (*The matching rules changed. Reload and try again.*). A selection without it can hold at most 1,000 rules.
+Each rule is changed on its own. A rule that someone else changed since the list loaded, that is no longer in the index, or whose shifted priority would drop below 1, is left unchanged; the page then reports how many rules could not be changed, with the first reason, for example *1 rule could not be unpublished: it was changed by someone else. Reload and try again.* The other rules are changed. With **Select all … matching**, nothing is changed when the number of matching rules differs from the one you saw (*The matching rules changed. Reload and try again.*). A selection without it can hold at most 1,000 rules.
 
-Every bulk action is written to the event log (source `LuceneSuite`, event codes `RULES_BULK_ENABLE`, `RULES_BULK_DISABLE`, `RULES_BULK_PRIORITY` and `RULES_BULK_DELETE`) with each rule's values before and after.
+Every bulk action is written to the event log (source `LuceneSuite`, event codes `RULES_BULK_PUBLISH`, `RULES_BULK_UNPUBLISH`, `RULES_BULK_PRIORITY` and `RULES_BULK_DELETE`) with each rule's values before and after. A rule's publication is written as `draft`, `published from 2026-01-01 00:00:00Z` or `published from … until …`.
 
 Without **Manage rules**, the list has no checkboxes, no **Create rule** button and no delete action; **Edit** opens the rule read-only.
 
 An index without rules shows **No rules yet** with a link to **Search reports**, where most rules start from a query (see the [shortcuts from Search reports](#authoring-in-the-admin)). With **Manage rules** it also has a **Create rule** button.
+
+### Publishing
+
+Rules, synonyms, stopword sets and [curated suggestions](suggestions#suggestions-you-add) are published the way Kentico publishes content items. Searches use only the published ones, so you can prepare a change as a draft, publish it when it is ready, or schedule it to go live and to stop on given dates.
+
+| Status | Badge | Searches use it |
+|---|---|---|
+| **Draft** | Pencil | No. It was never published and has no publish date. |
+| **Scheduled** | Clock | Not yet. Its publish date is in the future. |
+| **Published** | Green check circle | Yes. Its publish date has passed and its unpublish date, if any, has not. |
+| **Unpublished** | Minus circle | No longer. Its unpublish date has passed, or it was unpublished. |
+
+The publish date is inclusive and the unpublish date exclusive. Statuses are checked on every search, so a scheduled item goes live, and stops, at its date without a save or a cache clear.
+
+Each item has one version. A new item is saved as a **Draft** and doesn't affect searches until you publish it. Selecting **Save** on a published item puts your changes live at once; there is no separate draft of a published item.
+
+**The status.** At the top of the edit form of all four types, **Status** shows the badge and, next to it, the dates in your local time:
+
+| Status | Detail |
+|---|---|
+| Scheduled | *Goes live (date) · until (date)* |
+| Published | *Since (date) · until (date)* |
+| Unpublished | *Since (date)*, the date it stopped |
+
+The *until* part is shown only when an unpublish date is set. On the create form it says *Save to publish.*: an item can be published once it is saved.
+
+**The actions** are a split button in the page's toolbar, beside **Save**, as in the content hub: a main action and a menu of more. The button is disabled, with the tooltip *Save to publish.*, while the form has unsaved changes, so what goes live is what you saved. Without the permission to edit the item, there is no button.
+
+| Status | Main action | Menu |
+|---|---|---|
+| Draft | **Publish** (primary) | **Publish and schedule…** |
+| Unpublished | **Publish** (primary) | **Publish and schedule…** |
+| Scheduled | **Publish now** | **Change schedule…**, **Cancel schedule** (back to Draft) |
+| Published | **Unpublish** | **Schedule unpublish…** |
+
+- **Publish** and **Publish now** put the item live at once. A scheduled item keeps its unpublish date.
+- **Unpublish** asks first: *Unpublish now?* — *Searches stop using it right away. You can publish it again at any time.*
+- **Publish and schedule…** and **Change schedule…** open a dialog with **Publish on** (required: *Choose when it goes live.*) and **Unpublish on** (optional: *Leave empty to keep it published.*). A **Publish on** date that has already passed publishes now. **Schedule unpublish…** has only **Unpublish on**; leaving it empty keeps the item published. You enter the dates in your local time, as the dialog says (*In your local time.*), and select **Schedule** to apply them. **Unpublish on** must be later than **Publish on** (*Unpublish on must be later than Publish on.*) and in the future (*Unpublish on must be in the future.*).
+
+After an action the page reloads with the new status and a message:
+
+| Action | Message |
+|---|---|
+| Publish, Publish now | *Published.* |
+| Publish and schedule, Change schedule | *Publishing scheduled.* |
+| Cancel schedule | *Schedule canceled. It is a draft again.* |
+| Unpublish | *Unpublished.* |
+| Schedule unpublish | *Unpublish date saved.* |
+
+An action is refused, and nothing changes, when a dialog shows one of these messages:
+
+| Message | Why |
+|---|---|
+| *Someone else changed this item. Reload to see the latest version, then try again.* (with **Reload**) | The item was saved by someone else since the page loaded. |
+| *The status changed since this page loaded. Reload to see it.* (with **Reload**) | The action no longer fits the status, for example the schedule has gone live meanwhile. |
+| *This item no longer exists. It may have been deleted.* | The item was deleted. |
+
+Publishing needs the same permission as saving: **Manage rules** for rules, **Manage synonyms, stopwords and suggestions** for synonyms, stopword sets and curated suggestions. Without it the form shows the status and dates but the toolbar has no publish button.
+
+A publish action is a change like any other: it is written to the event log with the item's `RULE_UPDATE`, `SYNONYM_UPDATE`, `STOPWORD_SET_UPDATE` or `CURATED_SUGGESTION_UPDATE` code.
+
+#### Dates and time zones
+
+- **In the schedule dialog and the status:** you enter and see the dates in your own time zone. The item goes live and stops at exactly that moment, wherever the server is.
+- **In the rules list and the event log:** the same moment in UTC.
+- **In the database:** the server's local time, like every date Kentico stores. All servers of a web farm must therefore run in the same time zone. If you move the site to a server in another time zone with a copy of its database, or change the server's time zone, the stored dates mean other moments: check the scheduled items and change their schedule to the right dates.
+- **In CI/CD files:** UTC. Kentico converts the dates when it stores and restores the files, so an item keeps its moment on a server in another time zone.
+- **When the server's clocks change:** in the hour that repeats in autumn, the stored date can't say which of the two passes you meant, and it counts as the second one, in standard time. An item that should go live in the first pass goes live an hour later. Avoid that hour, or check the date after scheduling. Servers that run in UTC have no such hour.
 
 ## Rules
 
@@ -99,32 +167,21 @@ An index without rules shows **No rules yet** with a link to **Search reports**,
 
 Select **Create rule** on the [rules list](#the-rules-list), or **Edit** on a rule's row, fill in the form and select **Save**.
 
-The form has three sections: **General** (Name to Valid until), **Conditions** and **Actions**. Above them, **Status** shows what the rule would do now with the values in the form, before you save: **Active** · fires on matching searches, **Scheduled** · starts *date* UTC, **Expired** · ended *date* UTC, or **Disabled**. It is worked out the same way as in the [rules list](#the-rules-list).
+The form has three sections: **General** (Name to Priority), **Conditions** and **Actions**. Above them, **Status** shows the rule's publish status; the publish button is in the toolbar beside **Save** ([Publishing](#publishing)).
 
 | Field | Default | Meaning |
 |---|---|---|
 | Name | | Shown in lists, the query tester and nowhere on the site |
 | Description | | Notes |
-| Enabled | on | A disabled rule never fires |
 | Priority | 10 | ≥ 1. 1 runs first. When two rules pin to the same position, the earlier rule wins. Ties are broken by rule id. |
-| Valid from | empty | The rule fires from this time on (inclusive), entered in your local time; the status line shows it in UTC. Empty: no start. |
-| Valid until | empty | The rule stops firing at this time (exclusive), entered in your local time; the status line shows it in UTC. Must be later than Valid from. Empty: no end. |
 | Conditions | none | When the rule fires; see [Conditions](#conditions) |
 | Actions | none | What the rule does to the results; see [Actions](#actions) |
 
-A rule needs at least one action. Enabled and validity are checked on every search, so a scheduled rule starts and stops on time without a cache clear.
+A rule needs at least one action. A new rule is saved as a **Draft** and fires only once you publish it. Saving a published rule changes what searches do at once.
 
 Without **Manage rules**, the rule opens read-only: every condition and action shows its values, and there are no **Add** or remove buttons.
 
-When the index's running [A/B test](ab-tests) changes the rule, a note under **Status**, before the status line, says what it does, one line per variant, for example *Variant B of "Gouge banner off" turns this rule off for its visitors while the test runs.* or *… turns this rule on for its visitors while the test runs.* You can still edit and save the rule. Disabling a rule the test turns off, or enabling one it turns on, removes that difference between the variant and the control, and the test's results then warn about it ([A/B tests › Read the results](ab-tests#read-the-results)).
-
-#### Dates and time zones
-
-- **In the form:** you enter and see both dates in your own time zone. The rule starts and ends at exactly that moment, wherever the server is.
-- **In the status line, the rules list and the event log:** the same moment in UTC.
-- **In the database:** the server's local time, like every date Kentico stores. All servers of a web farm must therefore run in the same time zone. If you move the site to a server in another time zone with a copy of its database, or change the server's time zone, the stored dates mean other moments: check the scheduled rules and save them again with the right dates.
-- **In CI/CD files:** UTC. Kentico converts the dates when it stores and restores the files, so a rule keeps its moment on a server in another time zone.
-- **When the server's clocks change:** in the hour that repeats in autumn, the stored date can't say which of the two passes you meant, and it counts as the second one, in standard time. A rule that should start in the first pass starts an hour later. Avoid that hour, or check the date after saving. Servers that run in UTC have no such hour.
+When the index's running [A/B test](ab-tests) changes the rule, a note above **Status** says what it does, one line per variant, for example *Variant B of "Gouge banner off" turns this rule off for its visitors while the test runs.* or *… turns this rule on for its visitors while the test runs.* You can still edit, save, publish and unpublish the rule. Unpublishing a rule the test turns off, or publishing one it turns on, removes that difference between the variant and the control, and the test's results then warn about it ([A/B tests › Read the results](ab-tests#read-the-results)).
 
 ### Conditions
 
@@ -186,7 +243,7 @@ A *Contact group* card holds 1–20 contact groups; **Add contact group** adds o
 What the visitor's contact groups are:
 
 - Only contacts that already exist count. The Suite never creates a contact to read its groups, so a visitor without a contact (for example before consenting to tracking) is in no group.
-- Membership is read when a rule with a *Contact group* condition is checked, and cached per contact for 5 minutes or until a contact group or its members change. A search whose enabled rules have no such condition reads no groups.
+- Membership is read when a rule with a *Contact group* condition is checked, and cached per contact for 5 minutes or until a contact group or its members change. A search whose published rules have no such condition reads no groups.
 - Page preview, Page Builder and the admin's own searches (rule and search previews, the query tester) never use the editor's contact: there the visitor is in no group, except for the groups you choose in the [query tester](#search-as-a-visitor).
 - When the groups can't be read, the search still runs: *Contact group* conditions don't match, and a warning is logged at most once a minute, without the visitor's data.
 
@@ -199,7 +256,7 @@ A *Member is in role* card holds 1–20 member roles; **Add member role** adds o
 What the visitor's membership is:
 
 - A visitor is a member while signed in to the site. Anonymous visitors match neither condition.
-- A member's roles are read only when a rule with a *Member is in role* condition is checked for a signed-in visitor, and cached for 5 minutes or until a member, role or role assignment changes. A search whose enabled rules have no member condition reads nothing.
+- A member's roles are read only when a rule with a *Member is in role* condition is checked for a signed-in visitor, and cached for 5 minutes or until a member, role or role assignment changes. A search whose published rules have no member condition reads nothing.
 - Page preview, Page Builder and the admin's own searches (rule and search previews, the query tester) never treat the editor as a member: neither condition matches there, unless the query tester [assumes](#assume-visitor) it.
 - When the roles can't be read, the search still runs: *Member is in role* conditions don't match, and a warning is logged at most once a minute, without the member's data. Nothing about the member is stored.
 
@@ -258,7 +315,7 @@ All pins of a rule share one **Pin** card, all hides one **Hide** card and all b
 - An item already ranked elsewhere moves to its pinned position; it is never listed twice. For multilingual indexes, every language document of the item is one pin.
 - A pin past the end of the results is appended.
 - A pin is skipped when the item is not in the index, when any fired rule hides it, or, with **Pinned items must match the applied filters** on, when it does not match the request's filters: its facet filters and any filters the site's code adds to the search.
-- A pin is always skipped when the site's access filter excludes the item, for example content only members may see, whatever **Pinned items must match the applied filters** says. Developers set this filter; see [Custom search code › Filters, access filter and sort](custom-search-code#filters-access-filter-and-sort).
+- A pin is always skipped when the site's access filter excludes the item, for example content only members may see, whatever **Pinned items must match the applied filters** says. Developers set this filter; see [Custom search code › Decide what visitors may see](custom-search-code#decide-what-visitors-may-see).
 - In the query tester, a pinned result has a **Pinned #n** tag whose tooltip names the rule.
 
 On the **Pin** card, **Pin items** searches the index (rules off, no analytics; the first 20 results) to pick items. Each pinned item shows its title and a **Position** field; new pins take the lowest free positions. An item that has left the index has a **Not in this index** tag. **Pin in a new rule** on the Search reports **Top clicked items** card opens a new rule with that item already pinned at position 1; **Pin for this query** in the query tester does the same and adds the query as the condition.
@@ -351,13 +408,13 @@ The editor checks these with the same rules the search uses, while you type: a m
 |---|---|
 | Terms | Two-way: `laptop ⇔ notebook`. One-way: `tv → television`, with the input term before the arrow. |
 | Kind | *Two-way* or *One-way* |
-| Enabled | *Yes* or *No* |
+| Status | **Draft**, **Scheduled**, **Published** or **Unpublished**, with their badges ([Publishing](#publishing)). Searches use only published synonyms. |
 | Last modified (UTC) | When the synonym was last saved |
 
 - **Find a synonym:** type part of a term or of an input term in the list's search box.
-- **Sort:** select the **Kind**, **Enabled** or **Last modified (UTC)** header.
+- **Sort:** select the **Kind** or **Last modified (UTC)** header.
 - **Open a synonym:** select its row. Without **Manage synonyms, stopwords and suggestions** it opens read-only.
-- **Delete a synonym:** select the delete action (the bin) on its row and confirm. The synonym is removed permanently and its row leaves the list; the next search no longer uses it. To stop using a synonym without losing it, open it, clear **Enabled** and save.
+- **Delete a synonym:** select the delete action (the bin) on its row and confirm. The synonym is removed permanently and its row leaves the list; the next search no longer uses it. To stop using a synonym without losing it, open it and select **Unpublish** ([Publishing](#publishing)).
 
 *Invalid — open to fix* in place of the terms marks a synonym whose stored terms break the rules below; searches skip it until you open it, correct it and save.
 
@@ -365,14 +422,13 @@ Without **Manage synonyms, stopwords and suggestions**, the list has no **Create
 
 ### The synonym form
 
-On the [synonyms list](#the-synonyms-list), select **Create synonym**, or open a synonym. Fill in the form and select **Save**.
+On the [synonyms list](#the-synonyms-list), select **Create synonym**, or open a synonym. Fill in the form and select **Save**. A new synonym is saved as a **Draft**: select **Publish** beside **Save** for searches to use it ([Publishing](#publishing)).
 
 | Field | Meaning |
 |---|---|
 | Kind | **Two-way: every term finds the others** or **One-way: the input term finds the terms**, side by side |
 | Input term | One-way only: the term that expands. Searches for the terms below do not find it. |
 | Terms | Two-way: 2–20 terms. One-way: 1–20 terms. Added and removed as described in [Term and word lists](#term-and-word-lists). |
-| Enabled | Disabled synonyms are not loaded |
 
 Each term or input term: at most 100 characters and 5 words, with at least one letter or digit. Terms must be distinct from each other and from the input term, ignoring case and edge punctuation.
 
@@ -407,7 +463,7 @@ The query tester lists each variant in its **Synonyms** step, as `term → repla
 
 ## Stopwords
 
-A stopword set is a named list of words that are removed from the query text of one index before it is searched: filler such as `buy`, `cheap` or `online`, or a brand name every product carries. Each set holds up to 1 000 single words of at most 50 characters. Disabled sets and sets that fail validation are not loaded; an invalid set is logged at most once a minute per index.
+A stopword set is a named list of words that are removed from the query text of one index before it is searched: filler such as `buy`, `cheap` or `online`, or a brand name every product carries. Each set holds up to 1 000 single words of at most 50 characters. Only published sets are loaded, and a set that fails validation is skipped; an invalid set is logged at most once a minute per index.
 
 Unless the site's developers set the index up differently, common English words such as `the` and `a` are already ignored. Stopword sets matter for words of your own field, such as product or brand words, and for other languages.
 
@@ -432,9 +488,9 @@ With the stopwords `buy` and `the` and the synonym `the matrix → matrix film`,
 
 ### Managing stopword sets
 
-Open **Site search → Indexes → (index) → Stopwords**. The list shows each set's **Name**, its **Words** (the count and the first three words, for example `3 words: buy, cheap, shoes`), **Enabled** and **Last modified (UTC)**, newest first. Search the list by a name or by a word. Anyone with Site search → View can open a set read-only; creating, editing and deleting sets needs **Manage synonyms, stopwords and suggestions**, the same permission as synonyms.
+Open **Site search → Indexes → (index) → Stopwords**. The list shows each set's **Name**, its **Words** (the count and the first three words, for example `3 words: buy, cheap, shoes`), **Status** (**Draft**, **Scheduled**, **Published** or **Unpublished**) and **Last modified (UTC)**, newest first. Search the list by a name or by a word. Anyone with Site search → View can open a set read-only; creating, editing, publishing and deleting sets needs **Manage synonyms, stopwords and suggestions**, the same permission as synonyms.
 
-To add a set, select **Create stopword set**, fill in the form and select **Save**. The set's edit page opens.
+To add a set, select **Create stopword set**, fill in the form and select **Save**. The set's edit page opens with the set as a **Draft**; select **Publish** beside **Save** for searches to use it ([Publishing](#publishing)).
 
 | Field | Meaning |
 |---|---|
@@ -442,7 +498,6 @@ To add a set, select **Create stopword set**, fill in the form and select **Save
 | Language | Language preset only: the language whose list the set starts with |
 | Name | Up to 200 characters, shown in the list and in the query tester. Required for an empty set. With a language preset, leave it empty to name the set after the language, such as *German stopwords*. |
 | Words | Empty set only, and on the edit page. Each word: one word only, at most 50 characters, with a letter or digit, no duplicates (ignoring case and edge punctuation). Up to 1 000 words, added and removed as described in [Term and word lists](#term-and-word-lists). |
-| Enabled | Disabled sets are not loaded |
 
 **Language preset** fills the new set with a ready-made list of one language: Arabic, Armenian, Basque, Brazilian Portuguese, Bulgarian, Catalan, Czech, Danish, Dutch, English, Finnish, French, Galician, German, Greek, Hungarian, Indonesian, Irish, Italian, Latvian, Norwegian, Persian, Portuguese, Romanian, Russian, Sorani, Spanish, Swedish and Turkish. Choose a language and save; the set opens with the language's words, which you can edit.
 
@@ -494,6 +549,7 @@ Who the search runs as and which steps it runs are set in the **Search settings*
 
 - **Visitor**: who the search runs as ([Search as a visitor](#search-as-a-visitor)).
 - **Assumed conditions**: conditions the search treats as met ([Assume visitor](#assume-visitor)).
+- **Access filters**, when your developers limit what visitors may see in this index: each filter's rule, and other values to try for its fields ([Test an access filter](#test-an-access-filter)).
 - **Language**, on an index with several languages ([Test in one language](#test-in-one-language)).
 - **Test variant**, while an A/B test of the index runs ([A/B tests › Check a variant in the query tester](ab-tests#check-a-variant-in-the-query-tester)).
 - In the **Results** view, **Search steps**: the switches **Apply rules**, **Apply synonyms**, **Apply stopwords** and **Apply typo tolerance** ([Results](#results)).
@@ -542,6 +598,22 @@ How a rule's condition counts as met:
 
 In **Compare**, each column can assume its own conditions ([Compare](#compare)).
 
+### Test an access filter
+
+Your site's code can limit what each visitor may see, for example to the articles already published or to their own company's products. The query tester then shows an **Access** step after each search. Select it to read each filter's rule, such as *Shows Type = Product or Published up to 2026-12-19 23:59 UTC.*
+
+The tester searches without a signed-in visitor. To see what another visitor, or the same visitor on another day, gets:
+
+1. Open **Search settings** and go to **Access filters**.
+2. Enter the values to try, one per line, or a first and last day for a date. Empty boxes keep the filter's own values.
+3. Select **Apply**. The results change, the **Access** step shows the rule with your values, and a chip such as *Assumed access: Published up to 2027-01-31* stays above the results. Its × goes back to the filter's own values.
+
+Nothing is saved, and visitors are not affected.
+
+When the step reads **Access: failed**, a filter could not be applied and the search shows nothing, here and on the site. Select the step to see which filter it is and why.
+[Ask a developer to check the access filter](custom-search-code#when-a-filter-cant-be-applied)
+{: .developer }
+
 ### Test in one language
 
 On an index with several languages, **Language** in **Search settings** chooses the language the search runs in. It starts at **All languages**, which searches every language at once; a visitor never does that, because a page searches in its own language only ([Localization › Indexes with several languages](localization#indexes-with-several-languages)). To see the results a visitor of a page in one language gets, open **Search settings**, choose the language under **Language** by its name in **Languages**, and select **Apply**. The chip *Language:* with its name shows in **Applied filters:**; its × goes back to **All languages**.
@@ -559,9 +631,10 @@ A summary card above the results shows **Total hits** and **Elapsed** (milliseco
 | Step | The number counts | Details |
 |---|---|---|
 | **Synonyms** | Variants added to the search | **Synonyms applied**: one tag per variant, `term → replacement`, that opens the synonym |
-| **Stopwords** | Words removed from the query | **Stopwords removed**: one tag per word, as typed. The tag opens the enabled set that removed the word (the first by name when several contain it); a word whose set was deleted or disabled since is shown without a link |
+| **Stopwords** | Words removed from the query | **Stopwords removed**: one tag per word, as typed. The tag opens the published set that removed the word (the first by name when several contain it); a word whose set was deleted or unpublished since is shown without a link |
 | **Rules** | Rules that fired | **Fired rules**: one chip per rule with an icon for what it mainly does (pin, boost, hide or custom data, the first that applies), its name and a summary of its actions such as `2 pins, 1 boost`. The chip opens the rule. Custom data is shown below the chips as JSON. A rule deleted since is shown as *(deleted)*, without a link. **Skipped rules**: see below |
 | **Corrections** | Words corrected by typo tolerance | **Corrections**: one tag per corrected word, `typed → corrected` |
+| **Access** | Access filters of your site's code; the step is there only when the index has some | **Access filters**: each filter's rule in words ([Test an access filter](#test-an-access-filter)) |
 
 ![The query tester after a search for "chisel": the Rules step is open and lists two fired rules, "Retired: hide the Hook-and-Loop Sanding Kit · 1 hide" and "Winter workshop sale: feature Ironbark · Feature a brand", above the results Taming the skew chisel and Ironbark 1" Oval Skew](assets/images/admin/query-tester-developer-rule.png)
 
@@ -584,7 +657,7 @@ Each step shows one of three things:
 
 - **a number**: the step ran. **0** means it changed nothing in this search;
 - **off**: its switch under **Search steps** in **Search settings** is off, so the search ran without it;
-- **failed**: the step could not be applied, so the search ran without it. A warning below the steps says what was searched instead.
+- **failed**: the step could not be applied, so the search ran without it; when it is the **Access** step, the search shows nothing. A warning below the steps says what was searched instead.
 
 When the search has a correction, the **Did you mean** line follows the steps ([Did you mean in the query tester](suggestions#did-you-mean-in-the-query-tester)).
 
@@ -596,7 +669,7 @@ If a search fails, **Search failed** offers **Try again**, which repeats the sam
 
 To see the results without a step, open **Search settings**, turn off its switch under **Search steps** (**Apply rules**, **Apply synonyms**, **Apply stopwords** or **Apply typo tolerance**) and select **Apply**. **Apply typo tolerance** starts as the index has it set; the other three start on. Each changed step shows as a chip, such as *Rules off*; its × turns the step back.
 
-If your site's code narrows or orders its searches, for example to show only in-stock products or only what members may see, results here can differ from the site's. **Developer filters** adds those filters and that order to the tester's searches, in both Results and Compare.
+If your site's code narrows or orders its searches, for example to show only in-stock products, results here can differ from the site's. **Developer filters** adds those filters and that order to the tester's searches, in both Results and Compare.
 
 With **Language** at **All languages**, the tester searches every language of the index, so its total can be higher than a page's; choose the page's language in **Search settings** to match it ([Test in one language](#test-in-one-language)).
 

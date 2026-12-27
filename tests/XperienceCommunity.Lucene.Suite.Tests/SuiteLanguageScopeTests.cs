@@ -83,12 +83,12 @@ public sealed class SuiteLanguageScopeTests
     }
 
     [Fact]
-    public void ADocument_MustMatchTheLanguageTheAccessFilterAndTheShowOnlyRestriction()
+    public void ADocument_MustMatchTheLanguageTheVisitorsAccessAndTheShowOnlyRestriction()
     {
         var response = Search(Request() with
         {
             LanguageName = "de",
-            AccessFilter = new TermQuery(new Term("Kind", "tools")),
+            VisitorAccess = TestAccess.Only(new TermQuery(new Term("Kind", "tools"))),
             ShowOnly = new TermQuery(new Term("Shelf", "a")),
         });
 
@@ -506,7 +506,7 @@ public sealed class SuiteLanguageScopeTests
     private static SuiteSearchRequest Request(string query = "chisel") => new() { IndexName = Index, Query = query, TrackAnalytics = false, PageSize = 20 };
 
     private static RuleDefinition Pin(Guid item, int position, bool respectFilters, int id = 1) =>
-        new(id, Index, id, true, null, null, [], new RuleActions([new RulePin(item, position)], [], [], null, respectFilters));
+        new(id, Index, id, Publication.Always, [], new RuleActions([new RulePin(item, position)], [], [], null, respectFilters));
 
     private static SuiteSearchResponse Search(SuiteSearchRequest request, params RuleDefinition[] rules) =>
         Service(rules).SearchWithRules(request, executor => executor.Search(request, Analyzer, Faceted.Searcher, Faceted.DrillSideways, Faceted.Config));
@@ -541,7 +541,7 @@ public sealed class SuiteLanguageScopeTests
         return new HookedSearch(new SuiteSearchServiceDependencies(
             new OneIndex(TestIndexes.Named(Index, typeof(DefaultLuceneIndexingStrategy), Analyzer)),
             new CountingSearch(Faceted.Searcher),
-            new ServiceCollection().AddSingleton<DefaultLuceneIndexingStrategy>().BuildServiceProvider(),
+            new ServiceCollection().AddSingleton<DefaultLuceneIndexingStrategy>().AddSiteAccess().BuildServiceProvider(),
             new DefaultSearchQueryFactory(Options.Create(options)),
             new FixedIndexSettings(options),
             new FixedRules([]),

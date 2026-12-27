@@ -104,7 +104,7 @@ When a search finds too few results, the results page can offer one corrected se
 
 ## Response times
 
-The **Response time** card shows how long searches took:
+The **Response time** card shows how long searches took, as three cards and a chart of the searches in each step:
 
 | Number | Meaning |
 |---|---|
@@ -113,7 +113,7 @@ The **Response time** card shows how long searches took:
 | **p99** | 99 of 100 searches took at most this long |
 
 - **Steps:** times are counted in steps, so a number is one of *≤ 10 ms*, *≤ 25 ms*, *≤ 50 ms*, *≤ 100 ms*, *≤ 250 ms*, *≤ 500 ms*, *≤ 1 s*, *≤ 2.5 s*, *≤ 5 s* or *over 5 s*. A p95 of *≤ 250 ms* means that 95 of 100 searches took 250 ms or less.
-- **Details:** **Response-time details** opens the number of searches in each step.
+- **Chart:** the column chart under the cards counts the searches in each step; hover a column for its count, or turn on **Show as table**.
 - **Per query:** the **p95** column of **Search terms** shows it for each query.
 - **No times:** the card shows **—** when the period has no searches with a known response time.
 
@@ -121,9 +121,9 @@ The **Response time** card shows how long searches took:
 
 **Site search → Indexes → (index) → Search reports** shows these numbers for the chosen period.
 
-![The Search reports tab for the last 30 days: the Source, Segment and Language filters, the Key metrics tiles with No-result rate selected, the Trend card with its daily chart, and the Search funnel from 3,164 searches to 64 converted]({{ "/assets/images/admin/search-reports-overview.png" | relative_url }})
+![The Search reports tab for the last 30 days: the Source, Segment and Language filters, the Key metrics tiles with No-result rate selected, the Trend card with its daily chart, and the Search funnel from 2,701 searches to 54 converted]({{ "/assets/images/admin/search-reports-overview.png" | relative_url }})
 
-- **Key metrics:** each tile shows a metric, its change from the previous period and a sparkline of its daily values in the period. The **Volume** tiles are **Searches** and **Session-days**; the **Quality** tiles are the [rates](#rates-and-deltas). Select a tile to chart that metric in the **Trend** card, where **Show as table** lists each day's value and **Show breakdown** compares the days of the period. Some tiles also [list the queries behind the number](#from-a-tile-to-its-queries). The **Did you mean helped** tile is described [below](#did-you-mean-helped-tile).
+- **Key metrics:** each tile shows a metric, what it measures, its change from the previous period and a sparkline of its daily values in the period. Hover a day in the **Trend** chart for its value. The **Volume** tiles are **Searches** and **Session-days**; the **Quality** tiles are the [rates](#rates-and-deltas). Select a tile to chart that metric in the **Trend** card, where **Show as table** lists each day's value and **Show breakdown** compares the days of the period. Some tiles also [list the queries behind the number](#from-a-tile-to-its-queries). The **Did you mean helped** tile is described [below](#did-you-mean-helped-tile).
 - **Search terms:** the query table. **Top**, **No results**, **Lowest CTR**, **Slowest** and **Did you mean** choose the [sort order](#queries-and-other). **Did you mean** also changes the columns; see [The Did you mean view](#the-did-you-mean-view). The Searches, No results and CTR columns show a data bar next to the number: Searches is relative to the largest count on the page; No results and CTR are rates from 0 to 100 %.
 - **Search funnel:** how many searches reach each step; see [Search funnel](#search-funnel).
 - **Source:** counts only the searches of one search or search box; see [Source](#source).
@@ -149,7 +149,7 @@ A line above the table then names the tile, for example **Showing queries for: N
 
 ### Search funnel
 
-The **Search funnel** card shows where searches stop, as one column per step:
+The **Search funnel** card shows where searches stop, as one bar per step:
 
 | Step | Searches counted |
 |---|---|
@@ -158,7 +158,7 @@ The **Search funnel** card shows where searches stop, as one column per step:
 | **Clicked** | Searches with at least one result click |
 | **Converted** | Searches followed by a conversion; shown only when the period has one |
 
-- **Between the steps:** a label gives the share that went on, such as **82.0% found results**. Its tooltip gives the number that did not.
+- **Share that went on:** the label after each bar gives the count and the share that reached it from the step before, such as **2,755 · 87.1% found results**. Hovering the bar gives the number that did not.
 - **Converted is a share of all searches**, not of the clicked ones: a conversion counts for its search with or without a click.
 - **Period, source and language:** the funnel follows all three, like the tiles.
 

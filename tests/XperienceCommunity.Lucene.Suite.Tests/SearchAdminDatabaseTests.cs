@@ -273,12 +273,6 @@ public sealed class SearchAdminDatabaseTests
         CacheHelper.TouchKey($"{SearchDefinitionInfo.OBJECT_TYPE}|all");
     }
 
-    /// <summary>Grants or denies every permission.</summary>
-    private sealed class Permission(bool granted) : IUIPermissionEvaluator
-    {
-        public Task<UIPermissionEvaluationResult> Evaluate(string permission) => Task.FromResult(new UIPermissionEvaluationResult(granted));
-    }
-
     /// <summary>A provider that runs a competing write just before each save, then saves through the real provider.</summary>
     public class Racing : DispatchProxy
     {

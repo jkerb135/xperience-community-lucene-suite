@@ -20,17 +20,20 @@ public sealed record SuiteRule
     /// <summary>Optional notes.</summary>
     public string? Description { get; init; }
 
-    /// <summary>Whether the rule can fire.</summary>
-    public bool Enabled { get; init; } = true;
-
     /// <summary>1 or greater; 1 runs first, and earlier rules win pin conflicts.</summary>
     public int Priority { get; init; } = 10;
 
-    /// <summary>Inclusive UTC start of the validity window; null is unbounded. A local time is refused.</summary>
-    public DateTime? ValidFromUtc { get; init; }
+    /// <summary>
+    /// When the rule goes live (inclusive), in UTC; null keeps it a draft that never fires. A date in the future schedules it. A local time is
+    /// refused.
+    /// </summary>
+    public DateTime? PublishedFromUtc { get; init; }
 
-    /// <summary>Exclusive UTC end of the validity window, later than <see cref="ValidFromUtc"/>; null is unbounded. A local time is refused.</summary>
-    public DateTime? ValidUntilUtc { get; init; }
+    /// <summary>
+    /// When the rule stops firing (exclusive), in UTC, later than <see cref="PublishedFromUtc"/>; null keeps it live. Needs
+    /// <see cref="PublishedFromUtc"/>. A local time is refused.
+    /// </summary>
+    public DateTime? PublishedUntilUtc { get; init; }
 
     /// <summary>Whether any or all of <see cref="Groups"/> must match.</summary>
     public RuleMatch Match { get; init; } = RuleMatch.Any;

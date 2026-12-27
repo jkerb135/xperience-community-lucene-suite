@@ -76,19 +76,6 @@ export const addRow = (rows: readonly WeightRow[], maxFields: number): WeightRow
 /** Rows without the row at index. */
 export const removeRow = (rows: readonly WeightRow[], index: number): WeightRow[] => rows.filter((_, i) => i !== index);
 
-/**
- * Rows with the row at index moved by delta places (−1 up, +1 down); a move past either end changes nothing.
- * @returns The new rows.
- */
-export const moveRow = (rows: readonly WeightRow[], index: number, delta: number): WeightRow[] => {
-  const target = index + delta;
-  if (index < 0 || index >= rows.length || target < 0 || target >= rows.length) {
-    return [...rows];
-  }
-  const next = [...rows];
-  [next[index], next[target]] = [next[target], next[index]];
-  return next;
-};
 
 /**
  * Checks every row with the server's rules: field required, at most the name limit, not a duplicate of an earlier

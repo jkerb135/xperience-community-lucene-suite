@@ -7,6 +7,7 @@ using Kentico.Xperience.Admin.Base.Forms.Internal;
 using Kentico.Xperience.Lucene.Core.Indexing;
 
 using XperienceCommunity.Lucene.Suite.Admin;
+using XperienceCommunity.Lucene.Suite.Admin.Publishing;
 using XperienceCommunity.Lucene.Suite.Admin.Resources;
 using XperienceCommunity.Lucene.Suite.Admin.Rules;
 using XperienceCommunity.Lucene.Suite.Admin.Synonyms;
@@ -109,12 +110,15 @@ public abstract class SynonymEditPageBase(
     /// <inheritdoc />
     public override async Task ConfigurePage()
     {
-        if (!(await permissionEvaluator.Evaluate(SiteSearchPermissions.MANAGE_SYNONYMS)).Succeeded)
+        bool canManage = (await permissionEvaluator.Evaluate(SiteSearchPermissions.MANAGE_SYNONYMS)).Succeeded;
+        if (!canManage)
         {
             PageConfiguration.EditMode = FormEditMode.ReadOnly;
             PageConfiguration.SubmitConfiguration.Visible = false;
         }
 
+        // Publish sits beside Save in the toolbar, like in the content hub.
+        PublishEditTemplateAction.AddTo(PageConfiguration, EditedSynonymId is { } id ? FindSynonym(id) : null, canManage, DateTime.UtcNow);
         await base.ConfigurePage();
     }
 
@@ -130,6 +134,28 @@ public abstract class SynonymEditPageBase(
     [PageCommand(Permission = SiteSearchPermissions.MANAGE_SYNONYMS)]
     public Task<ICommandResponse<RuleJsonValidationResult>> ValidateTerms(SynonymTermsValidationArguments arguments) =>
         Task.FromResult(ResponseFrom(new RuleJsonValidationResult(SynonymFieldErrors.Terms(arguments.Kind, arguments.Input, arguments.Value))));
+
+    /// <summary>Gives the status line the edited synonym.</summary>
+    protected override async Task<ICollection<IFormItem>> GetFormItems()
+    {
+        var items = await base.GetFormItems();
+        PublishStatusFormComponent.Configure(
+            items, EditedSynonymId is { } id ? FindSynonym(id) : null, DateTime.UtcNow);
+        return items;
+    }
+
+    /// <summary>Publishes, schedules or unpublishes the saved synonym.</summary>
+    /// <param name="arguments">The action, the version the page loaded and the dates of a schedule.</param>
+    /// <returns>A reload of the page with a success message; why nothing changed, shown by the toolbar's publish button.</returns>
+    [PageCommand(Permission = SiteSearchPermissions.MANAGE_SYNONYMS)]
+    public Task<ICommandResponse> Publish(PublishArguments arguments)
+    {
+        var item = EditedSynonymId is { } id ? FindSynonym(id) : null;
+        var outcome = PublishCommand.Run(item, arguments, DateTime.UtcNow, () => synonyms.Set(item!));
+        return Task.FromResult<ICommandResponse>(outcome.Refused is { } refused
+            ? ResponseFrom(refused)
+            : NavigateTo(EditUrl(item!.SynonymID), refetchAllTemplates: true).AddSuccessMessage(outcome.Message!));
+    }
 
     /// <inheritdoc />
     protected override async Task<ICommandResponse> ProcessFormData(SynonymEditModel model, ICollection<IFormItem> formItems)
@@ -155,19 +181,22 @@ public abstract class SynonymEditPageBase(
             return await Failure(formItems, string.Join(" ", parsed.Errors.Select(error => LuceneSuiteAdminResources.Format("lucenesuite.admin.common.patherror", error.Path, LuceneSuiteAdminResources.Message(error)))));
         }
 
-        SynonymEditMapping.Apply(definition, model.Enabled, stored).CopyTo(synonym);
+        SynonymEditMapping.Apply(definition, stored).CopyTo(synonym);
         synonyms.Set(synonym);
 
         // Kentico's client ignores the items of a successful submit, so an edit reloads the page (refetched even at the same URL) to get the new version token.
-        string url = pageLinkGenerator.GetPath<SynonymEditPage>(new PageParameterValues
-        {
-            { typeof(SearchTuningSectionPage), IndexIdentifier },
-            { typeof(SynonymEditPage), synonym.SynonymID },
-        });
-        return NavigateTo(url, refetchAllTemplates: EditedSynonymId is not null).AddSuccessMessage(EditedSynonymId is null
+        return NavigateTo(EditUrl(synonym.SynonymID), refetchAllTemplates: EditedSynonymId is not null).AddSuccessMessage(EditedSynonymId is null
             ? LuceneSuiteAdminResources.Get("lucenesuite.admin.synonyms.edit.created")
             : LuceneSuiteAdminResources.Get("lucenesuite.admin.synonyms.edit.saved"));
     }
+
+    /// <summary>The edit page of a synonym of this page's index.</summary>
+    /// <param name="synonymId">The synonym.</param>
+    private string EditUrl(int synonymId) => pageLinkGenerator.GetPath<SynonymEditPage>(new PageParameterValues
+    {
+        { typeof(SearchTuningSectionPage), IndexIdentifier },
+        { typeof(SynonymEditPage), synonymId },
+    });
 
     private SynonymInfo? FindSynonym(int synonymId) =>
         SynonymOwnership.Find(synonyms, synonymId, indexManager.GetIndex(IndexIdentifier)?.IndexName ?? string.Empty);

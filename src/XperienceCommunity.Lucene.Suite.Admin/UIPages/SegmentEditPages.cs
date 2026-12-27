@@ -207,7 +207,7 @@ public abstract class SegmentEditPageBase(
     /// <returns>The JSON the editor and the database hold.</returns>
     private static string Readable(string conditions) =>
         // The serializer reads whole rules, which need an action: an empty custom data action stands in for the segment's none.
-        RuleSerializer.Parse(new RuleMetadata(0, "segment", 1, true, null, null), conditions, """{"userData":{}}""").Definition is { } definition
+        RuleSerializer.Parse(new RuleMetadata(0, "segment", 1, Publication.Always), conditions, """{"userData":{}}""").Definition is { } definition
             ? RuleSerializer.Write(definition).Conditions
             : conditions;
 

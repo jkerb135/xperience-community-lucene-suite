@@ -145,7 +145,7 @@ internal sealed class SuiteRuleService(IInfoProvider<RuleInfo> rules, ILuceneInd
 
         var parsed = Check(
             rule.Name,
-            new RuleMetadata(0, rule.IndexName, rule.Priority, rule.Enabled, rule.ValidFromUtc, rule.ValidUntilUtc),
+            new RuleMetadata(0, rule.IndexName, rule.Priority, new Publication(rule.PublishedFromUtc, rule.PublishedUntilUtc)),
             JsonSerializer.Serialize(conditions, RuleSerializer.Options),
             JsonSerializer.Serialize(actions, RuleSerializer.Options),
             names);
@@ -206,10 +206,8 @@ internal sealed class SuiteRuleService(IInfoProvider<RuleInfo> rules, ILuceneInd
         info.IndexName = indexes.GetIndex(rule.IndexName)!.IndexName;
         info.DisplayName = rule.Name.Trim();
         info.Description = string.IsNullOrWhiteSpace(rule.Description) ? null : rule.Description;
-        info.Enabled = definition.Enabled;
         info.Priority = definition.Priority;
-        info.ValidFromUtc = definition.ValidFromUtc;
-        info.ValidUntilUtc = definition.ValidUntilUtc;
+        info.SetPublication(definition.Publication);
         info.Conditions = conditions;
         info.Actions = actions;
         await rules.SetAsync(info, cancellationToken);
@@ -235,10 +233,9 @@ internal sealed class SuiteRuleService(IInfoProvider<RuleInfo> rules, ILuceneInd
             IndexName = info.IndexName,
             Name = info.DisplayName,
             Description = info.Description,
-            Enabled = definition.Enabled,
             Priority = definition.Priority,
-            ValidFromUtc = definition.ValidFromUtc,
-            ValidUntilUtc = definition.ValidUntilUtc,
+            PublishedFromUtc = definition.Publication.FromUtc,
+            PublishedUntilUtc = definition.Publication.UntilUtc,
             Match = conditions.Match,
             Groups =
             [

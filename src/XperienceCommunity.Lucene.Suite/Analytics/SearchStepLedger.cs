@@ -70,7 +70,7 @@ internal sealed class SearchStepLedger(IOptions<SuiteSearchOptions> options, Tim
         }
     }
 
-    /// <summary>Hashes the full state a suite search ran: index, scrubbed query text, page, facet values, typed and raw filters, access filter, language and sort, in a canonical order.</summary>
+    /// <summary>Hashes the full state a suite search ran: index, scrubbed query text, page, facet values, typed and raw filters, language and sort, in a canonical order.</summary>
     /// <param name="request">The search request.</param>
     /// <returns>A 64-bit hash; the same state always gives the same value within a process.</returns>
     internal static long Fingerprint(SuiteSearchRequest request)
@@ -92,7 +92,6 @@ internal sealed class SearchStepLedger(IOptions<SuiteSearchOptions> options, Tim
         Append(state, filters.Count.ToString(CultureInfo.InvariantCulture));
         filters.ForEach(filter => Append(state, filter));
         Append(state, request.FilterQuery?.ToString());
-        Append(state, request.AccessFilter?.ToString());
         Append(state, request.LanguageName);
         Append(state, request.Sort?.ToString());
         return Hash(state);

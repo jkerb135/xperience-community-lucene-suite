@@ -29,7 +29,7 @@ public sealed class RuleEditModelTests
     private static readonly RuleTypeRegistry Types = new([typeof(RuleTypeTests).Assembly, typeof(RuleTypeRegistry).Assembly]);
 
     private static StoredRule Stored(string actions) => new(
-        5, "Coffee", null, true, 3, null, null,
+        5, "Coffee", null, 3, Publication.Always,
         """[{"anchoring":"contains","pattern":"coffee"}]""", actions,
         new DateTime(2026, 10, 11, 8, 30, 15, 123, DateTimeKind.Utc));
 
@@ -43,7 +43,7 @@ public sealed class RuleEditModelTests
         Assert.Equal(
             """[{"type":"LuceneSuite.Pin","properties":{"itemGuid":"11111111-1111-1111-1111-111111111111","position":2,"respectFilters":true}},{"type":"LuceneSuite.Boost","properties":{"field":"Type","value":"Article","strength":40}},{"type":"LuceneSuite.CustomData","properties":{"data":{"banner":"x"}}}]""",
             model.Actions);
-        Assert.Equal((3, true), (model.Priority, model.Enabled));
+        Assert.Equal(3, model.Priority);
         Assert.False(RuleEditMapping.IsStale(model.LoadedVersion, Stored("{}")));
     }
 
@@ -108,7 +108,7 @@ public sealed class RuleEditModelTests
         Assert.StartsWith("[", saved.Actions, StringComparison.Ordinal);
         RuleEngineTests.AssertSameFiring(before, after);
 
-        static RuleDefinition Definition(StoredRule rule) => RuleSerializer.Parse(new RuleMetadata(1, "articles", 1, true, null, null), rule.Conditions, rule.Actions).Definition!;
+        static RuleDefinition Definition(StoredRule rule) => RuleSerializer.Parse(new RuleMetadata(1, "articles", 1, Publication.Always), rule.Conditions, rule.Actions).Definition!;
     }
 
     // Bug: opening and saving a rule whose pins differ in their filter setting gives every pin the same one.
@@ -345,25 +345,6 @@ public sealed class RuleEditModelTests
     }
 
     [Theory]
-    [InlineData(true, null, null, "Active", "fires on matching searches")]
-    [InlineData(true, "2026-10-13T00:00:00", null, "Scheduled", "starts 2026-10-13 00:00 UTC")]
-    [InlineData(true, null, "2026-10-12T09:00:00Z", "Expired", "ended 2026-10-12 09:00 UTC")]
-    [InlineData(true, null, "2026-10-12T05:00:00-04:00", "Expired", "ended 2026-10-12 09:00 UTC")]
-    [InlineData(true, "2026-10-12T09:00:00", "2026-10-12T09:00:01", "Active", "fires on matching searches")]
-    [InlineData(false, "2026-10-13T00:00:00", null, "Disabled", null)]
-    public void StatusCommand_UsesTheListingRule_OnUtcInstants(bool enabled, string? from, string? until, string status, string? detail)
-    {
-        var now = new DateTime(2026, 10, 12, 9, 0, 0, DateTimeKind.Utc);
-        var fromUtc = RuleStatusFormComponent.ParseUtc(from, TimeZoneInfo.Utc);
-        var untilUtc = RuleStatusFormComponent.ParseUtc(until, TimeZoneInfo.Utc);
-
-        var result = RuleStatusFormComponent.Describe(enabled, fromUtc, untilUtc, now);
-
-        Assert.Equal((status, detail), (result.Status, result.Detail));
-        Assert.Equal(RuleListing.Of(enabled, fromUtc, untilUtc, now).ToString(), result.Status);
-    }
-
-    [Theory]
     [InlineData("Conditions", "[{\"anchoring\":\"contains\",\"pattern\":\"\"}]", "conditions[0]")]
     [InlineData("Actions", "[{\"type\":\"LuceneSuite.Pin\",\"properties\":{\"itemGuid\":\"not-a-guid\",\"position\":1}}]", "actions[0]")]
     [InlineData("Boosts", "[]", "section")]
@@ -382,27 +363,6 @@ public sealed class RuleEditModelTests
             Assert.Equal(RuleEditPageBase.UnknownSectionMessage, Assert.Single(result.Result.Errors).Message);
         }
     }
-
-    [Fact]
-    public async Task RuleStatusCommand_DescribesTheFormValues()
-    {
-        // The commands need no page state; the Kentico base constructor would need its IoC container.
-        var page = (RuleCreatePage)RuntimeHelpers.GetUninitializedObject(typeof(RuleCreatePage));
-
-        var result = await page.RuleStatus(new RuleStatusArguments { Enabled = false, ValidFromUtc = "2999-01-01T00:00:00" });
-
-        Assert.Equal(("Disabled", null), (result.Result.Status, result.Result.Detail));
-    }
-
-    [Theory]
-    [InlineData("2026-10-13T00:00:00", "2026-10-13T05:00:00.0000000Z")]
-    [InlineData("2026-10-13T04:00:00.000Z", "2026-10-13T04:00:00.0000000Z")]
-    [InlineData("2026-10-13T00:00:00-04:00", "2026-10-13T04:00:00.0000000Z")]
-    [InlineData("", null)]
-    [InlineData("not a date", null)]
-    [InlineData(null, null)]
-    public void StatusCommand_ReadsADateWithoutAnOffset_AsServerTime(string? value, string? expected) =>
-        Assert.Equal(expected, RuleStatusFormComponent.ParseUtc(value, RuleDateTests.UtcMinus5)?.ToString("O", CultureInfo.InvariantCulture));
 
     // Bug: the built-in types show their resource keys, lose their icons or their place before developers' types, or a developer's type loses its texts.
     [Fact]

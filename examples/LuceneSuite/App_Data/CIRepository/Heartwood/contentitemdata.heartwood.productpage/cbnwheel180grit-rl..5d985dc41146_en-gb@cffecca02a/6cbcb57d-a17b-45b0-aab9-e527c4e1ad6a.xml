@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.productpage>
+  <ContentItemDataCommonDataID>
+    <GUID>4471a01b-7dc0-474b-a0cd-5d985dc41146</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>CBNWheel180Grit-rlvpypdb</CodeName>
+      <GUID>876888b8-0ce9-4830-82a1-d43616a42f54</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>6cbcb57d-a17b-45b0-aab9-e527c4e1ad6a</ContentItemDataGUID>
+  <ProductPageProduct>
+    <![CDATA[[{"Identifier":"17aec0f1-08c2-4e88-8006-d27dec57f76a"}]]]>
+  </ProductPageProduct>
+</contentitemdata.heartwood.productpage>

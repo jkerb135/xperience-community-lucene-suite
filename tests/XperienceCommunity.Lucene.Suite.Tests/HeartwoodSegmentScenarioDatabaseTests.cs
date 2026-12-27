@@ -107,7 +107,7 @@ public sealed class HeartwoodSegmentScenarioDatabaseTests
             Assert.Equal(1, Scalar($"SELECT COUNT(*) FROM CMS_MemberRole WHERE MemberRoleName = '{WoodturnersRuleSeeder.RoleName}'"));
 
             var stored = services.GetRequiredService<IInfoProvider<RuleInfo>>().Get().WhereEquals(nameof(RuleInfo.RuleGuid), WoodturnersRuleSeeder.RuleGuid).Single();
-            var parsed = RuleSerializer.Parse(new RuleMetadata(stored.RuleID, "Heartwood", stored.Priority, true, null, null), stored.Conditions, stored.Actions);
+            var parsed = RuleSerializer.Parse(new RuleMetadata(stored.RuleID, "Heartwood", stored.Priority, Publication.Always), stored.Conditions, stored.Actions);
             Assert.Empty(parsed.Errors);
             bool Fires(params string[] roles)
             {

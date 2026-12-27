@@ -1,0 +1,10 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<kenticolucene.lucenereusablecontenttypeitem>
+  <LuceneReusableContentTypeItemContentTypeName>Heartwood.Product</LuceneReusableContentTypeItemContentTypeName>
+  <LuceneReusableContentTypeItemGuid>20a6fb41-3e76-458a-9de5-2d250ddd5b7c</LuceneReusableContentTypeItemGuid>
+  <LuceneReusableContentTypeItemIndexItemId>
+    <CodeName>HeartwoodUK</CodeName>
+    <GUID>320dcde5-3a6e-4548-a1ac-aa7425f901ab</GUID>
+    <ObjectType>kenticolucene.luceneindexitem</ObjectType>
+  </LuceneReusableContentTypeItemIndexItemId>
+</kenticolucene.lucenereusablecontenttypeitem>

@@ -12,11 +12,9 @@ import {
   isAllowed,
   itemActionReason,
   itemSortOf,
-  labelEvery,
   languageFromValue,
   languageValue,
   lengthOf,
-  niceTicks,
   offeredLanguage,
   offeredSegment,
   offeredSource,
@@ -97,15 +95,6 @@ test("percentiles read as bucket bounds or overflow", () => {
   const labels = bucketLabels(BOUNDS, "en-US");
   assert.equal(labels.length, 10);
   assert.deepEqual([labels[0], labels[8], labels[9]], ["≤ 10 ms", "≤ 5 s", "> 5 s"]);
-});
-
-test("ticks cover the maximum with a few round steps", () => {
-  assert.deepEqual(niceTicks(0), [0, 1]);
-  assert.deepEqual(niceTicks(1), [0, 1]);
-  assert.deepEqual(niceTicks(7), [0, 2, 4, 6, 8]);
-  assert.deepEqual(niceTicks(1234), [0, 500, 1000, 1500]);
-  assert.equal(labelEvery(365), 46);
-  assert.equal(labelEvery(7), 1);
 });
 
 test("block suggestion is unavailable for the browse row, placeholder rows and without Manage synonyms", () => {

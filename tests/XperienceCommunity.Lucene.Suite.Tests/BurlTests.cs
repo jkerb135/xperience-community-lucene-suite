@@ -50,7 +50,7 @@ public sealed class BurlTests
         Product("Hart spindle gouge", "Hart", 85m),
         Product("Crown bowl gouge", "Crown", 40m),
         Product("Hart members gouge", "Hart", 30m, SuiteAccess.Roles(["Woodturners"])),
-        (new HeartwoodDocument { Title = "Choosing your first lathe", Summary = "What to look for.", Url = "/journal/first-lathe", Type = HeartwoodIndexingStrategy.ArticleType },
+        (new HeartwoodDocument { Title = "Choosing your first lathe", Summary = "What to look for.", Url = "/journal/first-lathe", Type = HeartwoodIndexingStrategy.ArticleType, Published = new DateTime(2025, 3, 1, 0, 0, 0, DateTimeKind.Utc) },
             new IndexEventReusableItemModel(1, Guid.NewGuid(), "en", ArticlePage.CONTENT_TYPE_NAME, "lathe", false, 1, 1)),
     ]).GetAwaiter().GetResult();
 

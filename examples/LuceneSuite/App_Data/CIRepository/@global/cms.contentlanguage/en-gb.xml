@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<cms.contentlanguage>
+  <ContentLanguageCultureFormat>en-GB</ContentLanguageCultureFormat>
+  <ContentLanguageDisplayName>English (UK)</ContentLanguageDisplayName>
+  <ContentLanguageFallbackContentLanguageID>
+    <CodeName>en</CodeName>
+    <GUID>e4a8fb12-ebc2-45d0-930f-c9fba2780c85</GUID>
+    <ObjectType>cms.contentlanguage</ObjectType>
+  </ContentLanguageFallbackContentLanguageID>
+  <ContentLanguageFlagIconName>xp-flag-united-kingdom</ContentLanguageFlagIconName>
+  <ContentLanguageGUID>76abf403-9c47-4d03-be86-5103a180fab3</ContentLanguageGUID>
+  <ContentLanguageIsDefault>False</ContentLanguageIsDefault>
+  <ContentLanguageName>en-GB</ContentLanguageName>
+</cms.contentlanguage>

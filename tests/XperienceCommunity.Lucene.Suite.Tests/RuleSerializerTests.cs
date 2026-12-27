@@ -11,7 +11,7 @@ public sealed class RuleSerializerTests
     private const string NoConditions = "[]";
     private const string HideOne = $$"""{"hides":["{{G1}}"]}""";
 
-    private static readonly RuleMetadata Metadata = new(7, "articles", 1, true, null, null);
+    private static readonly RuleMetadata Metadata = new(7, "articles", 1, Publication.Always);
 
     [Fact]
     public void ValidRule_IsNormalized_AndRoundTripsLosslessly()
@@ -134,13 +134,13 @@ public sealed class RuleSerializerTests
     }
 
     [Fact]
-    public void UnspecifiedValidityKind_IsReadAsUtc()
+    public void UnspecifiedPublishKind_IsReadAsUtc()
     {
-        var metadata = Metadata with { ValidFromUtc = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Unspecified) };
+        var metadata = Metadata with { Publication = new(new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Unspecified), null) };
 
         var rule = RuleSerializer.Parse(metadata, NoConditions, HideOne).Definition!;
 
-        Assert.Equal(DateTimeKind.Utc, rule.ValidFromUtc!.Value.Kind);
+        Assert.Equal(DateTimeKind.Utc, rule.Publication.FromUtc!.Value.Kind);
     }
 
     [Fact]
@@ -423,9 +423,10 @@ public sealed class RuleSerializerTests
         { Metadata with { IndexName = " " }, "metadata.indexName" },
         { Metadata with { IndexName = new string('i', 201) }, "metadata.indexName" },
         { Metadata with { Priority = 0 }, "metadata.priority" },
-        { Metadata with { ValidFromUtc = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Local) }, "metadata.validFromUtc" },
-        { Metadata with { ValidFromUtc = Utc(2026, 2, 1), ValidUntilUtc = Utc(2026, 2, 1) }, "metadata.validUntilUtc" },
-        { Metadata with { ValidFromUtc = Utc(2026, 3, 1), ValidUntilUtc = Utc(2026, 2, 1) }, "metadata.validUntilUtc" },
+        { Metadata with { Publication = new(new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Local), null) }, "metadata.publishedFromUtc" },
+        { Metadata with { Publication = new(Utc(2026, 2, 1), Utc(2026, 2, 1)) }, "metadata.publishedUntilUtc" },
+        { Metadata with { Publication = new(Utc(2026, 3, 1), Utc(2026, 2, 1)) }, "metadata.publishedUntilUtc" },
+        { Metadata with { Publication = new(null, Utc(2026, 2, 1)) }, "metadata.publishedUntilUtc" },
     };
 
     private static DateTime Utc(int year, int month, int day) => new(year, month, day, 0, 0, 0, DateTimeKind.Utc);

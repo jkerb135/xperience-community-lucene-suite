@@ -1,5 +1,6 @@
 import { hasDeveloperFilters, noDeveloperFilters, toArguments, type DeveloperFilters } from "./filters.ts";
 import type { AppliedSynonym, Correction, DidYouMean, Facet, FacetSelection, FiredRule, RemovedStopword, SkippedRule } from "./state";
+import type { AccessFilter, AssumedAccess } from "./access";
 import { PRESET } from "../rules/conditions.ts";
 import { text } from "../text.ts";
 
@@ -46,6 +47,8 @@ export interface SearchResult {
   readonly didYouMeanFailed: boolean;
   /** True when the viewed test variant's ranking method failed, so the search used the standard ranking. */
   readonly variantRankingFailed?: boolean;
+  /** The site's access filters as the search applied them; empty when the index has none. */
+  readonly accessFilters?: readonly AccessFilter[];
 }
 
 /** A variant of an A/B test the tester searches as, through its stored changes, never assigned or counted. */
@@ -126,6 +129,7 @@ export const defaultSides = (draft: boolean, draftSupported: boolean, typoTolera
  * @param language The code name of the content language searched, as a visitor's page in it searches; null for every language.
  * @param variant The test variant searched as; null searches the index as it is.
  * @param assumed The conditions the simulated visitor is assumed to meet; empty for none.
+ * @param assumedAccess The values assumed for the site's access filters; empty keeps the filters' own.
  * @returns The arguments object sent to the server.
  */
 export const searchArguments = (
@@ -136,6 +140,7 @@ export const searchArguments = (
   language: string | null = null,
   variant: ViewedVariant | null = null,
   assumed: readonly AssumedCondition[] = [],
+  assumedAccess: readonly AssumedAccess[] = [],
 ) => ({
   query: search.query,
   page: search.page,
@@ -153,6 +158,7 @@ export const searchArguments = (
   ...(variant !== null ? { testId: variant.testId, variantKey: variant.key } : {}),
   // Sent only when chosen, so a search without them sends exactly what it did before.
   ...(assumed.length > 0 ? { assumedConditions: assumed } : {}),
+  ...(assumedAccess.length > 0 ? { assumedAccess } : {}),
 });
 
 /**
@@ -167,6 +173,7 @@ export const searchArguments = (
  * @param language The shared content language; both columns search it, null for every language.
  * @param variant The test variant this column searches as; null for the index as it is.
  * @param sharedAssumed The shared visitor's assumed conditions, sent unless the column has its own.
+ * @param assumedAccess The values assumed for the site's access filters; both columns send them.
  * @returns The arguments object sent to the server.
  */
 export const columnArguments = (
@@ -180,6 +187,7 @@ export const columnArguments = (
   language: string | null = null,
   variant: ViewedVariant | null = null,
   sharedAssumed: readonly AssumedCondition[] = [],
+  assumedAccess: readonly AssumedAccess[] = [],
 ) => ({
   ...searchArguments(
     { query, page: 1, pageSize, facets: selection },
@@ -189,6 +197,7 @@ export const columnArguments = (
     language,
     variant,
     settings.assumed ?? sharedAssumed,
+    assumedAccess,
   ),
   ...draftArgument(settings, draft),
 });

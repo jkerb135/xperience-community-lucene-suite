@@ -1,4 +1,5 @@
 import { assumedLabel, groupLabel, type AssumedCondition, type ContactGroup, type SearchSteps, type SideSettings, type Sides, type ViewedVariant } from "./compare.ts";
+import { accessError, accessLabel, cleanAccess, type AssumedAccess } from "./access.ts";
 import { noDeveloperFilters, searchAfterFilterChange, type DeveloperFilters } from "./filters.ts";
 import type { FacetSelection } from "./state";
 import type { LanguageChoice } from "../reports/report";
@@ -11,6 +12,8 @@ export interface SearchSettings {
   readonly contactGroups: readonly string[];
   /** Conditions the simulated visitor is assumed to meet; empty for none. */
   readonly assumed: readonly AssumedCondition[];
+  /** Values assumed for the fields of the site's access filters; empty keeps the filters' own. */
+  readonly assumedAccess: readonly AssumedAccess[];
   /** The content language searched; null for every language. */
   readonly language: string | null;
   /** The test variant searched as; null for the index as it is. */
@@ -59,6 +62,7 @@ export const visitorSteps = (typoTolerance: boolean): SearchSteps => ({ applyRul
 export const defaultSettings = (typoTolerance: boolean): SearchSettings => ({
   contactGroups: [],
   assumed: [],
+  assumedAccess: [],
   language: null,
   variant: null,
   steps: visitorSteps(typoTolerance),
@@ -99,7 +103,7 @@ export const changedSteps = (steps: SearchSteps, typoTolerance: boolean): { read
 };
 
 /**
- * One chip per setting that is not the default, in panel order: language, variant, each contact group, each assumed condition, then each changed step.
+ * One chip per setting that is not the default, in panel order: language, variant, each contact group, each assumed condition, each field with assumed access values, then each changed step.
  * @param settings The applied settings.
  * @param defaults The default settings, which removing a chip returns that setting to.
  * @param names The display names the labels use.
@@ -137,6 +141,13 @@ export const settingsChips = (settings: SearchSettings, defaults: SearchSettings
       without: { ...settings, assumed: settings.assumed.filter((_, i) => i !== index) },
     }),
   );
+  for (const access of settings.assumedAccess) {
+    chips.push({
+      key: `access\u0000${access.field}`,
+      label: accessLabel(access),
+      without: { ...settings, assumedAccess: settings.assumedAccess.filter((other) => other !== access) },
+    });
+  }
   if (withSteps) {
     for (const { step, label } of changedSteps(settings.steps, defaults.steps.applyTypoTolerance)) {
       chips.push({ key: step, label, without: { ...settings, steps: { ...settings.steps, [step]: defaults.steps[step] } } });
@@ -144,6 +155,9 @@ export const settingsChips = (settings: SearchSettings, defaults: SearchSettings
   }
   return chips;
 };
+
+/** Whether the staged settings can be applied: no assumed access value is one the server refuses. */
+export const canApply = (settings: SearchSettings): boolean => settings.assumedAccess.every((access) => accessError(access) === undefined);
 
 /**
  * What closing the Search settings panel does: Apply takes the staged settings and columns and searches again from page 1; Cancel, Escape and × change nothing.
@@ -153,7 +167,7 @@ export const settingsChips = (settings: SearchSettings, defaults: SearchSettings
  * @returns The new settings, columns and search, or null when nothing changes.
  */
 export const closeSettings = <T extends { readonly page: number }>(draft: SettingsDraft | undefined, apply: boolean, last: T): (SettingsDraft & { readonly search: T }) | null =>
-  apply && draft ? { ...draft, search: searchAfterFilterChange(last) } : null;
+  apply && draft ? { ...draft, settings: { ...draft.settings, assumedAccess: cleanAccess(draft.settings.assumedAccess) }, search: searchAfterFilterChange(last) } : null;
 
 /**
  * What Clear all leaves: no facet value, developer filter or sort, and the default settings.

@@ -335,22 +335,6 @@ export const bucketLabels = (bounds: readonly number[], locale: string | undefin
   `> ${formatMs(bounds[bounds.length - 1], locale)}`,
 ];
 
-/** 3–5 evenly spaced integer ticks from 0 that cover max. */
-export const niceTicks = (max: number): number[] => {
-  if (max <= 1) {
-    return [0, 1];
-  }
-  const rough = max / 4;
-  const magnitude = 10 ** Math.floor(Math.log10(rough));
-  const normalized = rough / magnitude;
-  const step = Math.max(1, (normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 5 ? 5 : 10) * magnitude);
-  const top = Math.ceil(max / step) * step;
-  return Array.from({ length: top / step + 1 }, (_, i) => i * step);
-};
-
-/** Label every n-th category so at most maxLabels appear. */
-export const labelEvery = (count: number, maxLabels = 8): number => Math.max(1, Math.ceil(count / maxLabels));
-
 /** One report day with every daily KPI count (mirrors the server's SearchReportsDay). */
 export interface KpiDay {
   readonly day: Day;
@@ -645,20 +629,6 @@ export const insights = (days: readonly KpiDay[], metric: Metric, current: KpiTo
     latest: last && lastAverage != null ? { day: last.day, value: last.value, average: lastAverage } : null,
     noResultShare: current.searches === 0 ? null : current.zeroResultSearches / current.searches,
   };
-};
-
-/** 3–5 evenly spaced ticks from 0 that cover max, allowing fractional steps (rates, positions). */
-export const fractionTicks = (max: number): number[] => {
-  if (!(max > 0)) {
-    return [0, 1];
-  }
-  const rough = max / 4;
-  const magnitude = 10 ** Math.floor(Math.log10(rough));
-  const normalized = rough / magnitude;
-  const step = (normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 5 ? 5 : 10) * magnitude;
-  const count = Math.ceil(max / step - 1e-9);
-  // toPrecision drops float noise such as 0.15000000000000002.
-  return Array.from({ length: count + 1 }, (_, i) => Number((i * step).toPrecision(12)));
 };
 
 /**

@@ -218,6 +218,14 @@ test("the trace lists the steps in the order the server runs them, with their co
   assert.deepEqual(traceSteps(searched, steps).map(stepText), ["Synonyms: 1", "Stopwords: 0", "Rules: 2", "Corrections: 1"]);
 });
 
+test("the trace names the access filters only when the index has some, and says when one shows nothing", () => {
+  const applied = { status: "applied" };
+
+  assert.equal(traceSteps({ ...searched, accessFilters: [] }, steps).some((step) => step.id === "access"), false);
+  assert.equal(stepText(traceSteps({ ...searched, accessFilters: [applied, applied] }, steps)[4]), "Access: 2");
+  assert.equal(stepText(traceSteps({ ...searched, accessFilters: [applied, { status: "unknownField" }] }, steps)[4]), "Access: failed");
+});
+
 test("a step that is off, failed or changed nothing reads differently", () => {
   const off = { applySynonyms: false, applyStopwords: false, applyRules: false, applyTypoTolerance: false };
   const none = { ...searched, appliedSynonyms: [], firedRules: [], appliedCorrections: [] };

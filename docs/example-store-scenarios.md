@@ -32,7 +32,7 @@ app.MapLuceneSuiteSearch(HeartwoodSearches.HeaderApiPath, HeartwoodSearches.Stor
 ```
 
 - **Prefix matching.** The last typed word also matches the start of a title word, so `gou` lists gouges. The search page matches words as typed: `/search?q=gou` does not find them.
-- **Tuning.** The endpoint runs the site's search service, so rules, synonyms, typo tolerance and the example's [search tuning](#search-tuning) apply, and so do the [future-article filter and stock demotion](#hiding-future-articles).
+- **Tuning.** The endpoint runs the site's search service, so rules, synonyms, typo tolerance and the example's [search tuning](#search-tuning) apply, and so do the [future-article filter](#hiding-future-articles) and the [stock demotion](#out-of-stock-products-rank-lower).
 - **Cards.** Each hit's `data` comes from the store's projectors: products from the [product projector](#product-projector) (`Category` is the product's first category) and journal articles from the [Listing card projector](#listing-card-schema) (`Type` labels the hit). The renderers build each preview with DOM APIs from the JSON, never as markup, inside the link the Suite builds for the hit.
 - **Failures.** When the suggest or type-ahead request fails, is rejected or is rate-limited, the other groups are listed alone and the plain search form keeps working.
 
@@ -70,7 +70,7 @@ The repository holds a curated set of tuning, restored with the database. Each i
 | any | Rule with no condition: hide the Hook-and-Loop Sanding Kit | The kit never appears, even for `sanding` |
 | `bowl` | Rule: boost Brand = Ironbark Tool Co. by 50 | Ironbark products first |
 | `lathe` | Rule: bury Type = Journal by 40 | Products above journal articles |
-| `burl` | Rule scheduled to start on 2099-01-01: pin the Maple Burl Cap | No pin yet; the Rules listing shows it as Scheduled |
+| `burl` | Rule scheduled to go live on 2099-01-01: pin the Maple Burl Cap | No pin yet; the Rules listing shows it as Scheduled |
 | `gouge` | Rule with custom data `{"banner":"Free sharpening with every gouge"}` | The banner "Free sharpening with every gouge" above the result count ([Rule output on results](#rule-output-on-results)) |
 | filter Brand = Copperleaf Finishing | Rule with a facet condition: pin the Walnut Oil Finish | The Walnut Oil Finish first |
 | `billet` | Two-way synonym blank ↔ billet | Turning blanks |
@@ -157,20 +157,29 @@ In Development, `DemoTestSeeder` (`Features/Search/AbTesting/`) creates the stop
 
 ## Hiding future articles
 
-`HeartwoodSearchService` (`Features/Search/Setup/HeartwoodSearchService.cs`) overrides two [service hooks](custom-search-code#customize-the-suites-search):
-- `BuildQuery` wraps the Suite's query in a `BoostingQuery` that multiplies the score of out-of-stock products (`InStock` = `false`) by 0.2, so they rank below in-stock products with similar text. It is a demotion, not a strict order: for `maple` and `jaw` the out-of-stock product ranks below the in-stock one, but for `wheel` the out-of-stock CBN Wheel 180 Grit still ranks first, as the only strong title match. Journal articles have no `InStock` field and keep their scores. Prefix matching while typing comes from the header's [type-ahead endpoint](#global-autocomplete), not from this hook.
-- `OnSearching` adds an `AccessFilter` that leaves out documents whose `Published` date is after today (UTC). Products have no date, so the filter excludes future dates rather than requiring a past one, and a caller's own `AccessFilter` still applies.
+`PublishedArticles` (`Features/Search/Setup/PublishedArticles.cs`) is an [access filter](custom-search-code#decide-what-visitors-may-see) registered for both stores' indexes, `Heartwood` and `HeartwoodUK`. It shows products, which have no date, and articles whose `Published` date is today or earlier (UTC):
 
-The journal article "Winter projects" is dated 2027-01-15.
+```csharp
+access.AnyOf(any => any
+    .Field(HeartwoodIndexingStrategy.TypeField, HeartwoodIndexingStrategy.ProductType)
+    .Range(nameof(HeartwoodDocument.Published), null, endOfToday));
+```
+
+The American store's journal article "Winter projects" is dated 2027-01-15. The British store has no article dated ahead; its query tester shows the same rule.
 
 | Try | What you see |
 |---|---|
-| `/search/mvc?q=winter` | No results |
+| `/search/mvc?q=winter` | No results, and neither the suggestions nor Did you mean offer a word only the article holds |
 | `/journal` | 12 articles; "Winter projects" is not listed |
 | `/search/filters?section=Product` | All 23 products |
-| Admin › Site search › Heartwood › query tester, `winter` | No results: the query tester runs the site's search service, hooks included |
+| Admin › Site search › Heartwood › query tester, `winter` | No results. The **Access** step reads *Access: 1*; select it to see the rule |
+| There, **Search settings** › **Access filters**: set **Published to** to 2027-01-31 and **Apply** | "Winter projects", and the chip *Assumed access: Published up to 2027-01-31* |
 
-The article appears by itself on 2027-01-15, without a rebuild: the filter is applied at search time.
+The article appears by itself on 2027-01-15, without a rebuild: the filter is applied at search time. With embeddings on, it is found by its words from that day, and by its meaning once it is indexed again ([Documents that are not embedded](#documents-that-are-not-embedded)).
+
+### Out-of-stock products rank lower
+
+`HeartwoodSearchService` (`Features/Search/Setup/HeartwoodSearchService.cs`) overrides the `BuildQuery` [service hook](custom-search-code#customize-the-suites-search). It wraps the Suite's query in a `BoostingQuery` that multiplies the score of out-of-stock products (`InStock` = `false`) by 0.2, so they rank below in-stock products with similar text. It is a demotion, not a strict order: for `maple` and `jaw` the out-of-stock product ranks below the in-stock one, but for `wheel` the out-of-stock CBN Wheel 180 Grit still ranks first, as the only strong title match. Journal articles have no `InStock` field and keep their scores. Prefix matching while typing comes from the header's [type-ahead endpoint](#global-autocomplete), not from this hook.
 
 ## Registered filters
 
@@ -338,7 +347,7 @@ The index writer sets `IncludeContentTypeFacet = true` (`Indexing/HeartwoodIndex
 
 ## Admin-defined search
 
-`/find-an-article` (**Find an article**, a root-level page after **Search**) searches the journal with *Journal finder*, a search a marketer sets up in the admin ([Searches](searches)). No code declares it: `HeartwoodDocument` is registered for `HeartwoodIndexingStrategy` (`Program.cs`, [Register the document for its indexing strategy](typed-documents#register-the-document-for-its-indexing-strategy)), which is all the editor needs to offer the fields. `Title` and `Summary` carry `Display = true` (`Indexing/HeartwoodDocument.cs`), so the editor offers them as result fields ([Fields in the search editor](typed-documents#fields-in-the-search-editor)). The journal's access rule, hiding articles dated in the future, lives in the site-wide `HeartwoodSearchService`, so *Journal finder* applies it without `UseSearch` ([Access filtering for searches created in the admin](typed-documents#access-filtering-for-searches-created-in-the-admin)).
+`/find-an-article` (**Find an article**, a root-level page after **Search**) searches the journal with *Journal finder*, a search a marketer sets up in the admin ([Searches](searches)). No code declares it: `HeartwoodDocument` is registered for `HeartwoodIndexingStrategy` (`Program.cs`, [Register the document for its indexing strategy](typed-documents#register-the-document-for-its-indexing-strategy)), which is all the editor needs to offer the fields. `Title` and `Summary` carry `Display = true` (`Indexing/HeartwoodDocument.cs`), so the editor offers them as result fields ([Fields in the search editor](typed-documents#fields-in-the-search-editor)). The rule that [hides articles dated in the future](#hiding-future-articles) is a registered access filter, so *Journal finder* applies it without any setup ([Access filtering for searches created in the admin](typed-documents#access-filtering-for-searches-created-in-the-admin)).
 
 How *Journal finder* was made, in **Site search → Indexes → Heartwood → Searches → New search**:
 
@@ -589,7 +598,7 @@ Sign in to `/admin` and open **Site search** → **Heartwood**. Each row is one 
 |---|---|---|
 | **Rules** → *Returning searchers: sharpening guide* | Change **Priority** and select **Save** | *Rule saved.* If you [turned on Continuous Integration](example-store#restore-the-example-database), the change is written to the repository file of the rule at once |
 | **Development** → **Event log** | Filter by source `LuceneSuite` | A `RULE_UPDATE` entry with the signed-in user, the index and the rule name ([audit trail](rules-and-synonyms#authoring-in-the-admin)) |
-| **Search reports** → **Fix these first** | Read the card, then **Show all insights** | Findings grouped as *No results*, *Results not clicked* and *Got worse*, from the example's search history; `steay`, `stedy`, `stady` and `seady` are misspellings of `steady` ([Insights](insights)) |
+| **Search reports** → **Fix these first** | Read the table | Findings tagged *No results*, *Results not clicked* and *Got worse*, from the example's search history; `steay`, `stedy`, `stady` and `seady` are misspellings of `steady` ([Insights](insights)) |
 | **Search reports** → any finding or query row | **Create rule for "…"** | A new rule with a *Query text* condition *Is* and the query, not saved until **Save** |
 | **Search reports** → **Top clicked items** | **Pin "Steady Rest" in a new rule** | A new rule with *Steady Rest* on the **Pin** card at position 1 and no conditions, not saved until **Save** |
 | **Query tester** | `gogue bowel`, then **Search settings** → **Search steps** → turn on **Apply typo tolerance** → **Apply** | Off: 0 results and *Did you mean gouge bowl?*. On: 11 results, and the **Corrections: 2** step lists `gogue → gouge`, `bowel → bowl`, and a note that typo tolerance is off for this index ([Typo tolerance](rules-and-synonyms#typo-tolerance)) |
@@ -621,7 +630,7 @@ The Heartwood index has three suggestions of its own, in **Suggestions**:
 | 2 | `maple bowl blank` | English | Offered on English pages only |
 | 3 | `schwarznuss-rohling` | Deutsch | Offered on German pages only |
 
-They are not in the repository. To add them, open **Site search** → **Heartwood** → **Suggestions** as a user with **Manage synonyms, stopwords and suggestions**, select **Add suggestion** for each row in the order of the table, and save ([Managing suggestions in the admin](suggestions#managing-suggestions-in-the-admin)).
+They are in the example's CI repository (`App_Data/CIRepository/@global/lucenesuite.curatedsuggestion/`), so [restoring the example database](example-store#restore-the-example-database) brings them back. To add one of your own, see [Managing suggestions in the admin](suggestions#managing-suggestions-in-the-admin).
 
 | Where | Do | What you see |
 |---|---|---|
@@ -824,7 +833,7 @@ The widget page's line uses the shipped `lucene-suite-did-you-mean` class, and t
 
 ## British English store
 
-British English (`en-GB`) is a language of its own, with its own index, `HeartwoodUK`: the product and journal pages in British spellings, priced in pounds; a product without a GBP price is left out of it ([One index or several › Example: a language index](multiple-indexes#example-a-language-index), which also has the setup steps).
+British English (`en-GB`) is a language of its own, with its own index, `HeartwoodUK`: the product and journal pages in British spellings, priced in pounds; a product without a GBP price is left out of it ([One index or several › Example: a language index](multiple-indexes#example-a-language-index)). It is part of the restored example.
 
 1. Open `http://heartwood.localhost:41413/search?q=lathe`, the widgets search page in US English, in dollars.
 2. Select **English (UK)** in the footer's language switch. The page becomes `/en-GB/search?q=lathe`: the same page searching `HeartwoodUK` with the declared search `Store en-GB`. The search text stays; filters and paging start over.
@@ -924,6 +933,56 @@ The sign-in form takes 5 attempts a minute from one IP address ([intranet setup,
 | `/search?q=sabatical` or `/search?q=overtme` | No Did you mean: those words are only on `HRAdmin` pages |
 | `/human-resources` | The access denied page |
 | `/search?q=spindle lock` | **Documents**: *Workshop safety checklist* |
+
+### Documents that are not embedded
+
+With `Heartwood:Ollama:Enabled` on ([AI search with local models](#ai-search-with-local-models)), Heartwood embeds the documents it indexes, but only those a visitor who is not signed in may see ([Semantic search › Secured and hidden documents](semantic-search#secured-and-hidden-documents)). Two access filters add to what Kentico secures:
+
+| Filter | Keeps from the embedding generator |
+|---|---|
+| `StaffDocumentsForStaff` (`examples/Heartwood.Intranet/Search`), on `HeartwoodDocuments` | Every staff document. The example's two are secured in Kentico anyway; the filter covers one published without **Requires sign-in** by mistake |
+| `PublishedArticles`, on both stores' indexes | "Winter projects", until it is indexed on or after its date, 2027-01-15 |
+
+`StaffDocumentsForStaff` shows everything to signed-in members, whose roles still decide ([Secured content](secured-content)), and to everyone else only documents whose `Audience` is `Everyone`, which none has:
+
+```csharp
+if (httpContextAccessor.HttpContext?.User.Identity?.IsAuthenticated == true)
+{
+    access.Everything();
+    return;
+}
+
+access.Field(nameof(StaffFileDocument.Audience), StaffFileDocument.Everyone);
+```
+
+No one is signed in while a document is indexed, so no staff document is embedded, whoever publishes it. To search `HeartwoodDocuments` in the query tester, choose a signed-in member under **Assume visitor** and enter `Staff` under **Values assumed for Audience**. If your copies of the index are older than the filter, rebuild them first.
+
+#### A rule for one website channel
+
+The intranet's *Home* and *Holiday calendar* are public, so visitors who are not signed in find them, and the example has no filter by channel. If the intranet's pages should be hidden from everyone who isn't signed in, also one published without **Requires sign-in** by mistake, while the store stays open, register this filter in Heartwood and the intranet:
+
+```csharp
+[assembly: RegisterAccessFilter(typeof(IntranetForStaff))]
+
+public sealed class IntranetForStaff(IHttpContextAccessor httpContextAccessor, IWebsiteChannelContext channel) : ISuiteAccessFilter
+{
+    public void Build(SuiteAccessFilterBuilder access, SuiteAccessContext context)
+    {
+        // The admin has no website channel, so a missing one counts as the intranet's.
+        bool intranet = string.IsNullOrEmpty(channel.WebsiteChannelName) || channel.WebsiteChannelName == "HeartwoodIntranet";
+        if (intranet && httpContextAccessor.HttpContext?.User.Identity?.IsAuthenticated != true)
+        {
+            // A group without conditions shows nothing.
+            access.AnyOf(_ => { });
+            return;
+        }
+
+        access.Everything();
+    }
+}
+```
+
+An intranet page is not embedded, although it is published in Heartwood's admin, on another host. The store's pages still are. The documents of the Content hub belong to no channel, so they are not embedded either. In the admin, where there is no channel, this filter shows nothing of any index: name the intranet's indexes with `IndexName` to keep the query tester for the store's.
 
 ### Pages and documents together
 

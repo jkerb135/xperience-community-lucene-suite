@@ -73,13 +73,16 @@ public sealed partial class AdminClientLocalizationConventionTests
     /// </summary>
     private static readonly Dictionary<string, string> NotText = new(StringComparer.Ordinal)
     {
+        ["Label"] = "the amCharts theme rule that styles every chart text",
         ["All"] = "a rule status filter value the server reads",
-        ["Active"] = "a rule status the server sends",
-        ["Scheduled"] = "a rule status the server sends",
-        ["Expired"] = "a rule status the server sends",
-        ["Disabled"] = "a rule status the server sends",
-        ["Enable"] = "a bulk command name",
-        ["Disable"] = "a bulk command name",
+        ["Scheduled"] = "a publish status the server sends",
+        ["Published"] = "a publish status the server sends",
+        ["Unpublished"] = "a publish status the server sends",
+        ["Publish"] = "a bulk command name, and a publish action and command name",
+        ["Unpublish"] = "a bulk command name, and a publish action name",
+        ["Schedule"] = "a publish action name",
+        ["CancelSchedule"] = "a publish action name",
+        ["ScheduleUnpublish"] = "a publish action name",
         ["Delete"] = "a bulk command name, and the Delete key",
         ["List"] = "a page command name",
         ["Search"] = "a page or form component command name",
@@ -100,8 +103,7 @@ public sealed partial class AdminClientLocalizationConventionTests
         ["Sorts"] = "a form field name",
         ["Kind"] = "a form field name",
         ["Input"] = "a form field name",
-        ["Enabled"] = "a form field name",
-        ["Draft"] = "a test status the server sends",
+        ["Draft"] = "a test and publish status the server sends",
         ["Running"] = "a test status the server sends",
         ["Stopped"] = "a test status the server sends",
         ["Applied"] = "a test status the server sends",
@@ -319,7 +321,7 @@ public sealed partial class AdminClientLocalizationConventionTests
     private static partial Regex Prose();
 
     /// <summary>A CSS value, such as a border or a grid template.</summary>
-    [GeneratedRegex(@"var\(--|minmax\(|\b(?:solid|dashed)\b")]
+    [GeneratedRegex(@"var\(--|minmax\(|rgba\(|\b(?:solid|dashed)\b")]
     private static partial Regex Css();
 
     /// <summary>Text between a JSX element's tags; a span holding code characters (a generic type or an expression) is not JSX text.</summary>

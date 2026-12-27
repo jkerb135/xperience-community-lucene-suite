@@ -9,8 +9,9 @@
       <field column="Kind" columnsize="20" columntype="text" enabled="true" guid="cb0cfaeb-e12b-4ea9-9581-0e0481a76f6e" visible="true" />
       <field allowempty="true" column="Input" columnsize="100" columntype="text" enabled="true" guid="20a74e51-4ee8-4675-b526-7252c08edf77" visible="true" />
       <field column="Terms" columntype="longtext" enabled="true" guid="2867b1f0-8d6f-4913-8b6c-470d8ea2daa0" visible="true" />
-      <field column="Enabled" columntype="boolean" enabled="true" guid="ee4c7b22-24e4-4711-b0da-bf566fc6c9ad" visible="true" />
       <field column="LastModified" columntype="datetime" enabled="true" guid="add301ca-272c-4a1c-88a2-70277f8c8e1a" visible="true" />
+      <field allowempty="true" column="PublishedFromUtc" columntype="datetime" enabled="true" guid="29018ed8-9eb0-4c02-bac7-06a7f23e73a5" visible="true" />
+      <field allowempty="true" column="PublishedUntilUtc" columntype="datetime" enabled="true" guid="3839369c-31c7-435e-a68e-63e6f163caf7" visible="true" />
     </form>
   </ClassFormDefinition>
   <ClassGUID>77b0a2c0-1902-4d30-bc2e-537e60752fd4</ClassGUID>

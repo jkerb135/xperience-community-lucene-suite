@@ -7,6 +7,7 @@ using Kentico.Xperience.Lucene.Core.Indexing;
 using Kentico.Xperience.Lucene.Core.Search;
 
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -14,6 +15,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Lucene.Suite.AbTesting;
+using XperienceCommunity.Lucene.Suite.Access;
 using XperienceCommunity.Lucene.Suite.Ai;
 using XperienceCommunity.Lucene.Suite.Activities;
 using XperienceCommunity.Lucene.Suite.Analytics;
@@ -27,6 +29,7 @@ using XperienceCommunity.Lucene.Suite.Filters;
 using XperienceCommunity.Lucene.Suite.IndexSettings;
 using XperienceCommunity.Lucene.Suite.Ranking;
 using XperienceCommunity.Lucene.Suite.Relevance;
+using XperienceCommunity.Lucene.Suite.Semantic;
 using XperienceCommunity.Lucene.Suite.Rules;
 using XperienceCommunity.Lucene.Suite.Search;
 using XperienceCommunity.Lucene.Suite.Searches;
@@ -136,6 +139,19 @@ public static class LuceneSuiteServiceCollectionExtensions
         // Filter types registered with [assembly: RegisterSearchFilter] in Kentico's discoverable assemblies, plus the Suite's own.
         services.TryAddSingleton(_ => new SearchFilterRegistry(
             CMS.Core.AssemblyDiscoveryHelper.GetAssemblies(discoverableOnly: true).Append(typeof(SearchFilterRegistry).Assembly)));
+        // Access filters registered with [assembly: RegisterAccessFilter]; searches, suggestions and everything that leaves the site ask them.
+        services.TryAddSingleton(provider => new SiteAccessFilters(
+            SiteAccessFilters.ReferencingAssemblies(),
+            provider.GetRequiredService<IServiceScopeFactory>(),
+            provider.GetRequiredService<ILuceneIndexManager>(),
+            provider.GetRequiredService<TimeProvider>(),
+            provider.GetRequiredService<ILogger<SiteAccessFilters>>()));
+        services.TryAddSingleton<WebsiteChannels>();
+        // What indexing strategies give their document writers; the generator is optional and keeps the lifetime the site registered it with.
+        services.TryAddTransient(provider => new SuiteDocumentEmbeddings(
+            provider.GetService<IEmbeddingGenerator<string, Embedding<float>>>(),
+            provider.GetRequiredService<IOptions<SuiteSearchOptions>>().Value.Semantic,
+            provider.GetRequiredService<SiteAccessFilters>));
         // Rule conditions and actions registered with [assembly: RegisterRuleCondition<T>] or RegisterRuleAction<T>, plus the Suite's own.
         services.TryAddSingleton(_ => new RuleTypeRegistry(
             CMS.Core.AssemblyDiscoveryHelper.GetAssemblies(discoverableOnly: true).Append(typeof(RuleTypeRegistry).Assembly)));

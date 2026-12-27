@@ -7,6 +7,7 @@ using Kentico.Xperience.Admin.Base;
 using Kentico.Xperience.Lucene.Core.Indexing;
 
 using XperienceCommunity.Lucene.Suite.Admin;
+using XperienceCommunity.Lucene.Suite.Admin.Publishing;
 using XperienceCommunity.Lucene.Suite.Admin.Resources;
 using XperienceCommunity.Lucene.Suite.Admin.Rules;
 using XperienceCommunity.Lucene.Suite.Admin.Suggestions;
@@ -83,8 +84,9 @@ public sealed class CuratedSuggestionListingPage(
                 formatter: (value, _) => value is string name ? names.GetValueOrDefault(name) ?? name : LuceneSuiteAdminResources.Get("lucenesuite.admin.suggestions.everylanguage"));
         }
 
+        var nowUtc = DateTime.UtcNow;
         PageConfiguration.ColumnConfigurations
-            .AddColumn(nameof(CuratedSuggestionInfo.Enabled), LuceneSuiteAdminResources.Get("lucenesuite.admin.common.status"), sortable: false, formatter: (_, row) => Status(row))
+            .AddPublishStatusColumn((publication, row) => Status(publication, nowUtc, row))
             .AddColumn(nameof(CuratedSuggestionInfo.LastModified), LuceneSuiteAdminResources.Get("lucenesuite.admin.common.lastmodifiedutc"), sortable: false, formatter: (value, _) => RuleListing.Date(ServerTime.ToUtc(value as DateTime?)));
 
         // Kentico orders by the sorted column first; text and identifier break its ties as suggestions and moves do.
@@ -157,18 +159,30 @@ public sealed class CuratedSuggestionListingPage(
     }
 
     /// <summary>
-    /// What visitors get of a suggestion, in words: Disabled when switched off, Blocked when the blocklist keeps it back, "Not offered" when it lies
-    /// past the most an index offers, and Active otherwise.
+    /// What visitors get of a suggestion: its publish status while it is not live; once live, Blocked (circle slashed) when the blocklist keeps it
+    /// back, "Not offered" (minus circle) when it lies past the most an index offers, and Published otherwise.
     /// </summary>
-    /// <param name="enabled">Whether the suggestion is enabled.</param>
+    /// <param name="publication">The suggestion's publication.</param>
+    /// <param name="nowUtc">The moment the status is worked out for.</param>
     /// <param name="blocked">Whether the blocklist keeps its text back.</param>
     /// <param name="position">Its place in the index's list, from 1.</param>
-    /// <returns>The status text.</returns>
-    internal static string Status(bool enabled, bool blocked, int position) =>
-        !enabled ? LuceneSuiteAdminResources.Get("lucenesuite.admin.suggestions.status.disabled")
-        : blocked ? LuceneSuiteAdminResources.Get("lucenesuite.admin.suggestions.status.blocked")
-        : position > CuratedSuggestionInfo.MaxPerIndex ? LuceneSuiteAdminResources.Format("lucenesuite.admin.suggestions.status.notoffered", CuratedSuggestionInfo.MaxPerIndex)
-        : LuceneSuiteAdminResources.Get("lucenesuite.admin.suggestions.status.active");
+    /// <returns>The status cell.</returns>
+    internal static SimpleStatusNamedComponentCellProps Status(Publication publication, DateTime nowUtc, bool blocked, int position) =>
+        !publication.IsLiveAt(nowUtc) ? PublishStatusColumn.Cell(publication, nowUtc)
+        : blocked ? Quiet(LuceneSuiteAdminResources.Get("lucenesuite.admin.suggestions.status.blocked"), Icons.CircleSlashed)
+        : position > CuratedSuggestionInfo.MaxPerIndex ? Quiet(LuceneSuiteAdminResources.Format("lucenesuite.admin.suggestions.status.notoffered", CuratedSuggestionInfo.MaxPerIndex), Icons.MinusCircle)
+        : PublishStatusColumn.Cell(publication, nowUtc);
+
+    /// <summary>A status cell in the default colors.</summary>
+    /// <param name="label">The status text.</param>
+    /// <param name="icon">The icon beside it.</param>
+    private static SimpleStatusNamedComponentCellProps Quiet(string label, string icon) => new()
+    {
+        Label = label,
+        IconName = icon,
+        IconColor = Color.IconDefault,
+        LabelColor = Color.TextDefaultOnLight,
+    };
 
     /// <summary>Runs a move and reloads the table.</summary>
     /// <param name="id">Identifier of the suggestion.</param>
@@ -188,13 +202,15 @@ public sealed class CuratedSuggestionListingPage(
     private string Position(IDataContainer row) =>
         Positions().TryGetValue(Id(row), out int position) ? position.ToString(System.Globalization.CultureInfo.CurrentCulture) : string.Empty;
 
-    /// <summary>The Status text of a row.</summary>
+    /// <summary>The Status cell of a row.</summary>
+    /// <param name="publication">The row's publication.</param>
+    /// <param name="nowUtc">The moment of the load.</param>
     /// <param name="row">The row.</param>
-    /// <returns>See <see cref="Status(bool, bool, int)"/>.</returns>
-    private string Status(IDataContainer row)
+    /// <returns>See <see cref="Status(Publication, DateTime, bool, int)"/>.</returns>
+    private SimpleStatusNamedComponentCellProps Status(Publication publication, DateTime nowUtc, IDataContainer row)
     {
         bool blocked = SuggestionEngine.IsBlocked(SynonymEngine.MatchKey(row[nameof(CuratedSuggestionInfo.Text)] as string), blocks);
-        return Status(row[nameof(CuratedSuggestionInfo.Enabled)] is true, blocked, Positions().GetValueOrDefault(Id(row)));
+        return Status(publication, nowUtc, blocked, Positions().GetValueOrDefault(Id(row)));
     }
 
     /// <summary>Whether a row is first in the index's list.</summary>

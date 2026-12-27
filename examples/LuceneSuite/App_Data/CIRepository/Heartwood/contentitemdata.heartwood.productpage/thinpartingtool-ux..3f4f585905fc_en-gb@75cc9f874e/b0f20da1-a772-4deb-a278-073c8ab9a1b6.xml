@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.productpage>
+  <ContentItemDataCommonDataID>
+    <GUID>5aef603e-7fc7-4c5b-bde8-3f4f585905fc</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>ThinPartingTool-uxdny54w</CodeName>
+      <GUID>a4720cae-65e3-49fa-b785-c2318d33f809</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>b0f20da1-a772-4deb-a278-073c8ab9a1b6</ContentItemDataGUID>
+  <ProductPageProduct>
+    <![CDATA[[{"Identifier":"b29a3486-e3a4-402e-9c38-f23527004b0f"}]]]>
+  </ProductPageProduct>
+</contentitemdata.heartwood.productpage>

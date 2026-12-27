@@ -422,7 +422,7 @@ In the admin, **Search reports** read one language at a time with their **Langua
 
 When Kentico's preferred language, or an endpoint's `lang` tag, is not one of the index's languages, pages and endpoints search every language. The Suite then logs a warning naming the index and the language, once per index and language until the application restarts. A Kentico content language is always warned. `lang` tags, and preferred language values from the URL that are no Kentico content language, are warned for up to 256 of them, so values visitors send never silence the site's own languages.
 
-The language is a relevance choice, not an access restriction: any visitor can widen an endpoint search to every language by sending a `lang` tag the index does not hold, such as `lang=xx`. To keep content from visitors, restrict the search with an `AccessFilter` ([Custom search code › Filters, access filter and sort](custom-search-code#filters-access-filter-and-sort)), with `ShowOnly` on a code search ([Search endpoint › Show only](search-endpoint#show-only)), or with **Show only** on a search stored in the admin ([Searches › Show only](searches#show-only)). These apply to every language.
+The language is a relevance choice, not an access restriction: any visitor can widen an endpoint search to every language by sending a `lang` tag the index does not hold, such as `lang=xx`. To keep content from visitors, [register an access filter](custom-search-code#decide-what-visitors-may-see), or restrict the search with `ShowOnly` on a code search ([Search endpoint › Show only](search-endpoint#show-only)), or with **Show only** on a search stored in the admin ([Searches › Show only](searches#show-only)). These apply to every language.
 
 ### Pages without a translation
 

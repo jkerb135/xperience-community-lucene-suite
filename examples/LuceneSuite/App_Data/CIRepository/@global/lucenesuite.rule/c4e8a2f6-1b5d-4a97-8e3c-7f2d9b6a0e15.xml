@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<lucenesuite.rule>
+  <Actions>
+    <![CDATA[[{"type":"LuceneSuite.CustomData","properties":{"data":{"banner":"For woodturners: bowl gouges and spindle tools in the turning shop."}}}]]]>
+  </Actions>
+  <Conditions>
+    <![CDATA[{"match":"any","groups":[{"match":"all","conditions":[{"type":"LuceneSuite.MemberRole","properties":{"memberRoles":["Woodturners"]}}]}]}]]>
+  </Conditions>
+  <Description>
+    <![CDATA[Created in code by the example on startup. Try it in the query tester with Assume visitor: Member is in role, Woodturners.]]>
+  </Description>
+  <DisplayName>Members who turn wood see the turning tools banner</DisplayName>
+  <IndexName>Heartwood</IndexName>
+  <Priority>10</Priority>
+  <PublishedFromUtc>2026-01-01 00:00:00Z</PublishedFromUtc>
+  <RuleGuid>c4e8a2f6-1b5d-4a97-8e3c-7f2d9b6a0e15</RuleGuid>
+</lucenesuite.rule>

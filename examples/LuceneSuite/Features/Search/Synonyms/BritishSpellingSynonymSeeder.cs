@@ -57,7 +57,7 @@ internal sealed class BritishSpellingSynonymSeeder(IInfoProvider<SynonymInfo> sy
                     Kind = synonym.Kind,
                     Input = string.Empty,
                     Terms = synonym.Terms,
-                    Enabled = true,
+                    PublishedFromUtc = DateTime.UnixEpoch,
                 });
             }
 

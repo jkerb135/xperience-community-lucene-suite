@@ -106,7 +106,7 @@ public sealed class RelevancePage(
             return ResponseFrom(new RelevanceDraftResult { Error = LuceneSuiteAdminResources.Get("lucenesuite.admin.reports.aireview.off") });
         }
 
-        var (error, indexName, _, query, hits) = await RunSearch(arguments, cancellationToken);
+        var (error, indexName, _, query, hits) = await RunSearch(arguments, cancellationToken, forAiService: true);
         if (error is not null)
         {
             return ResponseFrom(new RelevanceDraftResult { Error = error });
@@ -420,9 +420,10 @@ public sealed class RelevancePage(
     /// <summary>Runs a search of the page's index as the admin preview does: public documents only, nothing recorded.</summary>
     /// <param name="arguments">The search and language the client sent.</param>
     /// <param name="cancellationToken">Cancels the search.</param>
+    /// <param name="forAiService">Whether the results are sent to the AI service, so a filter that asks for a value the admin lacks shows nothing.</param>
     /// <returns>The index, language, search as graded and the top hits; or why the search was refused (missing index, unknown language, blank search).</returns>
     private async Task<(string? Error, string IndexName, string? LanguageName, string Query, IReadOnlyList<SuiteSearchHit> Hits)> RunSearch(
-        RelevanceQueryArguments arguments, CancellationToken cancellationToken)
+        RelevanceQueryArguments arguments, CancellationToken cancellationToken, bool forAiService = false)
     {
         if (IndexName() is not { } indexName)
         {
@@ -450,6 +451,7 @@ public sealed class RelevancePage(
                 PageSize = SuiteRelevance.Depth,
                 TrackAnalytics = false,
                 IsAdminSearch = true,
+                IsForAiService = forAiService,
             },
             cancellationToken);
         return (null, indexName, languageName, query, response.Hits);

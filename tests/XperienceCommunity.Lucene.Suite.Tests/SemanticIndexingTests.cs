@@ -21,9 +21,9 @@ public sealed class SemanticIndexingTests
     public async Task WriteAsync_WithAGenerator_StoresTheUnitVector_OfADocument()
     {
         var embeddings = new FakeEmbeddings(_ => [3f, 4f]);
-        var writer = new SuiteDocumentWriter<GuideDocument> { Embeddings = embeddings };
+        var writer = new SuiteDocumentWriter<GuideDocument> { Embeddings = TestAccess.Embeddings(embeddings) };
 
-        var document = await writer.WriteAsync(new GuideDocument { Title = "Sharpening", Body = "Hone the edge" }, Item());
+        var document = await writer.WriteAsync(new GuideDocument { Title = "Sharpening", Body = "Hone the edge" }, Item(), TestAccess.For("Guides"));
 
         Assert.Equal([0.6f, 0.8f], StoredVector(document)!);
         Assert.Equal(SuiteEmbeddingPurpose.Document, Assert.Single(embeddings.Calls).Purpose);
@@ -35,8 +35,8 @@ public sealed class SemanticIndexingTests
     {
         var embeddings = new FakeEmbeddings(_ => [1f, 0f]);
 
-        var withoutGenerator = await new SuiteDocumentWriter<GuideDocument>().WriteAsync(new GuideDocument { Title = "Sharpening" }, Item());
-        var withoutSemantic = await new SuiteDocumentWriter<PlainDocument> { Embeddings = embeddings }.WriteAsync(new PlainDocument { Title = "Mallet" }, Item());
+        var withoutGenerator = await new SuiteDocumentWriter<GuideDocument>().WriteAsync(new GuideDocument { Title = "Sharpening" }, Item(), TestAccess.For("Guides"));
+        var withoutSemantic = await new SuiteDocumentWriter<PlainDocument> { Embeddings = TestAccess.Embeddings(embeddings) }.WriteAsync(new PlainDocument { Title = "Mallet" }, Item(), TestAccess.For("Guides"));
 
         Assert.Null(withoutGenerator.GetField(SuiteEmbedding.FieldName));
         Assert.Null(withoutSemantic.GetField(SuiteEmbedding.FieldName));
@@ -56,14 +56,14 @@ public sealed class SemanticIndexingTests
         string access, bool itemSecured, bool embedSecured, bool embedded)
     {
         var embeddings = new FakeEmbeddings(_ => [1f, 0f]);
-        var writer = new SuiteDocumentWriter<GuideDocument> { Embeddings = embeddings, Semantic = new SuiteSemanticOptions { EmbedSecuredDocuments = embedSecured } };
+        var writer = new SuiteDocumentWriter<GuideDocument> { Embeddings = TestAccess.Embeddings(embeddings, new SuiteSemanticOptions { EmbedSecuredDocuments = embedSecured }) };
         var document = new GuideDocument
         {
             Title = "Payroll",
             Access = access switch { "members" => SuiteAccess.Members, "roles" => SuiteAccess.Roles(["HR"]), _ => SuiteAccess.Public },
         };
 
-        var written = await writer.WriteAsync(document, new IndexEventReusableItemModel(1, Guid.NewGuid(), "en", "Shop.GuidePage", "item", itemSecured, 1, 1));
+        var written = await writer.WriteAsync(document, new IndexEventReusableItemModel(1, Guid.NewGuid(), "en", "Shop.GuidePage", "item", itemSecured, 1, 1), TestAccess.For("Guides"));
 
         Assert.Equal(embedded, written.GetField(SuiteEmbedding.FieldName) is not null);
         Assert.Equal(embedded, embeddings.Calls.Count > 0);
@@ -76,13 +76,13 @@ public sealed class SemanticIndexingTests
         var logger = new RecordingLogger<SemanticIndexingTests>();
         var writer = new SuiteDocumentWriter<FailingDocument>
         {
-            Embeddings = new FakeEmbeddings(text => throw new HttpRequestException($"model rejected '{text}'")),
+            Embeddings = TestAccess.Embeddings(new FakeEmbeddings(text => throw new HttpRequestException($"model rejected '{text}'"))),
             Logger = logger,
         };
         var item = Item();
 
-        var first = await writer.WriteAsync(new FailingDocument { Title = "Secret plans" }, item);
-        var second = await writer.WriteAsync(new FailingDocument { Title = "Other secret" }, Item());
+        var first = await writer.WriteAsync(new FailingDocument { Title = "Secret plans" }, item, TestAccess.For("Guides"));
+        var second = await writer.WriteAsync(new FailingDocument { Title = "Other secret" }, Item(), TestAccess.For("Guides"));
 
         Assert.Equal("Secret plans", first.Get(nameof(FailingDocument.Title)));
         Assert.Null(first.GetField(SuiteEmbedding.FieldName));
@@ -102,12 +102,13 @@ public sealed class SemanticIndexingTests
     {
         var writer = new SuiteDocumentWriter<GuideDocument>
         {
-            Embeddings = new FakeEmbeddings(_ => [1f, 0f], delay: TimeSpan.FromSeconds(30), ignoreCancellation: ignoresCancellation),
-            Semantic = new SuiteSemanticOptions { DocumentTimeout = TimeSpan.FromMilliseconds(100) },
+            Embeddings = TestAccess.Embeddings(
+                new FakeEmbeddings(_ => [1f, 0f], delay: TimeSpan.FromSeconds(30), ignoreCancellation: ignoresCancellation),
+                new SuiteSemanticOptions { DocumentTimeout = TimeSpan.FromMilliseconds(100) }),
         };
         var stopwatch = Stopwatch.StartNew();
 
-        var document = await writer.WriteAsync(new GuideDocument { Title = "Sharpening" }, Item());
+        var document = await writer.WriteAsync(new GuideDocument { Title = "Sharpening" }, Item(), TestAccess.For("Guides"));
 
         Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(10), $"The writer waited {stopwatch.Elapsed} for the provider.");
         Assert.Equal("Sharpening", document.Get(nameof(GuideDocument.Title)));
@@ -118,10 +119,10 @@ public sealed class SemanticIndexingTests
     [Fact]
     public async Task WriteAsync_WithACanceledToken_Throws()
     {
-        var writer = new SuiteDocumentWriter<GuideDocument> { Embeddings = new FakeEmbeddings(_ => [1f]) };
+        var writer = new SuiteDocumentWriter<GuideDocument> { Embeddings = TestAccess.Embeddings(new FakeEmbeddings(_ => [1f])) };
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            writer.WriteAsync(new GuideDocument { Title = "Sharpening" }, Item(), new CancellationToken(canceled: true)));
+            writer.WriteAsync(new GuideDocument { Title = "Sharpening" }, Item(), TestAccess.For("Guides"), new CancellationToken(canceled: true)));
     }
 
     // Bug: fields are embedded out of declaration order, blank values add empty paragraphs, or the cut splits a word.
@@ -133,9 +134,9 @@ public sealed class SemanticIndexingTests
     public async Task EmbeddingInput_IsTheSemanticFieldsInDeclarationOrder_CutOnAWordBoundary(int max, string expected)
     {
         var embeddings = new FakeEmbeddings(_ => [1f]);
-        var writer = new SuiteDocumentWriter<GuideDocument> { Embeddings = embeddings, MaxEmbeddingCharacters = max };
+        var writer = new SuiteDocumentWriter<GuideDocument> { Embeddings = TestAccess.Embeddings(embeddings), MaxEmbeddingCharacters = max };
 
-        await writer.WriteAsync(new GuideDocument { Body = " Hone the edge ", Title = "Sharpening", Brand = "Hart", Tags = ["steel", " ", "stone"] }, Item());
+        await writer.WriteAsync(new GuideDocument { Body = " Hone the edge ", Title = "Sharpening", Brand = "Hart", Tags = ["steel", " ", "stone"] }, Item(), TestAccess.For("Guides"));
 
         Assert.Equal(expected, Assert.Single(embeddings.Calls).Text);
     }
@@ -148,9 +149,9 @@ public sealed class SemanticIndexingTests
     public async Task EmbeddingInput_IsPlainText_CutOnItsOwnLength(int max, string expected)
     {
         var embeddings = new FakeEmbeddings(_ => [1f]);
-        var writer = new SuiteDocumentWriter<GuideDocument> { Embeddings = embeddings, MaxEmbeddingCharacters = max };
+        var writer = new SuiteDocumentWriter<GuideDocument> { Embeddings = TestAccess.Embeddings(embeddings), MaxEmbeddingCharacters = max };
 
-        await writer.WriteAsync(new GuideDocument { Body = "<p>Bowl <strong>gouge</strong></p><script>x()</script> &amp; handle", Title = "Sharp", Tags = ["<br/>"] }, Item());
+        await writer.WriteAsync(new GuideDocument { Body = "<p>Bowl <strong>gouge</strong></p><script>x()</script> &amp; handle", Title = "Sharp", Tags = ["<br/>"] }, Item(), TestAccess.For("Guides"));
 
         Assert.Equal(expected, Assert.Single(embeddings.Calls).Text);
     }

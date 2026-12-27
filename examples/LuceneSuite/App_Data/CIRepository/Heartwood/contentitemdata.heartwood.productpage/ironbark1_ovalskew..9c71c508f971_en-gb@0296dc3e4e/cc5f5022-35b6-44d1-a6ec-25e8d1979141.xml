@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.productpage>
+  <ContentItemDataCommonDataID>
+    <GUID>bbffc063-b5e3-40bb-8156-9c71c508f971</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>Ironbark1_OvalSkew-ou4nvq1e</CodeName>
+      <GUID>7cc098b7-fbbe-4fac-afa4-4546fedba398</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>cc5f5022-35b6-44d1-a6ec-25e8d1979141</ContentItemDataGUID>
+  <ProductPageProduct>
+    <![CDATA[[{"Identifier":"b17f5964-3768-446c-99d4-c9d526f411ea"}]]]>
+  </ProductPageProduct>
+</contentitemdata.heartwood.productpage>

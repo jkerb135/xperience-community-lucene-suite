@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Trans } from "react-i18next";
 import { useGlobalization, usePageCommandProvider } from "@kentico/xperience-admin-base";
 import {
@@ -16,7 +16,6 @@ import {
   FormItemWrapper,
   Headline,
   HeadlineSize,
-  Icon,
   MenuItem,
   NameToggleButtons,
   NotificationBarAlert,
@@ -31,8 +30,6 @@ import {
   SwitchSize,
   Table,
   TextWithLabel,
-  Tooltip,
-  TooltipPlacement,
   type StringCell,
   type TableColumn,
   type TableRow,
@@ -97,17 +94,16 @@ import {
   type SegmentChoice,
   type Source,
 } from "./report.ts";
-import { ACCENT, BORDER, DeltaText, Eyebrow, SectionTitle, TONE_COLOR, focusOnMount, visuallyHidden } from "./dashboard.tsx";
+import { ACCENT, BORDER, CARD, CARD_NOTE, DeltaText, FIGURE, StatCard, Eyebrow, SectionTitle, TONE_COLOR, focusOnMount } from "./dashboard.tsx";
 import { BarChart } from "./TrendChart.tsx";
 import { LoadFailed, Loading, PageBusy, Sparkline, Stale } from "./patterns.tsx";
 import { indexFromPath, loadReportState, saveReportState } from "./handoff.ts";
-import { AllInsights, NeedsAttention, type ActionProps } from "./NeedsAttention.tsx";
+import { NeedsAttention, type ActionProps } from "./NeedsAttention.tsx";
 import { AiReviewPanel } from "./AiReviewPanel.tsx";
-import type { InsightsResult } from "./insights.ts";
 import { QueryTable, SORTS } from "./QueryTable.tsx";
 import { TopItems } from "./TopItems.tsx";
 import { SearchFunnel } from "./SearchFunnel.tsx";
-import { pageStyle } from "../layout.ts";
+import { FontSize, Shadow, pageStyle } from "../layout.ts";
 import { formatCount, text } from "../text.ts";
 
 interface SearchReportsProps {
@@ -205,9 +201,8 @@ const column = (name: string, caption: string): TableColumn => ({
 const cell = (value: string, columnName: string): StringCell => ({ type: CellType.String, value, columnName });
 
 /**
- * A compact KPI tile; selecting it charts the metric. A metric's detail line, when it has one, replaces the delta.
- * The definition is the tile's description for screen readers and a tooltip on the info icon, shown while the icon is
- * hovered or the tile has keyboard focus; the icon itself is decorative, so the button holds no second control.
+ * A KPI card; selecting it charts the metric. It shows the caption, the value, the metric's definition and, at the foot, the
+ * change against the previous period (or the metric's detail line, when it has one) beside a sparkline.
  */
 const MetricTile = ({ metric, selected, result, note, onSelect }: { metric: Metric; selected: boolean; result: ReportResult; note: string | null; onSelect: () => void }) => {
   const { uiLocale: locale } = useGlobalization();
@@ -216,63 +211,36 @@ const MetricTile = ({ metric, selected, result, note, onSelect }: { metric: Metr
   const delta = deltaOf(metric, value, previous, result.previousIsPartial);
   const tone = deltaTone(metric, delta);
   const detail = metric.detail?.(result.current, locale) ?? null;
-  // The definition describes the tile instead of naming it, so the name stays caption, value and change.
-  const descriptionId = useId();
-  const [hovered, setHovered] = useState(false);
-  const [keyboardFocus, setKeyboardFocus] = useState(false);
+  const quiet = selected ? "inherit" : "var(--color-text-low-emphasis)";
   return (
-    <>
     <button
       type="button"
       aria-pressed={selected}
-      aria-describedby={descriptionId}
       onClick={onSelect}
-      onFocus={(e) => setKeyboardFocus(e.currentTarget.matches(":focus-visible"))}
-      onBlur={() => setKeyboardFocus(false)}
       style={{
-        display: "flex",
-        flexDirection: "column",
-        gap: Spacing.XXS,
+        ...CARD,
         textAlign: "left",
-        padding: Spacing.M,
-        borderRadius: BorderRadius.RadiusM,
-        border: selected ? `${Spacing.Micro} solid transparent` : BORDER,
-        background: selected ? ACCENT : "var(--color-paper-background)",
-        color: selected ? "var(--color-text-default-on-dark)" : "var(--color-text-default-on-light)",
         font: "inherit",
         cursor: "pointer",
+        ...(selected && { border: `${Spacing.Micro} solid var(--color-product)`, background: ACCENT, boxShadow: Shadow.M, color: "var(--color-text-default-on-dark)" }),
       }}
     >
-      <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: Spacing.XS }}>
-        <Eyebrow color={selected ? "inherit" : undefined}>{metric.caption}</Eyebrow>
-        <Tooltip tooltipText={metric.definition} placement={TooltipPlacement.Top} visible={hovered || keyboardFocus}>
-          <span aria-hidden="true" style={{ display: "flex", flexShrink: 0 }} onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>
-            <Icon name="xp-i-circle" />
-          </span>
-        </Tooltip>
+      <Eyebrow color={selected ? "inherit" : undefined}>{metric.caption}</Eyebrow>
+      <span style={FIGURE}>
+        {formatMetric(metric, value, locale)}
       </span>
-      {/* Wraps on a narrow tile; the sparkline then stays at the right. */}
-      <span style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: Spacing.S }}>
-        <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
-          <span style={{ fontSize: "x-large", fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{formatMetric(metric, value, locale)}</span>
-          <span style={{ fontSize: "smaller" }}>
-            {detail !== null ? (
-              <span style={{ color: selected ? "inherit" : "var(--color-text-low-emphasis)" }}>{detail}</span>
-            ) : (
-              <DeltaText text={formatMetricDelta(metric, value, previous, result.previousIsPartial, delta, locale)} tone={tone} onAccent={selected} />
-            )}
-          </span>
-        </span>
-        <span style={{ marginLeft: "auto" }}>
-          <Sparkline values={series(result.days, metric)} color={selected ? "var(--color-text-default-on-dark)" : TONE_COLOR[tone]} />
-        </span>
+      <span style={{ ...CARD_NOTE, color: quiet }}>{metric.definition}</span>
+      {/* The foot sits at the bottom of a card stretched by a taller neighbor; it wraps on a narrow card. */}
+      <span style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: Spacing.S, marginTop: "auto", fontSize: FontSize.S }}>
+        {detail !== null ? (
+          <span style={{ color: quiet }}>{detail}</span>
+        ) : (
+          <DeltaText text={formatMetricDelta(metric, value, previous, result.previousIsPartial, delta, locale)} tone={tone} onAccent={selected} />
+        )}
+        <Sparkline values={series(result.days, metric)} color={selected ? "var(--color-text-default-on-dark)" : TONE_COLOR[tone]} />
       </span>
-      {note && <span style={{ fontSize: "smaller", color: selected ? "inherit" : "var(--color-text-low-emphasis)" }}>{note}</span>}
+      {note && <span style={{ fontSize: FontSize.S, color: quiet }}>{note}</span>}
     </button>
-    <span id={descriptionId} style={visuallyHidden}>
-      {metric.definition}
-    </span>
-    </>
   );
 };
 
@@ -295,7 +263,7 @@ const MetricGroup = ({ label, name, metrics, children }: { label: string; name: 
 const Fact = ({ label, value, detail }: { label: string; value: string; detail: ReactNode }) => (
   <div style={{ border: BORDER, borderRadius: BorderRadius.RadiusM, padding: Spacing.L, display: "flex", flexDirection: "column", gap: Spacing.XXS }}>
     <Eyebrow>{label}</Eyebrow>
-    <span style={{ fontSize: "x-large", fontWeight: 700, color: "var(--color-text-default-on-light)" }}>{value}</span>
+    <span style={{ fontSize: FontSize.XL, fontWeight: 700, color: "var(--color-text-default-on-light)" }}>{value}</span>
     <span style={{ fontSize: "smaller", color: "var(--color-text-low-emphasis)" }}>{detail}</span>
   </div>
 );
@@ -337,16 +305,13 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
   const [trendTable, setTrendTable] = useState(false);
   const [trendPage, setTrendPage] = useState(1);
   const [latencyTable, setLatencyTable] = useState(false);
-  const [panel, setPanel] = useState<"breakdown" | "latency" | "insights" | "aiReview">();
-  const [insightResult, setInsightResult] = useState<InsightsResult>();
+  const [panel, setPanel] = useState<"breakdown" | "aiReview">();
   // A ref, not state: re-rendering the table while a request runs would remount the pressed button and drop focus.
   const blocking = useRef(false);
   const [blockError, setBlockError] = useState<string>();
   const [blockNotice, setBlockNotice] = useState<BlockNotice>();
   const [undoing, setUndoing] = useState(false);
   const breakdownButton = useRef<HTMLButtonElement>(null);
-  const latencyButton = useRef<HTMLButtonElement>(null);
-  const insightsButton = useRef<HTMLButtonElement>(null);
   const aiReviewButton = useRef<HTMLButtonElement>(null);
 
   const load = useCallback(
@@ -492,7 +457,7 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
   };
 
   const closePanel = () => {
-    const opener = panel === "latency" ? latencyButton : panel === "insights" ? insightsButton : panel === "aiReview" ? aiReviewButton : breakdownButton;
+    const opener = panel === "aiReview" ? aiReviewButton : breakdownButton;
     setPanel(undefined);
     returnFocus(() => opener.current);
   };
@@ -800,31 +765,43 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
                   <NeedsAttention
                     range={scope}
                     bucketBounds={bounds}
-                    insights={insightResult}
-                    onInsights={setInsightResult}
-                    onShowAll={() => setPanel("insights")}
-                    showAllButton={insightsButton}
                     {...actions}
                   />
                 </Card>
                 <Card
                   headline={<SectionTitle eyebrow={text("lucenesuite.client.reports.performance")} title={text("lucenesuite.client.reports.responsetime")} />}
-                  footer={
-                    <Button
-                      label={text("lucenesuite.client.reports.responsetime.details")}
-                      icon="xp-graph"
-                      size={ButtonSize.S}
-                      color={ButtonColor.Tertiary}
-                      buttonRef={latencyButton}
-                      onClick={() => setPanel("latency")}
-                    />
-                  }
+                  description={text("lucenesuite.client.reports.latency.description", { range: rangeLabel(range, locale) })}
                 >
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: Spacing.XL }}>
-                    <TextWithLabel label={text("lucenesuite.client.reports.median")} value={percentileLabel(result.latency.p50, bounds, locale)} />
-                    <TextWithLabel label="p95" value={percentileLabel(result.latency.p95, bounds, locale)} />
-                    <TextWithLabel label="p99" value={percentileLabel(result.latency.p99, bounds, locale)} />
-                  </div>
+                  <Stack spacing={Spacing.L}>
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(12rem, 1fr))", gap: Spacing.S }}>
+                      <StatCard caption={text("lucenesuite.client.reports.median")} value={percentileLabel(result.latency.p50, bounds, locale)} description={text("lucenesuite.client.reports.median.description")} />
+                      <StatCard caption="p95" value={percentileLabel(result.latency.p95, bounds, locale)} description={text("lucenesuite.client.reports.p95.description")} />
+                      <StatCard caption="p99" value={percentileLabel(result.latency.p99, bounds, locale)} description={text("lucenesuite.client.reports.p99.description")} />
+                    </div>
+                    <Switch label={text("lucenesuite.client.reports.showastable")} size={SwitchSize.M} value={latencyTable} onChange={setLatencyTable} />
+                    {latencyTable ? (
+                      <Table
+                        columns={[column("bucket", text("lucenesuite.client.reports.responsetime")), column("searches", text("lucenesuite.client.reports.metric.searches"))]}
+                        rows={bucketLabels(bounds, locale).map(
+                          (label, i): TableRow => ({
+                            identifier: i,
+                            disabled: false,
+                            cells: [cell(label, "bucket"), cell(formatCount(result.latency.buckets[i] ?? 0, locale), "searches")],
+                          }),
+                        )}
+                      />
+                    ) : (
+                      <BarChart
+                        bars={bucketLabels(bounds, locale).map((label, i) => ({ label, value: result.latency.buckets[i] ?? 0 }))}
+                        summary={text("lucenesuite.client.reports.latency.summary", {
+                          median: percentileLabel(result.latency.p50, bounds, locale),
+                          p95: percentileLabel(result.latency.p95, bounds, locale),
+                        })}
+                        valueLabel={text("lucenesuite.client.reports.metric.searches")}
+                        formatValue={(value) => formatCount(value, locale)}
+                      />
+                    )}
+                  </Stack>
                 </Card>
                 <QueryTable
                   range={scope}
@@ -940,57 +917,6 @@ export const SearchReportsTemplate = (props: SearchReportsProps) => {
                           </Stack>
                         </div>
                       </Stack>
-                    </div>
-                  )}
-                </SidePanel>
-                <SidePanel
-                  headline={text("lucenesuite.client.reports.responsetime")}
-                  size={SidePanelSize.Stackable}
-                  isVisible={panel === "latency"}
-                  tooltips={{ close: text("lucenesuite.client.common.close") }}
-                  onClose={closePanel}
-                >
-                  {panel === "latency" && (
-                    <div ref={focusOnMount} tabIndex={-1} style={{ outline: "none" }}>
-                      <Stack spacing={Spacing.M}>
-                        <span style={{ color: "var(--color-text-low-emphasis)" }}>{text("lucenesuite.client.reports.latency.description", { range: rangeLabel(range, locale) })}</span>
-                        <Switch label={text("lucenesuite.client.reports.showastable")} size={SwitchSize.M} value={latencyTable} onChange={setLatencyTable} />
-                        {latencyTable ? (
-                          <Table
-                            columns={[column("bucket", text("lucenesuite.client.reports.responsetime")), column("searches", text("lucenesuite.client.reports.metric.searches"))]}
-                            rows={bucketLabels(bounds, locale).map(
-                              (label, i): TableRow => ({
-                                identifier: i,
-                                disabled: false,
-                                cells: [cell(label, "bucket"), cell(formatCount(result.latency.buckets[i] ?? 0, locale), "searches")],
-                              }),
-                            )}
-                          />
-                        ) : (
-                          <BarChart
-                            bars={bucketLabels(bounds, locale).map((label, i) => ({ label, value: result.latency.buckets[i] ?? 0 }))}
-                            summary={text("lucenesuite.client.reports.latency.summary", {
-                              median: percentileLabel(result.latency.p50, bounds, locale),
-                              p95: percentileLabel(result.latency.p95, bounds, locale),
-                            })}
-                            valueLabel={text("lucenesuite.client.reports.metric.searches")}
-                            formatValue={(value) => formatCount(value, locale)}
-                          />
-                        )}
-                      </Stack>
-                    </div>
-                  )}
-                </SidePanel>
-                <SidePanel
-                  headline={text("lucenesuite.client.reports.allinsights")}
-                  size={SidePanelSize.Stackable}
-                  isVisible={panel === "insights"}
-                  tooltips={{ close: text("lucenesuite.client.common.close") }}
-                  onClose={closePanel}
-                >
-                  {panel === "insights" && insightResult && (
-                    <div ref={focusOnMount} tabIndex={-1} style={{ outline: "none" }}>
-                      <AllInsights result={insightResult} bounds={bounds} actions={actions} />
                     </div>
                   )}
                 </SidePanel>

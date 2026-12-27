@@ -194,7 +194,7 @@ public sealed class SearchInsightDatabaseTests(ITestOutputHelper output)
         CleanupFixes();
         try
         {
-            var synonym = new SynonymInfo { IndexName = Index, Kind = SynonymSerializer.TwoWay, Input = string.Empty, Terms = """["alpha","alfa"]""", Enabled = true };
+            var synonym = new SynonymInfo { IndexName = Index, Kind = SynonymSerializer.TwoWay, Input = string.Empty, Terms = """["alpha","alfa"]""", PublishedFromUtc = DateTime.UnixEpoch };
             synonyms.Set(synonym);
             var fires = Rule("Alpha fix", """[{"anchoring":"contains","pattern":"alpha"}]""");
             var betaRule = Rule("Beta fix", """[{"anchoring":"is","pattern":"beta"}]""");
@@ -207,7 +207,7 @@ public sealed class SearchInsightDatabaseTests(ITestOutputHelper output)
             // Reports have no request to run custom conditions in, so a rule holding one never shows as firing.
             rules.Set(Rule("Custom condition", """{"match":"any","groups":[{"match":"all","conditions":[{"type":"LuceneSuite.QueryText","properties":{"anchoring":"contains","pattern":"alpha"}},{"type":"Tests.Eval.Flag","properties":{"matches":true}}]}]}"""));
             var disabled = Rule("Off", """[{"anchoring":"is","pattern":"alpha"}]""");
-            disabled.Enabled = false;
+            disabled.PublishedFromUtc = null;
             rules.Set(disabled);
 
             var report = Service().Insights(Index, From, To);
@@ -241,8 +241,8 @@ public sealed class SearchInsightDatabaseTests(ITestOutputHelper output)
         CleanupFixes();
         try
         {
-            var alfa = new SynonymInfo { IndexName = Index, Kind = SynonymSerializer.TwoWay, Input = string.Empty, Terms = """["alpha","alfa"]""", Enabled = true };
-            var alpa = new SynonymInfo { IndexName = Index, Kind = SynonymSerializer.TwoWay, Input = string.Empty, Terms = """["alpha","alpa"]""", Enabled = true };
+            var alfa = new SynonymInfo { IndexName = Index, Kind = SynonymSerializer.TwoWay, Input = string.Empty, Terms = """["alpha","alfa"]""", PublishedFromUtc = DateTime.UnixEpoch };
+            var alpa = new SynonymInfo { IndexName = Index, Kind = SynonymSerializer.TwoWay, Input = string.Empty, Terms = """["alpha","alpa"]""", PublishedFromUtc = DateTime.UnixEpoch };
             synonyms.Set(alfa);
             synonyms.Set(alpa);
             var provider = new IndexSettingsProvider(infos, services.GetRequiredService<IProgressiveCache>(), Options.Create(new SuiteSearchOptions()), TimeProvider.System, NullLogger<IndexSettingsProvider>.Instance);
@@ -319,7 +319,7 @@ public sealed class SearchInsightDatabaseTests(ITestOutputHelper output)
         var synonyms = services.GetRequiredService<IInfoProvider<SynonymInfo>>();
         for (int i = 0; i < 200; i++)
         {
-            synonyms.Set(new SynonymInfo { IndexName = Index, Kind = SynonymSerializer.TwoWay, Input = string.Empty, Terms = $"""["{i:D3}","n{i:D3}"]""", Enabled = true });
+            synonyms.Set(new SynonymInfo { IndexName = Index, Kind = SynonymSerializer.TwoWay, Input = string.Empty, Terms = $"""["{i:D3}","n{i:D3}"]""", PublishedFromUtc = DateTime.UnixEpoch });
         }
 
         output.WriteLine($"setup: 200,000 rows, 500 rules, 200 synonyms in {insert.Elapsed.TotalSeconds:N1} s");
@@ -356,7 +356,7 @@ public sealed class SearchInsightDatabaseTests(ITestOutputHelper output)
     {
         IndexName = Index,
         DisplayName = name,
-        Enabled = true,
+        PublishedFromUtc = DateTime.UnixEpoch,
         Priority = 1,
         Conditions = conditions,
         Actions = $$"""{"hides":["{{Guid.NewGuid()}}"]}""",

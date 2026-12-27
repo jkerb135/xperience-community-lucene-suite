@@ -9,12 +9,11 @@ using Heartwood.Models;
 using Lucene.Net.Documents;
 using Lucene.Net.Facet;
 
-using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 using XperienceCommunity.Lucene.Suite.Documents;
-using XperienceCommunity.Lucene.Suite.Search;
+using XperienceCommunity.Lucene.Suite.Semantic;
 
 namespace Heartwood.Indexing;
 
@@ -27,23 +26,21 @@ namespace Heartwood.Indexing;
 /// of the page's document. Secured pages are indexed only when <c>CMSLuceneSearch:IncludeSecuredItems</c> is on. Prices are those of the
 /// page language's <see cref="HeartwoodMarket"/>, so the same strategy writes the UK market's index from the British English pages, in pounds,
 /// and leaves out the products the market does not sell. With an embedding generator registered, each document also holds the embedding of its
-/// title and body, for the Hybrid ranking method.
+/// title and body, for the Hybrid ranking method, unless a visitor who is not signed in may not see it, such as an article dated ahead.
 /// </summary>
 /// <param name="contentRetriever">Retrieves the indexed pages with their linked items.</param>
 /// <param name="executor">Runs the reverse lookup from a changed product to the pages that link it.</param>
 /// <param name="taxonomy">Resolves tag identifiers to display names for facet values.</param>
 /// <param name="searchOptions">Kentico Lucene's options; they say whether secured pages are indexed.</param>
-/// <param name="suiteOptions">The Suite's options; their semantic settings say whether secured pages are embedded.</param>
 /// <param name="logger">Receives the writer's warnings about a secured page written without access and a document written without an embedding.</param>
-/// <param name="embeddings">The site's embedding generator, or null when none is registered and documents are written without embeddings.</param>
+/// <param name="embeddings">The site's embeddings; documents are written without one when no generator is registered.</param>
 public sealed class HeartwoodIndexingStrategy(
     IContentRetriever contentRetriever,
     IContentQueryExecutor executor,
     ITaxonomyRetriever taxonomy,
     IOptions<LuceneSearchOptions> searchOptions,
-    IOptions<SuiteSearchOptions> suiteOptions,
     ILogger<HeartwoodIndexingStrategy> logger,
-    IEmbeddingGenerator<string, Embedding<float>>? embeddings = null) : DefaultLuceneIndexingStrategy
+    SuiteDocumentEmbeddings embeddings) : DefaultLuceneIndexingStrategy
 {
     /// <summary>Name of the store's index of English and German pages.</summary>
     public const string IndexName = "Heartwood";
@@ -74,7 +71,7 @@ public sealed class HeartwoodIndexingStrategy(
 
     // An instance field: an invalid document class then fails each index run with a clear error instead of breaking the strategy type.
     // The content type facet lets the filter search show product-only filters only when products are in the results.
-    private readonly SuiteDocumentWriter<HeartwoodDocument> writer = new() { IncludeContentTypeFacet = true, Logger = logger, Embeddings = embeddings, Semantic = suiteOptions.Value.Semantic };
+    private readonly SuiteDocumentWriter<HeartwoodDocument> writer = new() { IncludeContentTypeFacet = true, Logger = logger, Embeddings = embeddings };
 
     /// <summary>Returns the facet configuration of <see cref="HeartwoodDocument"/>, with Category and Project multi-valued.</summary>
     public override FacetsConfig FacetsConfigFactory() => writer.CreateFacetsConfig();
@@ -100,7 +97,7 @@ public sealed class HeartwoodIndexingStrategy(
             _ => null
         };
 
-        return await Map(retrieved, item, cancellationToken);
+        return await Map(retrieved, item, context, cancellationToken);
     }
 
     /// <summary>
@@ -110,8 +107,9 @@ public sealed class HeartwoodIndexingStrategy(
     /// </summary>
     /// <param name="page">The retrieved page, or null when it was not found.</param>
     /// <param name="item">The item Kentico is indexing.</param>
+    /// <param name="context">The index the document is for.</param>
     /// <param name="cancellationToken">Cancels the tag queries and the embedding request.</param>
-    internal async Task<Document?> Map(IWebPageFieldsSource? page, IIndexEventItemModel item, CancellationToken cancellationToken = default)
+    internal async Task<Document?> Map(IWebPageFieldsSource? page, IIndexEventItemModel item, LuceneDocumentMappingContext context, CancellationToken cancellationToken = default)
     {
         HeartwoodDocument? document = page switch
         {
@@ -124,7 +122,7 @@ public sealed class HeartwoodIndexingStrategy(
         // Until secured items are indexed there is no access filter on searches, so secured pages stay out.
         return document is null || (document.Access != SuiteAccess.Public && !searchOptions.Value.IncludeSecuredItems)
             ? null
-            : await writer.WriteAsync(document, item, cancellationToken);
+            : await writer.WriteAsync(document, item, context, cancellationToken);
     }
 
     /// <summary>

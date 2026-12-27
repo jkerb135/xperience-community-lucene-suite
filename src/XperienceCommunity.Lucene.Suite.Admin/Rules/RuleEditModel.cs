@@ -3,6 +3,7 @@ using System.Text.Json;
 
 using Kentico.Xperience.Admin.Base.FormAnnotations;
 
+using XperienceCommunity.Lucene.Suite.Admin.Publishing;
 using XperienceCommunity.Lucene.Suite.Rules;
 
 namespace XperienceCommunity.Lucene.Suite.Admin.Rules;
@@ -13,8 +14,8 @@ namespace XperienceCommunity.Lucene.Suite.Admin.Rules;
 [FormCategory(Label = "{$lucenesuite.admin.rules.category.actions$}", Tooltip = "{$lucenesuite.admin.rules.category.actions.tooltip$}", Order = 20)]
 public sealed class RuleEditModel
 {
-    /// <summary>Display only: the live status shown above the form. Never mapped to or from the stored rule.</summary>
-    [RuleStatusComponent(Label = "{$lucenesuite.admin.rules.field.status$}", Order = 0)]
+    /// <summary>Display only: the publish status and its actions above the form. Never mapped to or from the stored rule.</summary>
+    [PublishStatusComponent(Label = "{$lucenesuite.admin.publish.field.status$}", Order = 0)]
     public string? Status { get; set; }
 
     /// <summary>Name shown to marketers.</summary>
@@ -27,24 +28,11 @@ public sealed class RuleEditModel
     [TextAreaComponent(Label = "{$lucenesuite.admin.rules.field.description$}", Order = 3)]
     public string? Description { get; set; }
 
-    /// <summary>Whether the rule can fire.</summary>
-    [CheckBoxComponent(Label = "{$lucenesuite.admin.rules.field.enabled$}", Order = 4)]
-    public bool Enabled { get; set; } = true;
-
     /// <summary>1 runs first.</summary>
     [RequiredValidationRule]
     [MinimumIntegerValueValidationRule(1)]
     [NumberInputComponent(Label = "{$lucenesuite.admin.rules.field.priority$}", ExplanationText = "{$lucenesuite.admin.rules.field.priority.explanation$}", Order = 5)]
     public int Priority { get; set; } = 10;
-
-    /// <summary>Inclusive start; empty is unbounded. In the server's local time, which Kentico's input converts to and from the editor's.</summary>
-    [DateTimeInputComponent(Label = "{$lucenesuite.admin.rules.field.validfrom$}", ExplanationText = "{$lucenesuite.admin.rules.field.validfrom.explanation$}", Order = 6)]
-    public DateTime? ValidFrom { get; set; }
-
-    /// <summary>Exclusive end; empty is unbounded. In the server's local time, which Kentico's input converts to and from the editor's.</summary>
-    [RuleValidityValidationRule]
-    [DateTimeInputComponent(Label = "{$lucenesuite.admin.rules.field.validuntil$}", ExplanationText = "{$lucenesuite.admin.rules.field.validuntil.explanation$}", Order = 7)]
-    public DateTime? ValidUntil { get; set; }
 
     /// <summary>
     /// Conditions JSON in the grouped shape (<c>{ "match", "groups": [ { "match", "conditions": [ { "type", "properties" } ] } ] }</c>); the
@@ -64,34 +52,35 @@ public sealed class RuleEditModel
     public string? LoadedVersion { get; set; }
 }
 
-/// <summary>The stored fields of a rule, decoupled from <see cref="RuleInfo"/> (which needs a running Kentico instance).</summary>
+/// <summary>
+/// The stored fields of a rule, decoupled from <see cref="RuleInfo"/> (which needs a running Kentico instance). <see cref="Publication"/> is
+/// read, never written: only the publish commands change it.
+/// </summary>
 internal sealed record StoredRule(
     int RuleId,
     string DisplayName,
     string? Description,
-    bool Enabled,
     int Priority,
-    DateTime? ValidFromUtc,
-    DateTime? ValidUntilUtc,
+    Publication Publication,
     string Conditions,
     string Actions,
     DateTime LastModified)
 {
-    /// <summary>An unsaved rule.</summary>
-    public static StoredRule New { get; } = new(0, string.Empty, null, true, 10, null, null, "[]", "{}", default);
+    /// <summary>An unsaved rule: a draft.</summary>
+    public static StoredRule New { get; } = new(0, string.Empty, null, 10, Publication.Draft, "[]", "{}", default);
 
+    /// <summary>The stored fields of a rule row.</summary>
+    /// <param name="rule">The row.</param>
     public static StoredRule From(RuleInfo rule) => new(
-        rule.RuleID, rule.DisplayName, rule.Description, rule.Enabled, rule.Priority,
-        rule.ValidFromUtc, rule.ValidUntilUtc, rule.Conditions, rule.Actions, rule.LastModified);
+        rule.RuleID, rule.DisplayName, rule.Description, rule.Priority, rule.Publication(), rule.Conditions, rule.Actions, rule.LastModified);
 
+    /// <summary>Writes the edited fields to a rule row; its publication is left as it is.</summary>
+    /// <param name="rule">The row.</param>
     public void CopyTo(RuleInfo rule)
     {
         rule.DisplayName = DisplayName;
         rule.Description = Description;
-        rule.Enabled = Enabled;
         rule.Priority = Priority;
-        rule.ValidFromUtc = ValidFromUtc;
-        rule.ValidUntilUtc = ValidUntilUtc;
         rule.Conditions = Conditions;
         rule.Actions = Actions;
     }
@@ -101,7 +90,7 @@ internal sealed record StoredRule(
 internal static class RuleEditMapping
 {
     // Stored rules are read without their real metadata, so only the JSON decides whether they read.
-    private static readonly RuleMetadata Placeholder = new(0, "editor", 1, true, null, null);
+    private static readonly RuleMetadata Placeholder = new(0, "editor", 1, Publication.Draft);
 
     /// <summary>Version token compared at save (round-trip format of LastModified).</summary>
     public static string VersionOf(StoredRule rule) => VersionOf(rule.LastModified);
@@ -114,17 +103,13 @@ internal static class RuleEditMapping
 
     /// <summary>The form's values for a stored rule: a readable rule in the grouped shape whatever shape it is stored in, an unreadable one as stored.</summary>
     /// <param name="rule">The stored rule.</param>
-    /// <param name="serverZone">Time zone of the form's dates; null is this machine's.</param>
-    public static RuleEditModel FromRule(StoredRule rule, TimeZoneInfo? serverZone = null)
+    public static RuleEditModel FromRule(StoredRule rule)
     {
         var model = new RuleEditModel
         {
             DisplayName = rule.DisplayName,
             Description = rule.Description,
-            Enabled = rule.Enabled,
             Priority = rule.Priority,
-            ValidFrom = ServerTime.FromUtc(rule.ValidFromUtc, serverZone),
-            ValidUntil = ServerTime.FromUtc(rule.ValidUntilUtc, serverZone),
             LoadedVersion = VersionOf(rule),
         };
 
@@ -145,13 +130,10 @@ internal static class RuleEditMapping
     /// <param name="stored">The stored row.</param>
     /// <param name="indexName">The index the rule belongs to.</param>
     /// <param name="names">Checks that the contact groups and member roles the conditions name exist.</param>
-    /// <param name="serverZone">Time zone of the form's dates; null is this machine's.</param>
-    /// <returns>The definition with its dates in UTC, or every error found.</returns>
-    public static RuleParseResult Validate(RuleEditModel model, StoredRule stored, string indexName, RuleNames names, TimeZoneInfo? serverZone = null)
+    /// <returns>The definition, or every error found.</returns>
+    public static RuleParseResult Validate(RuleEditModel model, StoredRule stored, string indexName, RuleNames names)
     {
-        var metadata = new RuleMetadata(
-            stored.RuleId, indexName, model.Priority, model.Enabled,
-            ServerTime.ToUtc(model.ValidFrom, serverZone), ServerTime.ToUtc(model.ValidUntil, serverZone));
+        var metadata = new RuleMetadata(stored.RuleId, indexName, model.Priority, stored.Publication);
         return SuiteRuleService.Check(model.DisplayName, metadata, model.Conditions, model.Actions, names);
     }
 
@@ -205,10 +187,7 @@ internal static class RuleEditMapping
         {
             DisplayName = model.DisplayName.Trim(),
             Description = string.IsNullOrWhiteSpace(model.Description) ? null : model.Description,
-            Enabled = definition.Enabled,
             Priority = definition.Priority,
-            ValidFromUtc = definition.ValidFromUtc,
-            ValidUntilUtc = definition.ValidUntilUtc,
             Conditions = conditions,
             Actions = actions,
         };

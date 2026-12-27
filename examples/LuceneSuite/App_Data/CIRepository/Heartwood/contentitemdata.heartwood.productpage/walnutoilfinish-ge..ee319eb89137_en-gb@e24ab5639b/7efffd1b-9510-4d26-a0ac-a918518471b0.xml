@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<contentitemdata.heartwood.productpage>
+  <ContentItemDataCommonDataID>
+    <GUID>642e7971-1c4f-4ad3-8555-ee319eb89137</GUID>
+    <ObjectType>cms.contentitemcommondata</ObjectType>
+    <Parent>
+      <CodeName>WalnutOilFinish-gekbr25d</CodeName>
+      <GUID>2128f167-cb6c-42c4-95f1-31c5a2f57401</GUID>
+      <ObjectType>cms.contentitem</ObjectType>
+    </Parent>
+  </ContentItemDataCommonDataID>
+  <ContentItemDataGUID>7efffd1b-9510-4d26-a0ac-a918518471b0</ContentItemDataGUID>
+  <ProductPageProduct>
+    <![CDATA[[{"Identifier":"763733b4-163d-48aa-85be-f42d045afdbb"}]]]>
+  </ProductPageProduct>
+</contentitemdata.heartwood.productpage>

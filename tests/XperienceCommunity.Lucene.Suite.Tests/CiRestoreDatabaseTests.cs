@@ -39,11 +39,11 @@ public sealed class CiRestoreDatabaseTests
         {
             using (new CMSActionContext { UpdateSystemFields = false })
             {
-                new RuleInfo { RuleGuid = Guid.NewGuid(), IndexName = Index, DisplayName = "Restored", Enabled = true, Priority = 1, Conditions = "[]", Actions = """{"hides":[]}""" }.Generalized.SetObject();
-                new SynonymInfo { SynonymGuid = Guid.NewGuid(), IndexName = Index, Kind = SynonymSerializer.TwoWay, Terms = """["blank","billet"]""", Enabled = true }.Generalized.SetObject();
-                new StopwordSetInfo { StopwordSetGuid = Guid.NewGuid(), IndexName = Index, Name = "Restored", Words = """["the"]""", Enabled = true }.Generalized.SetObject();
+                new RuleInfo { RuleGuid = Guid.NewGuid(), IndexName = Index, DisplayName = "Restored", PublishedFromUtc = DateTime.UnixEpoch, Priority = 1, Conditions = "[]", Actions = """{"hides":[]}""" }.Generalized.SetObject();
+                new SynonymInfo { SynonymGuid = Guid.NewGuid(), IndexName = Index, Kind = SynonymSerializer.TwoWay, Terms = """["blank","billet"]""", PublishedFromUtc = DateTime.UnixEpoch }.Generalized.SetObject();
+                new StopwordSetInfo { StopwordSetGuid = Guid.NewGuid(), IndexName = Index, Name = "Restored", Words = """["the"]""", PublishedFromUtc = DateTime.UnixEpoch }.Generalized.SetObject();
                 new BlockedSuggestionInfo { BlockedSuggestionGuid = Guid.NewGuid(), IndexName = Index, Text = "Restored", MatchKey = "restored", MatchMode = BlockedSuggestionInfo.MatchModeExact }.Generalized.SetObject();
-                new CuratedSuggestionInfo { CuratedSuggestionGuid = Guid.NewGuid(), IndexName = Index, Text = "Restored", MatchKey = "restored", Enabled = true, SortOrder = 1 }.Generalized.SetObject();
+                new CuratedSuggestionInfo { CuratedSuggestionGuid = Guid.NewGuid(), IndexName = Index, Text = "Restored", MatchKey = "restored", PublishedFromUtc = DateTime.UnixEpoch, SortOrder = 1 }.Generalized.SetObject();
                 new IndexSettingsInfo { IndexSettingsGuid = IndexSettingsInfo.GuidFor(Index), IndexName = Index }.Generalized.SetObject();
             }
 

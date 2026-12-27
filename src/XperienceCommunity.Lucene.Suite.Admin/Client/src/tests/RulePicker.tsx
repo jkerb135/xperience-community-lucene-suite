@@ -17,7 +17,7 @@ export interface RuleOption {
 /** Props of {@link RulePicker}. */
 export interface RulePickerProps {
   readonly label: string;
-  /** True lists enabled rules (to turn off), false disabled ones (to turn on). */
+  /** True lists published rules (to turn off), false the others (to turn on). */
   readonly enabled: boolean;
   readonly explanation?: string;
   /** Shown when nothing is chosen. */
@@ -37,7 +37,7 @@ export interface RulePickerProps {
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 /**
- * A search box over the index's enabled or disabled rules with the matches listed below, and the chosen rules as Tags that open the rule and
+ * A search box over the index's published or unpublished rules with the matches listed below, and the chosen rules as Tags that open the rule and
  * have a remove button. Read-only, it shows the Tags only.
  * @param props The picker's props.
  */

@@ -1,0 +1,8 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<kenticolucene.luceneindexitem>
+  <LuceneIndexItemAnalyzerName>Standard</LuceneIndexItemAnalyzerName>
+  <LuceneIndexItemGuid>320dcde5-3a6e-4548-a1ac-aa7425f901ab</LuceneIndexItemGuid>
+  <LuceneIndexItemIndexName>HeartwoodUK</LuceneIndexItemIndexName>
+  <LuceneIndexItemStrategyName>Heartwood</LuceneIndexItemStrategyName>
+  <LuceneIndexItemUseLanguageFallbacks>False</LuceneIndexItemUseLanguageFallbacks>
+</kenticolucene.luceneindexitem>

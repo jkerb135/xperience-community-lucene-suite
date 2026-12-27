@@ -1,7 +1,7 @@
 import "../test-english.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addRow, isSendable, isValidList, moveRow, parseWeights, removeRow, replaceRow, rowErrors, serializeWeights, type WeightRow } from "./weights.ts";
+import { addRow, isSendable, isValidList, parseWeights, removeRow, replaceRow, rowErrors, serializeWeights, type WeightRow } from "./weights.ts";
 
 const LIMITS = { maxFields: 50, maxFieldNameLength: 200, maxWeight: 100 };
 const rows = (...pairs: Array<[string, string]>): WeightRow[] => pairs.map(([field, weight]) => ({ field, weight }));
@@ -32,10 +32,6 @@ test("row operations return new arrays and leave the input alone", () => {
   assert.deepEqual(addRow(start, 50), [...start, { field: "", weight: "1" }]);
   assert.deepEqual(addRow(start, 3), start);
   assert.deepEqual(removeRow(start, 1), rows(["A", "1"], ["C", "3"]));
-  assert.deepEqual(moveRow(start, 2, -1), rows(["A", "1"], ["C", "3"], ["B", "2"]));
-  assert.deepEqual(moveRow(start, 0, 1), rows(["B", "2"], ["A", "1"], ["C", "3"]));
-  assert.deepEqual(moveRow(start, 0, -1), start);
-  assert.deepEqual(moveRow(start, 2, 1), start);
   assert.deepEqual(replaceRow(start, 0, { field: "Z", weight: "9" }), rows(["Z", "9"], ["B", "2"], ["C", "3"]));
   assert.deepEqual(start, rows(["A", "1"], ["B", "2"], ["C", "3"]));
 });
